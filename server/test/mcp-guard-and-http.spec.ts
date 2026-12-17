@@ -1,0 +1,327 @@
+import "reflect-metadata";
+import fastifyCookie from "@fastify/cookie";
+import { Test } from "@nestjs/testing";
+import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { FixedClock, CLOCK_TOKEN } from "../src/shared/domain/clock";
+import { BusinessException } from "../src/shared/error/business-exception";
+import { TX_MANAGER_TOKEN } from "../src/shared/persistence/database.tokens";
+import type { TxManager } from "../src/shared/persistence/tx-manager";
+import { HealthController } from "../src/shared/web/health.controller";
+import { ProblemDetailsExceptionFilter } from "../src/shared/web/problem-details.filter";
+import { registerTraceIdHook } from "../src/shared/web/trace-id.context";
+import {
+  CATALOG_FACADE_TOKEN,
+  type CatalogFacade,
+} from "../src/modules/catalog";
+import {
+  IDENTITY_FACADE_TOKEN,
+  type AuthPrincipal,
+  type IdentityFacade,
+} from "../src/modules/identity";
+import { IdentityErrorCode } from "../src/modules/identity/application/identity.error-code";
+import {
+  MCP_AUDIT_REPOSITORY_TOKEN,
+  type McpAuditRecord,
+  type McpAuditRepository,
+} from "../src/modules/mcp/application/mcp-audit.repository";
+import { McpController } from "../src/modules/mcp/application/mcp.controller";
+import { McpGuardService } from "../src/modules/mcp/application/mcp-guard.service";
+import { McpServerFactory } from "../src/modules/mcp/application/mcp-server.factory";
+import {
+  ONTOLOGY_FACADE_TOKEN,
+  type OntologyFacade,
+} from "../src/modules/ontology";
+
+const TEST_PAT = "den_pat_test_token_1234567890abcdef";
+const TEST_MARKER = "proj_mk_valid_marker_token";
+
+describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스트", () => {
+  let app: NestFastifyApplication;
+  const auditLogs: McpAuditRecord[] = [];
+
+  beforeAll(async () => {
+    const testPrincipal: AuthPrincipal = {
+      userId: "00000000-0000-4000-8000-000000000100",
+      email: "dev@example.com",
+      displayName: "Test Dev",
+      role: "owner",
+      authType: "pat",
+      patId: "00000000-0000-4000-8000-000000000101",
+      scopes: ["mcp:read", "ontology:read", "ontology:propose", "catalog:read"],
+      allowedProjectIds: null,
+    };
+
+    const identityFacade: IdentityFacade = {
+      authenticatePat: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
+      authenticateSessionToken: async () => null,
+      resolveAuthorizedProject: async ({
+        projectSlug,
+        markerToken,
+        requireMarkerVerification,
+      }) => {
+        if (projectSlug !== "den") {
+          throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+        }
+        if (requireMarkerVerification && markerToken !== TEST_MARKER) {
+          throw new BusinessException(IdentityErrorCode.PROJECT_MARKER_INVALID);
+        }
+        return {
+          project: {
+            id: "00000000-0000-4000-8000-000000000200",
+            slug: "den",
+            name: "Den",
+            repoSlug: "example-org/den",
+            ontologyProductKey: "product.den",
+            visibility: "private",
+            isActive: true,
+          },
+          guardMode: requireMarkerVerification ? "marker_verified" : "project_query",
+        };
+      },
+      findUsersByIds: async () => new Map(),
+      listProjectsForPrincipal: async () => [],
+    };
+
+    const ontologyFacade: OntologyFacade = {
+      getEntityByKey: async (key) =>
+        key === "product.den"
+          ? {
+              id: "00000000-0000-4000-8000-000000000300",
+              entityKey: "product.den",
+              namespace: "product",
+              domainGroup: "products",
+              title: "Den",
+              summary: "셀프호스트 AI 회사 본부",
+              status: "verified",
+              attributes: { name: "Den", repo: "example-org/den", visibility: "public" },
+              currentRevisionNo: 1,
+              outgoingRelations: [],
+              incomingRelations: [],
+              createdAt: "2026-12-17T00:00:00.000Z",
+              updatedAt: "2026-12-17T00:00:00.000Z",
+            }
+          : null,
+      getEntitiesByKeys: async () => new Map(),
+      getEntityAttributesByKey: async () => null,
+      searchEntities: async () => ({ items: [], nextCursor: null }),
+      analyzeImpact: async (key) => ({
+        rootEntityKey: key,
+        rootTitle: "Den",
+        directEntities: [],
+        transitiveEntities: [],
+        impactedAssets: [],
+      }),
+      getProjectContext: async () => ({
+        product: null,
+        policies: [
+          {
+            id: "00000000-0000-4000-8000-000000000301",
+            entityKey: "policy.no-secrets",
+            namespace: "policy",
+            domainGroup: "policies",
+            title: "실물 시크릿 금지",
+            summary: "금고에만 보관",
+            status: "verified",
+            currentRevisionNo: 1,
+            updatedAt: "2026-12-17T00:00:00.000Z",
+          },
+        ],
+        relatedDomains: [],
+        relatedSecrets: [],
+      }),
+      proposeChange: async ({ entityKey }) => ({
+        entityKey,
+        revisionNo: 2,
+        status: "needs-review",
+      }),
+    };
+
+    const catalogFacade: CatalogFacade = {
+      searchCatalog: async () => ({ items: [], nextCursor: null }),
+      getSkillDetail: async () => null,
+      getSkillFile: async () => null,
+      getMcpByKey: async () => null,
+      listApprovedMcps: async () => [],
+      listBundles: async () => [],
+    };
+
+    const auditRepo: McpAuditRepository = {
+      record: async (entry) => {
+        auditLogs.push(entry);
+      },
+      listRecent: async () => [],
+    };
+
+    const fakeTx = {
+      inWriteTx: async <T>(fn: () => Promise<T>) => fn(),
+      inReadTx: async <T>(fn: () => Promise<T>) => fn(),
+      current: () => ({}) as never,
+    } satisfies TxManager;
+
+    const moduleRef = await Test.createTestingModule({
+      controllers: [HealthController, McpController],
+      providers: [
+        { provide: CLOCK_TOKEN, useValue: new FixedClock(new Date("2026-12-17T00:00:00Z")) },
+        { provide: TX_MANAGER_TOKEN, useValue: fakeTx },
+        { provide: IDENTITY_FACADE_TOKEN, useValue: identityFacade },
+        { provide: ONTOLOGY_FACADE_TOKEN, useValue: ontologyFacade },
+        { provide: CATALOG_FACADE_TOKEN, useValue: catalogFacade },
+        { provide: MCP_AUDIT_REPOSITORY_TOKEN, useValue: auditRepo },
+        McpGuardService,
+        McpServerFactory,
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    const fastify = app.getHttpAdapter().getInstance();
+    registerTraceIdHook(fastify);
+    await app.register(fastifyCookie);
+    app.useGlobalFilters(new ProblemDetailsExceptionFilter());
+    await app.init();
+    await fastify.ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("GET /api/v1/health는 { status: UP }과 X-Trace-Id 헤더를 반환한다", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/health" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: "UP" });
+    expect(res.headers["x-trace-id"]).toBeTruthy();
+  });
+
+  it("PAT 없이 /mcp를 호출하면 RFC 9457 Problem Details 401을 반환한다", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/mcp?project=den",
+      payload: { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
+    });
+    expect(res.statusCode).toBe(401);
+    expect(String(res.headers["content-type"])).toContain("application/problem+json");
+    const body = res.json();
+    expect(body.code).toBe("COMMON_UNAUTHORIZED");
+    expect(body.traceId).toBeTruthy();
+  });
+
+  it("1차 방어: 화이트리스트에 없는 프로젝트 슬러그는 403으로 차단한다", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/mcp?project=unknown-personal-repo",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "1.0.0" },
+        },
+      },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("IDENTITY_PROJECT_NOT_ALLOWED");
+  });
+
+  it("1차 방어: 등록 프로젝트(?project=den)는 initialize와 ontology_get 도구를 정상 실행한다", async () => {
+    const initRes = await app.inject({
+      method: "POST",
+      url: "/mcp?project=den",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "1.0.0" },
+        },
+      },
+    });
+    expect(initRes.statusCode).toBe(200);
+    const initJson = initRes.json();
+    expect(initJson.result.instructions).toContain("policy.no-secrets");
+
+    const callRes = await app.inject({
+      method: "POST",
+      url: "/mcp?project=den",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: {
+          name: "ontology_get",
+          arguments: { entity_key: "product.den" },
+        },
+      },
+    });
+    expect(callRes.statusCode).toBe(200);
+    const callJson = callRes.json();
+    expect(callJson.result.isError).toBeFalsy();
+    expect(callJson.result.content[0].text).toContain("product.den");
+  });
+
+  it("2차 방어: 전역 /mcp 연결은 마커 없이 도구 호출 시 거절하고, 올바른 마커 전달 시 허용한다", async () => {
+    const deniedRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: {
+          name: "ontology_get",
+          arguments: { entity_key: "product.den" },
+        },
+      },
+    });
+    expect(deniedRes.statusCode).toBe(200);
+    const deniedJson = deniedRes.json();
+    expect(deniedJson.result.isError).toBe(true);
+    expect(deniedJson.result.content[0].text).toContain("DEN_PROJECT_GUARD_REQUIRED");
+
+    const allowedRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: {
+          name: "ontology_get",
+          arguments: {
+            entity_key: "product.den",
+            project_context: { project: "den", markerToken: TEST_MARKER },
+          },
+        },
+      },
+    });
+    expect(allowedRes.statusCode).toBe(200);
+    const allowedJson = allowedRes.json();
+    expect(allowedJson.result.isError).toBeFalsy();
+    expect(allowedJson.result.content[0].text).toContain("product.den");
+    expect(auditLogs.some((log) => log.guardMode === "marker_verified")).toBe(true);
+  });
+});

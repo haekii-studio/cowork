@@ -1,0 +1,293 @@
+import { useRef, useState, type FormEvent } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  Field,
+  FieldGroup,
+  ModalDialog,
+  Spinner,
+  Table,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { HkIcon } from "@/shared/ui/hk-icon";
+import { Page } from "@/shared/ui/layout/page";
+
+export const Route = createFileRoute("/_app/admin/feeds")({
+  component: AdminFeedsPage,
+});
+
+function AdminFeedsPage() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const createFeedDialogRef = useRef<HTMLDialogElement>(null);
+
+  const [feedSlug, setFeedSlug] = useState("");
+  const [feedName, setFeedName] = useState("");
+  const [feedRepoUrl, setFeedRepoUrl] = useState("https://github.com/example-org/skills.git");
+  const [feedRef, setFeedRef] = useState("main");
+  const [feedPaths, setFeedPaths] = useState("skills");
+  const [feedError, setFeedError] = useState<string | null>(null);
+
+  const feedsQuery = useQuery({
+    queryKey: denQueryKeys.feedSources,
+    queryFn: () => denApi.catalog.listFeeds(),
+  });
+
+  const createFeedMutation = useMutation({
+    mutationFn: denApi.catalog.createFeed,
+    onSuccess: (feed) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
+      toast.show({ title: `피드 소스 '${feed.slug}'를 등록했습니다.`, color: "success" });
+      setFeedSlug("");
+      setFeedName("");
+      createFeedDialogRef.current?.close();
+    },
+    onError: (err) => {
+      setFeedError(err instanceof ProblemDetailsError ? err.message : "피드 등록에 실패했습니다.");
+    },
+  });
+
+  const syncFeedMutation = useMutation({
+    mutationFn: denApi.catalog.syncFeed,
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      toast.show({
+        title: `'${res.sourceSlug}' 동기화 완료`,
+        description: `수집 ${res.importedCount}건 · 건너뜀 ${res.skippedCount}건`,
+        color: res.skippedCount > 0 ? "warning" : "success",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "동기화 실패",
+        description: err instanceof Error ? err.message : undefined,
+        color: "danger",
+      });
+    },
+  });
+
+  const deleteFeedMutation = useMutation({
+    mutationFn: denApi.catalog.deleteFeed,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
+      toast.show({ title: "피드 소스를 삭제했습니다.", color: "neutral" });
+    },
+  });
+
+  const handleCreateFeed = (e: FormEvent) => {
+    e.preventDefault();
+    setFeedError(null);
+    const paths = feedPaths
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    createFeedMutation.mutate({
+      slug: feedSlug,
+      name: feedName,
+      repoUrl: feedRepoUrl,
+      gitRef: feedRef,
+      paths,
+      visibility: "public",
+    });
+  };
+
+  const feeds = feedsQuery.data ?? [];
+
+  return (
+    <Page
+      crumbs={[
+        { label: "운영 · 관리", to: "/admin/governance" },
+        { label: "피드 소스 동기화" },
+      ]}
+      description="공개·제품 Git 저장소에서 스킬을 단방향(Public → Private)으로 수집해 마켓스토어 DB에 반영합니다."
+      create={
+        <Button
+          color="brand"
+          variant="accent"
+          size="s"
+          start={<HkIcon name="plus" size={15} />}
+          onClick={() => createFeedDialogRef.current?.showModal()}
+        >
+          피드 소스 등록
+        </Button>
+      }
+    >
+      <Callout color="brand" size="s">
+        <p>
+          공개 저장소에서 Den 인스턴스 DB로 <strong>단방향</strong>으로만 수집합니다. 사내 Private
+          스킬이나 온톨로지는 외부 저장소로 절대 역전파되지 않습니다.
+        </p>
+      </Callout>
+
+      {feedsQuery.isLoading ? (
+        <Spinner label="피드 소스 목록 불러오는 중" />
+      ) : feeds.length === 0 ? (
+        <DenEmptyState
+          kind="empty"
+          title="등록된 공개 피드 소스가 없습니다"
+          description="Git 저장소 URL과 스킬 경로를 등록하면 SKILL.md를 자동으로 수집·검증합니다."
+          actions={
+            <Button
+              color="brand"
+              variant="accent"
+              start={<HkIcon name="plus" size={15} />}
+              onClick={() => createFeedDialogRef.current?.showModal()}
+            >
+              첫 피드 소스 등록
+            </Button>
+          }
+        />
+      ) : (
+        <Card variant="outlined" size="s">
+          <Table size="m" striped>
+            <thead>
+              <tr>
+                <th>소스</th>
+                <th>저장소 · 브랜치</th>
+                <th>경로</th>
+                <th>최근 동기화</th>
+                <th>동작</th>
+              </tr>
+            </thead>
+            <tbody>
+              {feeds.map((feed) => (
+                <tr key={feed.id}>
+                  <td>
+                    <strong>{feed.name}</strong>
+                    <div className="den-mono den-muted">{feed.slug}</div>
+                  </td>
+                  <td>
+                    <div className="den-mono">{feed.repoUrl}</div>
+                    <div className="den-muted">ref: {feed.gitRef}</div>
+                  </td>
+                  <td className="den-mono">{feed.paths.join(", ")}</td>
+                  <td>
+                    <Badge
+                      color={
+                        feed.lastSyncStatus === "success"
+                          ? "success"
+                          : feed.lastSyncStatus === "failed"
+                            ? "danger"
+                            : "neutral"
+                      }
+                      size="s"
+                    >
+                      {feed.lastSyncStatus}
+                    </Badge>
+                    {feed.lastSyncedCommit ? (
+                      <div className="den-mono den-muted">{feed.lastSyncedCommit.slice(0, 7)}</div>
+                    ) : null}
+                    {feed.lastSyncError ? (
+                      <div className="den-muted" style={{ maxWidth: "240px" }}>
+                        {feed.lastSyncError}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td>
+                    <div className="den-row">
+                      <Button
+                        size="xs"
+                        variant="outlined"
+                        start={<HkIcon name="refresh" size={13} />}
+                        loading={
+                          syncFeedMutation.isPending && syncFeedMutation.variables === feed.slug
+                        }
+                        onClick={() => syncFeedMutation.mutate(feed.slug)}
+                      >
+                        동기화
+                      </Button>
+                      <Button
+                        size="xs"
+                        color="danger"
+                        variant="plain"
+                        loading={
+                          deleteFeedMutation.isPending && deleteFeedMutation.variables === feed.slug
+                        }
+                        onClick={() => deleteFeedMutation.mutate(feed.slug)}
+                      >
+                        삭제
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+
+      <ModalDialog
+        id="create-feed-dialog"
+        ref={createFeedDialogRef}
+        size="m"
+        label="공개 피드 소스 등록"
+      >
+        <form className="den-dialog-content" onSubmit={handleCreateFeed}>
+          <h2 className="den-dialog-title">공개 피드 소스 등록</h2>
+          {feedError ? (
+            <Callout color="danger" size="s">
+              <p>{feedError}</p>
+            </Callout>
+          ) : null}
+          <FieldGroup>
+            <Field label="소스 슬러그" required>
+              <TextField
+                placeholder="예: public-skills"
+                value={feedSlug}
+                onChange={(e) => setFeedSlug(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="표시 이름" required>
+              <TextField
+                placeholder="예: 공개 스킬 저장소"
+                value={feedName}
+                onChange={(e) => setFeedName(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Git 저장소 URL" required>
+              <TextField
+                value={feedRepoUrl}
+                onChange={(e) => setFeedRepoUrl(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="브랜치 / 태그" required>
+              <TextField value={feedRef} onChange={(e) => setFeedRef(e.target.value)} required />
+            </Field>
+            <Field label="수집 경로 (쉼표 구분)" required>
+              <TextField
+                placeholder="skills, .agents/skills"
+                value={feedPaths}
+                onChange={(e) => setFeedPaths(e.target.value)}
+                required
+              />
+            </Field>
+          </FieldGroup>
+          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+            <Button variant="outlined" onClick={() => createFeedDialogRef.current?.close()}>
+              취소
+            </Button>
+            <Button
+              type="submit"
+              color="brand"
+              variant="accent"
+              loading={createFeedMutation.isPending}
+            >
+              등록
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
+    </Page>
+  );
+}

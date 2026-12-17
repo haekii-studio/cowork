@@ -1,0 +1,36 @@
+import type { CursorSlice } from "../../../shared/persistence/cursor";
+import type { ExternalImpactAsset } from "../../ontology";
+import type {
+  CatalogItemDetail,
+  CatalogItemSummary,
+  CatalogSearchParams,
+  CatalogSkillFileDetail,
+} from "../catalog.facade";
+import type { FeedSourceView } from "./catalog.views";
+
+export interface CatalogQuery {
+  search(
+    params: CatalogSearchParams,
+    options?: { publicOnly?: boolean },
+  ): Promise<CursorSlice<CatalogItemSummary>>;
+  findDetailByCanonicalKey(
+    canonicalKey: string,
+    options?: { publicOnly?: boolean },
+  ): Promise<CatalogItemDetail | null>;
+  findSkillFile(
+    slug: string,
+    relPath: string,
+    options?: { publicOnly?: boolean },
+  ): Promise<CatalogSkillFileDetail | null>;
+  listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]>;
+  listBundles(options?: { publicOnly?: boolean }): Promise<CatalogItemSummary[]>;
+  listSkillDescriptions(): Promise<Array<{ slug: string; description: string }>>;
+  listPublicVerifiedSkills(): Promise<CatalogItemSummary[]>;
+  listFeedSources(): Promise<FeedSourceView[]>;
+  findFeedSourceBySlug(slug: string): Promise<FeedSourceView | null>;
+  findImpactedAssetsByLayer1Keys(
+    layer1Keys: ReadonlyArray<string>,
+  ): Promise<ExternalImpactAsset[]>;
+}
+
+export const CATALOG_QUERY_TOKEN = Symbol("CATALOG_QUERY");

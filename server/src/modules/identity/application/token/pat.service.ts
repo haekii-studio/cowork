@@ -1,0 +1,128 @@
+import crypto from "node:crypto";
+import { Inject, Injectable } from "@nestjs/common";
+import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { BusinessException } from "../../../../shared/error/business-exception";
+import { CommonErrorCode } from "../../../../shared/error/error-code";
+import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { PAT_REPOSITORY_TOKEN, type PatRepository } from "../../domain/token/pat.repository";
+import { PersonalAccessToken } from "../../domain/token/personal-access-token";
+import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
+import type { AuthPrincipal } from "../../identity.facade";
+import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
+import type { IssuedPatView, PatView } from "../identity.views";
+import type { CreatePatRequest } from "./pat.requests";
+
+@Injectable()
+export class PatService {
+  constructor(
+    @Inject(PAT_REPOSITORY_TOKEN) private readonly patRepo: PatRepository,
+    @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
+    @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+  ) {}
+
+  listMyTokens(userId: string): Promise<PatView[]> {
+    return this.tx.inReadTx(() => this.identityQuery.listPatsByUser(userId));
+  }
+
+  async createToken(principal: AuthPrincipal, input: CreatePatRequest): Promise<IssuedPatView> {
+    return this.tx.inWriteTx(async () => {
+      const now = this.clock.now();
+      const { rawToken, tokenPrefix, tokenHash } = PersonalAccessToken.generateRawToken();
+      const expiresAt =
+        input.expiresInDays && input.expiresInDays > 0
+          ? new Date(now.getTime() + input.expiresInDays * 24 * 60 * 60 * 1000)
+          : null;
+
+      const pat = PersonalAccessToken.create({
+        id: crypto.randomUUID(),
+        userId: principal.userId,
+        name: input.name,
+        tokenPrefix,
+        tokenHash,
+        scopes:
+          input.scopes && input.scopes.length > 0
+            ? input.scopes
+            : PersonalAccessToken.DEFAULT_SCOPES,
+        allowedProjectIds: input.allowedProjectIds ?? null,
+        expiresAt,
+        now,
+      });
+
+      await this.patRepo.save(pat);
+
+      return {
+        rawToken,
+        token: {
+          id: pat.id,
+          name: pat.name,
+          tokenPrefix: pat.tokenPrefix,
+          scopes: [...pat.scopes],
+          allowedProjectIds: pat.allowedProjectIds ? [...pat.allowedProjectIds] : null,
+          expiresAt: pat.expiresAt?.toISOString() ?? null,
+          lastUsedAt: null,
+          revokedAt: null,
+          createdAt: pat.createdAt.toISOString(),
+        },
+      };
+    });
+  }
+
+  async revokeToken(principal: AuthPrincipal, tokenId: string): Promise<void> {
+    await this.tx.inWriteTx(async () => {
+      const token = await this.patRepo.findById(tokenId);
+      if (!token) {
+        throw new BusinessException(CommonErrorCode.NOT_FOUND, "토큰을 찾을 수 없습니다.");
+      }
+      if (token.userId !== principal.userId && principal.role !== "owner") {
+        throw new BusinessException(CommonErrorCode.FORBIDDEN);
+      }
+      if (token.revokedAt) {
+        return;
+      }
+      token.revoke(this.clock.now());
+      await this.patRepo.save(token);
+    });
+  }
+
+  async authenticatePat(rawToken: string): Promise<AuthPrincipal | null> {
+    if (!rawToken.startsWith("den_pat_")) {
+      return null;
+    }
+    const tokenHash = PersonalAccessToken.hash(rawToken);
+    const now = this.clock.now();
+
+    const matched = await this.tx.inReadTx(async () => {
+      const token = await this.patRepo.findByTokenHash(tokenHash);
+      if (!token || !token.isUsableAt(now)) {
+        return null;
+      }
+      const user = await this.userRepo.findById(token.userId);
+      if (!user || !user.isActive) {
+        return null;
+      }
+      return { token, user };
+    });
+
+    if (!matched) {
+      return null;
+    }
+
+    await this.tx.inWriteTx(() => this.patRepo.touchLastUsedAt(matched.token.id, now));
+
+    return {
+      userId: matched.user.id,
+      email: matched.user.email,
+      displayName: matched.user.displayName,
+      role: matched.user.role,
+      authType: "pat",
+      patId: matched.token.id,
+      scopes: [...matched.token.scopes],
+      allowedProjectIds: matched.token.allowedProjectIds
+        ? [...matched.token.allowedProjectIds]
+        : null,
+    };
+  }
+}

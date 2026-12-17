@@ -1,0 +1,52 @@
+# Den 프로덕션 셀프호스팅 구성 (2컨테이너: den-app + postgres)
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-den}
+      POSTGRES_USER: ${POSTGRES_USER:-den}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-den_dev_password_change_me}
+    volumes:
+      - den_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-den} -d ${POSTGRES_DB:-den}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  den-app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DEN_PUBLIC_URL: ${DEN_PUBLIC_URL:-http://localhost:3000}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-den}:${POSTGRES_PASSWORD:-den_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-den}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-at-least-32-characters-long}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      DEN_BOOTSTRAP_ADMIN_EMAIL: ${DEN_BOOTSTRAP_ADMIN_EMAIL:-admin@example.com}
+      DEN_BOOTSTRAP_ADMIN_PASSWORD: ${DEN_BOOTSTRAP_ADMIN_PASSWORD:-change-me-immediately-1234!}
+      DEN_BOOTSTRAP_ADMIN_NAME: ${DEN_BOOTSTRAP_ADMIN_NAME:-Den Admin}
+      DEN_STATIC_DIR: /app/public
+      DEN_SYNC_WORKDIR: /app/data/sync-cache
+    volumes:
+      - den_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  den_pgdata:
+  den_data:

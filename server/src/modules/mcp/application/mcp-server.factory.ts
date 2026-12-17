@@ -1,0 +1,420 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { CATALOG_FACADE_TOKEN, type CatalogFacade } from "../../catalog";
+import type { ProjectAccessContext } from "../../identity";
+import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../ontology";
+import { McpGuardService, type McpRequestContext } from "./mcp-guard.service";
+import { mcpToolSchemas } from "./mcp.requests";
+
+@Injectable()
+export class McpServerFactory {
+  constructor(
+    @Inject(McpGuardService) private readonly guardService: McpGuardService,
+    @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontology: OntologyFacade,
+    @Inject(CATALOG_FACADE_TOKEN) private readonly catalog: CatalogFacade,
+  ) {}
+
+  async createServerForRequest(ctx: McpRequestContext): Promise<McpServer> {
+    const instructions = await this.buildInstructions(ctx);
+    const server = new McpServer(
+      {
+        name: "den",
+        version: "0.1.0",
+      },
+      {
+        instructions,
+      },
+    );
+
+    this.registerTools(server, ctx);
+    this.registerResources(server, ctx);
+    return server;
+  }
+
+  private async buildInstructions(ctx: McpRequestContext): Promise<string> {
+    if (!ctx.boundProject) {
+      return [
+        "Den Remote MCP 서버에 전역 모드로 연결되었습니다 (2차 프로젝트 격리 가드 활성).",
+        "1. 작업 시작 전 현재 작업 디렉터리 또는 Git 루트에 `.den-project.json` 마커 파일이 있는지 반드시 확인하세요.",
+        "2. `.den-project.json`이 없으면 개인 또는 외부 프로젝트이므로 Den MCP 도구와 리소스를 절대 호출하지 마세요.",
+        "3. 마커 파일이 있으면 모든 도구 호출 시 `project_context: { project, markerToken }` 인자를 전달하세요.",
+        "4. 스킬 본문은 필요할 때만 `catalog_get_skill` 도구로 온디맨드 로드하세요.",
+      ].join("\n");
+    }
+
+    const project = ctx.boundProject.project;
+    const bundle = await this.ontology.getProjectContext(project.ontologyProductKey);
+    const policyLines = bundle.policies
+      .slice(0, 10)
+      .map((p) => `- ${p.entityKey}: ${p.title}`)
+      .join("\n");
+
+    return [
+      `Den Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
+      project.ontologyProductKey ? `연결 제품 온톨로지: ${project.ontologyProductKey}` : "",
+      policyLines ? `적용 정책 요약:\n${policyLines}` : "",
+      "규칙: 회사 인프라·정책·시크릿 위치·스킬이 필요할 때 Den 도구를 조회하고, 스킬 본문은 `catalog_get_skill`로 필요한 시점에만 로드하세요.",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  private async runGuardedTool<T>(
+    ctx: McpRequestContext,
+    toolName: string,
+    projectContextArg: { project: string; markerToken: string } | undefined,
+    handler: (access: ProjectAccessContext) => Promise<T>,
+  ) {
+    const started = Date.now();
+    try {
+      const access = await this.guardService.enforceProjectGuard(ctx, projectContextArg);
+      const data = await handler(access);
+      await this.guardService.safeAudit({
+        userId: ctx.principal.userId,
+        patId: ctx.principal.patId ?? null,
+        projectSlug: access.project.slug,
+        guardMode: access.guardMode,
+        method: "tools/call",
+        targetName: toolName,
+        status: "ok",
+        latencyMs: Date.now() - started,
+      });
+      return McpServerFactory.toTextToolResult(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await this.guardService.safeAudit({
+        userId: ctx.principal.userId,
+        patId: ctx.principal.patId ?? null,
+        projectSlug: projectContextArg?.project ?? ctx.boundProject?.project.slug ?? null,
+        guardMode: message.includes("DEN_PROJECT_GUARD_REQUIRED") ? "rejected" : "project_query",
+        method: "tools/call",
+        targetName: toolName,
+        status: "denied",
+        latencyMs: Date.now() - started,
+      });
+      return McpServerFactory.toErrorToolResult(message);
+    }
+  }
+
+  private registerTools(server: McpServer, ctx: McpRequestContext): void {
+    server.registerTool(
+      "den_project_context",
+      {
+        title: "현재 프로젝트 온톨로지 및 번들 문맥 조회",
+        description:
+          "연결된 프로젝트의 제품 온톨로지, 적용 정책, 관련 도메인, 시크릿 위치표 및 추천 번들을 반환합니다.",
+        inputSchema: mcpToolSchemas.denProjectContext,
+      },
+      async ({ project_context }) =>
+        this.runGuardedTool(ctx, "den_project_context", project_context, async (access) => {
+          const [ontologyBundle, bundles] = await Promise.all([
+            this.ontology.getProjectContext(access.project.ontologyProductKey),
+            this.catalog.listBundles(ctx.principal),
+          ]);
+          return {
+            project: access.project,
+            guardMode: access.guardMode,
+            ontology: ontologyBundle,
+            bundles,
+          };
+        }),
+    );
+
+    server.registerTool(
+      "ontology_search",
+      {
+        title: "레이어 1 온톨로지 검색",
+        description: "회사 인프라, 시크릿 위치표, 제품, 정책, 역할, 용어집 엔티티를 검색합니다.",
+        inputSchema: mcpToolSchemas.ontologySearch,
+      },
+      async ({ q, namespace, status, limit, project_context }) =>
+        this.runGuardedTool(ctx, "ontology_search", project_context, () =>
+          this.ontology.searchEntities({ q, namespace, status, size: limit }),
+        ),
+    );
+
+    server.registerTool(
+      "ontology_get",
+      {
+        title: "레이어 1 엔티티 단건 상세 조회",
+        description: "entity_key(예: product.den, policy.no-secrets)의 속성과 연결 관계를 조회합니다.",
+        inputSchema: mcpToolSchemas.ontologyGet,
+      },
+      async ({ entity_key, project_context }) =>
+        this.runGuardedTool(ctx, "ontology_get", project_context, async () => {
+          const entity = await this.ontology.getEntityByKey(entity_key);
+          if (!entity) {
+            throw new Error(`레이어 1 엔티티 '${entity_key}'를 찾을 수 없습니다.`);
+          }
+          return entity;
+        }),
+    );
+
+    server.registerTool(
+      "ontology_impact",
+      {
+        title: "레이어 1·2 변경 영향도 분석",
+        description:
+          "PostgreSQL WITH RECURSIVE를 사용해 특정 레이어 1 엔티티 변경 시 영향받는 엔티티와 스킬·MCP·번들을 분석합니다.",
+        inputSchema: mcpToolSchemas.ontologyImpact,
+      },
+      async ({ entity_key, max_depth, project_context }) =>
+        this.runGuardedTool(ctx, "ontology_impact", project_context, () =>
+          this.ontology.analyzeImpact(entity_key, max_depth),
+        ),
+    );
+
+    server.registerTool(
+      "catalog_search",
+      {
+        title: "레이어 2 마켓스토어 카탈로그 검색",
+        description: "권한 범위 내 공개 및 사내 스킬, 승인 MCP, 번들 목록을 탐색합니다.",
+        inputSchema: mcpToolSchemas.catalogSearch,
+      },
+      async ({ q, type, audience, tags, limit, project_context }) =>
+        this.runGuardedTool(ctx, "catalog_search", project_context, () =>
+          this.catalog.searchCatalog(
+            { q, itemType: type, audience, tags, size: limit },
+            ctx.principal,
+          ),
+        ),
+    );
+
+    server.registerTool(
+      "catalog_get_skill",
+      {
+        title: "스킬 본문 또는 참조 문서 로드",
+        description:
+          "점진적 공개 원칙에 따라 지정한 스킬의 SKILL.md 본문 또는 하위 references/* 파일 1건을 불러옵니다.",
+        inputSchema: mcpToolSchemas.catalogGetSkill,
+      },
+      async ({ slug, file_path, project_context }) =>
+        this.runGuardedTool(ctx, "catalog_get_skill", project_context, async () => {
+          if (file_path) {
+            const file = await this.catalog.getSkillFile(slug, file_path, ctx.principal);
+            if (!file) {
+              throw new Error(`스킬 '${slug}'의 첨부 파일 '${file_path}'를 찾을 수 없습니다.`);
+            }
+            return file;
+          }
+          const skill = await this.catalog.getSkillDetail(slug, ctx.principal);
+          if (!skill) {
+            throw new Error(`스킬 '${slug}'를 찾을 수 없습니다.`);
+          }
+          return skill;
+        }),
+    );
+
+    server.registerTool(
+      "catalog_get_mcp_spec",
+      {
+        title: "승인 MCP 명세 및 시크릿 이름표 조회",
+        description:
+          "승인된 MCP 서버 연결 명세와 필요한 환경변수 이름표(실물 제외)를 반환합니다.",
+        inputSchema: mcpToolSchemas.catalogGetMcpSpec,
+      },
+      async ({ canonical_key, project_context }) =>
+        this.runGuardedTool(ctx, "catalog_get_mcp_spec", project_context, async () => {
+          const mcp = await this.catalog.getMcpByKey(canonical_key, ctx.principal);
+          if (!mcp) {
+            throw new Error(`승인 MCP '${canonical_key}'를 찾을 수 없습니다.`);
+          }
+          return mcp;
+        }),
+    );
+
+    server.registerTool(
+      "ontology_propose_change",
+      {
+        title: "레이어 1 온톨로지 변경 초안 제안 (needs-review 전용)",
+        description:
+          "기존 레이어 1 엔티티의 속성 변경 초안을 제안합니다. 즉시 verified 반영되지 않으며 시크릿 스캔 통과 후 needs-review 리비전으로만 기록됩니다.",
+        inputSchema: mcpToolSchemas.ontologyProposeChange,
+      },
+      async ({ entity_key, attributes_patch, reason, project_context }) =>
+        this.runGuardedTool(ctx, "ontology_propose_change", project_context, async () => {
+          if (!ctx.principal.scopes.includes("ontology:propose")) {
+            throw new Error("PAT에 'ontology:propose' 스코프가 필요합니다.");
+          }
+          return this.ontology.proposeChange({
+            entityKey: entity_key,
+            attributesPatch: attributes_patch,
+            reason,
+            actorId: ctx.principal.userId,
+          });
+        }),
+    );
+  }
+
+  private registerResources(server: McpServer, ctx: McpRequestContext): void {
+    const ensureResourceGuard = async (uri: string, slugHint?: string) => {
+      const access = await this.guardService.enforceProjectGuard(
+        ctx,
+        slugHint && ctx.headerMarkerToken
+          ? { project: slugHint, markerToken: ctx.headerMarkerToken }
+          : undefined,
+      );
+      await this.guardService.safeAudit({
+        userId: ctx.principal.userId,
+        patId: ctx.principal.patId ?? null,
+        projectSlug: access.project.slug,
+        guardMode: access.guardMode,
+        method: "resources/read",
+        targetName: uri,
+        status: "ok",
+        latencyMs: 0,
+      });
+      return access;
+    };
+
+    server.registerResource(
+      "project-overview",
+      new ResourceTemplate("den://project/{slug}/overview", { list: undefined }),
+      {
+        title: "프로젝트 온톨로지 개요",
+        description: "프로젝트 요약, 적용 정책, 관련 도메인 마크다운",
+        mimeType: "text/markdown",
+      },
+      async (uri, variables) => {
+        const slug = String(variables.slug ?? "");
+        const access = await ensureResourceGuard(uri.href, slug);
+        const bundle = await this.ontology.getProjectContext(access.project.ontologyProductKey);
+        const md = [
+          `# 프로젝트: ${access.project.name} (\`${access.project.slug}\`)`,
+          access.project.repoSlug ? `- 저장소: \`${access.project.repoSlug}\`` : "",
+          bundle.product ? `- 제품 온톨로지: \`${bundle.product.entityKey}\`` : "",
+          "",
+          "## 적용 정책",
+          ...(bundle.policies.length > 0
+            ? bundle.policies.map((p) => `- **${p.entityKey}** (${p.status}): ${p.title}`)
+            : ["- 연결된 정책 없음"]),
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        return {
+          contents: [{ uri: uri.href, mimeType: "text/markdown", text: md }],
+        };
+      },
+    );
+
+    server.registerResource(
+      "ontology-entity",
+      new ResourceTemplate("den://ontology/{entity_key}", { list: undefined }),
+      {
+        title: "레이어 1 온톨로지 엔티티 스냅샷",
+        mimeType: "application/json",
+      },
+      async (uri, variables) => {
+        await ensureResourceGuard(uri.href);
+        const entityKey = String(variables.entity_key ?? "");
+        const entity = await this.ontology.getEntityByKey(entityKey);
+        if (!entity) {
+          throw new Error(`엔티티 '${entityKey}'를 찾을 수 없습니다.`);
+        }
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "application/json",
+              text: JSON.stringify(entity, null, 2),
+            },
+          ],
+        };
+      },
+    );
+
+    server.registerResource(
+      "skill-body",
+      new ResourceTemplate("den://skills/{slug}/SKILL.md", { list: undefined }),
+      {
+        title: "스킬 본문 (SKILL.md)",
+        mimeType: "text/markdown",
+      },
+      async (uri, variables) => {
+        await ensureResourceGuard(uri.href);
+        const slug = String(variables.slug ?? "");
+        const skill = await this.catalog.getSkillDetail(slug, ctx.principal);
+        if (!skill) {
+          throw new Error(`스킬 '${slug}'를 찾을 수 없습니다.`);
+        }
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "text/markdown",
+              text: skill.contentBody ?? "",
+            },
+          ],
+        };
+      },
+    );
+
+    server.registerResource(
+      "skill-reference-file",
+      new ResourceTemplate("den://skills/{slug}/{+rel_path}", { list: undefined }),
+      {
+        title: "스킬 하위 참조 파일",
+        mimeType: "text/markdown",
+      },
+      async (uri, variables) => {
+        await ensureResourceGuard(uri.href);
+        const slug = String(variables.slug ?? "");
+        const relPath = String(variables.rel_path ?? "");
+        const file = await this.catalog.getSkillFile(slug, relPath, ctx.principal);
+        if (!file) {
+          throw new Error(`스킬 '${slug}'의 파일 '${relPath}'를 찾을 수 없습니다.`);
+        }
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "text/markdown",
+              text: file.content,
+            },
+          ],
+        };
+      },
+    );
+
+    server.registerResource(
+      "approved-mcps",
+      "den://mcps/approved",
+      {
+        title: "승인된 MCP 레지스트리 목록",
+        mimeType: "application/json",
+      },
+      async (uri) => {
+        await ensureResourceGuard(uri.href);
+        const mcps = await this.catalog.listApprovedMcps(ctx.principal);
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "application/json",
+              text: JSON.stringify(mcps, null, 2),
+            },
+          ],
+        };
+      },
+    );
+  }
+
+  private static toTextToolResult(data: unknown) {
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: typeof data === "string" ? data : JSON.stringify(data, null, 2),
+        },
+      ],
+    };
+  }
+
+  private static toErrorToolResult(message: string) {
+    return {
+      isError: true,
+      content: [{ type: "text" as const, text: message }],
+    };
+  }
+}

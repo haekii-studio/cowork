@@ -1,0 +1,360 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../shared/persistence/cursor";
+import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import {
+  ontologyEntities,
+  ontologyRelations,
+  ontologyRevisions,
+} from "../../../shared/persistence/schema";
+import type { TxManager } from "../../../shared/persistence/tx-manager";
+import type {
+  ImpactNode,
+  OntologyDomainGroup,
+  OntologyEntityDetail,
+  OntologyEntitySummary,
+  OntologyNamespace,
+  OntologyRelationEdge,
+  OntologySearchParams,
+  OntologyStatus,
+} from "../ontology.facade";
+import type { OntologyQuery } from "../application/ontology.query";
+import type { OntologyStatsView, RevisionView } from "../application/ontology.views";
+
+@Injectable()
+export class DrizzleOntologyQuery implements OntologyQuery {
+  private static readonly SORT_KEY = "entity_key_asc";
+
+  constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
+
+  async search(params: OntologySearchParams): Promise<CursorSlice<OntologyEntitySummary>> {
+    const size = Math.min(Math.max(1, params.size ?? 25), 100);
+    const conditions = [isNull(ontologyEntities.deletedAt)];
+
+    if (params.namespace) {
+      conditions.push(eq(ontologyEntities.namespace, params.namespace));
+    }
+    if (params.domainGroup) {
+      conditions.push(eq(ontologyEntities.domainGroup, params.domainGroup));
+    }
+    if (params.status) {
+      conditions.push(eq(ontologyEntities.status, params.status));
+    }
+    if (params.q && params.q.trim().length > 0) {
+      const pattern = `%${params.q.trim()}%`;
+      conditions.push(
+        or(
+          ilike(ontologyEntities.entityKey, pattern),
+          ilike(ontologyEntities.title, pattern),
+          ilike(ontologyEntities.searchText, pattern),
+        )!,
+      );
+    }
+    if (params.cursor) {
+      const decoded = decodeCursor(params.cursor, DrizzleOntologyQuery.SORT_KEY);
+      conditions.push(
+        or(
+          gt(ontologyEntities.entityKey, decoded.key),
+          and(
+            eq(ontologyEntities.entityKey, decoded.key),
+            gt(ontologyEntities.id, decoded.id),
+          ),
+        )!,
+      );
+    }
+
+    const rows = await this.tx
+      .current()
+      .select({
+        id: ontologyEntities.id,
+        entityKey: ontologyEntities.entityKey,
+        namespace: ontologyEntities.namespace,
+        domainGroup: ontologyEntities.domainGroup,
+        title: ontologyEntities.title,
+        summary: ontologyEntities.summary,
+        status: ontologyEntities.status,
+        currentRevisionNo: ontologyEntities.currentRevisionNo,
+        updatedAt: ontologyEntities.updatedAt,
+      })
+      .from(ontologyEntities)
+      .where(and(...conditions))
+      .orderBy(asc(ontologyEntities.entityKey), asc(ontologyEntities.id))
+      .limit(size + 1);
+
+    const summaries: OntologyEntitySummary[] = rows.map((row) => ({
+      id: row.id,
+      entityKey: row.entityKey,
+      namespace: row.namespace,
+      domainGroup: row.domainGroup,
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      currentRevisionNo: row.currentRevisionNo,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+
+    return buildCursorSlice(summaries, size, DrizzleOntologyQuery.SORT_KEY, (item) => ({
+      key: item.entityKey,
+      id: item.id,
+    }));
+  }
+
+  async findDetailByKey(entityKey: string): Promise<OntologyEntityDetail | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(ontologyEntities)
+      .where(and(eq(ontologyEntities.entityKey, entityKey.trim()), isNull(ontologyEntities.deletedAt)))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    const fromE = alias(ontologyEntities, "from_e");
+    const toE = alias(ontologyEntities, "to_e");
+
+    const [outgoingRows, incomingRows] = await Promise.all([
+      this.tx
+        .current()
+        .select({
+          fromEntityKey: fromE.entityKey,
+          fromDomainGroup: fromE.domainGroup,
+          toEntityKey: toE.entityKey,
+          toDomainGroup: toE.domainGroup,
+          relationType: ontologyRelations.relationType,
+          sourceField: ontologyRelations.sourceField,
+        })
+        .from(ontologyRelations)
+        .innerJoin(fromE, eq(ontologyRelations.fromEntityId, fromE.id))
+        .innerJoin(toE, eq(ontologyRelations.toEntityId, toE.id))
+        .where(
+          and(
+            eq(ontologyRelations.fromEntityId, row.id),
+            isNull(fromE.deletedAt),
+            isNull(toE.deletedAt),
+          ),
+        ),
+      this.tx
+        .current()
+        .select({
+          fromEntityKey: fromE.entityKey,
+          fromDomainGroup: fromE.domainGroup,
+          toEntityKey: toE.entityKey,
+          toDomainGroup: toE.domainGroup,
+          relationType: ontologyRelations.relationType,
+          sourceField: ontologyRelations.sourceField,
+        })
+        .from(ontologyRelations)
+        .innerJoin(fromE, eq(ontologyRelations.fromEntityId, fromE.id))
+        .innerJoin(toE, eq(ontologyRelations.toEntityId, toE.id))
+        .where(
+          and(
+            eq(ontologyRelations.toEntityId, row.id),
+            isNull(fromE.deletedAt),
+            isNull(toE.deletedAt),
+          ),
+        ),
+    ]);
+
+    return {
+      id: row.id,
+      entityKey: row.entityKey,
+      namespace: row.namespace,
+      domainGroup: row.domainGroup,
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      attributes: row.attributes,
+      currentRevisionNo: row.currentRevisionNo,
+      outgoingRelations: outgoingRows as OntologyRelationEdge[],
+      incomingRelations: incomingRows as OntologyRelationEdge[],
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async findSummariesByKeys(
+    keys: ReadonlyArray<string>,
+  ): Promise<Map<string, OntologyEntitySummary>> {
+    const unique = [...new Set(keys.filter((k) => k.length > 0))];
+    if (unique.length === 0) return new Map();
+
+    const rows = await this.tx
+      .current()
+      .select({
+        id: ontologyEntities.id,
+        entityKey: ontologyEntities.entityKey,
+        namespace: ontologyEntities.namespace,
+        domainGroup: ontologyEntities.domainGroup,
+        title: ontologyEntities.title,
+        summary: ontologyEntities.summary,
+        status: ontologyEntities.status,
+        currentRevisionNo: ontologyEntities.currentRevisionNo,
+        updatedAt: ontologyEntities.updatedAt,
+      })
+      .from(ontologyEntities)
+      .where(and(inArray(ontologyEntities.entityKey, unique), isNull(ontologyEntities.deletedAt)));
+
+    const map = new Map<string, OntologyEntitySummary>();
+    for (const row of rows) {
+      map.set(row.entityKey, {
+        ...row,
+        updatedAt: row.updatedAt.toISOString(),
+      });
+    }
+    return map;
+  }
+
+  async listRevisions(entityId: string): Promise<RevisionView[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(ontologyRevisions)
+      .where(eq(ontologyRevisions.entityId, entityId))
+      .orderBy(desc(ontologyRevisions.revisionNo));
+
+    return rows.map((row) => ({
+      id: row.id,
+      revisionNo: row.revisionNo,
+      changeType: row.changeType,
+      statusSnapshot: row.statusSnapshot,
+      attributesSnapshot: row.attributesSnapshot,
+      diffSummary: row.diffSummary,
+      reason: row.reason,
+      actorId: row.actorId,
+      approvedBy: row.approvedBy,
+      approvedAt: row.approvedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  /**
+   * PostgreSQL WITH RECURSIVE로 특정 엔티티를 직·간접적으로 참조하는 모든 상위 레이어 1 엔티티를 탐색합니다.
+   * visited_ids 배열로 순환 참조 무한 루프를 차단합니다.
+   */
+  async findImpactNodes(rootEntityId: string, maxDepth: number): Promise<ImpactNode[]> {
+    const result = await this.tx.current().execute<{
+      entity_key: string;
+      title: string;
+      domain_group: OntologyDomainGroup;
+      status: OntologyStatus;
+      depth: number;
+      via_relation_type: string;
+      via_source_field: string;
+      path_keys: string[];
+    }>(sql`
+      WITH RECURSIVE impact_tree AS (
+        SELECT
+          r.from_entity_id AS entity_id,
+          1 AS depth,
+          r.relation_type AS via_relation_type,
+          r.source_field AS via_source_field,
+          ARRAY[${rootEntityId}::uuid, r.from_entity_id] AS visited_ids,
+          ARRAY[root_e.entity_key, from_e.entity_key] AS path_keys
+        FROM ontology_relations r
+        INNER JOIN ontology_entities root_e ON root_e.id = r.to_entity_id AND root_e.deleted_at IS NULL
+        INNER JOIN ontology_entities from_e ON from_e.id = r.from_entity_id AND from_e.deleted_at IS NULL
+        WHERE r.to_entity_id = ${rootEntityId}::uuid
+
+        UNION ALL
+
+        SELECT
+          r.from_entity_id AS entity_id,
+          t.depth + 1 AS depth,
+          r.relation_type AS via_relation_type,
+          r.source_field AS via_source_field,
+          t.visited_ids || r.from_entity_id AS visited_ids,
+          t.path_keys || next_e.entity_key AS path_keys
+        FROM ontology_relations r
+        INNER JOIN impact_tree t ON r.to_entity_id = t.entity_id
+        INNER JOIN ontology_entities next_e ON next_e.id = r.from_entity_id AND next_e.deleted_at IS NULL
+        WHERE t.depth < ${maxDepth}
+          AND NOT (r.from_entity_id = ANY(t.visited_ids))
+      )
+      SELECT DISTINCT ON (e.id)
+        e.entity_key,
+        e.title,
+        e.domain_group,
+        e.status,
+        t.depth,
+        t.via_relation_type,
+        t.via_source_field,
+        t.path_keys
+      FROM impact_tree t
+      INNER JOIN ontology_entities e ON e.id = t.entity_id AND e.deleted_at IS NULL
+      ORDER BY e.id, t.depth ASC
+    `);
+
+    return result.rows
+      .map((row) => ({
+        entityKey: row.entity_key,
+        title: row.title,
+        domainGroup: row.domain_group,
+        status: row.status,
+        depth: Number(row.depth),
+        viaRelationType: row.via_relation_type,
+        viaSourceField: row.via_source_field,
+        path: row.path_keys,
+      }))
+      .sort((a, b) => a.depth - b.depth || a.entityKey.localeCompare(b.entityKey));
+  }
+
+  async getStats(): Promise<OntologyStatsView> {
+    const rows = await this.tx
+      .current()
+      .select({
+        namespace: ontologyEntities.namespace,
+        status: ontologyEntities.status,
+      })
+      .from(ontologyEntities)
+      .where(isNull(ontologyEntities.deletedAt));
+
+    const byStatus: Record<OntologyStatus, number> = {
+      verified: 0,
+      inferred: 0,
+      "needs-review": 0,
+    };
+    const byNamespace: Record<string, number> = {};
+
+    for (const row of rows) {
+      byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
+      byNamespace[row.namespace] = (byNamespace[row.namespace] ?? 0) + 1;
+    }
+
+    return {
+      total: rows.length,
+      byStatus,
+      byNamespace,
+    };
+  }
+
+  async listAllByNamespace(namespace: string): Promise<OntologyEntitySummary[]> {
+    const rows = await this.tx
+      .current()
+      .select({
+        id: ontologyEntities.id,
+        entityKey: ontologyEntities.entityKey,
+        namespace: ontologyEntities.namespace,
+        domainGroup: ontologyEntities.domainGroup,
+        title: ontologyEntities.title,
+        summary: ontologyEntities.summary,
+        status: ontologyEntities.status,
+        currentRevisionNo: ontologyEntities.currentRevisionNo,
+        updatedAt: ontologyEntities.updatedAt,
+      })
+      .from(ontologyEntities)
+      .where(
+        and(
+          eq(ontologyEntities.namespace, namespace as OntologyNamespace),
+          isNull(ontologyEntities.deletedAt),
+        ),
+      )
+      .orderBy(asc(ontologyEntities.entityKey));
+
+    return rows.map((row) => ({
+      ...row,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+}

@@ -1,0 +1,39 @@
+import type { ErrorCode } from "../../../shared/error/error-code";
+
+export const CatalogErrorCode = {
+  ITEM_NOT_FOUND: {
+    code: "CATALOG_ITEM_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "카탈로그 항목을 찾을 수 없습니다.",
+  },
+  ITEM_ALREADY_EXISTS: {
+    code: "CATALOG_ITEM_ALREADY_EXISTS",
+    httpStatus: 409,
+    defaultMessage: "동일한 식별자의 카탈로그 항목이 이미 존재합니다.",
+  },
+  SKILL_FILE_NOT_FOUND: {
+    code: "CATALOG_SKILL_FILE_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "스킬 첨부 파일을 찾을 수 없습니다.",
+  },
+  FEED_SOURCE_NOT_FOUND: {
+    code: "CATALOG_FEED_SOURCE_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "피드 소스를 찾을 수 없습니다.",
+  },
+  FEED_SYNC_FAILED: {
+    code: "CATALOG_FEED_SYNC_FAILED",
+    httpStatus: 502,
+    defaultMessage: "외부 피드 저장소 동기화에 실패했습니다.",
+  },
+  INVALID_LAYER1_REFERENCE: {
+    code: "CATALOG_INVALID_LAYER1_REFERENCE",
+    httpStatus: 400,
+    defaultMessage: "참조한 레이어 1 온톨로지 항목이 존재하지 않거나 일치하지 않습니다.",
+  },
+  GOVERNANCE_VIOLATION: {
+    code: "CATALOG_GOVERNANCE_VIOLATION",
+    httpStatus: 400,
+    defaultMessage: "스킬 거버넌스 검증을 통과하지 못했습니다.",
+  },
+} as const satisfies Record<string, ErrorCode>;

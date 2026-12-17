@@ -1,0 +1,375 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+// ============================================================================
+// 1. identity 컨텍스트 테이블
+// ============================================================================
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey(),
+    email: text("email").notNull(),
+    displayName: text("display_name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").notNull().$type<"owner" | "admin" | "member">(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_users_email_active")
+      .on(sql`lower(${t.email})`)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const personalAccessTokens = pgTable(
+  "personal_access_tokens",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenPrefix: text("token_prefix").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scopes: text("scopes").array().notNull().default(sql`'{}'::text[]`),
+    allowedProjectIds: uuid("allowed_project_ids").array(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_pat_user_id").on(t.userId)],
+);
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    repoSlug: text("repo_slug"),
+    ontologyProductKey: text("ontology_product_key"),
+    markerToken: text("marker_token").notNull(),
+    visibility: text("visibility")
+      .notNull()
+      .default("private")
+      .$type<"public" | "private" | "internal">(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_projects_slug_active")
+      .on(t.slug)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const projectMembers = pgTable(
+  "project_members",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member").$type<"maintainer" | "member" | "viewer">(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
+);
+
+// ============================================================================
+// 2. ontology 컨텍스트 테이블 (레이어 1)
+// ============================================================================
+
+export const ontologyEntities = pgTable(
+  "ontology_entities",
+  {
+    id: uuid("id").primaryKey(),
+    entityKey: text("entity_key").notNull(),
+    namespace: text("namespace")
+      .notNull()
+      .$type<"infra" | "secret" | "product" | "policy" | "role" | "glossary" | "hr">(),
+    domainGroup: text("domain_group")
+      .notNull()
+      .$type<
+        "domains" | "accounts" | "secrets" | "products" | "policies" | "roles" | "glossary" | "hr"
+      >(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    status: text("status")
+      .notNull()
+      .default("needs-review")
+      .$type<"verified" | "inferred" | "needs-review">(),
+    attributes: jsonb("attributes").$type<Record<string, unknown>>().notNull().default({}),
+    searchText: text("search_text").notNull().default(""),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    currentRevisionNo: integer("current_revision_no").notNull().default(1),
+    createdBy: uuid("created_by"),
+    updatedBy: uuid("updated_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_ontology_entities_key_active")
+      .on(t.entityKey)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_ontology_entities_ns_status")
+      .on(t.namespace, t.status)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const ontologyRelations = pgTable(
+  "ontology_relations",
+  {
+    id: uuid("id").primaryKey(),
+    fromEntityId: uuid("from_entity_id")
+      .notNull()
+      .references(() => ontologyEntities.id, { onDelete: "cascade" }),
+    toEntityId: uuid("to_entity_id")
+      .notNull()
+      .references(() => ontologyEntities.id, { onDelete: "cascade" }),
+    relationType: text("relation_type").notNull(),
+    sourceField: text("source_field").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_ontology_relations_edge").on(
+      t.fromEntityId,
+      t.toEntityId,
+      t.relationType,
+      t.sourceField,
+    ),
+    index("idx_ontology_relations_to").on(t.toEntityId),
+    index("idx_ontology_relations_from").on(t.fromEntityId),
+  ],
+);
+
+export const ontologyRevisions = pgTable(
+  "ontology_revisions",
+  {
+    id: uuid("id").primaryKey(),
+    entityId: uuid("entity_id")
+      .notNull()
+      .references(() => ontologyEntities.id, { onDelete: "cascade" }),
+    revisionNo: integer("revision_no").notNull(),
+    changeType: text("change_type")
+      .notNull()
+      .$type<
+        "created" | "updated" | "status_changed" | "imported" | "rolled_back" | "proposed" | "deleted"
+      >(),
+    statusSnapshot: text("status_snapshot")
+      .notNull()
+      .$type<"verified" | "inferred" | "needs-review">(),
+    attributesSnapshot: jsonb("attributes_snapshot").$type<Record<string, unknown>>().notNull(),
+    diffSummary: text("diff_summary"),
+    reason: text("reason"),
+    actorId: uuid("actor_id"),
+    approvedBy: uuid("approved_by"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("uq_ontology_revisions_entity_rev").on(t.entityId, t.revisionNo)],
+);
+
+// ============================================================================
+// 3. catalog 컨텍스트 테이블 (레이어 2)
+// ============================================================================
+
+export const feedSources = pgTable(
+  "feed_sources",
+  {
+    id: uuid("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    repoUrl: text("repo_url").notNull(),
+    gitRef: text("git_ref").notNull().default("main"),
+    paths: text("paths").array().notNull(),
+    productEntityKey: text("product_entity_key"),
+    visibility: text("visibility").notNull().default("public").$type<"public" | "org_private">(),
+    enabled: boolean("enabled").notNull().default(true),
+    lastSyncedCommit: text("last_synced_commit"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    lastSyncStatus: text("last_sync_status")
+      .notNull()
+      .default("idle")
+      .$type<"idle" | "syncing" | "success" | "failed">(),
+    lastSyncError: text("last_sync_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_feed_sources_slug_active")
+      .on(t.slug)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const catalogItems = pgTable(
+  "catalog_items",
+  {
+    id: uuid("id").primaryKey(),
+    itemType: text("item_type").notNull().$type<"skill" | "mcp" | "bundle">(),
+    slug: text("slug").notNull(),
+    canonicalKey: text("canonical_key").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    visibility: text("visibility")
+      .notNull()
+      .default("org_private")
+      .$type<"public" | "org_private">(),
+    origin: text("origin").notNull().default("local").$type<"local" | "synced">(),
+    feedSourceId: uuid("feed_source_id").references(() => feedSources.id, {
+      onDelete: "set null",
+    }),
+    audience: text("audience").notNull().default("all").$type<"dev" | "ops" | "docs" | "all">(),
+    autonomy: text("autonomy").$type<"advisory" | "draft" | "execute" | null>(),
+    tier: text("tier").$type<"core" | "domain" | "product" | null>(),
+    status: text("status")
+      .notNull()
+      .default("needs-review")
+      .$type<"verified" | "inferred" | "needs-review">(),
+    version: text("version").notNull().default("0.1.0"),
+    iconUrl: text("icon_url"),
+    homepageUrl: text("homepage_url"),
+    screenshots: jsonb("screenshots").$type<string[]>().notNull().default([]),
+    activation: jsonb("activation").$type<Record<string, unknown>>().notNull().default({}),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    spec: jsonb("spec").$type<Record<string, unknown>>().notNull().default({}),
+    contentBody: text("content_body"),
+    contentHash: text("content_hash"),
+    searchText: text("search_text").notNull().default(""),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    createdBy: uuid("created_by"),
+    updatedBy: uuid("updated_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_catalog_items_canonical_active")
+      .on(t.canonicalKey)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_catalog_items_type_vis_status")
+      .on(t.itemType, t.visibility, t.status)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const catalogSkillFiles = pgTable(
+  "catalog_skill_files",
+  {
+    id: uuid("id").primaryKey(),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    relPath: text("rel_path").notNull(),
+    content: text("content").notNull(),
+    contentHash: text("content_hash").notNull(),
+    lineCount: integer("line_count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("uq_catalog_skill_files_item_path").on(t.catalogItemId, t.relPath)],
+);
+
+export const catalogEntityRefs = pgTable(
+  "catalog_entity_refs",
+  {
+    id: uuid("id").primaryKey(),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    targetEntityKey: text("target_entity_key").notNull(),
+    refField: text("ref_field").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_catalog_entity_refs_edge").on(
+      t.catalogItemId,
+      t.targetEntityKey,
+      t.refField,
+    ),
+    index("idx_catalog_entity_refs_target").on(t.targetEntityKey),
+  ],
+);
+
+export const catalogBundleMembers = pgTable(
+  "catalog_bundle_members",
+  {
+    bundleItemId: uuid("bundle_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    memberItemId: uuid("member_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.bundleItemId, t.memberItemId] })],
+);
+
+// ============================================================================
+// 4. mcp 컨텍스트 테이블 (레이어 3)
+// ============================================================================
+
+export const mcpAuditLogs = pgTable(
+  "mcp_audit_logs",
+  {
+    id: uuid("id").primaryKey(),
+    traceId: text("trace_id").notNull(),
+    userId: uuid("user_id"),
+    patId: uuid("pat_id"),
+    projectSlug: text("project_slug"),
+    guardMode: text("guard_mode")
+      .notNull()
+      .$type<"project_query" | "marker_verified" | "initialize_open" | "rejected">(),
+    method: text("method").notNull(),
+    targetName: text("target_name"),
+    status: text("status").notNull().$type<"ok" | "denied" | "error">(),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_mcp_audit_logs_created_at").on(t.createdAt),
+    index("idx_mcp_audit_logs_project").on(t.projectSlug, t.createdAt),
+  ],
+);
+
+export const schema = {
+  users,
+  personalAccessTokens,
+  projects,
+  projectMembers,
+  ontologyEntities,
+  ontologyRelations,
+  ontologyRevisions,
+  feedSources,
+  catalogItems,
+  catalogSkillFiles,
+  catalogEntityRefs,
+  catalogBundleMembers,
+  mcpAuditLogs,
+};
+
+export type DenSchema = typeof schema;

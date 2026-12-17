@@ -1,0 +1,249 @@
+export type UserRole = "owner" | "admin" | "member";
+export type OntologyNamespace =
+  | "infra"
+  | "secret"
+  | "product"
+  | "policy"
+  | "role"
+  | "glossary"
+  | "hr";
+export type OntologyDomainGroup =
+  | "domains"
+  | "accounts"
+  | "secrets"
+  | "products"
+  | "policies"
+  | "roles"
+  | "glossary"
+  | "hr";
+export type OntologyStatus = "verified" | "inferred" | "needs-review";
+export type CatalogItemType = "skill" | "mcp" | "bundle";
+export type CatalogVisibility = "public" | "org_private";
+export type CatalogAudience = "dev" | "ops" | "docs" | "all";
+export type PatScope =
+  | "mcp:read"
+  | "ontology:read"
+  | "ontology:propose"
+  | "ontology:write"
+  | "catalog:read"
+  | "catalog:write"
+  | "projects:write";
+
+export interface CursorSlice<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface UserView {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PatView {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  scopes: PatScope[];
+  allowedProjectIds: string[] | null;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface ProjectView {
+  id: string;
+  slug: string;
+  name: string;
+  repoSlug: string | null;
+  ontologyProductKey: string | null;
+  markerToken: string;
+  visibility: "public" | "private" | "internal";
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectSnippets {
+  mcpJson: Record<string, unknown>;
+  markerJson: {
+    schemaVersion: 1;
+    project: string;
+    markerToken: string;
+  };
+}
+
+export interface OntologyStatsView {
+  total: number;
+  byStatus: Record<OntologyStatus, number>;
+  byNamespace: Record<string, number>;
+}
+
+export interface OntologyEntitySummary {
+  id: string;
+  entityKey: string;
+  namespace: OntologyNamespace;
+  domainGroup: OntologyDomainGroup;
+  title: string;
+  summary: string;
+  status: OntologyStatus;
+  currentRevisionNo: number;
+  updatedAt: string;
+}
+
+export interface OntologyRelationEdge {
+  fromEntityKey: string;
+  fromDomainGroup: OntologyDomainGroup;
+  toEntityKey: string;
+  toDomainGroup: OntologyDomainGroup;
+  relationType: string;
+  sourceField: string;
+}
+
+export interface OntologyEntityDetail extends OntologyEntitySummary {
+  attributes: Record<string, unknown>;
+  outgoingRelations: OntologyRelationEdge[];
+  incomingRelations: OntologyRelationEdge[];
+  createdAt: string;
+}
+
+export interface RevisionView {
+  id: string;
+  revisionNo: number;
+  changeType: string;
+  statusSnapshot: OntologyStatus;
+  attributesSnapshot: Record<string, unknown>;
+  diffSummary: string | null;
+  reason: string | null;
+  actorId: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+}
+
+export interface ImpactReport {
+  rootEntityKey: string;
+  rootTitle: string;
+  directEntities: Array<{
+    entityKey: string;
+    title: string;
+    domainGroup: OntologyDomainGroup;
+    status: OntologyStatus;
+    depth: number;
+    viaRelationType: string;
+    viaSourceField: string;
+    path: string[];
+  }>;
+  transitiveEntities: Array<{
+    entityKey: string;
+    title: string;
+    domainGroup: OntologyDomainGroup;
+    status: OntologyStatus;
+    depth: number;
+    viaRelationType: string;
+    viaSourceField: string;
+    path: string[];
+  }>;
+  impactedAssets: Array<{
+    assetType: "skill" | "mcp" | "bundle" | "feed_source";
+    canonicalKey: string;
+    title: string;
+    refField: string;
+    viaEntityKey: string;
+    depth: number;
+  }>;
+}
+
+export interface YamlImportResult {
+  created: number;
+  updated: number;
+  warnings: string[];
+  entityKeys: string[];
+}
+
+export interface CatalogItemSummary {
+  id: string;
+  itemType: CatalogItemType;
+  slug: string;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  visibility: CatalogVisibility;
+  origin: "local" | "synced";
+  audience: CatalogAudience;
+  autonomy: "advisory" | "draft" | "execute" | null;
+  tier: "core" | "domain" | "product" | null;
+  status: OntologyStatus;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  updatedAt: string;
+}
+
+export interface CatalogItemDetail extends CatalogItemSummary {
+  feedSourceId: string | null;
+  screenshots: string[];
+  activation: Record<string, unknown>;
+  spec: Record<string, unknown>;
+  contentBody: string | null;
+  refs: Array<{ targetEntityKey: string; refField: string }>;
+  files: Array<{ relPath: string; lineCount: number; updatedAt: string }>;
+  bundleMembers: CatalogItemSummary[];
+  createdAt: string;
+}
+
+export interface CatalogSkillFileDetail {
+  relPath: string;
+  content: string;
+  contentHash: string;
+  lineCount: number;
+  updatedAt: string;
+}
+
+export interface FeedSourceView {
+  id: string;
+  slug: string;
+  name: string;
+  repoUrl: string;
+  gitRef: string;
+  paths: string[];
+  productEntityKey: string | null;
+  visibility: CatalogVisibility;
+  enabled: boolean;
+  lastSyncedCommit: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: "idle" | "syncing" | "success" | "failed";
+  lastSyncError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SyncFeedResult {
+  sourceSlug: string;
+  commitSha: string;
+  importedCount: number;
+  skippedCount: number;
+  warnings: string[];
+}
+
+export type McpGuardMode = "project_query" | "marker_verified" | "initialize_open" | "rejected";
+export type McpAuditStatus = "ok" | "denied" | "error";
+
+export interface McpAuditLogView {
+  id: string;
+  traceId: string;
+  userId: string | null;
+  patId: string | null;
+  projectSlug: string | null;
+  guardMode: McpGuardMode;
+  method: string;
+  targetName: string | null;
+  status: McpAuditStatus;
+  latencyMs: number;
+  createdAt: string;
+}

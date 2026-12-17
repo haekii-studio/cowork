@@ -1,0 +1,249 @@
+import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
+import type { EntityData } from "../../../../shared/domain/entity-data";
+import type { OntologyStatus } from "../../../ontology";
+import type {
+  CatalogAudience,
+  CatalogItemType,
+  CatalogOrigin,
+  CatalogVisibility,
+  SkillAutonomy,
+  SkillTier,
+} from "../../catalog.facade";
+import { sha256Hex } from "./skill-governance.policy";
+
+export class CatalogItem {
+  private static readonly SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+  readonly id!: string;
+  readonly itemType!: CatalogItemType;
+  readonly slug!: string;
+  readonly canonicalKey!: string;
+  readonly title!: string;
+  readonly description!: string;
+  readonly visibility!: CatalogVisibility;
+  readonly origin!: CatalogOrigin;
+  readonly feedSourceId!: string | null;
+  readonly audience!: CatalogAudience;
+  readonly autonomy!: SkillAutonomy | null;
+  readonly tier!: SkillTier | null;
+  readonly status!: OntologyStatus;
+  readonly version!: string;
+  readonly iconUrl!: string | null;
+  readonly homepageUrl!: string | null;
+  readonly screenshots!: readonly string[];
+  readonly activation!: Readonly<Record<string, unknown>>;
+  readonly tags!: readonly string[];
+  readonly spec!: Readonly<Record<string, unknown>>;
+  readonly contentBody!: string | null;
+  readonly contentHash!: string | null;
+  readonly searchText!: string;
+  readonly createdBy!: string | null;
+  readonly updatedBy!: string | null;
+  readonly createdAt!: Date;
+  readonly updatedAt!: Date;
+  readonly deletedAt!: Date | null;
+
+  private constructor(data: EntityData<CatalogItem>) {
+    Object.assign(this, {
+      ...data,
+      screenshots: Object.freeze([...data.screenshots]),
+      activation: Object.freeze(structuredClone(data.activation)),
+      tags: Object.freeze([...data.tags]),
+      spec: Object.freeze(structuredClone(data.spec)),
+    });
+  }
+
+  static buildCanonicalKey(itemType: CatalogItemType, slug: string): string {
+    return `${itemType}.${slug}`;
+  }
+
+  static create(params: {
+    id: string;
+    itemType: CatalogItemType;
+    slug: string;
+    title: string;
+    description: string;
+    visibility: CatalogVisibility;
+    origin: CatalogOrigin;
+    feedSourceId: string | null;
+    audience: CatalogAudience;
+    autonomy: SkillAutonomy | null;
+    tier: SkillTier | null;
+    status: OntologyStatus;
+    version: string;
+    iconUrl: string | null;
+    homepageUrl: string | null;
+    screenshots: readonly string[];
+    activation: Record<string, unknown>;
+    tags: readonly string[];
+    spec: Record<string, unknown>;
+    contentBody: string | null;
+    actorId: string | null;
+    now: Date;
+  }): CatalogItem {
+    const normalized = CatalogItem.validateAndNormalizeFields({
+      itemType: params.itemType,
+      slug: params.slug,
+      title: params.title,
+      description: params.description,
+      tags: params.tags,
+      spec: params.spec,
+      contentBody: params.contentBody,
+    });
+
+    return new CatalogItem({
+      ...params,
+      ...normalized,
+      createdBy: params.actorId,
+      updatedBy: params.actorId,
+      createdAt: params.now,
+      updatedAt: params.now,
+      deletedAt: null,
+    });
+  }
+
+  static reconstitute(row: EntityData<CatalogItem>): CatalogItem {
+    return new CatalogItem(row);
+  }
+
+  update(
+    patch: {
+      title?: string;
+      description?: string;
+      visibility?: CatalogVisibility;
+      audience?: CatalogAudience;
+      autonomy?: SkillAutonomy | null;
+      tier?: SkillTier | null;
+      status?: OntologyStatus;
+      version?: string;
+      iconUrl?: string | null;
+      homepageUrl?: string | null;
+      screenshots?: readonly string[];
+      activation?: Record<string, unknown>;
+      tags?: readonly string[];
+      spec?: Record<string, unknown>;
+      contentBody?: string | null;
+    },
+    actorId: string | null,
+    now: Date,
+  ): void {
+    const nextSpec = patch.spec ?? (this.spec as Record<string, unknown>);
+    const nextContentBody = patch.contentBody !== undefined ? patch.contentBody : this.contentBody;
+    const normalized = CatalogItem.validateAndNormalizeFields({
+      itemType: this.itemType,
+      slug: this.slug,
+      title: patch.title ?? this.title,
+      description: patch.description ?? this.description,
+      tags: patch.tags ?? this.tags,
+      spec: nextSpec,
+      contentBody: nextContentBody,
+    });
+
+    this.assign({
+      title: normalized.title,
+      description: normalized.description,
+      visibility: patch.visibility ?? this.visibility,
+      audience: patch.audience ?? this.audience,
+      autonomy: patch.autonomy !== undefined ? patch.autonomy : this.autonomy,
+      tier: patch.tier !== undefined ? patch.tier : this.tier,
+      status: patch.status ?? this.status,
+      version: patch.version ?? this.version,
+      iconUrl: patch.iconUrl !== undefined ? patch.iconUrl : this.iconUrl,
+      homepageUrl: patch.homepageUrl !== undefined ? patch.homepageUrl : this.homepageUrl,
+      screenshots: patch.screenshots ? Object.freeze([...patch.screenshots]) : this.screenshots,
+      activation: patch.activation
+        ? Object.freeze(structuredClone(patch.activation))
+        : this.activation,
+      tags: normalized.tags,
+      spec: Object.freeze(structuredClone(nextSpec)),
+      contentBody: nextContentBody,
+      contentHash: normalized.contentHash,
+      searchText: normalized.searchText,
+      updatedBy: actorId,
+      updatedAt: now,
+    });
+  }
+
+  softDelete(actorId: string | null, now: Date): void {
+    this.assign({
+      updatedBy: actorId,
+      updatedAt: now,
+      deletedAt: now,
+    });
+  }
+
+  private assign(patch: Partial<EntityData<CatalogItem>>): void {
+    Object.assign(this, patch);
+  }
+
+  private static buildSearchText(input: {
+    canonicalKey: string;
+    slug: string;
+    title: string;
+    description: string;
+    tags: readonly string[];
+  }): string {
+    return [input.canonicalKey, input.slug, input.title, input.description, ...input.tags]
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 4000);
+  }
+
+  private static validateAndNormalizeFields(params: {
+    itemType: CatalogItemType;
+    slug: string;
+    title: string;
+    description: string;
+    tags: readonly string[];
+    spec: Readonly<Record<string, unknown>>;
+    contentBody: string | null;
+  }): {
+    slug: string;
+    canonicalKey: string;
+    title: string;
+    description: string;
+    tags: readonly string[];
+    contentHash: string;
+    searchText: string;
+  } {
+    const slug = params.slug.trim().toLowerCase();
+    const title = params.title.trim();
+    const description = params.description.trim();
+
+    if (!CatalogItem.SLUG_REGEX.test(slug) || slug.length < 2 || slug.length > 64) {
+      throw new DomainRuleViolation("카탈로그 항목 slug 형식이 올바르지 않습니다.", [
+        { field: "slug", message: "2~64자의 소문자 영숫자와 하이픈(-)만 허용됩니다." },
+      ]);
+    }
+    if (!title) {
+      throw new DomainRuleViolation("제목은 비어 있을 수 없습니다.", [
+        { field: "title", message: "제목을 입력하세요." },
+      ]);
+    }
+    if (!description) {
+      throw new DomainRuleViolation("설명은 비어 있을 수 없습니다.", [
+        { field: "description", message: "설명을 입력하세요." },
+      ]);
+    }
+
+    const tags = Object.freeze([
+      ...new Set(params.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)),
+    ]);
+    const canonicalKey = CatalogItem.buildCanonicalKey(params.itemType, slug);
+    const contentHash =
+      params.contentBody !== null
+        ? sha256Hex(params.contentBody)
+        : sha256Hex(JSON.stringify(params.spec));
+
+    return {
+      slug,
+      canonicalKey,
+      title,
+      description,
+      tags,
+      contentHash,
+      searchText: CatalogItem.buildSearchText({ canonicalKey, slug, title, description, tags }),
+    };
+  }
+}

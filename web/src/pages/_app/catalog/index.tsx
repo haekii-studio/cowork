@@ -1,0 +1,392 @@
+import { useRef, useState, type FormEvent } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  Field,
+  FieldGroup,
+  ModalDialog,
+  SegmentedControl,
+  Select,
+  Spinner,
+  Textarea,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
+import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import type { CatalogItemType, CatalogVisibility, OntologyStatus } from "@/shared/api/types";
+import { isAdminRole } from "@/shared/lib/permissions";
+import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { HkIcon } from "@/shared/ui/hk-icon";
+import { Page } from "@/shared/ui/layout/page";
+import {
+  CatalogTypeBadge,
+  OntologyStatusBadge,
+  VisibilityBadge,
+} from "@/shared/ui/status-badge";
+
+export const Route = createFileRoute("/_app/catalog/")({
+  component: CatalogPage,
+});
+
+function CatalogPage() {
+  const { data: user } = useSuspenseQuery(meQueryOptions());
+  const isAdmin = isAdminRole(user.role);
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const createItemDialogRef = useRef<HTMLDialogElement>(null);
+
+  const [itemType, setItemType] = useState<string>("all");
+  const [visibility, setVisibility] = useState<string>("all");
+  const [q, setQ] = useState("");
+
+  const [newType, setNewType] = useState<CatalogItemType>("skill");
+  const [newSlug, setNewSlug] = useState("");
+  const [newTitle, setNewTitle] = useState("");
+  const [newDesc, setNewDesc] = useState("");
+  const [newVis, setNewVis] = useState<CatalogVisibility>("org_private");
+  const [newStatus, setNewStatus] = useState<OntologyStatus>("needs-review");
+  const [newBody, setNewBody] = useState("# 절차\n\n1. 작업을 확인합니다.\n");
+  const [newMcpSpec, setNewMcpSpec] = useState(
+    JSON.stringify(
+      {
+        transport: "stdio",
+        command: "npx",
+        args: ["-y", "@modelcontextprotocol/server-github"],
+        env_refs: [],
+      },
+      null,
+      2,
+    ),
+  );
+  const [itemFormError, setItemFormError] = useState<string | null>(null);
+
+  const searchParams = {
+    q: q.trim() || undefined,
+    itemType: itemType === "all" ? undefined : (itemType as CatalogItemType),
+    visibility: visibility === "all" ? undefined : (visibility as CatalogVisibility),
+    size: 48,
+  };
+
+  const catalogQuery = useQuery({
+    queryKey: denQueryKeys.catalogList(searchParams),
+    queryFn: () => denApi.catalog.list(searchParams),
+  });
+
+  const createItemMutation = useMutation({
+    mutationFn: denApi.catalog.create,
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      toast.show({
+        title: isAdmin
+          ? `'${res.item.canonicalKey}'를 등록했습니다.`
+          : `'${res.item.canonicalKey}' 초안을 제안했습니다.`,
+        description:
+          res.warnings.length > 0
+            ? `거버넌스 주의 ${res.warnings.length}건`
+            : isAdmin
+              ? undefined
+              : "관리자 승인 후 verified 상태로 확정됩니다.",
+        color: res.warnings.length > 0 ? "warning" : "success",
+      });
+      setNewSlug("");
+      setNewTitle("");
+      setNewDesc("");
+      createItemDialogRef.current?.close();
+    },
+    onError: (err) => {
+      setItemFormError(err instanceof ProblemDetailsError ? err.message : "등록에 실패했습니다.");
+    },
+  });
+
+  const handleCreateItem = (e: FormEvent) => {
+    e.preventDefault();
+    setItemFormError(null);
+    let spec: Record<string, unknown> = {};
+    if (newType === "mcp") {
+      try {
+        spec = JSON.parse(newMcpSpec) as Record<string, unknown>;
+      } catch {
+        setItemFormError("MCP 명세 JSON 구문이 올바르지 않습니다.");
+        return;
+      }
+    }
+    createItemMutation.mutate({
+      itemType: newType,
+      slug: newSlug,
+      title: newTitle,
+      description: newDesc,
+      visibility: newVis,
+      status: isAdmin ? newStatus : "needs-review",
+      contentBody: newType === "skill" ? newBody : null,
+      spec,
+    });
+  };
+
+  const items = catalogQuery.data?.items ?? [];
+  const hasFilter = Boolean(q.trim() || itemType !== "all" || visibility !== "all");
+
+  return (
+    <Page
+      crumbs={[{ label: "마켓스토어" }]}
+      actions={
+        isAdmin ? (
+          <Link to="/admin/feeds">
+            <Button variant="outlined" size="s" start={<HkIcon name="refresh" size={14} />}>
+              피드 동기화
+            </Button>
+          </Link>
+        ) : null
+      }
+      create={
+        <Button
+          color="brand"
+          variant="accent"
+          size="s"
+          start={<HkIcon name="plus" size={15} />}
+          onClick={() => createItemDialogRef.current?.showModal()}
+        >
+          {isAdmin ? "스킬 · MCP 등록" : "초안 제안"}
+        </Button>
+      }
+      views={
+        <SegmentedControl
+          label="카탈로그 유형"
+          size="s"
+          value={itemType}
+          onValueChange={setItemType}
+          options={[
+            { value: "all", label: "전체" },
+            { value: "skill", label: "스킬" },
+            { value: "mcp", label: "승인 MCP" },
+            { value: "bundle", label: "번들" },
+          ]}
+        />
+      }
+      tools={
+        <>
+          <TextField
+            size="s"
+            aria-label="카탈로그 검색"
+            placeholder="스킬, MCP, 태그 검색..."
+            start={<HkIcon name="search" size={15} />}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            style={{ width: "220px" }}
+          />
+          <Select
+            size="s"
+            aria-label="공개 범위"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value)}
+          >
+            <option value="all">공개 + 사내</option>
+            <option value="public">공개(public)</option>
+            <option value="org_private">사내(org_private)</option>
+          </Select>
+        </>
+      }
+    >
+      {catalogQuery.isLoading ? (
+        <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+          <Spinner label="마켓스토어 불러오는 중" />
+        </div>
+      ) : items.length === 0 ? (
+        <DenEmptyState
+          kind={hasFilter ? "search" : "empty"}
+          title="등록된 스킬 · MCP가 없습니다"
+          description={
+            isAdmin
+              ? "사내 스킬을 등록하거나 운영·관리 > 피드 소스 동기화에서 공개 저장소를 연결하세요."
+              : "조건을 변경하거나 새 스킬·MCP 초안을 제안해 보세요."
+          }
+          actions={
+            <Button
+              color="brand"
+              variant="accent"
+              start={<HkIcon name="plus" size={15} />}
+              onClick={() => createItemDialogRef.current?.showModal()}
+            >
+              {isAdmin ? "첫 항목 등록" : "초안 제안"}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="den-grid-cards">
+          {items.map((item) => (
+            <Card
+              key={item.id}
+              variant="outlined"
+              size="m"
+              header={
+                <div className="den-stack-xs">
+                  <div className="den-row-between">
+                    <CatalogTypeBadge itemType={item.itemType} />
+                    <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+                      <VisibilityBadge visibility={item.visibility} />
+                      <OntologyStatusBadge status={item.status} />
+                    </div>
+                  </div>
+                  <Link
+                    to="/catalog/$itemType/$slug"
+                    params={{ itemType: item.itemType, slug: item.slug }}
+                    className="hkui-card-link"
+                    style={{
+                      fontWeight: 700,
+                      fontSize: "var(--hkui-sys-font-size-l)",
+                    }}
+                  >
+                    {item.title}
+                  </Link>
+                  <div className="den-mono den-muted">{item.canonicalKey}</div>
+                </div>
+              }
+              footer={
+                <div className="den-row-between">
+                  <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+                    <Badge variant="outlined" size="xs">
+                      {item.audience}
+                    </Badge>
+                    <Badge variant="outlined" size="xs">
+                      {item.origin}
+                    </Badge>
+                  </div>
+                  <span className="den-mono den-muted">v{item.version}</span>
+                </div>
+              }
+            >
+              <p style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-s)" }}>
+                {item.description}
+              </p>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <ModalDialog
+        id="create-catalog-item-dialog"
+        ref={createItemDialogRef}
+        size="l"
+        label={isAdmin ? "카탈로그 항목 등록" : "카탈로그 초안 제안"}
+      >
+        <form className="den-dialog-content" onSubmit={handleCreateItem}>
+          <h2 className="den-dialog-title">
+            {isAdmin ? "스킬 · 승인 MCP · 번들 등록" : "스킬 · MCP 초안 제안"}
+          </h2>
+          {!isAdmin ? (
+            <Callout color="brand" size="s">
+              <p>
+                제안한 항목은 <code className="den-mono">needs-review</code> 상태로 등록되며, 관리자
+                승인 후 <code className="den-mono">verified</code>로 확정됩니다.
+              </p>
+            </Callout>
+          ) : null}
+          {itemFormError ? (
+            <Callout color="danger" size="s">
+              <p>{itemFormError}</p>
+            </Callout>
+          ) : null}
+          <FieldGroup>
+            <Field label="항목 유형" required>
+              <Select
+                value={newType}
+                onChange={(e) => setNewType(e.target.value as CatalogItemType)}
+              >
+                <option value="skill">스킬 (SKILL.md)</option>
+                <option value="mcp">승인 MCP 명세</option>
+                <option value="bundle">플러그인 번들</option>
+              </Select>
+            </Field>
+            <Field label="슬러그 (소문자·하이픈)" required>
+              <TextField
+                placeholder="예: repo-security-check"
+                value={newSlug}
+                onChange={(e) => setNewSlug(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="표시 이름" required>
+              <TextField
+                placeholder="항목 제목"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="설명" required>
+              <TextField
+                placeholder="언제·왜 사용하는지 간결히 설명"
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="공개 범위">
+              <Select
+                value={newVis}
+                onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
+              >
+                <option value="org_private">사내 전용 (org_private)</option>
+                <option value="public">공개 (public)</option>
+              </Select>
+            </Field>
+            {isAdmin ? (
+              <Field label="초기 상태">
+                <Select
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
+                >
+                  <option value="needs-review">needs-review</option>
+                  <option value="verified">verified</option>
+                </Select>
+              </Field>
+            ) : null}
+            {newType === "skill" ? (
+              <Field
+                label="SKILL.md 본문"
+                description="500줄 이하 권장. 시크릿·프롬프트 인젝션 패턴을 자동 검사합니다."
+              >
+                <Textarea
+                  rows={8}
+                  value={newBody}
+                  onChange={(e) => setNewBody(e.target.value)}
+                  className="den-mono"
+                />
+              </Field>
+            ) : null}
+            {newType === "mcp" ? (
+              <Field
+                label="MCP 연결 명세 (JSON)"
+                description="실제 시크릿 값 없이 env_refs(secret.*) 이름표만 기록합니다."
+              >
+                <Textarea
+                  rows={8}
+                  value={newMcpSpec}
+                  onChange={(e) => setNewMcpSpec(e.target.value)}
+                  className="den-mono"
+                />
+              </Field>
+            ) : null}
+          </FieldGroup>
+          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+            <Button variant="outlined" onClick={() => createItemDialogRef.current?.close()}>
+              취소
+            </Button>
+            <Button
+              type="submit"
+              color="brand"
+              variant="accent"
+              loading={createItemMutation.isPending}
+            >
+              {isAdmin ? "등록" : "초안 제안"}
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
+    </Page>
+  );
+}

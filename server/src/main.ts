@@ -1,0 +1,70 @@
+import "reflect-metadata";
+import fastifyCookie from "@fastify/cookie";
+import { Logger } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { AppModule } from "./app.module";
+import { getEnv } from "./shared/config/env";
+import { ProblemDetailsExceptionFilter } from "./shared/web/problem-details.filter";
+import { registerSpaStaticAssets } from "./shared/web/spa-fallback";
+import { registerTraceIdHook } from "./shared/web/trace-id.context";
+
+export async function createDenApp(): Promise<NestFastifyApplication> {
+  const env = getEnv();
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter({ logger: false }),
+  );
+
+  const fastify = app.getHttpAdapter().getInstance();
+  registerTraceIdHook(fastify);
+  await app.register(fastifyCookie);
+
+  app.enableCors({
+    origin: env.WEB_ORIGIN.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    credentials: true,
+    exposedHeaders: ["X-Trace-Id"],
+  });
+
+  const spaIndexHtml = await registerSpaStaticAssets(fastify, env.DEN_STATIC_DIR);
+  app.useGlobalFilters(new ProblemDetailsExceptionFilter(spaIndexHtml));
+
+  const openApiConfig = new DocumentBuilder()
+    .setTitle("Den API")
+    .setDescription("셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP API")
+    .setVersion("0.1.0")
+    .addBearerAuth()
+    .addCookieAuth("den_session")
+    .build();
+  const openApiDocument = SwaggerModule.createDocument(app, openApiConfig);
+
+  // 프론트엔드 계약 단일 원본(/api/v1/openapi.json) 노출
+  fastify.get("/api/v1/openapi.json", async () => openApiDocument);
+  if (env.NODE_ENV !== "production") {
+    SwaggerModule.setup("api/v1/docs", app, openApiDocument);
+  }
+
+  app.enableShutdownHooks();
+
+  return app;
+}
+
+async function bootstrap(): Promise<void> {
+  const env = getEnv();
+  const app = await createDenApp();
+  await app.listen(env.PORT, "0.0.0.0");
+  Logger.log(
+    `Den 서버가 http://0.0.0.0:${env.PORT} 에서 기동되었습니다 (NestJS 12 + Fastify 5).`,
+    "Bootstrap",
+  );
+}
+
+if (require.main === module) {
+  bootstrap().catch((err: unknown) => {
+    console.error("[den:server] 기동 실패:", err);
+    process.exit(1);
+  });
+}

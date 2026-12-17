@@ -18,6 +18,44 @@ configureIcons(iconsForCore("duotone"));
 const svg = renderIconSvg("calendar", { variant: "duotone", size: 20 });
 ```
 
+React 앱에서는 외부 아이콘 라이브러리를 설치하지 말고 `iconBody()`로 얇은 `<Icon>` 래퍼를 만들어 JSX에서 직접 사용합니다(활성 항목은 `duotone`, 비활성 항목은 `linear` 권장).
+
+```tsx
+import { iconBody, type IconName, type IconVariant } from "@haekii-studio/ui/assets/icons";
+
+export function HkIcon({
+  name,
+  variant = "linear",
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: {
+  name: IconName;
+  variant?: IconVariant;
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+      dangerouslySetInnerHTML={{ __html: iconBody(name, variant) }}
+    />
+  );
+}
+```
+
 주요 내보내기: `ICONS`, `ICON_NAMES`, `ICON_MAP`, `ICON_CATEGORIES`, `ICON_VARIANTS`, `getIcon`, `listIcons`, `iconBody`, `renderIconSvg`, `iconDataUri`, `iconsForCore`.
 
 ### 전체 80종 이름표
@@ -34,7 +72,7 @@ const svg = renderIconSvg("calendar", { variant: "duotone", size: 20 });
 
 투명 배경 WebP(640×427, 3:2) — **3개 스타일 × 5개 상태 × 3종 = 45장**. 번들러가 필요한 파일만 개별 임포트합니다.
 
-- **스타일 (`EMPTY_STATE_STYLES`)**:
+- **스타일 (`EMPTY_STATE_STYLES`)**: 테마에 맞춰 `modern → drawing`, `soft → modern-3d`, `retro → pixel-8bit` 조합을 권장합니다.
   - `drawing`: 검은 펜 선 + 코발트 포인트 1곳. 다크 모드에서 CSS 자동 반전되며 `drawingRecolorMatrix(inkHex, accentHex)` / `renderDrawingRecolorFilterSvg(id, inkHex, accentHex)`로 브랜드 색 재착색 가능.
   - `modern-3d`: 매트 포슬린·샌드우드·코발트 포인트의 스튜디오 3D 디오라마.
   - `pixel-8bit`: 큼직한 도트 블록 (`image-rendering: pixelated` 권장).
