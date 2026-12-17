@@ -139,14 +139,19 @@ EOF
   log ".env 파일을 생성했습니다 (권한 600)."
 fi
 
+COMPOSE_ARGS=(--env-file "${ENV_FILE}" -f "${COMPOSE_FILE}")
+if [ -f "${SCRIPT_DIR}/docker-compose.override.yml" ]; then
+  COMPOSE_ARGS+=(-f "${SCRIPT_DIR}/docker-compose.override.yml")
+fi
+
 INSTALL_MODE="${DEN_INSTALL_MODE:-build}"
 if [ "${INSTALL_MODE}" = "pull" ]; then
   log "컨테이너 이미지를 받아 기동합니다..."
-  "${DOCKER_CMD[@]}" compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" pull
-  "${DOCKER_CMD[@]}" compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d
+  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" pull
+  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" up -d
 else
   log "Docker 이미지를 빌드하고 2컨테이너(den-app + postgres)를 기동합니다..."
-  "${DOCKER_CMD[@]}" compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d --build
+  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" up -d --build
 fi
 
 # .env에서 PORT / DEN_PUBLIC_URL / DEN_BOOTSTRAP_ADMIN_EMAIL 읽기
@@ -166,13 +171,13 @@ done
 
 if [ "${READY}" != "1" ]; then
   log "헬스체크가 시간 내에 응답하지 않았습니다. 최근 로그를 출력합니다:"
-  "${DOCKER_CMD[@]}" compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" logs --tail=50 den-app
+  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" logs --tail=50 den-app
   exit 1
 fi
 
 if [ "${DEN_SEED_SAMPLE:-0}" = "1" ]; then
   log "초기 샘플 데이터를 적재합니다..."
-  "${DOCKER_CMD[@]}" compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T den-app node dist/shared/persistence/seed-sample.js
+  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" exec -T den-app node dist/shared/persistence/seed-sample.js
 fi
 
 cat <<EOF
