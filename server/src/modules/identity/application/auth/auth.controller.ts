@@ -41,7 +41,13 @@ export class AuthController {
   @HttpCode(204)
   @ApiOperation({ summary: "로그아웃 및 세션 쿠키 제거" })
   logout(@Res({ passthrough: true }) reply: FastifyReply): void {
-    reply.clearCookie(HmacSessionSigner.COOKIE_NAME, { path: "/" });
+    const env = getEnv();
+    reply.clearCookie(HmacSessionSigner.COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: env.SESSION_COOKIE_SECURE,
+      path: "/",
+    });
   }
 
   @Get("me")

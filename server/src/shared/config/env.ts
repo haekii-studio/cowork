@@ -37,6 +37,13 @@ const envSchema = z.object({
   DEN_STATIC_DIR: z.string().optional(),
   DEN_SYNC_WORKDIR: z.string().default("./.den-sync-cache"),
   DEN_UPLOAD_DIR: z.string().default("./.den-uploads"),
+  DEN_SECRET_KEY: z.string().min(16).optional(),
+  DEN_LLM_PROVIDER: z
+    .enum(["openai", "anthropic", "google", "openai_compatible"])
+    .optional(),
+  DEN_LLM_MODEL: z.string().min(1).optional(),
+  DEN_LLM_API_KEY: z.string().min(1).optional(),
+  DEN_LLM_BASE_URL: z.string().url().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

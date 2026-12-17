@@ -33,6 +33,17 @@ export const Route = createFileRoute("/_app/catalog/")({
   component: CatalogPage,
 });
 
+const AUDIENCE_LABELS: Record<string, string> = {
+  dev: "개발",
+  all: "전사",
+  ops: "운영",
+};
+
+const ORIGIN_LABELS: Record<string, string> = {
+  local: "사내 등록",
+  feed: "외부 동기화",
+};
+
 function CatalogPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = isAdminRole(user.role);
@@ -83,14 +94,14 @@ function CatalogPage() {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       toast.show({
         title: isAdmin
-          ? `'${res.item.canonicalKey}'를 등록했습니다.`
-          : `'${res.item.canonicalKey}' 초안을 제안했습니다.`,
+          ? `'${res.item.title}' 항목을 등록했습니다.`
+          : `'${res.item.title}' 등록을 요청했습니다.`,
         description:
           res.warnings.length > 0
-            ? `거버넌스 주의 ${res.warnings.length}건`
+            ? `확인 필요 ${res.warnings.length}건`
             : isAdmin
               ? undefined
-              : "관리자 승인 후 verified 상태로 확정됩니다.",
+              : "관리자 승인 후 마켓스토어에 게시됩니다.",
         color: res.warnings.length > 0 ? "warning" : "success",
       });
       setNewSlug("");
@@ -133,11 +144,12 @@ function CatalogPage() {
   return (
     <Page
       crumbs={[{ label: "마켓스토어" }]}
+      toolsActive={Boolean(q.trim() || visibility !== "all")}
       actions={
         isAdmin ? (
           <Link to="/admin/feeds">
             <Button variant="outlined" size="s" start={<Icon name="refresh" size={14} />}>
-              피드 동기화
+              외부 스킬 동기화
             </Button>
           </Link>
         ) : null
@@ -150,7 +162,7 @@ function CatalogPage() {
           start={<Icon name="plus" size={15} />}
           onClick={() => createItemDialogRef.current?.showModal()}
         >
-          {isAdmin ? "스킬 · MCP 등록" : "초안 제안"}
+          {isAdmin ? "스킬 · 도구 등록" : "등록 요청"}
         </Button>
       }
       views={
@@ -176,7 +188,6 @@ function CatalogPage() {
             start={<Icon name="search" size={15} />}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            style={{ width: "220px" }}
           />
           <Select
             size="s"
@@ -184,9 +195,9 @@ function CatalogPage() {
             value={visibility}
             onChange={(e) => setVisibility(e.target.value)}
           >
-            <option value="all">공개 + 사내</option>
-            <option value="public">공개(public)</option>
-            <option value="org_private">사내(org_private)</option>
+            <option value="all">전체 공개 범위</option>
+            <option value="public">외부 공개</option>
+            <option value="org_private">사내 전용</option>
           </Select>
         </>
       }
@@ -198,11 +209,11 @@ function CatalogPage() {
       ) : items.length === 0 ? (
         <DenEmptyState
           kind={hasFilter ? "search" : "empty"}
-          title="등록된 스킬 · MCP가 없습니다"
+          title="등록된 스킬이나 도구가 없습니다"
           description={
             isAdmin
-              ? "사내 스킬을 등록하거나 운영·관리 > 피드 소스 동기화에서 공개 저장소를 연결하세요."
-              : "조건을 변경하거나 새 스킬·MCP 초안을 제안해 보세요."
+              ? "사내 스킬을 등록하거나 운영·관리 > 외부 스킬 동기화에서 공개 저장소를 연결하세요."
+              : "조건을 변경하거나 새 스킬·도구 등록을 요청해 보세요."
           }
           actions={
             <Button
@@ -211,7 +222,7 @@ function CatalogPage() {
               start={<Icon name="plus" size={15} />}
               onClick={() => createItemDialogRef.current?.showModal()}
             >
-              {isAdmin ? "첫 항목 등록" : "초안 제안"}
+              {isAdmin ? "첫 항목 등록" : "등록 요청"}
             </Button>
           }
         />
@@ -249,10 +260,10 @@ function CatalogPage() {
                 <div className="den-row-between">
                   <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
                     <Badge variant="outlined" size="xs">
-                      {item.audience}
+                      {AUDIENCE_LABELS[item.audience] ?? item.audience}
                     </Badge>
                     <Badge variant="outlined" size="xs">
-                      {item.origin}
+                      {ORIGIN_LABELS[item.origin] ?? item.origin}
                     </Badge>
                   </div>
                   <span className="den-mono den-muted">v{item.version}</span>
@@ -271,17 +282,17 @@ function CatalogPage() {
         id="create-catalog-item-dialog"
         ref={createItemDialogRef}
         size="l"
-        label={isAdmin ? "카탈로그 항목 등록" : "카탈로그 초안 제안"}
+        label={isAdmin ? "스킬 · 도구 등록" : "스킬 · 도구 등록 요청"}
       >
         <form className="den-dialog-content" onSubmit={handleCreateItem}>
           <h2 className="den-dialog-title">
-            {isAdmin ? "스킬 · 승인 MCP · 번들 등록" : "스킬 · MCP 초안 제안"}
+            {isAdmin ? "스킬 · MCP · 번들 등록" : "스킬 · 도구 등록 요청"}
           </h2>
           {!isAdmin ? (
             <Callout color="brand" size="s">
               <p>
-                제안한 항목은 <code className="den-mono">needs-review</code> 상태로 등록되며, 관리자
-                승인 후 <code className="den-mono">verified</code>로 확정됩니다.
+                요청한 항목은 <strong>검토 필요</strong> 상태로 접수되며, 관리자 승인 후
+                마켓스토어에 게시됩니다.
               </p>
             </Callout>
           ) : null}
@@ -330,8 +341,8 @@ function CatalogPage() {
                 value={newVis}
                 onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
               >
-                <option value="org_private">사내 전용 (org_private)</option>
-                <option value="public">공개 (public)</option>
+                <option value="org_private">사내 전용</option>
+                <option value="public">외부 공개</option>
               </Select>
             </Field>
             {isAdmin ? (
@@ -340,8 +351,8 @@ function CatalogPage() {
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
                 >
-                  <option value="needs-review">needs-review</option>
-                  <option value="verified">verified</option>
+                  <option value="needs-review">검토 필요</option>
+                  <option value="verified">승인됨</option>
                 </Select>
               </Field>
             ) : null}
@@ -382,7 +393,7 @@ function CatalogPage() {
               variant="accent"
               loading={createItemMutation.isPending}
             >
-              {isAdmin ? "등록" : "초안 제안"}
+              {isAdmin ? "등록" : "등록 요청"}
             </Button>
           </div>
         </form>

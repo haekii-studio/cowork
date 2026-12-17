@@ -44,6 +44,8 @@ describe("백엔드 아키텍처 의존 경계 검사", () => {
       "@fastify/",
       "pg",
       "@modelcontextprotocol/",
+      "ai",
+      "@ai-sdk/",
     ];
     const violations: string[] = [];
 

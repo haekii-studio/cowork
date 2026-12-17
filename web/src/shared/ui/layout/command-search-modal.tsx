@@ -5,6 +5,7 @@ import { Badge, ModalDialog, Spinner, TextField } from "@haekii-studio/ui-react"
 import { Icon, type IconName } from "@haekii-studio/ui-react/icons";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CATALOG_TYPE_LABELS, ONTOLOGY_STATUS_LABELS } from "@/shared/ui/status-badge";
 import { getSearchableNavItems, type DenNavPath } from "./nav";
 
 interface CommandSearchModalProps {
@@ -15,7 +16,7 @@ interface CommandSearchModalProps {
 
 interface SearchResultItem {
   id: string;
-  group: "메뉴" | "지식 허브 (레이어 1)" | "마켓스토어 (레이어 2)";
+  group: "메뉴" | "지식 허브" | "마켓스토어";
   title: string;
   subtitle?: string;
   badge?: string;
@@ -122,10 +123,10 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
     for (const entity of ontologyQuery.data?.items ?? []) {
       list.push({
         id: `ont:${entity.id}`,
-        group: "지식 허브 (레이어 1)",
+        group: "지식 허브",
         title: entity.title,
         subtitle: entity.entityKey,
-        badge: entity.status,
+        badge: ONTOLOGY_STATUS_LABELS[entity.status],
         icon: "layers",
         onSelect: async () => {
           await navigate({
@@ -139,10 +140,10 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
     for (const asset of catalogQuery.data?.items ?? []) {
       list.push({
         id: `cat:${asset.id}`,
-        group: "마켓스토어 (레이어 2)",
+        group: "마켓스토어",
         title: asset.title,
         subtitle: asset.canonicalKey,
-        badge: asset.itemType,
+        badge: CATALOG_TYPE_LABELS[asset.itemType],
         icon: "shapes",
         onSelect: async () => {
           await navigate({
@@ -216,7 +217,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
             variant="filled"
             size="l"
             aria-label="통합 검색"
-            placeholder="메뉴, 온톨로지(product.*, policy.*), 스킬·MCP 검색..."
+            placeholder="메뉴, 회사 지식, 스킬·도구 검색..."
             start={<Icon name="search" size={18} />}
             end={
               ontologyQuery.isFetching || catalogQuery.isFetching ? (
@@ -242,7 +243,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
                   kind="search"
                   size="s"
                   title="일치하는 항목이 없습니다"
-                  description="다른 검색어나 레이어 1 ID(product.*, policy.*)로 찾아보세요."
+                  description="다른 검색어나 지식 ID로 찾아보세요."
                 />
               </div>
             ) : (

@@ -31,16 +31,16 @@ export const Route = createFileRoute("/_app/account/developer")({
 });
 
 const MEMBER_SCOPES: Array<{ scope: PatScope; label: string }> = [
-  { scope: "mcp:read", label: "mcp:read (Remote MCP 연결 필수)" },
-  { scope: "ontology:read", label: "ontology:read (레이어 1 조회)" },
-  { scope: "ontology:propose", label: "ontology:propose (needs-review 초안 제안)" },
-  { scope: "catalog:read", label: "catalog:read (레이어 2 마켓 조회)" },
+  { scope: "mcp:read", label: "mcp:read — MCP 기본 연결 (필수)" },
+  { scope: "ontology:read", label: "ontology:read — 회사 지식 조회" },
+  { scope: "ontology:propose", label: "ontology:propose — 회사 지식 등록 요청" },
+  { scope: "catalog:read", label: "catalog:read — 마켓스토어 조회" },
 ];
 
 const ADMIN_EXTRA_SCOPES: Array<{ scope: PatScope; label: string }> = [
-  { scope: "ontology:write", label: "ontology:write (레이어 1 수정 · 승인)" },
-  { scope: "catalog:write", label: "catalog:write (마켓 등록 · 동기화)" },
-  { scope: "projects:write", label: "projects:write (프로젝트 화이트리스트 관리)" },
+  { scope: "ontology:write", label: "ontology:write — 회사 지식 수정 · 승인" },
+  { scope: "catalog:write", label: "catalog:write — 마켓 등록 · 동기화" },
+  { scope: "projects:write", label: "projects:write — 허용된 프로젝트 관리" },
 ];
 
 function AccountDeveloperPage() {
@@ -91,8 +91,8 @@ function AccountDeveloperPage() {
       setName("");
       createDialogRef.current?.close();
       toast.show({
-        title: "새 PAT를 발급했습니다.",
-        description: "원문 토큰은 지금 화면에서만 1회 표시됩니다.",
+        title: "새 액세스 토큰을 발급했습니다.",
+        description: "토큰 원문은 지금 화면에서만 1회 표시됩니다.",
         color: "success",
       });
     },
@@ -135,7 +135,7 @@ function AccountDeveloperPage() {
         { label: "내 계정", to: "/account" },
         { label: "개발자 연동" },
       ]}
-      description="Claude Code · Codex · Cursor 등 로컬 개발자 에이전트에 연결할 개인 PAT와 프로젝트 MCP 스니펫을 관리합니다."
+      description="Claude Code · Codex · Cursor 등 로컬 개발 도구에 연결할 액세스 토큰과 프로젝트 MCP 설정 코드를 관리합니다."
       create={
         tab === "tokens" ? (
           <Button
@@ -145,7 +145,7 @@ function AccountDeveloperPage() {
             start={<Icon name="plus" size={16} />}
             onClick={() => createDialogRef.current?.showModal()}
           >
-            새 PAT 발급
+            새 토큰 발급
           </Button>
         ) : null
       }
@@ -156,8 +156,8 @@ function AccountDeveloperPage() {
           value={tab}
           onValueChange={setTab}
           options={[
-            { value: "tokens", label: "내 PAT 토큰" },
-            { value: "snippets", label: "프로젝트 MCP 스니펫" },
+            { value: "tokens", label: "액세스 토큰" },
+            { value: "snippets", label: "프로젝트 MCP 설정" },
           ]}
         />
       }
@@ -172,7 +172,7 @@ function AccountDeveloperPage() {
                   <code className="den-mono">DEN_PAT</code> 환경변수에 보관하세요.
                 </p>
               </Callout>
-              <CodeSnippet title="발급된 PAT (1회 표시)" code={issuedRawToken} />
+              <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
             </div>
           ) : null}
 
@@ -181,8 +181,8 @@ function AccountDeveloperPage() {
           ) : tokens.length === 0 ? (
             <DenEmptyState
               kind="empty"
-              title="발급된 PAT가 없습니다"
-              description="로컬 개발자 에이전트에서 Den Remote MCP를 쓰려면 개인 PAT를 발급하세요."
+              title="발급된 액세스 토큰이 없습니다"
+              description="로컬 개발 도구에서 Den MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
               actions={
                 <Button
                   color="brand"
@@ -190,7 +190,7 @@ function AccountDeveloperPage() {
                   start={<Icon name="plus" size={16} />}
                   onClick={() => createDialogRef.current?.showModal()}
                 >
-                  첫 PAT 발급
+                  첫 토큰 발급
                 </Button>
               }
             />
@@ -276,7 +276,7 @@ function AccountDeveloperPage() {
             <DenEmptyState
               kind="empty"
               title="연결 가능한 프로젝트가 없습니다"
-              description="관리자가 프로젝트 화이트리스트에 프로젝트를 등록하면 여기에서 설정 스니펫을 복사할 수 있습니다."
+              description="관리자가 허용된 프로젝트에 저장소를 등록하면 여기에서 MCP 설정 코드를 복사할 수 있습니다."
             />
           ) : (
             <Card variant="outlined" size="s">
@@ -285,7 +285,7 @@ function AccountDeveloperPage() {
                   <tr>
                     <th>슬러그</th>
                     <th>이름 · 저장소</th>
-                    <th>제품 온톨로지</th>
+                    <th>연결 제품 지식</th>
                     <th>공개 범위</th>
                     <th>연결 설정</th>
                   </tr>
@@ -313,7 +313,7 @@ function AccountDeveloperPage() {
                           color={selectedSlug === p.slug ? "brand" : "neutral"}
                           onClick={() => setSelectedSlug(p.slug)}
                         >
-                          스니펫 보기
+                          설정 코드 보기
                         </Button>
                       </td>
                     </tr>
@@ -326,13 +326,13 @@ function AccountDeveloperPage() {
           {selectedSlug && snippetsQuery.data ? (
             <div className="den-grid-two">
               <CodeSnippet
-                title="1차 방어: .mcp.json (프로젝트 로컬 권장)"
-                description="Claude Code · Cursor 등 프로젝트 로컬 MCP를 지원하는 도구용"
+                title=".mcp.json (프로젝트별 설정 권장)"
+                description="Claude Code · Cursor 등 프로젝트 단위 MCP를 지원하는 도구용"
                 code={JSON.stringify(snippetsQuery.data.mcpJson, null, 2)}
               />
               <CodeSnippet
-                title="2차 방어: .den-project.json (저장소 루트 마커)"
-                description="전역 MCP만 지원하는 클라이언트용 프로젝트 바인딩 마커"
+                title=".den-project.json (저장소 루트 연결 파일)"
+                description="전역 MCP만 지원하는 도구용 프로젝트 식별 파일"
                 code={JSON.stringify(snippetsQuery.data.markerJson, null, 2)}
               />
             </div>
@@ -344,10 +344,10 @@ function AccountDeveloperPage() {
         id="create-pat-dialog"
         ref={createDialogRef}
         size="m"
-        label="새 PAT 발급"
+        label="새 액세스 토큰 발급"
       >
         <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <h2 className="den-dialog-title">새 Personal Access Token 발급</h2>
+          <h2 className="den-dialog-title">새 액세스 토큰 발급</h2>
           {formError ? (
             <Callout color="danger" size="s">
               <p>{formError}</p>
@@ -371,7 +371,7 @@ function AccountDeveloperPage() {
                 onChange={(e) => setExpiresInDays(e.target.value)}
               />
             </Field>
-            <Field label="허용 스코프" required>
+            <Field label="권한 범위" required>
               <div className="den-stack-xs">
                 {availableScopes.map((item) => (
                   <label

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Breadcrumb, Button } from "@haekii-studio/ui-react";
 import { Icon } from "@haekii-studio/ui-react/icons";
@@ -17,15 +17,17 @@ export interface PageProps {
   create?: ReactNode;
   views?: ReactNode;
   tools?: ReactNode;
+  /** 모바일 필터 토글 버튼에 활성 필터 표시 점을 띄울지 여부 */
+  toolsActive?: boolean;
   below?: ReactNode;
   maxWidth?: number | "full";
   children: ReactNode;
 }
 
 /**
- * Den 표준 페이지 크롬.
- * - 데스크톱: 52px 단일 헤더(사이드바 접기 + Breadcrumb + 주요 동작) + 조건부 44px 툴바 줄 + 독립 스크롤 본문.
- * - 모바일: 뒤로/제목 상단 바 + 하단 PhoneBar 여백을 확보한 독립 스크롤 본문.
+ * Den 전역 표준 페이지 크롬.
+ * - 데스크톱: 52px 단일 헤더(사이드바 토글 + Breadcrumb + 액션) + 44px 1줄 툴바(좌 뷰 탭 · 우 검색/필터 수평 정렬).
+ * - 모바일: 52px 단일 헤더(뒤로/제목 + 핵심 액션) + 44px 1줄 툴바(가로 스크롤 뷰 탭 + 접이식 필터 토글 버튼).
  */
 export function Page({
   crumbs,
@@ -34,11 +36,14 @@ export function Page({
   create,
   views,
   tools,
+  toolsActive = false,
   below,
   maxWidth = 1240,
   children,
 }: PageProps) {
   const { sidebarToggle } = usePageChrome();
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+
   const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Den";
   const parentCrumb = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
   const hasToolbar = Boolean(views || tools);
@@ -94,9 +99,36 @@ export function Page({
       </header>
 
       {hasToolbar ? (
-        <div className="den-page-toolbar">
-          <div className="den-page-toolbar-views">{views}</div>
-          <div className="den-page-toolbar-tools">{tools}</div>
+        <div className="den-page-toolbar-wrap">
+          <div className="den-page-toolbar">
+            <div className="den-page-toolbar-views">{views}</div>
+            {tools ? (
+              <>
+                <div className="den-page-toolbar-tools den-page-toolbar-tools-desktop">
+                  {tools}
+                </div>
+                <div className="den-page-toolbar-filter-trigger">
+                  <button
+                    type="button"
+                    className="den-toolbar-filter-btn"
+                    data-active={mobileToolsOpen || toolsActive ? "" : undefined}
+                    aria-label={mobileToolsOpen ? "검색 및 필터 닫기" : "검색 및 필터 열기"}
+                    aria-expanded={mobileToolsOpen}
+                    onClick={() => setMobileToolsOpen((prev) => !prev)}
+                  >
+                    <Icon name="filter" size={15} />
+                    {toolsActive ? <span className="den-toolbar-filter-dot" aria-hidden="true" /> : null}
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {tools && mobileToolsOpen ? (
+            <div className="den-page-toolbar-mobile-panel">
+              <div className="den-page-toolbar-tools den-page-toolbar-tools-mobile">{tools}</div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

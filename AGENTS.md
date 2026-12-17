@@ -18,7 +18,8 @@
 
 | 작업 대상 | 먼저 읽을 문서 |
 | --- | --- |
-| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md` |
+| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md` |
+| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/personal-assistant/spec.md`, `docs/specs/personal-assistant/design.md` |
 | 이슈 생성 · 조회 · 트리아지 | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 | 브랜치 · PR · CI · RC 태그 릴리스 | `docs/guides/git-and-release.md` |
 | `web/` UI 컴포넌트 · 테마 · 토큰 · PWA 화면 | `.agents/skills/haekii-ui/SKILL.md` |

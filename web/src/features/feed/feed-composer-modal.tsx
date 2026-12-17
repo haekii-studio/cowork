@@ -138,11 +138,11 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
     },
     onError: (err) => {
       toast.show({
-        title: "링크 프리뷰 추출 실패",
+        title: "링크 정보를 불러오지 못했습니다",
         description:
           err instanceof ProblemDetailsError
             ? err.message
-            : "URL 메타데이터를 가져올 수 없습니다.",
+            : "입력한 주소의 미리보기 정보를 가져올 수 없습니다.",
         color: "danger",
       });
     },
@@ -223,7 +223,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
     if (!normalized) return;
     if (!ENTITY_KEY_REGEX.test(normalized)) {
       toast.show({
-        title: "엔티티 키 형식 확인",
+        title: "지식 ID 형식을 확인해 주세요",
         description: "예: product.sample-app, infra.domain.example, policy.no-secrets-in-git",
         color: "warning",
       });
@@ -389,8 +389,8 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
             <div style={{ flex: 1, minWidth: "200px" }}>
               <TextField
                 size="s"
-                aria-label="링크 프리뷰 URL"
-                placeholder="https://... 링크 프리뷰 URL 추가 (최대 3개)"
+                aria-label="링크 URL"
+                placeholder="https://... 공유할 링크 주소 추가 (최대 3개)"
                 start={<Icon name="link" size={15} />}
                 value={linkUrlInput}
                 onChange={(e) => setLinkUrlInput(e.target.value)}
@@ -413,7 +413,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               }
               onClick={() => linkPreviewMutation.mutate(linkUrlInput.trim())}
             >
-              {linkPreviewMutation.isPending ? "불러오는 중..." : "프리뷰 추가"}
+              {linkPreviewMutation.isPending ? "불러오는 중..." : "링크 추가"}
             </Button>
           </div>
 
@@ -441,10 +441,10 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
           ) : null}
         </div>
 
-        {/* 레이어 1 엔티티 참조 + 태그 */}
+        {/* 관련 지식 연결 + 태그 */}
         <div className="den-composer-grid">
           <div className="den-stack-xs">
-            <Field label="레이어 1 엔티티 참조">
+            <Field label="관련 지식 연결">
               <div className="den-row">
                 <div style={{ flex: 1, minWidth: "150px" }}>
                   <TextField

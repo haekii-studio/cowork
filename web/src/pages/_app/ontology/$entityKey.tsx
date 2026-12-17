@@ -66,8 +66,8 @@ function OntologyDetailPage() {
       setEditJson(null);
       setEditReason("");
       toast.show({
-        title: isAdmin ? "온톨로지 속성을 저장했습니다." : "변경 초안을 제안했습니다.",
-        description: isAdmin ? undefined : "관리자 승인 후 verified 상태로 반영됩니다.",
+        title: isAdmin ? "지식 항목을 저장했습니다." : "변경 사항을 요청했습니다.",
+        description: isAdmin ? undefined : "관리자 승인 후 공식 지식으로 반영됩니다.",
         color: "success",
       });
     },
@@ -80,7 +80,7 @@ function OntologyDetailPage() {
     mutationFn: () => denApi.ontology.approve(entityKey),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
-      toast.show({ title: "verified 상태로 승인했습니다.", color: "success" });
+      toast.show({ title: "지식 항목을 승인했습니다.", color: "success" });
     },
     onError: (err) => {
       toast.show({
@@ -95,7 +95,7 @@ function OntologyDetailPage() {
     mutationFn: (revisionNo: number) => denApi.ontology.rollback(entityKey, revisionNo),
     onSuccess: (_, revisionNo) => {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
-      toast.show({ title: `리비전 v${revisionNo} 상태로 롤백했습니다.`, color: "success" });
+      toast.show({ title: `버전 v${revisionNo} 상태로 되돌렸습니다.`, color: "success" });
     },
   });
 
@@ -104,7 +104,7 @@ function OntologyDetailPage() {
     onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
       deleteDialogRef.current?.close();
-      toast.show({ title: `'${entityKey}' 엔티티를 삭제했습니다.`, color: "neutral" });
+      toast.show({ title: `'${entityKey}' 항목을 삭제했습니다.`, color: "neutral" });
       await navigate({ to: "/ontology" });
     },
     onError: (err) => {
@@ -148,7 +148,7 @@ function OntologyDetailPage() {
                 loading={approveMutation.isPending}
                 onClick={() => approveMutation.mutate()}
               >
-                verified 승인
+                승인
               </Button>
             ) : null}
             {isAdmin ? (

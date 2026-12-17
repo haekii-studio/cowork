@@ -51,7 +51,7 @@ function AdminGovernancePage() {
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
       toast.show({
-        title: `'${updated.entityKey}'를 verified 상태로 승인했습니다.`,
+        title: `'${updated.entityKey}' 항목을 승인했습니다.`,
         color: "success",
       });
     },
@@ -70,7 +70,7 @@ function AdminGovernancePage() {
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       toast.show({
-        title: `'${res.item.canonicalKey}'를 verified 상태로 승인했습니다.`,
+        title: `'${res.item.title}' 항목을 승인했습니다.`,
         color: "success",
       });
     },
@@ -88,8 +88,8 @@ function AdminGovernancePage() {
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
       toast.show({
-        title: "YAML 시드 임포트 완료",
-        description: `생성 ${result.created}건 · 갱신 ${result.updated}건 · 경고 ${result.warnings.length}건`,
+        title: "YAML 일괄 등록 완료",
+        description: `생성 ${result.created}건 · 갱신 ${result.updated}건 · 주의 ${result.warnings.length}건`,
         color: result.warnings.length > 0 ? "warning" : "success",
       });
       setYamlContent("");
@@ -114,20 +114,20 @@ function AdminGovernancePage() {
 
   return (
     <Page
-      crumbs={[{ label: "운영 · 관리" }, { label: "승인 · 시드 관리" }]}
-      description="팀원과 에이전트가 제안한 needs-review 초안을 검토·승인하고 레이어 1 YAML 시드를 일괄 임포트합니다."
+      crumbs={[{ label: "운영 · 관리" }, { label: "검토 · 일괄 가져오기" }]}
+      description="팀원과 에이전트가 요청한 지식·도구 등록을 승인하고 YAML 문서를 한 번에 불러옵니다."
       views={
         <SegmentedControl
-          label="거버넌스 관리 보기"
+          label="검토 관리 보기"
           size="s"
           value={tab}
           onValueChange={setTab}
           options={[
             {
               value: "reviews",
-              label: `검토 대기 큐 (${pendingOntology.length + pendingCatalog.length})`,
+              label: `검토 대기 (${pendingOntology.length + pendingCatalog.length})`,
             },
-            { value: "yaml-import", label: "YAML 시드 임포트" },
+            { value: "yaml-import", label: "YAML 일괄 등록" },
           ]}
         />
       }
@@ -139,31 +139,31 @@ function AdminGovernancePage() {
             size="m"
             header={
               <div className="den-row-between">
-                <strong>레이어 1 온톨로지 검토 대기 ({pendingOntology.length})</strong>
+                <strong>회사 지식 검토 대기 ({pendingOntology.length})</strong>
                 <Badge color={pendingOntology.length > 0 ? "danger" : "neutral"} size="xs">
-                  needs-review
+                  검토 필요
                 </Badge>
               </div>
             }
           >
             {pendingOntologyQuery.isLoading ? (
-              <Spinner label="온톨로지 검토 대기 불러오는 중" />
+              <Spinner label="검토 대기 목록 불러오는 중" />
             ) : pendingOntology.length === 0 ? (
               <DenEmptyState
                 kind="empty"
                 size="s"
-                title="검토 대기 중인 온톨로지 초안이 없습니다"
-                description="팀원이나 에이전트가 변경 초안을 제안하면 여기에 표시됩니다."
+                title="검토 대기 중인 회사 지식 요청이 없습니다"
+                description="팀원이나 에이전트가 지식 변경을 요청하면 여기에 표시됩니다."
               />
             ) : (
               <Table size="m" striped>
                 <thead>
                   <tr>
-                    <th>레이어 1 ID</th>
+                    <th>지식 ID</th>
                     <th>제목 · 요약</th>
                     <th>상태</th>
                     <th>수정 시각</th>
-                    <th>동작</th>
+                    <th>작업</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -201,7 +201,7 @@ function AdminGovernancePage() {
                           }
                           onClick={() => approveOntologyMutation.mutate(item.entityKey)}
                         >
-                          verified 승인
+                          승인
                         </Button>
                       </td>
                     </tr>
@@ -216,9 +216,9 @@ function AdminGovernancePage() {
             size="m"
             header={
               <div className="den-row-between">
-                <strong>레이어 2 마켓스토어 검토 대기 ({pendingCatalog.length})</strong>
+                <strong>마켓스토어 검토 대기 ({pendingCatalog.length})</strong>
                 <Badge color={pendingCatalog.length > 0 ? "danger" : "neutral"} size="xs">
-                  needs-review
+                  검토 필요
                 </Badge>
               </div>
             }
@@ -229,18 +229,18 @@ function AdminGovernancePage() {
               <DenEmptyState
                 kind="empty"
                 size="s"
-                title="검토 대기 중인 스킬 · MCP 초안이 없습니다"
-                description="새 사내 스킬이나 MCP 명세가 제안되면 여기에서 승인할 수 있습니다."
+                title="검토 대기 중인 스킬 · 도구 요청이 없습니다"
+                description="새 사내 스킬이나 MCP 도구가 요청되면 여기에서 승인할 수 있습니다."
               />
             ) : (
               <Table size="m" striped>
                 <thead>
                   <tr>
                     <th>유형</th>
-                    <th>자산 ID · 제목</th>
+                    <th>이름 · ID</th>
                     <th>상태</th>
                     <th>수정 시각</th>
-                    <th>동작</th>
+                    <th>작업</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -282,7 +282,7 @@ function AdminGovernancePage() {
                             })
                           }
                         >
-                          verified 승인
+                          승인
                         </Button>
                       </td>
                     </tr>
@@ -297,9 +297,8 @@ function AdminGovernancePage() {
           <form className="den-stack-m" onSubmit={handleYamlSubmit}>
             <Callout color="brand" size="s">
               <p>
-                구 <code className="den-mono">hq map/*.yaml</code> 문서를 붙여넣으면 레이어 1
-                엔티티와 관계를 정규화해 일괄 생성·갱신합니다. 실제 시크릿 값이 감지되면 자동으로
-                차단됩니다.
+                YAML 지식 문서를 붙여넣으면 회사 지식 항목과 관계를 한 번에 생성·갱신합니다.
+                실제 API 키나 비밀번호가 포함된 항목은 보안을 위해 자동으로 차단됩니다.
               </p>
             </Callout>
 
@@ -336,7 +335,7 @@ function AdminGovernancePage() {
                 start={<Icon name="upload" size={15} />}
                 loading={importYamlMutation.isPending}
               >
-                임포트 실행
+                일괄 등록
               </Button>
             </div>
           </form>

@@ -62,7 +62,7 @@ function AdminProjectsPage() {
       setProductKey("");
       createDialogRef.current?.close();
       toast.show({
-        title: `프로젝트 '${created.slug}'를 화이트리스트에 등록했습니다.`,
+        title: `프로젝트 '${created.slug}'를 허용 목록에 등록했습니다.`,
         color: "success",
       });
     },
@@ -79,7 +79,7 @@ function AdminProjectsPage() {
         queryKey: denQueryKeys.projectSnippets(updated.slug),
       });
       toast.show({
-        title: `'${updated.slug}' 마커 토큰을 회전했습니다.`,
+        title: `'${updated.slug}' 연결 토큰을 재발급했습니다.`,
         description: "저장소 루트의 .den-project.json을 새 토큰으로 갱신하세요.",
         color: "warning",
       });
@@ -115,9 +115,9 @@ function AdminProjectsPage() {
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "프로젝트 화이트리스트" },
+        { label: "허용된 프로젝트" },
       ]}
-      description="등록된 조직 프로젝트만 Remote MCP(/mcp) 연결을 허용해 개인·외부 저장소 오염을 방지합니다."
+      description="등록된 팀 프로젝트에서만 외부 개발 도구(MCP) 연결을 허용해 개인 저장소와 섞이지 않도록 보호합니다."
       create={
         <Button
           color="brand"
@@ -136,7 +136,7 @@ function AdminProjectsPage() {
         <DenEmptyState
           kind="empty"
           title="등록된 프로젝트가 없습니다"
-          description="Remote MCP에 연결할 조직 프로젝트를 먼저 화이트리스트에 등록하세요."
+          description="MCP에 연결할 팀 프로젝트를 먼저 등록하세요."
           actions={
             <Button
               color="brand"
@@ -155,7 +155,7 @@ function AdminProjectsPage() {
               <tr>
                 <th>슬러그</th>
                 <th>이름 · 저장소</th>
-                <th>제품 온톨로지</th>
+                <th>연결 제품 지식</th>
                 <th>공개 범위</th>
                 <th>상태</th>
                 <th>동작</th>
@@ -188,7 +188,7 @@ function AdminProjectsPage() {
                         color={selectedSlug === p.slug ? "brand" : "neutral"}
                         onClick={() => setSelectedSlug(p.slug)}
                       >
-                        MCP 스니펫
+                        MCP 설정
                       </Button>
                       <Button
                         size="xs"
@@ -196,7 +196,7 @@ function AdminProjectsPage() {
                         loading={rotateMutation.isPending && rotateMutation.variables === p.slug}
                         onClick={() => rotateMutation.mutate(p.slug)}
                       >
-                        마커 회전
+                        토큰 재발급
                       </Button>
                       <Button
                         size="xs"
@@ -219,13 +219,13 @@ function AdminProjectsPage() {
       {selectedSlug && snippetsQuery.data ? (
         <div className="den-grid-two">
           <CodeSnippet
-            title="1차 방어: .mcp.json (프로젝트 로컬 권장)"
-            description="Claude Code · Cursor 등 프로젝트 로컬 MCP를 지원하는 도구용"
+            title=".mcp.json (프로젝트별 설정 권장)"
+            description="Claude Code · Cursor 등 프로젝트 단위 MCP를 지원하는 도구용"
             code={JSON.stringify(snippetsQuery.data.mcpJson, null, 2)}
           />
           <CodeSnippet
-            title="2차 방어: .den-project.json (저장소 루트 마커)"
-            description="전역 MCP만 지원하는 클라이언트용 프로젝트 바인딩 마커"
+            title=".den-project.json (저장소 루트 연결 파일)"
+            description="전역 MCP만 지원하는 도구용 프로젝트 식별 파일"
             code={JSON.stringify(snippetsQuery.data.markerJson, null, 2)}
           />
         </div>
@@ -235,10 +235,10 @@ function AdminProjectsPage() {
         id="create-project-dialog"
         ref={createDialogRef}
         size="m"
-        label="프로젝트 화이트리스트 등록"
+        label="허용 프로젝트 등록"
       >
         <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <h2 className="den-dialog-title">프로젝트 화이트리스트 등록</h2>
+          <h2 className="den-dialog-title">허용 프로젝트 등록</h2>
           {formError ? (
             <Callout color="danger" size="s">
               <p>{formError}</p>
@@ -258,7 +258,7 @@ function AdminProjectsPage() {
                 onChange={(e) => setRepoSlug(e.target.value)}
               />
             </Field>
-            <Field label="연결 레이어 1 제품 ID (선택)" description="예: product.sample-app">
+            <Field label="연결할 제품 지식 ID (선택)" description="예: product.sample-app">
               <TextField
                 placeholder="product.sample-app"
                 value={productKey}
@@ -272,9 +272,9 @@ function AdminProjectsPage() {
                   setVisibility(e.target.value as "public" | "private" | "internal")
                 }
               >
-                <option value="private">private</option>
-                <option value="internal">internal</option>
-                <option value="public">public</option>
+                <option value="private">사내 전용</option>
+                <option value="internal">내부 전용</option>
+                <option value="public">외부 공개</option>
               </Select>
             </Field>
           </FieldGroup>
