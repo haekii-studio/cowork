@@ -14,6 +14,7 @@ coverage/
 .mcp.json
 .den-project.json
 .den-sync-cache/
+.den-uploads/
 
 # 도구별 스킬 심링크·사본 (.agents/skills/만 Git 추적)
 .claude/skills/

@@ -36,6 +36,7 @@ const envSchema = z.object({
   DEN_BOOTSTRAP_ADMIN_NAME: z.string().min(1).default("Den Admin"),
   DEN_STATIC_DIR: z.string().optional(),
   DEN_SYNC_WORKDIR: z.string().default("./.den-sync-cache"),
+  DEN_UPLOAD_DIR: z.string().default("./.den-uploads"),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

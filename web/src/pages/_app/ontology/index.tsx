@@ -28,7 +28,7 @@ import type {
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 
@@ -162,7 +162,7 @@ function OntologyListPage() {
       actions={
         isAdmin ? (
           <Link to="/admin/governance">
-            <Button variant="outlined" size="s" start={<HkIcon name="check-circle" size={14} />}>
+            <Button variant="outlined" size="s" start={<Icon name="check-circle" size={14} />}>
               승인 · 시드
             </Button>
           </Link>
@@ -173,7 +173,7 @@ function OntologyListPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<HkIcon name="plus" size={15} />}
+          start={<Icon name="plus" size={15} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
           {isAdmin ? "새 엔티티" : "초안 제안"}
@@ -202,7 +202,7 @@ function OntologyListPage() {
             size="s"
             aria-label="온톨로지 검색"
             placeholder="ID, 제목, 내용 검색..."
-            start={<HkIcon name="search" size={15} />}
+            start={<Icon name="search" size={15} />}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             style={{ width: "220px" }}
@@ -238,7 +238,7 @@ function OntologyListPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<HkIcon name="plus" size={15} />}
+              start={<Icon name="plus" size={15} />}
               onClick={() => createDialogRef.current?.showModal()}
             >
               {isAdmin ? "새 엔티티 등록" : "초안 제안"}

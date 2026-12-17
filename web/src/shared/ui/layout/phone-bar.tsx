@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { Avatar, Badge, BottomSheet, Button, Divider } from "@haekii-studio/ui-react";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import type { UserView } from "@/shared/api/types";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
-import { HkIcon } from "@/shared/ui/hk-icon";
 import {
   ACCOUNT_NAV_ITEMS,
   ADMIN_NAV_ITEMS,
@@ -47,7 +47,7 @@ export function PhoneBar({ pathname, user, onOpenSearch, onLogout }: PhoneBarPro
                 className="den-phone-tab"
                 aria-current={active ? "page" : undefined}
               >
-                <HkIcon name={item.icon} variant={active ? "duotone" : "linear"} size={20} />
+                <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={20} />
                 <span>{item.shortLabel ?? item.label}</span>
               </Link>
             );
@@ -57,7 +57,7 @@ export function PhoneBar({ pathname, user, onOpenSearch, onLogout }: PhoneBarPro
             className="den-phone-tab"
             onClick={() => sheetRef.current?.showModal()}
           >
-            <HkIcon name="menu" size={20} />
+            <Icon name="menu" size={20} />
             <span>메뉴</span>
           </button>
         </div>
@@ -68,7 +68,7 @@ export function PhoneBar({ pathname, user, onOpenSearch, onLogout }: PhoneBarPro
           aria-label="빠른 검색 열기"
           onClick={onOpenSearch}
         >
-          <HkIcon name="search" size={20} />
+          <Icon name="search" size={20} />
         </button>
       </nav>
 
@@ -104,7 +104,7 @@ export function PhoneBar({ pathname, user, onOpenSearch, onLogout }: PhoneBarPro
                   aria-current={active ? "page" : undefined}
                   onClick={closeSheet}
                 >
-                  <HkIcon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />
+                  <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -126,7 +126,7 @@ export function PhoneBar({ pathname, user, onOpenSearch, onLogout }: PhoneBarPro
                       aria-current={active ? "page" : undefined}
                       onClick={closeSheet}
                     >
-                      <HkIcon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />
+                      <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />
                       <span>{item.label}</span>
                     </Link>
                   );
@@ -141,7 +141,7 @@ export function PhoneBar({ pathname, user, onOpenSearch, onLogout }: PhoneBarPro
             variant="outlined"
             color="danger"
             size="m"
-            start={<HkIcon name="lock" size={16} />}
+            start={<Icon name="lock" size={16} />}
             onClick={() => {
               closeSheet();
               void onLogout();

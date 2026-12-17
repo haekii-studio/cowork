@@ -19,7 +19,7 @@ import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 
@@ -144,7 +144,7 @@ function OntologyDetailPage() {
                 color="success"
                 variant="accent"
                 size="s"
-                start={<HkIcon name="check-circle" size={15} />}
+                start={<Icon name="check-circle" size={15} />}
                 loading={approveMutation.isPending}
                 onClick={() => approveMutation.mutate()}
               >
@@ -156,7 +156,7 @@ function OntologyDetailPage() {
                 color="danger"
                 variant="outlined"
                 size="s"
-                start={<HkIcon name="trash" size={14} />}
+                start={<Icon name="trash" size={14} />}
                 onClick={() => deleteDialogRef.current?.showModal()}
               >
                 삭제
@@ -207,7 +207,7 @@ function OntologyDetailPage() {
           description={`'${entityKey}' 항목이 존재하지 않거나 삭제되었습니다.`}
           actions={
             <Link to="/ontology">
-              <Button variant="outlined" start={<HkIcon name="arrow-left" size={15} />}>
+              <Button variant="outlined" start={<Icon name="arrow-left" size={15} />}>
                 목록으로 돌아가기
               </Button>
             </Link>
@@ -226,7 +226,7 @@ function OntologyDetailPage() {
                     <Button
                       variant="outlined"
                       size="s"
-                      start={<HkIcon name="edit" size={14} />}
+                      start={<Icon name="edit" size={14} />}
                       onClick={() => setEditJson(JSON.stringify(entity.attributes, null, 2))}
                     >
                       {isAdmin ? "속성 편집" : "변경 초안 제안"}

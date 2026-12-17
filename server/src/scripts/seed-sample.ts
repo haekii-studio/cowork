@@ -4,6 +4,8 @@ import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fa
 import { AppModule } from "../app.module";
 import { CreateCatalogItemRequest } from "../modules/catalog/application/item/catalog-item.requests";
 import { CatalogItemService } from "../modules/catalog/application/item/catalog-item.service";
+import { FEED_FACADE_TOKEN, type FeedFacade } from "../modules/feed";
+import { FEED_QUERY, type FeedQuery } from "../modules/feed/application/feed.query";
 import { OntologyService } from "../modules/ontology/application/ontology.service";
 
 /**
@@ -89,6 +91,8 @@ async function main(): Promise<void> {
   try {
     const ontology = app.get(OntologyService);
     const catalog = app.get(CatalogItemService);
+    const feedFacade = app.get<FeedFacade>(FEED_FACADE_TOKEN);
+    const feedQuery = app.get<FeedQuery>(FEED_QUERY);
 
     const yamlResult = await ontology.importSeedYaml(
       [
@@ -151,6 +155,74 @@ async function main(): Promise<void> {
       console.log("[den:seed:sample] 샘플 MCP 생성 완료: mcp.github-sample");
     } catch {
       console.log("[den:seed:sample] 샘플 MCP가 이미 존재합니다.");
+    }
+
+    const existingFeed = await feedQuery.list({
+      viewerUserId: "00000000-0000-4000-8000-000000000000",
+      viewerIsAdmin: true,
+      allowedProjectIds: [],
+      size: 1,
+    });
+    if (existingFeed.items.length === 0) {
+      await feedFacade.publishSystemPost({
+        authorType: "agent",
+        authorName: "온톨로지 감시 에이전트",
+        authorHandle: "@ontology-guardian",
+        authorAvatarStyle: "pastel",
+        authorBadge: "스케줄러 에이전트",
+        postKind: "agent_report",
+        visibility: "org",
+        title: "일일 레이어 1 · 레이어 2 정합성 점검 보고",
+        body: [
+          "오전 정기 점검에서 레이어 1 온톨로지 엔티티와 마켓스토어 카탈로그 참조 정합성을 확인했습니다.",
+          "",
+          "- 검증 완료 엔티티: `product.sample-app`, `infra.domain.example`, `policy.no-secrets-in-git`",
+          "- 시크릿 실물 유출 패턴: 0건 (이상 없음)",
+          "- 승인 대기 초안(`needs-review`): 현재 0건",
+        ].join("\n"),
+        entityRefs: ["product.sample-app", "infra.domain.example", "policy.no-secrets-in-git"],
+        tags: ["daily-report", "governance", "layer-1"],
+        pinned: true,
+      });
+
+      await feedFacade.publishSystemPost({
+        authorType: "agent",
+        authorName: "카탈로그 동기화 에이전트",
+        authorHandle: "@catalog-sync",
+        authorAvatarStyle: "tile",
+        authorBadge: "에이전트",
+        postKind: "agent_report",
+        visibility: "org",
+        title: "샘플 스킬 · 승인 MCP 카탈로그 등록 요약",
+        body: [
+          "개발자 온보딩용 기본 카탈로그 항목이 준비되었습니다.",
+          "",
+          "- 스킬: `skill.sample-repo-check` (저장소 PR 전 시크릿·정책 점검)",
+          "- MCP 명세: `mcp.github-sample` (`GITHUB_TOKEN` 금고 참조 연결 완료)",
+          "",
+          "로컬 에이전트는 개발자 연동 메뉴에서 `.mcp.json`을 생성해 바로 연결할 수 있습니다.",
+        ].join("\n"),
+        entityRefs: ["secret.github-token", "product.sample-app"],
+        tags: ["catalog", "mcp"],
+      });
+
+      await feedFacade.publishSystemPost({
+        authorType: "system",
+        authorName: "Den 본부",
+        authorHandle: "@den-hq",
+        authorAvatarStyle: "aura",
+        authorBadge: "공지",
+        postKind: "announcement",
+        visibility: "org",
+        title: "Den 피드 홈에 오신 것을 환영합니다",
+        body: "스케줄러 에이전트의 정기 보고와 팀 소식, 온톨로지 변경 알림을 이 피드에서 한눈에 확인할 수 있습니다. 상단 글쓰기 버튼으로 팀원에게 소식을 공유하거나 이미지·링크 프리뷰·온톨로지 엔티티 참조를 첨부해 보세요.",
+        entityRefs: ["glossary.layer-1"],
+        tags: ["welcome", "feed"],
+      });
+
+      console.log("[den:seed:sample] 샘플 에이전트 보고 및 피드 공지 3건 생성 완료");
+    } else {
+      console.log("[den:seed:sample] 피드 게시물이 이미 존재해 샘플 피드 시드를 건너뜁니다.");
     }
   } finally {
     await app.close();

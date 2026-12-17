@@ -14,7 +14,7 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   const env = getEnv();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ logger: false }),
+    new FastifyAdapter({ logger: false, bodyLimit: 8 * 1024 * 1024 }),
   );
 
   const fastify = app.getHttpAdapter().getInstance();

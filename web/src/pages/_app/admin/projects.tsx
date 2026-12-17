@@ -19,7 +19,7 @@ import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import { VisibilityBadge } from "@/shared/ui/status-badge";
 
@@ -123,7 +123,7 @@ function AdminProjectsPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<HkIcon name="plus" size={15} />}
+          start={<Icon name="plus" size={15} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
           프로젝트 등록
@@ -141,7 +141,7 @@ function AdminProjectsPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<HkIcon name="plus" size={15} />}
+              start={<Icon name="plus" size={15} />}
               onClick={() => createDialogRef.current?.showModal()}
             >
               첫 프로젝트 등록

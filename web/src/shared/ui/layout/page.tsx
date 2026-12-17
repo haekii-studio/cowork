@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Breadcrumb, Button } from "@haekii-studio/ui-react";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import type { DenNavPath } from "./nav";
 import { usePageChrome } from "./page-chrome";
 
@@ -77,7 +77,7 @@ export function Page({
             {parentCrumb?.to ? (
               <Link to={parentCrumb.to} aria-label={`${parentCrumb.label}로 돌아가기`}>
                 <Button variant="plain" size="s">
-                  <HkIcon name="chevron-left" size={18} />
+                  <Icon name="chevron-left" size={18} />
                 </Button>
               </Link>
             ) : null}

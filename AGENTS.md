@@ -26,7 +26,7 @@
 
 ## 모노레포 경계와 스택
 
-- **`web/`**: React 19 + TypeScript + Vite + `vite-plugin-pwa` + **`@haekii-studio/ui-react`** (`v0.2.0`, `modern`·`retro`·`soft` 3테마). 패키지 매니저(`pnpm`)와 락파일을 `web/` 내부에 고립합니다.
+- **`web/`**: React 19 + TypeScript + Vite + `vite-plugin-pwa` + **`@haekii-studio/ui-react`** (`v0.3.0`, `modern`·`retro`·`soft` 3테마). 패키지 매니저(`pnpm`)와 락파일을 `web/` 내부에 고립합니다.
 - **`server/`**: Node.js 24 + TypeScript + **NestJS 12 (Fastify 5)** + **Drizzle ORM** + **PostgreSQL 17 (`pgvector`)** + `@modelcontextprotocol/sdk`(Streamable HTTP `/mcp`) + `AgentRuntimePort`(기본 구현체 Vercel AI SDK `ai` · `@ai-sdk/mcp`). 빌드·락파일을 `server/` 내부에 고립합니다.
 - **`deploy/`**: `docker-compose.yml` 2컨테이너(`den-app` + `postgres`) 셀프호스팅 구성.
 - **`web/`과 `server/`는 서로의 소스를 직접 import하지 않고**, HTTP API·OpenAPI·WebSocket 계약으로만 통신합니다.

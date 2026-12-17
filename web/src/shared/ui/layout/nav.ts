@@ -1,4 +1,4 @@
-import type { IconName } from "@/shared/ui/hk-icon";
+import type { IconName } from "@haekii-studio/ui-react/icons";
 
 export type NavSpace = "workspace" | "account" | "admin";
 
@@ -28,9 +28,9 @@ export interface NavItem {
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
     to: "/",
-    label: "홈",
-    description: "워크스페이스 요약 · 최근 승인 항목",
-    icon: "home",
+    label: "피드",
+    description: "에이전트 보고 · 팀 소식 · 온톨로지 알림",
+    icon: "inbox",
     exact: true,
   },
   {

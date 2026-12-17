@@ -19,7 +19,7 @@ import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemType } from "@/shared/api/types";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import { CatalogTypeBadge, OntologyStatusBadge } from "@/shared/ui/status-badge";
 
@@ -194,7 +194,7 @@ function AdminGovernancePage() {
                           size="xs"
                           color="success"
                           variant="accent"
-                          start={<HkIcon name="check" size={13} />}
+                          start={<Icon name="check" size={13} />}
                           loading={
                             approveOntologyMutation.isPending &&
                             approveOntologyMutation.variables === item.entityKey
@@ -270,7 +270,7 @@ function AdminGovernancePage() {
                           size="xs"
                           color="success"
                           variant="accent"
-                          start={<HkIcon name="check" size={13} />}
+                          start={<Icon name="check" size={13} />}
                           loading={
                             approveCatalogMutation.isPending &&
                             approveCatalogMutation.variables?.slug === item.slug
@@ -333,7 +333,7 @@ function AdminGovernancePage() {
                 type="submit"
                 color="brand"
                 variant="accent"
-                start={<HkIcon name="upload" size={15} />}
+                start={<Icon name="upload" size={15} />}
                 loading={importYamlMutation.isPending}
               >
                 임포트 실행

@@ -13,7 +13,7 @@ import {
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/admin/audit-logs")({
@@ -60,7 +60,7 @@ function AdminAuditLogsPage() {
         <Button
           variant="outlined"
           size="s"
-          start={<HkIcon name="refresh" size={14} />}
+          start={<Icon name="refresh" size={14} />}
           loading={logsQuery.isFetching}
           onClick={() => void logsQuery.refetch()}
         >
@@ -73,7 +73,7 @@ function AdminAuditLogsPage() {
             size="s"
             aria-label="프로젝트 슬러그 필터"
             placeholder="프로젝트 슬러그 필터..."
-            start={<HkIcon name="search" size={15} />}
+            start={<Icon name="search" size={15} />}
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
             style={{ width: "220px" }}
