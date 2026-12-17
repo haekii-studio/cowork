@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.vite/
+
+# 환경 변수 · 시크릿
+.env
+.env.*
+!.env.example
+*.secret
+*.secret.*
+
+# 도구별 스킬 심링크·사본 (.agents/skills/만 Git 추적)
+.claude/skills/
+.cursor/skills/
+.codex/skills/
+
+# OS · 에디터
+.DS_Store
+Thumbs.db
