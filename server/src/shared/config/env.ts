@@ -52,7 +52,11 @@ let cachedEnv: AppEnv | null = null;
 
 export function getEnv(): AppEnv {
   if (!cachedEnv) {
-    cachedEnv = envSchema.parse(process.env);
+    // Docker Compose/.env에서 빈 문자열("")로 전달된 선택 환경 변수를 미설정(undefined)으로 정규화한다.
+    const normalized = Object.fromEntries(
+      Object.entries(process.env).map(([k, v]) => [k, v === "" ? undefined : v]),
+    );
+    cachedEnv = envSchema.parse(normalized);
   }
   return cachedEnv;
 }
