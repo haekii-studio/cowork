@@ -17,7 +17,7 @@ import {
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/admin/feeds")({
@@ -113,7 +113,7 @@ function AdminFeedsPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<HkIcon name="plus" size={15} />}
+          start={<Icon name="plus" size={15} />}
           onClick={() => createFeedDialogRef.current?.showModal()}
         >
           피드 소스 등록
@@ -138,7 +138,7 @@ function AdminFeedsPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<HkIcon name="plus" size={15} />}
+              start={<Icon name="plus" size={15} />}
               onClick={() => createFeedDialogRef.current?.showModal()}
             >
               첫 피드 소스 등록
@@ -196,7 +196,7 @@ function AdminFeedsPage() {
                       <Button
                         size="xs"
                         variant="outlined"
-                        start={<HkIcon name="refresh" size={13} />}
+                        start={<Icon name="refresh" size={13} />}
                         loading={
                           syncFeedMutation.isPending && syncFeedMutation.variables === feed.slug
                         }

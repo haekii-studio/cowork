@@ -5,7 +5,7 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import {
   SettingsPage,
   SettingsRow,
@@ -79,7 +79,7 @@ function AccountProfilePage() {
           description="Haekii UI 테마(Modern · Retro · Soft), 색 모드, 레이아웃과 배율을 조정합니다."
           control={
             <Link to="/account/display">
-              <Button variant="outlined" size="s" end={<HkIcon name="chevron-right" size={14} />}>
+              <Button variant="outlined" size="s" end={<Icon name="chevron-right" size={14} />}>
                 열기
               </Button>
             </Link>
@@ -90,7 +90,7 @@ function AccountProfilePage() {
           description="Claude Code · Codex · Cursor용 개인 토큰과 프로젝트 스니펫을 관리합니다."
           control={
             <Link to="/account/developer">
-              <Button variant="outlined" size="s" end={<HkIcon name="chevron-right" size={14} />}>
+              <Button variant="outlined" size="s" end={<Icon name="chevron-right" size={14} />}>
                 열기
               </Button>
             </Link>
@@ -102,7 +102,7 @@ function AccountProfilePage() {
             description="승인 큐, YAML 시드 임포트, 피드 동기화, 프로젝트 화이트리스트를 관리합니다."
             control={
               <Link to="/admin/governance">
-                <Button variant="outlined" size="s" end={<HkIcon name="arrow-right" size={14} />}>
+                <Button variant="outlined" size="s" end={<Icon name="arrow-right" size={14} />}>
                   이동
                 </Button>
               </Link>
@@ -120,7 +120,7 @@ function AccountProfilePage() {
               variant="outlined"
               color="danger"
               size="s"
-              start={<HkIcon name="lock" size={15} />}
+              start={<Icon name="lock" size={15} />}
               onClick={() => void handleLogout()}
             >
               로그아웃

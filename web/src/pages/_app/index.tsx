@@ -1,264 +1,344 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Badge, Button, Callout, Card, Skeleton } from "@haekii-studio/ui-react";
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+  type InfiniteData,
+} from "@tanstack/react-query";
+import {
+  Avatar,
+  Button,
+  Card,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
+import { Icon } from "@haekii-studio/ui-react/icons";
+import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
+import { useDenTheme } from "@/app/providers/theme-store";
+import { FeedComposerModal } from "@/features/feed/feed-composer-modal";
+import { FeedPostCard } from "@/features/feed/feed-post-card";
+import { FeedSideRail } from "@/features/feed/feed-side-rail";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import type {
+  CursorSlice,
+  FeedPostKind,
+  FeedPostView,
+  FeedReactionEmoji,
+  FeedVisibility,
+} from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
-import { CatalogTypeBadge, OntologyStatusBadge } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/")({
-  component: OverviewPage,
+  component: FeedHomePage,
 });
 
-function OverviewPage() {
+type KindFilter = "all" | FeedPostKind;
+type VisibilityFilter = "all" | FeedVisibility;
+
+function FeedHomePage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { openSearch } = usePageChrome();
+  const { avatarStyle } = useDenTheme();
+  const queryClient = useQueryClient();
+  const toast = useToast();
   const isAdmin = isAdminRole(user.role);
 
-  const statsQuery = useQuery({
-    queryKey: denQueryKeys.ontologyStats,
-    queryFn: () => denApi.ontology.stats(),
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [composerOpen, setComposerOpen] = useState(false);
+
+  const trimmedQuery = searchInput.trim();
+  const filterParams = useMemo(
+    () => ({
+      q: trimmedQuery || undefined,
+      kind: kindFilter === "all" ? undefined : kindFilter,
+      visibility: visibilityFilter === "all" ? undefined : visibilityFilter,
+      size: 20,
+    }),
+    [trimmedQuery, kindFilter, visibilityFilter],
+  );
+
+  const feedQueryKey = useMemo(() => denQueryKeys.feedPosts(filterParams), [filterParams]);
+
+  const feedQuery = useInfiniteQuery({
+    queryKey: feedQueryKey,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      denApi.feed.list({
+        ...filterParams,
+        cursor: pageParam,
+      }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
-  const recentOntologyQuery = useQuery({
-    queryKey: denQueryKeys.ontologyList({ status: "verified", size: 6 }),
-    queryFn: () => denApi.ontology.list({ status: "verified", size: 6 }),
-  });
-  const recentCatalogQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ status: "verified", size: 6 }),
-    queryFn: () => denApi.catalog.list({ status: "verified", size: 6 }),
-  });
+
   const projectsQuery = useQuery({
     queryKey: denQueryKeys.projects,
     queryFn: () => denApi.projects.list(),
   });
 
-  const stats = statsQuery.data;
-  const pendingReviewCount = stats?.byStatus["needs-review"] ?? 0;
+  const myAvatarSrc = useMemo(
+    () => avatarPresetDataUri({ style: avatarStyle, seed: user.email }),
+    [avatarStyle, user.email],
+  );
+
+  const reactionMutation = useMutation({
+    mutationFn: ({ postId, emoji }: { postId: string; emoji: FeedReactionEmoji }) =>
+      denApi.feed.toggleReaction(postId, emoji),
+    onSuccess: (nextReactions, { postId }) => {
+      queryClient.setQueryData<InfiniteData<CursorSlice<FeedPostView>>>(feedQueryKey, (prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          pages: prev.pages.map((page) => ({
+            ...page,
+            items: page.items.map((item) =>
+              item.id === postId ? { ...item, reactions: nextReactions } : item,
+            ),
+          })),
+        };
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "반응 반영 실패",
+        description:
+          err instanceof ProblemDetailsError ? err.message : "잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const pinMutation = useMutation({
+    mutationFn: ({ postId, pinned }: { postId: string; pinned: boolean }) =>
+      denApi.feed.setPinned(postId, pinned),
+    onSuccess: async (_, { pinned }) => {
+      await queryClient.invalidateQueries({ queryKey: denQueryKeys.feedRoot });
+      toast.show({
+        title: pinned ? "게시물을 상단에 고정했습니다." : "상단 고정을 해제했습니다.",
+        color: "neutral",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "고정 상태 변경 실패",
+        description: err instanceof ProblemDetailsError ? err.message : "권한을 확인해 주세요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (postId: string) => denApi.feed.remove(postId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: denQueryKeys.feedRoot });
+      toast.show({ title: "게시물을 삭제했습니다.", color: "neutral" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "게시물 삭제 실패",
+        description:
+          err instanceof ProblemDetailsError ? err.message : "삭제 권한을 확인해 주세요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const posts = useMemo(
+    () => feedQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [feedQuery.data],
+  );
+  const hasFilter = Boolean(trimmedQuery) || kindFilter !== "all" || visibilityFilter !== "all";
 
   return (
     <Page
-      crumbs={[{ label: "홈" }]}
-      description="승인된 회사 지식(레이어 1)과 에이전트 스킬·MCP(레이어 2)를 탐색하고 로컬 개발자 도구와 연결합니다."
+      crumbs={[{ label: "피드" }]}
+      maxWidth={1160}
       actions={
         <Button
           variant="outlined"
           size="s"
-          start={<HkIcon name="search" size={15} />}
+          start={<Icon name="search" size={15} />}
           onClick={openSearch}
         >
           빠른 검색
         </Button>
       }
       create={
-        <Link to="/catalog">
-          <Button
-            color="brand"
-            variant="accent"
+        <Button
+          color="brand"
+          variant="accent"
+          size="s"
+          start={<Icon name="plus" size={15} />}
+          onClick={() => setComposerOpen(true)}
+        >
+          글쓰기
+        </Button>
+      }
+      views={
+        <SegmentedControl
+          label="피드 유형 필터"
+          size="s"
+          value={kindFilter}
+          onValueChange={(value) => setKindFilter(value as KindFilter)}
+          options={[
+            { value: "all", label: "전체" },
+            { value: "agent_report", label: "에이전트 보고" },
+            { value: "post", label: "팀 소식" },
+            { value: "announcement", label: "공지" },
+          ]}
+        />
+      }
+      tools={
+        <>
+          <TextField
             size="s"
-            start={<HkIcon name="shapes" variant="duotone" size={15} />}
+            aria-label="피드 검색"
+            placeholder="제목·본문·작성자 검색..."
+            start={<Icon name="search" size={14} />}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          <Select
+            size="s"
+            aria-label="공개 범위 필터"
+            value={visibilityFilter}
+            onChange={(e) => setVisibilityFilter(e.target.value as VisibilityFilter)}
           >
-            마켓스토어
-          </Button>
-        </Link>
+            <option value="all">모든 범위</option>
+            <option value="org">전사 공개</option>
+            <option value="project">프로젝트 한정</option>
+            {isAdmin ? <option value="admin_only">운영자 전용</option> : null}
+          </Select>
+        </>
       }
     >
-      <section className="den-grid-stats" aria-busy={statsQuery.isLoading}>
-        <Card
-          variant="outlined"
-          size="m"
-          header={<span className="den-muted">승인된 회사 지식 (레이어 1)</span>}
-        >
-          {stats ? (
-            <div className="den-row">
-              <span className="den-stat-value">{stats.byStatus.verified ?? 0}</span>
-              <Badge color="success" size="s">
-                verified
-              </Badge>
-            </div>
-          ) : (
-            <Skeleton shape="text" width="60px" height="32px" />
-          )}
-        </Card>
-
-        <Card
-          variant="outlined"
-          size="m"
-          header={<span className="den-muted">승인 마켓 자산 (레이어 2)</span>}
-        >
-          <div className="den-stat-value">{recentCatalogQuery.data?.items.length ?? 0}</div>
-        </Card>
-
-        <Card
-          variant="outlined"
-          size="m"
-          header={<span className="den-muted">접근 가능한 프로젝트</span>}
-        >
-          <div className="den-stat-value">{projectsQuery.data?.length ?? 0}</div>
-        </Card>
-
-        {isAdmin ? (
-          <Card
-            variant="outlined"
-            size="m"
-            header={<span className="den-muted">검토 대기 (needs-review)</span>}
-            footer={
-              <Link to="/admin/governance">
-                <Button variant="plain" size="xs" end={<HkIcon name="arrow-right" size={13} />}>
-                  승인 큐 열기
-                </Button>
-              </Link>
-            }
+      <div className="den-feed-layout">
+        <section className="den-feed-main" aria-label="피드 타임라인">
+          <button
+            type="button"
+            className="den-feed-trigger"
+            onClick={() => setComposerOpen(true)}
           >
-            {stats ? (
-              <div className="den-row">
-                <span className="den-stat-value">{pendingReviewCount}</span>
-                <Badge color={pendingReviewCount > 0 ? "danger" : "neutral"} size="s">
-                  review
-                </Badge>
-              </div>
-            ) : (
-              <Skeleton shape="text" width="60px" height="32px" />
-            )}
-          </Card>
-        ) : null}
-      </section>
+            <Avatar src={myAvatarSrc} name={user.displayName} size="s" color="brand" />
+            <span className="den-feed-trigger-text">
+              팀원에게 소식을 공유하거나 이미지·링크·온톨로지 참조를 남겨 보세요...
+            </span>
+            <Icon name="edit" size={16} />
+          </button>
 
-      <section className="den-grid-two">
-        <Card
-          variant="outlined"
-          size="m"
-          header={
-            <div className="den-row">
-              <HkIcon name="layers" variant="duotone" size={16} />
-              <strong>승인된 회사 지식 · 정책</strong>
-            </div>
-          }
-          footer={
-            <Link to="/ontology">
-              <Button variant="plain" size="s" end={<HkIcon name="arrow-right" size={14} />}>
-                전체 지식 허브 보기
-              </Button>
-            </Link>
-          }
-        >
-          <div className="den-stack-xs">
-            {(recentOntologyQuery.data?.items ?? []).length > 0 ? (
-              recentOntologyQuery.data!.items.map((item) => (
-                <div key={item.id} className="den-row-between">
-                  <div>
-                    <Link
-                      to="/ontology/$entityKey"
-                      params={{ entityKey: item.entityKey }}
-                      style={{ color: "var(--hkui-sys-color-text-link)", fontWeight: 600 }}
-                    >
-                      {item.title}
-                    </Link>
-                    <div className="den-mono den-muted">{item.entityKey}</div>
+          {feedQuery.isLoading ? (
+            <div className="den-stack-m">
+              {[0, 1, 2].map((idx) => (
+                <Card key={idx} variant="outlined" size="m">
+                  <div className="den-stack-s">
+                    <div className="den-row">
+                      <Skeleton shape="circle" width="36px" height="36px" />
+                      <div className="den-stack-xs" style={{ flex: 1 }}>
+                        <Skeleton shape="text" width="160px" height="16px" />
+                        <Skeleton shape="text" width="110px" height="12px" />
+                      </div>
+                    </div>
+                    <Skeleton shape="text" width="75%" height="20px" />
+                    <Skeleton shape="text" width="100%" height="48px" />
                   </div>
-                  <OntologyStatusBadge status={item.status} />
-                </div>
-              ))
-            ) : (
-              <span className="den-muted">아직 승인된 레이어 1 지식이 없습니다.</span>
-            )}
-          </div>
-        </Card>
-
-        <Card
-          variant="outlined"
-          size="m"
-          header={
-            <div className="den-row">
-              <HkIcon name="shapes" variant="duotone" size={16} />
-              <strong>추천 스킬 · 승인 MCP</strong>
+                </Card>
+              ))}
             </div>
-          }
-          footer={
-            <Link to="/catalog">
-              <Button variant="plain" size="s" end={<HkIcon name="arrow-right" size={14} />}>
-                마켓스토어 전체 보기
-              </Button>
-            </Link>
-          }
-        >
-          <div className="den-stack-xs">
-            {(recentCatalogQuery.data?.items ?? []).length > 0 ? (
-              recentCatalogQuery.data!.items.map((item) => (
-                <div key={item.id} className="den-row-between">
-                  <div>
-                    <Link
-                      to="/catalog/$itemType/$slug"
-                      params={{ itemType: item.itemType, slug: item.slug }}
-                      style={{ color: "var(--hkui-sys-color-text-link)", fontWeight: 600 }}
-                    >
-                      {item.title}
-                    </Link>
-                    <div className="den-mono den-muted">{item.canonicalKey}</div>
-                  </div>
-                  <CatalogTypeBadge itemType={item.itemType} />
+          ) : feedQuery.isError ? (
+            <DenEmptyState
+              kind="error"
+              title="피드를 불러오지 못했습니다"
+              description="잠시 후 다시 시도해 주세요."
+              actions={
+                <Button variant="outlined" size="s" onClick={() => void feedQuery.refetch()}>
+                  다시 시도
+                </Button>
+              }
+            />
+          ) : posts.length === 0 ? (
+            <DenEmptyState
+              kind={hasFilter ? "search" : "empty"}
+              title={hasFilter ? "조건에 맞는 게시물이 없습니다" : "아직 피드 게시물이 없습니다"}
+              description={
+                hasFilter
+                  ? "필터나 검색어를 바꾸어 다른 에이전트 보고와 팀 소식을 확인해 보세요."
+                  : "첫 번째 팀 소식을 작성하거나 스케줄러 에이전트 보고를 기다려 보세요."
+              }
+              actions={
+                hasFilter ? (
+                  <Button
+                    variant="outlined"
+                    size="s"
+                    onClick={() => {
+                      setKindFilter("all");
+                      setVisibilityFilter("all");
+                      setSearchInput("");
+                    }}
+                  >
+                    필터 초기화
+                  </Button>
+                ) : (
+                  <Button
+                    color="brand"
+                    variant="accent"
+                    size="s"
+                    start={<Icon name="plus" size={15} />}
+                    onClick={() => setComposerOpen(true)}
+                  >
+                    첫 게시물 작성
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <>
+              {posts.map((post) => (
+                <FeedPostCard
+                  key={post.id}
+                  post={post}
+                  busy={pinMutation.isPending || deleteMutation.isPending}
+                  onToggleReaction={(postId, emoji) => reactionMutation.mutate({ postId, emoji })}
+                  onTogglePin={(postId, pinned) => pinMutation.mutate({ postId, pinned })}
+                  onDelete={(postId) => deleteMutation.mutate(postId)}
+                />
+              ))}
+
+              {feedQuery.hasNextPage ? (
+                <div className="den-row" style={{ justifyContent: "center" }}>
+                  <Button
+                    variant="outlined"
+                    size="s"
+                    disabled={feedQuery.isFetchingNextPage}
+                    onClick={() => void feedQuery.fetchNextPage()}
+                  >
+                    {feedQuery.isFetchingNextPage ? "불러오는 중..." : "이전 게시물 더 보기"}
+                  </Button>
                 </div>
-              ))
-            ) : (
-              <span className="den-muted">아직 등록된 마켓 자산이 없습니다.</span>
-            )}
-          </div>
-        </Card>
-      </section>
+              ) : null}
+            </>
+          )}
+        </section>
 
-      <Callout color="brand" variant="filled-outlined">
-        <strong>로컬 개발자 에이전트 연동</strong>
-        <p>
-          Claude Code · Codex · Cursor에서 Den Remote MCP(<code className="den-mono">/mcp</code>)를
-          연결하려면 개인 PAT를 발급하고 프로젝트 <code className="den-mono">.mcp.json</code>{" "}
-          스니펫을 복사하세요.{" "}
-          <Link to="/account/developer" style={{ textDecoration: "underline", fontWeight: 600 }}>
-            개발자 연동 설정 열기
-          </Link>
-        </p>
-      </Callout>
+        <FeedSideRail isAdmin={isAdmin} />
+      </div>
 
-      {isAdmin ? (
-        <Card
-          variant="outlined"
-          size="m"
-          header={
-            <div className="den-row">
-              <HkIcon name="shield" variant="duotone" size={16} />
-              <strong>운영 · 관리 바로가기</strong>
-            </div>
-          }
-        >
-          <div className="den-row">
-            <Link to="/admin/governance">
-              <Button variant="outlined" size="s" start={<HkIcon name="check-circle" size={14} />}>
-                승인 · YAML 시드
-              </Button>
-            </Link>
-            <Link to="/admin/feeds">
-              <Button variant="outlined" size="s" start={<HkIcon name="refresh" size={14} />}>
-                피드 소스 동기화
-              </Button>
-            </Link>
-            <Link to="/admin/projects">
-              <Button variant="outlined" size="s" start={<HkIcon name="folder" size={14} />}>
-                프로젝트 화이트리스트
-              </Button>
-            </Link>
-            <Link to="/admin/users">
-              <Button variant="outlined" size="s" start={<HkIcon name="users" size={14} />}>
-                사용자 관리
-              </Button>
-            </Link>
-            <Link to="/admin/audit-logs">
-              <Button variant="outlined" size="s" start={<HkIcon name="history" size={14} />}>
-                MCP 감사 로그
-              </Button>
-            </Link>
-          </div>
-        </Card>
-      ) : null}
+      <FeedComposerModal
+        open={composerOpen}
+        isAdmin={isAdmin}
+        projects={projectsQuery.data ?? []}
+        onClose={() => setComposerOpen(false)}
+      />
     </Page>
   );
 }

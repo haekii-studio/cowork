@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, ModalDialog, Spinner, TextField } from "@haekii-studio/ui-react";
+import { Icon, type IconName } from "@haekii-studio/ui-react/icons";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon, type IconName } from "@/shared/ui/hk-icon";
 import { getSearchableNavItems, type DenNavPath } from "./nav";
 
 interface CommandSearchModalProps {
@@ -204,6 +204,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
       id="den-command-search"
       ref={dialogRef}
       size="l"
+      placement="top"
       label="빠른 검색 및 이동"
       onClose={handleDialogClose}
       className="den-cmd-dialog"
@@ -216,7 +217,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
             size="l"
             aria-label="통합 검색"
             placeholder="메뉴, 온톨로지(product.*, policy.*), 스킬·MCP 검색..."
-            start={<HkIcon name="search" size={18} />}
+            start={<Icon name="search" size={18} />}
             end={
               ontologyQuery.isFetching || catalogQuery.isFetching ? (
                 <Spinner size="s" label="검색 중" />
@@ -262,7 +263,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
                         onClick={() => void runSelection(item)}
                       >
                         <span className="den-cmd-item-icon">
-                          <HkIcon
+                          <Icon
                             name={item.icon}
                             variant={isActive ? "duotone" : "linear"}
                             size={16}

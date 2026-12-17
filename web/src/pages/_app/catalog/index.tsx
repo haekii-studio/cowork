@@ -21,7 +21,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemType, CatalogVisibility, OntologyStatus } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import {
   CatalogTypeBadge,
@@ -136,7 +136,7 @@ function CatalogPage() {
       actions={
         isAdmin ? (
           <Link to="/admin/feeds">
-            <Button variant="outlined" size="s" start={<HkIcon name="refresh" size={14} />}>
+            <Button variant="outlined" size="s" start={<Icon name="refresh" size={14} />}>
               피드 동기화
             </Button>
           </Link>
@@ -147,7 +147,7 @@ function CatalogPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<HkIcon name="plus" size={15} />}
+          start={<Icon name="plus" size={15} />}
           onClick={() => createItemDialogRef.current?.showModal()}
         >
           {isAdmin ? "스킬 · MCP 등록" : "초안 제안"}
@@ -173,7 +173,7 @@ function CatalogPage() {
             size="s"
             aria-label="카탈로그 검색"
             placeholder="스킬, MCP, 태그 검색..."
-            start={<HkIcon name="search" size={15} />}
+            start={<Icon name="search" size={15} />}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             style={{ width: "220px" }}
@@ -208,7 +208,7 @@ function CatalogPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<HkIcon name="plus" size={15} />}
+              start={<Icon name="plus" size={15} />}
               onClick={() => createItemDialogRef.current?.showModal()}
             >
               {isAdmin ? "첫 항목 등록" : "초안 제안"}

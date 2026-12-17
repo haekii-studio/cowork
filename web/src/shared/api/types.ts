@@ -247,3 +247,64 @@ export interface McpAuditLogView {
   latencyMs: number;
   createdAt: string;
 }
+
+export type FeedAuthorType = "user" | "agent" | "system";
+export type FeedAvatarStyle = "aura" | "pastel" | "tile";
+export type FeedPostKind = "post" | "agent_report" | "announcement" | "approval_notice";
+export type FeedVisibility = "org" | "project" | "admin_only";
+export type FeedReactionEmoji = "thumbs_up" | "heart" | "sparkles" | "rocket" | "eyes";
+
+export interface FeedMediaAttachment {
+  url: string;
+  alt: string;
+  mimeType?: string;
+}
+
+export interface FeedLinkPreview {
+  url: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  siteName: string | null;
+  hostname: string;
+}
+
+export interface FeedReactionSummaryView {
+  emoji: FeedReactionEmoji;
+  count: number;
+  reactedByMe: boolean;
+}
+
+export interface FeedPostView {
+  id: string;
+  authorType: FeedAuthorType;
+  authorUserId: string | null;
+  authorName: string;
+  authorHandle: string;
+  authorAvatarStyle: FeedAvatarStyle;
+  authorBadge: string | null;
+  postKind: FeedPostKind;
+  visibility: FeedVisibility;
+  projectId: string | null;
+  projectSlug: string | null;
+  projectName: string | null;
+  title: string;
+  body: string;
+  media: FeedMediaAttachment[];
+  linkPreviews: FeedLinkPreview[];
+  entityRefs: string[];
+  tags: string[];
+  pinned: boolean;
+  reactions: FeedReactionSummaryView[];
+  canDelete: boolean;
+  canPin: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UploadedMediaView {
+  filename: string;
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+}

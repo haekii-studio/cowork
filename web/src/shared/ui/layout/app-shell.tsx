@@ -20,12 +20,12 @@ import {
   Tooltip,
   useToast,
 } from "@haekii-studio/ui-react";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { UserView } from "@/shared/api/types";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
-import { HkIcon } from "@/shared/ui/hk-icon";
 import { CommandSearchModal } from "./command-search-modal";
 import {
   ACCOUNT_NAV_ITEMS,
@@ -162,7 +162,7 @@ export function AppShell({ user, children }: AppShellProps) {
         <SidebarNavigationItem
           key={item.to}
           current={active}
-          icon={<HkIcon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />}
+          icon={<Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />}
           render={<Link to={item.to} activeOptions={{ exact: Boolean(item.exact) }} />}
         >
           {item.label}
@@ -180,7 +180,7 @@ export function AppShell({ user, children }: AppShellProps) {
           aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
           onClick={toggleCollapsed}
         >
-          <HkIcon name="sidebar" variant={collapsed ? "linear" : "duotone"} size={18} />
+          <Icon name="sidebar" variant={collapsed ? "linear" : "duotone"} size={18} />
         </Button>
       </Tooltip>
     ),
@@ -214,9 +214,9 @@ export function AppShell({ user, children }: AppShellProps) {
             header={
               <div className="den-rail-header">
                 {space === "workspace" ? (
-                  <Link to="/" className="den-brand-link" title="Den 홈">
+                  <Link to="/" className="den-brand-link" title="Den 피드">
                     <span className="den-brand-mark" aria-hidden="true">
-                      <HkIcon name="layers" variant="duotone" size={16} />
+                      <Icon name="layers" variant="duotone" size={16} />
                     </span>
                     {!collapsed ? <span className="den-brand-name">Den</span> : null}
                   </Link>
@@ -226,7 +226,7 @@ export function AppShell({ user, children }: AppShellProps) {
                     className="den-space-back"
                     title="워크스페이스로 돌아가기"
                   >
-                    <HkIcon name="arrow-left" size={16} />
+                    <Icon name="arrow-left" size={16} />
                     {!collapsed ? (
                       <span className="den-space-title">{getSpaceTitle(space)}</span>
                     ) : null}
@@ -238,13 +238,11 @@ export function AppShell({ user, children }: AppShellProps) {
               <div className="den-rail-footer">
                 {space === "workspace" && isAdmin ? (
                   <SidebarNavigationItem
-                    icon={<HkIcon name="shield" size={18} />}
+                    icon={<Icon name="shield" size={18} />}
+                    end={<Icon name="arrow-right" size={14} />}
                     render={<Link to="/admin/governance" />}
                   >
-                    <span className="den-nav-row-split">
-                      <span>운영 · 관리</span>
-                      <HkIcon name="arrow-right" size={14} className="den-nav-trailing" />
-                    </span>
+                    운영 · 관리
                   </SidebarNavigationItem>
                 ) : null}
 
@@ -273,7 +271,7 @@ export function AppShell({ user, children }: AppShellProps) {
                       <span className="den-user-box-email">{user.email}</span>
                     </span>
                     <span className="den-user-box-gear" aria-hidden="true">
-                      <HkIcon name="settings" size={16} />
+                      <Icon name="settings" size={16} />
                     </span>
                   </button>
                 )}
@@ -283,13 +281,11 @@ export function AppShell({ user, children }: AppShellProps) {
             {space === "workspace" ? (
               <SidebarNavigationGroup>
                 <SidebarNavigationItem
-                  icon={<HkIcon name="search" size={18} />}
+                  icon={<Icon name="search" size={18} />}
+                  end={<kbd className="den-kbd">Ctrl K</kbd>}
                   onClick={openSearch}
                 >
-                  <span className="den-nav-row-split">
-                    <span>탐색</span>
-                    <kbd className="den-kbd">Ctrl K</kbd>
-                  </span>
+                  탐색
                 </SidebarNavigationItem>
               </SidebarNavigationGroup>
             ) : null}
@@ -326,7 +322,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
         <div className="den-bottom-bar-right">
           <Link to="/account/developer" className="den-bottom-link">
-            <HkIcon name="code" size={14} />
+            <Icon name="code" size={14} />
             <span>개발자 연동</span>
           </Link>
           <button
@@ -334,13 +330,19 @@ export function AppShell({ user, children }: AppShellProps) {
             className="den-bottom-link"
             popoverTarget={AI_POPOVER_ID}
           >
-            <HkIcon name="sparkles" variant="duotone" size={14} />
+            <Icon name="sparkles" variant="duotone" size={14} />
             <span>AI 비서</span>
           </button>
         </div>
       </footer>
 
-      <Popover id={ME_POPOVER_ID} label="내 계정 메뉴" material="frost" className="den-me-popover">
+      <Popover
+        id={ME_POPOVER_ID}
+        label="내 계정 메뉴"
+        placement="top"
+        material="frost"
+        className="den-me-popover"
+      >
         <div className="den-me-menu">
           <div className="den-me-card">
             <Avatar src={avatarSrc} name={user.displayName} size="m" color="brand" />
@@ -363,7 +365,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 className="den-me-item"
                 onClick={() => closePopover(ME_POPOVER_ID)}
               >
-                <HkIcon name={item.icon} size={16} />
+                <Icon name={item.icon} size={16} />
                 <span>{item.label}</span>
               </Link>
             ))}
@@ -373,7 +375,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 className="den-me-item"
                 onClick={() => closePopover(ME_POPOVER_ID)}
               >
-                <HkIcon name="shield" size={16} />
+                <Icon name="shield" size={16} />
                 <span>운영 · 관리</span>
               </Link>
             ) : null}
@@ -386,7 +388,7 @@ export function AppShell({ user, children }: AppShellProps) {
             className="den-me-item den-me-item-danger"
             onClick={() => void handleLogout()}
           >
-            <HkIcon name="lock" size={16} />
+            <Icon name="lock" size={16} />
             <span>로그아웃</span>
           </button>
         </div>
@@ -395,12 +397,13 @@ export function AppShell({ user, children }: AppShellProps) {
       <Popover
         id={AI_POPOVER_ID}
         label="AI 비서 안내"
+        placement="top"
         material="frost"
         className="den-ai-popover"
       >
         <div className="den-stack-xs" style={{ maxWidth: "280px" }}>
           <div className="den-row">
-            <HkIcon name="sparkles" variant="duotone" size={18} />
+            <Icon name="sparkles" variant="duotone" size={18} />
             <strong>개인 AI 비서 (Phase 2 예정)</strong>
           </div>
           <p className="den-muted" style={{ margin: 0 }}>

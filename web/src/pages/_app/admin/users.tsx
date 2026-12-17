@@ -23,7 +23,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type { UserRole } from "@/shared/api/types";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/admin/users")({
@@ -86,7 +86,7 @@ function AdminUsersPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<HkIcon name="plus" size={15} />}
+          start={<Icon name="plus" size={15} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
           팀원 계정 생성

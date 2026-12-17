@@ -7,7 +7,14 @@ import type {
   CatalogSkillFileDetail,
   CatalogVisibility,
   CursorSlice,
+  FeedLinkPreview,
+  FeedMediaAttachment,
+  FeedPostKind,
+  FeedPostView,
+  FeedReactionEmoji,
+  FeedReactionSummaryView,
   FeedSourceView,
+  FeedVisibility,
   ImpactReport,
   McpAuditLogView,
   OntologyDomainGroup,
@@ -22,6 +29,7 @@ import type {
   ProjectView,
   RevisionView,
   SyncFeedResult,
+  UploadedMediaView,
   UserRole,
   UserView,
   YamlImportResult,
@@ -43,6 +51,8 @@ export const denQueryKeys = {
   projectSnippets: (slug: string) => ["projects", slug, "snippets"] as const,
   tokens: ["tokens"] as const,
   mcpAuditLogs: (params: Record<string, unknown>) => ["mcp", "audit-logs", params] as const,
+  feedRoot: ["feed", "posts"] as const,
+  feedPosts: (params: Record<string, unknown>) => ["feed", "posts", params] as const,
 };
 
 export const meQueryOptions = () =>
@@ -279,5 +289,65 @@ export const denApi = {
       apiRequest<McpAuditLogView[]>(
         `/api/v1/mcp/audit-logs${buildQueryString(params ?? {})}`,
       ),
+  },
+
+  feed: {
+    list: (params: {
+      q?: string;
+      kind?: FeedPostKind;
+      visibility?: FeedVisibility;
+      projectId?: string;
+      cursor?: string;
+      size?: number;
+    }) =>
+      apiRequest<CursorSlice<FeedPostView>>(
+        `/api/v1/feed/posts${buildQueryString(params)}`,
+      ),
+    create: (payload: {
+      title?: string;
+      body: string;
+      postKind?: "post" | "announcement";
+      visibility?: FeedVisibility;
+      projectId?: string | null;
+      media?: FeedMediaAttachment[];
+      linkPreviews?: FeedLinkPreview[];
+      entityRefs?: string[];
+      tags?: string[];
+      pinned?: boolean;
+    }) =>
+      apiRequest<FeedPostView>("/api/v1/feed/posts", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    toggleReaction: (postId: string, emoji: FeedReactionEmoji) =>
+      apiRequest<FeedReactionSummaryView[]>(
+        `/api/v1/feed/posts/${encodeURIComponent(postId)}/reactions`,
+        {
+          method: "POST",
+          body: JSON.stringify({ emoji }),
+        },
+      ),
+    setPinned: (postId: string, pinned: boolean) =>
+      apiRequest<FeedPostView>(`/api/v1/feed/posts/${encodeURIComponent(postId)}/pin`, {
+        method: "PATCH",
+        body: JSON.stringify({ pinned }),
+      }),
+    remove: (postId: string) =>
+      apiRequest<void>(`/api/v1/feed/posts/${encodeURIComponent(postId)}`, {
+        method: "DELETE",
+      }),
+    linkPreview: (url: string) =>
+      apiRequest<FeedLinkPreview>("/api/v1/feed/link-preview", {
+        method: "POST",
+        body: JSON.stringify({ url }),
+      }),
+    uploadMedia: (payload: {
+      mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+      dataBase64: string;
+    }) =>
+      apiRequest<UploadedMediaView>("/api/v1/feed/media", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
   },
 };

@@ -6,7 +6,7 @@ import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import type { CatalogItemType } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { HkIcon } from "@/shared/ui/hk-icon";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import {
   CatalogTypeBadge,
@@ -89,7 +89,7 @@ function CatalogDetailPage() {
                 color="success"
                 variant="accent"
                 size="s"
-                start={<HkIcon name="check-circle" size={15} />}
+                start={<Icon name="check-circle" size={15} />}
                 loading={approveMutation.isPending}
                 onClick={() => approveMutation.mutate()}
               >
@@ -101,7 +101,7 @@ function CatalogDetailPage() {
                 color="danger"
                 variant="outlined"
                 size="s"
-                start={<HkIcon name="trash" size={14} />}
+                start={<Icon name="trash" size={14} />}
                 onClick={() => deleteDialogRef.current?.showModal()}
               >
                 삭제
@@ -133,7 +133,7 @@ function CatalogDetailPage() {
           description="요청한 스킬·MCP 항목이 존재하지 않거나 삭제되었습니다."
           actions={
             <Link to="/catalog">
-              <Button variant="outlined" start={<HkIcon name="arrow-left" size={15} />}>
+              <Button variant="outlined" start={<Icon name="arrow-left" size={15} />}>
                 마켓스토어로 돌아가기
               </Button>
             </Link>
@@ -181,7 +181,7 @@ function CatalogDetailPage() {
                           size="s"
                           variant={selectedFilePath === f.relPath ? "accent" : "outlined"}
                           color={selectedFilePath === f.relPath ? "brand" : "neutral"}
-                          start={<HkIcon name="document" size={14} />}
+                          start={<Icon name="document" size={14} />}
                           onClick={() => setSelectedFilePath(f.relPath)}
                         >
                           {f.relPath} ({f.lineCount}줄)
