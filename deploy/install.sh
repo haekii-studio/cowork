@@ -177,7 +177,7 @@ fi
 
 if [ "${DEN_SEED_SAMPLE:-0}" = "1" ]; then
   log "초기 샘플 데이터를 적재합니다..."
-  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" exec -T den-app node dist/shared/persistence/seed-sample.js
+  "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" exec -T den-app node dist/scripts/seed-sample.js
 fi
 
 cat <<EOF
