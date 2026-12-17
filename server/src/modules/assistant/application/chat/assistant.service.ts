@@ -769,7 +769,7 @@ export class AssistantService {
 
   private static defaultModelFor(provider: LlmProviderType): string {
     if (provider === "anthropic") return "claude-sonnet-4-5";
-    if (provider === "google") return "gemini-2.5-flash";
+    if (provider === "google") return "gemini-3.5-flash";
     return "gpt-4o-mini";
   }
 

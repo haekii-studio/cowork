@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/admin/llm")({
 const MODEL_PLACEHOLDERS: Record<LlmProviderType, string> = {
   openai: "gpt-4o-mini",
   anthropic: "claude-sonnet-4-5",
-  google: "gemini-2.5-flash",
+  google: "gemini-3.5-flash",
   openai_compatible: "qwen2.5:14b 또는 openrouter/model-id",
 };
 
