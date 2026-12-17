@@ -356,6 +356,91 @@ export const mcpAuditLogs = pgTable(
   ],
 );
 
+// ============================================================================
+// 5. feed 컨텍스트 테이블 (에이전트 보고 · 팀 소식 피드)
+// ============================================================================
+
+export const feedPosts = pgTable(
+  "feed_posts",
+  {
+    id: uuid("id").primaryKey(),
+    authorType: text("author_type").notNull().$type<"user" | "agent" | "system">(),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    authorName: text("author_name").notNull(),
+    authorHandle: text("author_handle").notNull(),
+    authorAvatarStyle: text("author_avatar_style")
+      .notNull()
+      .default("aura")
+      .$type<"aura" | "pastel" | "tile">(),
+    authorBadge: text("author_badge"),
+    postKind: text("post_kind")
+      .notNull()
+      .default("post")
+      .$type<"post" | "agent_report" | "announcement" | "approval_notice">(),
+    visibility: text("visibility")
+      .notNull()
+      .default("org")
+      .$type<"org" | "project" | "admin_only">(),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+    title: text("title").notNull().default(""),
+    body: text("body").notNull(),
+    media: jsonb("media")
+      .$type<
+        Array<{
+          url: string;
+          alt: string;
+          mimeType?: string;
+        }>
+      >()
+      .notNull()
+      .default([]),
+    linkPreviews: jsonb("link_previews")
+      .$type<
+        Array<{
+          url: string;
+          title: string;
+          description: string;
+          imageUrl: string | null;
+          siteName: string | null;
+          hostname: string;
+        }>
+      >()
+      .notNull()
+      .default([]),
+    entityRefs: text("entity_refs").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    pinned: boolean("pinned").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_feed_posts_visibility_kind")
+      .on(t.visibility, t.postKind, t.createdAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const feedReactions = pgTable(
+  "feed_reactions",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => feedPosts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    emoji: text("emoji")
+      .notNull()
+      .$type<"thumbs_up" | "heart" | "sparkles" | "rocket" | "eyes">(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId, t.emoji] }),
+    index("idx_feed_reactions_post").on(t.postId),
+  ],
+);
+
 export const schema = {
   users,
   personalAccessTokens,
@@ -370,6 +455,8 @@ export const schema = {
   catalogEntityRefs,
   catalogBundleMembers,
   mcpAuditLogs,
+  feedPosts,
+  feedReactions,
 };
 
 export type DenSchema = typeof schema;

@@ -39,6 +39,7 @@ services:
       DEN_BOOTSTRAP_ADMIN_NAME: ${DEN_BOOTSTRAP_ADMIN_NAME:-Den Admin}
       DEN_STATIC_DIR: /app/public
       DEN_SYNC_WORKDIR: /app/data/sync-cache
+      DEN_UPLOAD_DIR: /app/data/uploads
     volumes:
       - den_data:/app/data
     healthcheck:
