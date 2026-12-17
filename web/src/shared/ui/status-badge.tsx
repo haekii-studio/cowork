@@ -1,24 +1,52 @@
 import { Badge } from "@haekii-studio/ui-react";
-import type { CatalogItemType, CatalogVisibility, OntologyStatus } from "@/shared/api/types";
+import type {
+  CatalogItemType,
+  CatalogVisibility,
+  OntologyDomainGroup,
+  OntologyStatus,
+} from "@/shared/api/types";
+
+export const ONTOLOGY_STATUS_LABELS: Record<OntologyStatus, string> = {
+  verified: "승인됨",
+  inferred: "자동 추출",
+  "needs-review": "검토 필요",
+};
+
+export const DOMAIN_GROUP_LABELS: Record<OntologyDomainGroup, string> = {
+  products: "제품",
+  domains: "도메인",
+  accounts: "계정",
+  secrets: "보안 키",
+  policies: "정책",
+  roles: "역할",
+  glossary: "용어",
+  hr: "인사",
+};
+
+export const CATALOG_TYPE_LABELS: Record<CatalogItemType, string> = {
+  skill: "스킬",
+  mcp: "MCP",
+  bundle: "번들",
+};
 
 export function OntologyStatusBadge({ status }: { status: OntologyStatus }) {
   if (status === "verified") {
     return (
       <Badge color="success" variant="filled-outlined" size="s">
-        verified
+        {ONTOLOGY_STATUS_LABELS.verified}
       </Badge>
     );
   }
   if (status === "inferred") {
     return (
       <Badge color="warning" variant="filled-outlined" size="s">
-        inferred
+        {ONTOLOGY_STATUS_LABELS.inferred}
       </Badge>
     );
   }
   return (
     <Badge color="danger" variant="filled-outlined" size="s">
-      needs-review
+      {ONTOLOGY_STATUS_LABELS["needs-review"]}
     </Badge>
   );
 }
@@ -31,13 +59,20 @@ export function VisibilityBadge({
   if (visibility === "public") {
     return (
       <Badge color="brand" variant="outlined" size="s">
-        public
+        외부 공개
+      </Badge>
+    );
+  }
+  if (visibility === "internal") {
+    return (
+      <Badge color="neutral" variant="filled" size="s">
+        내부 전용
       </Badge>
     );
   }
   return (
     <Badge color="neutral" variant="filled" size="s">
-      {visibility}
+      사내 전용
     </Badge>
   );
 }
@@ -46,7 +81,7 @@ export function CatalogTypeBadge({ itemType }: { itemType: CatalogItemType }) {
   const color = itemType === "skill" ? "brand" : itemType === "mcp" ? "success" : "warning";
   return (
     <Badge color={color} variant="filled" size="s" shape="rounded">
-      {itemType.toUpperCase()}
+      {CATALOG_TYPE_LABELS[itemType]}
     </Badge>
   );
 }

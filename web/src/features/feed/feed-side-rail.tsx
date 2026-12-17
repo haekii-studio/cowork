@@ -45,7 +45,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
           isAdmin && pendingReviewCount > 0 ? (
             <Link to="/admin/governance">
               <Button variant="plain" size="xs" end={<Icon name="arrow-right" size={13} />}>
-                검토 대기 {pendingReviewCount}건 승인 큐 열기
+                검토 대기 {pendingReviewCount}건 확인하기
               </Button>
             </Link>
           ) : undefined
@@ -53,7 +53,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
       >
         <div className="den-rail-kpi-grid" aria-busy={statsQuery.isLoading}>
           <div className="den-rail-kpi">
-            <span className="den-rail-kpi-label">레이어 1 지식</span>
+            <span className="den-rail-kpi-label">회사 지식</span>
             {stats ? (
               <span className="den-rail-kpi-value">{stats.byStatus.verified ?? 0}</span>
             ) : (
@@ -61,7 +61,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
             )}
           </div>
           <div className="den-rail-kpi">
-            <span className="den-rail-kpi-label">마켓 자산</span>
+            <span className="den-rail-kpi-label">스킬 · 도구</span>
             <span className="den-rail-kpi-value">{recentCatalogQuery.data?.items.length ?? 0}</span>
           </div>
           <div className="den-rail-kpi">
@@ -75,7 +75,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
                 <span className="den-rail-kpi-value">{pendingReviewCount}</span>
                 {pendingReviewCount > 0 ? (
                   <Badge color="danger" size="xs">
-                    review
+                    검토
                   </Badge>
                 ) : null}
               </div>
@@ -134,7 +134,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         header={
           <div className="den-row">
             <Icon name="shapes" variant="duotone" size={15} />
-            <strong>추천 스킬 · MCP</strong>
+            <strong>추천 스킬 · 도구</strong>
           </div>
         }
         footer={
@@ -167,18 +167,18 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
               </div>
             ))
           ) : (
-            <span className="den-muted">등록된 마켓 자산이 없습니다.</span>
+            <span className="den-muted">등록된 스킬이나 도구가 없습니다.</span>
           )}
         </div>
       </Card>
 
       <Callout color="brand" variant="filled-outlined" size="s">
-        <strong>로컬 에이전트 Remote MCP</strong> — Claude Code · Codex · Cursor에서{" "}
-        <code className="den-mono">/mcp</code>를 연결하려면{" "}
+        <strong>개발 도구 연동 (MCP)</strong> — Claude Code · Codex · Cursor에 회사 지식을
+        연결하려면{" "}
         <Link to="/account/developer" style={{ textDecoration: "underline", fontWeight: 600 }}>
-          개발자 연동 설정
+          개발자 연동
         </Link>
-        에서 스니펫을 복사하세요.
+        에서 설정 코드를 복사하세요.
       </Callout>
     </aside>
   );

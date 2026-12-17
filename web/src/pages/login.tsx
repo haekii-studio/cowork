@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
@@ -11,10 +11,22 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 
 export const Route = createFileRoute("/login")({
+  beforeLoad: async ({ context }) => {
+    let authenticated = false;
+    try {
+      await context.queryClient.ensureQueryData(meQueryOptions());
+      authenticated = true;
+    } catch {
+      // 미인증 상태에서는 로그인 화면을 그대로 표시합니다.
+    }
+    if (authenticated) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: LoginPage,
 });
 

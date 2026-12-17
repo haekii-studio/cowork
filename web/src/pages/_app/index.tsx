@@ -164,15 +164,18 @@ function FeedHomePage() {
     <Page
       crumbs={[{ label: "피드" }]}
       maxWidth={1160}
+      toolsActive={Boolean(trimmedQuery || visibilityFilter !== "all")}
       actions={
-        <Button
-          variant="outlined"
-          size="s"
-          start={<Icon name="search" size={15} />}
-          onClick={openSearch}
-        >
-          빠른 검색
-        </Button>
+        <span className="den-desktop-only">
+          <Button
+            variant="outlined"
+            size="s"
+            start={<Icon name="search" size={15} />}
+            onClick={openSearch}
+          >
+            빠른 검색
+          </Button>
+        </span>
       }
       create={
         <Button
@@ -232,7 +235,7 @@ function FeedHomePage() {
           >
             <Avatar src={myAvatarSrc} name={user.displayName} size="s" color="brand" />
             <span className="den-feed-trigger-text">
-              팀원에게 소식을 공유하거나 이미지·링크·온톨로지 참조를 남겨 보세요...
+              팀원에게 소식을 공유하거나 이미지·링크·관련 지식을 남겨 보세요...
             </span>
             <Icon name="edit" size={16} />
           </button>

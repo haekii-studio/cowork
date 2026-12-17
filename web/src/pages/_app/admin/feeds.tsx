@@ -45,7 +45,7 @@ function AdminFeedsPage() {
     mutationFn: denApi.catalog.createFeed,
     onSuccess: (feed) => {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
-      toast.show({ title: `피드 소스 '${feed.slug}'를 등록했습니다.`, color: "success" });
+      toast.show({ title: `외부 저장소 '${feed.slug}'를 등록했습니다.`, color: "success" });
       setFeedSlug("");
       setFeedName("");
       createFeedDialogRef.current?.close();
@@ -78,7 +78,7 @@ function AdminFeedsPage() {
     mutationFn: denApi.catalog.deleteFeed,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
-      toast.show({ title: "피드 소스를 삭제했습니다.", color: "neutral" });
+      toast.show({ title: "외부 저장소를 삭제했습니다.", color: "neutral" });
     },
   });
 
@@ -105,9 +105,9 @@ function AdminFeedsPage() {
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "피드 소스 동기화" },
+        { label: "외부 스킬 동기화" },
       ]}
-      description="공개·제품 Git 저장소에서 스킬을 단방향(Public → Private)으로 수집해 마켓스토어 DB에 반영합니다."
+      description="공개 Git 저장소에서 스킬을 단방향으로 가져와 마켓스토어에 반영합니다."
       create={
         <Button
           color="brand"
@@ -116,24 +116,24 @@ function AdminFeedsPage() {
           start={<Icon name="plus" size={15} />}
           onClick={() => createFeedDialogRef.current?.showModal()}
         >
-          피드 소스 등록
+          저장소 연결
         </Button>
       }
     >
       <Callout color="brand" size="s">
         <p>
-          공개 저장소에서 Den 인스턴스 DB로 <strong>단방향</strong>으로만 수집합니다. 사내 Private
-          스킬이나 온톨로지는 외부 저장소로 절대 역전파되지 않습니다.
+          공개 저장소에서 Den으로 <strong>단방향</strong>으로만 가져옵니다. 사내 전용 스킬이나 회사
+          지식은 외부 저장소로 절대 내보내지 않습니다.
         </p>
       </Callout>
 
       {feedsQuery.isLoading ? (
-        <Spinner label="피드 소스 목록 불러오는 중" />
+        <Spinner label="연결된 저장소 목록 불러오는 중" />
       ) : feeds.length === 0 ? (
         <DenEmptyState
           kind="empty"
-          title="등록된 공개 피드 소스가 없습니다"
-          description="Git 저장소 URL과 스킬 경로를 등록하면 SKILL.md를 자동으로 수집·검증합니다."
+          title="연결된 외부 스킬 저장소가 없습니다"
+          description="Git 저장소 URL과 스킬 경로를 등록하면 SKILL.md를 자동으로 가져와 검증합니다."
           actions={
             <Button
               color="brand"
@@ -141,7 +141,7 @@ function AdminFeedsPage() {
               start={<Icon name="plus" size={15} />}
               onClick={() => createFeedDialogRef.current?.showModal()}
             >
-              첫 피드 소스 등록
+              첫 저장소 연결
             </Button>
           }
         />
@@ -228,10 +228,10 @@ function AdminFeedsPage() {
         id="create-feed-dialog"
         ref={createFeedDialogRef}
         size="m"
-        label="공개 피드 소스 등록"
+        label="외부 스킬 저장소 연결"
       >
         <form className="den-dialog-content" onSubmit={handleCreateFeed}>
-          <h2 className="den-dialog-title">공개 피드 소스 등록</h2>
+          <h2 className="den-dialog-title">외부 스킬 저장소 연결</h2>
           {feedError ? (
             <Callout color="danger" size="s">
               <p>{feedError}</p>

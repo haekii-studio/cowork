@@ -30,7 +30,7 @@ import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
-import { OntologyStatusBadge } from "@/shared/ui/status-badge";
+import { DOMAIN_GROUP_LABELS, OntologyStatusBadge } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/ontology/")({
   component: OntologyListPage,
@@ -38,13 +38,13 @@ export const Route = createFileRoute("/_app/ontology/")({
 
 const NAMESPACE_TABS: Array<{ value: string; label: string }> = [
   { value: "all", label: "전체" },
-  { value: "product", label: "product" },
-  { value: "infra", label: "infra" },
-  { value: "secret", label: "secret" },
-  { value: "policy", label: "policy" },
-  { value: "role", label: "role" },
-  { value: "glossary", label: "glossary" },
-  { value: "hr", label: "hr" },
+  { value: "product", label: "제품" },
+  { value: "infra", label: "인프라" },
+  { value: "secret", label: "보안 키" },
+  { value: "policy", label: "정책" },
+  { value: "role", label: "역할" },
+  { value: "glossary", label: "용어" },
+  { value: "hr", label: "인사" },
 ];
 
 const DEFAULT_ATTRS_BY_GROUP: Record<OntologyDomainGroup, string> = {
@@ -107,9 +107,9 @@ function OntologyListPage() {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
       toast.show({
         title: isAdmin
-          ? `엔티티 '${created.entityKey}'를 등록했습니다.`
-          : `초안 '${created.entityKey}'를 제안했습니다.`,
-        description: isAdmin ? undefined : "관리자 검토 후 verified 상태로 반영됩니다.",
+          ? `지식 항목 '${created.entityKey}'를 등록했습니다.`
+          : `'${created.entityKey}' 등록을 요청했습니다.`,
+        description: isAdmin ? undefined : "관리자 검토 후 승인됨 상태로 반영됩니다.",
         color: "success",
       });
       createDialogRef.current?.close();
@@ -159,11 +159,12 @@ function OntologyListPage() {
   return (
     <Page
       crumbs={[{ label: "지식 허브" }]}
+      toolsActive={Boolean(q.trim() || status !== "all")}
       actions={
         isAdmin ? (
           <Link to="/admin/governance">
             <Button variant="outlined" size="s" start={<Icon name="check-circle" size={14} />}>
-              승인 · 시드
+              검토 · 가져오기
             </Button>
           </Link>
         ) : null
@@ -176,12 +177,12 @@ function OntologyListPage() {
           start={<Icon name="plus" size={15} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          {isAdmin ? "새 엔티티" : "초안 제안"}
+          {isAdmin ? "새 지식" : "등록 요청"}
         </Button>
       }
       views={
         <Tabs
-          label="레이어 1 네임스페이스 필터"
+          label="회사 지식 분류 필터"
           value={namespace}
           onValueChange={setNamespace}
           variant="plain"
@@ -200,39 +201,38 @@ function OntologyListPage() {
         <>
           <TextField
             size="s"
-            aria-label="온톨로지 검색"
+            aria-label="회사 지식 검색"
             placeholder="ID, 제목, 내용 검색..."
             start={<Icon name="search" size={15} />}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            style={{ width: "220px" }}
           />
           <Select
             size="s"
-            aria-label="확정 상태 필터"
+            aria-label="승인 상태 필터"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
             <option value="all">모든 상태</option>
-            <option value="verified">verified</option>
-            <option value="inferred">inferred</option>
-            <option value="needs-review">needs-review</option>
+            <option value="verified">승인됨</option>
+            <option value="inferred">자동 추출</option>
+            <option value="needs-review">검토 필요</option>
           </Select>
         </>
       }
     >
       {listQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
-          <Spinner label="온톨로지 목록 불러오는 중" />
+          <Spinner label="회사 지식 목록 불러오는 중" />
         </div>
       ) : items.length === 0 ? (
         <DenEmptyState
           kind={hasFilter ? "search" : "empty"}
-          title="조건에 맞는 레이어 1 엔티티가 없습니다"
+          title="조건에 맞는 지식 항목이 없습니다"
           description={
             isAdmin
-              ? "새 엔티티를 등록하거나 운영·관리 > 승인·시드 관리에서 YAML 시드를 임포트하세요."
-              : "검색 조건을 바꾸거나 새 지식 초안을 제안해 보세요."
+              ? "새 지식을 등록하거나 운영·관리 > 검토·일괄 가져오기에서 YAML 문서를 불러오세요."
+              : "검색 조건을 바꾸거나 새 지식 등록을 요청해 보세요."
           }
           actions={
             <Button
@@ -241,7 +241,7 @@ function OntologyListPage() {
               start={<Icon name="plus" size={15} />}
               onClick={() => createDialogRef.current?.showModal()}
             >
-              {isAdmin ? "새 엔티티 등록" : "초안 제안"}
+              {isAdmin ? "새 지식 등록" : "등록 요청"}
             </Button>
           }
         />
@@ -250,11 +250,11 @@ function OntologyListPage() {
           <Table striped stickyHeader size="m">
             <thead>
               <tr>
-                <th>레이어 1 ID</th>
+                <th>지식 ID</th>
                 <th>제목</th>
-                <th>그룹</th>
+                <th>분류</th>
                 <th>상태</th>
-                <th>리비전</th>
+                <th>버전</th>
                 <th>수정 시각</th>
               </tr>
             </thead>
@@ -277,7 +277,7 @@ function OntologyListPage() {
                   </td>
                   <td>
                     <Badge variant="outlined" size="s">
-                      {item.domainGroup}
+                      {DOMAIN_GROUP_LABELS[item.domainGroup] ?? item.domainGroup}
                     </Badge>
                   </td>
                   <td>
@@ -296,17 +296,17 @@ function OntologyListPage() {
         id="create-ontology-dialog"
         ref={createDialogRef}
         size="l"
-        label={isAdmin ? "새 레이어 1 엔티티 등록" : "레이어 1 지식 초안 제안"}
+        label={isAdmin ? "새 회사 지식 등록" : "회사 지식 등록 요청"}
       >
         <form className="den-dialog-content" onSubmit={handleCreateSubmit}>
           <h2 className="den-dialog-title">
-            {isAdmin ? "새 레이어 1 엔티티 등록" : "레이어 1 지식 초안 제안"}
+            {isAdmin ? "새 회사 지식 등록" : "회사 지식 등록 요청"}
           </h2>
           {!isAdmin ? (
             <Callout color="brand" size="s">
               <p>
-                일반 팀원이 등록한 항목은 <code className="den-mono">needs-review</code> 상태로
-                저장되며, 관리자 승인 후 <code className="den-mono">verified</code>로 확정됩니다.
+                팀원이 등록한 항목은 <strong>검토 필요</strong> 상태로 저장되며, 관리자 승인 후
+                공식 지식으로 반영됩니다.
               </p>
             </Callout>
           ) : null}
@@ -317,22 +317,22 @@ function OntologyListPage() {
           ) : null}
 
           <FieldGroup>
-            <Field label="도메인 그룹" required>
+            <Field label="분류" required>
               <Select
                 value={domainGroup}
                 onChange={(e) => handleDomainGroupChange(e.target.value as OntologyDomainGroup)}
               >
-                <option value="domains">domains (infra.domain.*)</option>
-                <option value="accounts">accounts (infra.*)</option>
-                <option value="secrets">secrets (secret.* — 위치표 전용)</option>
-                <option value="products">products (product.*)</option>
-                <option value="policies">policies (policy.*)</option>
-                <option value="roles">roles (role.*)</option>
-                <option value="glossary">glossary (glossary.*)</option>
-                <option value="hr">hr (hr.*)</option>
+                <option value="domains">도메인 (infra.domain.*)</option>
+                <option value="accounts">공용 계정 (infra.*)</option>
+                <option value="secrets">보안 키 위치표 (secret.*)</option>
+                <option value="products">제품 (product.*)</option>
+                <option value="policies">정책 (policy.*)</option>
+                <option value="roles">역할 (role.*)</option>
+                <option value="glossary">용어 (glossary.*)</option>
+                <option value="hr">인사 (hr.*)</option>
               </Select>
             </Field>
-            <Field label="레이어 1 ID (entity_key)" required>
+            <Field label="지식 ID" required>
               <TextField
                 value={entityKey}
                 onChange={(e) => setEntityKey(e.target.value)}
@@ -345,15 +345,15 @@ function OntologyListPage() {
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
                 >
-                  <option value="needs-review">needs-review</option>
-                  <option value="inferred">inferred</option>
-                  <option value="verified">verified</option>
+                  <option value="needs-review">검토 필요</option>
+                  <option value="inferred">자동 추출</option>
+                  <option value="verified">승인됨</option>
                 </Select>
               </Field>
             ) : null}
             <Field
-              label="속성 (JSON)"
-              description="실제 시크릿 값(토큰·API 키)을 포함하면 서버 도메인 스캐너가 저장을 차단합니다."
+              label="상세 속성 (JSON)"
+              description="보안을 위해 실제 비밀번호나 API 키 원문은 저장되지 않습니다."
               required
             >
               <Textarea
@@ -376,7 +376,7 @@ function OntologyListPage() {
               variant="accent"
               loading={createMutation.isPending}
             >
-              {isAdmin ? "등록" : "초안 제안"}
+              {isAdmin ? "등록" : "등록 요청"}
             </Button>
           </div>
         </form>

@@ -38,6 +38,7 @@ import {
 } from "./nav";
 import { PageChromeProvider } from "./page-chrome";
 import { PhoneBar } from "./phone-bar";
+import { SplitResizer } from "./split-resizer";
 
 interface AppShellProps {
   user: UserView;
@@ -295,17 +296,16 @@ export function AppShell({ user, children }: AppShellProps) {
               {renderNavItems(spaceItems)}
             </SidebarNavigationGroup>
           </SidebarNavigation>
-
-          {!collapsed ? (
-            <div
-              className="den-rail-resizer"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="사이드바 너비 조절"
-              onPointerDown={handleResizeStart}
-            />
-          ) : null}
         </aside>
+
+        {!collapsed ? (
+          <SplitResizer
+            label="사이드바 너비 조절"
+            active={dragging}
+            edge="between"
+            onResizeStart={handleResizeStart}
+          />
+        ) : null}
 
         <div className="den-surface-wrap">
           <main className="den-surface">
@@ -313,23 +313,6 @@ export function AppShell({ user, children }: AppShellProps) {
           </main>
         </div>
       </div>
-
-      <footer className="den-bottom-bar" aria-label="상태 및 빠른 도구">
-        <div className="den-bottom-bar-left">
-          <span className="den-mono">Den v0.2.0-dev</span>
-        </div>
-
-        <div className="den-bottom-bar-right">
-          <Link to="/account/developer" className="den-bottom-link">
-            <Icon name="code" size={14} />
-            <span>개발자 연동</span>
-          </Link>
-          <Link to="/assistant" className="den-bottom-link">
-            <Icon name="sparkles" variant="duotone" size={14} />
-            <span>AI 비서</span>
-          </Link>
-        </div>
-      </footer>
 
       <Popover
         id={ME_POPOVER_ID}
@@ -389,12 +372,14 @@ export function AppShell({ user, children }: AppShellProps) {
         </div>
       </Popover>
 
-      <PhoneBar
-        pathname={pathname}
-        user={user}
-        onOpenSearch={openSearch}
-        onLogout={handleLogout}
-      />
+      {!pathname.startsWith("/assistant") ? (
+        <PhoneBar
+          pathname={pathname}
+          user={user}
+          onOpenSearch={openSearch}
+          onLogout={handleLogout}
+        />
+      ) : null}
 
       <CommandSearchModal
         open={searchOpen}

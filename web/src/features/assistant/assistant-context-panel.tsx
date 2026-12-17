@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Divider,
   Field,
   Select,
@@ -21,6 +20,7 @@ import type {
   AssistantMemoryView,
   AssistantProfileView,
 } from "@/shared/api/types";
+import { CATALOG_TYPE_LABELS } from "@/shared/ui/status-badge";
 
 interface AssistantContextPanelProps {
   profile: AssistantProfileView;
@@ -69,13 +69,13 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
     onSuccess: (nextProfile) => {
       queryClient.setQueryData(denQueryKeys.assistantProfile, nextProfile);
       setSelectedCatalogKey("");
-      toast.show({ title: "개인 비서에 장착했습니다.", color: "success" });
+      toast.show({ title: "비서에 도구를 추가했습니다.", color: "success" });
     },
     onError: (err) => {
       toast.show({
-        title: "장착 실패",
+        title: "도구 추가 실패",
         description:
-          err instanceof ProblemDetailsError ? err.message : "장착할 수 없는 항목입니다.",
+          err instanceof ProblemDetailsError ? err.message : "추가할 수 없는 항목입니다.",
         color: "danger",
       });
     },
@@ -85,7 +85,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
     mutationFn: denApi.assistant.unequip,
     onSuccess: (nextProfile) => {
       queryClient.setQueryData(denQueryKeys.assistantProfile, nextProfile);
-      toast.show({ title: "장착을 해제했습니다.", color: "neutral" });
+      toast.show({ title: "도구를 제거했습니다.", color: "neutral" });
     },
   });
 
@@ -94,7 +94,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantMemories });
       setMemContent("");
-      toast.show({ title: "개인 장기 기억에 저장했습니다.", color: "success" });
+      toast.show({ title: "내 기억에 저장했습니다.", color: "success" });
     },
     onError: (err) => {
       toast.show({
@@ -121,7 +121,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
       setInstructionsDraft(null);
       setProviderDraft(null);
       setModelDraft(null);
-      toast.show({ title: "개인 비서 설정을 저장했습니다.", color: "success" });
+      toast.show({ title: "비서 설정을 저장했습니다.", color: "success" });
     },
     onError: (err) => {
       toast.show({
@@ -168,9 +168,9 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
   };
 
   return (
-    <Card variant="outlined" size="s">
+    <div className="den-chat-inspector-inner">
       <Tabs
-        label="개인 비서 맥락 관리"
+        label="비서 정보 관리"
         variant="filled"
         size="s"
         value={activeTab}
@@ -178,21 +178,25 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
         items={[
           {
             value: "equipments",
-            label: "장착",
-            badge: profile.equipments.length,
+            label: "도구",
+            badge: (
+              <Badge color="neutral" variant="filled" size="xs" shape="pill">
+                {profile.equipments.length}
+              </Badge>
+            ),
             content: (
               <div className="den-stack-s" style={{ paddingTop: "8px" }}>
                 <div className="den-stack-xs">
                   <Select
                     size="s"
-                    aria-label="장착할 스킬 또는 원격 MCP 선택"
+                    aria-label="추가할 스킬 또는 외부 도구 선택"
                     value={selectedCatalogKey}
                     onChange={(e) => setSelectedCatalogKey(e.target.value)}
                   >
-                    <option value="">마켓 스킬 · 승인 MCP 선택...</option>
+                    <option value="">추가할 스킬 · 도구 선택...</option>
                     {catalogOptions.map((item) => (
                       <option key={item.canonicalKey} value={`${item.itemType}:${item.slug}`}>
-                        [{item.itemType.toUpperCase()}] {item.title}
+                        [{CATALOG_TYPE_LABELS[item.itemType]}] {item.title}
                       </option>
                     ))}
                   </Select>
@@ -203,7 +207,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                     start={<Icon name="plus" size={14} />}
                     onClick={handleEquip}
                   >
-                    비서에 장착
+                    비서에 추가
                   </Button>
                 </div>
 
@@ -211,8 +215,8 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
 
                 {profile.equipments.length === 0 ? (
                   <p className="den-muted" style={{ margin: 0 }}>
-                    장착된 스킬이나 원격 MCP가 없습니다. 기본 코어 도구(온톨로지 · 카탈로그 · 피드 ·
-                    개인 기억)는 항상 활성화되어 있습니다.
+                    연결된 스킬이나 외부 도구가 없습니다. 회사 지식, 마켓스토어, 팀 피드, 내 기억은
+                    별도 추가 없이 기본으로 함께 활용됩니다.
                   </p>
                 ) : (
                   <div className="den-stack-xs">
@@ -224,7 +228,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                               color={item.itemType === "skill" ? "brand" : "success"}
                               size="xs"
                             >
-                              {item.itemType.toUpperCase()}
+                              {CATALOG_TYPE_LABELS[item.itemType]}
                             </Badge>
                             <strong style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                               {item.title}
@@ -235,7 +239,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                         <Button
                           variant="plain"
                           size="xs"
-                          aria-label={`${item.title} 해제`}
+                          aria-label={`${item.title} 제거`}
                           disabled={unequipMutation.isPending}
                           onClick={() => unequipMutation.mutate(item.canonicalKey)}
                         >
@@ -247,21 +251,24 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                 )}
 
                 <Callout color="neutral" variant="filled" size="xs">
-                  원격 MCP는 <code className="den-mono">verified</code> 상태의 HTTP/SSE 서버만
-                  연결되며 SSRF 차단이 적용됩니다.
+                  관리자가 승인한 외부 도구만 안전하게 연결됩니다.
                 </Callout>
               </div>
             ),
           },
           {
             value: "memories",
-            label: "개인 기억",
-            badge: memories.length,
+            label: "내 기억",
+            badge: (
+              <Badge color="neutral" variant="filled" size="xs" shape="pill">
+                {memories.length}
+              </Badge>
+            ),
             content: (
               <div className="den-stack-s" style={{ paddingTop: "8px" }}>
                 <Callout color="brand" variant="filled-outlined" size="xs">
-                  <strong>본인 전용 격리 기억</strong>
-                  <p>여기에 저장된 기억은 타 사원이나 팀 대화방에 절대 공유되지 않습니다.</p>
+                  <strong>나만 보는 기억</strong>
+                  <p>여기에 저장된 내용은 다른 팀원이나 공용 채널에 공유되지 않습니다.</p>
                 </Callout>
 
                 <form className="den-stack-xs" onSubmit={handleAddMemory}>
@@ -314,8 +321,8 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
 
                 {memories.length === 0 ? (
                   <p className="den-muted" style={{ margin: 0 }}>
-                    저장된 개인 기억이 없습니다. 대화 중 비서가 자동으로 기록하거나 위 입력란에서
-                    직접 추가할 수 있습니다.
+                    저장된 기억이 없습니다. 대화 중에 비서가 알아서 기록하거나 위 입력란에서 직접
+                    추가할 수 있습니다.
                   </p>
                 ) : (
                   <div className="den-stack-xs">
@@ -338,7 +345,10 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                             <Icon name="trash" size={13} />
                           </Button>
                         </div>
-                        <p className="den-feed-body" style={{ marginTop: "4px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                        <p
+                          className="den-feed-body"
+                          style={{ marginTop: "4px", fontSize: "var(--hkui-sys-font-size-xs)" }}
+                        >
                           {mem.content}
                         </p>
                       </div>
@@ -357,7 +367,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                 style={{ paddingTop: "8px" }}
                 onSubmit={handleSaveProfile}
               >
-                <Field label="개인 비서 이름">
+                <Field label="비서 이름">
                   <TextField
                     size="s"
                     value={assistantName}
@@ -365,23 +375,23 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                     required
                   />
                 </Field>
-                <Field label="개인 시스템 지침">
+                <Field label="응답 지침">
                   <Textarea
                     rows={4}
                     size="s"
-                    placeholder="비서의 말투, 출력 형식, 담당 도메인 기준을 적어 두세요."
+                    placeholder="비서의 말투, 출력 형식, 주로 맡길 업무 기준을 적어 두세요."
                     value={systemInstructions}
                     onChange={(e) => setInstructionsDraft(e.target.value)}
                   />
                 </Field>
                 {profile.availableProviders.length > 0 ? (
-                  <Field label="선호 LLM 프로바이더">
+                  <Field label="기본 AI 서비스">
                     <Select
                       size="s"
                       value={preferredProviderId}
                       onChange={(e) => setProviderDraft(e.target.value)}
                     >
-                      <option value="">조직 기본 프로바이더 사용</option>
+                      <option value="">팀 기본 설정 사용</option>
                       {profile.availableProviders.map((prov) => (
                         <option key={prov.id} value={prov.id}>
                           {prov.name} ({prov.defaultModel})
@@ -390,10 +400,10 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                     </Select>
                   </Field>
                 ) : null}
-                <Field label="선호 모델 재정의 (선택)">
+                <Field label="특정 모델 지정 (선택)">
                   <TextField
                     size="s"
-                    placeholder="비워 두면 프로바이더 기본 모델 사용"
+                    placeholder="비워 두면 선택한 서비스의 기본 모델을 사용합니다"
                     value={preferredModel}
                     onChange={(e) => setModelDraft(e.target.value)}
                   />
@@ -412,6 +422,6 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
           },
         ]}
       />
-    </Card>
+    </div>
   );
 }

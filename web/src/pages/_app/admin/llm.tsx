@@ -66,7 +66,7 @@ function AdminLlmProvidersPage() {
         queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
       ]);
       toast.show({
-        title: `LLM 프로바이더 '${created.name}'를 등록했습니다.`,
+        title: `AI 서비스 '${created.name}'를 등록했습니다.`,
         color: "success",
       });
       setName("");
@@ -95,7 +95,7 @@ function AdminLlmProvidersPage() {
         queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
         queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
       ]);
-      toast.show({ title: "프로바이더 상태를 갱신했습니다.", color: "success" });
+      toast.show({ title: "AI 서비스 상태를 변경했습니다.", color: "success" });
     },
     onError: (err) => {
       toast.show({
@@ -113,7 +113,7 @@ function AdminLlmProvidersPage() {
         queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
         queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
       ]);
-      toast.show({ title: "프로바이더를 삭제했습니다.", color: "neutral" });
+      toast.show({ title: "AI 서비스를 삭제했습니다.", color: "neutral" });
     },
   });
 
@@ -136,9 +136,9 @@ function AdminLlmProvidersPage() {
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "LLM 프로바이더" },
+        { label: "AI 모델 설정" },
       ]}
-      description="개인 비서가 사용하는 OpenAI · Anthropic · Google Gemini · OpenAI 호환(Ollama/LiteLLM 등) 프로바이더와 기본 모델을 관리합니다."
+      description="AI 비서가 사용할 OpenAI · Anthropic · Google Gemini · OpenAI 호환 서비스와 기본 모델을 관리합니다."
       create={
         <Button
           color="brand"
@@ -147,17 +147,16 @@ function AdminLlmProvidersPage() {
           start={<Icon name="plus" size={15} />}
           onClick={() => dialogRef.current?.showModal()}
         >
-          프로바이더 추가
+          AI 서비스 추가
         </Button>
       }
     >
       <Callout color="brand" variant="filled-outlined" size="s">
-        <strong>하이브리드 키 관리 (AES-256-GCM 암호화)</strong>
+        <strong>안전한 API 키 보관</strong>
         <p>
-          이 화면에 등록한 API 키는 서버에서 AES-256-GCM으로 암호화해 저장하며, 저장 이후에는
-          마스킹 힌트만 표시됩니다. DB에 등록된 프로바이더가 없을 때는 서버 환경변수(
-          <code className="den-mono">DEN_LLM_PROVIDER</code> ·{" "}
-          <code className="den-mono">DEN_LLM_API_KEY</code>)가 기본 폴백으로 동작합니다.
+          등록한 API 키는 서버에서 암호화해 저장하며, 저장 후에는 일부 마스킹 정보만 표시됩니다.
+          별도 등록이 없을 때는 서버 환경변수(<code className="den-mono">DEN_LLM_PROVIDER</code> ·{" "}
+          <code className="den-mono">DEN_LLM_API_KEY</code>)가 기본으로 사용됩니다.
         </p>
       </Callout>
 
@@ -165,8 +164,8 @@ function AdminLlmProvidersPage() {
         <Card variant="outlined" size="l">
           <DenEmptyState
             kind="empty"
-            title="등록된 조직 LLM 프로바이더가 없습니다"
-            description="OpenAI, Anthropic, Google Gemini 또는 사내 OpenAI 호환 엔드포인트를 등록하면 사원별 1:1 개인 비서가 즉시 활성화됩니다."
+            title="등록된 AI 서비스가 없습니다"
+            description="OpenAI, Anthropic, Google Gemini 또는 사내 호환 엔드포인트를 등록하면 팀원별 1:1 AI 비서가 바로 활성화됩니다."
             actions={
               <Button
                 color="brand"
@@ -175,7 +174,7 @@ function AdminLlmProvidersPage() {
                 start={<Icon name="plus" size={15} />}
                 onClick={() => dialogRef.current?.showModal()}
               >
-                첫 프로바이더 등록
+                첫 AI 서비스 등록
               </Button>
             }
           />
@@ -264,10 +263,10 @@ function AdminLlmProvidersPage() {
         </Card>
       )}
 
-      <ModalDialog id="den-create-llm-provider" ref={dialogRef} size="m" label="LLM 프로바이더 추가">
+      <ModalDialog id="den-create-llm-provider" ref={dialogRef} size="m" label="AI 서비스 추가">
         <form className="den-dialog-content" onSubmit={handleCreate}>
           <div className="den-row-between">
-            <h2 className="den-dialog-title">LLM 프로바이더 등록</h2>
+            <h2 className="den-dialog-title">AI 서비스 등록</h2>
             <Button
               type="button"
               variant="plain"
@@ -286,17 +285,17 @@ function AdminLlmProvidersPage() {
           ) : null}
 
           <FieldGroup>
-            <Field label="프로바이더 이름" required>
+            <Field label="표시 이름" required>
               <TextField
                 size="m"
                 required
-                placeholder="예: 조직 OpenAI 공용"
+                placeholder="예: 팀 공용 OpenAI"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
 
-            <Field label="프로바이더 유형" required>
+            <Field label="AI 서비스" required>
               <Select
                 size="m"
                 value={providerType}
@@ -340,7 +339,7 @@ function AdminLlmProvidersPage() {
               />
             </Field>
 
-            <Field label="API 키" description="AES-256-GCM 암호화 저장 후 평문은 다시 표시되지 않습니다." required>
+            <Field label="API 키" description="암호화되어 저장되며, 저장 후에는 원문이 다시 표시되지 않습니다." required>
               <TextField
                 size="m"
                 type="password"
@@ -358,7 +357,7 @@ function AdminLlmProvidersPage() {
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
               />
-              <span>조직 기본 프로바이더로 즉시 지정</span>
+              <span>팀 기본 AI 서비스로 바로 지정</span>
             </label>
           </FieldGroup>
 

@@ -53,9 +53,9 @@ function AdminAuditLogsPage() {
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "MCP 감사 로그" },
+        { label: "MCP 연동 로그" },
       ]}
-      description="외부 개발자 에이전트의 /mcp 호출, 2중 격리 가드 통과 모드 및 차단 이력을 추적합니다."
+      description="외부 개발 도구(Claude Code · Codex · Cursor)의 MCP 호출과 보안 차단 기록을 확인합니다."
       actions={
         <Button
           variant="outlined"
@@ -71,12 +71,11 @@ function AdminAuditLogsPage() {
         <>
           <TextField
             size="s"
-            aria-label="프로젝트 슬러그 필터"
-            placeholder="프로젝트 슬러그 필터..."
+            aria-label="프로젝트 필터"
+            placeholder="프로젝트 이름으로 검색..."
             start={<Icon name="search" size={15} />}
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
-            style={{ width: "220px" }}
           />
           <Select
             size="s"
@@ -97,8 +96,8 @@ function AdminAuditLogsPage() {
       ) : logs.length === 0 ? (
         <DenEmptyState
           kind={projectFilter.trim() ? "search" : "empty"}
-          title="기록된 MCP 감사 로그가 없습니다"
-          description="외부 에이전트가 /mcp 엔드포인트를 호출하면 이력이 자동으로 쌓입니다."
+          title="기록된 MCP 연동 로그가 없습니다"
+          description="외부 개발 도구에서 MCP를 호출하면 이력이 자동으로 기록됩니다."
         />
       ) : (
         <Card variant="outlined" size="s">
@@ -107,7 +106,7 @@ function AdminAuditLogsPage() {
               <tr>
                 <th>시각</th>
                 <th>상태</th>
-                <th>격리 가드</th>
+                <th>인증 방식</th>
                 <th>프로젝트</th>
                 <th>메서드 · 대상</th>
                 <th>응답 시간</th>

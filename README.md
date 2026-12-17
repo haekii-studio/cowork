@@ -44,11 +44,20 @@ cd server && pnpm install && pnpm migrate && pnpm seed:sample && pnpm dev
 cd web && pnpm install && pnpm dev
 ```
 
-### 셀프호스트 배포 (2컨테이너)
+### 셀프호스트 배포 (2컨테이너 · 원커맨드 설치)
+
+```bash
+chmod +x deploy/install.sh
+./deploy/install.sh
+```
+
+접속 URL(`https://den.example.org`), 포트, 관리자 이메일·비밀번호만 입력하면 `SESSION_SECRET`·`DEN_SECRET_KEY`·DB 비밀번호가 자동 생성되고 `den-app` + `postgres` 2컨테이너가 빌드·기동됩니다.
+
+수동 실행이 필요할 때:
 
 ```bash
 cp .env.example .env
-# .env에서 POSTGRES_PASSWORD, SESSION_SECRET, DEN_BOOTSTRAP_ADMIN_PASSWORD 수정
+# .env에서 POSTGRES_PASSWORD, SESSION_SECRET, DEN_SECRET_KEY, DEN_BOOTSTRAP_ADMIN_PASSWORD 수정
 docker compose -f deploy/docker-compose.yml up -d --build
 ```
 

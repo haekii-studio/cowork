@@ -1,4 +1,5 @@
 # Den 프로덕션 셀프호스팅 구성 (2컨테이너: den-app + postgres)
+# 사전 빌드된 이미지(GHCR) 또는 소스 빌드(--build) 모두 지원합니다.
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -16,6 +17,7 @@ services:
       retries: 10
 
   den-app:
+    image: ${DEN_IMAGE:-ghcr.io/haekii-studio/den:latest}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -24,7 +26,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "${PORT:-3000}:3000"
+      - "${DEN_BIND_HOST:-0.0.0.0}:${PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000

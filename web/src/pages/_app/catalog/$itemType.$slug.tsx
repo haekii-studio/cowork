@@ -45,7 +45,7 @@ function CatalogDetailPage() {
     mutationFn: () => denApi.catalog.update(parsedType, slug, { status: "verified" }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-      toast.show({ title: "verified 상태로 승인했습니다.", color: "success" });
+      toast.show({ title: "항목을 승인했습니다.", color: "success" });
     },
     onError: (err) => {
       toast.show({
@@ -61,7 +61,7 @@ function CatalogDetailPage() {
     onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       deleteDialogRef.current?.close();
-      toast.show({ title: "카탈로그 항목을 삭제했습니다.", color: "neutral" });
+      toast.show({ title: "항목을 삭제했습니다.", color: "neutral" });
       await navigate({ to: "/catalog" });
     },
     onError: (err) => {
@@ -93,7 +93,7 @@ function CatalogDetailPage() {
                 loading={approveMutation.isPending}
                 onClick={() => approveMutation.mutate()}
               >
-                verified 승인
+                승인
               </Button>
             ) : null}
             {isAdmin ? (
@@ -129,8 +129,8 @@ function CatalogDetailPage() {
       ) : !item ? (
         <DenEmptyState
           kind="not-found"
-          title="카탈로그 항목을 찾을 수 없습니다"
-          description="요청한 스킬·MCP 항목이 존재하지 않거나 삭제되었습니다."
+          title="항목을 찾을 수 없습니다"
+          description="요청한 스킬이나 도구가 존재하지 않거나 삭제되었습니다."
           actions={
             <Link to="/catalog">
               <Button variant="outlined" start={<Icon name="arrow-left" size={15} />}>
@@ -144,7 +144,7 @@ function CatalogDetailPage() {
           <p className="den-page-caption">{item.description}</p>
 
           {item.refs.length > 0 ? (
-            <Card variant="outlined" size="m" header={<strong>연결된 레이어 1 온톨로지 참조</strong>}>
+            <Card variant="outlined" size="m" header={<strong>연결된 회사 지식</strong>}>
               <div className="den-row">
                 {item.refs.map((ref) => (
                   <Link
