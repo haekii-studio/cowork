@@ -4,12 +4,14 @@ export type NavSpace = "workspace" | "account" | "admin";
 
 export type DenNavPath =
   | "/"
+  | "/assistant"
   | "/ontology"
   | "/catalog"
   | "/account"
   | "/account/display"
   | "/account/developer"
   | "/admin/governance"
+  | "/admin/llm"
   | "/admin/feeds"
   | "/admin/projects"
   | "/admin/users"
@@ -32,6 +34,13 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     description: "에이전트 보고 · 팀 소식 · 온톨로지 알림",
     icon: "inbox",
     exact: true,
+  },
+  {
+    to: "/assistant",
+    label: "AI 비서",
+    shortLabel: "비서",
+    description: "1:1 개인 비서 · 온톨로지 · 장착 스킬 · 개인 기억",
+    icon: "sparkles",
   },
   {
     to: "/ontology",
@@ -77,6 +86,13 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
     label: "승인 · 시드 관리",
     description: "needs-review 승인 큐 · 레이어 1 YAML 임포트",
     icon: "check-circle",
+    adminOnly: true,
+  },
+  {
+    to: "/admin/llm",
+    label: "LLM 프로바이더",
+    description: "OpenAI · Anthropic · Google · 호환 모델 키 설정",
+    icon: "wand",
     adminOnly: true,
   },
   {

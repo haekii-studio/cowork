@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './../../pages/_app'
 import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
+import { Route as AppAssistantRouteImport } from './../../pages/_app/assistant'
 import { Route as AppDeveloperRouteImport } from './../../pages/_app/developer'
 import { Route as AppProjectsRouteImport } from './../../pages/_app/projects'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
@@ -22,6 +23,7 @@ import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/inde
 import { Route as AppAdminAuditLogsRouteImport } from './../../pages/_app/admin/audit-logs'
 import { Route as AppAdminFeedsRouteImport } from './../../pages/_app/admin/feeds'
 import { Route as AppAdminGovernanceRouteImport } from './../../pages/_app/admin/governance'
+import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
 import { Route as AppAdminProjectsRouteImport } from './../../pages/_app/admin/projects'
 import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/users'
 import { Route as AppCatalogIndexRouteImport } from './../../pages/_app/catalog/index'
@@ -47,6 +49,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAssistantRoute = AppAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDeveloperRoute = AppDeveloperRouteImport.update({
@@ -94,6 +101,11 @@ const AppAdminGovernanceRoute = AppAdminGovernanceRouteImport.update({
   path: '/governance',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminLlmRoute = AppAdminLlmRouteImport.update({
+  id: '/llm',
+  path: '/llm',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminProjectsRoute = AppAdminProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
@@ -134,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/assistant': typeof AppAssistantRoute
   '/developer': typeof AppDeveloperRoute
   '/projects': typeof AppProjectsRoute
   '/account/developer': typeof AppAccountDeveloperRoute
@@ -141,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
+  '/admin/llm': typeof AppAdminLlmRoute
   '/admin/projects': typeof AppAdminProjectsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
@@ -153,6 +167,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/assistant': typeof AppAssistantRoute
   '/developer': typeof AppDeveloperRoute
   '/projects': typeof AppProjectsRoute
   '/': typeof AppIndexRoute
@@ -161,6 +176,7 @@ export interface FileRoutesByTo {
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
+  '/admin/llm': typeof AppAdminLlmRoute
   '/admin/projects': typeof AppAdminProjectsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
@@ -176,6 +192,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/assistant': typeof AppAssistantRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/projects': typeof AppProjectsRoute
   '/_app/': typeof AppIndexRoute
@@ -184,6 +201,7 @@ export interface FileRoutesById {
   '/_app/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/_app/admin/feeds': typeof AppAdminFeedsRoute
   '/_app/admin/governance': typeof AppAdminGovernanceRoute
+  '/_app/admin/llm': typeof AppAdminLlmRoute
   '/_app/admin/projects': typeof AppAdminProjectsRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
@@ -200,6 +218,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/admin'
+    | '/assistant'
     | '/developer'
     | '/projects'
     | '/account/developer'
@@ -207,6 +226,7 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/feeds'
     | '/admin/governance'
+    | '/admin/llm'
     | '/admin/projects'
     | '/admin/users'
     | '/ontology/$entityKey'
@@ -219,6 +239,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/assistant'
     | '/developer'
     | '/projects'
     | '/'
@@ -227,6 +248,7 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/feeds'
     | '/admin/governance'
+    | '/admin/llm'
     | '/admin/projects'
     | '/admin/users'
     | '/ontology/$entityKey'
@@ -241,6 +263,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/_app/admin'
+    | '/_app/assistant'
     | '/_app/developer'
     | '/_app/projects'
     | '/_app/'
@@ -249,6 +272,7 @@ export interface FileRouteTypes {
     | '/_app/admin/audit-logs'
     | '/_app/admin/feeds'
     | '/_app/admin/governance'
+    | '/_app/admin/llm'
     | '/_app/admin/projects'
     | '/_app/admin/users'
     | '/_app/ontology/$entityKey'
@@ -293,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/assistant': {
+      id: '/_app/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AppAssistantRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/developer': {
@@ -358,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminGovernanceRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/llm': {
+      id: '/_app/admin/llm'
+      path: '/llm'
+      fullPath: '/admin/llm'
+      preLoaderRoute: typeof AppAdminLlmRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/projects': {
       id: '/_app/admin/projects'
       path: '/projects'
@@ -414,6 +452,7 @@ interface AppAdminRouteChildren {
   AppAdminAuditLogsRoute: typeof AppAdminAuditLogsRoute
   AppAdminFeedsRoute: typeof AppAdminFeedsRoute
   AppAdminGovernanceRoute: typeof AppAdminGovernanceRoute
+  AppAdminLlmRoute: typeof AppAdminLlmRoute
   AppAdminProjectsRoute: typeof AppAdminProjectsRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
@@ -423,6 +462,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminAuditLogsRoute: AppAdminAuditLogsRoute,
   AppAdminFeedsRoute: AppAdminFeedsRoute,
   AppAdminGovernanceRoute: AppAdminGovernanceRoute,
+  AppAdminLlmRoute: AppAdminLlmRoute,
   AppAdminProjectsRoute: AppAdminProjectsRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
@@ -434,6 +474,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppAssistantRoute: typeof AppAssistantRoute
   AppDeveloperRoute: typeof AppDeveloperRoute
   AppProjectsRoute: typeof AppProjectsRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -449,6 +490,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppAssistantRoute: AppAssistantRoute,
   AppDeveloperRoute: AppDeveloperRoute,
   AppProjectsRoute: AppProjectsRoute,
   AppIndexRoute: AppIndexRoute,

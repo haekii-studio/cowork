@@ -50,7 +50,6 @@ const DEFAULT_SIDEBAR_WIDTH = 248;
 const MIN_SIDEBAR_WIDTH = 212;
 const MAX_SIDEBAR_WIDTH = 340;
 const ME_POPOVER_ID = "den-me-popover";
-const AI_POPOVER_ID = "den-ai-phase2-popover";
 
 function readSidebarWidth(): number {
   const raw = Number.parseInt(localStorage.getItem(SIDEBAR_WIDTH_KEY) ?? "", 10);
@@ -317,7 +316,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
       <footer className="den-bottom-bar" aria-label="상태 및 빠른 도구">
         <div className="den-bottom-bar-left">
-          <span className="den-mono">Den v0.1.0</span>
+          <span className="den-mono">Den v0.2.0-dev</span>
         </div>
 
         <div className="den-bottom-bar-right">
@@ -325,14 +324,10 @@ export function AppShell({ user, children }: AppShellProps) {
             <Icon name="code" size={14} />
             <span>개발자 연동</span>
           </Link>
-          <button
-            type="button"
-            className="den-bottom-link"
-            popoverTarget={AI_POPOVER_ID}
-          >
+          <Link to="/assistant" className="den-bottom-link">
             <Icon name="sparkles" variant="duotone" size={14} />
             <span>AI 비서</span>
-          </button>
+          </Link>
         </div>
       </footer>
 
@@ -391,25 +386,6 @@ export function AppShell({ user, children }: AppShellProps) {
             <Icon name="lock" size={16} />
             <span>로그아웃</span>
           </button>
-        </div>
-      </Popover>
-
-      <Popover
-        id={AI_POPOVER_ID}
-        label="AI 비서 안내"
-        placement="top"
-        material="frost"
-        className="den-ai-popover"
-      >
-        <div className="den-stack-xs" style={{ maxWidth: "280px" }}>
-          <div className="den-row">
-            <Icon name="sparkles" variant="duotone" size={18} />
-            <strong>개인 AI 비서 (Phase 2 예정)</strong>
-          </div>
-          <p className="den-muted" style={{ margin: 0 }}>
-            레이어 1 지식과 장착 스킬을 직접 호출하는 1:1 채팅 UI가 Phase 2(v0.2)에서 이 자리에
-            연결됩니다.
-          </p>
         </div>
       </Popover>
 
