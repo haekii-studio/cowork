@@ -1,0 +1,115 @@
+import type {
+  AssistantApprovalStatus,
+  AssistantEquipmentType,
+  AssistantMemoryCategory,
+  AssistantToolCallRecord,
+  LlmProviderType,
+} from "../assistant.facade";
+
+export interface LlmProviderView {
+  id: string;
+  name: string;
+  providerType: LlmProviderType;
+  baseUrl: string | null;
+  defaultModel: string;
+  apiKeyHint: string;
+  isDefault: boolean;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AvailableLlmProviderOptionView {
+  id: string;
+  name: string;
+  providerType: LlmProviderType;
+  defaultModel: string;
+  isDefault: boolean;
+}
+
+export interface ActiveLlmStatusView {
+  configured: boolean;
+  source: "database" | "env" | "none";
+  providerId: string | null;
+  providerName: string | null;
+  providerType: LlmProviderType | null;
+  model: string | null;
+}
+
+export interface AssistantEquipmentView {
+  id: string;
+  itemType: AssistantEquipmentType;
+  canonicalKey: string;
+  slug: string;
+  title: string;
+  description: string;
+  status: string;
+  transport: string | null;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface AssistantProfileView {
+  id: string;
+  name: string;
+  systemInstructions: string;
+  preferredProviderId: string | null;
+  preferredModel: string | null;
+  activeLlm: ActiveLlmStatusView;
+  availableProviders: AvailableLlmProviderOptionView[];
+  equipments: AssistantEquipmentView[];
+  pendingApprovalCount: number;
+  updatedAt: string;
+}
+
+export interface AssistantMemoryView {
+  id: string;
+  category: AssistantMemoryCategory;
+  content: string;
+  importance: number;
+  sourceThreadId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssistantThreadSummaryView {
+  id: string;
+  title: string;
+  lastMessageAt: string;
+  createdAt: string;
+  pendingApprovalCount: number;
+}
+
+export interface AssistantMessageView {
+  id: string;
+  seq: number;
+  role: "user" | "assistant";
+  content: string;
+  toolCalls: AssistantToolCallRecord[];
+  modelUsed: string | null;
+  createdAt: string;
+}
+
+export interface AssistantApprovalView {
+  id: string;
+  threadId: string;
+  messageId: string | null;
+  toolName: string;
+  title: string;
+  summary: string;
+  toolArgs: Record<string, unknown>;
+  status: AssistantApprovalStatus;
+  resultSummary: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface AssistantThreadDetailView {
+  id: string;
+  title: string;
+  rollingSummary: string;
+  lastMessageAt: string;
+  createdAt: string;
+  messages: AssistantMessageView[];
+  approvals: AssistantApprovalView[];
+}

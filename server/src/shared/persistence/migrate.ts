@@ -38,7 +38,7 @@ export async function runMigrations(databaseUrl?: string): Promise<string[]> {
 
     for (const filename of files) {
       const fullPath = path.join(migrationsDir, filename);
-      const sqlText = fs.readFileSync(fullPath, "utf8");
+      const sqlText = fs.readFileSync(fullPath, "utf8").replace(/\r\n/g, "\n");
       const checksum = crypto.createHash("sha256").update(sqlText).digest("hex");
 
       const existing = await pool.query<{ checksum: string }>(

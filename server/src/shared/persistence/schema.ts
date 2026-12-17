@@ -441,6 +441,186 @@ export const feedReactions = pgTable(
   ],
 );
 
+// ============================================================================
+// 6. assistant 컨텍스트 테이블 (1:1 개인 비서 · LLM 프로바이더 · 기억 · 승인)
+// ============================================================================
+
+export const llmProviders = pgTable(
+  "llm_providers",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    providerType: text("provider_type")
+      .notNull()
+      .$type<"openai" | "anthropic" | "google" | "openai_compatible">(),
+    baseUrl: text("base_url"),
+    defaultModel: text("default_model").notNull(),
+    apiKeyEncrypted: text("api_key_encrypted").notNull(),
+    apiKeyHint: text("api_key_hint").notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    enabled: boolean("enabled").notNull().default(true),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_llm_providers_single_default")
+      .on(t.isDefault)
+      .where(sql`${t.isDefault} = true AND ${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const assistantProfiles = pgTable(
+  "assistant_profiles",
+  {
+    id: uuid("id").primaryKey(),
+    scope: text("scope").notNull().default("personal").$type<"personal" | "team" | "org">(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull().default("Den 개인 비서"),
+    systemInstructions: text("system_instructions").notNull().default(""),
+    preferredProviderId: uuid("preferred_provider_id").references(() => llmProviders.id, {
+      onDelete: "set null",
+    }),
+    preferredModel: text("preferred_model"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_assistant_profiles_personal_owner")
+      .on(t.ownerUserId)
+      .where(sql`${t.scope} = 'personal'`),
+  ],
+);
+
+export const assistantEquipments = pgTable(
+  "assistant_equipments",
+  {
+    id: uuid("id").primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => assistantProfiles.id, { onDelete: "cascade" }),
+    itemType: text("item_type").notNull().$type<"skill" | "mcp">(),
+    canonicalKey: text("canonical_key").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_assistant_equipments_profile_key").on(t.profileId, t.canonicalKey),
+  ],
+);
+
+export const assistantMemories = pgTable(
+  "assistant_memories",
+  {
+    id: uuid("id").primaryKey(),
+    scope: text("scope").notNull().default("personal").$type<"personal" | "team" | "org">(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    category: text("category")
+      .notNull()
+      .default("preference")
+      .$type<"preference" | "fact" | "workflow" | "project">(),
+    content: text("content").notNull(),
+    importance: integer("importance").notNull().default(3),
+    sourceThreadId: uuid("source_thread_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_assistant_memories_owner_active")
+      .on(t.ownerUserId, t.importance, t.updatedAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const assistantThreads = pgTable(
+  "assistant_threads",
+  {
+    id: uuid("id").primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => assistantProfiles.id, { onDelete: "cascade" }),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("새 대화"),
+    rollingSummary: text("rolling_summary").notNull().default(""),
+    summarizedUntilSeq: integer("summarized_until_seq").notNull().default(0),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_assistant_threads_owner_recent")
+      .on(t.ownerUserId, t.lastMessageAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const assistantMessages = pgTable(
+  "assistant_messages",
+  {
+    id: uuid("id").primaryKey(),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => assistantThreads.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    role: text("role").notNull().$type<"user" | "assistant">(),
+    content: text("content").notNull().default(""),
+    toolCalls: jsonb("tool_calls")
+      .$type<
+        Array<{
+          callId: string;
+          toolName: string;
+          source: "core" | "mcp";
+          args: Record<string, unknown>;
+          resultPreview: string;
+          status: "ok" | "approval_required" | "error";
+        }>
+      >()
+      .notNull()
+      .default([]),
+    modelUsed: text("model_used"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("uq_assistant_messages_thread_seq").on(t.threadId, t.seq)],
+);
+
+export const assistantApprovals = pgTable(
+  "assistant_approvals",
+  {
+    id: uuid("id").primaryKey(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => assistantThreads.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => assistantMessages.id, { onDelete: "set null" }),
+    toolName: text("tool_name").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    toolArgs: jsonb("tool_args").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status")
+      .notNull()
+      .default("pending")
+      .$type<"pending" | "executed" | "rejected" | "failed">(),
+    resultSummary: text("result_summary"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_assistant_approvals_thread").on(t.threadId, t.createdAt),
+    index("idx_assistant_approvals_owner_status").on(t.ownerUserId, t.status, t.createdAt),
+  ],
+);
+
 export const schema = {
   users,
   personalAccessTokens,
@@ -457,6 +637,13 @@ export const schema = {
   mcpAuditLogs,
   feedPosts,
   feedReactions,
+  llmProviders,
+  assistantProfiles,
+  assistantEquipments,
+  assistantMemories,
+  assistantThreads,
+  assistantMessages,
+  assistantApprovals,
 };
 
 export type DenSchema = typeof schema;

@@ -1,0 +1,51 @@
+import type { ErrorCode } from "../../../shared/error/error-code";
+
+export const AssistantErrorCode = {
+  LLM_NOT_CONFIGURED: {
+    code: "ASSISTANT_LLM_NOT_CONFIGURED",
+    httpStatus: 400,
+    defaultMessage:
+      "활성 LLM 프로바이더가 설정되지 않았습니다. 운영자 메뉴의 'LLM 프로바이더'에서 API 키와 모델을 등록하거나 환경변수(DEN_LLM_*)를 설정해 주세요.",
+  },
+  PROVIDER_NOT_FOUND: {
+    code: "ASSISTANT_PROVIDER_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "LLM 프로바이더 설정을 찾을 수 없습니다.",
+  },
+  THREAD_NOT_FOUND: {
+    code: "ASSISTANT_THREAD_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "대화 스레드를 찾을 수 없습니다.",
+  },
+  MEMORY_NOT_FOUND: {
+    code: "ASSISTANT_MEMORY_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "개인 기억 항목을 찾을 수 없습니다.",
+  },
+  APPROVAL_NOT_FOUND: {
+    code: "ASSISTANT_APPROVAL_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "승인 요청을 찾을 수 없습니다.",
+  },
+  APPROVAL_ALREADY_DECIDED: {
+    code: "ASSISTANT_APPROVAL_ALREADY_DECIDED",
+    httpStatus: 409,
+    defaultMessage: "이미 처리 완료된 승인 요청입니다.",
+  },
+  EQUIPMENT_NOT_FOUND: {
+    code: "ASSISTANT_EQUIPMENT_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "장착할 마켓스토어 항목을 찾을 수 없습니다.",
+  },
+  EQUIPMENT_UNSUPPORTED: {
+    code: "ASSISTANT_EQUIPMENT_UNSUPPORTED",
+    httpStatus: 400,
+    defaultMessage:
+      "개인 비서에는 스킬 또는 승인된(verified) 원격 HTTP/SSE MCP만 장착할 수 있습니다. stdio MCP는 Phase 3 샌드박스 워커에서 지원합니다.",
+  },
+  RUNTIME_FAILED: {
+    code: "ASSISTANT_RUNTIME_FAILED",
+    httpStatus: 502,
+    defaultMessage: "LLM 런타임 응답 생성 중 오류가 발생했습니다.",
+  },
+} as const satisfies Record<string, ErrorCode>;

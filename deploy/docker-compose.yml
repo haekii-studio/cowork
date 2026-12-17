@@ -40,6 +40,11 @@ services:
       DEN_STATIC_DIR: /app/public
       DEN_SYNC_WORKDIR: /app/data/sync-cache
       DEN_UPLOAD_DIR: /app/data/uploads
+      DEN_SECRET_KEY: ${DEN_SECRET_KEY:-}
+      DEN_LLM_PROVIDER: ${DEN_LLM_PROVIDER:-}
+      DEN_LLM_MODEL: ${DEN_LLM_MODEL:-}
+      DEN_LLM_API_KEY: ${DEN_LLM_API_KEY:-}
+      DEN_LLM_BASE_URL: ${DEN_LLM_BASE_URL:-}
     volumes:
       - den_data:/app/data
     healthcheck:

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AssistantModule } from "./modules/assistant";
 import { CatalogModule } from "./modules/catalog";
 import { FeedModule } from "./modules/feed";
 import { IdentityModule } from "./modules/identity";
@@ -8,7 +9,15 @@ import { DatabaseModule } from "./shared/persistence/database.module";
 import { HealthController } from "./shared/web/health.controller";
 
 @Module({
-  imports: [DatabaseModule, IdentityModule, OntologyModule, CatalogModule, FeedModule, McpModule],
+  imports: [
+    DatabaseModule,
+    IdentityModule,
+    OntologyModule,
+    CatalogModule,
+    FeedModule,
+    AssistantModule,
+    McpModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
