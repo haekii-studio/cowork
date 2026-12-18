@@ -38,8 +38,10 @@ import type {
   PatView,
   ProjectSnippets,
   ProjectView,
+  PublicBrandingView,
   RevisionView,
   SyncFeedResult,
+  UploadBrandingLogoPayload,
   UploadedMediaView,
   UserRole,
   UserView,
@@ -48,6 +50,7 @@ import type {
 
 export const denQueryKeys = {
   me: ["auth", "me"] as const,
+  branding: ["workspace", "branding"] as const,
   users: ["auth", "users"] as const,
   ontologyStats: ["ontology", "stats"] as const,
   ontologyList: (params: Record<string, unknown>) => ["ontology", "entities", params] as const,
@@ -78,7 +81,47 @@ export const meQueryOptions = () =>
     retry: false,
   });
 
+export const DEFAULT_BRANDING: PublicBrandingView = {
+  name: "Den",
+  tagline: "AI 회사 본부 · 온톨로지 · 마켓스토어",
+  themeColor: "#111318",
+  hasCustomLogo: false,
+  logoVersion: 0,
+  logoUrl: "/brand/default-logo.svg",
+  faviconUrl: "/brand/default-favicon.svg",
+  appleTouchIconUrl: "/brand/default-apple-touch-icon.png",
+  icon192Url: "/brand/default-icon-192.png",
+  icon512Url: "/brand/default-icon-512.png",
+  updatedAt: "",
+};
+
+export const brandingQueryOptions = () =>
+  queryOptions({
+    queryKey: denQueryKeys.branding,
+    queryFn: () => apiRequest<PublicBrandingView>("/api/v1/branding"),
+    staleTime: 60_000,
+    retry: 1,
+  });
+
 export const denApi = {
+  branding: {
+    get: () => apiRequest<PublicBrandingView>("/api/v1/branding"),
+    update: (payload: { name?: string; tagline?: string; themeColor?: string }) =>
+      apiRequest<PublicBrandingView>("/api/v1/admin/branding", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    uploadLogo: (payload: UploadBrandingLogoPayload) =>
+      apiRequest<PublicBrandingView>("/api/v1/admin/branding/logo", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    resetLogo: () =>
+      apiRequest<PublicBrandingView>("/api/v1/admin/branding/logo", {
+        method: "DELETE",
+      }),
+  },
+
   auth: {
     login: (email: string, password: string) =>
       apiRequest<UserView>("/api/v1/auth/login", {

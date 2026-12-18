@@ -11,6 +11,7 @@ export type DenNavPath =
   | "/account/display"
   | "/account/developer"
   | "/admin/governance"
+  | "/admin/branding"
   | "/admin/llm"
   | "/admin/feeds"
   | "/admin/projects"
@@ -81,6 +82,13 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
+  {
+    to: "/admin/branding",
+    label: "워크스페이스 브랜딩",
+    description: "회사 이름 · 로고 · 파비콘 · 앱 아이콘",
+    icon: "palette",
+    adminOnly: true,
+  },
   {
     to: "/admin/governance",
     label: "검토 · 일괄 가져오기",

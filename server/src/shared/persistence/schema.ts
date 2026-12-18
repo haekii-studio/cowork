@@ -621,6 +621,25 @@ export const assistantApprovals = pgTable(
   ],
 );
 
+// ============================================================================
+// 6. branding 컨텍스트 테이블 (워크스페이스 이름 · 로고 · PWA 브랜딩)
+// ============================================================================
+
+export const workspaceBranding = pgTable("workspace_branding", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().default("Den"),
+  tagline: text("tagline").notNull().default("AI 회사 본부 · 온톨로지 · 마켓스토어"),
+  themeColor: text("theme_color").notNull().default("#111318"),
+  logoVersion: integer("logo_version").notNull().default(0),
+  logoFile: text("logo_file"),
+  faviconFile: text("favicon_file"),
+  appleTouchIconFile: text("apple_touch_icon_file"),
+  icon192File: text("icon_192_file"),
+  icon512File: text("icon_512_file"),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const schema = {
   users,
   personalAccessTokens,
@@ -644,6 +663,7 @@ export const schema = {
   assistantThreads,
   assistantMessages,
   assistantApprovals,
+  workspaceBranding,
 };
 
 export type DenSchema = typeof schema;
