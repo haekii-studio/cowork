@@ -5,10 +5,12 @@ import type {
   CatalogAudience,
   CatalogItemType,
   CatalogOrigin,
+  CatalogRuntime,
   CatalogVisibility,
   SkillAutonomy,
   SkillTier,
 } from "../../catalog.facade";
+import { inferDefaultRuntime } from "../delivery/context-delivery.policy";
 import { sha256Hex } from "./skill-governance.policy";
 
 export class CatalogItem {
@@ -24,6 +26,7 @@ export class CatalogItem {
   readonly origin!: CatalogOrigin;
   readonly feedSourceId!: string | null;
   readonly audience!: CatalogAudience;
+  readonly runtime!: CatalogRuntime;
   readonly autonomy!: SkillAutonomy | null;
   readonly tier!: SkillTier | null;
   readonly status!: OntologyStatus;
@@ -67,6 +70,7 @@ export class CatalogItem {
     origin: CatalogOrigin;
     feedSourceId: string | null;
     audience: CatalogAudience;
+    runtime?: CatalogRuntime;
     autonomy: SkillAutonomy | null;
     tier: SkillTier | null;
     status: OntologyStatus;
@@ -93,6 +97,7 @@ export class CatalogItem {
 
     return new CatalogItem({
       ...params,
+      runtime: params.runtime ?? inferDefaultRuntime(params.itemType),
       ...normalized,
       createdBy: params.actorId,
       updatedBy: params.actorId,
@@ -112,6 +117,7 @@ export class CatalogItem {
       description?: string;
       visibility?: CatalogVisibility;
       audience?: CatalogAudience;
+      runtime?: CatalogRuntime;
       autonomy?: SkillAutonomy | null;
       tier?: SkillTier | null;
       status?: OntologyStatus;
@@ -144,6 +150,7 @@ export class CatalogItem {
       description: normalized.description,
       visibility: patch.visibility ?? this.visibility,
       audience: patch.audience ?? this.audience,
+      runtime: patch.runtime ?? this.runtime,
       autonomy: patch.autonomy !== undefined ? patch.autonomy : this.autonomy,
       tier: patch.tier !== undefined ? patch.tier : this.tier,
       status: patch.status ?? this.status,

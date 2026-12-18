@@ -4,6 +4,11 @@ export interface SkillFileInput {
   relPath: string;
   content: string;
   contentHash: string;
+  blobSha256: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  isBinary: boolean;
+  executable: boolean;
   lineCount: number;
 }
 

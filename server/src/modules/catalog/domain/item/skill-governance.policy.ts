@@ -3,7 +3,12 @@ import YAML from "yaml";
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import { scanSecretsInText, scanSecretsInValue } from "../../../../shared/domain/secret-scanner";
 import type { OntologyStatus } from "../../../ontology";
-import type { CatalogAudience, SkillAutonomy, SkillTier } from "../../catalog.facade";
+import type {
+  CatalogAudience,
+  CatalogRuntime,
+  SkillAutonomy,
+  SkillTier,
+} from "../../catalog.facade";
 
 export const WARN_SKILL_BODY_LINES = 350;
 export const MAX_SKILL_BODY_LINES = 500;
@@ -229,6 +234,10 @@ export function validateMcpSpec(spec: Record<string, unknown>): {
 
 export function coerceAudience(raw: unknown): CatalogAudience {
   return raw === "dev" || raw === "ops" || raw === "docs" || raw === "all" ? raw : "all";
+}
+
+export function coerceRuntime(raw: unknown): CatalogRuntime | undefined {
+  return raw === "workspace" || raw === "assistant" || raw === "universal" ? raw : undefined;
 }
 
 export function coerceAutonomy(raw: unknown): SkillAutonomy | null {

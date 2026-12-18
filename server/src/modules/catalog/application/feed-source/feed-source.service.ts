@@ -25,12 +25,17 @@ import {
 import {
   coerceAudience,
   coerceAutonomy,
+  coerceRuntime,
   coerceStatus,
   coerceTier,
   lintSkillContent,
   parseSkillMarkdown,
-  sha256Hex,
 } from "../../domain/item/skill-governance.policy";
+import {
+  ARTIFACT_BLOB_STORAGE_TOKEN,
+  type ArtifactBlobStoragePort,
+} from "../../domain/storage/artifact-blob-storage.port";
+import { prepareSkillFilePayloads } from "../../domain/storage/skill-file-payload.policy";
 import { CatalogErrorCode } from "../catalog.error-code";
 import { CATALOG_QUERY_TOKEN, type CatalogQuery } from "../catalog.query";
 import type { FeedSourceView, SyncFeedResultView } from "../catalog.views";
@@ -42,6 +47,7 @@ export class FeedSourceService {
     @Inject(FEED_SOURCE_REPOSITORY_TOKEN) private readonly feedRepo: FeedSourceRepository,
     @Inject(CATALOG_ITEM_REPOSITORY_TOKEN) private readonly itemRepo: CatalogItemRepository,
     @Inject(CATALOG_QUERY_TOKEN) private readonly query: CatalogQuery,
+    @Inject(ARTIFACT_BLOB_STORAGE_TOKEN) private readonly blobStorage: ArtifactBlobStoragePort,
     @Inject(GIT_FEED_FETCHER_TOKEN) private readonly gitFetcher: GitFeedFetcher,
     @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontologyFacade: OntologyFacade,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
@@ -134,6 +140,31 @@ export class FeedSourceService {
     let importedCount = 0;
     let skippedCount = 0;
 
+    // CAS 블롭 디스크 쓰기는 DB 트랜잭션 진입 전에 선행 처리한다.
+    const storedFilesBySlug = new Map<string, SkillFileInput[]>();
+    for (const skill of fetched.skills) {
+      const prepared = prepareSkillFilePayloads(
+        skill.files.map((f) => ({ relPath: f.relPath, content: f.content })),
+        `skill.${skill.slug}`,
+      );
+      const storedInputs: SkillFileInput[] = [];
+      for (const file of prepared) {
+        const stored = await this.blobStorage.putBlob(file.buffer);
+        storedInputs.push({
+          relPath: file.relPath,
+          content: "",
+          contentHash: file.contentHash,
+          blobSha256: stored.sha256,
+          mimeType: file.mimeType,
+          sizeBytes: stored.sizeBytes,
+          isBinary: file.isBinary,
+          executable: file.executable,
+          lineCount: file.lineCount,
+        });
+      }
+      storedFilesBySlug.set(skill.slug, storedInputs);
+    }
+
     await this.tx.inWriteTx(async () => {
       const now = this.clock.now();
 
@@ -185,6 +216,7 @@ export class FeedSourceService {
               description,
               visibility: source.visibility,
               audience: coerceAudience(fm.audience),
+              runtime: coerceRuntime(fm.runtime),
               autonomy: coerceAutonomy(fm.autonomy),
               tier: coerceTier(fm.tier),
               status: coerceStatus(fm.status),
@@ -207,6 +239,7 @@ export class FeedSourceService {
             origin: "synced",
             feedSourceId: source.id,
             audience: coerceAudience(fm.audience),
+            runtime: coerceRuntime(fm.runtime),
             autonomy: coerceAutonomy(fm.autonomy),
             tier: coerceTier(fm.tier),
             status: coerceStatus(fm.status),
@@ -224,12 +257,7 @@ export class FeedSourceService {
         }
 
         await this.itemRepo.save(catalogItem);
-        const skillFiles: SkillFileInput[] = skill.files.map((f) => ({
-          relPath: f.relPath,
-          content: f.content,
-          contentHash: sha256Hex(f.content),
-          lineCount: f.content.replace(/\r\n/g, "\n").split("\n").length,
-        }));
+        const skillFiles = storedFilesBySlug.get(skill.slug) ?? [];
         await this.itemRepo.replaceSkillFiles(catalogItem.id, skillFiles, now);
         await this.itemRepo.replaceEntityRefs(catalogItem.id, validRefs, now);
         importedCount++;

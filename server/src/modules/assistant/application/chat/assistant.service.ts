@@ -150,6 +150,13 @@ export class AssistantService {
       throw new BusinessException(AssistantErrorCode.EQUIPMENT_NOT_FOUND);
     }
 
+    if (body.itemType === "skill" && detail.runtime === "workspace") {
+      throw new BusinessException(
+        AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
+        "코딩 에이전트 전용 스킬은 웹 AI 비서에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
+      );
+    }
+
     if (body.itemType === "mcp") {
       const transport = String(detail.spec.transport ?? "").toLowerCase();
       const url = typeof detail.spec.url === "string" ? detail.spec.url.trim() : "";

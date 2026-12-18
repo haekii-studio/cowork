@@ -1,4 +1,9 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { resetEnvCacheForTest } from "../src/shared/config/env";
 import type { Clock } from "../src/shared/domain/clock";
 import type { DbExecutor } from "../src/shared/persistence/database.tokens";
 import type { TxManager } from "../src/shared/persistence/tx-manager";
@@ -17,6 +22,8 @@ import type { CatalogProposal } from "../src/modules/catalog/domain/delivery/cat
 import {
   computeAggregateContentHash,
   evaluateDriftStatus,
+  isRuntimeCompatibleWith,
+  normalizeAndValidateRelPath,
   renderAgentsManagedBlock,
   resolveDefaultTargetPath,
   type ContextRevisionFile,
@@ -29,6 +36,31 @@ import type {
   EntityRefInput,
   SkillFileInput,
 } from "../src/modules/catalog/domain/item/catalog-item.repository";
+import type {
+  ArtifactBlobStoragePort,
+  StoredArtifactBlob,
+} from "../src/modules/catalog/domain/storage/artifact-blob-storage.port";
+import { LocalCasBlobStorage } from "../src/modules/catalog/infrastructure/local-cas-blob.storage";
+
+class InMemoryArtifactBlobStorage implements ArtifactBlobStoragePort {
+  blobs = new Map<string, Buffer>();
+
+  async putBlob(buffer: Buffer): Promise<StoredArtifactBlob> {
+    const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
+    if (!this.blobs.has(sha256)) {
+      this.blobs.set(sha256, Buffer.from(buffer));
+    }
+    return { sha256, sizeBytes: buffer.length };
+  }
+
+  async getBlob(sha256: string): Promise<Buffer | null> {
+    return this.blobs.get(sha256) ?? null;
+  }
+
+  async hasBlob(sha256: string): Promise<boolean> {
+    return this.blobs.has(sha256);
+  }
+}
 
 class FixedClock implements Clock {
   constructor(private current: Date) {}
@@ -94,7 +126,16 @@ class InMemoryCatalogItemRepository implements CatalogItemRepository {
   ): Promise<void> {
     this.files.set(
       catalogItemId,
-      files.map((f) => ({ relPath: f.relPath, content: f.content, contentHash: f.contentHash })),
+      files.map((f) => ({
+        relPath: f.relPath,
+        contentHash: f.contentHash,
+        blobSha256: f.blobSha256 ?? undefined,
+        mimeType: f.mimeType,
+        sizeBytes: f.sizeBytes,
+        isBinary: f.isBinary,
+        executable: f.executable,
+        content: f.blobSha256 ? undefined : f.content,
+      })),
     );
   }
   async replaceEntityRefs(
@@ -294,10 +335,17 @@ class InMemoryContextDeliveryStore implements ContextDeliveryRepository, Context
 
   async listDeliverableCandidates(): Promise<DeliverableCatalogCandidate[]> {
     return [...this.itemRepo.items.values()]
-      .filter((i) => !i.deletedAt && i.status === "verified" && i.itemType !== "mcp")
+      .filter(
+        (i) =>
+          !i.deletedAt &&
+          i.status === "verified" &&
+          i.itemType !== "mcp" &&
+          isRuntimeCompatibleWith(i.runtime, "workspace"),
+      )
       .map((i) => ({
         id: i.id,
         itemType: i.itemType,
+        runtime: i.runtime,
         slug: i.slug,
         canonicalKey: i.canonicalKey,
         title: i.title,
@@ -382,7 +430,8 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
     const tx = new FakeTxManager();
     const itemRepo = new InMemoryCatalogItemRepository();
     const store = new InMemoryContextDeliveryStore(itemRepo);
-    const service = new ContextDeliveryService(tx, clock, store, store, itemRepo);
+    const blobStorage = new InMemoryArtifactBlobStorage();
+    const service = new ContextDeliveryService(tx, clock, store, store, itemRepo, blobStorage);
 
     const guide = CatalogItem.create({
       id: "item-guide-1",
@@ -492,5 +541,154 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
     });
     expect(frozenB.mode).toBe("frozen");
     expect(frozenB.driftStatus).toBe("frozen");
+  });
+
+  it("실행 환경(runtime) 분리와 다중 폴더·바이너리 CAS 블롭 저장·배포 및 경로 탈출 차단이 동작한다", async () => {
+    expect(normalizeAndValidateRelPath("references\\code-style\\nestjs.md")).toBe(
+      "references/code-style/nestjs.md",
+    );
+    expect(() => normalizeAndValidateRelPath("../secret.txt")).toThrow();
+    expect(() => normalizeAndValidateRelPath(".git/config")).toThrow();
+    expect(() => normalizeAndValidateRelPath("SKILL.md")).toThrow();
+
+    expect(isRuntimeCompatibleWith("workspace", "workspace")).toBe(true);
+    expect(isRuntimeCompatibleWith("workspace", "assistant")).toBe(false);
+    expect(isRuntimeCompatibleWith("assistant", "workspace")).toBe(false);
+    expect(isRuntimeCompatibleWith("assistant", "assistant")).toBe(true);
+    expect(isRuntimeCompatibleWith("universal", "workspace")).toBe(true);
+    expect(isRuntimeCompatibleWith("universal", "assistant")).toBe(true);
+
+    const clock = new FixedClock(new Date("2026-12-18T00:00:00.000Z"));
+    const tx = new FakeTxManager();
+    const itemRepo = new InMemoryCatalogItemRepository();
+    const store = new InMemoryContextDeliveryStore(itemRepo);
+    const blobStorage = new InMemoryArtifactBlobStorage();
+    const service = new ContextDeliveryService(tx, clock, store, store, itemRepo, blobStorage);
+
+    const assistantOnlySkill = CatalogItem.create({
+      id: "item-assistant-1",
+      itemType: "skill",
+      slug: "weekly-report",
+      title: "주간 보고서 작성 비서",
+      description: "웹 AI 비서 전용 보고서 스킬",
+      visibility: "org_private",
+      origin: "local",
+      feedSourceId: null,
+      audience: "all",
+      runtime: "assistant",
+      autonomy: null,
+      tier: "core",
+      status: "verified",
+      version: "1.0.0",
+      iconUrl: null,
+      homepageUrl: null,
+      screenshots: [],
+      activation: {},
+      tags: ["nestjs", "report"],
+      spec: {},
+      contentBody: "# 주간 보고서 작성 절차",
+      actorId: "admin-1",
+      now: clock.now(),
+    });
+    const workspaceSkill = CatalogItem.create({
+      id: "item-workspace-1",
+      itemType: "skill",
+      slug: "multi-asset-skill",
+      title: "다중 폴더 자산 스킬",
+      description: "스크립트와 PNG 에셋이 포함된 코딩 에이전트 스킬",
+      visibility: "org_private",
+      origin: "local",
+      feedSourceId: null,
+      audience: "dev",
+      runtime: "workspace",
+      autonomy: null,
+      tier: "domain",
+      status: "verified",
+      version: "1.0.0",
+      iconUrl: null,
+      homepageUrl: null,
+      screenshots: [],
+      activation: {},
+      tags: ["nestjs"],
+      spec: {},
+      contentBody: "# 다중 자산 스킬",
+      actorId: "admin-1",
+      now: clock.now(),
+    });
+    await itemRepo.save(assistantOnlySkill);
+    await itemRepo.save(workspaceSkill);
+
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
+    await service.publishRevision(
+      "skill",
+      "multi-asset-skill",
+      {
+        version: "1.1.0",
+        changelog: "스크립트와 PNG 템플릿 추가",
+        contentBody: "# 다중 자산 스킬 v1.1",
+        files: [
+          { relPath: "references/guide.md", content: "# 참고 가이드" },
+          { relPath: "scripts/run.sh", content: "#!/usr/bin/env bash\necho ok\n", executable: true },
+          {
+            relPath: "assets/diagram.png",
+            contentBase64: pngBytes.toString("base64"),
+            mimeType: "image/png",
+            isBinary: true,
+          },
+        ],
+      },
+      "admin-1",
+    );
+
+    // CAS 블롭 3건 저장 및 리비전 매니페스트 중복 본문 제거 확인
+    expect(blobStorage.blobs.size).toBe(3);
+    const revs = await service.listRevisions("skill", "multi-asset-skill");
+    expect(revs[0]?.files.every((f) => f.content === undefined && Boolean(f.blobSha256))).toBe(true);
+
+    // assistant 전용 스킬은 프로젝트 온보딩 추천·배포에서 제외됨
+    const rec = await service.recommendContext({ stacks: ["nestjs"] });
+    expect(rec.recommendations.map((r) => r.canonicalKey)).toEqual(["skill.multi-asset-skill"]);
+
+    const pulled = await service.pullContext({
+      projectId: "proj-x",
+      projectSlug: "project-x",
+      canonicalKeys: ["skill.weekly-report", "skill.multi-asset-skill"],
+      principal: {
+        userId: "user-1",
+        email: "builder@example.com",
+        displayName: "Builder",
+        role: "owner",
+        authType: "session",
+        scopes: [],
+        allowedProjectIds: null,
+      },
+    });
+    expect(pulled.items).toHaveLength(1);
+    const files = pulled.items[0]!.files;
+    const pngFile = files.find((f) => f.path.endsWith("assets/diagram.png"));
+    const shFile = files.find((f) => f.path.endsWith("scripts/run.sh"));
+    expect(pngFile?.isBinary).toBe(true);
+    expect(pngFile?.contentBase64).toBe(pngBytes.toString("base64"));
+    expect(shFile?.executable).toBe(true);
+
+    // LocalCasBlobStorage 실제 디스크 저장·중복 제거 검증
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "den-cas-test-"));
+    const prevBlobDir = process.env.DEN_BLOB_DIR;
+    process.env.DEN_BLOB_DIR = tmpDir;
+    resetEnvCacheForTest();
+    try {
+      const storage = new LocalCasBlobStorage();
+      const first = await storage.putBlob(pngBytes);
+      const second = await storage.putBlob(pngBytes);
+      expect(first.sha256).toBe(second.sha256);
+      expect(await storage.hasBlob(first.sha256)).toBe(true);
+      expect((await storage.getBlob(first.sha256))?.equals(pngBytes)).toBe(true);
+      expect(await storage.getBlob("../invalid")).toBeNull();
+    } finally {
+      if (prevBlobDir === undefined) delete process.env.DEN_BLOB_DIR;
+      else process.env.DEN_BLOB_DIR = prevBlobDir;
+      resetEnvCacheForTest();
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

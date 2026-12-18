@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "project": "den",
+  "items": {
+    "guide.server-nestjs": {
+      "delivery": "guide",
+      "targetPath": "docs/guides/server-nestjs.md",
+      "version": "0.2.1",
+      "baseHash": "sha256:b9e9ceab802335f22aa4c5831a76991bfbdeb2d5d32f32f2456143870a75032b",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "guide.git-and-release": {
+      "delivery": "guide",
+      "targetPath": "docs/guides/git-and-release.md",
+      "version": "0.2.1",
+      "baseHash": "sha256:d9cbb91d52caa6305338133af5b4bf9ac656dedc61bba14bd2e557cdcd9c4bdb",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.backend-engineering": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/backend-engineering",
+      "version": "0.2.1",
+      "baseHash": "sha256:0e0cd44dbf57ca1e38409262b996e5e39d6b24c5addf8d0a7a34ddefe5e0f044",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.frontend-engineering": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/frontend-engineering",
+      "version": "0.2.1",
+      "baseHash": "sha256:dddbce7b7ea68f0a3ed483fb21c7b785f10dbbb3d326e59d6473bd1b52df4ba0",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.agent-context": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/agent-context",
+      "version": "0.2.1",
+      "baseHash": "sha256:4f2943b4c69e9282e5b11435c7cbe200d661c33a60af7bd340c9de959c16caf0",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.lean-sdlc": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/lean-sdlc",
+      "version": "0.2.1",
+      "baseHash": "sha256:c3e4b8491d25ea7524ac8a740e7a77e7d1f82951ab2e87ba8ba13b18fc19a634",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.issue-management": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/issue-management",
+      "version": "0.2.1",
+      "baseHash": "sha256:9c5c1a13f45bc511b247559f6bac494daf91ec09eec6983507a1b16a5b500a14",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.vibe": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/vibe",
+      "version": "0.2.1",
+      "baseHash": "sha256:60fc6a86584ea91532f2a6f5db57940d26becdb96a5d1b8741bed091f99f9977",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    },
+    "skill.haekii-ui": {
+      "delivery": "skill",
+      "targetPath": ".agents/skills/haekii-ui",
+      "version": "0.4.0",
+      "baseHash": "sha256:baf6df827b26849f113a8ee582c01fa214866ccc697735d354ebfd952a676ca9",
+      "mode": "tracked",
+      "syncedAt": "2026-12-18T02:01:14.916Z"
+    }
+  }
+}

@@ -18,14 +18,21 @@ import type {
   CatalogSkillFileDetail,
 } from "../catalog.facade";
 import { CatalogItem } from "../domain/item/catalog-item";
-import type { CatalogQuery } from "../application/catalog.query";
+import {
+  ARTIFACT_BLOB_STORAGE_TOKEN,
+  type ArtifactBlobStoragePort,
+} from "../domain/storage/artifact-blob-storage.port";
+import type { CatalogQuery, RawSkillFileResult } from "../application/catalog.query";
 import type { FeedSourceView } from "../application/catalog.views";
 
 @Injectable()
 export class DrizzleCatalogQuery implements CatalogQuery {
   private static readonly SORT_KEY = "canonical_key_asc";
 
-  constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
+  constructor(
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Inject(ARTIFACT_BLOB_STORAGE_TOKEN) private readonly blobStorage: ArtifactBlobStoragePort,
+  ) {}
 
   async search(
     params: CatalogSearchParams,
@@ -45,6 +52,12 @@ export class DrizzleCatalogQuery implements CatalogQuery {
     }
     if (params.audience) {
       conditions.push(eq(catalogItems.audience, params.audience));
+    }
+    if (params.runtime) {
+      conditions.push(eq(catalogItems.runtime, params.runtime));
+    }
+    if (params.compatibleWith) {
+      conditions.push(inArray(catalogItems.runtime, [params.compatibleWith, "universal"]));
     }
     if (params.status) {
       conditions.push(eq(catalogItems.status, params.status));
@@ -123,6 +136,12 @@ export class DrizzleCatalogQuery implements CatalogQuery {
         .current()
         .select({
           relPath: catalogSkillFiles.relPath,
+          contentHash: catalogSkillFiles.contentHash,
+          blobSha256: catalogSkillFiles.blobSha256,
+          mimeType: catalogSkillFiles.mimeType,
+          sizeBytes: catalogSkillFiles.sizeBytes,
+          isBinary: catalogSkillFiles.isBinary,
+          executable: catalogSkillFiles.executable,
           lineCount: catalogSkillFiles.lineCount,
           updatedAt: catalogSkillFiles.updatedAt,
         })
@@ -155,7 +174,14 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       refs: refsRows,
       files: filesRows.map((f) => ({
         relPath: f.relPath,
+        contentHash: f.contentHash,
+        blobSha256: f.blobSha256,
+        mimeType: f.mimeType,
+        sizeBytes: f.sizeBytes,
+        isBinary: f.isBinary,
+        executable: f.executable,
         lineCount: f.lineCount,
+        downloadUrl: DrizzleCatalogQuery.buildRawDownloadUrl(row.slug, f.relPath),
         updatedAt: f.updatedAt.toISOString(),
       })),
       bundleMembers: memberRows.map((m) => this.toSummary(m.item)),
@@ -183,9 +209,15 @@ export class DrizzleCatalogQuery implements CatalogQuery {
     const rows = await this.tx
       .current()
       .select({
+        slug: catalogItems.slug,
         relPath: catalogSkillFiles.relPath,
         content: catalogSkillFiles.content,
         contentHash: catalogSkillFiles.contentHash,
+        blobSha256: catalogSkillFiles.blobSha256,
+        mimeType: catalogSkillFiles.mimeType,
+        sizeBytes: catalogSkillFiles.sizeBytes,
+        isBinary: catalogSkillFiles.isBinary,
+        executable: catalogSkillFiles.executable,
         lineCount: catalogSkillFiles.lineCount,
         updatedAt: catalogSkillFiles.updatedAt,
       })
@@ -197,12 +229,89 @@ export class DrizzleCatalogQuery implements CatalogQuery {
     const row = rows[0];
     if (!row) return null;
 
+    let textContent: string | null = null;
+    if (!row.isBinary) {
+      if (row.blobSha256) {
+        const blob = await this.blobStorage.getBlob(row.blobSha256);
+        textContent = blob ? blob.toString("utf8") : row.content;
+      } else {
+        textContent = row.content;
+      }
+    }
+
     return {
       relPath: row.relPath,
-      content: row.content,
+      content: textContent,
       contentHash: row.contentHash,
+      blobSha256: row.blobSha256,
+      mimeType: row.mimeType,
+      sizeBytes:
+        row.sizeBytes > 0 ? row.sizeBytes : Buffer.byteLength(textContent ?? row.content, "utf8"),
+      isBinary: row.isBinary,
+      executable: row.executable,
       lineCount: row.lineCount,
+      downloadUrl: DrizzleCatalogQuery.buildRawDownloadUrl(row.slug, row.relPath),
       updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async findSkillFileRaw(
+    slug: string,
+    relPath: string,
+    options?: { publicOnly?: boolean },
+  ): Promise<RawSkillFileResult | null> {
+    const canonicalKey = CatalogItem.buildCanonicalKey("skill", slug.trim().toLowerCase());
+    const normalizedPath = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+
+    const conditions = [
+      eq(catalogItems.canonicalKey, canonicalKey),
+      isNull(catalogItems.deletedAt),
+      eq(catalogSkillFiles.relPath, normalizedPath),
+    ];
+    if (options?.publicOnly) {
+      conditions.push(eq(catalogItems.visibility, "public"));
+    }
+
+    const rows = await this.tx
+      .current()
+      .select({
+        relPath: catalogSkillFiles.relPath,
+        content: catalogSkillFiles.content,
+        contentHash: catalogSkillFiles.contentHash,
+        blobSha256: catalogSkillFiles.blobSha256,
+        mimeType: catalogSkillFiles.mimeType,
+        sizeBytes: catalogSkillFiles.sizeBytes,
+        isBinary: catalogSkillFiles.isBinary,
+      })
+      .from(catalogSkillFiles)
+      .innerJoin(catalogItems, eq(catalogSkillFiles.catalogItemId, catalogItems.id))
+      .where(and(...conditions))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    let buffer: Buffer;
+    if (row.blobSha256) {
+      const loaded = await this.blobStorage.getBlob(row.blobSha256);
+      if (loaded) {
+        buffer = loaded;
+      } else if (!row.isBinary && row.content.length > 0) {
+        buffer = Buffer.from(row.content, "utf8");
+      } else {
+        return null;
+      }
+    } else {
+      buffer = Buffer.from(row.content, "utf8");
+    }
+
+    return {
+      relPath: row.relPath,
+      mimeType: row.mimeType,
+      sizeBytes: buffer.length,
+      isBinary: row.isBinary,
+      contentHash: row.contentHash,
+      buffer,
     };
   }
 
@@ -441,6 +550,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       visibility: row.visibility,
       origin: row.origin,
       audience: row.audience,
+      runtime: row.runtime,
       autonomy: row.autonomy,
       tier: row.tier,
       status: row.status,
@@ -470,5 +580,9 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };
+  }
+
+  private static buildRawDownloadUrl(slug: string, relPath: string): string {
+    return `/api/v1/catalog/skills/${encodeURIComponent(slug)}/file/raw?path=${encodeURIComponent(relPath)}`;
   }
 }

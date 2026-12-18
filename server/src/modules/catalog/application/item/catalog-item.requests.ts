@@ -2,11 +2,26 @@ import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
 
 export const catalogItemTypeSchema = z.enum(["guide", "skill", "mcp", "bundle"]);
+export const catalogRuntimeSchema = z.enum(["workspace", "assistant", "universal"]);
 const visibilitySchema = z.enum(["public", "org_private"]);
 const audienceSchema = z.enum(["dev", "ops", "docs", "all"]);
 const autonomySchema = z.enum(["advisory", "draft", "execute"]);
 const tierSchema = z.enum(["core", "domain", "product"]);
 const statusSchema = z.enum(["verified", "inferred", "needs-review"]);
+
+export const incomingSkillFileSchema = z
+  .object({
+    relPath: z.string().trim().min(1).max(240),
+    content: z.string().optional(),
+    contentBase64: z.string().optional(),
+    mimeType: z.string().trim().max(120).optional(),
+    isBinary: z.boolean().optional(),
+    executable: z.boolean().optional(),
+  })
+  .refine(
+    (v) => typeof v.content === "string" || typeof v.contentBase64 === "string",
+    "content 또는 contentBase64 중 하나는 반드시 제공해야 합니다.",
+  );
 
 const createCatalogItemSchema = z.object({
   itemType: catalogItemTypeSchema,
@@ -15,6 +30,7 @@ const createCatalogItemSchema = z.object({
   description: z.string().trim().min(1).max(500),
   visibility: visibilitySchema.default("org_private"),
   audience: audienceSchema.default("all"),
+  runtime: catalogRuntimeSchema.optional(),
   autonomy: autonomySchema.nullable().optional(),
   tier: tierSchema.nullable().optional(),
   status: statusSchema.default("needs-review"),
@@ -27,15 +43,7 @@ const createCatalogItemSchema = z.object({
   spec: z.record(z.string(), z.unknown()).optional(),
   contentBody: z.string().nullable().optional(),
   refs: z.array(z.string().trim().min(1)).max(50).optional(),
-  files: z
-    .array(
-      z.object({
-        relPath: z.string().trim().min(1).max(200),
-        content: z.string(),
-      }),
-    )
-    .max(50)
-    .optional(),
+  files: z.array(incomingSkillFileSchema).max(200).optional(),
   bundleMemberKeys: z.array(z.string().trim().min(1)).max(50).optional(),
 });
 
@@ -45,6 +53,8 @@ export class SearchCatalogQuery extends createZodDto(
     itemType: catalogItemTypeSchema.optional(),
     visibility: visibilitySchema.optional(),
     audience: audienceSchema.optional(),
+    runtime: catalogRuntimeSchema.optional(),
+    compatibleWith: z.enum(["workspace", "assistant"]).optional(),
     status: statusSchema.optional(),
     tags: z.union([z.string(), z.array(z.string())]).optional(),
     cursor: z.string().trim().optional(),

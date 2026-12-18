@@ -18,7 +18,17 @@ import {
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { CatalogItemType, CatalogVisibility, OntologyStatus } from "@/shared/api/types";
+import type {
+  CatalogItemType,
+  CatalogRuntime,
+  CatalogVisibility,
+  OntologyStatus,
+} from "@/shared/api/types";
+import {
+  SkillFolderPicker,
+  type DetectedSkillFrontmatter,
+  type SelectedSkillUploadFile,
+} from "@/features/catalog/skill-folder-picker";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@haekii-studio/ui-react/icons";
@@ -26,6 +36,7 @@ import { Page } from "@/shared/ui/layout/page";
 import {
   CatalogTypeBadge,
   OntologyStatusBadge,
+  RuntimeBadge,
   VisibilityBadge,
 } from "@/shared/ui/status-badge";
 
@@ -52,16 +63,19 @@ function CatalogPage() {
   const createItemDialogRef = useRef<HTMLDialogElement>(null);
 
   const [itemType, setItemType] = useState<string>("all");
+  const [runtimeFilter, setRuntimeFilter] = useState<string>("all");
   const [visibility, setVisibility] = useState<string>("all");
   const [q, setQ] = useState("");
 
   const [newType, setNewType] = useState<CatalogItemType>("skill");
+  const [newRuntime, setNewRuntime] = useState<CatalogRuntime>("universal");
   const [newSlug, setNewSlug] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newVis, setNewVis] = useState<CatalogVisibility>("org_private");
   const [newStatus, setNewStatus] = useState<OntologyStatus>("needs-review");
   const [newBody, setNewBody] = useState("# 절차\n\n1. 작업을 확인합니다.\n");
+  const [newFiles, setNewFiles] = useState<SelectedSkillUploadFile[]>([]);
   const [newMcpSpec, setNewMcpSpec] = useState(
     JSON.stringify(
       {
@@ -79,6 +93,7 @@ function CatalogPage() {
   const searchParams = {
     q: q.trim() || undefined,
     itemType: itemType === "all" ? undefined : (itemType as CatalogItemType),
+    runtime: runtimeFilter === "all" ? undefined : (runtimeFilter as CatalogRuntime),
     visibility: visibility === "all" ? undefined : (visibility as CatalogVisibility),
     size: 48,
   };
@@ -107,6 +122,7 @@ function CatalogPage() {
       setNewSlug("");
       setNewTitle("");
       setNewDesc("");
+      setNewFiles([]);
       createItemDialogRef.current?.close();
     },
     onError: (err) => {
@@ -132,19 +148,49 @@ function CatalogPage() {
       title: newTitle,
       description: newDesc,
       visibility: newVis,
+      runtime: newRuntime,
       status: isAdmin ? newStatus : "needs-review",
       contentBody: newType === "skill" || newType === "guide" ? newBody : null,
+      files:
+        newType === "skill" && newFiles.length > 0
+          ? newFiles.map((f) => ({
+              relPath: f.relPath,
+              content: f.content,
+              contentBase64: f.contentBase64,
+              mimeType: f.mimeType,
+              isBinary: f.isBinary,
+              executable: f.executable,
+            }))
+          : undefined,
       spec,
     });
   };
 
+  const handleTypeChange = (next: CatalogItemType) => {
+    setNewType(next);
+    if (next === "guide" || next === "bundle") {
+      setNewRuntime("workspace");
+    } else if (newRuntime === "workspace" && next === "mcp") {
+      setNewRuntime("universal");
+    }
+  };
+
+  const handleDetectedSkillMd = (content: string, meta: DetectedSkillFrontmatter) => {
+    setNewBody(content);
+    if (!newSlug.trim() && meta.slug) setNewSlug(meta.slug);
+    if (!newTitle.trim() && meta.title) setNewTitle(meta.title);
+    if (!newDesc.trim() && meta.description) setNewDesc(meta.description);
+  };
+
   const items = catalogQuery.data?.items ?? [];
-  const hasFilter = Boolean(q.trim() || itemType !== "all" || visibility !== "all");
+  const hasFilter = Boolean(
+    q.trim() || itemType !== "all" || runtimeFilter !== "all" || visibility !== "all",
+  );
 
   return (
     <Page
       crumbs={[{ label: "마켓스토어" }]}
-      toolsActive={Boolean(q.trim() || visibility !== "all")}
+      toolsActive={Boolean(q.trim() || runtimeFilter !== "all" || visibility !== "all")}
       actions={
         isAdmin ? (
           <Link to="/admin/feeds">
@@ -190,6 +236,17 @@ function CatalogPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <Select
+            size="s"
+            aria-label="실행 환경"
+            value={runtimeFilter}
+            onChange={(e) => setRuntimeFilter(e.target.value)}
+          >
+            <option value="all">전체 실행 환경</option>
+            <option value="workspace">코딩 에이전트용</option>
+            <option value="assistant">AI 비서용</option>
+            <option value="universal">공통</option>
+          </Select>
           <Select
             size="s"
             aria-label="공개 범위"
@@ -260,6 +317,7 @@ function CatalogPage() {
               footer={
                 <div className="den-row-between">
                   <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+                    <RuntimeBadge runtime={item.runtime} />
                     <Badge variant="outlined" size="xs">
                       {AUDIENCE_LABELS[item.audience] ?? item.audience}
                     </Badge>
@@ -306,12 +364,26 @@ function CatalogPage() {
             <Field label="항목 유형" required>
               <Select
                 value={newType}
-                onChange={(e) => setNewType(e.target.value as CatalogItemType)}
+                onChange={(e) => handleTypeChange(e.target.value as CatalogItemType)}
               >
                 <option value="guide">가이드 (docs/guides/*.md)</option>
                 <option value="skill">스킬 (.agents/skills/*/SKILL.md)</option>
                 <option value="mcp">승인 MCP 명세</option>
                 <option value="bundle">스택 번들</option>
+              </Select>
+            </Field>
+            <Field
+              label="실행 환경"
+              description="코딩 에이전트 전용 스킬은 프로젝트 Git에 설치되며 웹 AI 비서 목록에는 나타나지 않습니다."
+              required
+            >
+              <Select
+                value={newRuntime}
+                onChange={(e) => setNewRuntime(e.target.value as CatalogRuntime)}
+              >
+                <option value="workspace">코딩 에이전트용 (Claude Code · Codex · Antigravity)</option>
+                <option value="assistant">웹 AI 비서용 (전 직원 · Git 불필요)</option>
+                <option value="universal">공통 (웹 AI 비서 + 코딩 에이전트 모두)</option>
               </Select>
             </Field>
             <Field label="슬러그 (소문자·하이픈)" required>
@@ -356,6 +428,19 @@ function CatalogPage() {
                   <option value="needs-review">검토 필요</option>
                   <option value="verified">승인됨</option>
                 </Select>
+              </Field>
+            ) : null}
+            {newType === "skill" ? (
+              <Field
+                label="스킬 폴더 · 하위 첨부 파일 (선택)"
+                description="폴더를 통째로 선택하면 SKILL.md 본문과 references/·scripts/·assets/ 하위 파일(이미지·문서 템플릿 포함)이 자동 분류됩니다."
+              >
+                <SkillFolderPicker
+                  files={newFiles}
+                  onChange={setNewFiles}
+                  onSkillMdDetected={handleDetectedSkillMd}
+                  hint="파일 실물은 Den CAS 파일 스토리지에 중복 제거 보관됩니다 (파일당 최대 10MB, 최대 200개)."
+                />
               </Field>
             ) : null}
             {newType === "skill" || newType === "guide" ? (

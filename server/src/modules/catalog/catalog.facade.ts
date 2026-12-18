@@ -6,6 +6,7 @@ export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle";
 export type CatalogVisibility = "public" | "org_private";
 export type CatalogOrigin = "local" | "synced";
 export type CatalogAudience = "dev" | "ops" | "docs" | "all";
+export type CatalogRuntime = "workspace" | "assistant" | "universal";
 export type SkillAutonomy = "advisory" | "draft" | "execute";
 export type SkillTier = "core" | "domain" | "product";
 export type ContextBindingMode = "tracked" | "frozen";
@@ -22,6 +23,7 @@ export interface CatalogItemSummary {
   visibility: CatalogVisibility;
   origin: CatalogOrigin;
   audience: CatalogAudience;
+  runtime: CatalogRuntime;
   autonomy: SkillAutonomy | null;
   tier: SkillTier | null;
   status: OntologyStatus;
@@ -34,13 +36,19 @@ export interface CatalogItemSummary {
 
 export interface CatalogSkillFileSummary {
   relPath: string;
+  contentHash: string;
+  blobSha256: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  isBinary: boolean;
+  executable: boolean;
   lineCount: number;
+  downloadUrl: string;
   updatedAt: string;
 }
 
 export interface CatalogSkillFileDetail extends CatalogSkillFileSummary {
-  content: string;
-  contentHash: string;
+  content: string | null;
 }
 
 export interface CatalogItemDetail extends CatalogItemSummary {
@@ -60,6 +68,8 @@ export interface CatalogSearchParams {
   itemType?: CatalogItemType;
   visibility?: CatalogVisibility;
   audience?: CatalogAudience;
+  runtime?: CatalogRuntime;
+  compatibleWith?: "workspace" | "assistant";
   status?: OntologyStatus;
   tags?: string[];
   cursor?: string;
@@ -69,6 +79,7 @@ export interface CatalogSearchParams {
 export interface ContextRecommendationItem {
   canonicalKey: string;
   itemType: CatalogItemType;
+  runtime: CatalogRuntime;
   slug: string;
   title: string;
   description: string;
@@ -90,8 +101,14 @@ export interface PulledContextItem {
   baseHash: string;
   files: Array<{
     path: string;
-    content: string;
+    content?: string;
+    contentBase64?: string;
+    downloadUrl?: string;
     sha256: string;
+    mimeType: string;
+    sizeBytes: number;
+    isBinary: boolean;
+    executable: boolean;
   }>;
 }
 
@@ -210,7 +227,14 @@ export interface CatalogFacade {
       canonicalKey: string;
       baseVersion: string;
       contentBody?: string | null;
-      files?: Array<{ relPath: string; content: string }>;
+      files?: Array<{
+        relPath: string;
+        content?: string;
+        contentBase64?: string;
+        mimeType?: string;
+        isBinary?: boolean;
+        executable?: boolean;
+      }>;
       summary: string;
     },
     principal: AuthPrincipal,

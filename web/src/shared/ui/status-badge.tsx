@@ -1,6 +1,7 @@
 import { Badge } from "@haekii-studio/ui-react";
 import type {
   CatalogItemType,
+  CatalogRuntime,
   CatalogVisibility,
   ContextDriftStatus,
   OntologyDomainGroup,
@@ -29,6 +30,12 @@ export const CATALOG_TYPE_LABELS: Record<CatalogItemType, string> = {
   skill: "스킬",
   mcp: "MCP",
   bundle: "번들",
+};
+
+export const CATALOG_RUNTIME_LABELS: Record<CatalogRuntime, string> = {
+  workspace: "코딩 에이전트",
+  assistant: "AI 비서",
+  universal: "공통",
 };
 
 export function OntologyStatusBadge({ status }: { status: OntologyStatus }) {
@@ -91,6 +98,28 @@ export function CatalogTypeBadge({ itemType }: { itemType: CatalogItemType }) {
   return (
     <Badge color={color} variant="filled" size="s" shape="rounded">
       {CATALOG_TYPE_LABELS[itemType]}
+    </Badge>
+  );
+}
+
+export function RuntimeBadge({ runtime }: { runtime: CatalogRuntime }) {
+  if (runtime === "assistant") {
+    return (
+      <Badge color="success" variant="filled-outlined" size="xs">
+        {CATALOG_RUNTIME_LABELS.assistant}
+      </Badge>
+    );
+  }
+  if (runtime === "universal") {
+    return (
+      <Badge color="brand" variant="filled-outlined" size="xs">
+        {CATALOG_RUNTIME_LABELS.universal}
+      </Badge>
+    );
+  }
+  return (
+    <Badge color="neutral" variant="outlined" size="xs">
+      {CATALOG_RUNTIME_LABELS.workspace}
     </Badge>
   );
 }

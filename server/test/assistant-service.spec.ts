@@ -237,7 +237,40 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
 
     const catalog: CatalogFacade = {
       searchCatalog: async () => ({ items: [], nextCursor: null }),
-      getSkillDetail: async () => null,
+      getSkillDetail: async (slug) => {
+        if (slug === "coding-only") {
+          return {
+            id: "2",
+            itemType: "skill",
+            slug: "coding-only",
+            canonicalKey: "skill.coding-only",
+            title: "코딩 에이전트 전용 스킬",
+            description: "로컬 파일·셸 필요",
+            visibility: "org_private",
+            origin: "local",
+            audience: "dev",
+            runtime: "workspace",
+            autonomy: null,
+            tier: null,
+            status: "verified",
+            version: "0.1.0",
+            iconUrl: null,
+            homepageUrl: null,
+            tags: [],
+            updatedAt: now.toISOString(),
+            feedSourceId: null,
+            screenshots: [],
+            activation: {},
+            spec: {},
+            contentBody: "# 코딩 전용",
+            refs: [],
+            files: [],
+            bundleMembers: [],
+            createdAt: now.toISOString(),
+          };
+        }
+        return null;
+      },
       getSkillFile: async () => null,
       getMcpByKey: async (key) => {
         if (key === "mcp.stdio-local") {
@@ -251,6 +284,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
             visibility: "org_private",
             origin: "local",
             audience: "dev",
+            runtime: "workspace",
             autonomy: null,
             tier: null,
             status: "verified",
@@ -410,9 +444,12 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
     await expect(service.deleteMemory(userB, mem.id)).rejects.toThrow(BusinessException);
     await expect(service.getThreadDetail(userB, thread.id)).rejects.toThrow(BusinessException);
 
-    // stdio MCP 장착 거부 검증
+    // stdio MCP 및 코딩 에이전트 전용(workspace) 스킬 장착 거부 검증
     await expect(
       service.equipItem(userA, { itemType: "mcp", slug: "stdio-local" }),
+    ).rejects.toThrow(BusinessException);
+    await expect(
+      service.equipItem(userA, { itemType: "skill", slug: "coding-only" }),
     ).rejects.toThrow(BusinessException);
   });
 });

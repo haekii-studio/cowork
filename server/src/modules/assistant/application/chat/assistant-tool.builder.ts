@@ -125,6 +125,7 @@ export class AssistantToolBuilder {
             {
               q: typeof args.q === "string" ? args.q : undefined,
               itemType: AssistantToolBuilder.asCatalogType(args.itemType),
+              compatibleWith: "assistant",
               size: typeof args.size === "number" ? Math.min(20, Math.max(1, args.size)) : 10,
             },
             principal,
@@ -132,6 +133,7 @@ export class AssistantToolBuilder {
           return result.items.map((item) => ({
             canonicalKey: item.canonicalKey,
             itemType: item.itemType,
+            runtime: item.runtime,
             slug: item.slug,
             title: item.title,
             description: item.description,
@@ -157,7 +159,19 @@ export class AssistantToolBuilder {
           const relPath = typeof args.relPath === "string" ? args.relPath.trim() : "";
           if (relPath) {
             const file = await this.catalog.getSkillFile(slug, relPath, principal);
-            return file ?? { found: false, slug, relPath };
+            if (!file) return { found: false, slug, relPath };
+            if (file.isBinary) {
+              return {
+                found: true,
+                relPath: file.relPath,
+                isBinary: true,
+                mimeType: file.mimeType,
+                sizeBytes: file.sizeBytes,
+                downloadUrl: file.downloadUrl,
+                note: "바이너리 파일은 웹 UI 또는 downloadUrl에서 직접 내려받을 수 있습니다.",
+              };
+            }
+            return file;
           }
           const detail = await this.catalog.getSkillDetail(slug, principal);
           if (!detail) return { found: false, slug };

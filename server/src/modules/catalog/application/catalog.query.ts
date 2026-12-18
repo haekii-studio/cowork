@@ -8,6 +8,15 @@ import type {
 } from "../catalog.facade";
 import type { FeedSourceView } from "./catalog.views";
 
+export interface RawSkillFileResult {
+  relPath: string;
+  mimeType: string;
+  sizeBytes: number;
+  isBinary: boolean;
+  contentHash: string;
+  buffer: Buffer;
+}
+
 export interface CatalogQuery {
   search(
     params: CatalogSearchParams,
@@ -22,6 +31,11 @@ export interface CatalogQuery {
     relPath: string,
     options?: { publicOnly?: boolean },
   ): Promise<CatalogSkillFileDetail | null>;
+  findSkillFileRaw(
+    slug: string,
+    relPath: string,
+    options?: { publicOnly?: boolean },
+  ): Promise<RawSkillFileResult | null>;
   listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]>;
   listBundles(options?: { publicOnly?: boolean }): Promise<CatalogItemSummary[]>;
   listSkillDescriptions(): Promise<Array<{ slug: string; description: string }>>;

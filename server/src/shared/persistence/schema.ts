@@ -246,6 +246,10 @@ export const catalogItems = pgTable(
       onDelete: "set null",
     }),
     audience: text("audience").notNull().default("all").$type<"dev" | "ops" | "docs" | "all">(),
+    runtime: text("runtime")
+      .notNull()
+      .default("universal")
+      .$type<"workspace" | "assistant" | "universal">(),
     autonomy: text("autonomy").$type<"advisory" | "draft" | "execute" | null>(),
     tier: text("tier").$type<"core" | "domain" | "product" | null>(),
     status: text("status")
@@ -289,6 +293,11 @@ export const catalogSkillFiles = pgTable(
     relPath: text("rel_path").notNull(),
     content: text("content").notNull(),
     contentHash: text("content_hash").notNull(),
+    blobSha256: text("blob_sha256"),
+    mimeType: text("mime_type").notNull().default("text/markdown; charset=utf-8"),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    isBinary: boolean("is_binary").notNull().default(false),
+    executable: boolean("executable").notNull().default(false),
     lineCount: integer("line_count").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -340,7 +349,18 @@ export const catalogItemRevisions = pgTable(
     contentHash: text("content_hash").notNull(),
     contentBody: text("content_body"),
     filesJson: jsonb("files_json")
-      .$type<Array<{ relPath: string; content: string; contentHash: string }>>()
+      .$type<
+        Array<{
+          relPath: string;
+          contentHash: string;
+          blobSha256?: string;
+          mimeType?: string;
+          sizeBytes?: number;
+          isBinary?: boolean;
+          executable?: boolean;
+          content?: string;
+        }>
+      >()
       .notNull()
       .default([]),
     changelog: text("changelog").notNull().default(""),
@@ -396,7 +416,18 @@ export const catalogProposals = pgTable(
     baseVersion: text("base_version").notNull(),
     proposedContentBody: text("proposed_content_body"),
     proposedFilesJson: jsonb("proposed_files_json")
-      .$type<Array<{ relPath: string; content: string; contentHash: string }>>()
+      .$type<
+        Array<{
+          relPath: string;
+          contentHash: string;
+          blobSha256?: string;
+          mimeType?: string;
+          sizeBytes?: number;
+          isBinary?: boolean;
+          executable?: boolean;
+          content?: string;
+        }>
+      >()
       .notNull()
       .default([]),
     summary: text("summary").notNull(),

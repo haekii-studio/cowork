@@ -257,6 +257,7 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
       .select({
         id: catalogItems.id,
         itemType: catalogItems.itemType,
+        runtime: catalogItems.runtime,
         slug: catalogItems.slug,
         canonicalKey: catalogItems.canonicalKey,
         title: catalogItems.title,
@@ -272,6 +273,7 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
           isNull(catalogItems.deletedAt),
           eq(catalogItems.status, "verified"),
           inArray(catalogItems.itemType, ["guide", "skill", "bundle"]),
+          inArray(catalogItems.runtime, ["workspace", "universal"]),
         ),
       )
       .orderBy(asc(catalogItems.itemType), asc(catalogItems.slug));
@@ -279,6 +281,7 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
     return rows.map((row) => ({
       id: row.id,
       itemType: row.itemType,
+      runtime: row.runtime,
       slug: row.slug,
       canonicalKey: row.canonicalKey,
       title: row.title,
@@ -297,12 +300,26 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
         relPath: catalogSkillFiles.relPath,
         content: catalogSkillFiles.content,
         contentHash: catalogSkillFiles.contentHash,
+        blobSha256: catalogSkillFiles.blobSha256,
+        mimeType: catalogSkillFiles.mimeType,
+        sizeBytes: catalogSkillFiles.sizeBytes,
+        isBinary: catalogSkillFiles.isBinary,
+        executable: catalogSkillFiles.executable,
       })
       .from(catalogSkillFiles)
       .where(eq(catalogSkillFiles.catalogItemId, catalogItemId))
       .orderBy(asc(catalogSkillFiles.relPath));
 
-    return rows;
+    return rows.map((r) => ({
+      relPath: r.relPath,
+      contentHash: r.contentHash,
+      blobSha256: r.blobSha256 ?? undefined,
+      mimeType: r.mimeType,
+      sizeBytes: r.sizeBytes,
+      isBinary: r.isBinary,
+      executable: r.executable,
+      content: r.blobSha256 ? undefined : r.content,
+    }));
   }
 
   async listBundleMemberKeys(bundleItemId: string): Promise<string[]> {

@@ -126,7 +126,14 @@ export class CatalogFacadeImpl implements CatalogFacade {
       canonicalKey: string;
       baseVersion: string;
       contentBody?: string | null;
-      files?: Array<{ relPath: string; content: string }>;
+      files?: Array<{
+        relPath: string;
+        content?: string;
+        contentBase64?: string;
+        mimeType?: string;
+        isBinary?: boolean;
+        executable?: boolean;
+      }>;
       summary: string;
     },
     principal: AuthPrincipal,

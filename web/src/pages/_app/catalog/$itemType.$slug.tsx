@@ -9,21 +9,27 @@ import {
   Field,
   FieldGroup,
   ModalDialog,
+  Select,
   Spinner,
   Textarea,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
 import { Icon } from "@haekii-studio/ui-react/icons";
+import {
+  SkillFolderPicker,
+  type SelectedSkillUploadFile,
+} from "@/features/catalog/skill-folder-picker";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { CatalogItemType } from "@/shared/api/types";
+import type { CatalogItemType, CatalogRuntime } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import {
   CatalogTypeBadge,
   OntologyStatusBadge,
+  RuntimeBadge,
   VisibilityBadge,
 } from "@/shared/ui/status-badge";
 
@@ -53,7 +59,9 @@ function CatalogDetailPage() {
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [nextVersion, setNextVersion] = useState("");
   const [changelog, setChangelog] = useState("");
+  const [draftRuntime, setDraftRuntime] = useState<CatalogRuntime>("universal");
   const [draftBody, setDraftBody] = useState("");
+  const [draftFiles, setDraftFiles] = useState<SelectedSkillUploadFile[]>([]);
   const [publishError, setPublishError] = useState<string | null>(null);
 
   const detailQuery = useQuery({
@@ -89,9 +97,29 @@ function CatalogDetailPage() {
   });
 
   const publishMutation = useMutation({
-    mutationFn: (payload: { version: string; changelog: string; contentBody: string }) =>
+    mutationFn: (payload: {
+      version: string;
+      changelog: string;
+      runtime: CatalogRuntime;
+      contentBody: string;
+      files?: SelectedSkillUploadFile[];
+    }) =>
       denApi.catalog.publishRevision(parsedType, slug, {
-        ...payload,
+        version: payload.version,
+        changelog: payload.changelog,
+        runtime: payload.runtime,
+        contentBody: payload.contentBody,
+        files:
+          payload.files && payload.files.length > 0
+            ? payload.files.map((f) => ({
+                relPath: f.relPath,
+                content: f.content,
+                contentBase64: f.contentBase64,
+                mimeType: f.mimeType,
+                isBinary: f.isBinary,
+                executable: f.executable,
+              }))
+            : undefined,
         status: "verified",
       }),
     onSuccess: (rev) => {
@@ -136,7 +164,9 @@ function CatalogDetailPage() {
     if (!item) return;
     setNextVersion(suggestNextVersion(item.version));
     setChangelog("");
+    setDraftRuntime(item.runtime);
     setDraftBody(item.contentBody ?? "");
+    setDraftFiles([]);
     setPublishError(null);
     publishDialogRef.current?.showModal();
   };
@@ -147,7 +177,9 @@ function CatalogDetailPage() {
     publishMutation.mutate({
       version: nextVersion.trim(),
       changelog: changelog.trim(),
+      runtime: draftRuntime,
       contentBody: draftBody,
+      files: parsedType === "skill" && draftFiles.length > 0 ? draftFiles : undefined,
     });
   };
 
@@ -208,6 +240,7 @@ function CatalogDetailPage() {
         item ? (
           <div className="den-row">
             <CatalogTypeBadge itemType={item.itemType} />
+            <RuntimeBadge runtime={item.runtime} />
             <VisibilityBadge visibility={item.visibility} />
             <OntologyStatusBadge status={item.status} />
             <span className="den-mono den-muted">{item.canonicalKey}</span>
@@ -285,27 +318,84 @@ function CatalogDetailPage() {
                 <Card
                   variant="outlined"
                   size="m"
-                  header={<strong>하위 참조 문서 (점진적 공개 파일 {item.files.length}건)</strong>}
+                  header={<strong>하위 첨부 파일 (CAS 스토리지 · {item.files.length}건)</strong>}
                 >
                   <div className="den-stack-m">
-                    <div className="den-row">
+                    <div className="den-row" style={{ flexWrap: "wrap" }}>
                       {item.files.map((f) => (
                         <Button
                           key={f.relPath}
                           size="s"
                           variant={selectedFilePath === f.relPath ? "accent" : "outlined"}
                           color={selectedFilePath === f.relPath ? "brand" : "neutral"}
-                          start={<Icon name="document" size={14} />}
+                          start={<Icon name={f.isBinary ? "image" : "document"} size={14} />}
                           onClick={() => setSelectedFilePath(f.relPath)}
                         >
-                          {f.relPath} ({f.lineCount}줄)
+                          {f.relPath}{" "}
+                          {f.isBinary
+                            ? `(${Math.max(1, Math.round(f.sizeBytes / 1024))}KB)`
+                            : `(${f.lineCount}줄)`}
+                          {f.executable ? " +x" : ""}
                         </Button>
                       ))}
                     </div>
                     {fileQuery.isLoading ? (
-                      <Spinner size="s" label="참조 파일 불러오는 중" />
+                      <Spinner size="s" label="첨부 파일 불러오는 중" />
                     ) : fileQuery.data ? (
-                      <pre className="den-code">{fileQuery.data.content}</pre>
+                      <div className="den-stack-xs">
+                        <div className="den-row-between">
+                          <div className="den-row" style={{ gap: "6px" }}>
+                            <span className="den-mono">{fileQuery.data.relPath}</span>
+                            <Badge color="neutral" variant="outlined" size="xs">
+                              {fileQuery.data.mimeType}
+                            </Badge>
+                            {fileQuery.data.executable ? (
+                              <Badge color="warning" variant="outlined" size="xs">
+                                실행 가능 (+x)
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <a href={fileQuery.data.downloadUrl} download>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outlined"
+                              start={<Icon name="download" size={13} />}
+                            >
+                              원본 다운로드
+                            </Button>
+                          </a>
+                        </div>
+                        {fileQuery.data.isBinary ? (
+                          fileQuery.data.mimeType.startsWith("image/") &&
+                          fileQuery.data.mimeType !== "image/svg+xml" ? (
+                            <div
+                              style={{
+                                padding: "var(--hkui-sys-space-m)",
+                                border: "1px solid var(--hkui-sys-color-border-subtle)",
+                                borderRadius: "var(--hkui-sys-radius-m)",
+                                textAlign: "center",
+                              }}
+                            >
+                              <img
+                                src={fileQuery.data.downloadUrl}
+                                alt={fileQuery.data.relPath}
+                                style={{ maxWidth: "100%", maxHeight: "360px", objectFit: "contain" }}
+                              />
+                            </div>
+                          ) : (
+                            <Callout color="neutral" size="s">
+                              <p>
+                                바이너리 파일 ({fileQuery.data.mimeType} ·{" "}
+                                {fileQuery.data.sizeBytes.toLocaleString()} bytes)입니다. 우측 상단{" "}
+                                <strong>원본 다운로드</strong> 버튼으로 내려받을 수 있습니다.
+                              </p>
+                            </Callout>
+                          )
+                        ) : (
+                          <pre className="den-code">{fileQuery.data.content ?? ""}</pre>
+                        )}
+                      </div>
                     ) : null}
                   </div>
                 </Card>
@@ -430,6 +520,29 @@ function CatalogDetailPage() {
                       required
                     />
                   </Field>
+                  <Field label="실행 환경" required>
+                    <Select
+                      value={draftRuntime}
+                      onChange={(e) => setDraftRuntime(e.target.value as CatalogRuntime)}
+                    >
+                      <option value="workspace">코딩 에이전트용 (프로젝트 Git 설치)</option>
+                      <option value="assistant">웹 AI 비서용 (전 직원)</option>
+                      <option value="universal">공통 (웹 AI 비서 + 코딩 에이전트)</option>
+                    </Select>
+                  </Field>
+                  {parsedType === "skill" ? (
+                    <Field
+                      label="하위 첨부 파일 교체 (선택)"
+                      description={`새 폴더·파일을 선택하지 않으면 기존 첨부 파일 ${item.files.length}건이 그대로 유지됩니다.`}
+                    >
+                      <SkillFolderPicker
+                        files={draftFiles}
+                        onChange={setDraftFiles}
+                        onSkillMdDetected={(content) => setDraftBody(content)}
+                        hint="폴더를 통째로 올리면 SKILL.md 본문과 하위 파일 전체가 새 버전 스냅샷으로 갱신됩니다."
+                      />
+                    </Field>
+                  ) : null}
                   <Field label="본문 마크다운" required>
                     <Textarea
                       rows={12}
