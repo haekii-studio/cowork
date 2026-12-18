@@ -1,0 +1,23 @@
+import type { PublicBrandingView } from "@/shared/api/types";
+
+interface BrandMarkProps {
+  branding: Pick<PublicBrandingView, "name" | "logoUrl" | "hasCustomLogo">;
+  size?: "s" | "m" | "l";
+}
+
+export function BrandMark({ branding, size = "s" }: BrandMarkProps) {
+  return (
+    <span
+      className="den-brand-mark"
+      data-size={size}
+      data-custom={branding.hasCustomLogo ? "" : undefined}
+      aria-hidden="true"
+    >
+      <img
+        src={branding.logoUrl}
+        alt={`${branding.name} 로고`}
+        className="den-brand-mark-img"
+      />
+    </span>
+  );
+}

@@ -5,6 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
+import { BRANDING_FACADE_TOKEN, type BrandingFacade } from "./modules/branding";
 import { getEnv } from "./shared/config/env";
 import { ProblemDetailsExceptionFilter } from "./shared/web/problem-details.filter";
 import { registerSpaStaticAssets } from "./shared/web/spa-fallback";
@@ -30,7 +31,10 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   });
 
   const spaIndexHtml = await registerSpaStaticAssets(fastify, env.DEN_STATIC_DIR);
-  app.useGlobalFilters(new ProblemDetailsExceptionFilter(spaIndexHtml));
+  const brandingFacade = app.get<BrandingFacade>(BRANDING_FACADE_TOKEN);
+  app.useGlobalFilters(
+    new ProblemDetailsExceptionFilter(spaIndexHtml, (html) => brandingFacade.renderSpaHtml(html)),
+  );
 
   const openApiConfig = new DocumentBuilder()
     .setTitle("Den API")

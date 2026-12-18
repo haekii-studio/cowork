@@ -21,6 +21,7 @@ import { Route as AppAccountDeveloperRouteImport } from './../../pages/_app/acco
 import { Route as AppAccountDisplayRouteImport } from './../../pages/_app/account/display'
 import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/index'
 import { Route as AppAdminAuditLogsRouteImport } from './../../pages/_app/admin/audit-logs'
+import { Route as AppAdminBrandingRouteImport } from './../../pages/_app/admin/branding'
 import { Route as AppAdminFeedsRouteImport } from './../../pages/_app/admin/feeds'
 import { Route as AppAdminGovernanceRouteImport } from './../../pages/_app/admin/governance'
 import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
@@ -91,6 +92,11 @@ const AppAdminAuditLogsRoute = AppAdminAuditLogsRouteImport.update({
   path: '/audit-logs',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminBrandingRoute = AppAdminBrandingRouteImport.update({
+  id: '/branding',
+  path: '/branding',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminFeedsRoute = AppAdminFeedsRouteImport.update({
   id: '/feeds',
   path: '/feeds',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
+  '/admin/branding': typeof AppAdminBrandingRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
   '/admin/llm': typeof AppAdminLlmRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
+  '/admin/branding': typeof AppAdminBrandingRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
   '/admin/llm': typeof AppAdminLlmRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/_app/account/developer': typeof AppAccountDeveloperRoute
   '/_app/account/display': typeof AppAccountDisplayRoute
   '/_app/admin/audit-logs': typeof AppAdminAuditLogsRoute
+  '/_app/admin/branding': typeof AppAdminBrandingRoute
   '/_app/admin/feeds': typeof AppAdminFeedsRoute
   '/_app/admin/governance': typeof AppAdminGovernanceRoute
   '/_app/admin/llm': typeof AppAdminLlmRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/account/developer'
     | '/account/display'
     | '/admin/audit-logs'
+    | '/admin/branding'
     | '/admin/feeds'
     | '/admin/governance'
     | '/admin/llm'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/account/developer'
     | '/account/display'
     | '/admin/audit-logs'
+    | '/admin/branding'
     | '/admin/feeds'
     | '/admin/governance'
     | '/admin/llm'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/_app/account/developer'
     | '/_app/account/display'
     | '/_app/admin/audit-logs'
+    | '/_app/admin/branding'
     | '/_app/admin/feeds'
     | '/_app/admin/governance'
     | '/_app/admin/llm'
@@ -375,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAuditLogsRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/branding': {
+      id: '/_app/admin/branding'
+      path: '/branding'
+      fullPath: '/admin/branding'
+      preLoaderRoute: typeof AppAdminBrandingRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/feeds': {
       id: '/_app/admin/feeds'
       path: '/feeds'
@@ -450,6 +469,7 @@ declare module '@tanstack/react-router' {
 
 interface AppAdminRouteChildren {
   AppAdminAuditLogsRoute: typeof AppAdminAuditLogsRoute
+  AppAdminBrandingRoute: typeof AppAdminBrandingRoute
   AppAdminFeedsRoute: typeof AppAdminFeedsRoute
   AppAdminGovernanceRoute: typeof AppAdminGovernanceRoute
   AppAdminLlmRoute: typeof AppAdminLlmRoute
@@ -460,6 +480,7 @@ interface AppAdminRouteChildren {
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminAuditLogsRoute: AppAdminAuditLogsRoute,
+  AppAdminBrandingRoute: AppAdminBrandingRoute,
   AppAdminFeedsRoute: AppAdminFeedsRoute,
   AppAdminGovernanceRoute: AppAdminGovernanceRoute,
   AppAdminLlmRoute: AppAdminLlmRoute,

@@ -15,22 +15,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["den-icon.svg"],
-      manifest: {
-        name: "Den — AI Company Hub",
-        short_name: "Den",
-        description: "셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어",
-        theme_color: "#111318",
-        background_color: "#111318",
-        display: "standalone",
-        start_url: "/",
-        icons: [
-          {
-            src: "/den-icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
-            purpose: "any maskable",
-          },
+      // /manifest.webmanifest는 NestJS 서버가 워크스페이스 브랜딩에 맞춰 동적으로 생성합니다.
+      manifest: false,
+      includeAssets: ["den-icon.svg", "brand/*"],
+      workbox: {
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/mcp/,
+          /^\/\.well-known\//,
+          /^\/manifest\.webmanifest$/,
         ],
       },
     }),
@@ -52,6 +45,10 @@ export default defineConfig({
         changeOrigin: true,
       },
       "/.well-known": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: true,
+      },
+      "/manifest.webmanifest": {
         target: "http://127.0.0.1:3000",
         changeOrigin: true,
       },

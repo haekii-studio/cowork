@@ -17,10 +17,19 @@ import { getCurrentTraceId } from "./trace-id.context";
 @Catch()
 export class ProblemDetailsExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemDetailsExceptionFilter.name);
+  private readonly spaTemplateHtml: string | null;
 
-  constructor(private readonly spaIndexHtmlPath: string | null = null) {}
+  constructor(
+    private readonly spaIndexHtmlPath: string | null = null,
+    private readonly renderSpaHtml?: (templateHtml: string) => Promise<string>,
+  ) {
+    this.spaTemplateHtml =
+      spaIndexHtmlPath && fs.existsSync(spaIndexHtmlPath)
+        ? fs.readFileSync(spaIndexHtmlPath, "utf8")
+        : null;
+  }
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  async catch(exception: unknown, host: ArgumentsHost): Promise<void> {
     const ctx = host.switchToHttp();
     const request = ctx.getRequest<FastifyRequest>();
     const reply = ctx.getResponse<FastifyReply>();
@@ -28,7 +37,7 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
 
     const problem = this.toProblemDetails(exception, traceId);
 
-    // 프로덕션 단일 컨테이너 SPA 폴백 (비-API 404 GET -> index.html)
+    // 프로덕션 단일 컨테이너 SPA 폴백 (비-API 404 GET -> 동적 브랜딩 index.html)
     if (problem.status === 404 && this.spaIndexHtmlPath && request.method === "GET") {
       const urlPath = request.url.split("?")[0] ?? "/";
       const isApiOrMcp =
@@ -37,11 +46,14 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
         urlPath.startsWith("/mcp") ||
         urlPath.startsWith("/.well-known/");
       if (!isApiOrMcp && !reply.sent) {
-        void reply
+        const baseHtml = this.spaTemplateHtml ?? fs.readFileSync(this.spaIndexHtmlPath, "utf8");
+        const renderedHtml = this.renderSpaHtml ? await this.renderSpaHtml(baseHtml) : baseHtml;
+        await reply
           .status(200)
           .header("Content-Type", "text/html; charset=utf-8")
+          .header("Cache-Control", "no-cache")
           .header("X-Trace-Id", traceId)
-          .send(fs.createReadStream(this.spaIndexHtmlPath));
+          .send(renderedHtml);
         return;
       }
     }

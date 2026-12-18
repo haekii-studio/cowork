@@ -22,10 +22,12 @@ import {
 } from "@haekii-studio/ui-react";
 import { Icon } from "@haekii-studio/ui-react/icons";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
+import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { UserView } from "@/shared/api/types";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
+import { BrandMark } from "@/shared/ui/brand-mark";
 import { CommandSearchModal } from "./command-search-modal";
 import {
   ACCOUNT_NAV_ITEMS,
@@ -73,6 +75,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { layout, avatarStyle } = useDenTheme();
+  const branding = useWorkspaceBranding();
 
   const [sidebarWidth, setSidebarWidth] = useState<number>(readSidebarWidth);
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
@@ -208,17 +211,15 @@ export function AppShell({ user, children }: AppShellProps) {
           style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
         >
           <SidebarNavigation
-            label="Den 공간 탐색"
+            label={`${branding.name} 공간 탐색`}
             collapsed={collapsed}
             className="den-rail-nav"
             header={
               <div className="den-rail-header">
                 {space === "workspace" ? (
-                  <Link to="/" className="den-brand-link" title="Den 피드">
-                    <span className="den-brand-mark" aria-hidden="true">
-                      <Icon name="layers" variant="duotone" size={16} />
-                    </span>
-                    {!collapsed ? <span className="den-brand-name">Den</span> : null}
+                  <Link to="/" className="den-brand-link" title={`${branding.name} 피드`}>
+                    <BrandMark branding={branding} size="s" />
+                    {!collapsed ? <span className="den-brand-name">{branding.name}</span> : null}
                   </Link>
                 ) : (
                   <Link

@@ -430,3 +430,28 @@ export interface AssistantThreadDetailView {
   messages: AssistantMessageView[];
   approvals: AssistantApprovalView[];
 }
+
+export interface PublicBrandingView {
+  name: string;
+  tagline: string;
+  themeColor: string;
+  hasCustomLogo: boolean;
+  logoVersion: number;
+  logoUrl: string;
+  faviconUrl: string;
+  appleTouchIconUrl: string;
+  icon192Url: string;
+  icon512Url: string;
+  updatedAt: string;
+}
+
+export interface UploadBrandingLogoPayload {
+  logo: {
+    mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
+    dataBase64: string;
+  };
+  favicon: { mimeType: "image/png"; dataBase64: string };
+  appleTouchIcon: { mimeType: "image/png"; dataBase64: string };
+  icon192: { mimeType: "image/png"; dataBase64: string };
+  icon512: { mimeType: "image/png"; dataBase64: string };
+}

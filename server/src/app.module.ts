@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AssistantModule } from "./modules/assistant";
+import { BrandingModule } from "./modules/branding";
 import { CatalogModule } from "./modules/catalog";
 import { FeedModule } from "./modules/feed";
 import { IdentityModule } from "./modules/identity";
@@ -12,6 +13,7 @@ import { HealthController } from "./shared/web/health.controller";
   imports: [
     DatabaseModule,
     IdentityModule,
+    BrandingModule,
     OntologyModule,
     CatalogModule,
     FeedModule,

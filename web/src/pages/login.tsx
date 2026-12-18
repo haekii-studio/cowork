@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Avatar,
   Button,
   Callout,
   Card,
@@ -11,8 +10,10 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { BrandMark } from "@/shared/ui/brand-mark";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context }) => {
@@ -34,6 +35,7 @@ function LoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const branding = useWorkspaceBranding();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -71,10 +73,12 @@ function LoginPage() {
           size="l"
           header={
             <div className="den-row">
-              <Avatar name="Den" fallback="D" color="brand" size="m" shape="rounded" />
+              <BrandMark branding={branding} size="l" />
               <div>
-                <h1 style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-xl)" }}>Den 로그인</h1>
-                <div className="den-muted">셀프호스트 AI 회사 본부 · 온톨로지 · 마켓스토어</div>
+                <h1 style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-xl)" }}>
+                  {branding.name} 로그인
+                </h1>
+                {branding.tagline ? <div className="den-muted">{branding.tagline}</div> : null}
               </div>
             </div>
           }

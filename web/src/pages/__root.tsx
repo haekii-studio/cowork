@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { ToastProvider } from "@haekii-studio/ui-react";
+import { BrandingHeadSync, useWorkspaceBranding } from "@/app/providers/branding-sync";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -11,8 +12,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
+  const branding = useWorkspaceBranding();
+
   return (
-    <ToastProvider label="Den 알림">
+    <ToastProvider label={`${branding.name} 알림`}>
+      <BrandingHeadSync />
       <Outlet />
     </ToastProvider>
   );
