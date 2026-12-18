@@ -1,5 +1,8 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
 import { BusinessException } from "../../../shared/error/business-exception";
+import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { AuthPrincipal } from "../../identity";
 import {
   BRANDING_ASSET_STORAGE,
@@ -15,6 +18,7 @@ import {
   type WorkspaceBrandingRepository,
 } from "../domain/workspace-branding.repository";
 import { BrandingErrorCode } from "./branding.error-code";
+import { BRANDING_QUERY_TOKEN, type BrandingQuery } from "./branding.query";
 import type { UpdateBrandingRequest, UploadBrandingLogoRequest } from "./branding.requests";
 import type { PublicBrandingView, WebAppManifestView } from "./branding.views";
 
@@ -39,6 +43,12 @@ export class BrandingService {
   private readonly logger = new Logger(BrandingService.name);
 
   constructor(
+    @Inject(TX_MANAGER_TOKEN)
+    private readonly tx: TxManager,
+    @Inject(CLOCK_TOKEN)
+    private readonly clock: Clock,
+    @Inject(BRANDING_QUERY_TOKEN)
+    private readonly query: BrandingQuery,
     @Inject(WORKSPACE_BRANDING_REPOSITORY)
     private readonly repository: WorkspaceBrandingRepository,
     @Inject(BRANDING_ASSET_STORAGE)
@@ -46,32 +56,36 @@ export class BrandingService {
   ) {}
 
   async getPublicBranding(): Promise<PublicBrandingView> {
-    const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults();
-    return BrandingService.toPublicView(branding);
+    const now = this.clock.now();
+    return this.tx.inReadTx(() => this.query.findPublicBranding(now));
   }
 
   async updateBranding(
     principal: AuthPrincipal,
     input: UpdateBrandingRequest,
   ): Promise<PublicBrandingView> {
-    const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults();
-    branding.updateIdentity({
-      name: input.name,
-      tagline: input.tagline,
-      themeColor: input.themeColor,
-      updatedByUserId: principal.userId,
+    const now = this.clock.now();
+    return this.tx.inWriteTx(async () => {
+      const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults(now);
+      branding.updateIdentity({
+        name: input.name,
+        tagline: input.tagline,
+        themeColor: input.themeColor,
+        updatedByUserId: principal.userId,
+        now,
+      });
+      await this.repository.save(branding);
+      return BrandingService.toPublicView(branding);
     });
-    await this.repository.save(branding);
-    return BrandingService.toPublicView(branding);
   }
 
   async uploadLogoSet(
     principal: AuthPrincipal,
     input: UploadBrandingLogoRequest,
   ): Promise<PublicBrandingView> {
-    const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults();
     const savedFiles: string[] = [];
 
+    // 파일 디스크 저장 I/O는 DB 커넥션 점유를 막기 위해 inWriteTx 바깥에서 먼저 수행한다.
     try {
       const logoFile = await this.storage.saveAsset({
         prefix: "logo",
@@ -108,20 +122,27 @@ export class BrandingService {
       });
       savedFiles.push(icon512File);
 
-      const previousFiles = branding.applyCustomIcons(
-        {
-          logoFile,
-          faviconFile,
-          appleTouchIconFile,
-          icon192File,
-          icon512File,
-        },
-        principal.userId,
-      );
+      const now = this.clock.now();
+      const { view, previousFiles } = await this.tx.inWriteTx(async () => {
+        const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults(now);
+        const oldFiles = branding.applyCustomIcons(
+          {
+            logoFile,
+            faviconFile,
+            appleTouchIconFile,
+            icon192File,
+            icon512File,
+          },
+          principal.userId,
+          now,
+        );
+        await this.repository.save(branding);
+        return { view: BrandingService.toPublicView(branding), previousFiles: oldFiles };
+      });
 
-      await this.repository.save(branding);
+      // 이전 아이콘 파일 정리는 DB 커밋 이후 트랜잭션 바깥에서 수행한다.
       await this.storage.deleteFiles(previousFiles);
-      return BrandingService.toPublicView(branding);
+      return view;
     } catch (err) {
       await this.storage.deleteFiles(savedFiles);
       throw err;
@@ -129,11 +150,16 @@ export class BrandingService {
   }
 
   async resetLogo(principal: AuthPrincipal): Promise<PublicBrandingView> {
-    const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults();
-    const previousFiles = branding.resetCustomIcons(principal.userId);
-    await this.repository.save(branding);
+    const now = this.clock.now();
+    const { view, previousFiles } = await this.tx.inWriteTx(async () => {
+      const branding = (await this.repository.findDefault()) ?? WorkspaceBranding.defaults(now);
+      const oldFiles = branding.resetCustomIcons(principal.userId, now);
+      await this.repository.save(branding);
+      return { view: BrandingService.toPublicView(branding), previousFiles: oldFiles };
+    });
+
     await this.storage.deleteFiles(previousFiles);
-    return BrandingService.toPublicView(branding);
+    return view;
   }
 
   async readAsset(slotRaw: string): Promise<LoadedBrandingAsset> {
@@ -141,8 +167,7 @@ export class BrandingService {
       throw new BusinessException(BrandingErrorCode.INVALID_SLOT);
     }
     const slot = slotRaw as BrandingAssetSlot;
-    const branding = await this.repository.findDefault();
-    const filename = branding?.resolveFileForSlot(slot) ?? null;
+    const filename = await this.tx.inReadTx(() => this.query.findAssetFilename(slot));
     if (!filename) {
       throw new BusinessException(BrandingErrorCode.ASSET_NOT_FOUND);
     }
@@ -199,6 +224,7 @@ export class BrandingService {
       const escapedAppleIcon = BrandingService.escapeHtml(view.appleTouchIconUrl);
       const faviconType = view.hasCustomLogo ? "image/png" : "image/svg+xml";
 
+      // iOS Safari 홈 화면 추가와 링크 미리보기는 JS 실행 전 최초 HTML 메타 태그를 읽으므로 서버에서 치환한다.
       let html = templateHtml;
       html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapedTitle}</title>`);
       html = html.replace(

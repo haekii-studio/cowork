@@ -211,4 +211,97 @@ describe("백엔드 아키텍처 의존 경계 검사", () => {
     }
     expect(violations).toEqual([]);
   });
+
+  it("domain/ 애그리거트 클래스는 EntityData<T> 기반 제어된 가변 모델(readonly 필드)을 따른다", () => {
+    const violations: string[] = [];
+
+    for (const file of allFiles) {
+      const rel = toPosixRel(file);
+      if (!/^modules\/[^/]+\/domain\//.test(rel)) continue;
+      if (/\.(policy|parser|port|repository|fetcher|hasher|storage)\.ts$/.test(rel)) continue;
+
+      const content = fs.readFileSync(file, "utf8");
+      const sf = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
+      const classes = sf.statements.filter((stmt) => ts.isClassDeclaration(stmt));
+      if (classes.length === 0) continue;
+
+      if (!content.includes("EntityData<")) {
+        violations.push(`${rel} -> EntityData<T> 패턴 누락`);
+      }
+
+      for (const cls of classes) {
+        for (const member of cls.members) {
+          if (!ts.isPropertyDeclaration(member)) continue;
+          const mods = member.modifiers ?? [];
+          const isStatic = mods.some((m) => m.kind === ts.SyntaxKind.StaticKeyword);
+          const isReadonly = mods.some((m) => m.kind === ts.SyntaxKind.ReadonlyKeyword);
+          if (!isStatic && !isReadonly) {
+            const name = member.name.getText(sf);
+            violations.push(`${rel} -> 도메인 인스턴스 필드 '${name}'에 readonly 누락`);
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("infrastructure/drizzle-*.(repository|query).ts는 DRIZZLE_DB_TOKEN 대신 TX_MANAGER_TOKEN을 주입한다", () => {
+    const violations: string[] = [];
+
+    for (const file of allFiles) {
+      const rel = toPosixRel(file);
+      if (!/^modules\/[^/]+\/infrastructure\/drizzle-.*\.(repository|query)\.ts$/.test(rel)) {
+        continue;
+      }
+      const content = fs.readFileSync(file, "utf8");
+      if (content.includes("DRIZZLE_DB_TOKEN")) {
+        violations.push(`${rel} -> DRIZZLE_DB_TOKEN 직접 주입 금지 (TX_MANAGER_TOKEN 사용)`);
+      }
+      if (!content.includes("TX_MANAGER_TOKEN")) {
+        violations.push(`${rel} -> TX_MANAGER_TOKEN 주입 누락`);
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("domain/과 *.service.ts는 시스템 시계(new Date()/Date.now())를 직접 호출하지 않고 Clock을 주입받는다", () => {
+    const violations: string[] = [];
+
+    for (const file of allFiles) {
+      const rel = toPosixRel(file);
+      const isDomain = /^modules\/[^/]+\/domain\//.test(rel);
+      const isService = /^modules\/[^/]+\/application\/.*\.service\.ts$/.test(rel);
+      if (!isDomain && !isService) continue;
+
+      const content = fs.readFileSync(file, "utf8");
+      const sf = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
+
+      const visit = (node: ts.Node) => {
+        if (
+          ts.isNewExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          node.expression.text === "Date" &&
+          (!node.arguments || node.arguments.length === 0)
+        ) {
+          const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+          violations.push(`${rel}:L${line} -> new Date() 직접 호출 금지 (Clock 주입 사용)`);
+        } else if (
+          ts.isCallExpression(node) &&
+          ts.isPropertyAccessExpression(node.expression) &&
+          ts.isIdentifier(node.expression.expression) &&
+          node.expression.expression.text === "Date" &&
+          node.expression.name.text === "now"
+        ) {
+          const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+          violations.push(`${rel}:L${line} -> Date.now() 직접 호출 금지 (Clock 주입 사용)`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sf);
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

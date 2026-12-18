@@ -110,7 +110,8 @@ export class LocalBrandingAssetStorage implements BrandingAssetStoragePort {
       if (!resolved.startsWith(`${brandingDir}${path.sep}`)) {
         continue;
       }
-      await fs.unlink(resolved).catch(() => undefined);
+      // 이미 삭제되었거나 존재하지 않는 이전 파일 정리 실패는 커밋된 브랜딩 상태를 깨지 않으므로 무시한다.
+      await fs.unlink(resolved).catch((_ignored) => undefined);
     }
   }
 
