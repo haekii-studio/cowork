@@ -1,5 +1,10 @@
 import { DomainRuleViolation } from "../../../shared/domain/domain-rule-violation";
+import type { EntityData } from "../../../shared/domain/entity-data";
 
+/**
+ * 워크스페이스 브랜딩 애그리거트(단일 인스턴스 설정)입니다.
+ * 커스텀 로고가 없으면 기본 브랜드 로고로 폴백하며, 아이콘 교체·복원 시 logoVersion을 올려 캐시를 무효화합니다.
+ */
 export class WorkspaceBranding {
   static readonly SINGLETON_ID = "default";
   static readonly DEFAULT_NAME = "Den";
@@ -7,35 +12,24 @@ export class WorkspaceBranding {
   static readonly DEFAULT_THEME_COLOR = "#111318";
   private static readonly HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-  readonly id: string;
-  name: string;
-  tagline: string;
-  themeColor: string;
-  logoVersion: number;
-  logoFile: string | null;
-  faviconFile: string | null;
-  appleTouchIconFile: string | null;
-  icon192File: string | null;
-  icon512File: string | null;
-  updatedByUserId: string | null;
-  updatedAt: Date;
+  readonly id!: string;
+  readonly name!: string;
+  readonly tagline!: string;
+  readonly themeColor!: string;
+  readonly logoVersion!: number;
+  readonly logoFile!: string | null;
+  readonly faviconFile!: string | null;
+  readonly appleTouchIconFile!: string | null;
+  readonly icon192File!: string | null;
+  readonly icon512File!: string | null;
+  readonly updatedByUserId!: string | null;
+  readonly updatedAt!: Date;
 
-  private constructor(props: WorkspaceBrandingProps) {
-    this.id = props.id;
-    this.name = props.name;
-    this.tagline = props.tagline;
-    this.themeColor = props.themeColor;
-    this.logoVersion = props.logoVersion;
-    this.logoFile = props.logoFile;
-    this.faviconFile = props.faviconFile;
-    this.appleTouchIconFile = props.appleTouchIconFile;
-    this.icon192File = props.icon192File;
-    this.icon512File = props.icon512File;
-    this.updatedByUserId = props.updatedByUserId;
-    this.updatedAt = props.updatedAt;
+  private constructor(data: EntityData<WorkspaceBranding>) {
+    Object.assign(this, data);
   }
 
-  static defaults(now = new Date()): WorkspaceBranding {
+  static defaults(now: Date): WorkspaceBranding {
     return new WorkspaceBranding({
       id: WorkspaceBranding.SINGLETON_ID,
       name: WorkspaceBranding.DEFAULT_NAME,
@@ -52,8 +46,8 @@ export class WorkspaceBranding {
     });
   }
 
-  static reconstitute(props: WorkspaceBrandingProps): WorkspaceBranding {
-    return new WorkspaceBranding(props);
+  static reconstitute(row: EntityData<WorkspaceBranding>): WorkspaceBranding {
+    return new WorkspaceBranding(row);
   }
 
   hasCustomLogo(): boolean {
@@ -75,7 +69,7 @@ export class WorkspaceBranding {
     tagline?: string;
     themeColor?: string;
     updatedByUserId: string;
-    now?: Date;
+    now: Date;
   }): void {
     const nextName = params.name !== undefined ? params.name.trim() : this.name;
     const nextTagline = params.tagline !== undefined ? params.tagline.trim() : this.tagline;
@@ -83,6 +77,7 @@ export class WorkspaceBranding {
       params.themeColor !== undefined ? params.themeColor.trim() : this.themeColor;
 
     const violations: Array<{ field: string; message: string }> = [];
+    // 사이드바·모바일 앱 이름 가독성을 위해 워크스페이스 이름은 1~40자로 제한한다.
     if (nextName.length < 1 || nextName.length > 40) {
       violations.push({
         field: "name",
@@ -108,40 +103,46 @@ export class WorkspaceBranding {
       );
     }
 
-    this.name = nextName;
-    this.tagline = nextTagline;
-    this.themeColor = nextThemeColor.toLowerCase();
-    this.updatedByUserId = params.updatedByUserId;
-    this.updatedAt = params.now ?? new Date();
+    this.assign({
+      name: nextName,
+      tagline: nextTagline,
+      themeColor: nextThemeColor.toLowerCase(),
+      updatedByUserId: params.updatedByUserId,
+      updatedAt: params.now,
+    });
   }
 
   applyCustomIcons(
     files: BrandingIconFileSet,
     updatedByUserId: string,
-    now = new Date(),
+    now: Date,
   ): string[] {
     const previousFiles = this.listStoredFiles();
-    this.logoFile = files.logoFile;
-    this.faviconFile = files.faviconFile;
-    this.appleTouchIconFile = files.appleTouchIconFile;
-    this.icon192File = files.icon192File;
-    this.icon512File = files.icon512File;
-    this.logoVersion += 1;
-    this.updatedByUserId = updatedByUserId;
-    this.updatedAt = now;
+    this.assign({
+      logoFile: files.logoFile,
+      faviconFile: files.faviconFile,
+      appleTouchIconFile: files.appleTouchIconFile,
+      icon192File: files.icon192File,
+      icon512File: files.icon512File,
+      logoVersion: this.logoVersion + 1,
+      updatedByUserId,
+      updatedAt: now,
+    });
     return previousFiles;
   }
 
-  resetCustomIcons(updatedByUserId: string, now = new Date()): string[] {
+  resetCustomIcons(updatedByUserId: string, now: Date): string[] {
     const previousFiles = this.listStoredFiles();
-    this.logoFile = null;
-    this.faviconFile = null;
-    this.appleTouchIconFile = null;
-    this.icon192File = null;
-    this.icon512File = null;
-    this.logoVersion += 1;
-    this.updatedByUserId = updatedByUserId;
-    this.updatedAt = now;
+    this.assign({
+      logoFile: null,
+      faviconFile: null,
+      appleTouchIconFile: null,
+      icon192File: null,
+      icon512File: null,
+      logoVersion: this.logoVersion + 1,
+      updatedByUserId,
+      updatedAt: now,
+    });
     return previousFiles;
   }
 
@@ -159,6 +160,10 @@ export class WorkspaceBranding {
         return this.icon512File;
     }
   }
+
+  private assign(patch: Partial<EntityData<WorkspaceBranding>>): void {
+    Object.assign(this, patch);
+  }
 }
 
 export type BrandingAssetSlot =
@@ -174,19 +179,4 @@ export interface BrandingIconFileSet {
   appleTouchIconFile: string;
   icon192File: string;
   icon512File: string;
-}
-
-export interface WorkspaceBrandingProps {
-  id: string;
-  name: string;
-  tagline: string;
-  themeColor: string;
-  logoVersion: number;
-  logoFile: string | null;
-  faviconFile: string | null;
-  appleTouchIconFile: string | null;
-  icon192File: string | null;
-  icon512File: string | null;
-  updatedByUserId: string | null;
-  updatedAt: Date;
 }

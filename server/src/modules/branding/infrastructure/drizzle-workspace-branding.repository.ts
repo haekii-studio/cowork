@@ -1,16 +1,18 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { eq } from "drizzle-orm";
-import { DRIZZLE_DB_TOKEN, type DrizzleDb } from "../../../shared/persistence/database.tokens";
+import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { workspaceBranding } from "../../../shared/persistence/schema";
+import type { TxManager } from "../../../shared/persistence/tx-manager";
 import { WorkspaceBranding } from "../domain/workspace-branding";
 import type { WorkspaceBrandingRepository } from "../domain/workspace-branding.repository";
 
 @Injectable()
 export class DrizzleWorkspaceBrandingRepository implements WorkspaceBrandingRepository {
-  constructor(@Inject(DRIZZLE_DB_TOKEN) private readonly db: DrizzleDb) {}
+  constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
   async findDefault(): Promise<WorkspaceBranding | null> {
-    const rows = await this.db
+    const rows = await this.tx
+      .current()
       .select()
       .from(workspaceBranding)
       .where(eq(workspaceBranding.id, WorkspaceBranding.SINGLETON_ID))
@@ -36,7 +38,8 @@ export class DrizzleWorkspaceBrandingRepository implements WorkspaceBrandingRepo
   }
 
   async save(branding: WorkspaceBranding): Promise<void> {
-    await this.db
+    await this.tx
+      .current()
       .insert(workspaceBranding)
       .values({
         id: branding.id,

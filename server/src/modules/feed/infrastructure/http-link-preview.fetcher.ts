@@ -190,7 +190,8 @@ export class HttpLinkPreviewFetcher implements LinkPreviewFetcher {
         if (value.byteLength >= remaining) break;
       }
     } finally {
-      await reader.cancel().catch(() => undefined);
+      // 제한 바이트 도달 후 스트림 취소 시 이미 닫힌 리더에서 발생하는 오류는 안전하게 무시한다.
+      await reader.cancel().catch((_ignored) => undefined);
     }
 
     return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");

@@ -27,7 +27,7 @@
 - **클래스 파일 규율 (1파일 1클래스 · 클래스 최우선)**:
   - `modules/`의 클래스 파일(`*.requests.ts` 제외)은 1파일 1클래스를 원칙으로 하며, 클래스 전용 상수·헬퍼는 내부 `static` / `private static`으로 응집합니다.
   - 데코레이터(`auth.decorators.ts`)·공개 계약(`*.facade.ts`)·보조 컨트롤러(`well-known-skills.controller.ts`)처럼 역할이 다른 요소는 별도 파일로 분리하고, 클래스와 1:1인 보조 `type`/`interface`는 클래스 아래에 배치합니다.
-- **경계 자동 검증**: `pnpm test` 시 `test/architecture-boundary.spec.ts`가 `domain/` 순수성, `shared/` 고립, 타 컨텍스트 내부 경로 참조 금지, 비순환 의존, 도메인 파일명 접미사 금지, Controller/Service 인라인 `z.object` 금지, Service 간 직접 import 금지, `modules/` 클래스 파일 규율(AST 검사)을 자동 검증합니다.
+- **경계 자동 검증**: `pnpm test` 시 `test/architecture-boundary.spec.ts`가 `domain/` 순수성, `shared/` 고립, 타 컨텍스트 내부 경로 참조 금지, 비순환 의존, 도메인 파일명 접미사 금지, Controller/Service 인라인 `z.object` 금지, Service 간 직접 import 금지, `modules/` 클래스 파일 규율, 도메인 `EntityData<T>` + `readonly` 필드 규율, `drizzle-*`의 `TX_MANAGER_TOKEN` 강제, `domain/`·`*.service.ts`의 `new Date()`/`Date.now()` 직접 호출 차단(11개 AST 규칙)을 자동 검증합니다.
 
 ## 3. Fastify 5 · Streamable HTTP MCP · 예외 규약
 
@@ -38,6 +38,17 @@
 
 ## 4. 데이터 접근과 마이그레이션
 
-- **경량 CQRS**: 상태 변경은 `TxManager.inWriteTx` + `domain/*Repository`, 조회는 `TxManager.inReadTx` + `application/*Query`를 사용합니다.
+- **경량 CQRS**: 상태 변경은 `TxManager.inWriteTx` + `domain/*Repository`, 조회는 `TxManager.inReadTx` + `application/*Query`를 사용합니다. `inReadTx` 중첩 컨텍스트 안에서 `inWriteTx`가 호출되면 즉시 예외를 발생시켜 오용을 차단합니다.
+- **외부 I/O 분리**: 파일 저장, 외부 HTTP 요청, Git 클론, LLM 스트리밍은 반드시 `inWriteTx`/`inReadTx` 바깥에서 수행합니다.
 - **버전 관리 SQL 마이그레이션**: `drizzle/0001_initial.sql`처럼 번호순 SQL 파일만 추가하며, 이미 적용된 파일은 수정하지 않습니다(`pnpm migrate`에서 SHA-256 체크섬 검증).
 - **시크릿 실물 차단**: 온톨로지와 카탈로그 저장 경로 모두 `shared/domain/secret-scanner.ts`로 실물 토큰 유입을 차단합니다.
+
+## 5. 한국어 주석 작성 규약
+
+주석은 코드의 단순 직역(What)이 아니라 **“왜 이렇게 작성했는가(Why)”**만 한국어로 1~2문장 이내로 남깁니다.
+
+- **계층별 분리**:
+  - `domain/` · `application/`: 업무 언어로 **도메인 주석**(왜 이 정책·권한·기준값이 필요한가)만 작성하고 DB·HTTP·프레임워크 기술 용어를 섞지 않습니다.
+  - `infrastructure/` · `shared/`: 정확한 기술 용어로 **기술 주석**(보안·성능·트랜잭션 경계·외부 제약 사유)을 작성합니다.
+- **필수 주석**: 의도적 예외 무시(빈 `catch`), 린트·타입 억제, 보안 가드·외부 제약 우회, 컨텍스트 간 예외 `JOIN`, 외부 I/O의 트랜잭션 분리 사유.
+- **금지 주석**: 코드 직역 반복 주석, 타입 시그니처와 중복되는 기계적 JSDoc 나열, 죽은 코드 주석 처리.
