@@ -48,7 +48,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       role: "owner",
       authType: "pat",
       patId: "00000000-0000-4000-8000-000000000101",
-      scopes: ["mcp:read", "ontology:read", "ontology:propose", "catalog:read"],
+      scopes: ["mcp:read", "ontology:read", "ontology:propose", "catalog:read", "projects:write"],
       allowedProjectIds: null,
     };
 
@@ -79,6 +79,33 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
           guardMode: requireMarkerVerification ? "marker_verified" : "project_query",
         };
       },
+      ensureProjectForOnboarding: async ({ slug, name, repoSlug, visibility }) => ({
+        created: slug !== "den",
+        project: {
+          id: "00000000-0000-4000-8000-000000000201",
+          slug,
+          name,
+          repoSlug: repoSlug ?? null,
+          ontologyProductKey: null,
+          visibility: visibility ?? "private",
+          isActive: true,
+        },
+        markerToken: TEST_MARKER,
+        mcpJson: {
+          mcpServers: {
+            den: {
+              type: "http",
+              url: `http://localhost:3000/mcp?project=${slug}`,
+              headers: { Authorization: "Bearer ${DEN_PAT}" },
+            },
+          },
+        },
+        markerJson: {
+          schemaVersion: 1,
+          project: slug,
+          markerToken: TEST_MARKER,
+        },
+      }),
       findUsersByIds: async () => new Map(),
       listProjectsForPrincipal: async () => [],
     };
@@ -350,5 +377,63 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(allowedJson.result.isError).toBeFalsy();
     expect(allowedJson.result.content[0].text).toContain("product.den");
     expect(auditLogs.some((log) => log.guardMode === "marker_verified")).toBe(true);
+  });
+
+  it("전역 /mcp 연결에서 den_init_project 호출 시 신규 프로젝트 등록·스니펫·추천을 반환하고 MCP 프롬프트를 노출한다", async () => {
+    const initRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: {
+          name: "den_init_project",
+          arguments: {
+            slug: "new-app",
+            name: "New App",
+            repo_slug: "example-org/new-app",
+            stacks: ["nestjs", "react"],
+          },
+        },
+      },
+    });
+    expect(initRes.statusCode).toBe(200);
+    const initJson = initRes.json();
+    expect(initJson.result.isError).toBeFalsy();
+    const payload = JSON.parse(initJson.result.content[0].text) as {
+      created: boolean;
+      project: { slug: string };
+      projectContext: { project: string; markerToken: string };
+      mcpJson: { mcpServers: { den: { url: string } } };
+    };
+    expect(payload.created).toBe(true);
+    expect(payload.project.slug).toBe("new-app");
+    expect(payload.projectContext.markerToken).toBe(TEST_MARKER);
+    expect(payload.mcpJson.mcpServers.den.url).toContain("?project=new-app");
+
+    const promptsRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 6,
+        method: "prompts/list",
+        params: {},
+      },
+    });
+    expect(promptsRes.statusCode).toBe(200);
+    const promptsJson = promptsRes.json();
+    const promptNames = (promptsJson.result.prompts as Array<{ name: string }>).map((p) => p.name);
+    expect(promptNames).toContain("den_onboard");
+    expect(promptNames).toContain("den_doctor");
   });
 });

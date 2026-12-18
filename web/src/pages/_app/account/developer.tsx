@@ -16,13 +16,13 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { Icon } from "@haekii-studio/ui-react/icons";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PatScope } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
 import { VisibilityBadge } from "@/shared/ui/status-badge";
 
@@ -34,13 +34,13 @@ const MEMBER_SCOPES: Array<{ scope: PatScope; label: string }> = [
   { scope: "mcp:read", label: "mcp:read — MCP 기본 연결 (필수)" },
   { scope: "ontology:read", label: "ontology:read — 회사 지식 조회" },
   { scope: "ontology:propose", label: "ontology:propose — 회사 지식 등록 요청" },
-  { scope: "catalog:read", label: "catalog:read — 마켓스토어 조회" },
+  { scope: "catalog:read", label: "catalog:read — 마켓스토어·규칙 조회" },
+  { scope: "projects:write", label: "projects:write — 에이전트 원클릭 프로젝트 온보딩 (권장)" },
 ];
 
 const ADMIN_EXTRA_SCOPES: Array<{ scope: PatScope; label: string }> = [
   { scope: "ontology:write", label: "ontology:write — 회사 지식 수정 · 승인" },
   { scope: "catalog:write", label: "catalog:write — 마켓 등록 · 동기화" },
-  { scope: "projects:write", label: "projects:write — 허용된 프로젝트 관리" },
 ];
 
 function AccountDeveloperPage() {
@@ -50,7 +50,7 @@ function AccountDeveloperPage() {
   const toast = useToast();
   const createDialogRef = useRef<HTMLDialogElement>(null);
 
-  const [tab, setTab] = useState("tokens");
+  const [tab, setTab] = useState("quickstart");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   const [name, setName] = useState("");
@@ -60,11 +60,39 @@ function AccountDeveloperPage() {
     "ontology:read",
     "ontology:propose",
     "catalog:read",
+    "projects:write",
   ]);
   const [issuedRawToken, setIssuedRawToken] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const availableScopes = isAdmin ? [...MEMBER_SCOPES, ...ADMIN_EXTRA_SCOPES] : MEMBER_SCOPES;
+  const mcpBaseUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://den.example.com/mcp";
+
+  const globalMcpJson = JSON.stringify(
+    {
+      mcpServers: {
+        den: {
+          type: "http",
+          url: mcpBaseUrl,
+          headers: {
+            Authorization: "Bearer ${DEN_PAT}",
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
+
+  const claudeCliCommand = `claude mcp add --transport http --scope user den ${mcpBaseUrl} --header "Authorization: Bearer \${DEN_PAT}"`;
+  const envSetCommands = [
+    "# Windows (PowerShell — 1회 실행 후 터미널/앱 재시작)",
+    `setx DEN_PAT "${issuedRawToken ?? "den_pat_여기에_발급받은_토큰"}"`,
+    "",
+    "# macOS / Linux (~/.zshrc 또는 ~/.bashrc)",
+    `export DEN_PAT="${issuedRawToken ?? "den_pat_여기에_발급받은_토큰"}"`,
+  ].join("\n");
 
   const tokensQuery = useQuery({
     queryKey: denQueryKeys.tokens,
@@ -127,6 +155,7 @@ function AccountDeveloperPage() {
   };
 
   const tokens = tokensQuery.data ?? [];
+  const activeTokenCount = tokens.filter((t) => !t.revokedAt).length;
   const projects = projectsQuery.data ?? [];
 
   return (
@@ -135,19 +164,17 @@ function AccountDeveloperPage() {
         { label: "내 계정", to: "/account" },
         { label: "개발자 연동" },
       ]}
-      description="Claude Code · Codex · Cursor 등 로컬 개발 도구에 연결할 액세스 토큰과 프로젝트 MCP 설정 코드를 관리합니다."
+      description="내 코딩 에이전트(Claude Code · Codex · Antigravity · Cursor)에 Den MCP를 1회만 연결해 두면, 어느 프로젝트에서나 말 한 마디로 온보딩·규칙 검진을 실행할 수 있습니다."
       create={
-        tab === "tokens" ? (
-          <Button
-            color="brand"
-            variant="accent"
-            size="s"
-            start={<Icon name="plus" size={16} />}
-            onClick={() => createDialogRef.current?.showModal()}
-          >
-            새 토큰 발급
-          </Button>
-        ) : null
+        <Button
+          color="brand"
+          variant="accent"
+          size="s"
+          start={<Icon name="plus" size={16} />}
+          onClick={() => createDialogRef.current?.showModal()}
+        >
+          새 토큰 발급
+        </Button>
       }
       views={
         <SegmentedControl
@@ -156,33 +183,153 @@ function AccountDeveloperPage() {
           value={tab}
           onValueChange={setTab}
           options={[
-            { value: "tokens", label: "액세스 토큰" },
-            { value: "snippets", label: "프로젝트 MCP 설정" },
+            { value: "quickstart", label: "빠른 시작 (1회 설정)" },
+            { value: "tokens", label: `액세스 토큰 (${activeTokenCount})` },
+            { value: "snippets", label: "프로젝트별 수동 설정" },
           ]}
         />
       }
     >
-      {tab === "tokens" ? (
-        <div className="den-stack-m">
-          {issuedRawToken ? (
-            <div className="den-stack-s">
-              <Callout color="warning" variant="filled-outlined">
-                <p>
-                  이 토큰 원문은 보안을 위해 서버에 저장되지 않습니다. 지금 복사해{" "}
-                  <code className="den-mono">DEN_PAT</code> 환경변수에 보관하세요.
-                </p>
-              </Callout>
-              <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
-            </div>
-          ) : null}
+      {issuedRawToken ? (
+        <div className="den-stack-s" style={{ marginBottom: "var(--hkui-sys-space-m)" }}>
+          <Callout color="warning" variant="filled-outlined">
+            <p>
+              이 토큰 원문은 보안을 위해 서버에 저장되지 않습니다. 지금 복사해{" "}
+              <code className="den-mono">DEN_PAT</code> 환경변수에 보관하세요.
+            </p>
+          </Callout>
+          <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
+        </div>
+      ) : null}
 
+      {tab === "quickstart" ? (
+        <div className="den-stack-m">
+          <Callout color="brand" size="s">
+            <p>
+              <strong>1회 설정만으로 모든 프로젝트를 온보딩할 수 있습니다.</strong> 전역 MCP로
+              연결해도 미등록·개인 프로젝트에서는 회사 지식 도구가 자동 차단되므로 안심하고
+              연결하세요.
+            </p>
+          </Callout>
+
+          <Card
+            variant="outlined"
+            size="m"
+            header={
+              <div className="den-row-between">
+                <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+                  <Badge color="brand" variant="filled" size="s">
+                    1단계
+                  </Badge>
+                  <strong>액세스 토큰 발급 및 환경변수 등록 (최초 1회)</strong>
+                </div>
+                {activeTokenCount > 0 ? (
+                  <Badge color="success" variant="filled-outlined" size="xs">
+                    활성 토큰 {activeTokenCount}개 보유 중
+                  </Badge>
+                ) : (
+                  <Button
+                    size="xs"
+                    color="brand"
+                    variant="accent"
+                    start={<Icon name="plus" size={14} />}
+                    onClick={() => createDialogRef.current?.showModal()}
+                  >
+                    토큰 발급하기
+                  </Button>
+                )}
+              </div>
+            }
+          >
+            <div className="den-stack-s">
+              <p className="den-muted" style={{ margin: 0 }}>
+                <code className="den-mono">projects:write</code> 스코프가 포함된 토큰을 1개 발급해
+                내 PC 환경변수 <code className="den-mono">DEN_PAT</code>에 저장합니다.
+              </p>
+              <CodeSnippet title="DEN_PAT 환경변수 등록" code={envSetCommands} />
+            </div>
+          </Card>
+
+          <Card
+            variant="outlined"
+            size="m"
+            header={
+              <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+                <Badge color="brand" variant="filled" size="s">
+                  2단계
+                </Badge>
+                <strong>내 코딩 에이전트에 전역 Den MCP 등록 (최초 1회)</strong>
+              </div>
+            }
+          >
+            <div className="den-stack-s">
+              <p className="den-muted" style={{ margin: 0 }}>
+                사용 중인 에이전트 도구에 아래 전역 MCP 주소를 한 번만 등록해 두면 프로젝트마다
+                설정 파일을 직접 복사할 필요가 없습니다.
+              </p>
+              <div className="den-grid-two">
+                <CodeSnippet
+                  title="Claude Code (터미널 1줄 등록)"
+                  description="사용자 전역 범위(--scope user)로 즉시 등록"
+                  code={claudeCliCommand}
+                />
+                <CodeSnippet
+                  title="Cursor · Antigravity · Codex · T3 Code (JSON)"
+                  description="에이전트 MCP 설정에 추가"
+                  code={globalMcpJson}
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            variant="outlined"
+            size="m"
+            header={
+              <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+                <Badge color="success" variant="filled" size="s">
+                  3단계
+                </Badge>
+                <strong>아무 프로젝트에서나 에이전트에게 한 마디로 온보딩</strong>
+              </div>
+            }
+          >
+            <div className="den-stack-s">
+              <p className="den-muted" style={{ margin: 0 }}>
+                새 프로젝트든 기존 프로젝트든 에이전트 채팅창에 아래처럼 말하면 프로젝트 자동
+                등록, <code className="den-mono">.mcp.json</code> 생성, 스택 맞춤 가이드·스킬 추천과
+                설치(<code className="den-mono">.agents/context.lock.json</code> ·{" "}
+                <code className="den-mono">AGENTS.md</code>), 동기화 검증까지 자동으로 진행됩니다.
+              </p>
+              <div className="den-grid-two">
+                <CodeSnippet
+                  title="프로젝트 온보딩 (새/기존 저장소)"
+                  description="또는 MCP 슬래시 프롬프트 den_onboard 사용"
+                  code="이 프로젝트 Den으로 온보딩해 줘"
+                />
+                <CodeSnippet
+                  title="규칙·스킬 버전 검진 및 업데이트"
+                  description="또는 MCP 슬래시 프롬프트 den_doctor 사용"
+                  code="이 프로젝트 Den 규칙 검진해 줘"
+                />
+              </div>
+              <CodeSnippet
+                title="로컬에서 개선한 스킬을 조직 표준으로 역기여"
+                description="운영자 검토 큐(/admin/governance)에 Diff 제안 자동 제출"
+                code="방금 고친 스킬을 Den 조직 표준으로 역기여 제안해 줘"
+              />
+            </div>
+          </Card>
+        </div>
+      ) : tab === "tokens" ? (
+        <div className="den-stack-m">
           {tokensQuery.isLoading ? (
             <Spinner label="토큰 목록 불러오는 중" />
           ) : tokens.length === 0 ? (
             <DenEmptyState
               kind="empty"
               title="발급된 액세스 토큰이 없습니다"
-              description="로컬 개발 도구에서 Den MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
+              description="로컬 코딩 에이전트에서 Den MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
               actions={
                 <Button
                   color="brand"
@@ -262,11 +409,11 @@ function AccountDeveloperPage() {
         </div>
       ) : (
         <div className="den-stack-m">
-          <Callout color="brand" size="s">
+          <Callout color="neutral" size="s">
             <p>
-              작업 중인 사내 저장소 루트에 <code className="den-mono">.mcp.json</code>을 배치하면
-              해당 프로젝트 문맥으로만 Den에 연결됩니다. 새 프로젝트 등록이나 마커 회전이 필요하면
-              관리자에게 요청하세요.
+              전역 MCP를 쓰지 않고 특정 저장소에만 수동으로 연결하려는 경우, 아래에서 프로젝트를
+              골라 <code className="den-mono">.mcp.json</code> 또는{" "}
+              <code className="den-mono">.den-project.json</code>을 복사할 수 있습니다.
             </p>
           </Callout>
 
@@ -276,7 +423,7 @@ function AccountDeveloperPage() {
             <DenEmptyState
               kind="empty"
               title="연결 가능한 프로젝트가 없습니다"
-              description="관리자가 허용된 프로젝트에 저장소를 등록하면 여기에서 MCP 설정 코드를 복사할 수 있습니다."
+              description="빠른 시작 탭에서 전역 MCP를 연결하고 에이전트에게 'Den으로 온보딩해 줘'라고 요청하거나, 관리자에게 프로젝트 등록을 요청하세요."
             />
           ) : (
             <Card variant="outlined" size="s">
@@ -326,12 +473,12 @@ function AccountDeveloperPage() {
           {selectedSlug && snippetsQuery.data ? (
             <div className="den-grid-two">
               <CodeSnippet
-                title=".mcp.json (프로젝트별 설정 권장)"
-                description="Claude Code · Cursor 등 프로젝트 단위 MCP를 지원하는 도구용"
+                title=".mcp.json (프로젝트별 설정)"
+                description="프로젝트 루트에 배치하고 .gitignore에 추가하세요."
                 code={JSON.stringify(snippetsQuery.data.mcpJson, null, 2)}
               />
               <CodeSnippet
-                title=".den-project.json (저장소 루트 연결 파일)"
+                title=".den-project.json (2차 가드 마커 파일)"
                 description="전역 MCP만 지원하는 도구용 프로젝트 식별 파일"
                 code={JSON.stringify(snippetsQuery.data.markerJson, null, 2)}
               />
@@ -356,7 +503,7 @@ function AccountDeveloperPage() {
           <FieldGroup>
             <Field label="토큰 이름" required>
               <TextField
-                placeholder="예: MacBook Claude Code"
+                placeholder="예: 내 노트북 코딩 에이전트"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required

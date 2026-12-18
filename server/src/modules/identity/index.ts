@@ -2,6 +2,7 @@ export {
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
   type IdentityFacade,
+  type OnboardedProjectResult,
   type PatScope,
   type ProjectAccessContext,
   type ProjectSummary,

@@ -24,6 +24,36 @@ export const projectContextArgSchema = z
   .describe("전역 MCP 연결 시 2차 격리 가드용 프로젝트 마커 정보");
 
 export const mcpToolSchemas = {
+  denInitProject: {
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(64)
+      .describe("프로젝트 슬러그 (예: my-app, 소문자 영숫자와 하이픈)"),
+    name: z.string().trim().min(1).max(120).describe("프로젝트 표시 이름"),
+    repo_slug: z
+      .string()
+      .trim()
+      .max(160)
+      .optional()
+      .describe("Git 저장소 식별자 (예: org-name/my-app)"),
+    visibility: z
+      .enum(["private", "internal", "public"])
+      .optional()
+      .describe("프로젝트 공개 범위 (기본 private)"),
+    stacks: z
+      .array(z.string().trim().min(1))
+      .max(30)
+      .optional()
+      .describe("감지된 프레임워크·언어 목록 (예: nestjs, react, typescript)"),
+    files: z
+      .array(z.string().trim().min(1))
+      .max(50)
+      .optional()
+      .describe("주요 파일·폴더 경로 신호 (예: server/package.json, web/vite.config.ts)"),
+    keywords: z.array(z.string().trim().min(1)).max(30).optional().describe("추가 작업 키워드"),
+  },
   denProjectContext: {
     project_context: projectContextArgSchema,
   },
