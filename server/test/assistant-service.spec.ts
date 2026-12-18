@@ -274,6 +274,33 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
       },
       listApprovedMcps: async () => [],
       listBundles: async () => [],
+      recommendContext: async () => ({ recommendations: [] }),
+      pullContext: async ({ projectSlug }) => ({
+        projectSlug,
+        items: [],
+        agentsManagedBlock: "",
+        lockFilePath: ".agents/context.lock.json",
+        lockEntries: {},
+      }),
+      checkDrift: async () => ({
+        checkedAt: now.toISOString(),
+        summary: { up_to_date: 0, outdated: 0, drifted: 0, frozen: 0 },
+        items: [],
+      }),
+      freezeContext: async ({ canonicalKey }) => ({
+        canonicalKey,
+        mode: "frozen",
+        frozenReason: null,
+        driftStatus: "frozen",
+      }),
+      proposeUpstream: async ({ canonicalKey, baseVersion, summary }) => ({
+        id: "prop-1",
+        canonicalKey,
+        baseVersion,
+        summary,
+        status: "pending",
+        createdAt: now.toISOString(),
+      }),
     };
 
     const publishSystemPostSpy = vi.fn().mockResolvedValue({ id: "post-1" });

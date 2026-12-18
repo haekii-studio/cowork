@@ -2,6 +2,7 @@ import { Badge } from "@haekii-studio/ui-react";
 import type {
   CatalogItemType,
   CatalogVisibility,
+  ContextDriftStatus,
   OntologyDomainGroup,
   OntologyStatus,
 } from "@/shared/api/types";
@@ -24,6 +25,7 @@ export const DOMAIN_GROUP_LABELS: Record<OntologyDomainGroup, string> = {
 };
 
 export const CATALOG_TYPE_LABELS: Record<CatalogItemType, string> = {
+  guide: "가이드",
   skill: "스킬",
   mcp: "MCP",
   bundle: "번들",
@@ -78,10 +80,46 @@ export function VisibilityBadge({
 }
 
 export function CatalogTypeBadge({ itemType }: { itemType: CatalogItemType }) {
-  const color = itemType === "skill" ? "brand" : itemType === "mcp" ? "success" : "warning";
+  const color =
+    itemType === "guide"
+      ? "neutral"
+      : itemType === "skill"
+        ? "brand"
+        : itemType === "mcp"
+          ? "success"
+          : "warning";
   return (
     <Badge color={color} variant="filled" size="s" shape="rounded">
       {CATALOG_TYPE_LABELS[itemType]}
     </Badge>
   );
+}
+
+export function DriftStatusBadge({ status }: { status: ContextDriftStatus }) {
+  switch (status) {
+    case "up_to_date":
+      return (
+        <Badge color="success" variant="filled-outlined" size="xs">
+          최신
+        </Badge>
+      );
+    case "outdated":
+      return (
+        <Badge color="warning" variant="filled-outlined" size="xs">
+          업데이트 가능
+        </Badge>
+      );
+    case "drifted":
+      return (
+        <Badge color="danger" variant="filled-outlined" size="xs">
+          로컬 수정됨
+        </Badge>
+      );
+    case "frozen":
+      return (
+        <Badge color="neutral" variant="filled" size="xs">
+          프리징
+        </Badge>
+      );
+  }
 }

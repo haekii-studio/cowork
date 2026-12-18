@@ -7,13 +7,24 @@ import type {
   CatalogItemSummary,
   CatalogSearchParams,
   CatalogSkillFileDetail,
+  ContextBindingMode,
+  ContextDriftStatus,
+  ContextRecommendationItem,
+  CreatedProposalResult,
+  DriftCheckItemResult,
+  FreezeContextResult,
+  PullContextResult,
 } from "../catalog.facade";
 import { CatalogItem } from "../domain/item/catalog-item";
+import { ContextDeliveryService } from "./delivery/context-delivery.service";
 import { CatalogItemService } from "./item/catalog-item.service";
 
 @Injectable()
 export class CatalogFacadeImpl implements CatalogFacade {
-  constructor(@Inject(CatalogItemService) private readonly itemService: CatalogItemService) {}
+  constructor(
+    @Inject(CatalogItemService) private readonly itemService: CatalogItemService,
+    @Inject(ContextDeliveryService) private readonly deliveryService: ContextDeliveryService,
+  ) {}
 
   searchCatalog(
     params: CatalogSearchParams,
@@ -48,5 +59,88 @@ export class CatalogFacadeImpl implements CatalogFacade {
 
   listBundles(_principal: AuthPrincipal): Promise<CatalogItemSummary[]> {
     return this.itemService.listBundles();
+  }
+
+  recommendContext(
+    signals: {
+      stacks?: string[];
+      files?: string[];
+      keywords?: string[];
+      existingKeys?: string[];
+    },
+    _principal: AuthPrincipal,
+  ): Promise<{ recommendations: ContextRecommendationItem[] }> {
+    return this.deliveryService.recommendContext(signals);
+  }
+
+  pullContext(
+    params: {
+      projectId: string;
+      projectSlug: string;
+      canonicalKeys: string[];
+    },
+    principal: AuthPrincipal,
+  ): Promise<PullContextResult> {
+    return this.deliveryService.pullContext({
+      ...params,
+      principal,
+    });
+  }
+
+  checkDrift(
+    params: {
+      projectId: string;
+      items: Array<{
+        canonicalKey: string;
+        version: string;
+        baseHash: string;
+        observedHash?: string | null;
+        mode?: ContextBindingMode;
+        targetPath?: string;
+      }>;
+    },
+    _principal: AuthPrincipal,
+  ): Promise<{
+    checkedAt: string;
+    summary: Record<ContextDriftStatus, number>;
+    items: DriftCheckItemResult[];
+  }> {
+    return this.deliveryService.checkDrift(params);
+  }
+
+  freezeContext(
+    params: {
+      projectId: string;
+      canonicalKey: string;
+      reason?: string;
+      unfreeze?: boolean;
+    },
+    _principal: AuthPrincipal,
+  ): Promise<FreezeContextResult> {
+    return this.deliveryService.freezeContext(params);
+  }
+
+  proposeUpstream(
+    params: {
+      projectId: string;
+      canonicalKey: string;
+      baseVersion: string;
+      contentBody?: string | null;
+      files?: Array<{ relPath: string; content: string }>;
+      summary: string;
+    },
+    principal: AuthPrincipal,
+  ): Promise<CreatedProposalResult> {
+    return this.deliveryService.createProposal(
+      {
+        canonicalKey: params.canonicalKey,
+        sourceProjectId: params.projectId,
+        baseVersion: params.baseVersion,
+        proposedContentBody: params.contentBody ?? null,
+        proposedFiles: params.files,
+        summary: params.summary,
+      },
+      principal.userId,
+    );
   }
 }

@@ -21,7 +21,11 @@ import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@haekii-studio/ui-react/icons";
 import { Page } from "@/shared/ui/layout/page";
-import { VisibilityBadge } from "@/shared/ui/status-badge";
+import {
+  CatalogTypeBadge,
+  DriftStatusBadge,
+  VisibilityBadge,
+} from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/admin/projects")({
   component: AdminProjectsPage,
@@ -110,6 +114,15 @@ function AdminProjectsPage() {
   };
 
   const projects = projectsQuery.data ?? [];
+  const selectedProject = projects.find((p) => p.slug === selectedSlug) ?? null;
+
+  const bindingsQuery = useQuery({
+    queryKey: denQueryKeys.projectBindings(selectedProject?.id ?? ""),
+    queryFn: () => denApi.catalog.listProjectBindings(selectedProject!.id),
+    enabled: selectedProject !== null,
+  });
+
+  const bindings = bindingsQuery.data ?? [];
 
   return (
     <Page
@@ -215,6 +228,71 @@ function AdminProjectsPage() {
           </Table>
         </Card>
       )}
+
+      {selectedProject ? (
+        <Card
+          variant="outlined"
+          size="m"
+          header={
+            <div className="den-row-between">
+              <strong>
+                채택된 규칙 · 스킬 현황 ({selectedProject.name} · {bindings.length}건)
+              </strong>
+              <span className="den-mono den-muted">.agents/context.lock.json</span>
+            </div>
+          }
+        >
+          {bindingsQuery.isLoading ? (
+            <Spinner size="s" label="채택 규칙 현황 불러오는 중" />
+          ) : bindings.length === 0 ? (
+            <div className="den-muted">
+              아직 이 프로젝트에 온보딩된 규칙·스킬이 없습니다. 에이전트에서{" "}
+              <code className="den-mono">den_recommend_context</code> ·{" "}
+              <code className="den-mono">den_pull_context</code>를 호출하면 자동으로 추적됩니다.
+            </div>
+          ) : (
+            <Table size="m" striped>
+              <thead>
+                <tr>
+                  <th>유형</th>
+                  <th>항목 · 배치 경로</th>
+                  <th>버전</th>
+                  <th>상태</th>
+                  <th>비고</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bindings.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <CatalogTypeBadge itemType={b.itemType} />
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{b.title}</div>
+                      <div className="den-mono den-muted">{b.targetPath}</div>
+                    </td>
+                    <td className="den-mono">
+                      v{b.lockedVersion}
+                      {b.lockedVersion !== b.latestVersion ? (
+                        <span className="den-muted"> → v{b.latestVersion}</span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <DriftStatusBadge status={b.driftStatus} />
+                    </td>
+                    <td className="den-muted">
+                      {b.frozenReason ??
+                        (b.lastCheckedAt
+                          ? `최근 검진: ${new Date(b.lastCheckedAt).toLocaleString("ko-KR")}`
+                          : "-")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      ) : null}
 
       {selectedSlug && snippetsQuery.data ? (
         <div className="den-grid-two">

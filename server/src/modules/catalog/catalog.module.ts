@@ -7,29 +7,43 @@ import {
 import { CatalogFacadeImpl } from "./application/catalog.facade.impl";
 import { CatalogImpactContributor } from "./application/catalog-impact.contributor";
 import { CATALOG_QUERY_TOKEN } from "./application/catalog.query";
+import { ContextDeliveryController } from "./application/delivery/context-delivery.controller";
+import { CONTEXT_DELIVERY_QUERY_TOKEN } from "./application/delivery/context-delivery.query";
+import { ContextDeliveryService } from "./application/delivery/context-delivery.service";
 import { FeedSourceController } from "./application/feed-source/feed-source.controller";
 import { FeedSourceService } from "./application/feed-source/feed-source.service";
 import { CatalogItemController } from "./application/item/catalog-item.controller";
 import { CatalogItemService } from "./application/item/catalog-item.service";
 import { WellKnownSkillsController } from "./application/item/well-known-skills.controller";
 import { CATALOG_FACADE_TOKEN } from "./catalog.facade";
+import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-delivery.repository";
 import { FEED_SOURCE_REPOSITORY_TOKEN } from "./domain/feed-source/feed-source.repository";
 import { GIT_FEED_FETCHER_TOKEN } from "./domain/feed-source/git-feed.fetcher";
 import { CATALOG_ITEM_REPOSITORY_TOKEN } from "./domain/item/catalog-item.repository";
 import { DrizzleCatalogItemRepository } from "./infrastructure/drizzle-catalog-item.repository";
 import { DrizzleCatalogQuery } from "./infrastructure/drizzle-catalog.query";
+import { DrizzleContextDeliveryQuery } from "./infrastructure/drizzle-context-delivery.query";
+import { DrizzleContextDeliveryRepository } from "./infrastructure/drizzle-context-delivery.repository";
 import { DrizzleFeedSourceRepository } from "./infrastructure/drizzle-feed-source.repository";
 import { GitFeedFetcherImpl } from "./infrastructure/git-feed.fetcher.impl";
 
 @Module({
   imports: [OntologyModule],
-  controllers: [CatalogItemController, FeedSourceController, WellKnownSkillsController],
+  controllers: [
+    CatalogItemController,
+    ContextDeliveryController,
+    FeedSourceController,
+    WellKnownSkillsController,
+  ],
   providers: [
     { provide: CATALOG_ITEM_REPOSITORY_TOKEN, useClass: DrizzleCatalogItemRepository },
+    { provide: CONTEXT_DELIVERY_REPOSITORY_TOKEN, useClass: DrizzleContextDeliveryRepository },
     { provide: FEED_SOURCE_REPOSITORY_TOKEN, useClass: DrizzleFeedSourceRepository },
     { provide: CATALOG_QUERY_TOKEN, useClass: DrizzleCatalogQuery },
+    { provide: CONTEXT_DELIVERY_QUERY_TOKEN, useClass: DrizzleContextDeliveryQuery },
     { provide: GIT_FEED_FETCHER_TOKEN, useClass: GitFeedFetcherImpl },
     CatalogItemService,
+    ContextDeliveryService,
     FeedSourceService,
     CatalogImpactContributor,
     { provide: CATALOG_FACADE_TOKEN, useClass: CatalogFacadeImpl },
