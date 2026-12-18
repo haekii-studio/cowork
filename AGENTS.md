@@ -3,27 +3,35 @@
 셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP 플랫폼입니다.  
 모든 문서, ADR, 주석은 한국어로 작성하며 계층 명칭은 **레이어 1 · 레이어 2 · 레이어 3**을 사용합니다.
 
-## 발동 스위치 · 사용 스킬
+<!-- managed:context:start -->
+## 조직 표준 규칙 · 스킬 (`.agents/context.lock.json` 관리)
 
-이 저장소에서는 아래 스킬과 지침을 적용합니다.
+### 작업 전 필수 읽기 (가이드)
 
-| 영역 | 스킬 · 기준 | 위치 / 비고 |
-| --- | --- | --- |
-| 디자인 시스템 · UI | **`haekii-ui`** (`@haekii-studio/ui-react` · `@haekii-studio/ui`) | `.agents/skills/haekii-ui/SKILL.md` (필수 참조) |
-| 제품 워크플로 · SDLC | `build@haekiistudio` (`vibe`, `lean-sdlc`, `agent-context`, `issue-management`) | 설치된 플러그인 사용 |
-| 프론트엔드 | `frontend-engineering` (FSD · 상태 소유권 · 표준 라이브러리) | `web/` 작업 시 적용 |
-| 백엔드 | `backend-engineering` (OOP 바운디드 컨텍스트 · 순수 `domain/` · 경량 CQRS) | `server/` 작업 시 적용 |
+| 규칙 | 경로 | 버전 | 요약 |
+| --- | --- | --- | --- |
+| NestJS 12 · Fastify 5 · Drizzle 백엔드 구현 가이드 | `docs/guides/server-nestjs.md` | `v0.2.1` | OOP 바운디드 컨텍스트, EntityData<T>, TxManager 경량 CQRS, 11개 AST 경계 규칙 및 한국어 주석 규약 |
+| GitHub Flow · 결정 단위 커밋 · RC 릴리스 가이드 | `docs/guides/git-and-release.md` | `v0.2.1` | 브랜치 전략, PR 머지, CI 검사, vX.Y.Z-rc.N → 정식 릴리스 태그 규약 |
 
-## 작업 전 필수 읽기
+### 채택 스킬 (`.agents/skills/`)
+
+- **백엔드 엔지니어링 기준** (`.agents/skills/backend-engineering/SKILL.md`, `v0.2.1`): 모듈러 모놀리스, 경량 CQRS, API 설계, 오류 처리, 계층별 주석 규약 (Spring Boot · NestJS)
+- **프론트엔드 엔지니어링 기준** (`.agents/skills/frontend-engineering/SKILL.md`, `v0.2.1`): FSD v2.1 디렉토리 구조, 파생 상태·부수 효과 경계, 계층별 주석 규약 (React · Angular)
+- **에이전트 컨텍스트 규약** (`.agents/skills/agent-context/SKILL.md`, `v0.2.1`): 얇은 AGENTS.md 라우터, docs/guides/ 정적 규칙, .agents/skills/ 및 모노레포 경계 기준
+- **경량 SDLC (Use-Case 3.0 · ADR · GitHub Flow)** (`.agents/skills/lean-sdlc/SKILL.md`, `v0.2.1`): CLI 없이 Use-Case 3.0 기능 명세, 불변 ADR, 결정 단위 커밋, RC/정식 릴리스를 운영하는 기준
+- **이슈 관리 및 트리아지 규약** (`.agents/skills/issue-management/SKILL.md`, `v0.2.1`): GitHub·Gitea·GitLab 이슈 트래커 설정, 라벨 5역할 트리아지, 이슈 작성·분할·종료 기준
+- **제품 제작 오케스트레이터 (Vibe)** (`.agents/skills/vibe/SKILL.md`, `v0.2.1`): 프로젝트 온보딩, 새 기능 풀스택 구현, 리팩토링, 릴리스 플레이북 오케스트레이터
+- **Haekii UI 디자인 시스템** (`.agents/skills/haekii-ui/SKILL.md`, `v0.4.0`): @haekii-studio/ui-react v0.4.0 컴포넌트, CSS 토큰·3테마, 채팅 컴포넌트 및 내장 아이콘·아바타 기준
+
+<!-- managed:context:end -->
+
+## 프로젝트 문서 (Den 고유)
 
 | 작업 대상 | 먼저 읽을 문서 |
 | --- | --- |
-| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md` |
-| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/personal-assistant/spec.md`, `docs/specs/personal-assistant/design.md` |
+| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md`, `docs/adr/0004-managed-context-delivery.md` |
+| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/personal-assistant/spec.md`, `docs/specs/personal-assistant/design.md`, `docs/specs/context-delivery/spec.md`, `docs/specs/context-delivery/design.md` |
 | 이슈 생성 · 조회 · 트리아지 | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
-| 브랜치 · PR · CI · RC 태그 릴리스 | `docs/guides/git-and-release.md` |
-| `web/` UI 컴포넌트 · 테마 · 토큰 · PWA 화면 | `.agents/skills/haekii-ui/SKILL.md` |
-| `server/` 모듈 · DB 스키마 · `/mcp` · 런타임 | `docs/guides/server-nestjs.md` + `backend-engineering` 스킬 |
 
 ## 모노레포 경계와 스택
 
