@@ -113,13 +113,17 @@ export const mcpToolSchemas = {
     files: z
       .array(
         z.object({
-          relPath: z.string().trim().min(1).max(200),
-          content: z.string(),
+          relPath: z.string().trim().min(1).max(240),
+          content: z.string().optional(),
+          contentBase64: z.string().optional(),
+          mimeType: z.string().trim().max(120).optional(),
+          isBinary: z.boolean().optional(),
+          executable: z.boolean().optional(),
         }),
       )
-      .max(50)
+      .max(200)
       .optional()
-      .describe("스킬 하위 첨부 파일 변경분"),
+      .describe("스킬 하위 첨부 파일 변경분 (텍스트 content 또는 바이너리 contentBase64)"),
     summary: z.string().trim().min(3).max(500).describe("무엇을 왜 개선했는지 1~2문장 요약"),
     project_context: projectContextArgSchema,
   },

@@ -22,6 +22,8 @@ import { CatalogItemRevision } from "../../domain/delivery/catalog-item-revision
 import { CatalogProposal } from "../../domain/delivery/catalog-proposal";
 import {
   computeAggregateContentHash,
+  isRuntimeCompatibleWith,
+  MAX_MCP_INLINE_BINARY_BYTES,
   renderAgentsManagedBlock,
   resolveDefaultTargetPath,
   type ContextRevisionFile,
@@ -37,6 +39,14 @@ import {
   type CatalogItemRepository,
 } from "../../domain/item/catalog-item.repository";
 import { sha256Hex } from "../../domain/item/skill-governance.policy";
+import {
+  ARTIFACT_BLOB_STORAGE_TOKEN,
+  type ArtifactBlobStoragePort,
+} from "../../domain/storage/artifact-blob-storage.port";
+import {
+  prepareSkillFilePayloads,
+  type IncomingSkillFilePayload,
+} from "../../domain/storage/skill-file-payload.policy";
 import { CatalogErrorCode } from "../catalog.error-code";
 import {
   CONTEXT_DELIVERY_QUERY_TOKEN,
@@ -63,6 +73,8 @@ export class ContextDeliveryService {
     private readonly deliveryRepo: ContextDeliveryRepository,
     @Inject(CATALOG_ITEM_REPOSITORY_TOKEN)
     private readonly itemRepo: CatalogItemRepository,
+    @Inject(ARTIFACT_BLOB_STORAGE_TOKEN)
+    private readonly blobStorage: ArtifactBlobStoragePort,
   ) {}
 
   async listRevisions(itemType: CatalogItemType, slug: string): Promise<CatalogRevisionView[]> {
@@ -83,18 +95,13 @@ export class ContextDeliveryService {
     actorId: string | null,
   ): Promise<CatalogRevisionView> {
     const canonicalKey = CatalogItem.buildCanonicalKey(itemType, slug.trim().toLowerCase());
-    const normalizedFiles = input.files
-      ? ContextDeliveryService.normalizeFiles(input.files)
-      : undefined;
-
     if (input.contentBody) {
       ContextDeliveryService.assertNoSecrets(input.contentBody, `${canonicalKey}.contentBody`);
     }
-    if (normalizedFiles) {
-      for (const f of normalizedFiles) {
-        ContextDeliveryService.assertNoSecrets(f.content, `${canonicalKey}/${f.relPath}`);
-      }
-    }
+
+    const storedFiles = input.files
+      ? await this.persistFilesToBlobStorage(input.files, canonicalKey)
+      : undefined;
 
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
@@ -106,12 +113,13 @@ export class ContextDeliveryService {
       const nextBody =
         input.contentBody !== undefined ? input.contentBody : item.contentBody;
       const nextFiles =
-        normalizedFiles ?? (await this.query.listSkillFilesByItemId(item.id));
+        storedFiles ?? (await this.query.listSkillFilesByItemId(item.id));
 
       item.update(
         {
           title: input.title,
           description: input.description,
+          runtime: input.runtime,
           version: input.version,
           status: input.status,
           contentBody: nextBody,
@@ -121,25 +129,40 @@ export class ContextDeliveryService {
       );
       await this.itemRepo.save(item);
 
-      if (normalizedFiles) {
+      if (storedFiles) {
         await this.itemRepo.replaceSkillFiles(
           item.id,
-          normalizedFiles.map((f) => ({
+          storedFiles.map((f) => ({
             relPath: f.relPath,
-            content: f.content,
+            content: "",
             contentHash: f.contentHash,
-            lineCount: f.content.replace(/\r\n/g, "\n").split("\n").length,
+            blobSha256: f.blobSha256 ?? null,
+            mimeType: f.mimeType ?? "application/octet-stream",
+            sizeBytes: f.sizeBytes ?? 0,
+            isBinary: Boolean(f.isBinary),
+            executable: Boolean(f.executable),
+            lineCount: f.lineCount,
           })),
           now,
         );
       }
+
+      const revisionManifests: ContextRevisionFile[] = nextFiles.map((f) => ({
+        relPath: f.relPath,
+        contentHash: f.contentHash,
+        blobSha256: f.blobSha256,
+        mimeType: f.mimeType,
+        sizeBytes: f.sizeBytes,
+        isBinary: f.isBinary,
+        executable: f.executable,
+      }));
 
       const revision = CatalogItemRevision.create({
         id: crypto.randomUUID(),
         catalogItemId: item.id,
         version: input.version,
         contentBody: nextBody,
-        files: nextFiles,
+        files: revisionManifests,
         changelog: input.changelog,
         createdBy: actorId,
         now,
@@ -164,23 +187,40 @@ export class ContextDeliveryService {
     if (!detail) {
       throw new BusinessException(CatalogErrorCode.PROPOSAL_NOT_FOUND);
     }
-    return detail;
+    const [currentFiles, proposedFiles] = await Promise.all([
+      this.hydrateTextFiles(detail.currentFiles),
+      this.hydrateTextFiles(detail.proposedFiles),
+    ]);
+    return {
+      ...detail,
+      currentFiles,
+      proposedFiles,
+    };
   }
 
   async createProposal(
     input: CreateProposalRequest,
     actorId: string | null,
   ): Promise<CreatedProposalResult> {
-    const normalizedFiles = ContextDeliveryService.normalizeFiles(input.proposedFiles ?? []);
     if (input.proposedContentBody) {
       ContextDeliveryService.assertNoSecrets(
         input.proposedContentBody,
         `${input.canonicalKey}.proposedContentBody`,
       );
     }
-    for (const f of normalizedFiles) {
-      ContextDeliveryService.assertNoSecrets(f.content, `${input.canonicalKey}/${f.relPath}`);
-    }
+    const storedFiles = await this.persistFilesToBlobStorage(
+      input.proposedFiles ?? [],
+      input.canonicalKey,
+    );
+    const manifestFiles: ContextRevisionFile[] = storedFiles.map((f) => ({
+      relPath: f.relPath,
+      contentHash: f.contentHash,
+      blobSha256: f.blobSha256,
+      mimeType: f.mimeType,
+      sizeBytes: f.sizeBytes,
+      isBinary: f.isBinary,
+      executable: f.executable,
+    }));
 
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
@@ -194,7 +234,7 @@ export class ContextDeliveryService {
         sourceProjectId: input.sourceProjectId ?? null,
         baseVersion: input.baseVersion,
         proposedContentBody: input.proposedContentBody ?? null,
-        proposedFiles: normalizedFiles,
+        proposedFiles: manifestFiles,
         summary: input.summary,
         proposedBy: actorId,
         now,
@@ -254,16 +294,38 @@ export class ContextDeliveryService {
       await this.itemRepo.save(target);
 
       if (proposal.proposedFilesJson.length > 0) {
-        await this.itemRepo.replaceSkillFiles(
-          target.id,
-          proposal.proposedFilesJson.map((f) => ({
+        const nextSkillFiles = [];
+        for (const f of proposal.proposedFilesJson) {
+          let blobSha256 = f.blobSha256 ?? null;
+          let sizeBytes = f.sizeBytes ?? 0;
+          let lineCount = 0;
+          if (!blobSha256 && typeof f.content === "string") {
+            const buf = Buffer.from(f.content.replace(/\r\n/g, "\n"), "utf8");
+            const stored = await this.blobStorage.putBlob(buf);
+            blobSha256 = stored.sha256;
+            sizeBytes = stored.sizeBytes;
+            lineCount = f.content.replace(/\r\n/g, "\n").split("\n").length;
+          } else if (!f.isBinary && blobSha256) {
+            const buf = await this.blobStorage.getBlob(blobSha256);
+            if (buf) {
+              const text = buf.toString("utf8");
+              lineCount = text.length === 0 ? 0 : text.split("\n").length;
+              sizeBytes = buf.length;
+            }
+          }
+          nextSkillFiles.push({
             relPath: f.relPath,
-            content: f.content,
+            content: "",
             contentHash: f.contentHash,
-            lineCount: f.content.replace(/\r\n/g, "\n").split("\n").length,
-          })),
-          now,
-        );
+            blobSha256,
+            mimeType: f.mimeType ?? "text/markdown; charset=utf-8",
+            sizeBytes,
+            isBinary: Boolean(f.isBinary),
+            executable: Boolean(f.executable),
+            lineCount,
+          });
+        }
+        await this.itemRepo.replaceSkillFiles(target.id, nextSkillFiles, now);
       }
 
       const revision = CatalogItemRevision.create({
@@ -358,6 +420,7 @@ export class ContextDeliveryService {
         scored.push({
           canonicalKey: c.canonicalKey,
           itemType: c.itemType,
+          runtime: c.runtime,
           slug: c.slug,
           title: c.title,
           description: c.description,
@@ -403,6 +466,8 @@ export class ContextDeliveryService {
       for (const key of expandedKeys) {
         const item = await this.itemRepo.findByCanonicalKey(key);
         if (!item || (item.itemType !== "guide" && item.itemType !== "skill")) continue;
+        // 웹 AI 비서 전용(assistant) 스킬은 코딩 에이전트 프로젝트 Git으로 배포하지 않는다.
+        if (!isRuntimeCompatibleWith(item.runtime, "workspace")) continue;
 
         const skillFiles = await this.query.listSkillFilesByItemId(item.id);
         const targetPath = resolveDefaultTargetPath(item.itemType, item.slug);
@@ -417,7 +482,15 @@ export class ContextDeliveryService {
               catalogItemId: item.id,
               version: item.version,
               contentBody: item.contentBody,
-              files: skillFiles,
+              files: skillFiles.map((f) => ({
+                relPath: f.relPath,
+                contentHash: f.contentHash,
+                blobSha256: f.blobSha256,
+                mimeType: f.mimeType,
+                sizeBytes: f.sizeBytes,
+                isBinary: f.isBinary,
+                executable: f.executable,
+              })),
               changelog: "초기 배포 스냅샷",
               createdBy: params.principal.userId,
               now,
@@ -450,25 +523,65 @@ export class ContextDeliveryService {
 
         const deliveredFiles: PulledContextItem["files"] = [];
         if (item.itemType === "guide") {
-          const body = item.contentBody ?? "";
+          const body = (item.contentBody ?? "").replace(/\r\n/g, "\n");
           deliveredFiles.push({
             path: targetPath,
             content: body,
-            sha256: `sha256:${sha256Hex(body.replace(/\r\n/g, "\n"))}`,
+            sha256: `sha256:${sha256Hex(body)}`,
+            mimeType: "text/markdown; charset=utf-8",
+            sizeBytes: Buffer.byteLength(body, "utf8"),
+            isBinary: false,
+            executable: false,
           });
         } else {
-          const body = item.contentBody ?? "";
+          const body = (item.contentBody ?? "").replace(/\r\n/g, "\n");
           deliveredFiles.push({
             path: `${targetPath}/SKILL.md`,
             content: body,
-            sha256: `sha256:${sha256Hex(body.replace(/\r\n/g, "\n"))}`,
+            sha256: `sha256:${sha256Hex(body)}`,
+            mimeType: "text/markdown; charset=utf-8",
+            sizeBytes: Buffer.byteLength(body, "utf8"),
+            isBinary: false,
+            executable: false,
           });
           for (const sf of skillFiles) {
-            deliveredFiles.push({
-              path: `${targetPath}/${sf.relPath}`,
-              content: sf.content,
-              sha256: `sha256:${sf.contentHash}`,
-            });
+            const downloadUrl = `/api/v1/catalog/skills/${encodeURIComponent(item.slug)}/file/raw?path=${encodeURIComponent(sf.relPath)}`;
+            const mimeType = sf.mimeType ?? "text/markdown; charset=utf-8";
+            const isBinary = Boolean(sf.isBinary);
+            const executable = Boolean(sf.executable);
+            const rawBuffer = sf.blobSha256
+              ? await this.blobStorage.getBlob(sf.blobSha256)
+              : typeof sf.content === "string"
+                ? Buffer.from(sf.content.replace(/\r\n/g, "\n"), "utf8")
+                : null;
+
+            if (!isBinary) {
+              const text = rawBuffer ? rawBuffer.toString("utf8") : (sf.content ?? "");
+              deliveredFiles.push({
+                path: `${targetPath}/${sf.relPath}`,
+                content: text,
+                sha256: `sha256:${sf.contentHash}`,
+                mimeType,
+                sizeBytes: rawBuffer?.length ?? sf.sizeBytes ?? Buffer.byteLength(text, "utf8"),
+                isBinary: false,
+                executable,
+              });
+            } else {
+              const sizeBytes = rawBuffer?.length ?? sf.sizeBytes ?? 0;
+              deliveredFiles.push({
+                path: `${targetPath}/${sf.relPath}`,
+                contentBase64:
+                  rawBuffer && sizeBytes <= MAX_MCP_INLINE_BINARY_BYTES
+                    ? rawBuffer.toString("base64")
+                    : undefined,
+                downloadUrl,
+                sha256: `sha256:${sf.contentHash}`,
+                mimeType,
+                sizeBytes,
+                isBinary: true,
+                executable,
+              });
+            }
           }
         }
 
@@ -662,6 +775,54 @@ export class ContextDeliveryService {
     });
   }
 
+  private async persistFilesToBlobStorage(
+    files: ReadonlyArray<IncomingSkillFilePayload>,
+    contextLabel: string,
+  ): Promise<Array<ContextRevisionFile & { lineCount: number }>> {
+    const prepared = prepareSkillFilePayloads(files, contextLabel);
+    const results: Array<ContextRevisionFile & { lineCount: number }> = [];
+    for (const file of prepared) {
+      const stored = await this.blobStorage.putBlob(file.buffer);
+      results.push({
+        relPath: file.relPath,
+        contentHash: file.contentHash,
+        blobSha256: stored.sha256,
+        mimeType: file.mimeType,
+        sizeBytes: stored.sizeBytes,
+        isBinary: file.isBinary,
+        executable: file.executable,
+        lineCount: file.lineCount,
+      });
+    }
+    return results;
+  }
+
+  private async hydrateTextFiles(
+    files: ReadonlyArray<ContextRevisionFile>,
+  ): Promise<ContextRevisionFile[]> {
+    const hydrated: ContextRevisionFile[] = [];
+    for (const f of files) {
+      if (f.isBinary) {
+        hydrated.push({ ...f, content: undefined });
+        continue;
+      }
+      if (typeof f.content === "string") {
+        hydrated.push(f);
+        continue;
+      }
+      if (f.blobSha256) {
+        const buf = await this.blobStorage.getBlob(f.blobSha256);
+        hydrated.push({
+          ...f,
+          content: buf ? buf.toString("utf8") : "",
+        });
+      } else {
+        hydrated.push({ ...f, content: "" });
+      }
+    }
+    return hydrated;
+  }
+
   private static assertNoSecrets(content: string, field: string): void {
     const findings = scanSecretsInText(content);
     if (findings.length > 0) {
@@ -671,19 +832,6 @@ export class ContextDeliveryService {
         findings.map((f) => ({ field, message: f.message })),
       );
     }
-  }
-
-  private static normalizeFiles(
-    files: ReadonlyArray<{ relPath: string; content: string }>,
-  ): ContextRevisionFile[] {
-    return files.map((f) => {
-      const normalizedContent = f.content.replace(/\r\n/g, "\n");
-      return {
-        relPath: f.relPath.replace(/\\/g, "/").replace(/^\/+/, ""),
-        content: normalizedContent,
-        contentHash: sha256Hex(normalizedContent),
-      };
-    });
   }
 
   private static toRevisionView(revision: CatalogItemRevision): CatalogRevisionView {

@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
-
-const revisionFileSchema = z.object({
-  relPath: z.string().trim().min(1).max(200),
-  content: z.string(),
-});
+import { catalogRuntimeSchema, incomingSkillFileSchema } from "../item/catalog-item.requests";
 
 export class PublishRevisionRequest extends createZodDto(
   z.object({
@@ -12,8 +8,9 @@ export class PublishRevisionRequest extends createZodDto(
     changelog: z.string().trim().max(1000).default(""),
     title: z.string().trim().min(1).max(120).optional(),
     description: z.string().trim().min(1).max(500).optional(),
+    runtime: catalogRuntimeSchema.optional(),
     contentBody: z.string().nullable().optional(),
-    files: z.array(revisionFileSchema).max(50).optional(),
+    files: z.array(incomingSkillFileSchema).max(200).optional(),
     status: z.enum(["verified", "inferred", "needs-review"]).optional(),
   }),
 ) {}
@@ -30,7 +27,7 @@ export class CreateProposalRequest extends createZodDto(
     sourceProjectId: z.string().uuid().nullable().optional(),
     baseVersion: z.string().trim().min(1).max(32),
     proposedContentBody: z.string().nullable().optional(),
-    proposedFiles: z.array(revisionFileSchema).max(50).optional(),
+    proposedFiles: z.array(incomingSkillFileSchema).max(200).optional(),
     summary: z.string().trim().min(3).max(500),
   }),
 ) {}

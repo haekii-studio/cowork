@@ -21,13 +21,21 @@ import {
   type EntityRefInput,
   type SkillFileInput,
 } from "../../domain/item/catalog-item.repository";
+import { lintSkillContent, validateMcpSpec } from "../../domain/item/skill-governance.policy";
 import {
-  lintSkillContent,
-  sha256Hex,
-  validateMcpSpec,
-} from "../../domain/item/skill-governance.policy";
+  ARTIFACT_BLOB_STORAGE_TOKEN,
+  type ArtifactBlobStoragePort,
+} from "../../domain/storage/artifact-blob-storage.port";
+import {
+  prepareSkillFilePayloads,
+  type IncomingSkillFilePayload,
+} from "../../domain/storage/skill-file-payload.policy";
 import { CatalogErrorCode } from "../catalog.error-code";
-import { CATALOG_QUERY_TOKEN, type CatalogQuery } from "../catalog.query";
+import {
+  CATALOG_QUERY_TOKEN,
+  type CatalogQuery,
+  type RawSkillFileResult,
+} from "../catalog.query";
 import type { UpsertCatalogItemView } from "../catalog.views";
 import type { CreateCatalogItemRequest, UpdateCatalogItemRequest } from "./catalog-item.requests";
 
@@ -36,6 +44,7 @@ export class CatalogItemService {
   constructor(
     @Inject(CATALOG_ITEM_REPOSITORY_TOKEN) private readonly itemRepo: CatalogItemRepository,
     @Inject(CATALOG_QUERY_TOKEN) private readonly query: CatalogQuery,
+    @Inject(ARTIFACT_BLOB_STORAGE_TOKEN) private readonly blobStorage: ArtifactBlobStoragePort,
     @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontologyFacade: OntologyFacade,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
@@ -76,6 +85,18 @@ export class CatalogItemService {
     options?: { publicOnly?: boolean },
   ): Promise<CatalogSkillFileDetail> {
     const file = await this.tx.inReadTx(() => this.query.findSkillFile(slug, relPath, options));
+    if (!file) {
+      throw new BusinessException(CatalogErrorCode.SKILL_FILE_NOT_FOUND);
+    }
+    return file;
+  }
+
+  async getSkillFileRaw(
+    slug: string,
+    relPath: string,
+    options?: { publicOnly?: boolean },
+  ): Promise<RawSkillFileResult> {
+    const file = await this.tx.inReadTx(() => this.query.findSkillFileRaw(slug, relPath, options));
     if (!file) {
       throw new BusinessException(CatalogErrorCode.SKILL_FILE_NOT_FOUND);
     }
@@ -139,6 +160,7 @@ export class CatalogItemService {
         origin: "local",
         feedSourceId: null,
         audience: input.audience,
+        runtime: input.runtime,
         autonomy: input.autonomy ?? null,
         tier: input.tier ?? null,
         status: input.status,
@@ -201,6 +223,7 @@ export class CatalogItemService {
           description: patch.description,
           visibility: patch.visibility,
           audience: patch.audience,
+          runtime: patch.runtime,
           autonomy: patch.autonomy,
           tier: patch.tier,
           status: patch.status,
@@ -257,7 +280,7 @@ export class CatalogItemService {
       spec?: Record<string, unknown>;
       contentBody?: string | null;
       refs?: string[];
-      files?: Array<{ relPath: string; content: string }>;
+      files?: IncomingSkillFilePayload[];
     },
     slug: string,
   ): Promise<{
@@ -267,12 +290,22 @@ export class CatalogItemService {
   }> {
     const warnings: string[] = [];
     const refs: EntityRefInput[] = [];
-    const skillFiles: SkillFileInput[] = (input.files ?? []).map((f) => ({
-      relPath: f.relPath.replace(/\\/g, "/").replace(/^\/+/, ""),
-      content: f.content,
-      contentHash: sha256Hex(f.content),
-      lineCount: f.content.replace(/\r\n/g, "\n").split("\n").length,
-    }));
+    const preparedFiles = prepareSkillFilePayloads(input.files ?? [], `${input.itemType}.${slug}`);
+    const skillFiles: SkillFileInput[] = [];
+    for (const file of preparedFiles) {
+      const stored = await this.blobStorage.putBlob(file.buffer);
+      skillFiles.push({
+        relPath: file.relPath,
+        content: "",
+        contentHash: file.contentHash,
+        blobSha256: stored.sha256,
+        mimeType: file.mimeType,
+        sizeBytes: stored.sizeBytes,
+        isBinary: file.isBinary,
+        executable: file.executable,
+        lineCount: file.lineCount,
+      });
+    }
 
     if (input.itemType === "guide") {
       if (!input.contentBody || input.contentBody.trim().length < 10) {

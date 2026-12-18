@@ -20,12 +20,14 @@ import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-del
 import { FEED_SOURCE_REPOSITORY_TOKEN } from "./domain/feed-source/feed-source.repository";
 import { GIT_FEED_FETCHER_TOKEN } from "./domain/feed-source/git-feed.fetcher";
 import { CATALOG_ITEM_REPOSITORY_TOKEN } from "./domain/item/catalog-item.repository";
+import { ARTIFACT_BLOB_STORAGE_TOKEN } from "./domain/storage/artifact-blob-storage.port";
 import { DrizzleCatalogItemRepository } from "./infrastructure/drizzle-catalog-item.repository";
 import { DrizzleCatalogQuery } from "./infrastructure/drizzle-catalog.query";
 import { DrizzleContextDeliveryQuery } from "./infrastructure/drizzle-context-delivery.query";
 import { DrizzleContextDeliveryRepository } from "./infrastructure/drizzle-context-delivery.repository";
 import { DrizzleFeedSourceRepository } from "./infrastructure/drizzle-feed-source.repository";
 import { GitFeedFetcherImpl } from "./infrastructure/git-feed.fetcher.impl";
+import { LocalCasBlobStorage } from "./infrastructure/local-cas-blob.storage";
 
 @Module({
   imports: [OntologyModule],
@@ -42,6 +44,7 @@ import { GitFeedFetcherImpl } from "./infrastructure/git-feed.fetcher.impl";
     { provide: CATALOG_QUERY_TOKEN, useClass: DrizzleCatalogQuery },
     { provide: CONTEXT_DELIVERY_QUERY_TOKEN, useClass: DrizzleContextDeliveryQuery },
     { provide: GIT_FEED_FETCHER_TOKEN, useClass: GitFeedFetcherImpl },
+    { provide: ARTIFACT_BLOB_STORAGE_TOKEN, useClass: LocalCasBlobStorage },
     CatalogItemService,
     ContextDeliveryService,
     FeedSourceService,

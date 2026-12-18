@@ -7,6 +7,7 @@ export {
   type CatalogItemType,
   type CatalogOrigin,
   type CatalogProposalStatus,
+  type CatalogRuntime,
   type CatalogSearchParams,
   type CatalogSkillFileDetail,
   type CatalogSkillFileSummary,

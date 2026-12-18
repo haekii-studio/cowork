@@ -1,6 +1,7 @@
 import type {
   CatalogItemType,
   CatalogProposalStatus,
+  CatalogRuntime,
   ContextBindingMode,
   ContextDriftStatus,
 } from "../../catalog.facade";
@@ -73,6 +74,7 @@ export interface CatalogProposalDetailView extends CatalogProposalSummaryView {
 export interface DeliverableCatalogCandidate {
   id: string;
   itemType: CatalogItemType;
+  runtime: CatalogRuntime;
   slug: string;
   canonicalKey: string;
   title: string;

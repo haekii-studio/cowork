@@ -478,8 +478,8 @@ export class McpServerFactory {
           contents: [
             {
               uri: uri.href,
-              mimeType: "text/markdown",
-              text: file.content,
+              mimeType: file.mimeType || "text/markdown",
+              text: file.content ?? `[바이너리 파일: ${file.mimeType}, ${file.sizeBytes} bytes, downloadUrl=${file.downloadUrl}]`,
             },
           ],
         };

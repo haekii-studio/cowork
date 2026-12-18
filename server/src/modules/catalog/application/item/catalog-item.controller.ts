@@ -7,9 +7,11 @@ import {
   Param,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { FastifyReply } from "fastify";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import type { CursorSlice } from "../../../../shared/persistence/cursor";
@@ -59,6 +61,8 @@ export class CatalogItemController {
       itemType: query.itemType,
       visibility: query.visibility,
       audience: query.audience,
+      runtime: query.runtime,
+      compatibleWith: query.compatibleWith,
       status: query.status,
       tags: normalizeQueryList(query.tags),
       cursor: query.cursor || undefined,
@@ -78,12 +82,36 @@ export class CatalogItemController {
 
   @Get("skills/:slug/file")
   @RequireScope("catalog:read")
-  @ApiOperation({ summary: "스킬 하위 참조 파일(references/*) 단건 로드" })
+  @ApiOperation({ summary: "스킬 하위 참조 파일(references/*) 단건 메타 및 텍스트 로드" })
   getSkillFile(
     @Param("slug") slug: string,
     @ValidatedQuery(SkillFileQuery) query: SkillFileQuery,
   ): Promise<CatalogSkillFileDetail> {
     return this.itemService.getSkillFile(slug, query.path);
+  }
+
+  @Get("skills/:slug/file/raw")
+  @RequireScope("catalog:read")
+  @ApiOperation({ summary: "스킬 하위 첨부 파일(텍스트·이미지·문서 등 바이너리 포함) 원본 스트림" })
+  async getSkillFileRaw(
+    @Param("slug") slug: string,
+    @ValidatedQuery(SkillFileQuery) query: SkillFileQuery,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const file = await this.itemService.getSkillFileRaw(slug, query.path);
+    const filename = file.relPath.split("/").pop() ?? "file";
+    const safeFilename = filename.replace(/["\\\r\n]/g, "_");
+    const isPreviewableImage =
+      file.mimeType.startsWith("image/") && file.mimeType !== "image/svg+xml";
+    const disposition = isPreviewableImage ? "inline" : "attachment";
+
+    void reply
+      .header("Content-Type", file.mimeType)
+      .header("Content-Disposition", `${disposition}; filename="${safeFilename}"`)
+      .header("ETag", `"${file.contentHash}"`)
+      .header("Cache-Control", "private, max-age=300")
+      .header("X-Content-Type-Options", "nosniff")
+      .send(file.buffer);
   }
 
   @Post("items")
