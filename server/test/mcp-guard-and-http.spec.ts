@@ -144,6 +144,33 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       getMcpByKey: async () => null,
       listApprovedMcps: async () => [],
       listBundles: async () => [],
+      recommendContext: async () => ({ recommendations: [] }),
+      pullContext: async ({ projectSlug }) => ({
+        projectSlug,
+        items: [],
+        agentsManagedBlock: "",
+        lockFilePath: ".agents/context.lock.json",
+        lockEntries: {},
+      }),
+      checkDrift: async () => ({
+        checkedAt: "2026-12-18T00:00:00.000Z",
+        summary: { up_to_date: 0, outdated: 0, drifted: 0, frozen: 0 },
+        items: [],
+      }),
+      freezeContext: async ({ canonicalKey }) => ({
+        canonicalKey,
+        mode: "frozen",
+        frozenReason: null,
+        driftStatus: "frozen",
+      }),
+      proposeUpstream: async ({ canonicalKey, baseVersion, summary }) => ({
+        id: "prop-1",
+        canonicalKey,
+        baseVersion,
+        summary,
+        status: "pending",
+        createdAt: "2026-12-18T00:00:00.000Z",
+      }),
     };
 
     const auditRepo: McpAuditRepository = {

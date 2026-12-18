@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { scanSecretsInText } from "../../../../shared/domain/secret-scanner";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import type { CursorSlice } from "../../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
@@ -273,7 +274,26 @@ export class CatalogItemService {
       lineCount: f.content.replace(/\r\n/g, "\n").split("\n").length,
     }));
 
-    if (input.itemType === "skill") {
+    if (input.itemType === "guide") {
+      if (!input.contentBody || input.contentBody.trim().length < 10) {
+        throw new BusinessException(
+          CatalogErrorCode.GOVERNANCE_VIOLATION,
+          "가이드 본문(contentBody)은 10자 이상 작성해야 합니다.",
+          [{ field: "contentBody", message: "가이드 마크다운 본문을 입력하세요." }],
+        );
+      }
+      const secretFindings = scanSecretsInText(input.contentBody);
+      if (secretFindings.length > 0) {
+        throw new BusinessException(
+          CatalogErrorCode.GOVERNANCE_VIOLATION,
+          secretFindings[0]?.message ?? "실물 시크릿 패턴이 감지되었습니다.",
+          secretFindings.map((f) => ({ field: "contentBody", message: f.message })),
+        );
+      }
+      for (const refKey of input.refs ?? []) {
+        refs.push({ targetEntityKey: refKey, refField: "refs" });
+      }
+    } else if (input.itemType === "skill") {
       const existingDescriptions = await this.tx.inReadTx(() => this.query.listSkillDescriptions());
       const lint = lintSkillContent({
         slug,

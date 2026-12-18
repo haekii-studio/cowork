@@ -35,10 +35,10 @@ export class McpServerFactory {
     if (!ctx.boundProject) {
       return [
         "Den Remote MCP 서버에 전역 모드로 연결되었습니다 (2차 프로젝트 격리 가드 활성).",
-        "1. 작업 시작 전 현재 작업 디렉터리 또는 Git 루트에 `.den-project.json` 마커 파일이 있는지 반드시 확인하세요.",
-        "2. `.den-project.json`이 없으면 개인 또는 외부 프로젝트이므로 Den MCP 도구와 리소스를 절대 호출하지 마세요.",
-        "3. 마커 파일이 있으면 모든 도구 호출 시 `project_context: { project, markerToken }` 인자를 전달하세요.",
-        "4. 스킬 본문은 필요할 때만 `catalog_get_skill` 도구로 온디맨드 로드하세요.",
+        "1. 작업 시작 전 현재 저장소 루트에 `.agents/context.lock.json` (또는 하위 호환 `.den-project.json`)이 있는지 먼저 확인하세요.",
+        "2. 해당 파일이 없으면 개인 또는 외부 프로젝트이므로 Den MCP 도구와 리소스를 절대 호출하지 마세요.",
+        "3. 마커 정보가 있으면 모든 도구 호출 시 `project_context: { project, markerToken }` 인자를 전달하세요.",
+        "4. 프로젝트 온보딩·규칙 검진은 `den_recommend_context`, `den_check_drift`, `den_pull_context`, `den_freeze_context`, `den_propose_upstream` 도구를 사용하세요.",
       ].join("\n");
     }
 
@@ -53,7 +53,7 @@ export class McpServerFactory {
       `Den Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
       project.ontologyProductKey ? `연결 제품 온톨로지: ${project.ontologyProductKey}` : "",
       policyLines ? `적용 정책 요약:\n${policyLines}` : "",
-      "규칙: 회사 인프라·정책·시크릿 위치·스킬이 필요할 때 Den 도구를 조회하고, 스킬 본문은 `catalog_get_skill`로 필요한 시점에만 로드하세요.",
+      "규칙: `.agents/context.lock.json`으로 프로젝트에 채택된 규칙(`docs/guides/*`)과 스킬(`.agents/skills/*`)을 관리합니다. 온보딩·버전 검진·업데이트·프리징·역기여가 필요하면 `den_*_context` / `den_propose_upstream` 도구를 호출하세요.",
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -243,6 +243,115 @@ export class McpServerFactory {
             actorId: ctx.principal.userId,
           });
         }),
+    );
+
+    server.registerTool(
+      "den_recommend_context",
+      {
+        title: "프로젝트 온보딩용 가이드·스킬·번들 추천",
+        description:
+          "저장소의 스택·파일 신호를 기반으로 프로젝트 Git에 채택할 만한 가이드(docs/guides/)·스킬(.agents/skills/)·번들을 추천합니다.",
+        inputSchema: mcpToolSchemas.denRecommendContext,
+      },
+      async ({ stacks, files, keywords, existing_keys, project_context }) =>
+        this.runGuardedTool(ctx, "den_recommend_context", project_context, () =>
+          this.catalog.recommendContext(
+            {
+              stacks,
+              files,
+              keywords,
+              existingKeys: existing_keys,
+            },
+            ctx.principal,
+          ),
+        ),
+    );
+
+    server.registerTool(
+      "den_pull_context",
+      {
+        title: "선택한 가이드·스킬을 프로젝트 Git 배포용으로 가져오기",
+        description:
+          "선택한 가이드·스킬·번들의 전체 파일 본문, AGENTS.md 관리 블록, .agents/context.lock.json 엔트리를 반환하고 프로젝트 바인딩을 기록합니다.",
+        inputSchema: mcpToolSchemas.denPullContext,
+      },
+      async ({ canonical_keys, project_context }) =>
+        this.runGuardedTool(ctx, "den_pull_context", project_context, (access) =>
+          this.catalog.pullContext(
+            {
+              projectId: access.project.id,
+              projectSlug: access.project.slug,
+              canonicalKeys: canonical_keys,
+            },
+            ctx.principal,
+          ),
+        ),
+    );
+
+    server.registerTool(
+      "den_check_drift",
+      {
+        title: "프로젝트 규칙·스킬 버전 및 로컬 수정(Drift) 검진",
+        description:
+          ".agents/context.lock.json과 로컬 파일 해시를 서버 최신 버전과 대조해 up_to_date / outdated / drifted / frozen 상태와 권장 액션을 반환합니다.",
+        inputSchema: mcpToolSchemas.denCheckDrift,
+      },
+      async ({ items, project_context }) =>
+        this.runGuardedTool(ctx, "den_check_drift", project_context, (access) =>
+          this.catalog.checkDrift(
+            {
+              projectId: access.project.id,
+              items,
+            },
+            ctx.principal,
+          ),
+        ),
+    );
+
+    server.registerTool(
+      "den_freeze_context",
+      {
+        title: "특정 규칙·스킬을 프로젝트 전용으로 프리징(또는 해제)",
+        description:
+          "이 프로젝트에서 독자 수정해 유지할 규칙·스킬을 frozen 상태로 고정하거나 tracked로 복귀시킵니다.",
+        inputSchema: mcpToolSchemas.denFreezeContext,
+      },
+      async ({ canonical_key, reason, unfreeze, project_context }) =>
+        this.runGuardedTool(ctx, "den_freeze_context", project_context, (access) =>
+          this.catalog.freezeContext(
+            {
+              projectId: access.project.id,
+              canonicalKey: canonical_key,
+              reason,
+              unfreeze,
+            },
+            ctx.principal,
+          ),
+        ),
+    );
+
+    server.registerTool(
+      "den_propose_upstream",
+      {
+        title: "프로젝트 로컬 규칙·스킬 개선안을 조직 표준으로 역기여 제안",
+        description:
+          "프로젝트에서 검증된 가이드·스킬 수정본을 Den 운영자 검토 큐에 제안합니다. 승인 시 새 버전이 발행되어 다른 프로젝트에도 업데이트가 제안됩니다.",
+        inputSchema: mcpToolSchemas.denProposeUpstream,
+      },
+      async ({ canonical_key, base_version, content_body, files, summary, project_context }) =>
+        this.runGuardedTool(ctx, "den_propose_upstream", project_context, (access) =>
+          this.catalog.proposeUpstream(
+            {
+              projectId: access.project.id,
+              canonicalKey: canonical_key,
+              baseVersion: base_version,
+              contentBody: content_body,
+              files,
+              summary,
+            },
+            ctx.principal,
+          ),
+        ),
     );
   }
 

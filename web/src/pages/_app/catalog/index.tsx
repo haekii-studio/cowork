@@ -133,7 +133,7 @@ function CatalogPage() {
       description: newDesc,
       visibility: newVis,
       status: isAdmin ? newStatus : "needs-review",
-      contentBody: newType === "skill" ? newBody : null,
+      contentBody: newType === "skill" || newType === "guide" ? newBody : null,
       spec,
     });
   };
@@ -173,6 +173,7 @@ function CatalogPage() {
           onValueChange={setItemType}
           options={[
             { value: "all", label: "전체" },
+            { value: "guide", label: "가이드" },
             { value: "skill", label: "스킬" },
             { value: "mcp", label: "승인 MCP" },
             { value: "bundle", label: "번들" },
@@ -307,9 +308,10 @@ function CatalogPage() {
                 value={newType}
                 onChange={(e) => setNewType(e.target.value as CatalogItemType)}
               >
-                <option value="skill">스킬 (SKILL.md)</option>
+                <option value="guide">가이드 (docs/guides/*.md)</option>
+                <option value="skill">스킬 (.agents/skills/*/SKILL.md)</option>
                 <option value="mcp">승인 MCP 명세</option>
-                <option value="bundle">플러그인 번들</option>
+                <option value="bundle">스택 번들</option>
               </Select>
             </Field>
             <Field label="슬러그 (소문자·하이픈)" required>
@@ -356,10 +358,14 @@ function CatalogPage() {
                 </Select>
               </Field>
             ) : null}
-            {newType === "skill" ? (
+            {newType === "skill" || newType === "guide" ? (
               <Field
-                label="SKILL.md 본문"
-                description="500줄 이하 권장. 시크릿·프롬프트 인젝션 패턴을 자동 검사합니다."
+                label={newType === "guide" ? "가이드 마크다운 본문" : "SKILL.md 본문"}
+                description={
+                  newType === "guide"
+                    ? "프로젝트의 docs/guides/<slug>.md로 배포되며 AGENTS.md에 자동 연결됩니다."
+                    : "500줄 이하 권장. 시크릿·프롬프트 인젝션 패턴을 자동 검사합니다."
+                }
               >
                 <Textarea
                   rows={8}

@@ -232,7 +232,7 @@ export const catalogItems = pgTable(
   "catalog_items",
   {
     id: uuid("id").primaryKey(),
-    itemType: text("item_type").notNull().$type<"skill" | "mcp" | "bundle">(),
+    itemType: text("item_type").notNull().$type<"guide" | "skill" | "mcp" | "bundle">(),
     slug: text("slug").notNull(),
     canonicalKey: text("canonical_key").notNull(),
     title: text("title").notNull(),
@@ -327,6 +327,94 @@ export const catalogBundleMembers = pgTable(
       .references(() => catalogItems.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.bundleItemId, t.memberItemId] })],
+);
+
+export const catalogItemRevisions = pgTable(
+  "catalog_item_revisions",
+  {
+    id: uuid("id").primaryKey(),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    contentHash: text("content_hash").notNull(),
+    contentBody: text("content_body"),
+    filesJson: jsonb("files_json")
+      .$type<Array<{ relPath: string; content: string; contentHash: string }>>()
+      .notNull()
+      .default([]),
+    changelog: text("changelog").notNull().default(""),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_catalog_item_revisions_item_version").on(t.catalogItemId, t.version),
+    index("idx_catalog_item_revisions_item_created").on(t.catalogItemId, t.createdAt),
+  ],
+);
+
+export const projectContextBindings = pgTable(
+  "project_context_bindings",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    targetPath: text("target_path").notNull(),
+    lockedVersion: text("locked_version").notNull(),
+    baseHash: text("base_hash").notNull(),
+    lastObservedHash: text("last_observed_hash"),
+    mode: text("mode").notNull().default("tracked").$type<"tracked" | "frozen">(),
+    frozenReason: text("frozen_reason"),
+    driftStatus: text("drift_status")
+      .notNull()
+      .default("up_to_date")
+      .$type<"up_to_date" | "outdated" | "drifted" | "frozen">(),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }).notNull().defaultNow(),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_project_context_bindings_proj_item").on(t.projectId, t.catalogItemId),
+    index("idx_project_context_bindings_project").on(t.projectId, t.driftStatus),
+  ],
+);
+
+export const catalogProposals = pgTable(
+  "catalog_proposals",
+  {
+    id: uuid("id").primaryKey(),
+    targetItemId: uuid("target_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    sourceProjectId: uuid("source_project_id").references(() => projects.id, {
+      onDelete: "set null",
+    }),
+    baseVersion: text("base_version").notNull(),
+    proposedContentBody: text("proposed_content_body"),
+    proposedFilesJson: jsonb("proposed_files_json")
+      .$type<Array<{ relPath: string; content: string; contentHash: string }>>()
+      .notNull()
+      .default([]),
+    summary: text("summary").notNull(),
+    status: text("status")
+      .notNull()
+      .default("pending")
+      .$type<"pending" | "approved" | "rejected">(),
+    publishedVersion: text("published_version"),
+    reviewNote: text("review_note"),
+    proposedBy: uuid("proposed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_catalog_proposals_status_created").on(t.status, t.createdAt),
+    index("idx_catalog_proposals_item").on(t.targetItemId, t.createdAt),
+  ],
 );
 
 // ============================================================================
@@ -653,6 +741,9 @@ export const schema = {
   catalogSkillFiles,
   catalogEntityRefs,
   catalogBundleMembers,
+  catalogItemRevisions,
+  projectContextBindings,
+  catalogProposals,
   mcpAuditLogs,
   feedPosts,
   feedReactions,

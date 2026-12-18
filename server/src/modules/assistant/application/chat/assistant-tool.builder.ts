@@ -116,7 +116,7 @@ export class AssistantToolBuilder {
           type: "object",
           properties: {
             q: { type: "string", description: "검색어" },
-            itemType: { type: "string", enum: ["skill", "mcp", "bundle"] },
+            itemType: { type: "string", enum: ["guide", "skill", "mcp", "bundle"] },
             size: { type: "number", minimum: 1, maximum: 20 },
           },
         },
@@ -381,8 +381,10 @@ export class AssistantToolBuilder {
       : undefined;
   }
 
-  private static asCatalogType(value: unknown): "skill" | "mcp" | "bundle" | undefined {
-    if (value === "skill" || value === "mcp" || value === "bundle") return value;
+  private static asCatalogType(value: unknown): "guide" | "skill" | "mcp" | "bundle" | undefined {
+    if (value === "guide" || value === "skill" || value === "mcp" || value === "bundle") {
+      return value;
+    }
     return undefined;
   }
 

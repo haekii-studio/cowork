@@ -13,6 +13,10 @@ import type {
   CatalogItemDetail,
   CatalogItemSummary,
   CatalogItemType,
+  CatalogProposalDetailView,
+  CatalogProposalStatus,
+  CatalogProposalSummaryView,
+  CatalogRevisionView,
   CatalogSkillFileDetail,
   CatalogVisibility,
   CursorSlice,
@@ -36,6 +40,7 @@ import type {
   OntologyStatus,
   PatScope,
   PatView,
+  ProjectContextBindingView,
   ProjectSnippets,
   ProjectView,
   PublicBrandingView,
@@ -59,9 +64,15 @@ export const denQueryKeys = {
   ontologyImpact: (entityKey: string) => ["ontology", "impact", entityKey] as const,
   catalogList: (params: Record<string, unknown>) => ["catalog", "items", params] as const,
   catalogDetail: (type: CatalogItemType, slug: string) => ["catalog", "item", type, slug] as const,
+  catalogRevisions: (type: CatalogItemType, slug: string) =>
+    ["catalog", "revisions", type, slug] as const,
   catalogSkillFile: (slug: string, path: string) => ["catalog", "skill-file", slug, path] as const,
+  catalogProposals: (status?: CatalogProposalStatus) =>
+    ["catalog", "proposals", status ?? "all"] as const,
+  catalogProposalDetail: (proposalId: string) => ["catalog", "proposal", proposalId] as const,
   feedSources: ["catalog", "feed-sources"] as const,
   projects: ["projects"] as const,
+  projectBindings: (projectId: string) => ["projects", projectId, "bindings"] as const,
   projectSnippets: (slug: string) => ["projects", slug, "snippets"] as const,
   tokens: ["tokens"] as const,
   mcpAuditLogs: (params: Record<string, unknown>) => ["mcp", "audit-logs", params] as const,
@@ -279,6 +290,60 @@ export const denApi = {
       apiRequest<void>(`/api/v1/catalog/items/${itemType}/${encodeURIComponent(slug)}`, {
         method: "DELETE",
       }),
+    listRevisions: (itemType: CatalogItemType, slug: string) =>
+      apiRequest<CatalogRevisionView[]>(
+        `/api/v1/catalog/items/${itemType}/${encodeURIComponent(slug)}/revisions`,
+      ),
+    publishRevision: (
+      itemType: CatalogItemType,
+      slug: string,
+      payload: {
+        version: string;
+        changelog: string;
+        title?: string;
+        description?: string;
+        contentBody?: string | null;
+        status?: OntologyStatus;
+      },
+    ) =>
+      apiRequest<CatalogRevisionView>(
+        `/api/v1/catalog/items/${itemType}/${encodeURIComponent(slug)}/revisions`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    listProjectBindings: (projectId: string) =>
+      apiRequest<ProjectContextBindingView[]>(
+        `/api/v1/catalog/projects/${encodeURIComponent(projectId)}/bindings`,
+      ),
+    listProposals: (status?: CatalogProposalStatus) =>
+      apiRequest<CatalogProposalSummaryView[]>(
+        `/api/v1/catalog/proposals${buildQueryString({ status })}`,
+      ),
+    getProposal: (proposalId: string) =>
+      apiRequest<CatalogProposalDetailView>(
+        `/api/v1/catalog/proposals/${encodeURIComponent(proposalId)}`,
+      ),
+    approveProposal: (
+      proposalId: string,
+      payload: { newVersion: string; reviewNote?: string },
+    ) =>
+      apiRequest<CatalogProposalDetailView>(
+        `/api/v1/catalog/proposals/${encodeURIComponent(proposalId)}/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    rejectProposal: (proposalId: string, payload: { reviewNote: string }) =>
+      apiRequest<CatalogProposalDetailView>(
+        `/api/v1/catalog/proposals/${encodeURIComponent(proposalId)}/reject`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
     listFeeds: () => apiRequest<FeedSourceView[]>("/api/v1/catalog/feed-sources"),
     createFeed: (payload: {
       slug: string;

@@ -17,7 +17,10 @@ export type OntologyDomainGroup =
   | "glossary"
   | "hr";
 export type OntologyStatus = "verified" | "inferred" | "needs-review";
-export type CatalogItemType = "skill" | "mcp" | "bundle";
+export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle";
+export type ContextBindingMode = "tracked" | "frozen";
+export type ContextDriftStatus = "up_to_date" | "outdated" | "drifted" | "frozen";
+export type CatalogProposalStatus = "pending" | "approved" | "rejected";
 export type CatalogVisibility = "public" | "org_private";
 export type CatalogAudience = "dev" | "ops" | "docs" | "all";
 export type PatScope =
@@ -149,7 +152,7 @@ export interface ImpactReport {
     path: string[];
   }>;
   impactedAssets: Array<{
-    assetType: "skill" | "mcp" | "bundle" | "feed_source";
+    assetType: "guide" | "skill" | "mcp" | "bundle" | "feed_source";
     canonicalKey: string;
     title: string;
     refField: string;
@@ -454,4 +457,72 @@ export interface UploadBrandingLogoPayload {
   appleTouchIcon: { mimeType: "image/png"; dataBase64: string };
   icon192: { mimeType: "image/png"; dataBase64: string };
   icon512: { mimeType: "image/png"; dataBase64: string };
+}
+
+export interface ContextRevisionFileView {
+  relPath: string;
+  content: string;
+  contentHash: string;
+}
+
+export interface CatalogRevisionView {
+  id: string;
+  catalogItemId: string;
+  version: string;
+  contentHash: string;
+  contentBody: string | null;
+  files: ContextRevisionFileView[];
+  changelog: string;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface ProjectContextBindingView {
+  id: string;
+  projectId: string;
+  catalogItemId: string;
+  canonicalKey: string;
+  itemType: CatalogItemType;
+  slug: string;
+  title: string;
+  targetPath: string;
+  lockedVersion: string;
+  latestVersion: string;
+  baseHash: string;
+  lastObservedHash: string | null;
+  mode: ContextBindingMode;
+  frozenReason: string | null;
+  driftStatus: ContextDriftStatus;
+  lastSyncedAt: string;
+  lastCheckedAt: string | null;
+  updatedAt: string;
+}
+
+export interface CatalogProposalSummaryView {
+  id: string;
+  targetItemId: string;
+  canonicalKey: string;
+  itemType: CatalogItemType;
+  slug: string;
+  itemTitle: string;
+  currentVersion: string;
+  sourceProjectId: string | null;
+  sourceProjectSlug: string | null;
+  sourceProjectName: string | null;
+  baseVersion: string;
+  summary: string;
+  status: CatalogProposalStatus;
+  publishedVersion: string | null;
+  reviewNote: string | null;
+  proposedBy: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface CatalogProposalDetailView extends CatalogProposalSummaryView {
+  currentContentBody: string | null;
+  currentFiles: ContextRevisionFileView[];
+  proposedContentBody: string | null;
+  proposedFiles: ContextRevisionFileView[];
 }

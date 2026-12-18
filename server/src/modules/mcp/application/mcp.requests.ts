@@ -10,11 +10,15 @@ export class McpAuditLogsQuery extends createZodDto(
 
 export const projectContextArgSchema = z
   .object({
-    project: z.string().min(2).max(64).describe("저장소 루트 .den-project.json의 project 슬러그"),
+    project: z
+      .string()
+      .min(2)
+      .max(64)
+      .describe("저장소 .agents/context.lock.json (또는 하위 호환 .den-project.json)의 project 슬러그"),
     markerToken: z
       .string()
       .min(8)
-      .describe("저장소 루트 .den-project.json의 markerToken (전역 MCP 연결 시 필수)"),
+      .describe("전역 MCP 연결 시 2차 격리 가드용 markerToken"),
   })
   .optional()
   .describe("전역 MCP 연결 시 2차 격리 가드용 프로젝트 마커 정보");
@@ -44,7 +48,7 @@ export const mcpToolSchemas = {
   },
   catalogSearch: {
     q: z.string().trim().max(200).optional(),
-    type: z.enum(["skill", "mcp", "bundle"]).optional(),
+    type: z.enum(["guide", "skill", "mcp", "bundle"]).optional(),
     audience: z.enum(["dev", "ops", "docs", "all"]).optional(),
     tags: z.array(z.string()).optional(),
     limit: z.number().int().min(1).max(50).default(20),
@@ -67,6 +71,56 @@ export const mcpToolSchemas = {
     entity_key: z.string().trim().min(3),
     attributes_patch: z.record(z.string(), z.unknown()),
     reason: z.string().trim().min(3).max(500),
+    project_context: projectContextArgSchema,
+  },
+  denRecommendContext: {
+    stacks: z.array(z.string().trim().min(1)).max(30).optional().describe("감지된 프레임워크/언어 목록 (예: nestjs, react, typescript)"),
+    files: z.array(z.string().trim().min(1)).max(50).optional().describe("주요 파일/폴더 경로 신호 (예: server/package.json, web/vite.config.ts)"),
+    keywords: z.array(z.string().trim().min(1)).max(30).optional().describe("추가 작업 키워드"),
+    existing_keys: z.array(z.string().trim().min(1)).max(100).optional().describe(".agents/context.lock.json에 이미 채택된 canonicalKey 목록"),
+    project_context: projectContextArgSchema,
+  },
+  denPullContext: {
+    canonical_keys: z.array(z.string().trim().min(3)).min(1).max(30).describe("채택·업데이트할 항목 키 (예: guide.backend-nestjs, skill.haekii-ui, bundle.fullstack)"),
+    project_context: projectContextArgSchema,
+  },
+  denCheckDrift: {
+    items: z
+      .array(
+        z.object({
+          canonicalKey: z.string().trim().min(3),
+          version: z.string().trim().min(1),
+          baseHash: z.string().trim().min(8),
+          observedHash: z.string().trim().nullable().optional(),
+          mode: z.enum(["tracked", "frozen"]).optional(),
+          targetPath: z.string().trim().optional(),
+        }),
+      )
+      .max(100)
+      .describe(".agents/context.lock.json의 채택 항목과 현재 파일 해시 목록"),
+    project_context: projectContextArgSchema,
+  },
+  denFreezeContext: {
+    canonical_key: z.string().trim().min(3).describe("프리징 또는 해제할 항목 키"),
+    reason: z.string().trim().max(300).optional().describe("이 프로젝트에서 독자 유지(프리징)하는 사유"),
+    unfreeze: z.boolean().optional().describe("true이면 프리징을 해제하고 추적(tracked)으로 복귀"),
+    project_context: projectContextArgSchema,
+  },
+  denProposeUpstream: {
+    canonical_key: z.string().trim().min(3).describe("개선안을 역기여할 원본 카탈로그 항목 키"),
+    base_version: z.string().trim().min(1).describe(".agents/context.lock.json 기준 버전"),
+    content_body: z.string().nullable().optional().describe("개선된 마크다운 본문(guide 본문 또는 SKILL.md)"),
+    files: z
+      .array(
+        z.object({
+          relPath: z.string().trim().min(1).max(200),
+          content: z.string(),
+        }),
+      )
+      .max(50)
+      .optional()
+      .describe("스킬 하위 첨부 파일 변경분"),
+    summary: z.string().trim().min(3).max(500).describe("무엇을 왜 개선했는지 1~2문장 요약"),
     project_context: projectContextArgSchema,
   },
 };

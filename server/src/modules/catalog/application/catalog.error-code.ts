@@ -36,4 +36,9 @@ export const CatalogErrorCode = {
     httpStatus: 400,
     defaultMessage: "스킬 거버넌스 검증을 통과하지 못했습니다.",
   },
+  PROPOSAL_NOT_FOUND: {
+    code: "CATALOG_PROPOSAL_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "역기여 개선 제안을 찾을 수 없습니다.",
+  },
 } as const satisfies Record<string, ErrorCode>;
