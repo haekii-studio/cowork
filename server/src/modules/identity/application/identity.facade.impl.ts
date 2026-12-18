@@ -4,8 +4,10 @@ import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type {
   AuthPrincipal,
   IdentityFacade,
+  OnboardedProjectResult,
   ProjectAccessContext,
   ProjectSummary,
+  ProjectVisibility,
   UserSummary,
 } from "../identity.facade";
 import { AuthService } from "./auth/auth.service";
@@ -38,6 +40,16 @@ export class IdentityFacadeImpl implements IdentityFacade {
     requireMarkerVerification: boolean;
   }): Promise<ProjectAccessContext> {
     return this.projectService.resolveAuthorizedProject(params);
+  }
+
+  ensureProjectForOnboarding(params: {
+    principal: AuthPrincipal;
+    slug: string;
+    name: string;
+    repoSlug?: string | null;
+    visibility?: ProjectVisibility;
+  }): Promise<OnboardedProjectResult> {
+    return this.projectService.ensureProjectForOnboarding(params);
   }
 
   findUsersByIds(ids: ReadonlyArray<string>): Promise<Map<string, UserSummary>> {

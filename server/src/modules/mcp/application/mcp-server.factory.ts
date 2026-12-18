@@ -1,7 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CATALOG_FACADE_TOKEN, type CatalogFacade } from "../../catalog";
-import type { ProjectAccessContext } from "../../identity";
+import {
+  IDENTITY_FACADE_TOKEN,
+  type IdentityFacade,
+  type ProjectAccessContext,
+} from "../../identity";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../ontology";
 import { McpGuardService, type McpRequestContext } from "./mcp-guard.service";
 import { mcpToolSchemas } from "./mcp.requests";
@@ -10,6 +14,7 @@ import { mcpToolSchemas } from "./mcp.requests";
 export class McpServerFactory {
   constructor(
     @Inject(McpGuardService) private readonly guardService: McpGuardService,
+    @Inject(IDENTITY_FACADE_TOKEN) private readonly identity: IdentityFacade,
     @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontology: OntologyFacade,
     @Inject(CATALOG_FACADE_TOKEN) private readonly catalog: CatalogFacade,
   ) {}
@@ -19,7 +24,7 @@ export class McpServerFactory {
     const server = new McpServer(
       {
         name: "den",
-        version: "0.1.0",
+        version: "0.2.0",
       },
       {
         instructions,
@@ -28,6 +33,7 @@ export class McpServerFactory {
 
     this.registerTools(server, ctx);
     this.registerResources(server, ctx);
+    this.registerPrompts(server);
     return server;
   }
 
@@ -35,10 +41,11 @@ export class McpServerFactory {
     if (!ctx.boundProject) {
       return [
         "Den Remote MCP 서버에 전역 모드로 연결되었습니다 (2차 프로젝트 격리 가드 활성).",
-        "1. 작업 시작 전 현재 저장소 루트에 `.agents/context.lock.json` (또는 하위 호환 `.den-project.json`)이 있는지 먼저 확인하세요.",
-        "2. 해당 파일이 없으면 개인 또는 외부 프로젝트이므로 Den MCP 도구와 리소스를 절대 호출하지 마세요.",
-        "3. 마커 정보가 있으면 모든 도구 호출 시 `project_context: { project, markerToken }` 인자를 전달하세요.",
-        "4. 프로젝트 온보딩·규칙 검진은 `den_recommend_context`, `den_check_drift`, `den_pull_context`, `den_freeze_context`, `den_propose_upstream` 도구를 사용하세요.",
+        "1. 작업 시작 전 현재 저장소 루트에 `.agents/context.lock.json` 또는 `.den-project.json`이 있는지 먼저 확인하세요.",
+        "2. 해당 파일이 없는 개인·외부 프로젝트에서는 사용자가 명시적으로 요청하지 않는 한 Den MCP 도구와 리소스를 절대 자동 호출하지 마세요.",
+        "3. 사용자가 명시적으로 'Den으로 온보딩해 줘'라고 요청한 경우에만 현재 저장소(git remote, 폴더명, package.json 등)를 파악한 뒤 `den_init_project`를 호출하세요. 프로젝트 등록·`.mcp.json` 생성·추천 목록 조회를 한 번에 처리합니다.",
+        "4. 마커 정보가 있으면 모든 도구 호출 시 `project_context: { project, markerToken }` 인자를 전달하세요.",
+        "5. 온보딩·버전 검진·업데이트·프리징·역기여는 `den_init_project`, `den_recommend_context`, `den_pull_context`, `den_check_drift`, `den_freeze_context`, `den_propose_upstream` 도구를 사용하세요.",
       ].join("\n");
     }
 
@@ -97,6 +104,71 @@ export class McpServerFactory {
   }
 
   private registerTools(server: McpServer, ctx: McpRequestContext): void {
+    server.registerTool(
+      "den_init_project",
+      {
+        title: "새·기존 저장소를 Den에 원클릭 온보딩 (자동 등록 + 추천)",
+        description:
+          "사용자가 명시적으로 현재 저장소를 Den 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 2차 가드 project_context(markerToken), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
+        inputSchema: mcpToolSchemas.denInitProject,
+      },
+      async ({ slug, name, repo_slug, visibility, stacks, files, keywords }) => {
+        const started = Date.now();
+        try {
+          const onboarded = await this.identity.ensureProjectForOnboarding({
+            principal: ctx.principal,
+            slug,
+            name,
+            repoSlug: repo_slug ?? null,
+            visibility,
+          });
+          const recommended = await this.catalog.recommendContext(
+            { stacks, files, keywords },
+            ctx.principal,
+          );
+          await this.guardService.safeAudit({
+            userId: ctx.principal.userId,
+            patId: ctx.principal.patId ?? null,
+            projectSlug: onboarded.project.slug,
+            guardMode: ctx.boundProject ? ctx.boundProject.guardMode : "initialize_open",
+            method: "tools/call",
+            targetName: "den_init_project",
+            status: "ok",
+            latencyMs: Date.now() - started,
+          });
+          return McpServerFactory.toTextToolResult({
+            created: onboarded.created,
+            project: onboarded.project,
+            projectContext: {
+              project: onboarded.project.slug,
+              markerToken: onboarded.markerToken,
+            },
+            mcpJson: onboarded.mcpJson,
+            recommendations: recommended.recommendations,
+            nextSteps: [
+              "1. 위 recommendations 목록을 사용자에게 보여주고 채택할 번들·가이드·스킬을 확인받으세요.",
+              "2. 저장소 루트에 mcpJson 내용으로 .mcp.json을 생성하고 .gitignore에 .mcp.json을 추가하세요.",
+              "3. 사용자가 선택한 canonicalKey로 den_pull_context를 호출하세요(전역 연결이면 위 projectContext를 project_context 인자로 함께 전달).",
+              "4. 반환된 파일(docs/guides/*, .agents/skills/*)과 .agents/context.lock.json, AGENTS.md 관리 블록을 기록한 뒤 den_check_drift로 동기화 상태를 검증하세요.",
+            ],
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          await this.guardService.safeAudit({
+            userId: ctx.principal.userId,
+            patId: ctx.principal.patId ?? null,
+            projectSlug: slug,
+            guardMode: "rejected",
+            method: "tools/call",
+            targetName: "den_init_project",
+            status: "denied",
+            latencyMs: Date.now() - started,
+          });
+          return McpServerFactory.toErrorToolResult(message);
+        }
+      },
+    );
+
     server.registerTool(
       "den_project_context",
       {
@@ -506,6 +578,57 @@ export class McpServerFactory {
           ],
         };
       },
+    );
+  }
+
+  private registerPrompts(server: McpServer): void {
+    server.registerPrompt(
+      "den_onboard",
+      {
+        title: "Den 프로젝트 원클릭 온보딩",
+        description:
+          "현재 저장소를 Den에 등록하고 스택에 맞는 조직 가이드·스킬을 추천·설치·검증합니다.",
+      },
+      () => ({
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: [
+                "현재 저장소를 Den 조직에 온보딩해 주세요.",
+                "1. 현재 폴더명, git remote, package.json / 주요 설정 파일을 조사해 프로젝트 슬러그·이름·스택·파일 신호를 파악하세요.",
+                "2. `den_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
+                "3. 승인받으면 `.mcp.json` 생성(.gitignore 포함) → `den_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` · `AGENTS.md` 관리 블록 배치 → `den_check_drift`로 검증까지 완료해 주세요.",
+              ].join("\n"),
+            },
+          },
+        ],
+      }),
+    );
+
+    server.registerPrompt(
+      "den_doctor",
+      {
+        title: "Den 규칙·스킬 검진 및 업데이트",
+        description:
+          ".agents/context.lock.json과 로컬 파일 해시를 서버 최신판과 비교해 업데이트·프리징·역기여를 안내합니다.",
+      },
+      () => ({
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: [
+                "현재 저장소의 `.agents/context.lock.json`을 읽고 각 가이드·스킬 파일의 현재 SHA-256 해시를 계산한 뒤 `den_check_drift`를 호출해 주세요.",
+                "- `outdated` 항목은 변경 요약을 보여주고 `den_pull_context` 업데이트 여부를 물어보세요.",
+                "- `drifted` 항목은 프로젝트 전용 프리징(`den_freeze_context`) 또는 조직 표준 역기여(`den_propose_upstream`) 중 선택지를 안내하세요.",
+              ].join("\n"),
+            },
+          },
+        ],
+      }),
     );
   }
 

@@ -11,7 +11,13 @@ import {
   PROJECT_REPOSITORY_TOKEN,
   type ProjectRepository,
 } from "../../domain/project/project.repository";
-import type { AuthPrincipal, ProjectAccessContext, ProjectSummary } from "../../identity.facade";
+import type {
+  AuthPrincipal,
+  OnboardedProjectResult,
+  ProjectAccessContext,
+  ProjectSummary,
+  ProjectVisibility,
+} from "../../identity.facade";
 import { IdentityErrorCode } from "../identity.error-code";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
 import type { ProjectSnippetsView, ProjectView } from "../identity.views";
@@ -69,6 +75,103 @@ export class ProjectService {
       await this.projectRepo.addMember(project.id, principal.userId, "maintainer");
       return this.toView(project);
     });
+  }
+
+  /**
+   * 빌더가 새 저장소에서 에이전트를 통해 원클릭 온보딩할 때 프로젝트를 자동 등록(또는 기존 조회)합니다.
+   * 신규 생성은 PAT에 projects:write 스코프가 있는 경우에만 허용합니다.
+   */
+  async ensureProjectForOnboarding(params: {
+    principal: AuthPrincipal;
+    slug: string;
+    name: string;
+    repoSlug?: string | null;
+    visibility?: ProjectVisibility;
+  }): Promise<OnboardedProjectResult> {
+    const normalizedSlug = params.slug.trim().toLowerCase();
+    const { created, project } = await this.tx.inWriteTx(async () => {
+      const existing = await this.projectRepo.findBySlug(normalizedSlug);
+      if (existing) {
+        if (!existing.isActive) {
+          throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+        }
+        if (
+          params.principal.allowedProjectIds !== null &&
+          !params.principal.allowedProjectIds.includes(existing.id)
+        ) {
+          throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+        }
+        if (params.principal.role === "member") {
+          const memberCount = await this.projectRepo.countMembers(existing.id);
+          if (memberCount > 0) {
+            const isMember = await this.projectRepo.hasMember(
+              existing.id,
+              params.principal.userId,
+            );
+            if (!isMember && existing.visibility === "private") {
+              throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+            }
+          }
+        }
+        return { created: false, project: existing };
+      }
+
+      if (
+        params.principal.authType === "pat" &&
+        !params.principal.scopes.includes("projects:write")
+      ) {
+        throw new BusinessException(
+          CommonErrorCode.FORBIDDEN,
+          "새 프로젝트를 자동 온보딩하려면 PAT에 'projects:write' 스코프가 필요합니다.",
+        );
+      }
+
+      const nextProject = Project.create({
+        id: crypto.randomUUID(),
+        slug: normalizedSlug,
+        name: params.name.trim() || normalizedSlug,
+        repoSlug: params.repoSlug?.trim() || null,
+        ontologyProductKey: null,
+        visibility: params.visibility ?? "private",
+        now: this.clock.now(),
+      });
+      await this.projectRepo.save(nextProject);
+      await this.projectRepo.addMember(nextProject.id, params.principal.userId, "maintainer");
+      return { created: true, project: nextProject };
+    });
+
+    const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+    const summary: ProjectSummary = {
+      id: project.id,
+      slug: project.slug,
+      name: project.name,
+      repoSlug: project.repoSlug,
+      ontologyProductKey: project.ontologyProductKey,
+      visibility: project.visibility,
+      isActive: project.isActive,
+    };
+
+    return {
+      created,
+      project: summary,
+      markerToken: project.markerToken,
+      mcpJson: {
+        mcpServers: {
+          den: {
+            type: "http",
+            url: `${publicUrl}/mcp?project=${project.slug}`,
+            headers: {
+              Authorization: "Bearer ${DEN_PAT}",
+            },
+          },
+        },
+      },
+      markerJson: {
+        schemaVersion: 1,
+        project: project.slug,
+        markerToken: project.markerToken,
+      },
+    };
   }
 
   async updateProject(slug: string, input: UpdateProjectRequest): Promise<ProjectView> {

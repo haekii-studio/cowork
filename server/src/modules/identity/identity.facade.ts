@@ -42,6 +42,14 @@ export interface ProjectAccessContext {
   guardMode: "project_query" | "marker_verified";
 }
 
+export interface OnboardedProjectResult {
+  created: boolean;
+  project: ProjectSummary;
+  markerToken: string;
+  mcpJson: Record<string, unknown>;
+  markerJson: Record<string, unknown>;
+}
+
 export interface IdentityFacade {
   authenticatePat(rawToken: string): Promise<AuthPrincipal | null>;
   authenticateSessionToken(sessionToken: string): Promise<AuthPrincipal | null>;
@@ -51,6 +59,13 @@ export interface IdentityFacade {
     markerToken?: string;
     requireMarkerVerification: boolean;
   }): Promise<ProjectAccessContext>;
+  ensureProjectForOnboarding(params: {
+    principal: AuthPrincipal;
+    slug: string;
+    name: string;
+    repoSlug?: string | null;
+    visibility?: ProjectVisibility;
+  }): Promise<OnboardedProjectResult>;
   findUsersByIds(ids: ReadonlyArray<string>): Promise<Map<string, UserSummary>>;
   listProjectsForPrincipal(principal: AuthPrincipal): Promise<ProjectSummary[]>;
 }
