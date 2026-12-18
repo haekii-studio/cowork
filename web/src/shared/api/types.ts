@@ -18,6 +18,7 @@ export type OntologyDomainGroup =
   | "hr";
 export type OntologyStatus = "verified" | "inferred" | "needs-review";
 export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle";
+export type CatalogRuntime = "workspace" | "assistant" | "universal";
 export type ContextBindingMode = "tracked" | "frozen";
 export type ContextDriftStatus = "up_to_date" | "outdated" | "drifted" | "frozen";
 export type CatalogProposalStatus = "pending" | "approved" | "rejected";
@@ -178,6 +179,7 @@ export interface CatalogItemSummary {
   visibility: CatalogVisibility;
   origin: "local" | "synced";
   audience: CatalogAudience;
+  runtime: CatalogRuntime;
   autonomy: "advisory" | "draft" | "execute" | null;
   tier: "core" | "domain" | "product" | null;
   status: OntologyStatus;
@@ -188,6 +190,28 @@ export interface CatalogItemSummary {
   updatedAt: string;
 }
 
+export interface CatalogSkillFileSummary {
+  relPath: string;
+  contentHash: string;
+  blobSha256: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  isBinary: boolean;
+  executable: boolean;
+  lineCount: number;
+  downloadUrl: string;
+  updatedAt: string;
+}
+
+export interface IncomingSkillFileInput {
+  relPath: string;
+  content?: string;
+  contentBase64?: string;
+  mimeType?: string;
+  isBinary?: boolean;
+  executable?: boolean;
+}
+
 export interface CatalogItemDetail extends CatalogItemSummary {
   feedSourceId: string | null;
   screenshots: string[];
@@ -195,17 +219,13 @@ export interface CatalogItemDetail extends CatalogItemSummary {
   spec: Record<string, unknown>;
   contentBody: string | null;
   refs: Array<{ targetEntityKey: string; refField: string }>;
-  files: Array<{ relPath: string; lineCount: number; updatedAt: string }>;
+  files: CatalogSkillFileSummary[];
   bundleMembers: CatalogItemSummary[];
   createdAt: string;
 }
 
-export interface CatalogSkillFileDetail {
-  relPath: string;
-  content: string;
-  contentHash: string;
-  lineCount: number;
-  updatedAt: string;
+export interface CatalogSkillFileDetail extends CatalogSkillFileSummary {
+  content: string | null;
 }
 
 export interface FeedSourceView {

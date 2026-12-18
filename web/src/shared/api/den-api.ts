@@ -17,8 +17,10 @@ import type {
   CatalogProposalStatus,
   CatalogProposalSummaryView,
   CatalogRevisionView,
+  CatalogRuntime,
   CatalogSkillFileDetail,
   CatalogVisibility,
+  IncomingSkillFileInput,
   CursorSlice,
   FeedLinkPreview,
   FeedMediaAttachment,
@@ -235,6 +237,8 @@ export const denApi = {
       q?: string;
       itemType?: CatalogItemType;
       visibility?: CatalogVisibility;
+      runtime?: CatalogRuntime;
+      compatibleWith?: "workspace" | "assistant";
       status?: OntologyStatus;
       cursor?: string;
       size?: number;
@@ -257,11 +261,13 @@ export const denApi = {
       description: string;
       visibility: CatalogVisibility;
       audience?: "dev" | "ops" | "docs" | "all";
+      runtime?: CatalogRuntime;
       status?: OntologyStatus;
       tags?: string[];
       spec?: Record<string, unknown>;
       contentBody?: string | null;
       refs?: string[];
+      files?: IncomingSkillFileInput[];
     }) =>
       apiRequest<{ item: CatalogItemDetail; warnings: string[] }>("/api/v1/catalog/items", {
         method: "POST",
@@ -274,9 +280,11 @@ export const denApi = {
         title?: string;
         description?: string;
         visibility?: CatalogVisibility;
+        runtime?: CatalogRuntime;
         status?: OntologyStatus;
         contentBody?: string | null;
         spec?: Record<string, unknown>;
+        files?: IncomingSkillFileInput[];
       },
     ) =>
       apiRequest<{ item: CatalogItemDetail; warnings: string[] }>(
@@ -302,7 +310,9 @@ export const denApi = {
         changelog: string;
         title?: string;
         description?: string;
+        runtime?: CatalogRuntime;
         contentBody?: string | null;
+        files?: IncomingSkillFileInput[];
         status?: OntologyStatus;
       },
     ) =>

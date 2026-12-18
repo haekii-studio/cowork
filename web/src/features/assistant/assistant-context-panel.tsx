@@ -55,8 +55,13 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
   const preferredModel = modelDraft ?? profile.preferredModel ?? "";
 
   const skillsQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ itemType: "skill", size: 50 }),
-    queryFn: () => denApi.catalog.list({ itemType: "skill", size: 50 }),
+    queryKey: denQueryKeys.catalogList({
+      itemType: "skill",
+      compatibleWith: "assistant",
+      size: 50,
+    }),
+    queryFn: () =>
+      denApi.catalog.list({ itemType: "skill", compatibleWith: "assistant", size: 50 }),
   });
 
   const mcpsQuery = useQuery({
@@ -251,7 +256,10 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                 )}
 
                 <Callout color="neutral" variant="filled" size="xs">
-                  관리자가 승인한 외부 도구만 안전하게 연결됩니다.
+                  <p>
+                    AI 비서용·공통 스킬과 승인된 원격 도구만 연결됩니다. 코딩 에이전트 전용 스킬은
+                    프로젝트 Git에 설치해 사용하세요.
+                  </p>
                 </Callout>
               </div>
             ),
