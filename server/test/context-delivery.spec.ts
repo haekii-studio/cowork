@@ -419,10 +419,33 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
         targetPath: "docs/guides/backend-nestjs.md",
         version: "1.0.0",
       },
+      {
+        itemType: "skill",
+        canonicalKey: "skill.vibe",
+        title: "제품 제작 오케스트레이터 (Vibe)",
+        description: "온디맨드 플레이북",
+        targetPath: ".agents/skills/vibe",
+        version: "0.2.1",
+      },
     ]);
     expect(block).toContain("<!-- managed:context:start -->");
     expect(block).toContain("docs/guides/backend-nestjs.md");
+    expect(block).not.toContain(".agents/skills/vibe");
+    expect(block).not.toContain("SKILL.md");
     expect(block).toContain("<!-- managed:context:end -->");
+
+    expect(
+      renderAgentsManagedBlock([
+        {
+          itemType: "skill",
+          canonicalKey: "skill.vibe",
+          title: "Vibe",
+          description: "스킬 전용",
+          targetPath: ".agents/skills/vibe",
+          version: "0.2.1",
+        },
+      ]),
+    ).toBe("");
   });
 
   it("온보딩 추천 → 배포 → 검진(drifted) → 프리징 → 역기여 승인 및 타 프로젝트 outdated 전파가 동작한다", async () => {

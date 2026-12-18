@@ -147,9 +147,10 @@ export class McpServerFactory {
             recommendations: recommended.recommendations,
             nextSteps: [
               "1. 위 recommendations 목록을 사용자에게 보여주고 채택할 번들·가이드·스킬을 확인받으세요.",
-              "2. 저장소 루트에 mcpJson 내용으로 .mcp.json을 생성하고 .gitignore에 .mcp.json을 추가하세요.",
+              "2. 저장소 루트에 mcpJson 내용으로 .mcp.json을 생성하고 .gitignore에 .mcp.json 및 도구별 스킬 링크 경로(.claude/skills/, .cursor/skills/, .codex/skills/)를 추가하세요.",
               "3. 사용자가 선택한 canonicalKey로 den_pull_context를 호출하세요(전역 연결이면 위 projectContext를 project_context 인자로 함께 전달).",
-              "4. 반환된 파일(docs/guides/*, .agents/skills/*)과 .agents/context.lock.json, AGENTS.md 관리 블록을 기록한 뒤 den_check_drift로 동기화 상태를 검증하세요.",
+              "4. 반환된 파일(docs/guides/*, .agents/skills/*)과 .agents/context.lock.json을 기록하고, AGENTS.md 관리 블록에는 가이드(docs/guides/*)만 반영하세요(스킬 목록·경로는 온디맨드 자동 탐색을 위해 AGENTS.md에 중복 기재하지 않습니다).",
+              "5. Claude Code 등 별도 스킬 경로를 쓰는 도구를 위해 로컬에서 .claude/skills/<slug> → .agents/skills/<slug> 심링크/정션을 연결(Git 제외)한 뒤 den_check_drift로 동기화 상태를 검증하세요.",
             ],
           });
         } catch (err) {
@@ -344,7 +345,7 @@ export class McpServerFactory {
       {
         title: "선택한 가이드·스킬을 프로젝트 Git 배포용으로 가져오기",
         description:
-          "선택한 가이드·스킬·번들의 전체 파일 본문, AGENTS.md 관리 블록, .agents/context.lock.json 엔트리를 반환하고 프로젝트 바인딩을 기록합니다.",
+          "선택한 가이드·스킬·번들의 전체 파일 본문, AGENTS.md 가이드 관리 블록(guide 전용), .agents/context.lock.json 엔트리를 반환하고 프로젝트 바인딩을 기록합니다. 스킬은 런타임 온디맨드 자동 탐색을 유지하므로 AGENTS.md에 목록·경로를 중복 기재하지 마세요.",
         inputSchema: mcpToolSchemas.denPullContext,
       },
       async ({ canonical_keys, project_context }) =>
@@ -599,7 +600,7 @@ export class McpServerFactory {
                 "현재 저장소를 Den 조직에 온보딩해 주세요.",
                 "1. 현재 폴더명, git remote, package.json / 주요 설정 파일을 조사해 프로젝트 슬러그·이름·스택·파일 신호를 파악하세요.",
                 "2. `den_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
-                "3. 승인받으면 `.mcp.json` 생성(.gitignore 포함) → `den_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` · `AGENTS.md` 관리 블록 배치 → `den_check_drift`로 검증까지 완료해 주세요.",
+                "3. 승인받으면 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` 포함) → `den_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` 배치 → `AGENTS.md` 관리 블록에는 가이드만 반영(스킬 목록·경로 중복 기재 금지) → `.claude/skills/<slug>` → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `den_check_drift`로 검증까지 완료해 주세요.",
               ].join("\n"),
             },
           },

@@ -275,6 +275,8 @@ export function evaluateDriftStatus(params: {
 /**
  * 프로젝트 루트 AGENTS.md의 관리 블록(<!-- managed:context:start --> ... <!-- managed:context:end -->) 본문을 생성한다.
  * 프로젝트 고유 설명은 블록 밖에 유지되므로 덮어쓰기 충돌을 방지한다.
+ * 절차 스킬(.agents/skills/)은 각 에이전트 런타임이 온디맨드(Progressive Disclosure)로 자동 탐색하므로
+ * AGENTS.md에는 상시 필수 읽기 대상인 가이드(docs/guides/) 라우팅 표만 기재한다.
  */
 export function renderAgentsManagedBlock(
   items: ReadonlyArray<{
@@ -287,32 +289,22 @@ export function renderAgentsManagedBlock(
   }>,
 ): string {
   const guides = items.filter((item) => item.itemType === "guide");
-  const skills = items.filter((item) => item.itemType === "skill");
+  if (guides.length === 0) {
+    return "";
+  }
 
   const lines: string[] = [
     "<!-- managed:context:start -->",
-    "## 조직 표준 규칙 · 스킬 (`.agents/context.lock.json` 관리)",
+    "## 조직 표준 가이드 (`.agents/context.lock.json` 관리 · 작업 전 필수 읽기)",
     "",
+    "| 규칙 | 경로 | 버전 | 요약 |",
+    "| --- | --- | --- | --- |",
   ];
 
-  if (guides.length > 0) {
-    lines.push("### 작업 전 필수 읽기 (가이드)", "");
-    lines.push("| 규칙 | 경로 | 버전 | 요약 |");
-    lines.push("| --- | --- | --- | --- |");
-    for (const g of guides) {
-      lines.push(`| ${g.title} | \`${g.targetPath}\` | \`v${g.version}\` | ${g.description} |`);
-    }
-    lines.push("");
+  for (const g of guides) {
+    lines.push(`| ${g.title} | \`${g.targetPath}\` | \`v${g.version}\` | ${g.description} |`);
   }
 
-  if (skills.length > 0) {
-    lines.push("### 채택 스킬 (`.agents/skills/`)", "");
-    for (const s of skills) {
-      lines.push(`- **${s.title}** (\`${s.targetPath}/SKILL.md\`, \`v${s.version}\`): ${s.description}`);
-    }
-    lines.push("");
-  }
-
-  lines.push("<!-- managed:context:end -->");
+  lines.push("", "<!-- managed:context:end -->");
   return lines.join("\n");
 }

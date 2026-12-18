@@ -28,4 +28,5 @@
   - `guide`: `docs/guides/<slug>.md`
   - `skill`: `.agents/skills/<slug>` (`SKILL.md` + `references/*`)
 - `AGENTS.md` 관리 블록:
-  - `<!-- managed:context:start -->` ~ `<!-- managed:context:end -->` 사이에 채택된 `guide` 목록 표와 `skill` 참조 안내를 생성해 반환한다.
+  - `<!-- managed:context:start -->` ~ `<!-- managed:context:end -->` 사이에 상시 필수 읽기 대상인 `guide`(`docs/guides/*`) 목록 표만 생성해 반환한다.
+  - 스킬(`.agents/skills/*`)은 각 에이전트 런타임의 온디맨드(Progressive Disclosure) 탐색에 맡기고 `AGENTS.md`에 중복 기재하지 않으며, Claude Code 등 별도 경로를 쓰는 도구는 로컬 심링크/정션(`.claude/skills/<slug>` → `.agents/skills/<slug>`, `.gitignore` 제외)으로 연결한다.
