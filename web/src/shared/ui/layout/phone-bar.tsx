@@ -49,7 +49,7 @@ export function PhoneBar({
       {floating ? (
         <nav className="den-phone-bar-wrap" aria-label="모바일 하단 탐색">
           <div className="den-phone-pill">
-            {WORKSPACE_NAV_ITEMS.filter((item) => item.to !== "/bots").map((item) => {
+            {WORKSPACE_NAV_ITEMS.map((item) => {
               const active = isNavItemActive(pathname, item);
               return (
                 <Link

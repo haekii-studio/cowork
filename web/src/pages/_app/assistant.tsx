@@ -180,7 +180,10 @@ function AssistantPage() {
   });
 
   const bots = useMemo(() => botsQuery.data ?? [], [botsQuery.data]);
-  const personalBots = useMemo(() => bots.filter((b) => b.scope !== "org"), [bots]);
+  const personalBot = useMemo(
+    () => bots.find((b) => b.scope !== "org" && b.isDefault) ?? bots.find((b) => b.scope !== "org"),
+    [bots],
+  );
   const orgBots = useMemo(() => bots.filter((b) => b.scope === "org"), [bots]);
 
   const activeBot: AssistantProfileView | undefined = useMemo(() => {
@@ -703,41 +706,39 @@ function AssistantPage() {
                     : profile?.scope === "org"
                       ? `조직 봇 · 도구 ${equippedCount}`
                       : equippedCount > 0
-                        ? `내 봇 · 도구 ${equippedCount}`
-                        : "내 봇 · 전환하기"}
+                        ? `1:1 비서 · 도구 ${equippedCount}`
+                        : "1:1 개인 비서"}
                 </span>
               </span>
-              <Icon name="chevron-down" size={13} />
+              {orgBots.length > 0 ? <Icon name="chevron-down" size={13} /> : null}
             </button>
 
             {botSwitcherOpen ? (
-              <div className="den-bot-switcher-popover" role="dialog" aria-label="대화할 봇 선택">
-                {personalBots.length > 0 ? (
+              <div className="den-bot-switcher-popover" role="dialog" aria-label="비서 메뉴">
+                {personalBot ? (
                   <div className="den-bot-switcher-group">
-                    <div className="den-bot-switcher-label">내 봇</div>
-                    {personalBots.map((bot) => (
-                      <button
-                        key={bot.id}
-                        type="button"
-                        className="den-bot-switcher-row"
-                        data-active={bot.id === activeBotId ? "" : undefined}
-                        onClick={() => handleSelectBot(bot)}
-                      >
-                        <BotAvatar
-                          shape={bot.avatarShape}
-                          color={bot.avatarColor}
-                          avatarUrl={bot.avatarUrl}
-                          size="xs"
-                        />
-                        <span className="den-bot-switcher-meta">
-                          <span className="den-bot-switcher-name">{bot.name}</span>
-                          {bot.description ? (
-                            <span className="den-bot-switcher-desc">{bot.description}</span>
-                          ) : null}
-                        </span>
-                        {bot.id === activeBotId ? <Icon name="check" size={14} /> : null}
-                      </button>
-                    ))}
+                    <div className="den-bot-switcher-label">내 개인 비서</div>
+                    <button
+                      key={personalBot.id}
+                      type="button"
+                      className="den-bot-switcher-row"
+                      data-active={personalBot.id === activeBotId ? "" : undefined}
+                      onClick={() => handleSelectBot(personalBot)}
+                    >
+                      <BotAvatar
+                        shape={personalBot.avatarShape}
+                        color={personalBot.avatarColor}
+                        avatarUrl={personalBot.avatarUrl}
+                        size="xs"
+                      />
+                      <span className="den-bot-switcher-meta">
+                        <span className="den-bot-switcher-name">{personalBot.name}</span>
+                        {personalBot.description ? (
+                          <span className="den-bot-switcher-desc">{personalBot.description}</span>
+                        ) : null}
+                      </span>
+                      {personalBot.id === activeBotId ? <Icon name="check" size={14} /> : null}
+                    </button>
                   </div>
                 ) : null}
 
@@ -772,13 +773,12 @@ function AssistantPage() {
 
                 <div className="den-bot-switcher-foot">
                   <Link
-                    to="/bots"
-                    search={{ botId: activeBotId }}
+                    to="/account/bot"
                     className="den-bot-switcher-studio-link"
                     onClick={() => setBotSwitcherOpen(false)}
                   >
                     <Icon name="wand" size={14} />
-                    <span>봇 스튜디오에서 꾸미기 · 새 봇 만들기</span>
+                    <span>내 봇 외형 · 지침 · 비용 설정</span>
                     <Icon name="arrow-right" size={13} />
                   </Link>
                 </div>

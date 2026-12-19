@@ -5,14 +5,15 @@ export type NavSpace = "workspace" | "account" | "admin";
 export type DenNavPath =
   | "/"
   | "/assistant"
-  | "/bots"
   | "/ontology"
   | "/catalog"
   | "/account"
+  | "/account/bot"
   | "/account/display"
   | "/account/developer"
   | "/admin/governance"
   | "/admin/branding"
+  | "/admin/bots"
   | "/admin/llm"
   | "/admin/feeds"
   | "/admin/projects"
@@ -41,15 +42,8 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     to: "/assistant",
     label: "AI 비서",
     shortLabel: "비서",
-    description: "개인 봇 · 조직 봇 대화 · 회사 지식",
+    description: "1:1 개인 비서 · 조직 봇 대화 · 회사 지식",
     icon: "sparkles",
-  },
-  {
-    to: "/bots",
-    label: "봇 스튜디오",
-    shortLabel: "봇",
-    description: "내 봇 · 조직 봇 꾸미기 · 도구 · 비용 통계",
-    icon: "wand",
   },
   {
     to: "/ontology",
@@ -74,6 +68,12 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     description: "프로필 · 권한 · 로그인 정보",
     icon: "user",
     exact: true,
+  },
+  {
+    to: "/account/bot",
+    label: "내 봇 설정",
+    description: "캐릭터 외형 · 지침 · 도구 · 기억 · 사용 통계",
+    icon: "wand",
   },
   {
     to: "/account/display",
@@ -117,6 +117,13 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
     label: "AI · 외부 연동",
     items: [
+      {
+        to: "/admin/bots",
+        label: "조직 봇 관리",
+        description: "전사 공용 봇 제작 · 외형 · 루틴 · 비용 통계",
+        icon: "sparkles",
+        adminOnly: true,
+      },
       {
         to: "/admin/llm",
         label: "AI 모델 설정",

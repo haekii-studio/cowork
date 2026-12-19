@@ -213,16 +213,29 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
 
   return (
     <div className="den-chat-inspector-inner">
-      <Button
-        render={<Link to="/bots" search={{ botId: profile.id }} />}
-        variant="filled"
-        size="s"
-        start={<Icon name="wand" size={14} />}
-        end={<Icon name="arrow-right" size={13} />}
-        style={{ width: "100%", justifyContent: "space-between" }}
-      >
-        봇 스튜디오 (외형 · 루틴 · 비용)
-      </Button>
+      {profile.scope !== "org" ? (
+        <Button
+          render={<Link to="/account/bot" />}
+          variant="filled"
+          size="s"
+          start={<Icon name="wand" size={14} />}
+          end={<Icon name="arrow-right" size={13} />}
+          style={{ width: "100%", justifyContent: "space-between" }}
+        >
+          내 봇 설정 (외형 · 루틴 · 비용)
+        </Button>
+      ) : canEdit ? (
+        <Button
+          render={<Link to="/admin/bots" search={{ botId: profile.id }} />}
+          variant="filled"
+          size="s"
+          start={<Icon name="wand" size={14} />}
+          end={<Icon name="arrow-right" size={13} />}
+          style={{ width: "100%", justifyContent: "space-between" }}
+        >
+          조직 봇 관리에서 편집
+        </Button>
+      ) : null}
 
       <Tabs
         label="봇 정보 관리"

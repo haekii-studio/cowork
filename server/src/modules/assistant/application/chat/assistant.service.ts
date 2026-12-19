@@ -102,6 +102,18 @@ export class AssistantService {
   }
 
   async createBot(principal: AuthPrincipal, body: CreateBotRequest): Promise<AssistantProfileView> {
+    if (body.scope === "personal") {
+      const existingPersonal = await this.tx.inReadTx(() =>
+        this.repo.findPersonalProfileByOwner(principal.userId),
+      );
+      if (existingPersonal) {
+        throw new BusinessException(
+          AssistantErrorCode.BOT_FORBIDDEN,
+          "개인 봇은 사용자당 1개만 사용할 수 있습니다. 내 봇 설정에서 기존 비서를 꾸며 사용해 주세요.",
+        );
+      }
+    }
+
     if (body.scope === "org" && principal.role !== "owner" && principal.role !== "admin") {
       throw new BusinessException(
         AssistantErrorCode.BOT_FORBIDDEN,

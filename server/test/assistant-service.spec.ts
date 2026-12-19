@@ -562,20 +562,21 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       ],
     });
 
-    // 일반 멤버(userA)는 개인 커스텀 봇을 추가로 만들 수 있음
-    const personalBot = await service.createBot(userA, {
-      scope: "personal",
-      name: "코드 리뷰 봇",
-      description: "PR 요약 전용 개인 봇",
-      avatarShape: "robot",
-      avatarColor: "cobalt",
-      systemInstructions: "핵심 결함만 3줄로 정리합니다.",
-    });
+    // 사용자는 개인 봇 1개만 유지한다 (이미 기본 개인 봇이 있으면 추가 생성 차단)
+    await service.getProfile(userA);
+    await expect(
+      service.createBot(userA, {
+        scope: "personal",
+        name: "두 번째 개인 봇",
+        description: "중복 생성 시도",
+        systemInstructions: "",
+      }),
+    ).rejects.toThrow(BusinessException);
 
-    // userB는 조직 봇은 보이지만 userA의 개인 봇은 절대 보이지 않음
+    // userB는 조직 봇과 본인의 기본 개인 봇 1개만 보인다
     const bobBots = await service.listBots(userB);
     expect(bobBots.some((b) => b.id === orgBot.id)).toBe(true);
-    expect(bobBots.some((b) => b.id === personalBot.id)).toBe(false);
+    expect(bobBots.filter((b) => b.scope === "personal")).toHaveLength(1);
 
     // 일반 멤버는 조직 봇 수정 불가
     await expect(

@@ -14,14 +14,15 @@ import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
 import { Route as AppAssistantRouteImport } from './../../pages/_app/assistant'
-import { Route as AppBotsRouteImport } from './../../pages/_app/bots'
 import { Route as AppDeveloperRouteImport } from './../../pages/_app/developer'
 import { Route as AppProjectsRouteImport } from './../../pages/_app/projects'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
+import { Route as AppAccountBotRouteImport } from './../../pages/_app/account/bot'
 import { Route as AppAccountDeveloperRouteImport } from './../../pages/_app/account/developer'
 import { Route as AppAccountDisplayRouteImport } from './../../pages/_app/account/display'
 import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/index'
 import { Route as AppAdminAuditLogsRouteImport } from './../../pages/_app/admin/audit-logs'
+import { Route as AppAdminBotsRouteImport } from './../../pages/_app/admin/bots'
 import { Route as AppAdminBrandingRouteImport } from './../../pages/_app/admin/branding'
 import { Route as AppAdminFeedsRouteImport } from './../../pages/_app/admin/feeds'
 import { Route as AppAdminGovernanceRouteImport } from './../../pages/_app/admin/governance'
@@ -58,11 +59,6 @@ const AppAssistantRoute = AppAssistantRouteImport.update({
   path: '/assistant',
   getParentRoute: () => AppRoute,
 } as any)
-const AppBotsRoute = AppBotsRouteImport.update({
-  id: '/bots',
-  path: '/bots',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppDeveloperRoute = AppDeveloperRouteImport.update({
   id: '/developer',
   path: '/developer',
@@ -76,6 +72,11 @@ const AppProjectsRoute = AppProjectsRouteImport.update({
 const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
   id: '/account/',
   path: '/account/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountBotRoute = AppAccountBotRouteImport.update({
+  id: '/account/bot',
+  path: '/account/bot',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAccountDeveloperRoute = AppAccountDeveloperRouteImport.update({
@@ -96,6 +97,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
 const AppAdminAuditLogsRoute = AppAdminAuditLogsRouteImport.update({
   id: '/audit-logs',
   path: '/audit-logs',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminBotsRoute = AppAdminBotsRouteImport.update({
+  id: '/bots',
+  path: '/bots',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminBrandingRoute = AppAdminBrandingRouteImport.update({
@@ -159,12 +165,13 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/assistant': typeof AppAssistantRoute
-  '/bots': typeof AppBotsRoute
   '/developer': typeof AppDeveloperRoute
   '/projects': typeof AppProjectsRoute
+  '/account/bot': typeof AppAccountBotRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
+  '/admin/bots': typeof AppAdminBotsRoute
   '/admin/branding': typeof AppAdminBrandingRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
@@ -182,13 +189,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/assistant': typeof AppAssistantRoute
-  '/bots': typeof AppBotsRoute
   '/developer': typeof AppDeveloperRoute
   '/projects': typeof AppProjectsRoute
   '/': typeof AppIndexRoute
+  '/account/bot': typeof AppAccountBotRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
+  '/admin/bots': typeof AppAdminBotsRoute
   '/admin/branding': typeof AppAdminBrandingRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
@@ -209,13 +217,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/assistant': typeof AppAssistantRoute
-  '/_app/bots': typeof AppBotsRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/projects': typeof AppProjectsRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/account/bot': typeof AppAccountBotRoute
   '/_app/account/developer': typeof AppAccountDeveloperRoute
   '/_app/account/display': typeof AppAccountDisplayRoute
   '/_app/admin/audit-logs': typeof AppAdminAuditLogsRoute
+  '/_app/admin/bots': typeof AppAdminBotsRoute
   '/_app/admin/branding': typeof AppAdminBrandingRoute
   '/_app/admin/feeds': typeof AppAdminFeedsRoute
   '/_app/admin/governance': typeof AppAdminGovernanceRoute
@@ -237,12 +246,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin'
     | '/assistant'
-    | '/bots'
     | '/developer'
     | '/projects'
+    | '/account/bot'
     | '/account/developer'
     | '/account/display'
     | '/admin/audit-logs'
+    | '/admin/bots'
     | '/admin/branding'
     | '/admin/feeds'
     | '/admin/governance'
@@ -260,13 +270,14 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/assistant'
-    | '/bots'
     | '/developer'
     | '/projects'
     | '/'
+    | '/account/bot'
     | '/account/developer'
     | '/account/display'
     | '/admin/audit-logs'
+    | '/admin/bots'
     | '/admin/branding'
     | '/admin/feeds'
     | '/admin/governance'
@@ -286,13 +297,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/admin'
     | '/_app/assistant'
-    | '/_app/bots'
     | '/_app/developer'
     | '/_app/projects'
     | '/_app/'
+    | '/_app/account/bot'
     | '/_app/account/developer'
     | '/_app/account/display'
     | '/_app/admin/audit-logs'
+    | '/_app/admin/bots'
     | '/_app/admin/branding'
     | '/_app/admin/feeds'
     | '/_app/admin/governance'
@@ -350,13 +362,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAssistantRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/bots': {
-      id: '/_app/bots'
-      path: '/bots'
-      fullPath: '/bots'
-      preLoaderRoute: typeof AppBotsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/developer': {
       id: '/_app/developer'
       path: '/developer'
@@ -376,6 +381,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account/'
       preLoaderRoute: typeof AppAccountIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/bot': {
+      id: '/_app/account/bot'
+      path: '/account/bot'
+      fullPath: '/account/bot'
+      preLoaderRoute: typeof AppAccountBotRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/account/developer': {
@@ -404,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/audit-logs'
       fullPath: '/admin/audit-logs'
       preLoaderRoute: typeof AppAdminAuditLogsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/bots': {
+      id: '/_app/admin/bots'
+      path: '/bots'
+      fullPath: '/admin/bots'
+      preLoaderRoute: typeof AppAdminBotsRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/branding': {
@@ -488,6 +507,7 @@ declare module '@tanstack/react-router' {
 
 interface AppAdminRouteChildren {
   AppAdminAuditLogsRoute: typeof AppAdminAuditLogsRoute
+  AppAdminBotsRoute: typeof AppAdminBotsRoute
   AppAdminBrandingRoute: typeof AppAdminBrandingRoute
   AppAdminFeedsRoute: typeof AppAdminFeedsRoute
   AppAdminGovernanceRoute: typeof AppAdminGovernanceRoute
@@ -499,6 +519,7 @@ interface AppAdminRouteChildren {
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminAuditLogsRoute: AppAdminAuditLogsRoute,
+  AppAdminBotsRoute: AppAdminBotsRoute,
   AppAdminBrandingRoute: AppAdminBrandingRoute,
   AppAdminFeedsRoute: AppAdminFeedsRoute,
   AppAdminGovernanceRoute: AppAdminGovernanceRoute,
@@ -515,10 +536,10 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppAssistantRoute: typeof AppAssistantRoute
-  AppBotsRoute: typeof AppBotsRoute
   AppDeveloperRoute: typeof AppDeveloperRoute
   AppProjectsRoute: typeof AppProjectsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAccountBotRoute: typeof AppAccountBotRoute
   AppAccountDeveloperRoute: typeof AppAccountDeveloperRoute
   AppAccountDisplayRoute: typeof AppAccountDisplayRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
@@ -532,10 +553,10 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppAssistantRoute: AppAssistantRoute,
-  AppBotsRoute: AppBotsRoute,
   AppDeveloperRoute: AppDeveloperRoute,
   AppProjectsRoute: AppProjectsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAccountBotRoute: AppAccountBotRoute,
   AppAccountDeveloperRoute: AppAccountDeveloperRoute,
   AppAccountDisplayRoute: AppAccountDisplayRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,
