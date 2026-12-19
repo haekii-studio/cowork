@@ -41,4 +41,14 @@ export const CatalogErrorCode = {
     httpStatus: 404,
     defaultMessage: "역기여 개선 제안을 찾을 수 없습니다.",
   },
+  UNSUPPORTED_MEDIA: {
+    code: "CATALOG_UNSUPPORTED_MEDIA",
+    httpStatus: 400,
+    defaultMessage: "지원하지 않는 이미지 형식이거나 4MB를 초과했습니다.",
+  },
+  MEDIA_NOT_FOUND: {
+    code: "CATALOG_MEDIA_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "요청한 카탈로그 이미지를 찾을 수 없습니다.",
+  },
 } as const satisfies Record<string, ErrorCode>;

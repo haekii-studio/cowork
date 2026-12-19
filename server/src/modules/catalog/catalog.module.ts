@@ -15,12 +15,15 @@ import { FeedSourceService } from "./application/feed-source/feed-source.service
 import { CatalogItemController } from "./application/item/catalog-item.controller";
 import { CatalogItemService } from "./application/item/catalog-item.service";
 import { WellKnownSkillsController } from "./application/item/well-known-skills.controller";
+import { CatalogMediaController } from "./application/media/catalog-media.controller";
+import { CatalogMediaService } from "./application/media/catalog-media.service";
 import { CATALOG_FACADE_TOKEN } from "./catalog.facade";
 import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-delivery.repository";
 import { FEED_SOURCE_REPOSITORY_TOKEN } from "./domain/feed-source/feed-source.repository";
 import { GIT_FEED_FETCHER_TOKEN } from "./domain/feed-source/git-feed.fetcher";
 import { CATALOG_ITEM_REPOSITORY_TOKEN } from "./domain/item/catalog-item.repository";
 import { ARTIFACT_BLOB_STORAGE_TOKEN } from "./domain/storage/artifact-blob-storage.port";
+import { CATALOG_MEDIA_STORAGE_TOKEN } from "./domain/storage/catalog-media-storage.port";
 import { DrizzleCatalogItemRepository } from "./infrastructure/drizzle-catalog-item.repository";
 import { DrizzleCatalogQuery } from "./infrastructure/drizzle-catalog.query";
 import { DrizzleContextDeliveryQuery } from "./infrastructure/drizzle-context-delivery.query";
@@ -28,11 +31,13 @@ import { DrizzleContextDeliveryRepository } from "./infrastructure/drizzle-conte
 import { DrizzleFeedSourceRepository } from "./infrastructure/drizzle-feed-source.repository";
 import { GitFeedFetcherImpl } from "./infrastructure/git-feed.fetcher.impl";
 import { LocalCasBlobStorage } from "./infrastructure/local-cas-blob.storage";
+import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.storage";
 
 @Module({
   imports: [OntologyModule],
   controllers: [
     CatalogItemController,
+    CatalogMediaController,
     ContextDeliveryController,
     FeedSourceController,
     WellKnownSkillsController,
@@ -45,7 +50,9 @@ import { LocalCasBlobStorage } from "./infrastructure/local-cas-blob.storage";
     { provide: CONTEXT_DELIVERY_QUERY_TOKEN, useClass: DrizzleContextDeliveryQuery },
     { provide: GIT_FEED_FETCHER_TOKEN, useClass: GitFeedFetcherImpl },
     { provide: ARTIFACT_BLOB_STORAGE_TOKEN, useClass: LocalCasBlobStorage },
+    { provide: CATALOG_MEDIA_STORAGE_TOKEN, useClass: LocalCatalogMediaStorage },
     CatalogItemService,
+    CatalogMediaService,
     ContextDeliveryService,
     FeedSourceService,
     CatalogImpactContributor,

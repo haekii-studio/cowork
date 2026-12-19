@@ -557,6 +557,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       version: row.version,
       iconUrl: row.iconUrl,
       homepageUrl: row.homepageUrl,
+      screenshots: row.screenshots,
       tags: row.tags,
       updatedAt: row.updatedAt.toISOString(),
     };

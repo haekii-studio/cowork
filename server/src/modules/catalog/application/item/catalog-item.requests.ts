@@ -23,6 +23,20 @@ export const incomingSkillFileSchema = z
     "content 또는 contentBase64 중 하나는 반드시 제공해야 합니다.",
   );
 
+const INTERNAL_CATALOG_MEDIA_RE =
+  /^\/api\/v1\/catalog\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp|gif)$/i;
+
+const catalogImageUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (val) =>
+      INTERNAL_CATALOG_MEDIA_RE.test(val) ||
+      /^https?:\/\/\S+$/i.test(val),
+    "올바른 이미지 URL 또는 업로드된 마켓스토어 미디어 경로여야 합니다.",
+  );
+
 const createCatalogItemSchema = z.object({
   itemType: catalogItemTypeSchema,
   slug: z.string().trim().min(2).max(64),
@@ -35,9 +49,9 @@ const createCatalogItemSchema = z.object({
   tier: tierSchema.nullable().optional(),
   status: statusSchema.default("needs-review"),
   version: z.string().trim().max(40).default("0.1.0"),
-  iconUrl: z.string().trim().url().nullable().optional(),
+  iconUrl: catalogImageUrlSchema.nullable().optional(),
   homepageUrl: z.string().trim().url().nullable().optional(),
-  screenshots: z.array(z.string().url()).max(10).optional(),
+  screenshots: z.array(catalogImageUrlSchema).max(10).optional(),
   activation: z.record(z.string(), z.unknown()).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
   spec: z.record(z.string(), z.unknown()).optional(),

@@ -255,6 +255,14 @@ export const denApi = {
       apiRequest<CatalogSkillFileDetail>(
         `/api/v1/catalog/skills/${encodeURIComponent(slug)}/file${buildQueryString({ path: relPath })}`,
       ),
+    uploadMedia: (payload: {
+      mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+      dataBase64: string;
+    }) =>
+      apiRequest<UploadedMediaView>("/api/v1/catalog/media", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
     create: (payload: {
       itemType: CatalogItemType;
       slug: string;
@@ -264,6 +272,8 @@ export const denApi = {
       audience?: "dev" | "ops" | "docs" | "all";
       runtime?: CatalogRuntime;
       status?: OntologyStatus;
+      iconUrl?: string | null;
+      screenshots?: string[];
       tags?: string[];
       spec?: Record<string, unknown>;
       contentBody?: string | null;
@@ -283,6 +293,9 @@ export const denApi = {
         visibility?: CatalogVisibility;
         runtime?: CatalogRuntime;
         status?: OntologyStatus;
+        iconUrl?: string | null;
+        screenshots?: string[];
+        tags?: string[];
         contentBody?: string | null;
         spec?: Record<string, unknown>;
         files?: IncomingSkillFileInput[];

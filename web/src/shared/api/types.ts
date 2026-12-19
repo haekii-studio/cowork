@@ -186,6 +186,7 @@ export interface CatalogItemSummary {
   version: string;
   iconUrl: string | null;
   homepageUrl: string | null;
+  screenshots: string[];
   tags: string[];
   updatedAt: string;
 }
