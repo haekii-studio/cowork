@@ -268,7 +268,7 @@ export function AssistantComposerBar({
   return (
     <div ref={wrapRef} className="den-composer-host">
       <ChatComposer
-        material="frost"
+        material="glass"
         value={value}
         streaming={streaming}
         placeholder="무엇이든 물어보세요…"
