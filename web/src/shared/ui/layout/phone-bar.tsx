@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { Avatar, Badge, BottomSheet, Button, Divider } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import type { UserView } from "@/shared/api/types";

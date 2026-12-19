@@ -5,7 +5,7 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import {
   SettingsPage,
   SettingsRow,

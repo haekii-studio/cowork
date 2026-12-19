@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, ModalDialog, Spinner, TextField } from "@haekii-studio/ui-react";
-import { Icon, type IconName } from "@haekii-studio/ui-react/icons";
+import { Icon, type IconName } from "@/shared/ui/icon";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { CATALOG_TYPE_LABELS, ONTOLOGY_STATUS_LABELS } from "@/shared/ui/status-badge";

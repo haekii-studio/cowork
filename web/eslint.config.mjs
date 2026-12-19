@@ -6,7 +6,12 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ["dist/**", "node_modules/**", "src/app/router/routeTree.gen.ts"],
+    ignores: [
+      "dist/**",
+      "node_modules/**",
+      "src/app/router/routeTree.gen.ts",
+      "src/shared/ui/solar-icons.gen.ts",
+    ],
   },
   {
     plugins: {

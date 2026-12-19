@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 
 interface ChatMarkdownProps {
   content: string;

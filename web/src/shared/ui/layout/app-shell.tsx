@@ -20,7 +20,7 @@ import {
   Tooltip,
   useToast,
 } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { useDenTheme } from "@/app/providers/theme-store";

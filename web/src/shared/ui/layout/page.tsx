@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Breadcrumb, Button } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import type { DenNavPath } from "./nav";
 import { usePageChrome } from "./page-chrome";
 

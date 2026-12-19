@@ -13,7 +13,7 @@ import {
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/admin/audit-logs")({

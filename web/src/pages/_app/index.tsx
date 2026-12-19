@@ -18,7 +18,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { FeedComposerModal } from "@/features/feed/feed-composer-modal";

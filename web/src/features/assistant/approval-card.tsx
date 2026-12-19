@@ -1,5 +1,5 @@
 import { Badge, Button } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import type { AssistantApprovalView } from "@/shared/api/types";
 
 interface ApprovalCardProps {

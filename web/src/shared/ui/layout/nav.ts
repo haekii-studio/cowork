@@ -1,4 +1,4 @@
-import type { IconName } from "@haekii-studio/ui-react/icons";
+import type { IconName } from "@/shared/ui/icon";
 
 export type NavSpace = "workspace" | "account" | "admin";
 

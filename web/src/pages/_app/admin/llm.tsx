@@ -15,7 +15,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { LlmProviderType } from "@/shared/api/types";

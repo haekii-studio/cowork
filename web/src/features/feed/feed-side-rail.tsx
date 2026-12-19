@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Button, Callout, Card, Skeleton } from "@haekii-studio/ui-react";
-import { Icon } from "@haekii-studio/ui-react/icons";
+import { Icon } from "@/shared/ui/icon";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { CatalogTypeBadge, OntologyStatusBadge } from "@/shared/ui/status-badge";
 
