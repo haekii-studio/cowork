@@ -78,22 +78,28 @@ function AccountProfilePage() {
           label="화면 설정"
           description="테마, 다크 모드, 화면 배치와 프로필 아이콘 스타일을 조정합니다."
           control={
-            <Link to="/account/display">
-              <Button variant="outlined" size="s" end={<Icon name="chevron-right" size={14} />}>
-                열기
-              </Button>
-            </Link>
+            <Button
+              render={<Link to="/account/display" />}
+              variant="outlined"
+              size="s"
+              end={<Icon name="chevron-right" size={14} />}
+            >
+              열기
+            </Button>
           }
         />
         <SettingsRow
           label="개발자 연동"
           description="Claude Code · Codex · Cursor용 액세스 토큰과 프로젝트 설정 코드를 관리합니다."
           control={
-            <Link to="/account/developer">
-              <Button variant="outlined" size="s" end={<Icon name="chevron-right" size={14} />}>
-                열기
-              </Button>
-            </Link>
+            <Button
+              render={<Link to="/account/developer" />}
+              variant="outlined"
+              size="s"
+              end={<Icon name="chevron-right" size={14} />}
+            >
+              열기
+            </Button>
           }
         />
         {isAdmin ? (
@@ -101,11 +107,14 @@ function AccountProfilePage() {
             label="운영 · 관리"
             description="등록 요청 승인, YAML 일괄 가져오기, 외부 스킬 동기화, 허용된 프로젝트를 관리합니다."
             control={
-              <Link to="/admin/governance">
-                <Button variant="outlined" size="s" end={<Icon name="arrow-right" size={14} />}>
-                  이동
-                </Button>
-              </Link>
+              <Button
+                render={<Link to="/admin/governance" />}
+                variant="outlined"
+                size="s"
+                end={<Icon name="arrow-right" size={14} />}
+              >
+                이동
+              </Button>
             }
           />
         ) : null}

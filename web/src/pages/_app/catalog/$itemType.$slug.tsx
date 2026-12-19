@@ -9,6 +9,7 @@ import {
   Field,
   FieldGroup,
   ModalDialog,
+  SegmentedControl,
   Select,
   Spinner,
   Textarea,
@@ -16,6 +17,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
+import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
   SkillFolderPicker,
   type SelectedSkillUploadFile,
@@ -24,6 +26,7 @@ import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemType, CatalogRuntime } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import {
@@ -53,7 +56,8 @@ function CatalogDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [docViewMode, setDocViewMode] = useState<"rendered" | "raw">("rendered");
   const publishDialogRef = useRef<HTMLDialogElement>(null);
 
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
@@ -143,7 +147,7 @@ function CatalogDetailPage() {
     mutationFn: () => denApi.catalog.remove(parsedType, slug),
     onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-      deleteDialogRef.current?.close();
+      setDeleteDialogOpen(false);
       toast.show({ title: "항목을 삭제했습니다.", color: "neutral" });
       await navigate({ to: "/catalog" });
     },
@@ -228,7 +232,7 @@ function CatalogDetailPage() {
                 variant="outlined"
                 size="s"
                 start={<Icon name="trash" size={14} />}
-                onClick={() => deleteDialogRef.current?.showModal()}
+                onClick={() => setDeleteDialogOpen(true)}
               >
                 삭제
               </Button>
@@ -264,11 +268,13 @@ function CatalogDetailPage() {
           title="항목을 찾을 수 없습니다"
           description="요청한 가이드, 스킬 또는 도구가 존재하지 않거나 삭제되었습니다."
           actions={
-            <Link to="/catalog">
-              <Button variant="outlined" start={<Icon name="arrow-left" size={15} />}>
-                마켓스토어로 돌아가기
-              </Button>
-            </Link>
+            <Button
+              render={<Link to="/catalog" />}
+              variant="outlined"
+              start={<Icon name="arrow-left" size={15} />}
+            >
+              마켓스토어로 돌아가기
+            </Button>
           }
         />
       ) : (
@@ -300,18 +306,63 @@ function CatalogDetailPage() {
               header={
                 <div className="den-row-between">
                   <strong>가이드 본문 ({targetPathHint})</strong>
-                  <span className="den-mono den-muted">v{item.version}</span>
+                  <SegmentedControl
+                    label="가이드 보기 형식"
+                    size="xs"
+                    fit="content"
+                    value={docViewMode}
+                    onValueChange={(next) => setDocViewMode(next as "rendered" | "raw")}
+                    options={[
+                      { value: "rendered", label: "문서 보기" },
+                      { value: "raw", label: "마크다운 원문" },
+                    ]}
+                  />
                 </div>
               }
             >
-              <pre className="den-code">{item.contentBody ?? "(본문 없음)"}</pre>
+              {!item.contentBody ? (
+                <div className="den-muted">(본문 없음)</div>
+              ) : docViewMode === "rendered" ? (
+                <div className="den-doc-markdown">
+                  <ChatMarkdown content={item.contentBody} />
+                </div>
+              ) : (
+                <pre className="den-code">{item.contentBody}</pre>
+              )}
             </Card>
           ) : null}
 
           {item.itemType === "skill" ? (
             <div className="den-stack-m">
-              <Card variant="outlined" size="m" header={<strong>SKILL.md 본문</strong>}>
-                <pre className="den-code">{item.contentBody ?? "(본문 없음)"}</pre>
+              <Card
+                variant="outlined"
+                size="m"
+                header={
+                  <div className="den-row-between">
+                    <strong>SKILL.md 본문</strong>
+                    <SegmentedControl
+                      label="SKILL.md 보기 형식"
+                      size="xs"
+                      fit="content"
+                      value={docViewMode}
+                      onValueChange={(next) => setDocViewMode(next as "rendered" | "raw")}
+                      options={[
+                        { value: "rendered", label: "문서 보기" },
+                        { value: "raw", label: "마크다운 원문" },
+                      ]}
+                    />
+                  </div>
+                }
+              >
+                {!item.contentBody ? (
+                  <div className="den-muted">(본문 없음)</div>
+                ) : docViewMode === "rendered" ? (
+                  <div className="den-doc-markdown">
+                    <ChatMarkdown content={item.contentBody} />
+                  </div>
+                ) : (
+                  <pre className="den-code">{item.contentBody}</pre>
+                )}
               </Card>
 
               {item.files.length > 0 ? (
@@ -355,16 +406,15 @@ function CatalogDetailPage() {
                               </Badge>
                             ) : null}
                           </div>
-                          <a href={fileQuery.data.downloadUrl} download>
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant="outlined"
-                              start={<Icon name="download" size={13} />}
-                            >
-                              원본 다운로드
-                            </Button>
-                          </a>
+                          <Button
+                            href={fileQuery.data.downloadUrl}
+                            linkProps={{ download: true }}
+                            size="xs"
+                            variant="outlined"
+                            start={<Icon name="download" size={13} />}
+                          >
+                            원본 다운로드
+                          </Button>
                         </div>
                         {fileQuery.data.isBinary ? (
                           fileQuery.data.mimeType.startsWith("image/") &&
@@ -372,7 +422,7 @@ function CatalogDetailPage() {
                             <div
                               style={{
                                 padding: "var(--hkui-sys-space-m)",
-                                border: "1px solid var(--hkui-sys-color-border-subtle)",
+                                border: "1px solid var(--hkui-sys-color-surface-border)",
                                 borderRadius: "var(--hkui-sys-radius-m)",
                                 textAlign: "center",
                               }}
@@ -459,7 +509,7 @@ function CatalogDetailPage() {
                       className="den-row-between"
                       style={{
                         padding: "var(--hkui-sys-space-xs) 0",
-                        borderBottom: "1px solid var(--hkui-sys-color-border-subtle)",
+                        borderBottom: "1px solid var(--hkui-sys-color-surface-border)",
                       }}
                     >
                       <div className="den-stack-2xs">
@@ -495,7 +545,7 @@ function CatalogDetailPage() {
               <form className="den-dialog-content" onSubmit={handlePublishSubmit}>
                 <h2 className="den-dialog-title">새 버전 발행 ({item.canonicalKey})</h2>
                 {publishError ? (
-                  <Callout color="danger" size="s">
+                  <Callout color="danger" size="s" role="alert">
                     <p>{publishError}</p>
                   </Callout>
                 ) : null}
@@ -575,33 +625,21 @@ function CatalogDetailPage() {
           ) : null}
 
           {isAdmin ? (
-            <ModalDialog
+            <ConfirmAlertDialog
               id="delete-catalog-dialog"
-              ref={deleteDialogRef}
-              size="s"
-              label="카탈로그 항목 삭제 확인"
-            >
-              <div className="den-dialog-content">
-                <h2 className="den-dialog-title">카탈로그 항목 삭제</h2>
-                <p className="den-muted" style={{ margin: 0 }}>
-                  <code className="den-mono">{item.canonicalKey}</code> 항목을 소프트
-                  삭제하시겠습니까?
-                </p>
-                <div className="den-row" style={{ justifyContent: "flex-end" }}>
-                  <Button variant="outlined" onClick={() => deleteDialogRef.current?.close()}>
-                    취소
-                  </Button>
-                  <Button
-                    color="danger"
-                    variant="accent"
-                    loading={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate()}
-                  >
-                    삭제
-                  </Button>
-                </div>
-              </div>
-            </ModalDialog>
+              open={deleteDialogOpen}
+              title="카탈로그 항목을 삭제할까요?"
+              description={
+                <>
+                  <code className="den-mono">{item.canonicalKey}</code> 항목을 마켓스토어에서
+                  삭제합니다.
+                </>
+              }
+              confirmLabel="삭제"
+              loading={deleteMutation.isPending}
+              onCancel={() => setDeleteDialogOpen(false)}
+              onConfirm={() => deleteMutation.mutate()}
+            />
           ) : null}
         </div>
       )}

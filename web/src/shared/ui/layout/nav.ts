@@ -81,57 +81,79 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
-export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
+export interface NavGroup {
+  label: string;
+  items: readonly NavItem[];
+}
+
+export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
-    to: "/admin/branding",
-    label: "워크스페이스 브랜딩",
-    description: "회사 이름 · 로고 · 파비콘 · 앱 아이콘",
-    icon: "palette",
-    adminOnly: true,
+    label: "워크스페이스 · 지식",
+    items: [
+      {
+        to: "/admin/branding",
+        label: "워크스페이스 브랜딩",
+        description: "회사 이름 · 로고 · 파비콘 · 앱 아이콘",
+        icon: "palette",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/governance",
+        label: "검토 · 일괄 가져오기",
+        description: "등록 요청 승인 · YAML 일괄 등록",
+        icon: "check-circle",
+        adminOnly: true,
+      },
+    ],
   },
   {
-    to: "/admin/governance",
-    label: "검토 · 일괄 가져오기",
-    description: "등록 요청 승인 · YAML 일괄 등록",
-    icon: "check-circle",
-    adminOnly: true,
+    label: "AI · 외부 연동",
+    items: [
+      {
+        to: "/admin/llm",
+        label: "AI 모델 설정",
+        description: "OpenAI · Anthropic · Gemini 등 API 키 관리",
+        icon: "wand",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/feeds",
+        label: "외부 스킬 동기화",
+        description: "공개 Git 저장소에서 스킬 자동 가져오기",
+        icon: "refresh",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/projects",
+        label: "허용된 프로젝트",
+        description: "MCP 연결 허용 프로젝트 · 연결 파일 관리",
+        icon: "folder",
+        adminOnly: true,
+      },
+    ],
   },
   {
-    to: "/admin/llm",
-    label: "AI 모델 설정",
-    description: "OpenAI · Anthropic · Gemini 등 API 키 관리",
-    icon: "wand",
-    adminOnly: true,
-  },
-  {
-    to: "/admin/feeds",
-    label: "외부 스킬 동기화",
-    description: "공개 Git 저장소에서 스킬 자동 가져오기",
-    icon: "refresh",
-    adminOnly: true,
-  },
-  {
-    to: "/admin/projects",
-    label: "허용된 프로젝트",
-    description: "MCP 연결 허용 프로젝트 · 연결 파일 관리",
-    icon: "folder",
-    adminOnly: true,
-  },
-  {
-    to: "/admin/users",
-    label: "사용자 관리",
-    description: "팀원 계정 생성 · 권한 관리",
-    icon: "users",
-    adminOnly: true,
-  },
-  {
-    to: "/admin/audit-logs",
-    label: "MCP 연동 로그",
-    description: "외부 개발 도구 호출 및 보안 차단 기록",
-    icon: "history",
-    adminOnly: true,
+    label: "팀 · 보안",
+    items: [
+      {
+        to: "/admin/users",
+        label: "사용자 관리",
+        description: "팀원 계정 생성 · 권한 관리",
+        icon: "users",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/audit-logs",
+        label: "MCP 연동 로그",
+        description: "외부 개발 도구 호출 및 보안 차단 기록",
+        icon: "history",
+        adminOnly: true,
+      },
+    ],
   },
 ];
+
+export const ADMIN_NAV_ITEMS: readonly NavItem[] = ADMIN_NAV_GROUPS.flatMap((group) => group.items);
 
 export function spaceOf(pathname: string): NavSpace {
   if (pathname.startsWith("/admin")) return "admin";

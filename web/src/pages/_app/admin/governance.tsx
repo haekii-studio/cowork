@@ -23,6 +23,7 @@ import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { CatalogTypeBadge, OntologyStatusBadge } from "@/shared/ui/status-badge";
+import { TextDiff } from "@/shared/ui/text-diff";
 
 export const Route = createFileRoute("/_app/admin/governance")({
   component: AdminGovernancePage,
@@ -194,6 +195,7 @@ function AdminGovernancePage() {
         <SegmentedControl
           label="검토 관리 보기"
           size="s"
+          fit="content"
           value={tab}
           onValueChange={setTab}
           options={[
@@ -233,11 +235,15 @@ function AdminGovernancePage() {
               <Table size="m" striped>
                 <thead>
                   <tr>
-                    <th>지식 ID</th>
-                    <th>제목 · 요약</th>
-                    <th>상태</th>
-                    <th>수정 시각</th>
-                    <th>작업</th>
+                    <th scope="col">지식 ID</th>
+                    <th scope="col">제목 · 요약</th>
+                    <th scope="col">상태</th>
+                    <th scope="col" data-align="end">
+                      수정 시각
+                    </th>
+                    <th scope="col" data-align="end">
+                      작업
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -260,14 +266,14 @@ function AdminGovernancePage() {
                       <td>
                         <OntologyStatusBadge status={item.status} />
                       </td>
-                      <td className="den-muted">
+                      <td className="den-muted" data-align="end">
                         {new Date(item.updatedAt).toLocaleString("ko-KR")}
                       </td>
-                      <td>
+                      <td data-align="end">
                         <Button
                           size="xs"
                           color="success"
-                          variant="accent"
+                          variant="filled"
                           start={<Icon name="check" size={13} />}
                           loading={
                             approveOntologyMutation.isPending &&
@@ -310,11 +316,15 @@ function AdminGovernancePage() {
               <Table size="m" striped>
                 <thead>
                   <tr>
-                    <th>유형</th>
-                    <th>이름 · ID</th>
-                    <th>상태</th>
-                    <th>수정 시각</th>
-                    <th>작업</th>
+                    <th scope="col">유형</th>
+                    <th scope="col">이름 · ID</th>
+                    <th scope="col">상태</th>
+                    <th scope="col" data-align="end">
+                      수정 시각
+                    </th>
+                    <th scope="col" data-align="end">
+                      작업
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -336,14 +346,14 @@ function AdminGovernancePage() {
                       <td>
                         <OntologyStatusBadge status={item.status} />
                       </td>
-                      <td className="den-muted">
+                      <td className="den-muted" data-align="end">
                         {new Date(item.updatedAt).toLocaleString("ko-KR")}
                       </td>
-                      <td>
+                      <td data-align="end">
                         <Button
                           size="xs"
                           color="success"
-                          variant="accent"
+                          variant="filled"
                           start={<Icon name="check" size={13} />}
                           loading={
                             approveCatalogMutation.isPending &&
@@ -391,11 +401,13 @@ function AdminGovernancePage() {
               <Table size="m" striped>
                 <thead>
                   <tr>
-                    <th>대상 규칙 · 스킬</th>
-                    <th>출처 프로젝트</th>
-                    <th>개선 요약</th>
-                    <th>기준 버전</th>
-                    <th>작업</th>
+                    <th scope="col">대상 규칙 · 스킬</th>
+                    <th scope="col">출처 프로젝트</th>
+                    <th scope="col">개선 요약</th>
+                    <th scope="col">기준 버전</th>
+                    <th scope="col" data-align="end">
+                      작업
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -410,17 +422,17 @@ function AdminGovernancePage() {
                       </td>
                       <td className="den-mono">{p.sourceProjectSlug ?? "-"}</td>
                       <td>{p.summary}</td>
-                      <td className="den-mono">
+                      <td className="den-mono den-tabular">
                         v{p.baseVersion} (현재 v{p.currentVersion})
                       </td>
-                      <td>
+                      <td data-align="end">
                         <Button
                           size="xs"
                           color="brand"
-                          variant="accent"
+                          variant="outlined"
                           onClick={() => openProposalDialog(p.id, p.currentVersion)}
                         >
-                          Diff 검토
+                          변경 비교
                         </Button>
                       </td>
                     </tr>
@@ -453,24 +465,12 @@ function AdminGovernancePage() {
                     </Badge>
                   </div>
 
-                  <div className="den-grid-two">
-                    <div>
-                      <div style={{ fontWeight: 600, marginBottom: "6px" }}>
-                        현재 버전 (v{proposalDetail.currentVersion})
-                      </div>
-                      <pre className="den-code" style={{ maxHeight: "280px", overflow: "auto" }}>
-                        {proposalDetail.currentContentBody ?? "(본문 없음)"}
-                      </pre>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 600, marginBottom: "6px" }}>
-                        프로젝트 개선 제안본
-                      </div>
-                      <pre className="den-code" style={{ maxHeight: "280px", overflow: "auto" }}>
-                        {proposalDetail.proposedContentBody ?? "(본문 변경 없음)"}
-                      </pre>
-                    </div>
-                  </div>
+                  <TextDiff
+                    before={proposalDetail.currentContentBody ?? ""}
+                    after={proposalDetail.proposedContentBody ?? proposalDetail.currentContentBody ?? ""}
+                    beforeLabel={`현재 버전 (v${proposalDetail.currentVersion})`}
+                    afterLabel="프로젝트 개선 제안본"
+                  />
 
                   <FieldGroup>
                     <Field label="승인 시 발행할 새 버전" required>
@@ -480,7 +480,10 @@ function AdminGovernancePage() {
                         placeholder="예: 0.2.1"
                       />
                     </Field>
-                    <Field label="검토 메모 (승인 로그 또는 반려 사유)">
+                    <Field
+                      label="검토 메모 (승인 로그 또는 반려 사유)"
+                      description="반려하려면 사유를 2자 이상 입력해야 합니다."
+                    >
                       <TextField
                         value={reviewNote}
                         onChange={(e) => setReviewNote(e.target.value)}
@@ -489,7 +492,7 @@ function AdminGovernancePage() {
                     </Field>
                   </FieldGroup>
 
-                  <div className="den-row" style={{ justifyContent: "flex-end" }}>
+                  <div className="den-row-end">
                     <Button
                       type="button"
                       variant="outlined"
@@ -545,7 +548,7 @@ function AdminGovernancePage() {
             </Callout>
 
             {yamlError ? (
-              <Callout color="danger" size="s">
+              <Callout color="danger" size="s" role="alert">
                 <p>{yamlError}</p>
               </Callout>
             ) : null}

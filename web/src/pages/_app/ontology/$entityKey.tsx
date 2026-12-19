@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -7,21 +7,41 @@ import {
   Callout,
   Card,
   Field,
-  ModalDialog,
   SegmentedControl,
   Spinner,
   Table,
-  Textarea,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
+import {
+  StructuredAttributesEditor,
+  StructuredAttributesView,
+} from "@/shared/ui/structured-attributes";
+
+const CHANGE_TYPE_LABELS: Record<string, string> = {
+  create: "최초 등록",
+  update: "수정",
+  propose: "초안 제안",
+  approve: "승인",
+  rollback: "롤백",
+  import: "일괄 등록",
+};
+
+const ASSET_TYPE_LABELS: Record<string, string> = {
+  guide: "가이드",
+  skill: "스킬",
+  mcp: "MCP",
+  bundle: "번들",
+  feed_source: "외부 동기화",
+};
 
 export const Route = createFileRoute("/_app/ontology/$entityKey")({
   component: OntologyDetailPage,
@@ -34,7 +54,7 @@ function OntologyDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const [tab, setTab] = useState("attributes");
   const [editJson, setEditJson] = useState<string | null>(null);
@@ -103,7 +123,7 @@ function OntologyDetailPage() {
     mutationFn: () => denApi.ontology.remove(entityKey),
     onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
-      deleteDialogRef.current?.close();
+      setDeleteDialogOpen(false);
       toast.show({ title: `'${entityKey}' 항목을 삭제했습니다.`, color: "neutral" });
       await navigate({ to: "/ontology" });
     },
@@ -157,7 +177,7 @@ function OntologyDetailPage() {
                 variant="outlined"
                 size="s"
                 start={<Icon name="trash" size={14} />}
-                onClick={() => deleteDialogRef.current?.showModal()}
+                onClick={() => setDeleteDialogOpen(true)}
               >
                 삭제
               </Button>
@@ -170,6 +190,7 @@ function OntologyDetailPage() {
           <SegmentedControl
             label="온톨로지 상세 보기"
             size="s"
+            fit="content"
             value={tab}
             onValueChange={setTab}
             options={[
@@ -206,11 +227,13 @@ function OntologyDetailPage() {
           title="엔티티를 찾을 수 없습니다"
           description={`'${entityKey}' 항목이 존재하지 않거나 삭제되었습니다.`}
           actions={
-            <Link to="/ontology">
-              <Button variant="outlined" start={<Icon name="arrow-left" size={15} />}>
-                목록으로 돌아가기
-              </Button>
-            </Link>
+            <Button
+              render={<Link to="/ontology" />}
+              variant="outlined"
+              start={<Icon name="arrow-left" size={15} />}
+            >
+              목록으로 돌아가기
+            </Button>
           }
         />
       ) : (
@@ -222,7 +245,7 @@ function OntologyDetailPage() {
               {editJson === null ? (
                 <div className="den-stack-m">
                   <div className="den-row-between">
-                    <strong>검증된 속성 (JSONB)</strong>
+                    <strong>등록된 속성</strong>
                     <Button
                       variant="outlined"
                       size="s"
@@ -232,31 +255,28 @@ function OntologyDetailPage() {
                       {isAdmin ? "속성 편집" : "변경 초안 제안"}
                     </Button>
                   </div>
-                  <pre className="den-code">{JSON.stringify(entity.attributes, null, 2)}</pre>
+                  <StructuredAttributesView attributes={entity.attributes} />
                 </div>
               ) : (
                 <form className="den-stack-m" onSubmit={handleSave}>
                   {!isAdmin ? (
                     <Callout color="brand" size="s">
                       <p>
-                        변경 내용을 제출하면 <code className="den-mono">needs-review</code> 상태로
-                        기록되며 관리자 승인 후 확정됩니다.
+                        변경 내용을 제출하면 <strong>검토 필요</strong> 상태로 기록되며 관리자 승인
+                        후 공식 지식으로 반영됩니다.
                       </p>
                     </Callout>
                   ) : null}
                   {editError ? (
-                    <Callout color="danger" size="s">
+                    <Callout color="danger" size="s" role="alert">
                       <p>{editError}</p>
                     </Callout>
                   ) : null}
-                  <Field label="속성 JSON">
-                    <Textarea
-                      rows={12}
-                      value={editJson}
-                      onChange={(e) => setEditJson(e.target.value)}
-                      className="den-mono"
-                    />
-                  </Field>
+                  <StructuredAttributesEditor
+                    jsonText={editJson}
+                    onJsonChange={setEditJson}
+                    rows={12}
+                  />
                   <Field label="변경 사유">
                     <TextField
                       placeholder="변경 이유를 간단히 기록하세요"
@@ -264,8 +284,8 @@ function OntologyDetailPage() {
                       onChange={(e) => setEditReason(e.target.value)}
                     />
                   </Field>
-                  <div className="den-row" style={{ justifyContent: "flex-end" }}>
-                    <Button variant="outlined" onClick={() => setEditJson(null)}>
+                  <div className="den-row-end">
+                    <Button type="button" variant="outlined" onClick={() => setEditJson(null)}>
                       취소
                     </Button>
                     <Button
@@ -362,10 +382,10 @@ function OntologyDetailPage() {
                     <Table size="s" striped>
                       <thead>
                         <tr>
-                          <th>깊이</th>
-                          <th>엔티티 ID</th>
-                          <th>관계</th>
-                          <th>경로</th>
+                          <th scope="col">깊이</th>
+                          <th scope="col">엔티티 ID</th>
+                          <th scope="col">관계</th>
+                          <th scope="col">경로</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -400,17 +420,19 @@ function OntologyDetailPage() {
                     <Table size="s" striped>
                       <thead>
                         <tr>
-                          <th>구분</th>
-                          <th>자산 ID</th>
-                          <th>제목</th>
-                          <th>참조 경로</th>
+                          <th scope="col">구분</th>
+                          <th scope="col">자산 ID</th>
+                          <th scope="col">제목</th>
+                          <th scope="col">참조 경로</th>
                         </tr>
                       </thead>
                       <tbody>
                         {impactQuery.data.impactedAssets.map((asset) => (
                           <tr key={`${asset.canonicalKey}-${asset.viaEntityKey}`}>
                             <td>
-                              <Badge size="xs">{asset.assetType}</Badge>
+                              <Badge size="xs">
+                                {ASSET_TYPE_LABELS[asset.assetType] ?? asset.assetType}
+                              </Badge>
                             </td>
                             <td className="den-mono">{asset.canonicalKey}</td>
                             <td>{asset.title}</td>
@@ -431,25 +453,31 @@ function OntologyDetailPage() {
             revisionsQuery.isLoading ? (
               <Spinner label="리비전 이력 불러오는 중" />
             ) : (
-              <Card variant="outlined" size="s">
+              <div className="den-table-frame">
                 <Table size="s" striped>
                   <thead>
                     <tr>
-                      <th>버전</th>
-                      <th>변경 유형</th>
-                      <th>상태</th>
-                      <th>요약 · 사유</th>
-                      <th>시각</th>
-                      {isAdmin ? <th>동작</th> : null}
+                      <th scope="col">버전</th>
+                      <th scope="col">변경 유형</th>
+                      <th scope="col">상태</th>
+                      <th scope="col">요약 · 사유</th>
+                      <th scope="col" data-align="end">
+                        시각
+                      </th>
+                      {isAdmin ? (
+                        <th scope="col" data-align="end">
+                          동작
+                        </th>
+                      ) : null}
                     </tr>
                   </thead>
                   <tbody>
                     {(revisionsQuery.data ?? []).map((rev) => (
                       <tr key={rev.id}>
-                        <td className="den-mono">v{rev.revisionNo}</td>
+                        <td className="den-mono den-tabular">v{rev.revisionNo}</td>
                         <td>
                           <Badge variant="outlined" size="xs">
-                            {rev.changeType}
+                            {CHANGE_TYPE_LABELS[rev.changeType] ?? rev.changeType}
                           </Badge>
                         </td>
                         <td>
@@ -459,11 +487,11 @@ function OntologyDetailPage() {
                           <div>{rev.diffSummary ?? "-"}</div>
                           {rev.reason ? <div className="den-muted">{rev.reason}</div> : null}
                         </td>
-                        <td className="den-muted">
+                        <td className="den-muted" data-align="end">
                           {new Date(rev.createdAt).toLocaleString("ko-KR")}
                         </td>
                         {isAdmin ? (
-                          <td>
+                          <td data-align="end">
                             {rev.revisionNo !== entity.currentRevisionNo ? (
                               <Button
                                 size="xs"
@@ -484,38 +512,26 @@ function OntologyDetailPage() {
                     ))}
                   </tbody>
                 </Table>
-              </Card>
+              </div>
             )
           ) : null}
 
           {isAdmin ? (
-            <ModalDialog
+            <ConfirmAlertDialog
               id="delete-ontology-dialog"
-              ref={deleteDialogRef}
-              size="s"
-              label="엔티티 삭제 확인"
-            >
-              <div className="den-dialog-content">
-                <h2 className="den-dialog-title">엔티티 소프트 삭제</h2>
-                <p className="den-muted" style={{ margin: 0 }}>
-                  <code className="den-mono">{entity.entityKey}</code> 항목을 삭제하시겠습니까?
-                  연결된 아웃고잉 관계도 함께 정리됩니다.
-                </p>
-                <div className="den-row" style={{ justifyContent: "flex-end" }}>
-                  <Button variant="outlined" onClick={() => deleteDialogRef.current?.close()}>
-                    취소
-                  </Button>
-                  <Button
-                    color="danger"
-                    variant="accent"
-                    loading={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate()}
-                  >
-                    삭제
-                  </Button>
-                </div>
-              </div>
-            </ModalDialog>
+              open={deleteDialogOpen}
+              title="지식 항목을 삭제할까요?"
+              description={
+                <>
+                  <code className="den-mono">{entity.entityKey}</code> 항목과 연결된 아웃고잉
+                  관계가 함께 정리됩니다.
+                </>
+              }
+              confirmLabel="삭제"
+              loading={deleteMutation.isPending}
+              onCancel={() => setDeleteDialogOpen(false)}
+              onConfirm={() => deleteMutation.mutate()}
+            />
           ) : null}
         </div>
       )}

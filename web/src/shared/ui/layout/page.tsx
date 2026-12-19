@@ -58,16 +58,19 @@ export function Page({
             <Breadcrumb size="s">
               {crumbs.map((crumb, index) => {
                 const isLast = index === crumbs.length - 1;
-                if (isLast || !crumb.to) {
+                if (isLast) {
                   return (
-                    <span
+                    <h1
                       key={`${crumb.label}-${index}`}
-                      aria-current={isLast ? "page" : undefined}
-                      className={isLast ? "den-crumb-current" : undefined}
+                      aria-current="page"
+                      className="den-crumb-current"
                     >
                       {crumb.label}
-                    </span>
+                    </h1>
                   );
+                }
+                if (!crumb.to) {
+                  return <span key={`${crumb.label}-${index}`}>{crumb.label}</span>;
                 }
                 return (
                   <Link key={`${crumb.label}-${index}`} to={crumb.to}>
@@ -80,11 +83,14 @@ export function Page({
 
           <div className="den-mobile-only den-mobile-title-row">
             {parentCrumb?.to ? (
-              <Link to={parentCrumb.to} aria-label={`${parentCrumb.label}로 돌아가기`}>
-                <Button variant="plain" size="s">
-                  <Icon name="chevron-left" size={18} />
-                </Button>
-              </Link>
+              <Button
+                render={<Link to={parentCrumb.to} />}
+                variant="plain"
+                size="s"
+                aria-label={`${parentCrumb.label}로 돌아가기`}
+              >
+                <Icon name="chevron-left" size={18} />
+              </Button>
             ) : null}
             <h1 className="den-mobile-title">{currentTitle}</h1>
           </div>

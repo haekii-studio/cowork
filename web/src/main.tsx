@@ -7,6 +7,7 @@ import { solarCoreIcons } from "@/shared/ui/icon";
 import { queryClient } from "@/app/providers/query-client";
 import { initThemeOnBoot } from "@/app/providers/theme-store";
 import { router } from "@/app/router/router";
+import "pretendard/dist/web/variable/pretendardvariable.css";
 import "@/app/styles/den.css";
 
 configureIcons(solarCoreIcons("duotone"));

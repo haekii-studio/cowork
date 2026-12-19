@@ -307,13 +307,15 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                       <option value="1">중요도 1</option>
                     </Select>
                   </div>
-                  <Textarea
-                    rows={2}
-                    size="s"
-                    placeholder="예: 답변은 요약 표와 실행 체크리스트 위주로 정리해 줘"
-                    value={memContent}
-                    onChange={(e) => setMemContent(e.target.value)}
-                  />
+                  <Field label="기억 내용">
+                    <Textarea
+                      rows={2}
+                      size="s"
+                      placeholder="예: 답변은 요약 표와 실행 체크리스트 위주로 정리해 줘"
+                      value={memContent}
+                      onChange={(e) => setMemContent(e.target.value)}
+                    />
+                  </Field>
                   <Button
                     type="submit"
                     variant="outlined"

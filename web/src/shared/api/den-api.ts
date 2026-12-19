@@ -91,6 +91,7 @@ export const meQueryOptions = () =>
   queryOptions({
     queryKey: denQueryKeys.me,
     queryFn: () => apiRequest<UserView>("/api/v1/auth/me"),
+    staleTime: 30_000,
     retry: false,
   });
 

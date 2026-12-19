@@ -6,7 +6,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -98,15 +97,17 @@ function AdminUsersPage() {
       ) : users.length === 0 ? (
         <DenEmptyState kind="empty" title="등록된 사용자가 없습니다" />
       ) : (
-        <Card variant="outlined" size="s">
+        <div className="den-table-frame">
           <Table size="m" striped>
             <thead>
               <tr>
-                <th>표시 이름</th>
-                <th>이메일</th>
-                <th>역할</th>
-                <th>상태</th>
-                <th>생성 시각</th>
+                <th scope="col">표시 이름</th>
+                <th scope="col">이메일</th>
+                <th scope="col">역할</th>
+                <th scope="col">상태</th>
+                <th scope="col" data-align="end">
+                  생성 시각
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -126,7 +127,7 @@ function AdminUsersPage() {
                   <td className="den-mono">{u.email}</td>
                   <td>
                     <Badge color={isAdminRole(u.role) ? "brand" : "neutral"} size="s">
-                      {getRoleLabel(u.role)} ({u.role})
+                      {getRoleLabel(u.role)}
                     </Badge>
                   </td>
                   <td>
@@ -134,12 +135,14 @@ function AdminUsersPage() {
                       {u.isActive ? "활성" : "비활성"}
                     </Badge>
                   </td>
-                  <td className="den-muted">{new Date(u.createdAt).toLocaleString("ko-KR")}</td>
+                  <td className="den-muted" data-align="end">
+                    {new Date(u.createdAt).toLocaleString("ko-KR")}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        </Card>
+        </div>
       )}
 
       <ModalDialog
@@ -151,7 +154,7 @@ function AdminUsersPage() {
         <form className="den-dialog-content" onSubmit={handleSubmit}>
           <h2 className="den-dialog-title">팀원 계정 생성</h2>
           {formError ? (
-            <Callout color="danger" size="s">
+            <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}

@@ -17,7 +17,9 @@ import {
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import type { ProjectView } from "@/shared/api/types";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -37,6 +39,7 @@ function AdminProjectsPage() {
   const createDialogRef = useRef<HTMLDialogElement>(null);
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [pendingDeleteProject, setPendingDeleteProject] = useState<ProjectView | null>(null);
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
   const [repoSlug, setRepoSlug] = useState("");
@@ -162,16 +165,18 @@ function AdminProjectsPage() {
           }
         />
       ) : (
-        <Card variant="outlined" size="s">
+        <div className="den-table-frame">
           <Table size="m" striped>
             <thead>
               <tr>
-                <th>슬러그</th>
-                <th>이름 · 저장소</th>
-                <th>연결 제품 지식</th>
-                <th>공개 범위</th>
-                <th>상태</th>
-                <th>동작</th>
+                <th scope="col">슬러그</th>
+                <th scope="col">이름 · 저장소</th>
+                <th scope="col">연결 제품 지식</th>
+                <th scope="col">공개 범위</th>
+                <th scope="col">상태</th>
+                <th scope="col" data-align="end">
+                  동작
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -193,8 +198,8 @@ function AdminProjectsPage() {
                       {p.isActive ? "활성" : "비활성"}
                     </Badge>
                   </td>
-                  <td>
-                    <div className="den-row">
+                  <td data-align="end">
+                    <div className="den-row-end">
                       <Button
                         size="xs"
                         variant={selectedSlug === p.slug ? "accent" : "outlined"}
@@ -216,7 +221,7 @@ function AdminProjectsPage() {
                         color="danger"
                         variant="plain"
                         loading={deleteMutation.isPending && deleteMutation.variables === p.slug}
-                        onClick={() => deleteMutation.mutate(p.slug)}
+                        onClick={() => setPendingDeleteProject(p)}
                       >
                         삭제
                       </Button>
@@ -226,7 +231,7 @@ function AdminProjectsPage() {
               ))}
             </tbody>
           </Table>
-        </Card>
+        </div>
       )}
 
       {selectedProject ? (
@@ -254,11 +259,11 @@ function AdminProjectsPage() {
             <Table size="m" striped>
               <thead>
                 <tr>
-                  <th>유형</th>
-                  <th>항목 · 배치 경로</th>
-                  <th>버전</th>
-                  <th>상태</th>
-                  <th>비고</th>
+                  <th scope="col">유형</th>
+                  <th scope="col">항목 · 배치 경로</th>
+                  <th scope="col">버전</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">비고</th>
                 </tr>
               </thead>
               <tbody>
@@ -318,7 +323,7 @@ function AdminProjectsPage() {
         <form className="den-dialog-content" onSubmit={handleSubmit}>
           <h2 className="den-dialog-title">허용 프로젝트 등록</h2>
           {formError ? (
-            <Callout color="danger" size="s">
+            <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}
@@ -356,7 +361,7 @@ function AdminProjectsPage() {
               </Select>
             </Field>
           </FieldGroup>
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+          <div className="den-row-end">
             <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
               취소
             </Button>
@@ -371,6 +376,30 @@ function AdminProjectsPage() {
           </div>
         </form>
       </ModalDialog>
+
+      <ConfirmAlertDialog
+        id="delete-project-dialog"
+        open={pendingDeleteProject !== null}
+        title="프로젝트 허용을 해제할까요?"
+        description={
+          pendingDeleteProject ? (
+            <>
+              <strong>{pendingDeleteProject.name}</strong> (
+              <code className="den-mono">{pendingDeleteProject.slug}</code>) 프로젝트가 비활성화되며
+              연결된 외부 개발 도구의 MCP 호출이 차단됩니다.
+            </>
+          ) : null
+        }
+        confirmLabel="프로젝트 삭제"
+        loading={deleteMutation.isPending}
+        onCancel={() => setPendingDeleteProject(null)}
+        onConfirm={() => {
+          if (!pendingDeleteProject) return;
+          deleteMutation.mutate(pendingDeleteProject.slug, {
+            onSettled: () => setPendingDeleteProject(null),
+          });
+        }}
+      />
     </Page>
   );
 }

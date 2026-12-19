@@ -19,9 +19,10 @@ import {
 import { Icon } from "@/shared/ui/icon";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { PatScope } from "@/shared/api/types";
+import type { PatScope, PatView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import { VisibilityBadge } from "@/shared/ui/status-badge";
@@ -52,6 +53,7 @@ function AccountDeveloperPage() {
 
   const [tab, setTab] = useState("quickstart");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [pendingRevokePat, setPendingRevokePat] = useState<PatView | null>(null);
 
   const [name, setName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState("90");
@@ -180,6 +182,7 @@ function AccountDeveloperPage() {
         <SegmentedControl
           label="개발자 연동 보기"
           size="s"
+          fit="content"
           value={tab}
           onValueChange={setTab}
           options={[
@@ -342,16 +345,18 @@ function AccountDeveloperPage() {
               }
             />
           ) : (
-            <Card variant="outlined" size="s">
+            <div className="den-table-frame">
               <Table size="m" striped>
                 <thead>
                   <tr>
-                    <th>이름</th>
-                    <th>접두사</th>
-                    <th>스코프</th>
-                    <th>만료 · 최근 사용</th>
-                    <th>상태</th>
-                    <th>동작</th>
+                    <th scope="col">이름</th>
+                    <th scope="col">접두사</th>
+                    <th scope="col">스코프</th>
+                    <th scope="col">만료 · 최근 사용</th>
+                    <th scope="col">상태</th>
+                    <th scope="col" data-align="end">
+                      동작
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -368,7 +373,7 @@ function AccountDeveloperPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="den-muted">
+                      <td className="den-muted den-tabular">
                         <div>
                           만료:{" "}
                           {t.expiresAt
@@ -387,14 +392,14 @@ function AccountDeveloperPage() {
                           {t.revokedAt ? "폐기됨" : "활성"}
                         </Badge>
                       </td>
-                      <td>
+                      <td data-align="end">
                         {!t.revokedAt ? (
                           <Button
                             size="xs"
                             color="danger"
                             variant="outlined"
                             loading={revokeMutation.isPending && revokeMutation.variables === t.id}
-                            onClick={() => revokeMutation.mutate(t.id)}
+                            onClick={() => setPendingRevokePat(t)}
                           >
                             폐기
                           </Button>
@@ -404,7 +409,7 @@ function AccountDeveloperPage() {
                   ))}
                 </tbody>
               </Table>
-            </Card>
+            </div>
           )}
         </div>
       ) : (
@@ -426,15 +431,17 @@ function AccountDeveloperPage() {
               description="빠른 시작 탭에서 전역 MCP를 연결하고 에이전트에게 'Den으로 온보딩해 줘'라고 요청하거나, 관리자에게 프로젝트 등록을 요청하세요."
             />
           ) : (
-            <Card variant="outlined" size="s">
+            <div className="den-table-frame">
               <Table size="m" striped>
                 <thead>
                   <tr>
-                    <th>슬러그</th>
-                    <th>이름 · 저장소</th>
-                    <th>연결 제품 지식</th>
-                    <th>공개 범위</th>
-                    <th>연결 설정</th>
+                    <th scope="col">슬러그</th>
+                    <th scope="col">이름 · 저장소</th>
+                    <th scope="col">연결 제품 지식</th>
+                    <th scope="col">공개 범위</th>
+                    <th scope="col" data-align="end">
+                      연결 설정
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -453,7 +460,7 @@ function AccountDeveloperPage() {
                       <td>
                         <VisibilityBadge visibility={p.visibility} />
                       </td>
-                      <td>
+                      <td data-align="end">
                         <Button
                           size="xs"
                           variant={selectedSlug === p.slug ? "accent" : "outlined"}
@@ -467,7 +474,7 @@ function AccountDeveloperPage() {
                   ))}
                 </tbody>
               </Table>
-            </Card>
+            </div>
           )}
 
           {selectedSlug && snippetsQuery.data ? (
@@ -496,7 +503,7 @@ function AccountDeveloperPage() {
         <form className="den-dialog-content" onSubmit={handleSubmit}>
           <h2 className="den-dialog-title">새 액세스 토큰 발급</h2>
           {formError ? (
-            <Callout color="danger" size="s">
+            <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}
@@ -536,7 +543,7 @@ function AccountDeveloperPage() {
               </div>
             </Field>
           </FieldGroup>
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+          <div className="den-row-end">
             <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
               취소
             </Button>
@@ -552,6 +559,30 @@ function AccountDeveloperPage() {
           </div>
         </form>
       </ModalDialog>
+
+      <ConfirmAlertDialog
+        id="revoke-pat-dialog"
+        open={pendingRevokePat !== null}
+        title="액세스 토큰을 폐기할까요?"
+        description={
+          pendingRevokePat ? (
+            <>
+              <strong>{pendingRevokePat.name}</strong> (
+              <code className="den-mono">{pendingRevokePat.tokenPrefix}…</code>) 토큰을 사용하는
+              코딩 에이전트의 MCP 연결이 즉시 차단됩니다.
+            </>
+          ) : null
+        }
+        confirmLabel="토큰 폐기"
+        loading={revokeMutation.isPending}
+        onCancel={() => setPendingRevokePat(null)}
+        onConfirm={() => {
+          if (!pendingRevokePat) return;
+          revokeMutation.mutate(pendingRevokePat.id, {
+            onSettled: () => setPendingRevokePat(null),
+          });
+        }}
+      />
     </Page>
   );
 }

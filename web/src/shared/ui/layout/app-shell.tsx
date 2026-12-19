@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -31,7 +32,7 @@ import { BrandMark } from "@/shared/ui/brand-mark";
 import { CommandSearchModal } from "./command-search-modal";
 import {
   ACCOUNT_NAV_ITEMS,
-  ADMIN_NAV_ITEMS,
+  ADMIN_NAV_GROUPS,
   WORKSPACE_NAV_ITEMS,
   getSpaceTitle,
   isNavItemActive,
@@ -81,6 +82,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [dragging, setDragging] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const mobileSheetRef = useRef<HTMLDialogElement>(null);
 
   const isAdmin = isAdminRole(user.role);
   const space = spaceOf(pathname);
@@ -99,6 +101,10 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const openSearch = useCallback(() => {
     setSearchOpen(true);
+  }, []);
+
+  const openMobileMenu = useCallback(() => {
+    mobileSheetRef.current?.showModal();
   }, []);
 
   useEffect(() => {
@@ -191,19 +197,15 @@ export function AppShell({ user, children }: AppShellProps) {
   );
 
   const chromeValue = useMemo(
-    () => ({ sidebarToggle, openSearch }),
-    [sidebarToggle, openSearch],
+    () => ({ sidebarToggle, openSearch, openMobileMenu }),
+    [sidebarToggle, openSearch, openMobileMenu],
   );
-
-  const spaceItems =
-    space === "admin"
-      ? ADMIN_NAV_ITEMS
-      : space === "account"
-        ? ACCOUNT_NAV_ITEMS
-        : WORKSPACE_NAV_ITEMS;
 
   return (
     <div className="den-app-shell" data-den-layout={layout} data-dragging={dragging ? "" : undefined}>
+      <a href="#den-main-content" className="den-skip-link">
+        본문으로 건너뛰기
+      </a>
       <div className="den-shell-stage">
         <aside
           className="den-rail"
@@ -229,7 +231,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   >
                     <Icon name="arrow-left" size={16} />
                     {!collapsed ? (
-                      <span className="den-space-title">{getSpaceTitle(space)}</span>
+                      <span className="den-space-title">워크스페이스</span>
                     ) : null}
                   </Link>
                 )}
@@ -279,23 +281,32 @@ export function AppShell({ user, children }: AppShellProps) {
               </div>
             }
           >
-            {space === "workspace" ? (
-              <SidebarNavigationGroup>
-                <SidebarNavigationItem
-                  icon={<Icon name="search" size={18} />}
-                  end={<kbd className="den-kbd">Ctrl K</kbd>}
-                  onClick={openSearch}
-                >
-                  탐색
-                </SidebarNavigationItem>
-              </SidebarNavigationGroup>
-            ) : null}
-
-            <SidebarNavigationGroup
-              label={collapsed ? undefined : space === "workspace" ? "워크스페이스" : getSpaceTitle(space)}
-            >
-              {renderNavItems(spaceItems)}
+            <SidebarNavigationGroup>
+              <SidebarNavigationItem
+                icon={<Icon name="search" size={18} />}
+                end={<kbd className="den-kbd">Ctrl K</kbd>}
+                onClick={openSearch}
+              >
+                탐색
+              </SidebarNavigationItem>
             </SidebarNavigationGroup>
+
+            {space === "admin" ? (
+              ADMIN_NAV_GROUPS.map((group) => (
+                <SidebarNavigationGroup
+                  key={group.label}
+                  label={collapsed ? undefined : group.label}
+                >
+                  {renderNavItems(group.items)}
+                </SidebarNavigationGroup>
+              ))
+            ) : (
+              <SidebarNavigationGroup
+                label={collapsed ? undefined : space === "workspace" ? "워크스페이스" : getSpaceTitle(space)}
+              >
+                {renderNavItems(space === "account" ? ACCOUNT_NAV_ITEMS : WORKSPACE_NAV_ITEMS)}
+              </SidebarNavigationGroup>
+            )}
           </SidebarNavigation>
         </aside>
 
@@ -309,7 +320,7 @@ export function AppShell({ user, children }: AppShellProps) {
         ) : null}
 
         <div className="den-surface-wrap">
-          <main className="den-surface">
+          <main id="den-main-content" tabIndex={-1} className="den-surface">
             <PageChromeProvider value={chromeValue}>{children}</PageChromeProvider>
           </main>
         </div>
@@ -373,14 +384,14 @@ export function AppShell({ user, children }: AppShellProps) {
         </div>
       </Popover>
 
-      {!pathname.startsWith("/assistant") ? (
-        <PhoneBar
-          pathname={pathname}
-          user={user}
-          onOpenSearch={openSearch}
-          onLogout={handleLogout}
-        />
-      ) : null}
+      <PhoneBar
+        pathname={pathname}
+        user={user}
+        floating={!pathname.startsWith("/assistant")}
+        sheetRef={mobileSheetRef}
+        onOpenSearch={openSearch}
+        onLogout={handleLogout}
+      />
 
       <CommandSearchModal
         open={searchOpen}

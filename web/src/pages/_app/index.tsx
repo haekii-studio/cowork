@@ -192,6 +192,7 @@ function FeedHomePage() {
         <SegmentedControl
           label="피드 유형 필터"
           size="s"
+          fit="content"
           value={kindFilter}
           onValueChange={(value) => setKindFilter(value as KindFilter)}
           options={[

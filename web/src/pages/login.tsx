@@ -17,6 +17,14 @@ import { BrandMark } from "@/shared/ui/brand-mark";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context }) => {
+    // 방금 /_app 인증 검사에서 미인증으로 리다이렉트된 직후에는 /auth/me 중복 401 호출을 건너뜁니다.
+    const existingState = context.queryClient.getQueryState(denQueryKeys.me);
+    if (
+      existingState?.status === "error" &&
+      Date.now() - existingState.errorUpdatedAt < 5_000
+    ) {
+      return;
+    }
     let authenticated = false;
     try {
       await context.queryClient.ensureQueryData(meQueryOptions());
@@ -66,7 +74,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="den-login-wrap">
+    <main className="den-login-wrap">
       <div className="den-login-card">
         <Card
           variant="outlined"
@@ -85,7 +93,7 @@ function LoginPage() {
         >
           <form className="den-stack-m" onSubmit={(e) => void handleSubmit(e)}>
             {errorMessage ? (
-              <Callout color="danger" size="s">
+              <Callout color="danger" size="s" role="alert">
                 <p>{errorMessage}</p>
               </Callout>
             ) : null}
@@ -95,7 +103,7 @@ function LoginPage() {
                 <TextField
                   type="email"
                   autoComplete="email"
-                  placeholder="admin@example.com"
+                  placeholder="name@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -117,15 +125,12 @@ function LoginPage() {
               로그인
             </Button>
 
-            <Callout color="neutral" variant="filled" size="s">
-              <p>
-                초기 배포 시 환경변수 <code className="den-mono">DEN_BOOTSTRAP_ADMIN_EMAIL</code>로
-                생성된 Owner 계정으로 로그인합니다.
-              </p>
-            </Callout>
+            <p className="den-muted" style={{ margin: 0, textAlign: "center" }}>
+              계정 발급이나 비밀번호 재설정은 워크스페이스 관리자에게 문의하세요.
+            </p>
           </form>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

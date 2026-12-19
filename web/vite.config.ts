@@ -19,6 +19,8 @@ export default defineConfig({
       manifest: false,
       includeAssets: ["den-icon.svg", "brand/*"],
       workbox: {
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallbackDenylist: [
           /^\/api\//,
           /^\/mcp/,
@@ -32,6 +34,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
     },
+    dedupe: ["react", "react-dom"],
   },
   server: {
     port: 5173,

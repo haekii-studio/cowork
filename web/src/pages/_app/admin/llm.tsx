@@ -18,7 +18,8 @@ import {
 import { Icon } from "@/shared/ui/icon";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { LlmProviderType } from "@/shared/api/types";
+import type { LlmProviderType, LlmProviderView } from "@/shared/api/types";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_app/admin/llm")({
 });
 
 const MODEL_PLACEHOLDERS: Record<LlmProviderType, string> = {
-  openai: "gpt-4o-mini",
+  openai: "gpt-4.1-mini",
   anthropic: "claude-sonnet-4-5",
   google: "gemini-3.5-flash",
   openai_compatible: "qwen2.5:14b 또는 openrouter/model-id",
@@ -47,11 +48,12 @@ function AdminLlmProvidersPage() {
 
   const [name, setName] = useState("");
   const [providerType, setProviderType] = useState<LlmProviderType>("openai");
-  const [defaultModel, setDefaultModel] = useState("gpt-4o-mini");
+  const [defaultModel, setDefaultModel] = useState("gpt-4.1-mini");
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isDefault, setIsDefault] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  const [pendingDeleteProvider, setPendingDeleteProvider] = useState<LlmProviderView | null>(null);
 
   const providersQuery = useQuery({
     queryKey: denQueryKeys.llmProviders,
@@ -180,16 +182,18 @@ function AdminLlmProvidersPage() {
           />
         </Card>
       ) : (
-        <Card variant="outlined" size="m">
-          <Table>
+        <div className="den-table-frame">
+          <Table size="m" striped>
             <thead>
               <tr>
-                <th>이름</th>
-                <th>유형</th>
-                <th>기본 모델</th>
-                <th>API 키 힌트</th>
-                <th>상태</th>
-                <th>작업</th>
+                <th scope="col">이름</th>
+                <th scope="col">유형</th>
+                <th scope="col">기본 모델</th>
+                <th scope="col">API 키 힌트</th>
+                <th scope="col">상태</th>
+                <th scope="col" data-align="end">
+                  작업
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -218,8 +222,8 @@ function AdminLlmProvidersPage() {
                       </Badge>
                     </div>
                   </td>
-                  <td>
-                    <div className="den-row" style={{ gap: "4px" }}>
+                  <td data-align="end">
+                    <div className="den-row-end" style={{ gap: "4px" }}>
                       {!prov.isDefault && prov.enabled ? (
                         <Button
                           variant="outlined"
@@ -250,7 +254,7 @@ function AdminLlmProvidersPage() {
                         color="danger"
                         size="xs"
                         disabled={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(prov.id)}
+                        onClick={() => setPendingDeleteProvider(prov)}
                       >
                         삭제
                       </Button>
@@ -260,7 +264,7 @@ function AdminLlmProvidersPage() {
               ))}
             </tbody>
           </Table>
-        </Card>
+        </div>
       )}
 
       <ModalDialog id="den-create-llm-provider" ref={dialogRef} size="m" label="AI 서비스 추가">
@@ -279,7 +283,7 @@ function AdminLlmProvidersPage() {
           </div>
 
           {formError ? (
-            <Callout color="danger" variant="filled-outlined" size="s">
+            <Callout color="danger" variant="filled-outlined" size="s" role="alert">
               {formError}
             </Callout>
           ) : null}
@@ -361,7 +365,7 @@ function AdminLlmProvidersPage() {
             </label>
           </FieldGroup>
 
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+          <div className="den-row-end">
             <Button
               type="button"
               variant="plain"
@@ -383,6 +387,30 @@ function AdminLlmProvidersPage() {
           </div>
         </form>
       </ModalDialog>
+
+      <ConfirmAlertDialog
+        id="delete-llm-provider-dialog"
+        open={pendingDeleteProvider !== null}
+        title="AI 서비스를 삭제할까요?"
+        description={
+          pendingDeleteProvider ? (
+            <>
+              <strong>{pendingDeleteProvider.name}</strong> ({pendingDeleteProvider.defaultModel})
+              설정과 암호화된 API 키가 삭제됩니다. 이 서비스를 사용 중인 AI 비서는 팀 기본 모델로
+              전환됩니다.
+            </>
+          ) : null
+        }
+        confirmLabel="서비스 삭제"
+        loading={deleteMutation.isPending}
+        onCancel={() => setPendingDeleteProvider(null)}
+        onConfirm={() => {
+          if (!pendingDeleteProvider) return;
+          deleteMutation.mutate(pendingDeleteProvider.id, {
+            onSettled: () => setPendingDeleteProvider(null),
+          });
+        }}
+      />
     </Page>
   );
 }

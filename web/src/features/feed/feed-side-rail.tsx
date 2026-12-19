@@ -22,6 +22,10 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
     queryKey: denQueryKeys.catalogList({ status: "verified", size: 4 }),
     queryFn: () => denApi.catalog.list({ status: "verified", size: 4 }),
   });
+  const catalogCountQuery = useQuery({
+    queryKey: denQueryKeys.catalogList({ status: "verified", size: 100 }),
+    queryFn: () => denApi.catalog.list({ status: "verified", size: 100 }),
+  });
   const projectsQuery = useQuery({
     queryKey: denQueryKeys.projects,
     queryFn: () => denApi.projects.list(),
@@ -29,6 +33,8 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
 
   const stats = statsQuery.data;
   const pendingReviewCount = stats?.byStatus["needs-review"] ?? 0;
+  const verifiedCatalogCount = catalogCountQuery.data?.items.length ?? 0;
+  const hasMoreCatalog = Boolean(catalogCountQuery.data?.nextCursor);
 
   return (
     <aside className="den-feed-rail" aria-label="워크스페이스 요약">
@@ -43,11 +49,14 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         }
         footer={
           isAdmin && pendingReviewCount > 0 ? (
-            <Link to="/admin/governance">
-              <Button variant="plain" size="xs" end={<Icon name="arrow-right" size={13} />}>
-                검토 대기 {pendingReviewCount}건 확인하기
-              </Button>
-            </Link>
+            <Button
+              render={<Link to="/admin/governance" />}
+              variant="plain"
+              size="xs"
+              end={<Icon name="arrow-right" size={13} />}
+            >
+              검토 대기 {pendingReviewCount}건 확인하기
+            </Button>
           ) : undefined
         }
       >
@@ -62,7 +71,14 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
           </div>
           <div className="den-rail-kpi">
             <span className="den-rail-kpi-label">스킬 · 도구</span>
-            <span className="den-rail-kpi-value">{recentCatalogQuery.data?.items.length ?? 0}</span>
+            {catalogCountQuery.isLoading ? (
+              <Skeleton shape="text" width="36px" height="24px" />
+            ) : (
+              <span className="den-rail-kpi-value">
+                {verifiedCatalogCount}
+                {hasMoreCatalog ? "+" : ""}
+              </span>
+            )}
           </div>
           <div className="den-rail-kpi">
             <span className="den-rail-kpi-label">프로젝트</span>
@@ -94,11 +110,14 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
           </div>
         }
         footer={
-          <Link to="/ontology">
-            <Button variant="plain" size="xs" end={<Icon name="arrow-right" size={13} />}>
-              지식 허브 전체 보기
-            </Button>
-          </Link>
+          <Button
+            render={<Link to="/ontology" />}
+            variant="plain"
+            size="xs"
+            end={<Icon name="arrow-right" size={13} />}
+          >
+            지식 허브 전체 보기
+          </Button>
         }
       >
         <div className="den-stack-xs">
@@ -138,11 +157,14 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
           </div>
         }
         footer={
-          <Link to="/catalog">
-            <Button variant="plain" size="xs" end={<Icon name="arrow-right" size={13} />}>
-              마켓스토어 열기
-            </Button>
-          </Link>
+          <Button
+            render={<Link to="/catalog" />}
+            variant="plain"
+            size="xs"
+            end={<Icon name="arrow-right" size={13} />}
+          >
+            마켓스토어 열기
+          </Button>
         }
       >
         <div className="den-stack-xs">

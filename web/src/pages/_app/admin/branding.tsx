@@ -239,7 +239,7 @@ function AdminBrandingPage() {
         >
           <form className="den-stack-m" onSubmit={handleSaveIdentity}>
             {identityError ? (
-              <Callout color="danger" size="s">
+              <Callout color="danger" size="s" role="alert">
                 <p>{identityError}</p>
               </Callout>
             ) : null}
@@ -273,25 +273,27 @@ function AdminBrandingPage() {
               >
                 <div className="den-branding-color-row">
                   <div className="den-branding-swatches">
-                    {THEME_COLOR_PRESETS.map((preset) => (
-                      <button
-                        key={preset.value}
-                        type="button"
-                        className="den-branding-swatch"
-                        data-selected={
-                          themeColor.toLowerCase() === preset.value.toLowerCase() ? "" : undefined
-                        }
-                        title={`${preset.label} (${preset.value})`}
-                        aria-label={`${preset.label} ${preset.value}`}
-                        onClick={() => setThemeColorDraft(preset.value)}
-                      >
-                        <span
-                          className="den-branding-swatch-dot"
-                          style={{ backgroundColor: preset.value }}
-                        />
-                        <span>{preset.label}</span>
-                      </button>
-                    ))}
+                    {THEME_COLOR_PRESETS.map((preset) => {
+                      const selected = themeColor.toLowerCase() === preset.value.toLowerCase();
+                      return (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          className="den-branding-swatch"
+                          data-selected={selected ? "" : undefined}
+                          aria-pressed={selected}
+                          title={`${preset.label} (${preset.value})`}
+                          aria-label={`${preset.label} ${preset.value}`}
+                          onClick={() => setThemeColorDraft(preset.value)}
+                        >
+                          <span
+                            className="den-branding-swatch-dot"
+                            style={{ backgroundColor: preset.value }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <div className="den-branding-color-input">
                     <input
@@ -350,7 +352,7 @@ function AdminBrandingPage() {
         >
           <div className="den-stack-m">
             {logoError ? (
-              <Callout color="danger" size="s">
+              <Callout color="danger" size="s" role="alert">
                 <p>{logoError}</p>
               </Callout>
             ) : null}
@@ -361,6 +363,8 @@ function AdminBrandingPage() {
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml"
                 className="den-sr-only"
+                tabIndex={-1}
+                aria-label="로고 이미지 파일 선택"
                 onChange={handleFileChange}
               />
               <Button
@@ -403,23 +407,25 @@ function AdminBrandingPage() {
                 <div className="den-branding-option-group">
                   <span className="den-branding-option-label">모바일 앱 아이콘 배경색</span>
                   <div className="den-branding-swatches">
-                    {ICON_BG_PRESETS.map((preset) => (
-                      <button
-                        key={preset.value}
-                        type="button"
-                        className="den-branding-swatch"
-                        data-selected={
-                          iconBgColor.toLowerCase() === preset.value.toLowerCase() ? "" : undefined
-                        }
-                        onClick={() => setIconBgColor(preset.value)}
-                      >
-                        <span
-                          className="den-branding-swatch-dot"
-                          style={{ backgroundColor: preset.value }}
-                        />
-                        <span>{preset.label}</span>
-                      </button>
-                    ))}
+                    {ICON_BG_PRESETS.map((preset) => {
+                      const selected = iconBgColor.toLowerCase() === preset.value.toLowerCase();
+                      return (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          className="den-branding-swatch"
+                          data-selected={selected ? "" : undefined}
+                          aria-pressed={selected}
+                          onClick={() => setIconBgColor(preset.value)}
+                        >
+                          <span
+                            className="den-branding-swatch-dot"
+                            style={{ backgroundColor: preset.value }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
                     <input
                       type="color"
                       aria-label="앱 아이콘 배경색 직접 선택"
@@ -433,17 +439,21 @@ function AdminBrandingPage() {
                 <div className="den-branding-option-group">
                   <span className="den-branding-option-label">아이콘 여백</span>
                   <div className="den-branding-swatches">
-                    {PADDING_PRESETS.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        className="den-branding-swatch"
-                        data-selected={paddingRatio === preset.value ? "" : undefined}
-                        onClick={() => setPaddingRatio(preset.value)}
-                      >
-                        <span>{preset.label}</span>
-                      </button>
-                    ))}
+                    {PADDING_PRESETS.map((preset) => {
+                      const selected = paddingRatio === preset.value;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          className="den-branding-swatch"
+                          data-selected={selected ? "" : undefined}
+                          aria-pressed={selected}
+                          onClick={() => setPaddingRatio(preset.value)}
+                        >
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -463,7 +473,7 @@ function AdminBrandingPage() {
             <Divider />
 
             <div className="den-branding-preview-grid">
-              <div className="den-branding-preview-card" data-surface="light">
+              <div className="den-branding-preview-card" data-hkui-color-scheme="light">
                 <span className="den-branding-preview-caption">사이드바 · 라이트</span>
                 <div className="den-branding-preview-header">
                   <span className="den-brand-mark" data-size="s">
@@ -473,7 +483,7 @@ function AdminBrandingPage() {
                 </div>
               </div>
 
-              <div className="den-branding-preview-card" data-surface="dark">
+              <div className="den-branding-preview-card" data-hkui-color-scheme="dark">
                 <span className="den-branding-preview-caption">사이드바 · 다크</span>
                 <div className="den-branding-preview-header">
                   <span className="den-brand-mark" data-size="s">

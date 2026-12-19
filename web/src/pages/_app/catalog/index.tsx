@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Callout,
   Card,
@@ -37,7 +36,6 @@ import {
   CatalogTypeBadge,
   OntologyStatusBadge,
   RuntimeBadge,
-  VisibilityBadge,
 } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/catalog/")({
@@ -52,6 +50,7 @@ const AUDIENCE_LABELS: Record<string, string> = {
 
 const ORIGIN_LABELS: Record<string, string> = {
   local: "사내 등록",
+  synced: "외부 동기화",
   feed: "외부 동기화",
 };
 
@@ -193,11 +192,14 @@ function CatalogPage() {
       toolsActive={Boolean(q.trim() || runtimeFilter !== "all" || visibility !== "all")}
       actions={
         isAdmin ? (
-          <Link to="/admin/feeds">
-            <Button variant="outlined" size="s" start={<Icon name="refresh" size={14} />}>
-              외부 스킬 동기화
-            </Button>
-          </Link>
+          <Button
+            render={<Link to="/admin/feeds" />}
+            variant="outlined"
+            size="s"
+            start={<Icon name="refresh" size={14} />}
+          >
+            외부 스킬 동기화
+          </Button>
         ) : null
       }
       create={
@@ -215,6 +217,7 @@ function CatalogPage() {
         <SegmentedControl
           label="카탈로그 유형"
           size="s"
+          fit="content"
           value={itemType}
           onValueChange={setItemType}
           options={[
@@ -295,10 +298,13 @@ function CatalogPage() {
                 <div className="den-stack-xs">
                   <div className="den-row-between">
                     <CatalogTypeBadge itemType={item.itemType} />
-                    <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
-                      <VisibilityBadge visibility={item.visibility} />
+                    {item.status !== "verified" ? (
                       <OntologyStatusBadge status={item.status} />
-                    </div>
+                    ) : (
+                      <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                        {item.visibility === "public" ? "외부 공개" : "사내 전용"}
+                      </span>
+                    )}
                   </div>
                   <Link
                     to="/catalog/$itemType/$slug"
@@ -316,16 +322,14 @@ function CatalogPage() {
               }
               footer={
                 <div className="den-row-between">
-                  <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+                  <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
                     <RuntimeBadge runtime={item.runtime} />
-                    <Badge variant="outlined" size="xs">
-                      {AUDIENCE_LABELS[item.audience] ?? item.audience}
-                    </Badge>
-                    <Badge variant="outlined" size="xs">
+                    <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                      {AUDIENCE_LABELS[item.audience] ?? item.audience} ·{" "}
                       {ORIGIN_LABELS[item.origin] ?? item.origin}
-                    </Badge>
+                    </span>
                   </div>
-                  <span className="den-mono den-muted">v{item.version}</span>
+                  <span className="den-mono den-muted den-tabular">v{item.version}</span>
                 </div>
               }
             >
@@ -356,7 +360,7 @@ function CatalogPage() {
             </Callout>
           ) : null}
           {itemFormError ? (
-            <Callout color="danger" size="s">
+            <Callout color="danger" size="s" role="alert">
               <p>{itemFormError}</p>
             </Callout>
           ) : null}
@@ -370,20 +374,6 @@ function CatalogPage() {
                 <option value="skill">스킬 (.agents/skills/*/SKILL.md)</option>
                 <option value="mcp">승인 MCP 명세</option>
                 <option value="bundle">스택 번들</option>
-              </Select>
-            </Field>
-            <Field
-              label="실행 환경"
-              description="코딩 에이전트 전용 스킬은 프로젝트 Git에 설치되며 웹 AI 비서 목록에는 나타나지 않습니다."
-              required
-            >
-              <Select
-                value={newRuntime}
-                onChange={(e) => setNewRuntime(e.target.value as CatalogRuntime)}
-              >
-                <option value="workspace">코딩 에이전트용 (Claude Code · Codex · Antigravity)</option>
-                <option value="assistant">웹 AI 비서용 (전 직원 · Git 불필요)</option>
-                <option value="universal">공통 (웹 AI 비서 + 코딩 에이전트 모두)</option>
               </Select>
             </Field>
             <Field label="슬러그 (소문자·하이픈)" required>
@@ -410,26 +400,6 @@ function CatalogPage() {
                 required
               />
             </Field>
-            <Field label="공개 범위">
-              <Select
-                value={newVis}
-                onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
-              >
-                <option value="org_private">사내 전용</option>
-                <option value="public">외부 공개</option>
-              </Select>
-            </Field>
-            {isAdmin ? (
-              <Field label="초기 상태">
-                <Select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
-                >
-                  <option value="needs-review">검토 필요</option>
-                  <option value="verified">승인됨</option>
-                </Select>
-              </Field>
-            ) : null}
             {newType === "skill" ? (
               <Field
                 label="스킬 폴더 · 하위 첨부 파일 (선택)"
@@ -474,7 +444,47 @@ function CatalogPage() {
               </Field>
             ) : null}
           </FieldGroup>
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+
+          <details className="den-details-disclosure">
+            <summary>실행 환경 · 공개 범위 설정 (기본: {newRuntime === "workspace" ? "코딩 에이전트" : newRuntime === "assistant" ? "AI 비서" : "공통"} · {newVis === "public" ? "외부 공개" : "사내 전용"})</summary>
+            <FieldGroup>
+              <Field
+                label="실행 환경"
+                description="코딩 에이전트 전용 스킬은 프로젝트 Git에 설치되며 웹 AI 비서 목록에는 나타나지 않습니다."
+              >
+                <Select
+                  value={newRuntime}
+                  onChange={(e) => setNewRuntime(e.target.value as CatalogRuntime)}
+                >
+                  <option value="workspace">코딩 에이전트용 (Claude Code · Codex · Antigravity)</option>
+                  <option value="assistant">웹 AI 비서용 (전 직원 · Git 불필요)</option>
+                  <option value="universal">공통 (웹 AI 비서 + 코딩 에이전트 모두)</option>
+                </Select>
+              </Field>
+              <Field label="공개 범위">
+                <Select
+                  value={newVis}
+                  onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
+                >
+                  <option value="org_private">사내 전용</option>
+                  <option value="public">외부 공개</option>
+                </Select>
+              </Field>
+              {isAdmin ? (
+                <Field label="초기 상태">
+                  <Select
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
+                  >
+                    <option value="needs-review">검토 필요</option>
+                    <option value="verified">승인됨</option>
+                  </Select>
+                </Field>
+              ) : null}
+            </FieldGroup>
+          </details>
+
+          <div className="den-row-end">
             <Button variant="outlined" onClick={() => createItemDialogRef.current?.close()}>
               취소
             </Button>

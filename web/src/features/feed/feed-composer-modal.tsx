@@ -383,130 +383,141 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
           ) : null}
         </div>
 
-        {/* 링크 프리뷰 */}
-        <div className="den-stack-xs">
-          <div className="den-row">
-            <div style={{ flex: 1, minWidth: "200px" }}>
-              <TextField
-                size="s"
-                aria-label="링크 URL"
-                placeholder="https://... 공유할 링크 주소 추가 (최대 3개)"
-                start={<Icon name="link" size={15} />}
-                value={linkUrlInput}
-                onChange={(e) => setLinkUrlInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (linkUrlInput.trim() && linkPreviews.length < 3) {
-                      linkPreviewMutation.mutate(linkUrlInput.trim());
-                    }
-                  }
-                }}
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outlined"
-              size="s"
-              disabled={
-                !linkUrlInput.trim() || linkPreviews.length >= 3 || linkPreviewMutation.isPending
-              }
-              onClick={() => linkPreviewMutation.mutate(linkUrlInput.trim())}
-            >
-              {linkPreviewMutation.isPending ? "불러오는 중..." : "링크 추가"}
-            </Button>
-          </div>
+        {/* 링크 프리뷰 · 관련 지식 · 태그 (선택 고급 옵션) */}
+        <details className="den-details-disclosure">
+          <summary>
+            링크 · 관련 지식 · 태그 추가 (선택
+            {linkPreviews.length + entityRefs.length > 0
+              ? ` · ${linkPreviews.length + entityRefs.length}건 연결됨`
+              : ""}
+            )
+          </summary>
 
-          {linkPreviews.length > 0 ? (
+          <div className="den-stack-m">
             <div className="den-stack-xs">
-              {linkPreviews.map((preview) => (
-                <div key={preview.url} className="den-row-between">
-                  <span className="den-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                    <strong>{preview.title}</strong> ({preview.hostname})
-                  </span>
-                  <Button
-                    type="button"
-                    variant="plain"
-                    size="xs"
-                    aria-label="링크 제거"
-                    onClick={() =>
-                      setLinkPreviews((prev) => prev.filter((item) => item.url !== preview.url))
-                    }
-                  >
-                    <Icon name="close" size={14} />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* 관련 지식 연결 + 태그 */}
-        <div className="den-composer-grid">
-          <div className="den-stack-xs">
-            <Field label="관련 지식 연결">
               <div className="den-row">
-                <div style={{ flex: 1, minWidth: "150px" }}>
+                <div style={{ flex: 1, minWidth: "200px" }}>
                   <TextField
                     size="s"
-                    list="den-ontology-entity-keys"
-                    placeholder="예: product.sample-app"
-                    value={entityRefInput}
-                    onChange={(e) => setEntityRefInput(e.target.value)}
+                    aria-label="링크 URL"
+                    placeholder="https://... 공유할 링크 주소 추가 (최대 3개)"
+                    start={<Icon name="link" size={15} />}
+                    value={linkUrlInput}
+                    onChange={(e) => setLinkUrlInput(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        handleAddEntityRef();
+                        if (linkUrlInput.trim() && linkPreviews.length < 3) {
+                          linkPreviewMutation.mutate(linkUrlInput.trim());
+                        }
                       }
                     }}
                   />
-                  <datalist id="den-ontology-entity-keys">
-                    {(ontologyOptionsQuery.data?.items ?? []).map((item) => (
-                      <option key={item.entityKey} value={item.entityKey}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </datalist>
                 </div>
-                <Button type="button" variant="outlined" size="s" onClick={handleAddEntityRef}>
-                  추가
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="s"
+                  disabled={
+                    !linkUrlInput.trim() || linkPreviews.length >= 3 || linkPreviewMutation.isPending
+                  }
+                  onClick={() => linkPreviewMutation.mutate(linkUrlInput.trim())}
+                >
+                  {linkPreviewMutation.isPending ? "불러오는 중..." : "링크 추가"}
                 </Button>
               </div>
-            </Field>
-            {entityRefs.length > 0 ? (
-              <div className="den-feed-chips">
-                {entityRefs.map((ref) => (
-                  <Badge key={ref} color="brand" variant="outlined" size="xs">
-                    <span className="den-mono">{ref}</span>
-                    <button
-                      type="button"
-                      aria-label={`${ref} 제거`}
-                      style={{
-                        border: 0,
-                        background: "transparent",
-                        color: "inherit",
-                        cursor: "pointer",
-                        padding: "0 0 0 4px",
-                      }}
-                      onClick={() => setEntityRefs((prev) => prev.filter((item) => item !== ref))}
-                    >
-                      ×
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
-          </div>
 
-          <Field label="태그 (쉼표로 구분)">
-            <TextField
-              size="s"
-              placeholder="release, governance, daily"
-              value={tagsInput}
-              onChange={(e) => setTagsInput(e.target.value)}
-            />
-          </Field>
-        </div>
+              {linkPreviews.length > 0 ? (
+                <div className="den-stack-xs">
+                  {linkPreviews.map((preview) => (
+                    <div key={preview.url} className="den-row-between">
+                      <span className="den-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                        <strong>{preview.title}</strong> ({preview.hostname})
+                      </span>
+                      <Button
+                        type="button"
+                        variant="plain"
+                        size="xs"
+                        aria-label="링크 제거"
+                        onClick={() =>
+                          setLinkPreviews((prev) => prev.filter((item) => item.url !== preview.url))
+                        }
+                      >
+                        <Icon name="close" size={14} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="den-composer-grid">
+              <div className="den-stack-xs">
+                <Field label="관련 지식 연결">
+                  <div className="den-row">
+                    <div style={{ flex: 1, minWidth: "150px" }}>
+                      <TextField
+                        size="s"
+                        list="den-ontology-entity-keys"
+                        placeholder="예: product.sample-app"
+                        value={entityRefInput}
+                        onChange={(e) => setEntityRefInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddEntityRef();
+                          }
+                        }}
+                      />
+                      <datalist id="den-ontology-entity-keys">
+                        {(ontologyOptionsQuery.data?.items ?? []).map((item) => (
+                          <option key={item.entityKey} value={item.entityKey}>
+                            {item.title}
+                          </option>
+                        ))}
+                      </datalist>
+                    </div>
+                    <Button type="button" variant="outlined" size="s" onClick={handleAddEntityRef}>
+                      추가
+                    </Button>
+                  </div>
+                </Field>
+                {entityRefs.length > 0 ? (
+                  <div className="den-feed-chips">
+                    {entityRefs.map((ref) => (
+                      <Badge key={ref} color="brand" variant="outlined" size="xs">
+                        <span className="den-mono">{ref}</span>
+                        <button
+                          type="button"
+                          aria-label={`${ref} 제거`}
+                          style={{
+                            border: 0,
+                            background: "transparent",
+                            color: "inherit",
+                            cursor: "pointer",
+                            padding: "0 0 0 4px",
+                          }}
+                          onClick={() => setEntityRefs((prev) => prev.filter((item) => item !== ref))}
+                        >
+                          ×
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <Field label="태그 (쉼표로 구분)">
+                <TextField
+                  size="s"
+                  placeholder="release, governance, daily"
+                  value={tagsInput}
+                  onChange={(e) => setTagsInput(e.target.value)}
+                />
+              </Field>
+            </div>
+          </div>
+        </details>
 
         <div className="den-row-between">
           {isAdmin ? (

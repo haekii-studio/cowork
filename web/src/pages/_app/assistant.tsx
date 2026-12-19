@@ -34,9 +34,11 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantApprovalView,
   AssistantMessageView,
+  AssistantThreadSummaryView,
   AssistantToolCallRecord,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 import { SplitResizer } from "@/shared/ui/layout/split-resizer";
 
@@ -136,7 +138,7 @@ function mapToolCallsToWorkLog(
 
 function AssistantPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { sidebarToggle } = usePageChrome();
+  const { sidebarToggle, openMobileMenu } = usePageChrome();
   const { avatarStyle } = useDenTheme();
   const router = useRouter();
   const navigate = useNavigate();
@@ -145,6 +147,9 @@ function AssistantPage() {
   const isAdmin = isAdminRole(user.role);
 
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [pendingDeleteThread, setPendingDeleteThread] = useState<AssistantThreadSummaryView | null>(
+    null,
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const [showInspector, setShowInspector] = useState(false);
   const [inspectorWidth, setInspectorWidth] = useState<number>(readInspectorWidth);
@@ -156,12 +161,14 @@ function AssistantPage() {
   const [streamUserMessage, setStreamUserMessage] = useState<AssistantMessageView | null>(null);
   const [streamToolCalls, setStreamToolCalls] = useState<AssistantToolCallRecord[]>([]);
   const [streamApprovals, setStreamApprovals] = useState<AssistantApprovalView[]>([]);
+  const [streamError, setStreamError] = useState<{ message: string; prompt: string } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const historyWrapRef = useRef<HTMLDivElement>(null);
   const mobileInspectorRef = useRef<HTMLDialogElement>(null);
   const threadsDrawerRef = useRef<HTMLDialogElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
 
   const profileQuery = useQuery({
     queryKey: denQueryKeys.assistantProfile,
@@ -185,10 +192,22 @@ function AssistantPage() {
     enabled: Boolean(activeThreadId),
   });
 
+  // 사용자가 직접 위로 스크롤해 이전 대화를 읽고 있을 때는 강제로 아래로 끌어내리지 않는다.
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    const onScroll = () => {
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      isNearBottomRef.current = distance <= 96;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [activeThreadId]);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || !isNearBottomRef.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [threadDetailQuery.data?.messages.length, streamedText, streamToolCalls.length, streaming]);
 
   useEffect(() => {
@@ -375,6 +394,8 @@ function AssistantPage() {
     }
 
     setComposerText("");
+    setStreamError(null);
+    isNearBottomRef.current = true;
     setStreaming(true);
     setStreamedText("");
     setStreamUserMessage({
@@ -420,6 +441,7 @@ function AssistantPage() {
             }
           },
           onError: (message) => {
+            setStreamError({ message, prompt: content });
             toast.show({
               title: "응답 생성 오류",
               description: message,
@@ -431,30 +453,33 @@ function AssistantPage() {
       );
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
+        const message =
+          err instanceof ProblemDetailsError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "네트워크 오류가 발생했습니다.";
+        setStreamError({ message, prompt: content });
         toast.show({
           title: "메시지 전송 실패",
-          description:
-            err instanceof ProblemDetailsError
-              ? err.message
-              : err instanceof Error
-                ? err.message
-                : "네트워크 오류가 발생했습니다.",
+          description: message,
           color: "danger",
         });
       }
     } finally {
       abortRef.current = null;
+      // 서버에서 최종 저장된 메시지를 먼저 갱신한 뒤 임시 스트림 버블을 치워 깜박임을 막는다.
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: denQueryKeys.assistantThread(targetThreadId) }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantThreads }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantMemories }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+      ]);
       setStreaming(false);
       setStreamedText("");
       setStreamUserMessage(null);
       setStreamToolCalls([]);
       setStreamApprovals([]);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantThread(targetThreadId) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantThreads }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantMemories }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
-      ]);
     }
   };
 
@@ -518,7 +543,11 @@ function AssistantPage() {
                 type="button"
                 className="den-chat-thread-del"
                 aria-label={`${thread.title} 삭제`}
-                onClick={() => deleteThreadMutation.mutate(thread.id)}
+                onClick={() => {
+                  setHistoryOpen(false);
+                  threadsDrawerRef.current?.close();
+                  setPendingDeleteThread(thread);
+                }}
               >
                 <Icon name="trash" size={13} />
               </button>
@@ -543,10 +572,20 @@ function AssistantPage() {
       data-dragging={resizingInspector ? "" : undefined}
     >
       <div className="den-chat-stage">
+        <h1 className="den-sr-only">{companionName} — 1:1 개인 AI 비서</h1>
         <header className="den-chat-topbar">
-          {/* 좌측: 데스크톱(사이드바 + 대화 기록 팝오버) · 모바일(뒤로가기 + 대화 기록 드로어) */}
+          {/* 좌측: 데스크톱(사이드바 + 대화 기록 팝오버) · 모바일(전체 메뉴 + 뒤로가기 + 대화 기록 드로어) */}
           <div className="den-chat-topbar-left">
             <span className="den-desktop-only">{sidebarToggle}</span>
+
+            <button
+              type="button"
+              className="den-chat-mobile-only den-chat-icon-btn"
+              aria-label="전체 메뉴 및 공간 이동"
+              onClick={openMobileMenu}
+            >
+              <Icon name="menu" size={18} />
+            </button>
 
             <button
               type="button"
@@ -856,6 +895,34 @@ function AssistantPage() {
               )}
             </ChatMessage>
           ) : null}
+
+          {!streaming && streamError ? (
+            <Callout color="danger" variant="filled-outlined" size="s" role="alert">
+              <div className="den-chat-error-row">
+                <span>{streamError.message}</span>
+                <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outlined"
+                    onClick={() => setStreamError(null)}
+                  >
+                    닫기
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    color="danger"
+                    variant="accent"
+                    start={<Icon name="refresh" size={13} />}
+                    onClick={() => void handleSend(streamError.prompt)}
+                  >
+                    다시 시도
+                  </Button>
+                </div>
+              </div>
+            </Callout>
+          ) : null}
         </ChatThread>
       </div>
 
@@ -939,6 +1006,30 @@ function AssistantPage() {
           ) : null}
         </div>
       </Drawer>
+
+      <ConfirmAlertDialog
+        id="delete-assistant-thread-dialog"
+        open={pendingDeleteThread !== null}
+        title="대화를 삭제할까요?"
+        description={
+          pendingDeleteThread ? (
+            <>
+              <strong>{pendingDeleteThread.title}</strong> 대화의 메시지와 승인 이력이 영구적으로
+              삭제됩니다.
+            </>
+          ) : null
+        }
+        confirmLabel="대화 삭제"
+        loading={deleteThreadMutation.isPending}
+        onCancel={() => setPendingDeleteThread(null)}
+        onConfirm={() => {
+          if (!pendingDeleteThread) return;
+          const targetId = pendingDeleteThread.id;
+          deleteThreadMutation.mutate(targetId, {
+            onSettled: () => setPendingDeleteThread(null),
+          });
+        }}
+      />
     </div>
   );
 }

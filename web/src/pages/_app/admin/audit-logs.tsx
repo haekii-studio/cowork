@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Badge,
   Button,
-  Card,
   Select,
   Spinner,
   Table,
@@ -19,6 +18,19 @@ import { Page } from "@/shared/ui/layout/page";
 export const Route = createFileRoute("/_app/admin/audit-logs")({
   component: AdminAuditLogsPage,
 });
+
+const AUDIT_STATUS_LABELS: Record<McpAuditStatus, string> = {
+  ok: "정상",
+  denied: "차단됨",
+  error: "오류",
+};
+
+const GUARD_MODE_LABELS: Record<McpGuardMode, string> = {
+  project_query: "프로젝트 쿼리",
+  marker_verified: "마커 검증",
+  initialize_open: "초기화",
+  rejected: "거부됨",
+};
 
 function statusColor(status: McpAuditStatus): "success" | "danger" | "warning" {
   if (status === "ok") return "success";
@@ -100,31 +112,35 @@ function AdminAuditLogsPage() {
           description="외부 개발 도구에서 MCP를 호출하면 이력이 자동으로 기록됩니다."
         />
       ) : (
-        <Card variant="outlined" size="s">
+        <div className="den-table-frame">
           <Table size="s" striped stickyHeader>
             <thead>
               <tr>
-                <th>시각</th>
-                <th>상태</th>
-                <th>인증 방식</th>
-                <th>프로젝트</th>
-                <th>메서드 · 대상</th>
-                <th>응답 시간</th>
-                <th>Trace ID</th>
+                <th scope="col">시각</th>
+                <th scope="col">상태</th>
+                <th scope="col">인증 방식</th>
+                <th scope="col">프로젝트</th>
+                <th scope="col">메서드 · 대상</th>
+                <th scope="col" data-align="end">
+                  응답 시간
+                </th>
+                <th scope="col">추적 ID</th>
               </tr>
             </thead>
             <tbody>
               {logs.map((log) => (
                 <tr key={log.id}>
-                  <td className="den-muted">{new Date(log.createdAt).toLocaleString("ko-KR")}</td>
+                  <td className="den-muted den-tabular">
+                    {new Date(log.createdAt).toLocaleString("ko-KR")}
+                  </td>
                   <td>
                     <Badge color={statusColor(log.status)} size="xs">
-                      {log.status}
+                      {AUDIT_STATUS_LABELS[log.status] ?? log.status}
                     </Badge>
                   </td>
                   <td>
                     <Badge color={guardColor(log.guardMode)} variant="outlined" size="xs">
-                      {log.guardMode}
+                      {GUARD_MODE_LABELS[log.guardMode] ?? log.guardMode}
                     </Badge>
                   </td>
                   <td className="den-mono">{log.projectSlug ?? "-"}</td>
@@ -136,13 +152,15 @@ function AdminAuditLogsPage() {
                       <div className="den-mono den-muted">{log.targetName}</div>
                     ) : null}
                   </td>
-                  <td className="den-mono">{log.latencyMs}ms</td>
+                  <td className="den-mono" data-align="end">
+                    {log.latencyMs}ms
+                  </td>
                   <td className="den-mono den-muted">{log.traceId.slice(0, 8)}</td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        </Card>
+        </div>
       )}
     </Page>
   );

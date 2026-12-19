@@ -4,6 +4,7 @@ import { Avatar, Badge, Button, Card, Tooltip } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import type { FeedPostView, FeedReactionEmoji } from "@/shared/api/types";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 
 interface FeedPostCardProps {
   post: FeedPostView;
@@ -70,6 +71,14 @@ export function FeedPostCard({
 
   const badgeColor =
     post.authorType === "agent" ? "brand" : post.authorType === "system" ? "warning" : "neutral";
+  const primaryKindBadge =
+    post.postKind === "agent_report"
+      ? { color: "brand" as const, label: "에이전트 보고" }
+      : post.postKind === "announcement"
+        ? { color: "warning" as const, label: "공지" }
+        : post.postKind === "approval_notice"
+          ? { color: "success" as const, label: "승인 알림" }
+          : null;
 
   return (
     <Card variant="outlined" size="m">
@@ -85,50 +94,20 @@ export function FeedPostCard({
             <div className="den-feed-author-meta">
               <div className="den-feed-author-line">
                 <span className="den-feed-author-name">{post.authorName}</span>
-                {post.authorBadge ? (
+                {primaryKindBadge ? (
+                  <Badge color={primaryKindBadge.color} variant="outlined" size="xs">
+                    {primaryKindBadge.label}
+                  </Badge>
+                ) : post.authorBadge ? (
                   <Badge color={badgeColor} variant="filled" size="xs">
                     {post.authorBadge}
                   </Badge>
                 ) : null}
-                {post.postKind === "agent_report" ? (
-                  <Badge
-                    color="brand"
-                    variant="outlined"
-                    size="xs"
-                    start={<Icon name="sparkles" variant="duotone" size={11} />}
-                  >
-                    에이전트 보고
-                  </Badge>
-                ) : null}
-                {post.postKind === "announcement" ? (
-                  <Badge
-                    color="warning"
-                    variant="outlined"
-                    size="xs"
-                    start={<Icon name="bell" variant="duotone" size={11} />}
-                  >
-                    공지
-                  </Badge>
-                ) : null}
-                {post.postKind === "approval_notice" ? (
-                  <Badge
-                    color="success"
-                    variant="outlined"
-                    size="xs"
-                    start={<Icon name="check-circle" variant="duotone" size={11} />}
-                  >
-                    승인 알림
-                  </Badge>
-                ) : null}
                 {post.pinned ? (
-                  <Badge
-                    color="brand"
-                    variant="filled-outlined"
-                    size="xs"
-                    start={<Icon name="bookmark" variant="duotone" size={11} />}
-                  >
-                    고정됨
-                  </Badge>
+                  <span className="den-muted" style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                    <Icon name="bookmark" variant="duotone" size={12} />
+                    <span>고정됨</span>
+                  </span>
                 ) : null}
               </div>
 
@@ -141,27 +120,19 @@ export function FeedPostCard({
                 {post.visibility === "project" ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <Badge
-                      color="neutral"
-                      variant="outlined"
-                      size="xs"
-                      start={<Icon name="folder" size={11} />}
-                    >
-                      {post.projectName ?? post.projectSlug ?? "프로젝트 한정"}
-                    </Badge>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                      <Icon name="folder" size={11} />
+                      <span>{post.projectName ?? post.projectSlug ?? "프로젝트 한정"}</span>
+                    </span>
                   </>
                 ) : null}
                 {post.visibility === "admin_only" ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <Badge
-                      color="danger"
-                      variant="outlined"
-                      size="xs"
-                      start={<Icon name="lock" size={11} />}
-                    >
-                      운영자 전용
-                    </Badge>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                      <Icon name="lock" size={11} />
+                      <span>운영자 전용</span>
+                    </span>
                   </>
                 ) : null}
               </div>
@@ -174,7 +145,7 @@ export function FeedPostCard({
                 <Tooltip content={post.pinned ? "상단 고정 해제" : "상단 고정"}>
                   <Button
                     variant="plain"
-                    size="xs"
+                    size="s"
                     disabled={busy}
                     aria-label={post.pinned ? "상단 고정 해제" : "상단 고정"}
                     onClick={() => onTogglePin(post.id, !post.pinned)}
@@ -185,42 +156,17 @@ export function FeedPostCard({
               ) : null}
 
               {post.canDelete ? (
-                confirmingDelete ? (
-                  <>
-                    <Button
-                      variant="accent"
-                      color="danger"
-                      size="xs"
-                      disabled={busy}
-                      onClick={() => {
-                        setConfirmingDelete(false);
-                        onDelete(post.id);
-                      }}
-                    >
-                      삭제
-                    </Button>
-                    <Button
-                      variant="plain"
-                      size="xs"
-                      disabled={busy}
-                      onClick={() => setConfirmingDelete(false)}
-                    >
-                      취소
-                    </Button>
-                  </>
-                ) : (
-                  <Tooltip content="게시물 삭제">
-                    <Button
-                      variant="plain"
-                      size="xs"
-                      disabled={busy}
-                      aria-label="게시물 삭제"
-                      onClick={() => setConfirmingDelete(true)}
-                    >
-                      <Icon name="trash" size={15} />
-                    </Button>
-                  </Tooltip>
-                )
+                <Tooltip content="게시물 삭제">
+                  <Button
+                    variant="plain"
+                    size="s"
+                    disabled={busy}
+                    aria-label="게시물 삭제"
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    <Icon name="trash" size={15} />
+                  </Button>
+                </Tooltip>
               ) : null}
             </div>
           ) : null}
@@ -323,6 +269,22 @@ export function FeedPostCard({
           })}
         </footer>
       </article>
+
+      {post.canDelete ? (
+        <ConfirmAlertDialog
+          id={`delete-feed-post-${post.id}`}
+          open={confirmingDelete}
+          title="게시물을 삭제할까요?"
+          description="삭제한 게시물과 첨부된 반응 기록은 되돌릴 수 없습니다."
+          confirmLabel="삭제"
+          loading={busy}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            onDelete(post.id);
+          }}
+        />
+      ) : null}
     </Card>
   );
 }

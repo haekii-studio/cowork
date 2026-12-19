@@ -292,7 +292,7 @@ export function SkillFolderPicker({
       ) : null}
 
       {error ? (
-        <Callout color="danger" size="xs">
+        <Callout color="danger" size="xs" role="alert">
           <p>{error}</p>
         </Callout>
       ) : null}
@@ -304,7 +304,7 @@ export function SkillFolderPicker({
             maxHeight: "180px",
             overflowY: "auto",
             padding: "var(--hkui-sys-space-xs)",
-            border: "1px solid var(--hkui-sys-color-border-subtle)",
+            border: "1px solid var(--hkui-sys-color-surface-border)",
             borderRadius: "var(--hkui-sys-radius-m)",
           }}
         >

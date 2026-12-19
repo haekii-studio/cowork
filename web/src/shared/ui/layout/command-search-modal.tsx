@@ -27,14 +27,20 @@ interface SearchResultItem {
 export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
   const trimmed = query.trim();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [trimmed]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -50,46 +56,15 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
     }
   }, [open]);
 
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    const content = contentRef.current;
-    if (!open || !viewport || !content) return;
-
-    let rafId = 0;
-    const syncHeight = () => {
-      const maxHeight = Math.min(window.innerHeight * 0.56, 420);
-      const nextHeight = Math.min(Math.max(content.scrollHeight, 220), maxHeight);
-      viewport.style.height = `${Math.ceil(nextHeight)}px`;
-    };
-
-    viewport.removeAttribute("data-animated");
-    syncHeight();
-    rafId = requestAnimationFrame(() => {
-      viewport.setAttribute("data-animated", "");
-    });
-
-    const observer = new ResizeObserver(syncHeight);
-    observer.observe(content);
-    window.addEventListener("resize", syncHeight);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      observer.disconnect();
-      window.removeEventListener("resize", syncHeight);
-      viewport.removeAttribute("data-animated");
-      viewport.style.height = "";
-    };
-  }, [open]);
-
   const ontologyQuery = useQuery({
-    queryKey: denQueryKeys.ontologyList({ q: trimmed || undefined, size: 6 }),
-    queryFn: () => denApi.ontology.list({ q: trimmed || undefined, size: 6 }),
+    queryKey: denQueryKeys.ontologyList({ q: debouncedQuery || undefined, size: 6 }),
+    queryFn: () => denApi.ontology.list({ q: debouncedQuery || undefined, size: 6 }),
     enabled: open,
   });
 
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ q: trimmed || undefined, size: 6 }),
-    queryFn: () => denApi.catalog.list({ q: trimmed || undefined, size: 6 }),
+    queryKey: denQueryKeys.catalogList({ q: debouncedQuery || undefined, size: 6 }),
+    queryFn: () => denApi.catalog.list({ q: debouncedQuery || undefined, size: 6 }),
     enabled: open,
   });
 
@@ -158,9 +133,11 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
   }, [trimmed, navItems, ontologyQuery.data, catalogQuery.data, navigate]);
 
   const clampedIndex = results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
+  const activeOptionId = results[clampedIndex] ? `den-cmd-opt-${clampedIndex}` : undefined;
 
   const handleDialogClose = () => {
     setQuery("");
+    setDebouncedQuery("");
     setActiveIndex(0);
     onClose();
   };
@@ -216,7 +193,12 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
             ref={inputRef}
             variant="filled"
             size="l"
+            role="combobox"
             aria-label="통합 검색"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls="den-cmd-listbox"
+            aria-activedescendant={activeOptionId}
             placeholder="메뉴, 회사 지식, 스킬·도구 검색..."
             start={<Icon name="search" size={18} />}
             end={
@@ -235,8 +217,8 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
           />
         </div>
 
-        <div ref={viewportRef} className="den-cmd-viewport">
-          <div ref={contentRef} className="den-cmd-results" role="listbox" aria-label="검색 결과">
+        <div className="den-cmd-viewport">
+          <div id="den-cmd-listbox" className="den-cmd-results" role="listbox" aria-label="검색 결과">
             {results.length === 0 ? (
               <div className="den-cmd-empty">
                 <DenEmptyState
@@ -255,6 +237,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
                     return (
                       <button
                         key={item.id}
+                        id={`den-cmd-opt-${idx}`}
                         type="button"
                         role="option"
                         aria-selected={isActive}

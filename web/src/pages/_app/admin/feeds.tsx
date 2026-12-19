@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -16,9 +15,18 @@ import {
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import type { FeedSourceView } from "@/shared/api/types";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+
+const SYNC_STATUS_LABELS: Record<FeedSourceView["lastSyncStatus"], string> = {
+  idle: "대기",
+  syncing: "동기화 중",
+  success: "성공",
+  failed: "실패",
+};
 
 export const Route = createFileRoute("/_app/admin/feeds")({
   component: AdminFeedsPage,
@@ -35,6 +43,7 @@ function AdminFeedsPage() {
   const [feedRef, setFeedRef] = useState("main");
   const [feedPaths, setFeedPaths] = useState("skills");
   const [feedError, setFeedError] = useState<string | null>(null);
+  const [pendingDeleteFeed, setPendingDeleteFeed] = useState<FeedSourceView | null>(null);
 
   const feedsQuery = useQuery({
     queryKey: denQueryKeys.feedSources,
@@ -146,15 +155,17 @@ function AdminFeedsPage() {
           }
         />
       ) : (
-        <Card variant="outlined" size="s">
+        <div className="den-table-frame">
           <Table size="m" striped>
             <thead>
               <tr>
-                <th>소스</th>
-                <th>저장소 · 브랜치</th>
-                <th>경로</th>
-                <th>최근 동기화</th>
-                <th>동작</th>
+                <th scope="col">소스</th>
+                <th scope="col">저장소 · 브랜치</th>
+                <th scope="col">경로</th>
+                <th scope="col">최근 동기화</th>
+                <th scope="col" data-align="end">
+                  동작
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -180,7 +191,7 @@ function AdminFeedsPage() {
                       }
                       size="s"
                     >
-                      {feed.lastSyncStatus}
+                      {SYNC_STATUS_LABELS[feed.lastSyncStatus] ?? feed.lastSyncStatus}
                     </Badge>
                     {feed.lastSyncedCommit ? (
                       <div className="den-mono den-muted">{feed.lastSyncedCommit.slice(0, 7)}</div>
@@ -191,8 +202,8 @@ function AdminFeedsPage() {
                       </div>
                     ) : null}
                   </td>
-                  <td>
-                    <div className="den-row">
+                  <td data-align="end">
+                    <div className="den-row-end">
                       <Button
                         size="xs"
                         variant="outlined"
@@ -211,7 +222,7 @@ function AdminFeedsPage() {
                         loading={
                           deleteFeedMutation.isPending && deleteFeedMutation.variables === feed.slug
                         }
-                        onClick={() => deleteFeedMutation.mutate(feed.slug)}
+                        onClick={() => setPendingDeleteFeed(feed)}
                       >
                         삭제
                       </Button>
@@ -221,7 +232,7 @@ function AdminFeedsPage() {
               ))}
             </tbody>
           </Table>
-        </Card>
+        </div>
       )}
 
       <ModalDialog
@@ -233,7 +244,7 @@ function AdminFeedsPage() {
         <form className="den-dialog-content" onSubmit={handleCreateFeed}>
           <h2 className="den-dialog-title">외부 스킬 저장소 연결</h2>
           {feedError ? (
-            <Callout color="danger" size="s">
+            <Callout color="danger" size="s" role="alert">
               <p>{feedError}</p>
             </Callout>
           ) : null}
@@ -273,7 +284,7 @@ function AdminFeedsPage() {
               />
             </Field>
           </FieldGroup>
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+          <div className="den-row-end">
             <Button variant="outlined" onClick={() => createFeedDialogRef.current?.close()}>
               취소
             </Button>
@@ -288,6 +299,30 @@ function AdminFeedsPage() {
           </div>
         </form>
       </ModalDialog>
+
+      <ConfirmAlertDialog
+        id="delete-feed-source-dialog"
+        open={pendingDeleteFeed !== null}
+        title="외부 스킬 저장소 연결을 삭제할까요?"
+        description={
+          pendingDeleteFeed ? (
+            <>
+              <strong>{pendingDeleteFeed.name}</strong> (
+              <code className="den-mono">{pendingDeleteFeed.slug}</code>) 저장소 동기화 설정을
+              제거합니다.
+            </>
+          ) : null
+        }
+        confirmLabel="연결 삭제"
+        loading={deleteFeedMutation.isPending}
+        onCancel={() => setPendingDeleteFeed(null)}
+        onConfirm={() => {
+          if (!pendingDeleteFeed) return;
+          deleteFeedMutation.mutate(pendingDeleteFeed.slug, {
+            onSettled: () => setPendingDeleteFeed(null),
+          });
+        }}
+      />
     </Page>
   );
 }

@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -15,7 +14,6 @@ import {
   Tabs,
   TabsList,
   TabsTab,
-  Textarea,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
@@ -31,6 +29,7 @@ import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { DOMAIN_GROUP_LABELS, OntologyStatusBadge } from "@/shared/ui/status-badge";
+import { StructuredAttributesEditor } from "@/shared/ui/structured-attributes";
 
 export const Route = createFileRoute("/_app/ontology/")({
   component: OntologyListPage,
@@ -162,11 +161,14 @@ function OntologyListPage() {
       toolsActive={Boolean(q.trim() || status !== "all")}
       actions={
         isAdmin ? (
-          <Link to="/admin/governance">
-            <Button variant="outlined" size="s" start={<Icon name="check-circle" size={14} />}>
-              검토 · 가져오기
-            </Button>
-          </Link>
+          <Button
+            render={<Link to="/admin/governance" />}
+            variant="outlined"
+            size="s"
+            start={<Icon name="check-circle" size={14} />}
+          >
+            검토 · 가져오기
+          </Button>
         ) : null
       }
       create={
@@ -246,16 +248,20 @@ function OntologyListPage() {
           }
         />
       ) : (
-        <Card variant="outlined" size="s">
+        <div className="den-table-frame">
           <Table striped stickyHeader size="m">
             <thead>
               <tr>
-                <th>지식 ID</th>
-                <th>제목</th>
-                <th>분류</th>
-                <th>상태</th>
-                <th>버전</th>
-                <th>수정 시각</th>
+                <th scope="col">지식 ID</th>
+                <th scope="col">제목</th>
+                <th scope="col">분류</th>
+                <th scope="col">상태</th>
+                <th scope="col" data-align="end">
+                  버전
+                </th>
+                <th scope="col" data-align="end">
+                  수정 시각
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -283,13 +289,17 @@ function OntologyListPage() {
                   <td>
                     <OntologyStatusBadge status={item.status} />
                   </td>
-                  <td className="den-mono">v{item.currentRevisionNo}</td>
-                  <td className="den-muted">{new Date(item.updatedAt).toLocaleString("ko-KR")}</td>
+                  <td className="den-mono" data-align="end">
+                    v{item.currentRevisionNo}
+                  </td>
+                  <td className="den-muted" data-align="end">
+                    {new Date(item.updatedAt).toLocaleString("ko-KR")}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </Table>
-        </Card>
+        </div>
       )}
 
       <ModalDialog
@@ -311,7 +321,7 @@ function OntologyListPage() {
             </Callout>
           ) : null}
           {formError ? (
-            <Callout color="danger" size="s">
+            <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}
@@ -351,22 +361,15 @@ function OntologyListPage() {
                 </Select>
               </Field>
             ) : null}
-            <Field
-              label="상세 속성 (JSON)"
-              description="보안을 위해 실제 비밀번호나 API 키 원문은 저장되지 않습니다."
-              required
-            >
-              <Textarea
-                rows={8}
-                resize="vertical"
-                value={attrsJson}
-                onChange={(e) => setAttrsJson(e.target.value)}
-                className="den-mono"
-              />
-            </Field>
+            <div className="den-stack-xs">
+              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                상세 속성 — 보안을 위해 실제 비밀번호나 API 키 원문은 저장되지 않습니다.
+              </span>
+              <StructuredAttributesEditor jsonText={attrsJson} onJsonChange={setAttrsJson} rows={8} />
+            </div>
           </FieldGroup>
 
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+          <div className="den-row-end">
             <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
               취소
             </Button>
