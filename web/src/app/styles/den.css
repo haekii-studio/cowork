@@ -3036,7 +3036,7 @@
   min-height: 36px;
   padding: 0 var(--hkui-sys-space-s);
   border-radius: var(--hkui-sys-radius-pill);
-  border: 1px solid var(--hkui-sys-color-border-normal);
+  border: 1px solid var(--hkui-sys-color-surface-border);
   background: var(--hkui-sys-color-surface-raised);
   color: var(--hkui-sys-color-text-normal);
   font-size: var(--hkui-sys-font-size-xs);
@@ -3070,7 +3070,7 @@
   width: 36px;
   height: 36px;
   padding: 2px;
-  border: 1px solid var(--hkui-sys-color-border-normal);
+  border: 1px solid var(--hkui-sys-color-surface-border);
   border-radius: var(--hkui-sys-radius-field);
   background: var(--hkui-sys-color-surface-raised);
   cursor: pointer;
