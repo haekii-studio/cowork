@@ -1255,30 +1255,30 @@
 
 .den-login-backdrop {
   position: absolute;
-  inset: 0;
+  inset: -32px;
   background-image: url("/brand/login-art-px.png");
   background-size: cover;
   background-position: center;
-  image-rendering: pixelated;
-  filter: saturate(1.06);
+  filter: blur(28px) saturate(1.12);
+  transform: scale(1.06);
   pointer-events: none;
 }
 
 .den-login-scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 34%, transparent);
+  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 36%, transparent);
   pointer-events: none;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-hkui-color-scheme="light"]) .den-login-backdrop {
-    filter: brightness(0.46) saturate(0.95);
+    filter: blur(28px) brightness(0.55) saturate(1.05);
   }
 }
 
 [data-hkui-color-scheme="dark"] .den-login-backdrop {
-  filter: brightness(0.46) saturate(0.95);
+  filter: blur(28px) brightness(0.55) saturate(1.05);
 }
 
 .den-login-stage {
