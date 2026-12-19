@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import {
   Button,
   Callout,
@@ -23,6 +29,7 @@ import type {
 } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
@@ -122,8 +129,10 @@ function OntologyListPage() {
   const [attrsJson, setAttrsJson] = useState(DEFAULT_ATTRS_BY_GROUP.policies);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const debouncedQ = useDebouncedValue(q, 250);
+
   const queryParams = {
-    q: q.trim() || undefined,
+    q: debouncedQ.trim() || undefined,
     namespace: namespace === "all" ? undefined : (namespace as OntologyNamespace),
     status: status === "all" ? undefined : (status as OntologyStatus),
     size: 50,
@@ -132,6 +141,7 @@ function OntologyListPage() {
   const listQuery = useQuery({
     queryKey: denQueryKeys.ontologyList(queryParams),
     queryFn: () => denApi.ontology.list(queryParams),
+    placeholderData: keepPreviousData,
   });
 
   const createMutation = useMutation({
@@ -370,31 +380,11 @@ function OntologyListPage() {
         <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
           <Spinner label="회사 지식 목록 불러오는 중" />
         </div>
-      ) : sortedItems.length === 0 ? (
-        <DenEmptyState
-          stage
-          kind={hasAnyFilter ? "search" : "empty"}
-          title="조건에 맞는 지식 항목이 없습니다"
-          description={
-            isAdmin
-              ? "새 지식을 등록하거나 운영·관리 > 검토·일괄 가져오기에서 YAML 문서를 불러오세요."
-              : "검색 조건을 바꾸거나 새 지식 등록을 요청해 보세요."
-          }
-          actions={
-            <Button
-              color="brand"
-              variant="accent"
-              start={<Icon name="plus" size={15} />}
-              onClick={() => createDialogRef.current?.showModal()}
-            >
-              {isAdmin ? "새 지식 등록" : "등록 요청"}
-            </Button>
-          }
-        />
       ) : (
         <div
           className={isAdmin ? "den-table-canvas den-table-selectable" : "den-table-canvas"}
           data-has-selection={selectedCount > 0 ? "" : undefined}
+          data-fetching={listQuery.isPlaceholderData ? "" : undefined}
         >
           <Table size="m">
             <thead>
@@ -406,6 +396,7 @@ function OntologyListPage() {
                       aria-label="전체 지식 선택"
                       checked={allSelected}
                       indeterminate={someSelected}
+                      disabled={sortedItems.length === 0}
                       onChange={toggleSelectAll}
                     />
                   </th>
@@ -441,135 +432,175 @@ function OntologyListPage() {
               </tr>
             </thead>
             <tbody>
-              {sortedItems.map((item) => {
-                const groupMeta = DOMAIN_GROUP_META[item.domainGroup] ?? {
-                  icon: "document" as const,
-                  tone: "neutral" as const,
-                };
-                const isSelected = selectedKeys.has(item.entityKey);
+              {sortedItems.length === 0 ? (
+                <tr className="den-table-empty-row">
+                  <td colSpan={isAdmin ? 6 : 5} className="den-table-empty-cell">
+                    <DenEmptyState
+                      size="s"
+                      kind={hasAnyFilter ? "search" : "empty"}
+                      title={
+                        hasAnyFilter
+                          ? "조건에 맞는 지식 항목이 없습니다"
+                          : "등록된 회사 지식이 없습니다"
+                      }
+                      description={
+                        hasAnyFilter
+                          ? "검색어나 분류·상태 필터를 조정해 다시 확인해 보세요."
+                          : isAdmin
+                            ? "새 지식을 등록하거나 운영·관리 > 검토·일괄 가져오기에서 YAML 문서를 불러오세요."
+                            : "새 회사 지식 등록을 요청해 보세요."
+                      }
+                      actions={
+                        hasAnyFilter ? (
+                          <Button variant="filled" size="s" onClick={resetFilters}>
+                            필터 초기화
+                          </Button>
+                        ) : (
+                          <Button
+                            color="brand"
+                            variant="accent"
+                            size="s"
+                            start={<Icon name="plus" size={15} />}
+                            onClick={() => createDialogRef.current?.showModal()}
+                          >
+                            {isAdmin ? "새 지식 등록" : "등록 요청"}
+                          </Button>
+                        )
+                      }
+                    />
+                  </td>
+                </tr>
+              ) : (
+                sortedItems.map((item) => {
+                  const groupMeta = DOMAIN_GROUP_META[item.domainGroup] ?? {
+                    icon: "document" as const,
+                    tone: "neutral" as const,
+                  };
+                  const isSelected = selectedKeys.has(item.entityKey);
 
-                const rowMenuItems: Array<TableRowMenuItem | "separator"> = [
-                  {
-                    id: "open",
-                    label: isAdmin ? "상세 · 수정" : "상세 보기",
-                    icon: "edit",
-                    onSelect: () => {
-                      void navigate({
-                        to: "/ontology/$entityKey",
-                        params: { entityKey: item.entityKey },
-                      });
+                  const rowMenuItems: Array<TableRowMenuItem | "separator"> = [
+                    {
+                      id: "open",
+                      label: isAdmin ? "상세 · 수정" : "상세 보기",
+                      icon: "edit",
+                      onSelect: () => {
+                        void navigate({
+                          to: "/ontology/$entityKey",
+                          params: { entityKey: item.entityKey },
+                        });
+                      },
                     },
-                  },
-                  {
-                    id: "copy",
-                    label: "지식 ID 복사",
-                    icon: "copy",
-                    onSelect: () => {
-                      void navigator.clipboard.writeText(item.entityKey);
-                      toast.show({
-                        title: `'${item.entityKey}' 복사됨`,
-                        color: "success",
-                      });
+                    {
+                      id: "copy",
+                      label: "지식 ID 복사",
+                      icon: "copy",
+                      onSelect: () => {
+                        void navigator.clipboard.writeText(item.entityKey);
+                        toast.show({
+                          title: `'${item.entityKey}' 복사됨`,
+                          color: "success",
+                        });
+                      },
                     },
-                  },
-                ];
+                  ];
 
-                if (isAdmin && item.status !== "verified") {
-                  rowMenuItems.push({
-                    id: "approve",
-                    label: "승인 처리",
-                    icon: "check",
-                    disabled: approveBatchMutation.isPending,
-                    onSelect: () => approveBatchMutation.mutate([item.entityKey]),
-                  });
-                }
+                  if (isAdmin && item.status !== "verified") {
+                    rowMenuItems.push({
+                      id: "approve",
+                      label: "승인 처리",
+                      icon: "check",
+                      disabled: approveBatchMutation.isPending,
+                      onSelect: () => approveBatchMutation.mutate([item.entityKey]),
+                    });
+                  }
 
-                if (isAdmin) {
-                  rowMenuItems.push("separator", {
-                    id: "delete",
-                    label: "삭제",
-                    icon: "trash",
-                    danger: true,
-                    onSelect: () => setPendingDeleteItems([item]),
-                  });
-                }
+                  if (isAdmin) {
+                    rowMenuItems.push("separator", {
+                      id: "delete",
+                      label: "삭제",
+                      icon: "trash",
+                      danger: true,
+                      onSelect: () => setPendingDeleteItems([item]),
+                    });
+                  }
 
-                return (
-                  <tr
-                    key={item.id}
-                    data-interactive=""
-                    data-selected={isSelected ? "" : undefined}
-                    onClick={(e) => {
-                      if ((e.target as HTMLElement).closest("a, button, input, [popover]")) return;
-                      void navigate({
-                        to: "/ontology/$entityKey",
-                        params: { entityKey: item.entityKey },
-                      });
-                    }}
-                  >
-                    {isAdmin ? (
-                      <td className="den-table-check-col">
-                        <Checkbox
-                          size="s"
-                          aria-label={`${item.title} 선택`}
-                          checked={isSelected}
-                          onChange={() => toggleSelectRow(item.entityKey)}
-                        />
+                  return (
+                    <tr
+                      key={item.id}
+                      data-interactive=""
+                      data-selected={isSelected ? "" : undefined}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("a, button, input, [popover]")) return;
+                        void navigate({
+                          to: "/ontology/$entityKey",
+                          params: { entityKey: item.entityKey },
+                        });
+                      }}
+                    >
+                      {isAdmin ? (
+                        <td className="den-table-check-col">
+                          <Checkbox
+                            size="s"
+                            aria-label={`${item.title} 선택`}
+                            checked={isSelected}
+                            onChange={() => toggleSelectRow(item.entityKey)}
+                          />
+                        </td>
+                      ) : null}
+                      <td>
+                        <div className="den-table-entity">
+                          <div
+                            className="den-table-icon"
+                            data-tone={groupMeta.tone}
+                            aria-hidden="true"
+                          >
+                            <Icon name={groupMeta.icon} size={18} />
+                          </div>
+                          <div className="den-table-entity-text">
+                            <div className="den-table-title">
+                              <Link
+                                to="/ontology/$entityKey"
+                                params={{ entityKey: item.entityKey }}
+                                className="den-table-title-link"
+                              >
+                                {item.title}
+                              </Link>
+                            </div>
+                            <div className="den-table-sub">
+                              {item.summary ? `${item.summary} · ` : ""}
+                              <span className="den-table-sub-code">{item.entityKey}</span>
+                            </div>
+                          </div>
+                        </div>
                       </td>
-                    ) : null}
-                    <td>
-                      <div className="den-table-entity">
-                        <div
-                          className="den-table-icon"
-                          data-tone={groupMeta.tone}
-                          aria-hidden="true"
+                      <td>
+                        <span className="den-table-cat">
+                          {DOMAIN_GROUP_LABELS[item.domainGroup] ?? item.domainGroup}
+                        </span>
+                      </td>
+                      <td>
+                        <OntologyStatusBadge status={item.status} />
+                      </td>
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={formatFullDateTime(item.updatedAt)}
                         >
-                          <Icon name={groupMeta.icon} size={18} />
+                          {formatRelativeDate(item.updatedAt)} · v{item.currentRevisionNo}
+                        </span>
+                      </td>
+                      <td className="den-table-action-col">
+                        <div className="den-table-more-wrap">
+                          <TableRowMenu
+                            label={`${item.title} 작업 메뉴`}
+                            items={rowMenuItems}
+                          />
                         </div>
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title">
-                            <Link
-                              to="/ontology/$entityKey"
-                              params={{ entityKey: item.entityKey }}
-                              className="den-table-title-link"
-                            >
-                              {item.title}
-                            </Link>
-                          </div>
-                          <div className="den-table-sub">
-                            {item.summary ? `${item.summary} · ` : ""}
-                            <span className="den-table-sub-code">{item.entityKey}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="den-table-cat">
-                        {DOMAIN_GROUP_LABELS[item.domainGroup] ?? item.domainGroup}
-                      </span>
-                    </td>
-                    <td>
-                      <OntologyStatusBadge status={item.status} />
-                    </td>
-                    <td data-align="end">
-                      <span
-                        className="den-table-meta-rest"
-                        title={formatFullDateTime(item.updatedAt)}
-                      >
-                        {formatRelativeDate(item.updatedAt)} · v{item.currentRevisionNo}
-                      </span>
-                    </td>
-                    <td className="den-table-action-col">
-                      <div className="den-table-more-wrap">
-                        <TableRowMenu
-                          label={`${item.title} 작업 메뉴`}
-                          items={rowMenuItems}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </Table>
         </div>

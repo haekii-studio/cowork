@@ -22,6 +22,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type { UserRole, UserView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -259,8 +260,10 @@ function UsersTableSection({
   onSortChange,
   onCopyEmail,
 }: UsersTableSectionProps) {
+  const debouncedQuery = useDebouncedValue(queryText, 200);
+
   const filtered = useMemo(() => {
-    const keyword = queryText.trim().toLowerCase();
+    const keyword = debouncedQuery.trim().toLowerCase();
     const list = users.filter((u) => {
       if (roleFilter !== "all" && u.role !== roleFilter) return false;
       if (activeFilter === "active" && !u.isActive) return false;
@@ -277,7 +280,7 @@ function UsersTableSection({
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
     return copy;
-  }, [users, queryText, roleFilter, activeFilter, sortBy]);
+  }, [users, debouncedQuery, roleFilter, activeFilter, sortBy]);
 
   const hasActiveFilters = Boolean(
     queryText.trim() || roleFilter !== "all" || activeFilter !== "all",
@@ -332,53 +335,57 @@ function UsersTableSection({
         }
       />
 
-      {filtered.length === 0 ? (
-        <DenEmptyState
-          stage
-          kind="search"
-          title="조건에 맞는 팀원이 없습니다"
-          description="검색어나 역할·상태 필터를 조정해 보세요."
-          actions={
-            <Button variant="filled" size="s" onClick={resetFilters}>
-              필터 초기화
-            </Button>
-          }
-        />
-      ) : (
-        <div className="den-table-canvas">
-          <Table size="m">
-            <thead>
-              <tr>
-                <th
-                  scope="col"
-                  aria-sort={
-                    sortBy === "name_asc"
-                      ? "ascending"
-                      : sortBy === "name_desc"
-                        ? "descending"
-                        : "none"
-                  }
+      <div className="den-table-canvas">
+        <Table size="m">
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                aria-sort={
+                  sortBy === "name_asc"
+                    ? "ascending"
+                    : sortBy === "name_desc"
+                      ? "descending"
+                      : "none"
+                }
+              >
+                <TableSortButton
+                  onClick={() => onSortChange(sortBy === "name_asc" ? "name_desc" : "name_asc")}
                 >
-                  <TableSortButton
-                    onClick={() => onSortChange(sortBy === "name_asc" ? "name_desc" : "name_asc")}
-                  >
-                    팀원
-                  </TableSortButton>
-                </th>
-                <th scope="col">역할</th>
-                <th scope="col">상태</th>
-                <th
-                  scope="col"
-                  data-align="end"
-                  aria-sort={sortBy === "created_desc" ? "descending" : "none"}
-                >
-                  <TableSortButton onClick={() => onSortChange("created_desc")}>가입</TableSortButton>
-                </th>
-                <th scope="col" className="den-table-action-col" aria-label="작업" />
+                  팀원
+                </TableSortButton>
+              </th>
+              <th scope="col">역할</th>
+              <th scope="col">상태</th>
+              <th
+                scope="col"
+                data-align="end"
+                aria-sort={sortBy === "created_desc" ? "descending" : "none"}
+              >
+                <TableSortButton onClick={() => onSortChange("created_desc")}>가입</TableSortButton>
+              </th>
+              <th scope="col" className="den-table-action-col" aria-label="작업" />
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr className="den-table-empty-row">
+                <td colSpan={5} className="den-table-empty-cell">
+                  <DenEmptyState
+                    size="s"
+                    kind="search"
+                    title="조건에 맞는 팀원이 없습니다"
+                    description="검색어나 역할·상태 필터를 조정해 보세요."
+                    actions={
+                      <Button variant="filled" size="s" onClick={resetFilters}>
+                        필터 초기화
+                      </Button>
+                    }
+                  />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((u) => (
+            ) : (
+              filtered.map((u) => (
                 <tr key={u.id}>
                   <td>
                     <div className="den-table-entity">
@@ -427,11 +434,11 @@ function UsersTableSection({
                     </div>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
-      )}
+              ))
+            )}
+          </tbody>
+        </Table>
+      </div>
     </>
   );
 }

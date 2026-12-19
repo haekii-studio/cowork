@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Button, Spinner, Table } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -56,6 +57,8 @@ function AdminAuditLogsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [limit, setLimit] = useState<LimitOption>("50");
 
+  const debouncedQuery = useDebouncedValue(queryText, 200);
+
   const params = {
     limit: Number.parseInt(limit, 10) || 50,
   };
@@ -63,12 +66,13 @@ function AdminAuditLogsPage() {
   const logsQuery = useQuery({
     queryKey: denQueryKeys.mcpAuditLogs(params),
     queryFn: () => denApi.mcp.listAuditLogs(params),
+    placeholderData: keepPreviousData,
   });
 
   const logs = useMemo(() => logsQuery.data ?? [], [logsQuery.data]);
 
   const filteredLogs = useMemo(() => {
-    const keyword = queryText.trim().toLowerCase();
+    const keyword = debouncedQuery.trim().toLowerCase();
     return logs.filter((log) => {
       if (statusFilter !== "all" && log.status !== statusFilter) return false;
       if (!keyword) return true;
@@ -79,7 +83,7 @@ function AdminAuditLogsPage() {
         log.traceId.toLowerCase().includes(keyword)
       );
     });
-  }, [logs, queryText, statusFilter]);
+  }, [logs, debouncedQuery, statusFilter]);
 
   const hasActiveFilters = Boolean(queryText.trim() || statusFilter !== "all" || limit !== "50");
   const resetFilters = () => {
@@ -145,30 +149,11 @@ function AdminAuditLogsPage() {
         <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
           <Spinner label="감사 로그 불러오는 중" />
         </div>
-      ) : filteredLogs.length === 0 ? (
-        <DenEmptyState
-          stage
-          kind={hasActiveFilters ? "search" : "empty"}
-          title={
-            hasActiveFilters
-              ? "조건에 맞는 MCP 연동 로그가 없습니다"
-              : "기록된 MCP 연동 로그가 없습니다"
-          }
-          description={
-            hasActiveFilters
-              ? "검색어나 상태 필터를 조정해 다시 확인해 보세요."
-              : "외부 개발 도구에서 MCP를 호출하면 이력이 자동으로 기록됩니다."
-          }
-          actions={
-            hasActiveFilters ? (
-              <Button variant="filled" size="s" onClick={resetFilters}>
-                필터 초기화
-              </Button>
-            ) : undefined
-          }
-        />
       ) : (
-        <div className="den-table-canvas">
+        <div
+          className="den-table-canvas"
+          data-fetching={logsQuery.isPlaceholderData ? "" : undefined}
+        >
           <Table size="m">
             <thead>
               <tr>
@@ -184,65 +169,93 @@ function AdminAuditLogsPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.map((log) => {
-                const tone = statusTone(log.status);
-                const iconName =
-                  log.status === "denied"
-                    ? "shield"
-                    : log.status === "error"
-                      ? "warning"
-                      : "code";
-                return (
-                  <tr key={log.id}>
-                    <td>
-                      <div className="den-table-entity">
-                        <div
-                          className="den-table-icon den-table-icon--compact"
-                          data-tone={tone}
-                          aria-hidden="true"
-                        >
-                          <Icon name={iconName} size={15} />
+              {filteredLogs.length === 0 ? (
+                <tr className="den-table-empty-row">
+                  <td colSpan={5} className="den-table-empty-cell">
+                    <DenEmptyState
+                      size="s"
+                      kind={hasActiveFilters ? "search" : "empty"}
+                      title={
+                        hasActiveFilters
+                          ? "조건에 맞는 MCP 연동 로그가 없습니다"
+                          : "기록된 MCP 연동 로그가 없습니다"
+                      }
+                      description={
+                        hasActiveFilters
+                          ? "검색어나 상태 필터를 조정해 다시 확인해 보세요."
+                          : "외부 개발 도구에서 MCP를 호출하면 이력이 자동으로 기록됩니다."
+                      }
+                      actions={
+                        hasActiveFilters ? (
+                          <Button variant="filled" size="s" onClick={resetFilters}>
+                            필터 초기화
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </td>
+                </tr>
+              ) : (
+                filteredLogs.map((log) => {
+                  const tone = statusTone(log.status);
+                  const iconName =
+                    log.status === "denied"
+                      ? "shield"
+                      : log.status === "error"
+                        ? "warning"
+                        : "code";
+                  return (
+                    <tr key={log.id}>
+                      <td>
+                        <div className="den-table-entity">
+                          <div
+                            className="den-table-icon den-table-icon--compact"
+                            data-tone={tone}
+                            aria-hidden="true"
+                          >
+                            <Icon name={iconName} size={15} />
+                          </div>
+                          <div className="den-table-entity-text">
+                            <div className="den-table-title den-mono">
+                              {log.method}
+                              {log.targetName ? ` · ${log.targetName}` : ""}
+                            </div>
+                            <div className="den-table-sub">
+                              <span className="den-table-sub-code">
+                                trace: {log.traceId.slice(0, 8)}
+                              </span>
+                            </div>
+                          </div>
                         </div>
+                      </td>
+                      <td>
                         <div className="den-table-entity-text">
-                          <div className="den-table-title den-mono">
-                            {log.method}
-                            {log.targetName ? ` · ${log.targetName}` : ""}
-                          </div>
+                          <div className="den-table-title den-mono">{log.projectSlug ?? "-"}</div>
                           <div className="den-table-sub">
-                            <span className="den-table-sub-code">
-                              trace: {log.traceId.slice(0, 8)}
-                            </span>
+                            {GUARD_MODE_LABELS[log.guardMode] ?? log.guardMode}
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="den-table-entity-text">
-                        <div className="den-table-title den-mono">{log.projectSlug ?? "-"}</div>
-                        <div className="den-table-sub">
-                          {GUARD_MODE_LABELS[log.guardMode] ?? log.guardMode}
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <StatusDotBadge color={tone}>
-                        {AUDIT_STATUS_LABELS[log.status] ?? log.status}
-                      </StatusDotBadge>
-                    </td>
-                    <td className="den-mono den-muted" data-align="end">
-                      {log.latencyMs}ms
-                    </td>
-                    <td data-align="end">
-                      <span
-                        className="den-table-meta-rest"
-                        title={formatFullDateTime(log.createdAt)}
-                      >
-                        {formatRelativeDate(log.createdAt)}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                      <td>
+                        <StatusDotBadge color={tone}>
+                          {AUDIT_STATUS_LABELS[log.status] ?? log.status}
+                        </StatusDotBadge>
+                      </td>
+                      <td className="den-mono den-muted" data-align="end">
+                        {log.latencyMs}ms
+                      </td>
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={formatFullDateTime(log.createdAt)}
+                        >
+                          {formatRelativeDate(log.createdAt)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </Table>
         </div>

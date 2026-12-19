@@ -18,6 +18,7 @@ import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ProjectView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
@@ -415,8 +416,10 @@ function ProjectsTableSection({
   onRotate,
   onRequestDelete,
 }: ProjectsTableSectionProps) {
+  const debouncedQuery = useDebouncedValue(queryText, 200);
+
   const filtered = useMemo(() => {
-    const keyword = queryText.trim().toLowerCase();
+    const keyword = debouncedQuery.trim().toLowerCase();
     return projects.filter((p) => {
       if (visibilityFilter !== "all" && p.visibility !== visibilityFilter) return false;
       if (!keyword) return true;
@@ -427,7 +430,7 @@ function ProjectsTableSection({
         (p.ontologyProductKey ?? "").toLowerCase().includes(keyword)
       );
     });
-  }, [projects, queryText, visibilityFilter]);
+  }, [projects, debouncedQuery, visibilityFilter]);
 
   const hasActiveFilters = Boolean(queryText.trim() || visibilityFilter !== "all");
   const resetFilters = () => {
@@ -462,31 +465,35 @@ function ProjectsTableSection({
         countLabel={countLabel}
       />
 
-      {filtered.length === 0 ? (
-        <DenEmptyState
-          stage
-          kind="search"
-          title="조건에 맞는 프로젝트가 없습니다"
-          description="검색어나 공개 범위 필터를 조정해 보세요."
-          actions={
-            <Button variant="filled" size="s" onClick={resetFilters}>
-              필터 초기화
-            </Button>
-          }
-        />
-      ) : (
-        <div className="den-table-canvas">
-          <Table size="m">
-            <thead>
-              <tr>
-                <th scope="col">프로젝트</th>
-                <th scope="col">공개 범위</th>
-                <th scope="col">상태</th>
-                <th scope="col" className="den-table-action-col" aria-label="작업" />
+      <div className="den-table-canvas">
+        <Table size="m">
+          <thead>
+            <tr>
+              <th scope="col">프로젝트</th>
+              <th scope="col">공개 범위</th>
+              <th scope="col">상태</th>
+              <th scope="col" className="den-table-action-col" aria-label="작업" />
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr className="den-table-empty-row">
+                <td colSpan={4} className="den-table-empty-cell">
+                  <DenEmptyState
+                    size="s"
+                    kind="search"
+                    title="조건에 맞는 프로젝트가 없습니다"
+                    description="검색어나 공개 범위 필터를 조정해 보세요."
+                    actions={
+                      <Button variant="filled" size="s" onClick={resetFilters}>
+                        필터 초기화
+                      </Button>
+                    }
+                  />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((p) => {
+            ) : (
+              filtered.map((p) => {
                 const isSelected = selectedSlug === p.slug;
                 const visibilityLabel =
                   p.visibility === "public"
@@ -573,11 +580,11 @@ function ProjectsTableSection({
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
-          </Table>
-        </div>
-      )}
+              })
+            )}
+          </tbody>
+        </Table>
+      </div>
     </>
   );
 }

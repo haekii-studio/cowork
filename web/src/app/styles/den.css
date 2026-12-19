@@ -1279,6 +1279,11 @@
 /* Mercury 결 캔버스 직결 표 — 외곽선·줄무늬 없이 흰 캔버스 위에 바로 올린다 */
 .den-table-canvas {
   min-width: 0;
+  transition: opacity var(--hkui-sys-transition-fast) var(--hkui-sys-transition-easing);
+}
+
+.den-table-canvas[data-fetching] {
+  opacity: 0.62;
 }
 
 .den-table-entity {
@@ -1456,6 +1461,19 @@
   outline: none;
 }
 
+.hkui-table tbody tr.den-table-empty-row:hover {
+  --_layer: transparent;
+}
+
+.den-table-empty-cell {
+  padding-block: var(--hkui-sys-space-2xl);
+  text-align: center;
+}
+
+.den-table-empty-cell .hkui-empty-state {
+  padding-block: var(--hkui-sys-space-s);
+}
+
 /* Mercury 표 바로 위 무테두리 컨트롤 바 (검색 · 필터 칩 · 건수 · 정렬) */
 .den-table-ctrl-bar {
   display: flex;
@@ -1505,6 +1523,37 @@
 
 .den-table-search-clear:hover {
   background-color: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-table-search-clear:focus,
+.den-table-search-clear:focus-visible,
+.den-filter-chip-trigger:focus,
+.den-filter-chip-trigger:focus-visible,
+.den-filter-chip-clear:focus,
+.den-filter-chip-clear:focus-visible,
+.den-sort-trigger:focus,
+.den-sort-trigger:focus-visible,
+.den-popover-menu-item:focus,
+.den-popover-menu-item:focus-visible,
+.den-bulk-dock-btn:focus,
+.den-bulk-dock-btn:focus-visible,
+.den-bulk-dock-close:focus,
+.den-bulk-dock-close:focus-visible {
+  outline: none;
+}
+
+.den-filter-chip:has(:focus-visible) {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+}
+
+.den-filter-chip[data-active]:has(:focus-visible) {
+  background-color: var(--hkui-sys-color-brand-fill-normal);
+}
+
+.den-sort-trigger:focus-visible,
+.den-popover-menu-item:focus-visible {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
