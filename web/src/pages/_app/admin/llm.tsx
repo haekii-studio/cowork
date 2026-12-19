@@ -21,6 +21,7 @@ import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import { StatusDotBadge } from "@/shared/ui/status-badge";
+import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/admin/llm")({
   component: AdminLlmProvidersPage,
@@ -231,7 +232,9 @@ function AdminLlmProvidersPage() {
                   </td>
                   <td data-align="end">
                     <div className="den-table-meta-cell">
-                      <span className="den-table-meta-rest den-table-meta-rest--swap">관리</span>
+                      <span className="den-table-meta-rest den-table-meta-rest--swap">
+                        {prov.isDefault ? "기본" : "관리"}
+                      </span>
                       <div className="den-table-row-actions">
                         {!prov.isDefault && prov.enabled ? (
                           <Button
@@ -245,31 +248,48 @@ function AdminLlmProvidersPage() {
                             기본값 지정
                           </Button>
                         ) : null}
-                        <Button
-                          variant="plain"
-                          size="xs"
-                          disabled={updateMutation.isPending}
-                          onClick={() =>
-                            updateMutation.mutate({
-                              id: prov.id,
-                              payload: {
-                                enabled: !prov.enabled,
-                                isDefault: prov.enabled ? false : undefined,
-                              },
-                            })
-                          }
-                        >
-                          {prov.enabled ? "비활성화" : "활성화"}
-                        </Button>
-                        <Button
-                          variant="plain"
-                          color="danger"
-                          size="xs"
-                          disabled={deleteMutation.isPending}
-                          onClick={() => setPendingDeleteProvider(prov)}
-                        >
-                          삭제
-                        </Button>
+                        <TableRowMenu
+                          label={`${prov.name} 작업 메뉴`}
+                          items={((): Array<TableRowMenuItem | "separator"> => {
+                            const list: Array<TableRowMenuItem | "separator"> = [];
+                            if (!prov.isDefault && prov.enabled) {
+                              list.push({
+                                id: "set-default",
+                                label: "기본값 지정",
+                                icon: "check",
+                                disabled: updateMutation.isPending,
+                                onSelect: () =>
+                                  updateMutation.mutate({
+                                    id: prov.id,
+                                    payload: { isDefault: true },
+                                  }),
+                              });
+                            }
+                            list.push({
+                              id: "toggle",
+                              label: prov.enabled ? "비활성화" : "활성화",
+                              icon: "sliders",
+                              disabled: updateMutation.isPending,
+                              onSelect: () =>
+                                updateMutation.mutate({
+                                  id: prov.id,
+                                  payload: {
+                                    enabled: !prov.enabled,
+                                    isDefault: prov.enabled ? false : undefined,
+                                  },
+                                }),
+                            });
+                            list.push("separator", {
+                              id: "delete",
+                              label: "삭제",
+                              icon: "trash",
+                              danger: true,
+                              disabled: deleteMutation.isPending,
+                              onSelect: () => setPendingDeleteProvider(prov),
+                            });
+                            return list;
+                          })()}
+                        />
                       </div>
                     </div>
                   </td>

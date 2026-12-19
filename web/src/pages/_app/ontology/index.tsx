@@ -1,13 +1,15 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Button,
   Callout,
+  Checkbox,
   ModalDialog,
   Select,
   Spinner,
   Table,
+  TableSortButton,
   Tabs,
   TabsList,
   TabsTab,
@@ -18,11 +20,13 @@ import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   OntologyDomainGroup,
+  OntologyEntitySummary,
   OntologyNamespace,
   OntologyStatus,
 } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -32,6 +36,14 @@ import {
   OntologyStatusBadge,
 } from "@/shared/ui/status-badge";
 import { StructuredAttributesEditor } from "@/shared/ui/structured-attributes";
+import {
+  TableBulkDock,
+  TableControlBar,
+  TableFilterChip,
+  TableRowMenu,
+  TableSortMenu,
+  type TableRowMenuItem,
+} from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/ontology/")({
   component: OntologyListPage,
@@ -47,6 +59,23 @@ const NAMESPACE_TABS: Array<{ value: string; label: string }> = [
   { value: "glossary", label: "용어" },
   { value: "hr", label: "인사" },
 ];
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "all", label: "전체" },
+  { value: "verified", label: "승인됨" },
+  { value: "inferred", label: "자동 추출" },
+  { value: "needs-review", label: "검토 필요" },
+] as const;
+
+const SORT_OPTIONS = [
+  { value: "updated_desc", label: "최근 수정순" },
+  { value: "updated_asc", label: "오래된 순" },
+  { value: "title_asc", label: "제목 가나다순" },
+  { value: "title_desc", label: "제목 역순" },
+] as const;
+
+type StatusFilter = (typeof STATUS_FILTER_OPTIONS)[number]["value"];
+type SortOption = (typeof SORT_OPTIONS)[number]["value"];
 
 const DEFAULT_ATTRS_BY_GROUP: Record<OntologyDomainGroup, string> = {
   domains: JSON.stringify({ domain: "example.org", provider: "Cloudflare" }, null, 2),
@@ -82,8 +111,11 @@ function OntologyListPage() {
   const createDialogRef = useRef<HTMLDialogElement>(null);
 
   const [namespace, setNamespace] = useState<string>("all");
-  const [status, setStatus] = useState<string>("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [q, setQ] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [pendingDeleteItems, setPendingDeleteItems] = useState<OntologyEntitySummary[]>([]);
 
   const [entityKey, setEntityKey] = useState("policy.");
   const [domainGroup, setDomainGroup] = useState<OntologyDomainGroup>("policies");
@@ -121,6 +153,57 @@ function OntologyListPage() {
     },
   });
 
+  const approveBatchMutation = useMutation({
+    mutationFn: async (keys: string[]) => {
+      const results = await Promise.allSettled(keys.map((key) => denApi.ontology.approve(key)));
+      const failed = results.filter((r) => r.status === "rejected").length;
+      return { total: keys.length, succeeded: keys.length - failed, failed };
+    },
+    onSuccess: ({ succeeded, failed }) => {
+      void queryClient.invalidateQueries({ queryKey: ["ontology"] });
+      setSelectedKeys(new Set());
+      toast.show({
+        title:
+          failed === 0
+            ? `${succeeded}개 지식을 승인했습니다.`
+            : `${succeeded}개 승인 완료, ${failed}개 실패`,
+        color: failed === 0 ? "success" : "warning",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "승인 처리에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
+  const deleteBatchMutation = useMutation({
+    mutationFn: async (keys: string[]) => {
+      const results = await Promise.allSettled(keys.map((key) => denApi.ontology.remove(key)));
+      const failed = results.filter((r) => r.status === "rejected").length;
+      return { total: keys.length, succeeded: keys.length - failed, failed };
+    },
+    onSuccess: ({ succeeded, failed }) => {
+      void queryClient.invalidateQueries({ queryKey: ["ontology"] });
+      setSelectedKeys(new Set());
+      setPendingDeleteItems([]);
+      toast.show({
+        title:
+          failed === 0
+            ? `${succeeded}개 지식을 삭제했습니다.`
+            : `${succeeded}개 삭제 완료, ${failed}개 실패`,
+        color: failed === 0 ? "success" : "warning",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "삭제에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
   const handleDomainGroupChange = (group: OntologyDomainGroup) => {
     setDomainGroup(group);
     setAttrsJson(DEFAULT_ATTRS_BY_GROUP[group]);
@@ -155,13 +238,66 @@ function OntologyListPage() {
     });
   };
 
-  const items = listQuery.data?.items ?? [];
-  const hasFilter = Boolean(q.trim() || namespace !== "all" || status !== "all");
+  const sortedItems = useMemo(() => {
+    const rawItems = listQuery.data?.items ?? [];
+    const copy = [...rawItems];
+    copy.sort((a, b) => {
+      switch (sortBy) {
+        case "updated_asc":
+          return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+        case "title_asc":
+          return a.title.localeCompare(b.title, "ko");
+        case "title_desc":
+          return b.title.localeCompare(a.title, "ko");
+        case "updated_desc":
+        default:
+          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      }
+    });
+    return copy;
+  }, [listQuery.data?.items, sortBy]);
+
+  const visibleSelectedItems = useMemo(
+    () => sortedItems.filter((item) => selectedKeys.has(item.entityKey)),
+    [sortedItems, selectedKeys],
+  );
+  const selectedCount = visibleSelectedItems.length;
+  const allSelected = sortedItems.length > 0 && selectedCount === sortedItems.length;
+  const someSelected = selectedCount > 0 && !allSelected;
+  const approvableSelectedKeys = visibleSelectedItems
+    .filter((item) => item.status !== "verified")
+    .map((item) => item.entityKey);
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedKeys(new Set());
+    } else {
+      setSelectedKeys(new Set(sortedItems.map((item) => item.entityKey)));
+    }
+  };
+
+  const toggleSelectRow = (key: string) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const hasControlFilter = Boolean(q.trim() || status !== "all");
+  const hasAnyFilter = Boolean(hasControlFilter || namespace !== "all");
+
+  const toggleTitleSort = () => {
+    setSortBy((prev) => (prev === "title_asc" ? "title_desc" : "title_asc"));
+  };
+  const toggleUpdatedSort = () => {
+    setSortBy((prev) => (prev === "updated_desc" ? "updated_asc" : "updated_desc"));
+  };
 
   return (
     <Page
       crumbs={[{ label: "지식 허브" }]}
-      toolsActive={Boolean(q.trim() || status !== "all")}
       actions={
         isAdmin ? (
           <Button
@@ -189,7 +325,10 @@ function OntologyListPage() {
         <Tabs
           label="회사 지식 분류 필터"
           value={namespace}
-          onValueChange={setNamespace}
+          onValueChange={(next) => {
+            setNamespace(next);
+            setSelectedKeys(new Set());
+          }}
           variant="plain"
           size="s"
         >
@@ -202,37 +341,46 @@ function OntologyListPage() {
           </TabsList>
         </Tabs>
       }
-      tools={
-        <>
-          <TextField
-            size="s"
-            aria-label="회사 지식 검색"
-            placeholder="ID, 제목, 내용 검색..."
-            start={<Icon name="search" size={15} />}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <Select
-            size="s"
-            aria-label="승인 상태 필터"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="all">모든 상태</option>
-            <option value="verified">승인됨</option>
-            <option value="inferred">자동 추출</option>
-            <option value="needs-review">검토 필요</option>
-          </Select>
-        </>
-      }
     >
+      <TableControlBar
+        searchValue={q}
+        onSearchChange={setQ}
+        searchPlaceholder="제목, 요약, 지식 ID 검색..."
+        searchLabel="회사 지식 검색"
+        filters={
+          <TableFilterChip
+            label="상태"
+            icon="filter"
+            value={status}
+            defaultValue="all"
+            options={STATUS_FILTER_OPTIONS}
+            onChange={setStatus}
+          />
+        }
+        hasActiveFilters={hasControlFilter}
+        onResetFilters={() => {
+          setQ("");
+          setStatus("all");
+        }}
+        countLabel={listQuery.isLoading ? undefined : `총 ${sortedItems.length}건`}
+        sort={
+          <TableSortMenu
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={setSortBy}
+            ariaLabel="회사 지식 정렬"
+          />
+        }
+      />
+
       {listQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
           <Spinner label="회사 지식 목록 불러오는 중" />
         </div>
-      ) : items.length === 0 ? (
+      ) : sortedItems.length === 0 ? (
         <DenEmptyState
-          kind={hasFilter ? "search" : "empty"}
+          stage
+          kind={hasAnyFilter ? "search" : "empty"}
           title="조건에 맞는 지식 항목이 없습니다"
           description={
             isAdmin
@@ -251,36 +399,130 @@ function OntologyListPage() {
           }
         />
       ) : (
-        <div className="den-table-canvas">
+        <div
+          className={isAdmin ? "den-table-canvas den-table-selectable" : "den-table-canvas"}
+          data-has-selection={selectedCount > 0 ? "" : undefined}
+        >
           <Table size="m">
             <thead>
               <tr>
-                <th scope="col">항목</th>
+                {isAdmin ? (
+                  <th scope="col" className="den-table-check-col">
+                    <Checkbox
+                      size="s"
+                      aria-label="전체 지식 선택"
+                      checked={allSelected}
+                      indeterminate={someSelected}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
+                ) : null}
+                <th
+                  scope="col"
+                  aria-sort={
+                    sortBy === "title_asc"
+                      ? "ascending"
+                      : sortBy === "title_desc"
+                        ? "descending"
+                        : "none"
+                  }
+                >
+                  <TableSortButton onClick={toggleTitleSort}>항목</TableSortButton>
+                </th>
                 <th scope="col">분류</th>
                 <th scope="col">상태</th>
-                <th scope="col" data-align="end">
-                  수정
+                <th
+                  scope="col"
+                  data-align="end"
+                  aria-sort={
+                    sortBy === "updated_desc"
+                      ? "descending"
+                      : sortBy === "updated_asc"
+                        ? "ascending"
+                        : "none"
+                  }
+                >
+                  <TableSortButton onClick={toggleUpdatedSort}>수정</TableSortButton>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => {
+              {sortedItems.map((item) => {
                 const groupMeta = DOMAIN_GROUP_META[item.domainGroup] ?? {
                   icon: "document" as const,
                   tone: "neutral" as const,
                 };
+                const isSelected = selectedKeys.has(item.entityKey);
+
+                const rowMenuItems: Array<TableRowMenuItem | "separator"> = [
+                  {
+                    id: "open",
+                    label: isAdmin ? "상세 · 수정" : "상세 보기",
+                    icon: "edit",
+                    onSelect: () => {
+                      void navigate({
+                        to: "/ontology/$entityKey",
+                        params: { entityKey: item.entityKey },
+                      });
+                    },
+                  },
+                  {
+                    id: "copy",
+                    label: "지식 ID 복사",
+                    icon: "copy",
+                    onSelect: () => {
+                      void navigator.clipboard.writeText(item.entityKey);
+                      toast.show({
+                        title: `'${item.entityKey}' 복사됨`,
+                        color: "success",
+                      });
+                    },
+                  },
+                ];
+
+                if (isAdmin && item.status !== "verified") {
+                  rowMenuItems.push({
+                    id: "approve",
+                    label: "승인 처리",
+                    icon: "check",
+                    disabled: approveBatchMutation.isPending,
+                    onSelect: () => approveBatchMutation.mutate([item.entityKey]),
+                  });
+                }
+
+                if (isAdmin) {
+                  rowMenuItems.push("separator", {
+                    id: "delete",
+                    label: "삭제",
+                    icon: "trash",
+                    danger: true,
+                    onSelect: () => setPendingDeleteItems([item]),
+                  });
+                }
+
                 return (
                   <tr
                     key={item.id}
                     data-interactive=""
+                    data-selected={isSelected ? "" : undefined}
                     onClick={(e) => {
-                      if ((e.target as HTMLElement).closest("a, button")) return;
+                      if ((e.target as HTMLElement).closest("a, button, input, [popover]")) return;
                       void navigate({
                         to: "/ontology/$entityKey",
                         params: { entityKey: item.entityKey },
                       });
                     }}
                   >
+                    {isAdmin ? (
+                      <td className="den-table-check-col">
+                        <Checkbox
+                          size="s"
+                          aria-label={`${item.title} 선택`}
+                          checked={isSelected}
+                          onChange={() => toggleSelectRow(item.entityKey)}
+                        />
+                      </td>
+                    ) : null}
                     <td>
                       <div className="den-table-entity">
                         <div
@@ -325,33 +567,22 @@ function OntologyListPage() {
                         </span>
                         <div className="den-table-row-actions">
                           <Button
-                            type="button"
-                            variant="plain"
-                            size="xs"
-                            aria-label={`${item.entityKey} ID 복사`}
-                            onClick={() => {
-                              void navigator.clipboard.writeText(item.entityKey);
-                              toast.show({
-                                title: `'${item.entityKey}' 복사됨`,
-                                color: "success",
-                              });
-                            }}
-                          >
-                            <Icon name="copy" size={14} />
-                          </Button>
-                          <Button
                             render={
                               <Link
                                 to="/ontology/$entityKey"
                                 params={{ entityKey: item.entityKey }}
                               />
                             }
-                            variant="plain"
+                            variant="filled"
                             size="xs"
-                            aria-label={`${item.title} 상세 보기`}
+                            start={<Icon name="edit" size={13} />}
                           >
-                            <Icon name="chevron-right" size={15} />
+                            {isAdmin ? "수정" : "열기"}
                           </Button>
+                          <TableRowMenu
+                            label={`${item.title} 작업 메뉴`}
+                            items={rowMenuItems}
+                          />
                         </div>
                       </div>
                     </td>
@@ -362,6 +593,60 @@ function OntologyListPage() {
           </Table>
         </div>
       )}
+
+      {isAdmin ? (
+        <TableBulkDock
+          count={selectedCount}
+          onClear={() => setSelectedKeys(new Set())}
+          actions={[
+            ...(approvableSelectedKeys.length > 0
+              ? [
+                  {
+                    id: "bulk-approve",
+                    label:
+                      approvableSelectedKeys.length === selectedCount
+                        ? "일괄 승인"
+                        : `승인 (${approvableSelectedKeys.length})`,
+                    icon: "check" as const,
+                    loading: approveBatchMutation.isPending,
+                    onClick: () => approveBatchMutation.mutate(approvableSelectedKeys),
+                  },
+                ]
+              : []),
+            {
+              id: "bulk-delete",
+              label: "삭제",
+              icon: "trash",
+              danger: true,
+              loading: deleteBatchMutation.isPending,
+              onClick: () => setPendingDeleteItems(visibleSelectedItems),
+            },
+          ]}
+        />
+      ) : null}
+
+      <ConfirmAlertDialog
+        id="delete-ontology-items-dialog"
+        open={pendingDeleteItems.length > 0}
+        onCancel={() => setPendingDeleteItems([])}
+        title={
+          pendingDeleteItems.length === 1
+            ? `'${pendingDeleteItems[0]?.title}' 지식을 삭제할까요?`
+            : `선택한 지식 ${pendingDeleteItems.length}개를 삭제할까요?`
+        }
+        description={
+          pendingDeleteItems.length === 1
+            ? `지식 ID '${pendingDeleteItems[0]?.entityKey}'와 연결된 버전 이력이 목록에서 삭제됩니다.`
+            : "선택한 회사 지식 항목들이 일괄 삭제되며, 삭제 후에는 되돌릴 수 없습니다."
+        }
+        confirmLabel="삭제"
+        loading={deleteBatchMutation.isPending}
+        onConfirm={() => {
+          if (pendingDeleteItems.length > 0) {
+            deleteBatchMutation.mutate(pendingDeleteItems.map((i) => i.entityKey));
+          }
+        }}
+      />
 
       <ModalDialog
         id="create-ontology-dialog"
@@ -399,7 +684,6 @@ function OntologyListPage() {
             </Callout>
           ) : null}
 
-          {/* Linear 스타일 상단 메타데이터 스트립 */}
           <div className="den-linear-prop-strip">
             <Select
               variant="filled"
@@ -450,7 +734,12 @@ function OntologyListPage() {
               실제 비밀번호나 API 키 원문은 저장하지 않습니다.
             </span>
             <div className="den-row">
-              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
+              <Button
+                type="button"
+                variant="plain"
+                size="s"
+                onClick={() => createDialogRef.current?.close()}
+              >
                 취소
               </Button>
               <Button

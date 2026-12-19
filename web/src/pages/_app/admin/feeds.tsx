@@ -20,6 +20,7 @@ import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { StatusDotBadge } from "@/shared/ui/status-badge";
+import { TableRowMenu } from "@/shared/ui/table-controls";
 
 const SYNC_STATUS_LABELS: Record<FeedSourceView["lastSyncStatus"], string> = {
   idle: "대기",
@@ -240,17 +241,40 @@ function AdminFeedsPage() {
                         >
                           동기화
                         </Button>
-                        <Button
-                          size="xs"
-                          color="danger"
-                          variant="plain"
-                          loading={
-                            deleteFeedMutation.isPending && deleteFeedMutation.variables === feed.slug
-                          }
-                          onClick={() => setPendingDeleteFeed(feed)}
-                        >
-                          삭제
-                        </Button>
+                        <TableRowMenu
+                          label={`${feed.name} 작업 메뉴`}
+                          items={[
+                            {
+                              id: "sync",
+                              label: "지금 동기화",
+                              icon: "refresh",
+                              disabled:
+                                syncFeedMutation.isPending &&
+                                syncFeedMutation.variables === feed.slug,
+                              onSelect: () => syncFeedMutation.mutate(feed.slug),
+                            },
+                            {
+                              id: "copy-url",
+                              label: "저장소 URL 복사",
+                              icon: "copy",
+                              onSelect: () => {
+                                void navigator.clipboard.writeText(feed.repoUrl);
+                                toast.show({ title: "저장소 URL을 복사했습니다.", color: "success" });
+                              },
+                            },
+                            "separator",
+                            {
+                              id: "delete",
+                              label: "연결 삭제",
+                              icon: "trash",
+                              danger: true,
+                              disabled:
+                                deleteFeedMutation.isPending &&
+                                deleteFeedMutation.variables === feed.slug,
+                              onSelect: () => setPendingDeleteFeed(feed),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   </td>

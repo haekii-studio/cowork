@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -28,6 +28,20 @@ import {
   DriftStatusBadge,
   StatusDotBadge,
 } from "@/shared/ui/status-badge";
+import {
+  TableControlBar,
+  TableFilterChip,
+  TableRowMenu,
+} from "@/shared/ui/table-controls";
+
+const PROJECT_VISIBILITY_OPTIONS = [
+  { value: "all", label: "전체" },
+  { value: "private", label: "사내 전용" },
+  { value: "internal", label: "내부 전용" },
+  { value: "public", label: "외부 공개" },
+] as const;
+
+type ProjectVisibilityFilter = (typeof PROJECT_VISIBILITY_OPTIONS)[number]["value"];
 
 export const Route = createFileRoute("/_app/admin/projects")({
   component: AdminProjectsPage,
@@ -40,6 +54,8 @@ function AdminProjectsPage() {
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [pendingDeleteProject, setPendingDeleteProject] = useState<ProjectView | null>(null);
+  const [queryText, setQueryText] = useState("");
+  const [visibilityFilter, setVisibilityFilter] = useState<ProjectVisibilityFilter>("all");
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
   const [repoSlug, setRepoSlug] = useState("");
@@ -165,122 +181,18 @@ function AdminProjectsPage() {
           }
         />
       ) : (
-        <div className="den-table-canvas">
-          <Table size="m">
-            <thead>
-              <tr>
-                <th scope="col">프로젝트</th>
-                <th scope="col">공개 범위</th>
-                <th scope="col">상태</th>
-                <th scope="col" data-align="end">
-                  동작
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {projects.map((p) => {
-                const isSelected = selectedSlug === p.slug;
-                const visibilityLabel =
-                  p.visibility === "public"
-                    ? "외부 공개"
-                    : p.visibility === "internal"
-                      ? "내부 전용"
-                      : "사내 전용";
-                return (
-                  <tr
-                    key={p.id}
-                    data-interactive=""
-                    data-selected={isSelected ? "" : undefined}
-                    onClick={(e) => {
-                      if ((e.target as HTMLElement).closest("a, button")) return;
-                      setSelectedSlug(p.slug);
-                    }}
-                  >
-                    <td>
-                      <div className="den-table-entity">
-                        <div
-                          className="den-table-icon"
-                          data-tone={isSelected ? "brand" : "neutral"}
-                          aria-hidden="true"
-                        >
-                          <Icon name="folder" size={18} />
-                        </div>
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title">{p.name}</div>
-                          <div className="den-table-sub">
-                            <span className="den-table-sub-code">{p.slug}</span>
-                            {p.repoSlug ? (
-                              <>
-                                {" · "}
-                                <span className="den-table-sub-code">{p.repoSlug}</span>
-                              </>
-                            ) : null}
-                            {p.ontologyProductKey ? (
-                              <>
-                                {" · "}
-                                <span className="den-table-sub-code">{p.ontologyProductKey}</span>
-                              </>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="den-table-cat">{visibilityLabel}</span>
-                    </td>
-                    <td>
-                      <StatusDotBadge color={p.isActive ? "success" : "neutral"}>
-                        {p.isActive ? "활성" : "비활성"}
-                      </StatusDotBadge>
-                    </td>
-                    <td data-align="end">
-                      <div className="den-table-meta-cell">
-                        {!isSelected ? (
-                          <span className="den-table-meta-rest den-table-meta-rest--swap">
-                            MCP 설정
-                          </span>
-                        ) : null}
-                        <div
-                          className={
-                            isSelected
-                              ? "den-table-row-actions den-table-row-actions--visible"
-                              : "den-table-row-actions"
-                          }
-                        >
-                          <Button
-                            size="xs"
-                            variant={isSelected ? "accent" : "filled"}
-                            color={isSelected ? "brand" : "neutral"}
-                            onClick={() => setSelectedSlug(p.slug)}
-                          >
-                            MCP 설정
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="plain"
-                            loading={rotateMutation.isPending && rotateMutation.variables === p.slug}
-                            onClick={() => rotateMutation.mutate(p.slug)}
-                          >
-                            토큰 재발급
-                          </Button>
-                          <Button
-                            size="xs"
-                            color="danger"
-                            variant="plain"
-                            loading={deleteMutation.isPending && deleteMutation.variables === p.slug}
-                            onClick={() => setPendingDeleteProject(p)}
-                          >
-                            삭제
-                          </Button>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        </div>
+        <ProjectsTableSection
+          projects={projects}
+          selectedSlug={selectedSlug}
+          onSelectSlug={setSelectedSlug}
+          queryText={queryText}
+          onQueryChange={setQueryText}
+          visibilityFilter={visibilityFilter}
+          onVisibilityFilterChange={setVisibilityFilter}
+          rotatingSlug={rotateMutation.isPending ? rotateMutation.variables : null}
+          onRotate={(s) => rotateMutation.mutate(s)}
+          onRequestDelete={setPendingDeleteProject}
+        />
       )}
 
       {selectedProject ? (
@@ -475,5 +387,220 @@ function AdminProjectsPage() {
         }}
       />
     </Page>
+  );
+}
+
+interface ProjectsTableSectionProps {
+  projects: ProjectView[];
+  selectedSlug: string | null;
+  onSelectSlug: (slug: string) => void;
+  queryText: string;
+  onQueryChange: (value: string) => void;
+  visibilityFilter: ProjectVisibilityFilter;
+  onVisibilityFilterChange: (value: ProjectVisibilityFilter) => void;
+  rotatingSlug: string | null;
+  onRotate: (slug: string) => void;
+  onRequestDelete: (project: ProjectView) => void;
+}
+
+function ProjectsTableSection({
+  projects,
+  selectedSlug,
+  onSelectSlug,
+  queryText,
+  onQueryChange,
+  visibilityFilter,
+  onVisibilityFilterChange,
+  rotatingSlug,
+  onRotate,
+  onRequestDelete,
+}: ProjectsTableSectionProps) {
+  const filtered = useMemo(() => {
+    const keyword = queryText.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (visibilityFilter !== "all" && p.visibility !== visibilityFilter) return false;
+      if (!keyword) return true;
+      return (
+        p.name.toLowerCase().includes(keyword) ||
+        p.slug.toLowerCase().includes(keyword) ||
+        (p.repoSlug ?? "").toLowerCase().includes(keyword) ||
+        (p.ontologyProductKey ?? "").toLowerCase().includes(keyword)
+      );
+    });
+  }, [projects, queryText, visibilityFilter]);
+
+  const hasActiveFilters = Boolean(queryText.trim() || visibilityFilter !== "all");
+  const resetFilters = () => {
+    onQueryChange("");
+    onVisibilityFilterChange("all");
+  };
+
+  const countLabel =
+    filtered.length === projects.length
+      ? `총 ${projects.length}개`
+      : `${filtered.length} / ${projects.length}개`;
+
+  return (
+    <>
+      <TableControlBar
+        searchValue={queryText}
+        onSearchChange={onQueryChange}
+        searchPlaceholder="이름, 슬러그, 저장소 검색..."
+        searchLabel="프로젝트 검색"
+        filters={
+          <TableFilterChip
+            label="공개 범위"
+            icon="filter"
+            value={visibilityFilter}
+            defaultValue="all"
+            options={PROJECT_VISIBILITY_OPTIONS}
+            onChange={onVisibilityFilterChange}
+          />
+        }
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        countLabel={countLabel}
+      />
+
+      {filtered.length === 0 ? (
+        <DenEmptyState
+          stage
+          kind="search"
+          title="조건에 맞는 프로젝트가 없습니다"
+          description="검색어나 공개 범위 필터를 조정해 보세요."
+          actions={
+            <Button variant="filled" size="s" onClick={resetFilters}>
+              필터 초기화
+            </Button>
+          }
+        />
+      ) : (
+        <div className="den-table-canvas">
+          <Table size="m">
+            <thead>
+              <tr>
+                <th scope="col">프로젝트</th>
+                <th scope="col">공개 범위</th>
+                <th scope="col">상태</th>
+                <th scope="col" data-align="end">
+                  동작
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((p) => {
+                const isSelected = selectedSlug === p.slug;
+                const visibilityLabel =
+                  p.visibility === "public"
+                    ? "외부 공개"
+                    : p.visibility === "internal"
+                      ? "내부 전용"
+                      : "사내 전용";
+                return (
+                  <tr
+                    key={p.id}
+                    data-interactive=""
+                    data-selected={isSelected ? "" : undefined}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a, button, [popover]")) return;
+                      onSelectSlug(p.slug);
+                    }}
+                  >
+                    <td>
+                      <div className="den-table-entity">
+                        <div
+                          className="den-table-icon"
+                          data-tone={isSelected ? "brand" : "neutral"}
+                          aria-hidden="true"
+                        >
+                          <Icon name="folder" size={18} />
+                        </div>
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">{p.name}</div>
+                          <div className="den-table-sub">
+                            <span className="den-table-sub-code">{p.slug}</span>
+                            {p.repoSlug ? (
+                              <>
+                                {" · "}
+                                <span className="den-table-sub-code">{p.repoSlug}</span>
+                              </>
+                            ) : null}
+                            {p.ontologyProductKey ? (
+                              <>
+                                {" · "}
+                                <span className="den-table-sub-code">{p.ontologyProductKey}</span>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="den-table-cat">{visibilityLabel}</span>
+                    </td>
+                    <td>
+                      <StatusDotBadge color={p.isActive ? "success" : "neutral"}>
+                        {p.isActive ? "활성" : "비활성"}
+                      </StatusDotBadge>
+                    </td>
+                    <td data-align="end">
+                      <div className="den-table-meta-cell">
+                        {!isSelected ? (
+                          <span className="den-table-meta-rest den-table-meta-rest--swap">
+                            MCP 설정
+                          </span>
+                        ) : null}
+                        <div
+                          className={
+                            isSelected
+                              ? "den-table-row-actions den-table-row-actions--visible"
+                              : "den-table-row-actions"
+                          }
+                        >
+                          <Button
+                            size="xs"
+                            variant={isSelected ? "accent" : "filled"}
+                            color={isSelected ? "brand" : "neutral"}
+                            onClick={() => onSelectSlug(p.slug)}
+                          >
+                            MCP 설정
+                          </Button>
+                          <TableRowMenu
+                            label={`${p.name} 프로젝트 작업 메뉴`}
+                            items={[
+                              {
+                                id: "mcp",
+                                label: "MCP 설정 보기",
+                                icon: "code",
+                                onSelect: () => onSelectSlug(p.slug),
+                              },
+                              {
+                                id: "rotate",
+                                label: "토큰 재발급",
+                                icon: "refresh",
+                                disabled: rotatingSlug === p.slug,
+                                onSelect: () => onRotate(p.slug),
+                              },
+                              "separator",
+                              {
+                                id: "delete",
+                                label: "프로젝트 삭제",
+                                icon: "trash",
+                                danger: true,
+                                onSelect: () => onRequestDelete(p),
+                              },
+                            ]}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </div>
+      )}
+    </>
   );
 }

@@ -27,6 +27,7 @@ import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import { StatusDotBadge } from "@/shared/ui/status-badge";
+import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/account/developer")({
   component: AccountDeveloperPage,
@@ -396,28 +397,45 @@ function AccountDeveloperPage() {
                       <td data-align="end">
                         <div className="den-table-meta-cell">
                           <span
-                            className={
-                              !t.revokedAt
-                                ? "den-table-meta-rest den-table-meta-rest--swap"
-                                : "den-table-meta-rest"
-                            }
+                            className="den-table-meta-rest den-table-meta-rest--swap"
                             title={t.lastUsedAt ? formatFullDateTime(t.lastUsedAt) : undefined}
                           >
                             {t.lastUsedAt ? formatRelativeDate(t.lastUsedAt) : "미사용"}
                           </span>
-                          {!t.revokedAt ? (
-                            <div className="den-table-row-actions">
-                              <Button
-                                size="xs"
-                                color="danger"
-                                variant="filled"
-                                loading={revokeMutation.isPending && revokeMutation.variables === t.id}
-                                onClick={() => setPendingRevokePat(t)}
-                              >
-                                폐기
-                              </Button>
-                            </div>
-                          ) : null}
+                          <div className="den-table-row-actions">
+                            <TableRowMenu
+                              label={`${t.name} 토큰 작업 메뉴`}
+                              items={((): Array<TableRowMenuItem | "separator"> => {
+                                const list: Array<TableRowMenuItem | "separator"> = [
+                                  {
+                                    id: "copy-prefix",
+                                    label: "접두사 복사",
+                                    icon: "copy",
+                                    onSelect: () => {
+                                      void navigator.clipboard.writeText(t.tokenPrefix);
+                                      toast.show({
+                                        title: `'${t.tokenPrefix}' 복사됨`,
+                                        color: "success",
+                                      });
+                                    },
+                                  },
+                                ];
+                                if (!t.revokedAt) {
+                                  list.push("separator", {
+                                    id: "revoke",
+                                    label: "토큰 폐기",
+                                    icon: "trash",
+                                    danger: true,
+                                    disabled:
+                                      revokeMutation.isPending &&
+                                      revokeMutation.variables === t.id,
+                                    onSelect: () => setPendingRevokePat(t),
+                                  });
+                                }
+                                return list;
+                              })()}
+                            />
+                          </div>
                         </div>
                       </td>
                     </tr>
