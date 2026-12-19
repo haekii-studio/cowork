@@ -374,6 +374,7 @@ function UsersTableSection({
                 >
                   <TableSortButton onClick={() => onSortChange("created_desc")}>가입</TableSortButton>
                 </th>
+                <th scope="col" className="den-table-action-col" aria-label="작업" />
               </tr>
             </thead>
             <tbody>
@@ -403,26 +404,26 @@ function UsersTableSection({
                     </StatusDotBadge>
                   </td>
                   <td data-align="end">
-                    <div className="den-table-meta-cell">
-                      <span
-                        className="den-table-meta-rest den-table-meta-rest--swap"
-                        title={formatFullDateTime(u.createdAt)}
-                      >
-                        {formatRelativeDate(u.createdAt)}
-                      </span>
-                      <div className="den-table-row-actions">
-                        <TableRowMenu
-                          label={`${u.displayName} 작업 메뉴`}
-                          items={[
-                            {
-                              id: "copy-email",
-                              label: "이메일 복사",
-                              icon: "copy",
-                              onSelect: () => onCopyEmail(u.email),
-                            },
-                          ]}
-                        />
-                      </div>
+                    <span
+                      className="den-table-meta-rest"
+                      title={formatFullDateTime(u.createdAt)}
+                    >
+                      {formatRelativeDate(u.createdAt)}
+                    </span>
+                  </td>
+                  <td className="den-table-action-col">
+                    <div className="den-table-more-wrap">
+                      <TableRowMenu
+                        label={`${u.displayName} 작업 메뉴`}
+                        items={[
+                          {
+                            id: "copy-email",
+                            label: "이메일 복사",
+                            icon: "copy",
+                            onSelect: () => onCopyEmail(u.email),
+                          },
+                        ]}
+                      />
                     </div>
                   </td>
                 </tr>

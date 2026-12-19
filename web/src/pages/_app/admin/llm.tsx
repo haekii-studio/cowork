@@ -188,9 +188,7 @@ function AdminLlmProvidersPage() {
                 <th scope="col">AI 서비스</th>
                 <th scope="col">기본 모델</th>
                 <th scope="col">상태</th>
-                <th scope="col" data-align="end">
-                  작업
-                </th>
+                <th scope="col" className="den-table-action-col" aria-label="작업" />
               </tr>
             </thead>
             <tbody>
@@ -230,67 +228,50 @@ function AdminLlmProvidersPage() {
                       {!prov.enabled ? "비활성" : prov.isDefault ? "기본값" : "활성"}
                     </StatusDotBadge>
                   </td>
-                  <td data-align="end">
-                    <div className="den-table-meta-cell">
-                      <span className="den-table-meta-rest den-table-meta-rest--swap">
-                        {prov.isDefault ? "기본" : "관리"}
-                      </span>
-                      <div className="den-table-row-actions">
-                        {!prov.isDefault && prov.enabled ? (
-                          <Button
-                            variant="filled"
-                            size="xs"
-                            disabled={updateMutation.isPending}
-                            onClick={() =>
-                              updateMutation.mutate({ id: prov.id, payload: { isDefault: true } })
-                            }
-                          >
-                            기본값 지정
-                          </Button>
-                        ) : null}
-                        <TableRowMenu
-                          label={`${prov.name} 작업 메뉴`}
-                          items={((): Array<TableRowMenuItem | "separator"> => {
-                            const list: Array<TableRowMenuItem | "separator"> = [];
-                            if (!prov.isDefault && prov.enabled) {
-                              list.push({
-                                id: "set-default",
-                                label: "기본값 지정",
-                                icon: "check",
-                                disabled: updateMutation.isPending,
-                                onSelect: () =>
-                                  updateMutation.mutate({
-                                    id: prov.id,
-                                    payload: { isDefault: true },
-                                  }),
-                              });
-                            }
+                  <td className="den-table-action-col">
+                    <div className="den-table-more-wrap">
+                      <TableRowMenu
+                        label={`${prov.name} 작업 메뉴`}
+                        items={((): Array<TableRowMenuItem | "separator"> => {
+                          const list: Array<TableRowMenuItem | "separator"> = [];
+                          if (!prov.isDefault && prov.enabled) {
                             list.push({
-                              id: "toggle",
-                              label: prov.enabled ? "비활성화" : "활성화",
-                              icon: "sliders",
+                              id: "set-default",
+                              label: "기본값 지정",
+                              icon: "check",
                               disabled: updateMutation.isPending,
                               onSelect: () =>
                                 updateMutation.mutate({
                                   id: prov.id,
-                                  payload: {
-                                    enabled: !prov.enabled,
-                                    isDefault: prov.enabled ? false : undefined,
-                                  },
+                                  payload: { isDefault: true },
                                 }),
                             });
-                            list.push("separator", {
-                              id: "delete",
-                              label: "삭제",
-                              icon: "trash",
-                              danger: true,
-                              disabled: deleteMutation.isPending,
-                              onSelect: () => setPendingDeleteProvider(prov),
-                            });
-                            return list;
-                          })()}
-                        />
-                      </div>
+                          }
+                          list.push({
+                            id: "toggle",
+                            label: prov.enabled ? "비활성화" : "활성화",
+                            icon: "sliders",
+                            disabled: updateMutation.isPending,
+                            onSelect: () =>
+                              updateMutation.mutate({
+                                id: prov.id,
+                                payload: {
+                                  enabled: !prov.enabled,
+                                  isDefault: prov.enabled ? false : undefined,
+                                },
+                              }),
+                          });
+                          list.push("separator", {
+                            id: "delete",
+                            label: "삭제",
+                            icon: "trash",
+                            danger: true,
+                            disabled: deleteMutation.isPending,
+                            onSelect: () => setPendingDeleteProvider(prov),
+                          });
+                          return list;
+                        })()}
+                      />
                     </div>
                   </td>
                 </tr>

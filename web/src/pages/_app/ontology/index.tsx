@@ -10,9 +10,6 @@ import {
   Spinner,
   Table,
   TableSortButton,
-  Tabs,
-  TabsList,
-  TabsTab,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
@@ -49,7 +46,7 @@ export const Route = createFileRoute("/_app/ontology/")({
   component: OntologyListPage,
 });
 
-const NAMESPACE_TABS: Array<{ value: string; label: string }> = [
+const NAMESPACE_FILTER_OPTIONS = [
   { value: "all", label: "전체" },
   { value: "product", label: "제품" },
   { value: "infra", label: "인프라" },
@@ -58,7 +55,9 @@ const NAMESPACE_TABS: Array<{ value: string; label: string }> = [
   { value: "role", label: "역할" },
   { value: "glossary", label: "용어" },
   { value: "hr", label: "인사" },
-];
+] as const;
+
+type NamespaceFilter = (typeof NAMESPACE_FILTER_OPTIONS)[number]["value"];
 
 const STATUS_FILTER_OPTIONS = [
   { value: "all", label: "전체" },
@@ -110,7 +109,7 @@ function OntologyListPage() {
   const toast = useToast();
   const createDialogRef = useRef<HTMLDialogElement>(null);
 
-  const [namespace, setNamespace] = useState<string>("all");
+  const [namespace, setNamespace] = useState<NamespaceFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [q, setQ] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
@@ -285,8 +284,13 @@ function OntologyListPage() {
     });
   };
 
-  const hasControlFilter = Boolean(q.trim() || status !== "all");
-  const hasAnyFilter = Boolean(hasControlFilter || namespace !== "all");
+  const hasAnyFilter = Boolean(q.trim() || namespace !== "all" || status !== "all");
+  const resetFilters = () => {
+    setQ("");
+    setNamespace("all");
+    setStatus("all");
+    setSelectedKeys(new Set());
+  };
 
   const toggleTitleSort = () => {
     setSortBy((prev) => (prev === "title_asc" ? "title_desc" : "title_asc"));
@@ -321,26 +325,6 @@ function OntologyListPage() {
           {isAdmin ? "새 지식" : "등록 요청"}
         </Button>
       }
-      views={
-        <Tabs
-          label="회사 지식 분류 필터"
-          value={namespace}
-          onValueChange={(next) => {
-            setNamespace(next);
-            setSelectedKeys(new Set());
-          }}
-          variant="plain"
-          size="s"
-        >
-          <TabsList>
-            {NAMESPACE_TABS.map((tab) => (
-              <TabsTab key={tab.value} value={tab.value}>
-                {tab.label}
-              </TabsTab>
-            ))}
-          </TabsList>
-        </Tabs>
-      }
     >
       <TableControlBar
         searchValue={q}
@@ -348,20 +332,29 @@ function OntologyListPage() {
         searchPlaceholder="제목, 요약, 지식 ID 검색..."
         searchLabel="회사 지식 검색"
         filters={
-          <TableFilterChip
-            label="상태"
-            icon="filter"
-            value={status}
-            defaultValue="all"
-            options={STATUS_FILTER_OPTIONS}
-            onChange={setStatus}
-          />
+          <>
+            <TableFilterChip
+              label="분류"
+              icon="filter"
+              value={namespace}
+              defaultValue="all"
+              options={NAMESPACE_FILTER_OPTIONS}
+              onChange={(next) => {
+                setNamespace(next);
+                setSelectedKeys(new Set());
+              }}
+            />
+            <TableFilterChip
+              label="상태"
+              value={status}
+              defaultValue="all"
+              options={STATUS_FILTER_OPTIONS}
+              onChange={setStatus}
+            />
+          </>
         }
-        hasActiveFilters={hasControlFilter}
-        onResetFilters={() => {
-          setQ("");
-          setStatus("all");
-        }}
+        hasActiveFilters={hasAnyFilter}
+        onResetFilters={resetFilters}
         countLabel={listQuery.isLoading ? undefined : `총 ${sortedItems.length}건`}
         sort={
           <TableSortMenu
@@ -444,6 +437,7 @@ function OntologyListPage() {
                 >
                   <TableSortButton onClick={toggleUpdatedSort}>수정</TableSortButton>
                 </th>
+                <th scope="col" className="den-table-action-col" aria-label="작업" />
               </tr>
             </thead>
             <tbody>
@@ -558,32 +552,19 @@ function OntologyListPage() {
                       <OntologyStatusBadge status={item.status} />
                     </td>
                     <td data-align="end">
-                      <div className="den-table-meta-cell">
-                        <span
-                          className="den-table-meta-rest den-table-meta-rest--swap"
-                          title={formatFullDateTime(item.updatedAt)}
-                        >
-                          {formatRelativeDate(item.updatedAt)} · v{item.currentRevisionNo}
-                        </span>
-                        <div className="den-table-row-actions">
-                          <Button
-                            render={
-                              <Link
-                                to="/ontology/$entityKey"
-                                params={{ entityKey: item.entityKey }}
-                              />
-                            }
-                            variant="filled"
-                            size="xs"
-                            start={<Icon name="edit" size={13} />}
-                          >
-                            {isAdmin ? "수정" : "열기"}
-                          </Button>
-                          <TableRowMenu
-                            label={`${item.title} 작업 메뉴`}
-                            items={rowMenuItems}
-                          />
-                        </div>
+                      <span
+                        className="den-table-meta-rest"
+                        title={formatFullDateTime(item.updatedAt)}
+                      >
+                        {formatRelativeDate(item.updatedAt)} · v{item.currentRevisionNo}
+                      </span>
+                    </td>
+                    <td className="den-table-action-col">
+                      <div className="den-table-more-wrap">
+                        <TableRowMenu
+                          label={`${item.title} 작업 메뉴`}
+                          items={rowMenuItems}
+                        />
                       </div>
                     </td>
                   </tr>

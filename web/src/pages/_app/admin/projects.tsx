@@ -482,9 +482,7 @@ function ProjectsTableSection({
                 <th scope="col">프로젝트</th>
                 <th scope="col">공개 범위</th>
                 <th scope="col">상태</th>
-                <th scope="col" data-align="end">
-                  동작
-                </th>
+                <th scope="col" className="den-table-action-col" aria-label="작업" />
               </tr>
             </thead>
             <tbody>
@@ -543,55 +541,34 @@ function ProjectsTableSection({
                         {p.isActive ? "활성" : "비활성"}
                       </StatusDotBadge>
                     </td>
-                    <td data-align="end">
-                      <div className="den-table-meta-cell">
-                        {!isSelected ? (
-                          <span className="den-table-meta-rest den-table-meta-rest--swap">
-                            MCP 설정
-                          </span>
-                        ) : null}
-                        <div
-                          className={
-                            isSelected
-                              ? "den-table-row-actions den-table-row-actions--visible"
-                              : "den-table-row-actions"
-                          }
-                        >
-                          <Button
-                            size="xs"
-                            variant={isSelected ? "accent" : "filled"}
-                            color={isSelected ? "brand" : "neutral"}
-                            onClick={() => onSelectSlug(p.slug)}
-                          >
-                            MCP 설정
-                          </Button>
-                          <TableRowMenu
-                            label={`${p.name} 프로젝트 작업 메뉴`}
-                            items={[
-                              {
-                                id: "mcp",
-                                label: "MCP 설정 보기",
-                                icon: "code",
-                                onSelect: () => onSelectSlug(p.slug),
-                              },
-                              {
-                                id: "rotate",
-                                label: "토큰 재발급",
-                                icon: "refresh",
-                                disabled: rotatingSlug === p.slug,
-                                onSelect: () => onRotate(p.slug),
-                              },
-                              "separator",
-                              {
-                                id: "delete",
-                                label: "프로젝트 삭제",
-                                icon: "trash",
-                                danger: true,
-                                onSelect: () => onRequestDelete(p),
-                              },
-                            ]}
-                          />
-                        </div>
+                    <td className="den-table-action-col">
+                      <div className="den-table-more-wrap">
+                        <TableRowMenu
+                          label={`${p.name} 프로젝트 작업 메뉴`}
+                          items={[
+                            {
+                              id: "mcp",
+                              label: "MCP 설정 보기",
+                              icon: "code",
+                              onSelect: () => onSelectSlug(p.slug),
+                            },
+                            {
+                              id: "rotate",
+                              label: "토큰 재발급",
+                              icon: "refresh",
+                              disabled: rotatingSlug === p.slug,
+                              onSelect: () => onRotate(p.slug),
+                            },
+                            "separator",
+                            {
+                              id: "delete",
+                              label: "프로젝트 삭제",
+                              icon: "trash",
+                              danger: true,
+                              onSelect: () => onRequestDelete(p),
+                            },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

@@ -67,7 +67,7 @@ export function TableControlBar({
         ) : null}
         {filters}
         {hasActiveFilters && onResetFilters ? (
-          <Button type="button" variant="plain" size="xs" onClick={onResetFilters}>
+          <Button type="button" variant="plain" size="s" onClick={onResetFilters}>
             초기화
           </Button>
         ) : null}

@@ -1411,15 +1411,23 @@
   pointer-events: auto;
 }
 
-.hkui-table tbody tr:is(:hover, :focus-within) .den-table-row-actions,
-.hkui-table tbody tr:has(.den-table-more-btn[data-open]) .den-table-row-actions {
-  opacity: 1;
-  pointer-events: auto;
+.den-table-action-col {
+  width: 2.75rem;
+  padding-inline-start: 0;
+  text-align: end;
 }
 
-.hkui-table tbody tr:is(:hover, :focus-within) .den-table-meta-rest--swap,
-.hkui-table tbody tr:has(.den-table-more-btn[data-open]) .den-table-meta-rest--swap {
+.den-table-more-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
   opacity: 0;
+  transition: opacity var(--hkui-sys-transition-fast) var(--hkui-sys-transition-easing);
+}
+
+.hkui-table tbody tr:is(:hover, :focus-within) .den-table-more-wrap,
+.hkui-table tbody tr:has(.den-table-more-btn[data-open]) .den-table-more-wrap {
+  opacity: 1;
 }
 
 .hkui-table tbody tr:has(.den-table-more-btn[data-open]) {
@@ -1434,6 +1442,18 @@
 .den-table-more-btn.hkui-button {
   min-width: 1.75rem;
   padding-inline: 0;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-table-more-btn.hkui-button:hover,
+.den-table-more-btn.hkui-button[data-open] {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-table-more-btn.hkui-button:focus,
+.den-table-more-btn.hkui-button:focus-visible {
+  outline: none;
 }
 
 /* Mercury 표 바로 위 무테두리 컨트롤 바 (검색 · 필터 칩 · 건수 · 정렬) */
@@ -1446,8 +1466,17 @@
   margin-bottom: var(--hkui-sys-space-s);
 }
 
-.den-table-ctrl-left,
+.den-table-ctrl-left {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .den-table-ctrl-right {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-xs);
@@ -1456,7 +1485,8 @@
 }
 
 .den-table-search {
-  width: min(16.5rem, 100%);
+  width: 16.5rem;
+  max-width: 100%;
   flex: 0 1 16.5rem;
 }
 
@@ -1760,19 +1790,9 @@
   background-color: color-mix(in oklch, currentColor 24%, transparent);
 }
 
-@media (hover: none) {
-  .den-table-meta-cell {
-    gap: var(--hkui-sys-space-xs);
-  }
-
-  .den-table-row-actions {
-    position: static;
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .hkui-table tbody tr:is(:hover, :focus-within) .den-table-meta-rest--swap {
-    opacity: 1;
+@media (hover: none) and (not (any-hover: hover)) {
+  .den-table-more-wrap {
+    opacity: 0.7;
   }
 
   .den-table-selectable .hkui-checkbox {
