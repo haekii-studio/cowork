@@ -58,6 +58,7 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   {
     to: "/account",
     label: "내 정보",
+    shortLabel: "내 정보",
     description: "프로필 · 권한 · 로그인 정보",
     icon: "user",
     exact: true,
@@ -65,18 +66,21 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   {
     to: "/account/bot",
     label: "내 봇 설정",
+    shortLabel: "내 봇",
     description: "캐릭터 외형 · 지침 · 도구 · 기억 · 사용 통계",
     icon: "wand",
   },
   {
     to: "/account/display",
     label: "화면 설정",
+    shortLabel: "화면",
     description: "다크 모드 · 화면 배치 · 크기",
     icon: "palette",
   },
   {
     to: "/account/developer",
     label: "개발자 연동",
+    shortLabel: "개발자",
     description: "액세스 토큰 · 프로젝트 MCP 설정 코드",
     icon: "code",
   },
@@ -94,6 +98,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/branding",
         label: "워크스페이스 브랜딩",
+        shortLabel: "브랜딩",
         description: "회사 이름 · 로고 · 파비콘 · 앱 아이콘",
         icon: "palette",
         adminOnly: true,
@@ -101,6 +106,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/governance",
         label: "검토 · 일괄 가져오기",
+        shortLabel: "검토",
         description: "등록 요청 승인 · YAML 일괄 등록",
         icon: "check-circle",
         adminOnly: true,
@@ -113,6 +119,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/bots",
         label: "조직 봇 관리",
+        shortLabel: "조직 봇",
         description: "전사 공용 봇 제작 · 외형 · 루틴 · 비용 통계",
         icon: "sparkles",
         adminOnly: true,
@@ -120,6 +127,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/llm",
         label: "AI 모델 설정",
+        shortLabel: "AI 모델",
         description: "OpenAI · Anthropic · Gemini 등 API 키 관리",
         icon: "wand",
         adminOnly: true,
@@ -127,6 +135,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/feeds",
         label: "외부 스킬 동기화",
+        shortLabel: "동기화",
         description: "공개 Git 저장소에서 스킬 자동 가져오기",
         icon: "refresh",
         adminOnly: true,
@@ -134,6 +143,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/projects",
         label: "허용된 프로젝트",
+        shortLabel: "프로젝트",
         description: "MCP 연결 허용 프로젝트 · 연결 파일 관리",
         icon: "folder",
         adminOnly: true,
@@ -146,6 +156,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/users",
         label: "사용자 관리",
+        shortLabel: "사용자",
         description: "팀원 계정 생성 · 권한 관리",
         icon: "users",
         adminOnly: true,
@@ -153,6 +164,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       {
         to: "/admin/audit-logs",
         label: "MCP 연동 로그",
+        shortLabel: "MCP로그",
         description: "외부 개발 도구 호출 및 보안 차단 기록",
         icon: "history",
         adminOnly: true,
@@ -193,4 +205,9 @@ export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
     ...ACCOUNT_NAV_ITEMS,
     ...(isAdmin ? ADMIN_NAV_ITEMS : []),
   ];
+}
+
+export function findNavItemByPathname(pathname: string, isAdmin: boolean): NavItem | undefined {
+  const all = getSearchableNavItems(isAdmin);
+  return all.find((item) => isNavItemActive(pathname, item));
 }

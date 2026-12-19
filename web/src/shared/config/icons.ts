@@ -14,6 +14,7 @@ export const DEN_ICONS = {
   "chevron-down": "alt-arrow-down",
   "chevron-left": "alt-arrow-left",
   "chevron-right": "alt-arrow-right",
+  "chevron-up": "alt-arrow-up",
   close: "close",
   code: "code",
   copy: "copy",
