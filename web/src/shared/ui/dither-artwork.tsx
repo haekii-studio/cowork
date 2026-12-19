@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useDenTheme, type DenArtworkDitherStyle } from "@/app/providers/theme-store";
 
 export interface DitherArtworkProps {
   /** 원본 아트워크 경로 */
@@ -12,8 +12,10 @@ export interface DitherArtworkProps {
   focalY?: number;
   /** 추가 확대 배율 (기본 1) */
   zoom?: number;
-  /** 하단을 아치형 베이어 도트로 투명하게 녹여낼지 여부 */
+  /** 하단을 아치형 도트로 투명하게 녹여낼지 여부 */
   fadeBottom?: boolean;
+  /** 디더링 방식 강제 지정 (생략 시 사용자 화면 설정 artworkDitherStyle을 따름) */
+  ditherStyle?: DenArtworkDitherStyle;
   /** 물결 쉬머 강제 제어 (생략 시 사용자 화면 설정 artworkShimmer를 따름) */
   shimmer?: boolean;
   className?: string;
@@ -31,6 +33,28 @@ const BAYER8 = new Float32Array([
   15, 47, 7, 39, 13, 45, 5, 37,
   63, 31, 55, 23, 61, 29, 53, 21,
 ]);
+
+// 보석톤 아트 팔레트 (GLSL nearestPalette와 동일)
+const ART_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
+  [252, 250, 245], // warm cloud white
+  [168, 224, 250], // airy cerulean sky
+  [46, 134, 226], // cerulean
+  [30, 62, 168], // deep cobalt
+  [28, 178, 184], // turquoise lake
+  [56, 168, 92], // emerald meadow
+  [168, 208, 72], // sunlit chartreuse
+  [252, 206, 62], // golden buttercup
+  [246, 108, 52], // poppy tangerine
+  [226, 92, 152], // blossom magenta
+  [126, 86, 198], // wildflower violet
+  [36, 52, 76], // deep alpine shadow
+];
+
+const STYLE_INDEX: Record<DenArtworkDitherStyle, number> = {
+  bayer: 0,
+  halftone: 1,
+  palette: 2,
+};
 
 const VERT_SRC = `
 attribute vec2 a_pos;
@@ -53,6 +77,7 @@ uniform float u_cell;
 uniform float u_fadeBottom;
 uniform float u_time;
 uniform float u_shimmer;
+uniform float u_style;
 
 varying vec2 v_uv;
 
@@ -69,10 +94,41 @@ float bayer8(vec2 p) {
   return v / 64.0 - 0.5;
 }
 
+float colorDistSq(vec3 a, vec3 b) {
+  vec3 d = a - b;
+  return d.r * d.r * 0.30 + d.g * d.g * 0.59 + d.b * d.b * 0.11;
+}
+
+vec3 nearestPalette(vec3 c) {
+  vec3 best = vec3(0.988, 0.980, 0.961);
+  float bestD = colorDistSq(c, best);
+  vec3 p;
+  float d;
+
+  p = vec3(0.659, 0.878, 0.980); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.180, 0.525, 0.886); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.118, 0.243, 0.659); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.110, 0.698, 0.722); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.220, 0.659, 0.361); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.659, 0.816, 0.282); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.988, 0.808, 0.243); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.965, 0.424, 0.204); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.886, 0.361, 0.596); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.494, 0.337, 0.776); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+  p = vec3(0.141, 0.204, 0.298); d = colorDistSq(c, p); if (d < bestD) { bestD = d; best = p; }
+
+  return best;
+}
+
 void main() {
   vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
-  vec2 cellIdx = floor(px / u_cell);
-  vec2 cellCenter = (cellIdx + 0.5) * u_cell;
+  float isHalftone = step(0.5, u_style) * step(u_style, 1.5);
+  float isPalette = step(1.5, u_style);
+
+  // 컬러 도트 하프톤은 원형 망점이 또렷하게 숨 쉬도록 셀 간격을 넓힘
+  float activeCell = mix(u_cell, u_cell * 2.15, isHalftone);
+  vec2 cellIdx = floor(px / activeCell);
+  vec2 cellCenter = (cellIdx + 0.5) * activeCell;
   vec2 cellUv = cellCenter / u_res;
 
   // object-fit: cover + focal point + zoom 매핑
@@ -93,21 +149,53 @@ void main() {
 
   vec3 col = texture2D(u_tex, clamp(texUv, 0.001, 0.999)).rgb;
 
-  // 원색 채도 보정 (양자화 후에도 생동감 유지)
+  // 원색 채도 보정
   float luma = dot(col, vec3(0.299, 0.587, 0.114));
-  col = clamp(mix(vec3(luma), col, 1.16), 0.0, 1.0);
+  float satFactor = mix(1.16, 1.24, max(isHalftone, isPalette));
+  col = clamp(mix(vec3(luma), col, satFactor), 0.0, 1.0);
 
-  // 미세한 햇살 반짝임
   if (u_shimmer > 0.5) {
     col = clamp(col + max(0.0, shimmerWave) * 0.026, 0.0, 1.0);
   }
 
-  // 풀컬러 채널별 5단계 Ordered Bayer 8x8 디더링
   float bVal = bayer8(cellIdx);
-  float bShift = u_shimmer > 0.5 ? shimmerWave * 0.13 : 0.0;
-  float levels = 4.0;
-  float spread = 0.90;
-  vec3 q = clamp(floor(col * levels + 0.5 + (bVal + bShift) * spread) / levels, 0.0, 1.0);
+  float bShift = u_shimmer > 0.5 ? shimmerWave * 0.14 : 0.0;
+
+  // 모드 1: 컬러 도트 하프톤 (리소그래프 원형 망점 + 하단 도트 축소 페이드)
+  if (isHalftone > 0.5) {
+    float fadeAlpha = 1.0;
+    if (u_fadeBottom > 0.5) {
+      float nx = (cellUv.x - 0.5) * 2.0;
+      float archLift = (1.0 - nx * nx) * 0.14;
+      float rawT = (cellUv.y + archLift - 0.46) / 0.54;
+      if (rawT > 0.0) {
+        float t = clamp(rawT, 0.0, 1.0);
+        fadeAlpha = clamp(1.0 - t * t * 1.15, 0.0, 1.0);
+      }
+    }
+
+    vec2 local = (px - cellCenter) / (activeCell * 0.5);
+    float dist = length(local);
+    float rad = clamp((0.96 - luma * 0.34 + (bVal + bShift) * 0.22) * fadeAlpha, 0.0, 0.95);
+    float aa = 1.5 / activeCell;
+    float dotMask = 1.0 - smoothstep(rad - aa, rad + aa, dist);
+    float tintAlpha = fadeAlpha * 0.22;
+    float outAlpha = mix(tintAlpha, fadeAlpha, dotMask);
+    vec3 outCol = mix(col, clamp(col * 1.04, 0.0, 1.0), dotMask);
+    gl_FragColor = vec4(outCol * outAlpha, outAlpha);
+    return;
+  }
+
+  // 모드 0(풀컬러 베이어 8x8) / 모드 2(10색 아트 팔레트)
+  vec3 q;
+  if (isPalette > 0.5) {
+    vec3 dithered = clamp(col + vec3((bVal + bShift) * 0.26), 0.0, 1.0);
+    q = nearestPalette(dithered);
+  } else {
+    float levels = 4.0;
+    float spread = 0.90;
+    q = clamp(floor(col * levels + 0.5 + (bVal + bShift) * spread) / levels, 0.0, 1.0);
+  }
 
   // 하단 아치형 베이어 도트 투명 페이드 (라이트/다크 어떤 배경에도 자동 융화)
   float alpha = 1.0;
@@ -170,6 +258,23 @@ export function parseArtworkPosition(position?: string): { focalX: number; focal
   };
 }
 
+function nearestPalette2D(r: number, g: number, b: number): readonly [number, number, number] {
+  let best = ART_PALETTE[0]!;
+  let bestD = 1e9;
+  for (let i = 0; i < ART_PALETTE.length; i += 1) {
+    const p = ART_PALETTE[i]!;
+    const dr = r - p[0];
+    const dg = g - p[1];
+    const db = b - p[2];
+    const d = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
+    if (d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
 interface WebGlPipeline {
   gl: WebGLRenderingContext;
   program: WebGLProgram;
@@ -184,6 +289,7 @@ interface WebGlPipeline {
     fadeBottom: WebGLUniformLocation | null;
     time: WebGLUniformLocation | null;
     shimmer: WebGLUniformLocation | null;
+    style: WebGLUniformLocation | null;
   };
 }
 
@@ -288,6 +394,7 @@ function createWebGlPipeline(
       fadeBottom: gl.getUniformLocation(program, "u_fadeBottom"),
       time: gl.getUniformLocation(program, "u_time"),
       shimmer: gl.getUniformLocation(program, "u_shimmer"),
+      style: gl.getUniformLocation(program, "u_style"),
     },
   };
 }
@@ -301,6 +408,7 @@ function renderCanvas2DFallback(
     focalY: number;
     zoom: number;
     fadeBottom: boolean;
+    ditherStyle: DenArtworkDitherStyle;
   },
 ): void {
   const W = canvas.width;
@@ -326,13 +434,62 @@ function renderCanvas2DFallback(
   octx.drawImage(img, dx, dy, dw, dh);
   const src = octx.getImageData(0, 0, W, H).data;
 
+  if (opts.ditherStyle === "halftone") {
+    const spacing = Math.max(3, Math.round(opts.cellPx * 2.15));
+    ctx.clearRect(0, 0, W, H);
+
+    for (let cy = 0; cy < H; cy += spacing) {
+      for (let cx = 0; cx < W; cx += spacing) {
+        const sx = Math.min(W - 1, cx + (spacing >> 1));
+        const sy = Math.min(H - 1, cy + (spacing >> 1));
+        const idx = (sy * W + sx) * 4;
+        const r0 = src[idx] ?? 0;
+        const g0 = src[idx + 1] ?? 0;
+        const b0 = src[idx + 2] ?? 0;
+        const luma = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+        const r = Math.max(0, Math.min(255, luma + (r0 - luma) * 1.24));
+        const g = Math.max(0, Math.min(255, luma + (g0 - luma) * 1.24));
+        const b = Math.max(0, Math.min(255, luma + (b0 - luma) * 1.24));
+
+        let fadeAlpha = 1;
+        if (opts.fadeBottom) {
+          const nx = ((cx + spacing * 0.5) / W - 0.5) * 2;
+          const archLift = (1 - nx * nx) * 0.14;
+          const rawT = ((cy + spacing * 0.5) / H + archLift - 0.46) / 0.54;
+          if (rawT > 0) {
+            const t = Math.min(1, rawT);
+            fadeAlpha = Math.max(0, 1 - t * t * 1.15);
+          }
+        }
+        if (fadeAlpha <= 0.03) continue;
+
+        const bx = Math.floor(cx / spacing) & 7;
+        const by = Math.floor(cy / spacing) & 7;
+        const bVal = (BAYER8[by * 8 + bx] ?? 0) / 64 - 0.5;
+        const lumaNorm = luma / 255;
+
+        ctx.fillStyle = `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${(fadeAlpha * 0.22).toFixed(3)})`;
+        ctx.fillRect(cx, cy, spacing, spacing);
+
+        const radFactor = Math.max(0, Math.min(0.95, (0.96 - lumaNorm * 0.34 + bVal * 0.22) * fadeAlpha));
+        const rad = spacing * 0.5 * radFactor;
+        if (rad > 0.35) {
+          ctx.fillStyle = `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${fadeAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(cx + spacing * 0.5, cy + spacing * 0.5, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    return;
+  }
+
   const out = ctx.createImageData(W, H);
   const dst = out.data;
   const cell = Math.max(1, Math.round(opts.cellPx));
   const cols = Math.ceil(W / cell);
   const rows = Math.ceil(H / cell);
-  const levels = 4;
-  const spread = 0.9;
+  const sat = opts.ditherStyle === "palette" ? 1.24 : 1.16;
 
   for (let gy = 0; gy < rows; gy += 1) {
     const py0 = gy * cell;
@@ -349,23 +506,40 @@ function renderCanvas2DFallback(
       const g0 = src[idx + 1] ?? 0;
       const b0 = src[idx + 2] ?? 0;
       const luma = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
-      const r = Math.max(0, Math.min(255, luma + (r0 - luma) * 1.16));
-      const g = Math.max(0, Math.min(255, luma + (g0 - luma) * 1.16));
-      const b = Math.max(0, Math.min(255, luma + (b0 - luma) * 1.16));
+      const r = Math.max(0, Math.min(255, luma + (r0 - luma) * sat));
+      const g = Math.max(0, Math.min(255, luma + (g0 - luma) * sat));
+      const b = Math.max(0, Math.min(255, luma + (b0 - luma) * sat));
 
       const bVal = (BAYER8[(gy & 7) * 8 + (gx & 7)] ?? 0) / 64 - 0.5;
-      const or = Math.round(
-        Math.max(0, Math.min(1, Math.floor((r / 255) * levels + 0.5 + bVal * spread) / levels)) *
-          255,
-      );
-      const og = Math.round(
-        Math.max(0, Math.min(1, Math.floor((g / 255) * levels + 0.5 + bVal * spread) / levels)) *
-          255,
-      );
-      const ob = Math.round(
-        Math.max(0, Math.min(1, Math.floor((b / 255) * levels + 0.5 + bVal * spread) / levels)) *
-          255,
-      );
+      let or: number;
+      let og: number;
+      let ob: number;
+
+      if (opts.ditherStyle === "palette") {
+        const p = nearestPalette2D(
+          Math.max(0, Math.min(255, r + bVal * 66)),
+          Math.max(0, Math.min(255, g + bVal * 66)),
+          Math.max(0, Math.min(255, b + bVal * 66)),
+        );
+        or = p[0];
+        og = p[1];
+        ob = p[2];
+      } else {
+        const levels = 4;
+        const spread = 0.9;
+        or = Math.round(
+          Math.max(0, Math.min(1, Math.floor((r / 255) * levels + 0.5 + bVal * spread) / levels)) *
+            255,
+        );
+        og = Math.round(
+          Math.max(0, Math.min(1, Math.floor((g / 255) * levels + 0.5 + bVal * spread) / levels)) *
+            255,
+        );
+        ob = Math.round(
+          Math.max(0, Math.min(1, Math.floor((b / 255) * levels + 0.5 + bVal * spread) / levels)) *
+            255,
+        );
+      }
 
       let alpha = 255;
       if (opts.fadeBottom) {
@@ -396,8 +570,8 @@ function renderCanvas2DFallback(
 }
 
 /**
- * 풀컬러 Ordered Bayer 8x8 디더링 쉐이더 아트워크 컴포넌트.
- * - WebGL 1 프래그먼트 쉐이더로 원색을 100% 보존하며 정교한 베이어 디더링을 렌더링합니다.
+ * 풀컬러 디더링 쉐이더 아트워크 컴포넌트 (베이어 8x8 · 컬러 도트 하프톤 · 10색 아트 팔레트).
+ * - WebGL 1 프래그먼트 쉐이더로 원색을 100% 보존하며 세 가지 디더링 질감을 실시간 렌더링합니다.
  * - WebGL 미지원 환경에서는 동일한 수학식의 Canvas 2D 폴백으로 자동 전환합니다.
  * - 화면 설정(artworkShimmer)이 켜져 있고 모션 축소 설정이 꺼져 있으면 저전력(~30fps) 물결 쉬머를 재생합니다.
  */
@@ -408,12 +582,14 @@ export function DitherArtwork({
   focalY = 0.5,
   zoom = 1,
   fadeBottom = false,
+  ditherStyle,
   shimmer,
   className,
   style,
 }: DitherArtworkProps) {
-  const { artworkShimmer } = useDenTheme();
+  const { artworkShimmer, artworkDitherStyle } = useDenTheme();
   const shimmerEnabled = shimmer ?? artworkShimmer;
+  const activeStyle = ditherStyle ?? artworkDitherStyle;
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -473,6 +649,7 @@ export function DitherArtwork({
         if (uniforms.fadeBottom) gl.uniform1f(uniforms.fadeBottom, fadeBottom ? 1 : 0);
         if (uniforms.time) gl.uniform1f(uniforms.time, elapsed);
         if (uniforms.shimmer) gl.uniform1f(uniforms.shimmer, shouldAnimate() ? 1 : 0);
+        if (uniforms.style) gl.uniform1f(uniforms.style, STYLE_INDEX[activeStyle]);
 
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       } else {
@@ -482,6 +659,7 @@ export function DitherArtwork({
           focalY,
           zoom,
           fadeBottom,
+          ditherStyle: activeStyle,
         });
       }
 
@@ -501,7 +679,6 @@ export function DitherArtwork({
         stopLoop();
         return;
       }
-      // 저전력 30fps 페이싱 (자연스러운 느린 물결 쉬머에 충분)
       if (now - lastDrawTime >= 33) {
         lastDrawTime = now;
         drawFrame(now);
@@ -566,7 +743,7 @@ export function DitherArtwork({
         pipeline = null;
       }
     };
-  }, [src, pixelSize, focalX, focalY, zoom, fadeBottom, shimmerEnabled]);
+  }, [src, pixelSize, focalX, focalY, zoom, fadeBottom, activeStyle, shimmerEnabled]);
 
   const fallbackPos = `${Math.round(focalX * 100)}% ${Math.round(focalY * 100)}%`;
 
