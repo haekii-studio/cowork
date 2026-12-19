@@ -102,7 +102,7 @@ function LoginPage() {
               <TextField
                 type="email"
                 variant="filled"
-                size="l"
+                size="m"
                 aria-label="이메일"
                 autoComplete="email"
                 placeholder="이메일 입력 (name@company.com)"
@@ -114,7 +114,7 @@ function LoginPage() {
               <TextField
                 type="password"
                 variant="filled"
-                size="l"
+                size="m"
                 aria-label="비밀번호"
                 autoComplete="current-password"
                 placeholder="비밀번호 입력"
@@ -127,7 +127,7 @@ function LoginPage() {
                 type="submit"
                 color="brand"
                 variant="accent"
-                size="l"
+                size="m"
                 loading={submitting}
                 className="den-login-submit"
               >

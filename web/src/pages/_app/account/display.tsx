@@ -7,7 +7,6 @@ import {
   type DenColorScheme,
   type DenScale,
   type DenShellLayout,
-  type DenTheme,
 } from "@/app/providers/theme-store";
 import { meQueryOptions } from "@/shared/api/den-api";
 import {
@@ -23,8 +22,6 @@ export const Route = createFileRoute("/_app/account/display")({
 function AccountDisplayPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const {
-    theme,
-    setTheme,
     scheme,
     setScheme,
     layout,
@@ -43,25 +40,9 @@ function AccountDisplayPage() {
         { label: "내 계정", to: "/account" },
         { label: "화면 설정" },
       ]}
-      description="테마, 밝기 모드, 화면 배치와 프로필 아이콘 스타일을 원하는 대로 맞출 수 있습니다."
+      description="밝기 모드, 화면 배치, 크기와 프로필 아이콘 스타일을 원하는 대로 맞출 수 있습니다."
     >
-      <SettingsSection title="테마 · 화면 모드">
-        <SettingsRow
-          label="테마"
-          description="전체적인 분위기와 아이콘·일러스트 스타일이 함께 바뀝니다."
-          control={
-            <SegmentedControl
-              label="테마"
-              size="s"
-              value={theme}
-              onValueChange={(value) => setTheme(value as DenTheme)}
-              options={[
-                { value: "modern", label: "모던" },
-                { value: "soft", label: "소프트" },
-              ]}
-            />
-          }
-        />
+      <SettingsSection title="화면 모드">
         <SettingsRow
           label="화면 모드"
           description="기기 설정을 따르거나 라이트·다크 모드로 고정합니다."

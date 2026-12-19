@@ -71,7 +71,7 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   {
     to: "/account/display",
     label: "화면 설정",
-    description: "테마 · 다크 모드 · 화면 배치 · 크기",
+    description: "다크 모드 · 화면 배치 · 크기",
     icon: "palette",
   },
   {
