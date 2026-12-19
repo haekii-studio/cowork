@@ -106,7 +106,20 @@ export class VercelAiAgentRuntime implements AgentRuntimePort {
         const err = part.error;
         throw err instanceof Error ? err : new Error(String(err ?? "LLM 스트림 오류"));
       } else if (part.type === "finish") {
-        yield { type: "finish", finishReason: String(part.finishReason ?? "stop") };
+        const usageRaw = part.totalUsage;
+        const inputTokens =
+          typeof usageRaw?.inputTokens === "number" && Number.isFinite(usageRaw.inputTokens)
+            ? usageRaw.inputTokens
+            : 0;
+        const outputTokens =
+          typeof usageRaw?.outputTokens === "number" && Number.isFinite(usageRaw.outputTokens)
+            ? usageRaw.outputTokens
+            : 0;
+        yield {
+          type: "finish",
+          finishReason: String(part.finishReason ?? "stop"),
+          usage: inputTokens > 0 || outputTokens > 0 ? { inputTokens, outputTokens } : undefined,
+        };
       }
     }
   }

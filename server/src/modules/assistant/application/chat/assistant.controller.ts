@@ -15,7 +15,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { getEnv } from "../../../../shared/config/env";
 import { getCurrentTraceId } from "../../../../shared/web/trace-id.context";
-import { ValidatedBody } from "../../../../shared/web/zod-validation";
+import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../../identity";
 import type {
   AssistantApprovalView,
@@ -23,12 +23,16 @@ import type {
   AssistantProfileView,
   AssistantThreadDetailView,
   AssistantThreadSummaryView,
+  BotStatsView,
+  RunRoutineResultView,
 } from "../assistant.views";
 import {
+  CreateBotRequest,
   CreateMemoryRequest,
   CreateThreadRequest,
   DecideApprovalRequest,
   EquipCatalogItemRequest,
+  ListThreadsQuery,
   SendMessageRequest,
   UpdateAssistantProfileRequest,
 } from "./assistant.requests";
@@ -40,15 +44,123 @@ import { AssistantService } from "./assistant.service";
 export class AssistantController {
   constructor(@Inject(AssistantService) private readonly service: AssistantService) {}
 
+  @Get("bots")
+  @ApiOperation({ summary: "사용 가능한 개인 봇 및 조직 봇 목록 조회" })
+  listBots(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantProfileView[]> {
+    return this.service.listBots(principal);
+  }
+
+  @Post("bots")
+  @HttpCode(201)
+  @ApiOperation({ summary: "새 개인 봇 또는 조직 봇(관리자 전용) 생성" })
+  createBot(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(CreateBotRequest) body: CreateBotRequest,
+  ): Promise<AssistantProfileView> {
+    return this.service.createBot(principal, body);
+  }
+
+  @Get("bots/:botId")
+  @ApiOperation({ summary: "특정 봇 상세 프로필 · 장착 도구 조회" })
+  getBot(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+  ): Promise<AssistantProfileView> {
+    return this.service.getBot(principal, botId);
+  }
+
+  @Patch("bots/:botId")
+  @HttpCode(200)
+  @ApiOperation({ summary: "봇 외형 · 이름 · 지침 · 루틴 · LLM 모델 수정" })
+  updateBot(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+    @ValidatedBody(UpdateAssistantProfileRequest) body: UpdateAssistantProfileRequest,
+  ): Promise<AssistantProfileView> {
+    return this.service.updateBot(principal, botId, body);
+  }
+
+  @Delete("bots/:botId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "봇 소프트 삭제 (기본 개인 봇은 삭제 불가)" })
+  async deleteBot(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+  ): Promise<void> {
+    await this.service.deleteBot(principal, botId);
+  }
+
+  @Post("bots/:botId/equipments")
+  @HttpCode(201)
+  @ApiOperation({ summary: "특정 봇에 스킬 또는 원격 MCP 장착" })
+  equipBotItem(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+    @ValidatedBody(EquipCatalogItemRequest) body: EquipCatalogItemRequest,
+  ): Promise<AssistantProfileView> {
+    return this.service.equipBotItem(principal, botId, body);
+  }
+
+  @Delete("bots/:botId/equipments/:canonicalKey")
+  @HttpCode(200)
+  @ApiOperation({ summary: "특정 봇의 장착 스킬·MCP 해제" })
+  unequipBotItem(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+    @Param("canonicalKey") canonicalKey: string,
+  ): Promise<AssistantProfileView> {
+    return this.service.unequipBotItem(principal, botId, canonicalKey);
+  }
+
+  @Get("bots/:botId/memories")
+  @ApiOperation({ summary: "특정 봇의 장기 기억 목록 조회" })
+  listBotMemories(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+  ): Promise<AssistantMemoryView[]> {
+    return this.service.listBotMemories(principal, botId);
+  }
+
+  @Post("bots/:botId/memories")
+  @HttpCode(201)
+  @ApiOperation({ summary: "특정 봇의 장기 기억 수동 추가" })
+  createBotMemory(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+    @ValidatedBody(CreateMemoryRequest) body: CreateMemoryRequest,
+  ): Promise<AssistantMemoryView> {
+    return this.service.createBotMemory(principal, botId, body);
+  }
+
+  @Get("bots/:botId/stats")
+  @ApiOperation({ summary: "특정 봇의 메모리 용량 · 토큰 사용량 · API 추정 비용 통계 조회" })
+  getBotStats(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+  ): Promise<BotStatsView> {
+    return this.service.getBotStats(principal, botId);
+  }
+
+  @Post("bots/:botId/routines/:routineId/run")
+  @HttpCode(200)
+  @ApiOperation({ summary: "봇 루틴 수동 실행 (설정 시 팀 피드 보고서 자동 게시)" })
+  runBotRoutine(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+    @Param("routineId") routineId: string,
+  ): Promise<RunRoutineResultView> {
+    return this.service.runBotRoutine(principal, botId, routineId);
+  }
+
   @Get("profile")
-  @ApiOperation({ summary: "내 1:1 개인 비서 프로필 · 활성 LLM 상태 · 장착 목록 조회" })
+  @ApiOperation({ summary: "기본 개인 비서 프로필 · 활성 LLM 상태 · 장착 목록 조회" })
   getProfile(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantProfileView> {
     return this.service.getProfile(principal);
   }
 
   @Patch("profile")
   @HttpCode(200)
-  @ApiOperation({ summary: "개인 비서 이름 · 개인 지침 · 선호 LLM 모델 수정" })
+  @ApiOperation({ summary: "기본 개인 비서 이름 · 개인 지침 · 선호 LLM 모델 수정" })
   updateProfile(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(UpdateAssistantProfileRequest) body: UpdateAssistantProfileRequest,
@@ -58,7 +170,7 @@ export class AssistantController {
 
   @Post("equipments")
   @HttpCode(201)
-  @ApiOperation({ summary: "마켓스토어 스킬 또는 승인 원격 MCP 장착" })
+  @ApiOperation({ summary: "기본 개인 비서에 마켓스토어 스킬 또는 승인 원격 MCP 장착" })
   equip(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(EquipCatalogItemRequest) body: EquipCatalogItemRequest,
@@ -68,7 +180,7 @@ export class AssistantController {
 
   @Delete("equipments/:canonicalKey")
   @HttpCode(200)
-  @ApiOperation({ summary: "장착된 스킬 또는 원격 MCP 해제" })
+  @ApiOperation({ summary: "기본 개인 비서에 장착된 스킬 또는 원격 MCP 해제" })
   unequip(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("canonicalKey") canonicalKey: string,
@@ -77,14 +189,14 @@ export class AssistantController {
   }
 
   @Get("memories")
-  @ApiOperation({ summary: "내 개인 장기 기억 목록 조회 (본인 전용)" })
+  @ApiOperation({ summary: "기본 개인 비서의 개인 장기 기억 목록 조회 (본인 전용)" })
   listMemories(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantMemoryView[]> {
     return this.service.listMemories(principal);
   }
 
   @Post("memories")
   @HttpCode(201)
-  @ApiOperation({ summary: "개인 장기 기억 항목 수동 추가 (본인 전용)" })
+  @ApiOperation({ summary: "기본 개인 비서의 개인 장기 기억 항목 수동 추가 (본인 전용)" })
   createMemory(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateMemoryRequest) body: CreateMemoryRequest,
@@ -94,7 +206,7 @@ export class AssistantController {
 
   @Delete("memories/:memoryId")
   @HttpCode(204)
-  @ApiOperation({ summary: "개인 장기 기억 삭제 (본인 전용)" })
+  @ApiOperation({ summary: "장기 기억 삭제 (소유자 또는 조직 봇 관리자)" })
   async deleteMemory(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("memoryId") memoryId: string,
@@ -103,14 +215,17 @@ export class AssistantController {
   }
 
   @Get("threads")
-  @ApiOperation({ summary: "내 1:1 대화 스레드 목록 조회" })
-  listThreads(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantThreadSummaryView[]> {
-    return this.service.listThreads(principal);
+  @ApiOperation({ summary: "내 대화 스레드 목록 조회 (botId로 봇별 필터 가능)" })
+  listThreads(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedQuery(ListThreadsQuery) query: ListThreadsQuery,
+  ): Promise<AssistantThreadSummaryView[]> {
+    return this.service.listThreads(principal, query.botId);
   }
 
   @Post("threads")
   @HttpCode(201)
-  @ApiOperation({ summary: "새 1:1 대화 스레드 생성" })
+  @ApiOperation({ summary: "새 대화 스레드 생성 (특정 봇 profileId 지정 가능)" })
   createThread(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateThreadRequest) body: CreateThreadRequest,
@@ -119,7 +234,7 @@ export class AssistantController {
   }
 
   @Get("threads/:threadId")
-  @ApiOperation({ summary: "1:1 대화 스레드 상세(메시지 · 승인 카드) 조회" })
+  @ApiOperation({ summary: "대화 스레드 상세(메시지 · 승인 카드) 조회" })
   getThread(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("threadId") threadId: string,
@@ -129,7 +244,7 @@ export class AssistantController {
 
   @Delete("threads/:threadId")
   @HttpCode(204)
-  @ApiOperation({ summary: "1:1 대화 스레드 삭제" })
+  @ApiOperation({ summary: "대화 스레드 삭제" })
   async deleteThread(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("threadId") threadId: string,
@@ -138,7 +253,7 @@ export class AssistantController {
   }
 
   @Post("threads/:threadId/messages/stream")
-  @ApiOperation({ summary: "1:1 개인 비서 메시지 전송 및 SSE 스트리밍 응답" })
+  @ApiOperation({ summary: "대화 메시지 전송 및 SSE 스트리밍 응답" })
   async streamMessage(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("threadId") threadId: string,

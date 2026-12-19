@@ -11,6 +11,7 @@ import {
   type CatalogFacade,
   type CatalogItemDetail,
 } from "../../../catalog";
+import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
 import type { AuthPrincipal } from "../../../identity";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type { AssistantToolCallRecord, LlmProviderType } from "../../assistant.facade";
@@ -35,6 +36,7 @@ import {
 } from "../../domain/provider/llm-provider.repository";
 import { AssistantApproval } from "../../domain/thread/assistant-approval";
 import { AssistantThread } from "../../domain/thread/assistant-thread";
+import { UsageCostPolicy } from "../../domain/usage-cost.policy";
 import { AssistantErrorCode } from "../assistant.error-code";
 import { ASSISTANT_QUERY, type AssistantQuery } from "../assistant.query";
 import type {
@@ -46,9 +48,12 @@ import type {
   AssistantProfileView,
   AssistantThreadDetailView,
   AssistantThreadSummaryView,
+  BotStatsView,
+  RunRoutineResultView,
 } from "../assistant.views";
 import { AssistantToolBuilder } from "./assistant-tool.builder";
 import type {
+  CreateBotRequest,
   CreateMemoryRequest,
   CreateThreadRequest,
   DecideApprovalRequest,
@@ -67,48 +72,82 @@ export class AssistantService {
     @Inject(AssistantToolBuilder) private readonly toolBuilder: AssistantToolBuilder,
     @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontology: OntologyFacade,
     @Inject(CATALOG_FACADE_TOKEN) private readonly catalog: CatalogFacade,
+    @Inject(FEED_FACADE_TOKEN) private readonly feed: FeedFacade,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
   ) {}
 
-  async getProfile(principal: AuthPrincipal): Promise<AssistantProfileView> {
-    const profile = await this.ensurePersonalProfile(principal);
-    const [equipments, providers, pendingCount] = await Promise.all([
-      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
+  async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
+    await this.ensurePersonalProfile(principal);
+    const [profiles, providers, pendingCount] = await Promise.all([
+      this.tx.inReadTx(() => this.repo.listAccessibleProfiles(principal.userId)),
       this.tx.inReadTx(() => this.providerRepo.listActive()),
       this.tx.inReadTx(() => this.repo.countPendingApprovals(principal.userId)),
     ]);
 
-    const enrichedEquipments = await this.enrichEquipments(equipments, principal);
-    const resolvedLlm = this.resolveActiveLlmStatus(profile, providers);
-
-    return {
-      id: profile.id,
-      name: profile.name,
-      systemInstructions: profile.systemInstructions,
-      preferredProviderId: profile.preferredProviderId,
-      preferredModel: profile.preferredModel,
-      activeLlm: resolvedLlm,
-      availableProviders: providers
-        .filter((p) => p.enabled)
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          providerType: p.providerType,
-          defaultModel: p.defaultModel,
-          isDefault: p.isDefault,
-        })),
-      equipments: enrichedEquipments,
-      pendingApprovalCount: pendingCount,
-      updatedAt: profile.updatedAt.toISOString(),
-    };
+    const views: AssistantProfileView[] = [];
+    for (const profile of profiles) {
+      views.push(await this.buildProfileView(profile, principal, providers, pendingCount));
+    }
+    return views;
   }
 
-  async updateProfile(
+  async getBot(principal: AuthPrincipal, botId: string): Promise<AssistantProfileView> {
+    const profile = await this.loadReadableBotOrThrow(principal, botId);
+    const [providers, pendingCount] = await Promise.all([
+      this.tx.inReadTx(() => this.providerRepo.listActive()),
+      this.tx.inReadTx(() => this.repo.countPendingApprovals(principal.userId)),
+    ]);
+    return this.buildProfileView(profile, principal, providers, pendingCount);
+  }
+
+  async createBot(principal: AuthPrincipal, body: CreateBotRequest): Promise<AssistantProfileView> {
+    if (body.scope === "org" && principal.role !== "owner" && principal.role !== "admin") {
+      throw new BusinessException(
+        AssistantErrorCode.BOT_FORBIDDEN,
+        "조직 봇은 owner 또는 admin만 생성할 수 있습니다.",
+      );
+    }
+
+    if (body.preferredProviderId) {
+      const provider = await this.tx.inReadTx(() =>
+        this.providerRepo.findById(body.preferredProviderId!),
+      );
+      if (!provider || !provider.enabled) {
+        throw new BusinessException(AssistantErrorCode.PROVIDER_NOT_FOUND);
+      }
+    }
+
+    const bot = AssistantProfile.createBot({
+      id: crypto.randomUUID(),
+      scope: body.scope,
+      ownerUserId: principal.userId,
+      name: body.name,
+      description: body.description,
+      avatarShape: body.avatarShape,
+      avatarColor: body.avatarColor,
+      avatarUrl: body.avatarUrl ?? null,
+      systemInstructions: body.systemInstructions,
+      preferredProviderId: body.preferredProviderId ?? null,
+      preferredModel: body.preferredModel ?? null,
+      routines: body.routines ?? [],
+      isDefault: false,
+      now: this.clock.now(),
+    });
+
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveProfile(bot);
+    });
+
+    return this.getBot(principal, bot.id);
+  }
+
+  async updateBot(
     principal: AuthPrincipal,
+    botId: string,
     body: UpdateAssistantProfileRequest,
   ): Promise<AssistantProfileView> {
-    const profile = await this.ensurePersonalProfile(principal);
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
     if (body.preferredProviderId) {
       const provider = await this.tx.inReadTx(() =>
         this.providerRepo.findById(body.preferredProviderId!),
@@ -120,6 +159,11 @@ export class AssistantService {
 
     profile.update({
       name: body.name,
+      description: body.description,
+      avatarShape: body.avatarShape,
+      avatarColor: body.avatarColor,
+      avatarUrl: body.avatarUrl,
+      routines: body.routines,
       systemInstructions: body.systemInstructions,
       preferredProviderId: body.preferredProviderId,
       preferredModel: body.preferredModel,
@@ -130,7 +174,32 @@ export class AssistantService {
       await this.repo.saveProfile(profile);
     });
 
-    return this.getProfile(principal);
+    return this.getBot(principal, profile.id);
+  }
+
+  async deleteBot(principal: AuthPrincipal, botId: string): Promise<void> {
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
+    profile.softDelete(this.clock.now());
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveProfile(profile);
+    });
+  }
+
+  async getProfile(principal: AuthPrincipal): Promise<AssistantProfileView> {
+    const profile = await this.ensurePersonalProfile(principal);
+    const [providers, pendingCount] = await Promise.all([
+      this.tx.inReadTx(() => this.providerRepo.listActive()),
+      this.tx.inReadTx(() => this.repo.countPendingApprovals(principal.userId)),
+    ]);
+    return this.buildProfileView(profile, principal, providers, pendingCount);
+  }
+
+  async updateProfile(
+    principal: AuthPrincipal,
+    body: UpdateAssistantProfileRequest,
+  ): Promise<AssistantProfileView> {
+    const profile = await this.ensurePersonalProfile(principal);
+    return this.updateBot(principal, profile.id, body);
   }
 
   async equipItem(
@@ -138,6 +207,15 @@ export class AssistantService {
     body: EquipCatalogItemRequest,
   ): Promise<AssistantProfileView> {
     const profile = await this.ensurePersonalProfile(principal);
+    return this.equipBotItem(principal, profile.id, body);
+  }
+
+  async equipBotItem(
+    principal: AuthPrincipal,
+    botId: string,
+    body: EquipCatalogItemRequest,
+  ): Promise<AssistantProfileView> {
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
 
     let detail: CatalogItemDetail | null = null;
     if (body.itemType === "skill") {
@@ -175,27 +253,62 @@ export class AssistantService {
       });
     });
 
-    return this.getProfile(principal);
+    return this.getBot(principal, profile.id);
   }
 
   async unequipItem(principal: AuthPrincipal, canonicalKey: string): Promise<AssistantProfileView> {
     const profile = await this.ensurePersonalProfile(principal);
+    return this.unequipBotItem(principal, profile.id, canonicalKey);
+  }
+
+  async unequipBotItem(
+    principal: AuthPrincipal,
+    botId: string,
+    canonicalKey: string,
+  ): Promise<AssistantProfileView> {
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
     await this.tx.inWriteTx(async () => {
       await this.repo.removeEquipment(profile.id, canonicalKey.trim());
     });
-    return this.getProfile(principal);
+    return this.getBot(principal, profile.id);
   }
 
-  listMemories(principal: AuthPrincipal): Promise<AssistantMemoryView[]> {
-    return this.tx.inReadTx(() => this.query.listMemoriesByOwner(principal.userId, 100));
+  async listMemories(principal: AuthPrincipal): Promise<AssistantMemoryView[]> {
+    const profile = await this.ensurePersonalProfile(principal);
+    return this.listBotMemories(principal, profile.id);
+  }
+
+  async listBotMemories(principal: AuthPrincipal, botId: string): Promise<AssistantMemoryView[]> {
+    const profile = await this.loadReadableBotOrThrow(principal, botId);
+    return this.tx.inReadTx(() =>
+      this.query.listMemoriesByProfile({
+        profileId: profile.id,
+        scope: profile.scope,
+        ownerUserId: principal.userId,
+        includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+        limit: 100,
+      }),
+    );
   }
 
   async createMemory(
     principal: AuthPrincipal,
     body: CreateMemoryRequest,
   ): Promise<AssistantMemoryView> {
-    const memory = AssistantMemory.createPersonal({
+    const profile = await this.ensurePersonalProfile(principal);
+    return this.createBotMemory(principal, profile.id, body);
+  }
+
+  async createBotMemory(
+    principal: AuthPrincipal,
+    botId: string,
+    body: CreateMemoryRequest,
+  ): Promise<AssistantMemoryView> {
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
+    const memory = AssistantMemory.createForBot({
       id: crypto.randomUUID(),
+      scope: profile.scope === "org" ? "org" : "personal",
+      profileId: profile.id,
       ownerUserId: principal.userId,
       category: body.category,
       content: body.content,
@@ -207,6 +320,7 @@ export class AssistantService {
     });
     return {
       id: memory.id,
+      profileId: memory.profileId,
       category: memory.category,
       content: memory.content,
       importance: memory.importance,
@@ -218,7 +332,7 @@ export class AssistantService {
 
   async deleteMemory(principal: AuthPrincipal, memoryId: string): Promise<void> {
     const memory = await this.tx.inReadTx(() => this.repo.findMemoryById(memoryId));
-    if (!memory || !memory.canBeAccessedBy(principal.userId)) {
+    if (!memory || !memory.canBeAccessedBy(principal.userId, principal.role)) {
       throw new BusinessException(AssistantErrorCode.MEMORY_NOT_FOUND);
     }
     memory.softDelete(this.clock.now());
@@ -227,16 +341,143 @@ export class AssistantService {
     });
   }
 
-  async listThreads(principal: AuthPrincipal): Promise<AssistantThreadSummaryView[]> {
+  async getBotStats(principal: AuthPrincipal, botId: string): Promise<BotStatsView> {
+    const profile = await this.loadReadableBotOrThrow(principal, botId);
+    return this.tx.inReadTx(() =>
+      this.query.getBotStats({
+        profileId: profile.id,
+        scope: profile.scope,
+        ownerUserId: principal.userId,
+        includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+        now: this.clock.now(),
+        windowDays: 30,
+      }),
+    );
+  }
+
+  async runBotRoutine(
+    principal: AuthPrincipal,
+    botId: string,
+    routineId: string,
+  ): Promise<RunRoutineResultView> {
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
+    const routine = profile.routines.find((r) => r.id === routineId);
+    if (!routine) {
+      throw new BusinessException(AssistantErrorCode.ROUTINE_NOT_FOUND);
+    }
+
+    const llm = await this.resolveLlmConfigOrThrow(profile);
+    const [equipments, memories, ontologyMatches] = await Promise.all([
+      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
+      this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, routine.prompt)),
+      this.loadRelevantOntology(routine.prompt),
+    ]);
+
+    const { equippedSkills, remoteMcpTargets, mcpSummaries } = await this.resolveEquipmentsForRun(
+      equipments,
+      principal,
+    );
+    const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
+    let outputText = "";
+
+    try {
+      const readOnlyTools = this.toolBuilder
+        .buildCoreTools({
+          principal,
+          threadId: crypto.randomUUID(),
+          profileId: profile.id,
+          profileScope: profile.scope,
+          includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+          onApprovalCreated: () => undefined,
+        })
+        .filter(
+          (t) => t.name !== "ontology_propose_change" && t.name !== "feed_publish_post",
+        );
+
+      const mergedTools = AssistantService.mergeTools(readOnlyTools, mcpSession.tools);
+      const instructions = ContextBudgetPolicy.buildInstructions({
+        assistantName: profile.name,
+        userDisplayName: principal.displayName,
+        userRole: principal.role,
+        customInstructions: profile.systemInstructions,
+        equippedSkills,
+        equippedMcpSummaries: mcpSummaries,
+        memories,
+        relevantOntology: ontologyMatches,
+        rollingSummary: "",
+      });
+
+      for await (const event of this.runtime.streamTurn({
+        llm,
+        instructions,
+        messages: [{ role: "user", content: routine.prompt }],
+        tools: mergedTools,
+        maxSteps: 6,
+        maxToolOutputChars: ContextBudgetPolicy.MAX_TOOL_OUTPUT_CHARS,
+      })) {
+        if (event.type === "text-delta") {
+          outputText += event.text;
+        }
+      }
+    } finally {
+      await mcpSession.close();
+    }
+
+    const finalOutput = outputText.trim() || "루틴 점검을 완료했습니다.";
+    const ranAt = this.clock.now();
+    profile.markRoutineRan(routine.id, ranAt);
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveProfile(profile);
+    });
+
+    let feedPostId: string | null = null;
+    if (routine.postToFeed && (profile.scope === "org" || principal.role !== "member")) {
+      const slugHandle = profile.name
+        .toLowerCase()
+        .replace(/[^a-z0-9가-힣]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 24);
+      const created = await this.feed.publishSystemPost({
+        authorType: "agent",
+        authorName: profile.name,
+        authorHandle: `@bot-${slugHandle || "den"}`,
+        authorAvatarStyle: "aura",
+        authorBadge: profile.scope === "org" ? "조직 봇 보고" : "봇 루틴 보고",
+        postKind: "agent_report",
+        visibility: "org",
+        title: `[${profile.name}] ${routine.title}`,
+        body: finalOutput,
+        tags: ["bot-routine"],
+      });
+      feedPostId = created.id;
+    }
+
+    return {
+      routineId: routine.id,
+      output: finalOutput,
+      feedPostId,
+      ranAt: ranAt.toISOString(),
+    };
+  }
+
+  async listThreads(
+    principal: AuthPrincipal,
+    botId?: string,
+  ): Promise<AssistantThreadSummaryView[]> {
     await this.ensurePersonalProfile(principal);
-    return this.tx.inReadTx(() => this.query.listThreadsByOwner(principal.userId, 50));
+    if (botId) {
+      await this.loadReadableBotOrThrow(principal, botId);
+    }
+    return this.tx.inReadTx(() => this.query.listThreadsByOwner(principal.userId, 50, botId));
   }
 
   async createThread(
     principal: AuthPrincipal,
     body: CreateThreadRequest,
   ): Promise<AssistantThreadSummaryView> {
-    const profile = await this.ensurePersonalProfile(principal);
+    const profile = body.profileId
+      ? await this.loadReadableBotOrThrow(principal, body.profileId)
+      : await this.ensurePersonalProfile(principal);
     const now = this.clock.now();
     const thread = AssistantThread.create({
       id: crypto.randomUUID(),
@@ -250,6 +491,7 @@ export class AssistantService {
     });
     return {
       id: thread.id,
+      profileId: thread.profileId,
       title: thread.title,
       lastMessageAt: thread.lastMessageAt.toISOString(),
       createdAt: thread.createdAt.toISOString(),
@@ -285,11 +527,16 @@ export class AssistantService {
     principal: AuthPrincipal,
     threadId: string,
   ): Promise<PreparedStreamContext> {
-    const profile = await this.ensurePersonalProfile(principal);
     const thread = await this.tx.inReadTx(() => this.repo.findThreadById(threadId));
     if (!thread || !thread.isOwnedBy(principal.userId)) {
       throw new BusinessException(AssistantErrorCode.THREAD_NOT_FOUND);
     }
+
+    const foundProfile = await this.tx.inReadTx(() => this.repo.findProfileById(thread.profileId));
+    const profile =
+      foundProfile && foundProfile.canBeReadBy(principal.userId)
+        ? foundProfile
+        : await this.ensurePersonalProfile(principal);
 
     const llm = await this.resolveLlmConfigOrThrow(profile);
     return { profile, thread, llm };
@@ -315,6 +562,9 @@ export class AssistantService {
         content: userContent.trim(),
         toolCalls: [] as AssistantToolCallRecord[],
         modelUsed: null,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
         createdAt: now,
       };
       await this.repo.appendMessage(record);
@@ -329,7 +579,7 @@ export class AssistantService {
     const [allMessages, equipments, memories, ontologyMatches] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listThreadMessages(thread.id)),
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
-      this.tx.inReadTx(() => this.loadRelevantMemories(principal.userId, userContent)),
+      this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, userContent)),
       this.loadRelevantOntology(userContent),
     ]);
 
@@ -356,6 +606,9 @@ export class AssistantService {
       const coreTools = this.toolBuilder.buildCoreTools({
         principal,
         threadId: thread.id,
+        profileId: profile.id,
+        profileScope: profile.scope,
+        includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
         onApprovalCreated: (approval) => {
           createdApprovals.push(approval);
           options.onEvent("approval-required", AssistantService.toApprovalView(approval));
@@ -381,6 +634,8 @@ export class AssistantService {
       });
 
       let fullText = "";
+      let reportedInputTokens = 0;
+      let reportedOutputTokens = 0;
       const toolCallsById = new Map<string, AssistantToolCallRecord>();
 
       for await (const event of this.runtime.streamTurn({
@@ -418,6 +673,9 @@ export class AssistantService {
           };
           toolCallsById.set(event.callId, updated);
           options.onEvent("tool-result", updated);
+        } else if (event.type === "finish" && event.usage) {
+          reportedInputTokens = event.usage.inputTokens;
+          reportedOutputTokens = event.usage.outputTokens;
         }
       }
 
@@ -430,6 +688,23 @@ export class AssistantService {
           ? "요청하신 쓰기 작업의 승인 카드를 생성했습니다. 내용을 확인한 뒤 승인 또는 거절해 주세요."
           : "응답을 완료했습니다.");
 
+      const promptApproxText =
+        instructions + "\n" + window.recentMessages.map((m) => m.content).join("\n");
+      const inputTokens =
+        reportedInputTokens > 0
+          ? reportedInputTokens
+          : UsageCostPolicy.estimateTokensFromText(promptApproxText);
+      const outputTokens =
+        reportedOutputTokens > 0
+          ? reportedOutputTokens
+          : UsageCostPolicy.estimateTokensFromText(contentToSave);
+      const modelUsed = `${llm.providerType}/${llm.model}`;
+      const estimatedCostUsd = UsageCostPolicy.estimateCostUsd({
+        model: llm.model,
+        inputTokens,
+        outputTokens,
+      });
+
       const savedAssistant = await this.tx.inWriteTx(async () => {
         const seq = await this.repo.getNextMessageSeq(thread.id);
         const record = {
@@ -439,7 +714,10 @@ export class AssistantService {
           role: "assistant" as const,
           content: contentToSave,
           toolCalls,
-          modelUsed: `${llm.providerType}/${llm.model}`,
+          modelUsed,
+          inputTokens,
+          outputTokens,
+          estimatedCostUsd,
           createdAt: finishedAt,
         };
         await this.repo.appendMessage(record);
@@ -497,6 +775,94 @@ export class AssistantService {
       await this.repo.saveApproval(approval);
     });
     return AssistantService.toApprovalView(approval);
+  }
+
+  private async buildProfileView(
+    profile: AssistantProfile,
+    principal: AuthPrincipal,
+    providers: ReadonlyArray<{
+      id: string;
+      name: string;
+      providerType: LlmProviderType;
+      defaultModel: string;
+      isDefault: boolean;
+      enabled: boolean;
+    }>,
+    pendingCount: number,
+  ): Promise<AssistantProfileView> {
+    const [equipments, memories] = await Promise.all([
+      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
+      this.tx.inReadTx(() =>
+        this.repo.listMemoriesByProfile({
+          profileId: profile.id,
+          scope: profile.scope,
+          ownerUserId: principal.userId,
+          includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+          limit: UsageCostPolicy.MAX_MEMORY_ITEMS,
+        }),
+      ),
+    ]);
+
+    const enrichedEquipments = await this.enrichEquipments(equipments, principal);
+    const resolvedLlm = this.resolveActiveLlmStatus(profile, providers);
+    const canManage = profile.canBeManagedBy(principal.userId, principal.role);
+
+    return {
+      id: profile.id,
+      scope: profile.scope,
+      ownerUserId: profile.ownerUserId,
+      name: profile.name,
+      description: profile.description,
+      avatarShape: profile.avatarShape,
+      avatarColor: profile.avatarColor,
+      avatarUrl: profile.avatarUrl,
+      routines: [...profile.routines],
+      isDefault: profile.isDefault,
+      canEdit: canManage,
+      canDelete: canManage && !(profile.scope === "personal" && profile.isDefault),
+      systemInstructions: profile.systemInstructions,
+      preferredProviderId: profile.preferredProviderId,
+      preferredModel: profile.preferredModel,
+      activeLlm: resolvedLlm,
+      availableProviders: providers
+        .filter((p) => p.enabled)
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          providerType: p.providerType,
+          defaultModel: p.defaultModel,
+          isDefault: p.isDefault,
+        })),
+      equipments: enrichedEquipments,
+      pendingApprovalCount: pendingCount,
+      memoryCount: memories.length,
+      updatedAt: profile.updatedAt.toISOString(),
+    };
+  }
+
+  private async loadReadableBotOrThrow(
+    principal: AuthPrincipal,
+    botId: string,
+  ): Promise<AssistantProfile> {
+    const profile = await this.tx.inReadTx(() => this.repo.findProfileById(botId));
+    if (!profile || !profile.canBeReadBy(principal.userId)) {
+      throw new BusinessException(AssistantErrorCode.BOT_NOT_FOUND);
+    }
+    return profile;
+  }
+
+  private async loadManageableBotOrThrow(
+    principal: AuthPrincipal,
+    botId: string,
+  ): Promise<AssistantProfile> {
+    const profile = await this.tx.inReadTx(() => this.repo.findProfileById(botId));
+    if (!profile || !profile.canBeReadBy(principal.userId)) {
+      throw new BusinessException(AssistantErrorCode.BOT_NOT_FOUND);
+    }
+    if (!profile.canBeManagedBy(principal.userId, principal.role)) {
+      throw new BusinessException(AssistantErrorCode.BOT_FORBIDDEN);
+    }
+    return profile;
   }
 
   private async ensurePersonalProfile(principal: AuthPrincipal): Promise<AssistantProfile> {
@@ -714,12 +1080,27 @@ export class AssistantService {
   }
 
   private async loadRelevantMemories(
+    profile: AssistantProfile,
     ownerUserId: string,
     queryText: string,
   ): Promise<AssistantMemory[]> {
-    const matched = await this.repo.searchPersonalMemories(ownerUserId, queryText, 6);
+    const includeLegacyUnscoped = profile.scope === "personal" && profile.isDefault;
+    const matched = await this.repo.searchMemoriesByProfile({
+      profileId: profile.id,
+      scope: profile.scope,
+      ownerUserId,
+      includeLegacyUnscoped,
+      query: queryText,
+      limit: 6,
+    });
     if (matched.length >= 6) return matched;
-    const recent = await this.repo.listPersonalMemories(ownerUserId, 8);
+    const recent = await this.repo.listMemoriesByProfile({
+      profileId: profile.id,
+      scope: profile.scope,
+      ownerUserId,
+      includeLegacyUnscoped,
+      limit: 8,
+    });
     const seen = new Set(matched.map((m) => m.id));
     const merged = [...matched];
     for (const item of recent) {
@@ -796,6 +1177,9 @@ export class AssistantService {
     content: string;
     toolCalls: AssistantToolCallRecord[];
     modelUsed: string | null;
+    inputTokens?: number;
+    outputTokens?: number;
+    estimatedCostUsd?: number;
     createdAt: Date;
   }): AssistantMessageView {
     return {
@@ -805,6 +1189,9 @@ export class AssistantService {
       content: msg.content,
       toolCalls: msg.toolCalls,
       modelUsed: msg.modelUsed,
+      inputTokens: msg.inputTokens ?? 0,
+      outputTokens: msg.outputTokens ?? 0,
+      estimatedCostUsd: msg.estimatedCostUsd ?? 0,
       createdAt: msg.createdAt.toISOString(),
     };
   }

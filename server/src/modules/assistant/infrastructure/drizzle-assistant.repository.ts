@@ -10,7 +10,7 @@ import {
   assistantThreads,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
-import type { AssistantEquipmentType } from "../assistant.facade";
+import type { AssistantEquipmentType, AssistantScope } from "../assistant.facade";
 import type {
   AssistantRepository,
   StoredAssistantEquipment,
@@ -34,11 +34,49 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         and(
           eq(assistantProfiles.scope, "personal"),
           eq(assistantProfiles.ownerUserId, ownerUserId),
+          isNull(assistantProfiles.deletedAt),
         ),
       )
+      .orderBy(desc(assistantProfiles.isDefault), asc(assistantProfiles.createdAt))
       .limit(1);
     const row = rows[0];
     return row ? AssistantProfile.reconstitute(row) : null;
+  }
+
+  async findProfileById(profileId: string): Promise<AssistantProfile | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantProfiles)
+      .where(and(eq(assistantProfiles.id, profileId), isNull(assistantProfiles.deletedAt)))
+      .limit(1);
+    const row = rows[0];
+    return row ? AssistantProfile.reconstitute(row) : null;
+  }
+
+  async listAccessibleProfiles(userId: string): Promise<AssistantProfile[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantProfiles)
+      .where(
+        and(
+          isNull(assistantProfiles.deletedAt),
+          or(
+            eq(assistantProfiles.scope, "org"),
+            and(
+              eq(assistantProfiles.scope, "personal"),
+              eq(assistantProfiles.ownerUserId, userId),
+            ),
+          )!,
+        ),
+      )
+      .orderBy(
+        desc(assistantProfiles.isDefault),
+        asc(assistantProfiles.scope),
+        asc(assistantProfiles.createdAt),
+      );
+    return rows.map((row) => AssistantProfile.reconstitute(row));
   }
 
   async saveProfile(profile: AssistantProfile): Promise<void> {
@@ -50,20 +88,34 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         scope: profile.scope,
         ownerUserId: profile.ownerUserId,
         name: profile.name,
+        description: profile.description,
+        avatarShape: profile.avatarShape,
+        avatarColor: profile.avatarColor,
+        avatarUrl: profile.avatarUrl,
+        routines: structuredClone([...profile.routines]),
+        isDefault: profile.isDefault,
         systemInstructions: profile.systemInstructions,
         preferredProviderId: profile.preferredProviderId,
         preferredModel: profile.preferredModel,
         createdAt: profile.createdAt,
         updatedAt: profile.updatedAt,
+        deletedAt: profile.deletedAt,
       })
       .onConflictDoUpdate({
         target: assistantProfiles.id,
         set: {
           name: profile.name,
+          description: profile.description,
+          avatarShape: profile.avatarShape,
+          avatarColor: profile.avatarColor,
+          avatarUrl: profile.avatarUrl,
+          routines: structuredClone([...profile.routines]),
+          isDefault: profile.isDefault,
           systemInstructions: profile.systemInstructions,
           preferredProviderId: profile.preferredProviderId,
           preferredModel: profile.preferredModel,
           updatedAt: profile.updatedAt,
+          deletedAt: profile.deletedAt,
         },
       });
   }
@@ -143,18 +195,30 @@ export class DrizzleAssistantRepository implements AssistantRepository {
     return rows.map((row) => AssistantMemory.reconstitute(row));
   }
 
+  async listMemoriesByProfile(params: {
+    profileId: string;
+    scope: AssistantScope;
+    ownerUserId: string;
+    includeLegacyUnscoped?: boolean;
+    limit: number;
+  }): Promise<AssistantMemory[]> {
+    const scopeFilter = DrizzleAssistantRepository.memoryScopeFilter(params);
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantMemories)
+      .where(and(scopeFilter, isNull(assistantMemories.deletedAt)))
+      .orderBy(desc(assistantMemories.importance), desc(assistantMemories.updatedAt))
+      .limit(params.limit);
+    return rows.map((row) => AssistantMemory.reconstitute(row));
+  }
+
   async searchPersonalMemories(
     ownerUserId: string,
     query: string,
     limit: number,
   ): Promise<AssistantMemory[]> {
-    const terms = query
-      .replace(/[^\p{L}\p{N}._-]+/gu, " ")
-      .trim()
-      .split(/\s+/)
-      .filter((w) => w.length >= 2)
-      .slice(0, 5);
-
+    const terms = DrizzleAssistantRepository.extractTerms(query);
     if (terms.length === 0) {
       return this.listPersonalMemories(ownerUserId, limit);
     }
@@ -177,6 +241,31 @@ export class DrizzleAssistantRepository implements AssistantRepository {
     return rows.map((row) => AssistantMemory.reconstitute(row));
   }
 
+  async searchMemoriesByProfile(params: {
+    profileId: string;
+    scope: AssistantScope;
+    ownerUserId: string;
+    includeLegacyUnscoped?: boolean;
+    query: string;
+    limit: number;
+  }): Promise<AssistantMemory[]> {
+    const terms = DrizzleAssistantRepository.extractTerms(params.query);
+    if (terms.length === 0) {
+      return this.listMemoriesByProfile(params);
+    }
+
+    const scopeFilter = DrizzleAssistantRepository.memoryScopeFilter(params);
+    const matchers = terms.map((term) => ilike(assistantMemories.content, `%${term}%`));
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantMemories)
+      .where(and(scopeFilter, isNull(assistantMemories.deletedAt), or(...matchers)!))
+      .orderBy(desc(assistantMemories.importance), desc(assistantMemories.updatedAt))
+      .limit(params.limit);
+    return rows.map((row) => AssistantMemory.reconstitute(row));
+  }
+
   async saveMemory(memory: AssistantMemory): Promise<void> {
     await this.tx
       .current()
@@ -184,6 +273,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .values({
         id: memory.id,
         scope: memory.scope,
+        profileId: memory.profileId,
         ownerUserId: memory.ownerUserId,
         category: memory.category,
         content: memory.content,
@@ -196,6 +286,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .onConflictDoUpdate({
         target: assistantMemories.id,
         set: {
+          profileId: memory.profileId,
           category: memory.category,
           content: memory.content,
           importance: memory.importance,
@@ -260,6 +351,9 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       content: row.content,
       toolCalls: row.toolCalls,
       modelUsed: row.modelUsed,
+      inputTokens: row.inputTokens,
+      outputTokens: row.outputTokens,
+      estimatedCostUsd: row.estimatedCostUsd,
       createdAt: row.createdAt,
     }));
   }
@@ -284,6 +378,9 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       content: message.content,
       toolCalls: structuredClone(message.toolCalls),
       modelUsed: message.modelUsed,
+      inputTokens: message.inputTokens ?? 0,
+      outputTokens: message.outputTokens ?? 0,
+      estimatedCostUsd: message.estimatedCostUsd ?? 0,
       createdAt: message.createdAt,
     });
   }
@@ -340,5 +437,43 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         ),
       );
     return Number(rows[0]?.count ?? 0);
+  }
+
+  private static memoryScopeFilter(params: {
+    profileId: string;
+    scope: AssistantScope;
+    ownerUserId: string;
+    includeLegacyUnscoped?: boolean;
+  }) {
+    if (params.scope === "org") {
+      return and(
+        eq(assistantMemories.scope, "org"),
+        eq(assistantMemories.profileId, params.profileId),
+      )!;
+    }
+    if (params.includeLegacyUnscoped) {
+      return and(
+        eq(assistantMemories.scope, "personal"),
+        eq(assistantMemories.ownerUserId, params.ownerUserId),
+        or(
+          eq(assistantMemories.profileId, params.profileId),
+          isNull(assistantMemories.profileId),
+        )!,
+      )!;
+    }
+    return and(
+      eq(assistantMemories.scope, "personal"),
+      eq(assistantMemories.ownerUserId, params.ownerUserId),
+      eq(assistantMemories.profileId, params.profileId),
+    )!;
+  }
+
+  private static extractTerms(query: string): string[] {
+    return query
+      .replace(/[^\p{L}\p{N}._-]+/gu, " ")
+      .trim()
+      .split(/\s+/)
+      .filter((w) => w.length >= 2)
+      .slice(0, 5);
   }
 }

@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -599,6 +600,25 @@ export const assistantProfiles = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull().default("Den 개인 비서"),
+    description: text("description").notNull().default(""),
+    avatarShape: text("avatar_shape").notNull().default("cat"),
+    avatarColor: text("avatar_color").notNull().default("emerald"),
+    avatarUrl: text("avatar_url"),
+    routines: jsonb("routines")
+      .$type<
+        Array<{
+          id: string;
+          title: string;
+          prompt: string;
+          schedule: string;
+          postToFeed: boolean;
+          enabled: boolean;
+          lastRunAt: string | null;
+        }>
+      >()
+      .notNull()
+      .default([]),
+    isDefault: boolean("is_default").notNull().default(false),
     systemInstructions: text("system_instructions").notNull().default(""),
     preferredProviderId: uuid("preferred_provider_id").references(() => llmProviders.id, {
       onDelete: "set null",
@@ -606,11 +626,12 @@ export const assistantProfiles = pgTable(
     preferredModel: text("preferred_model"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("uq_assistant_profiles_personal_owner")
-      .on(t.ownerUserId)
-      .where(sql`${t.scope} = 'personal'`),
+    index("idx_assistant_profiles_scope_active")
+      .on(t.scope, t.ownerUserId, t.updatedAt)
+      .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 
@@ -636,6 +657,7 @@ export const assistantMemories = pgTable(
   {
     id: uuid("id").primaryKey(),
     scope: text("scope").notNull().default("personal").$type<"personal" | "team" | "org">(),
+    profileId: uuid("profile_id").references(() => assistantProfiles.id, { onDelete: "cascade" }),
     ownerUserId: uuid("owner_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -653,6 +675,9 @@ export const assistantMemories = pgTable(
   (t) => [
     index("idx_assistant_memories_owner_active")
       .on(t.ownerUserId, t.importance, t.updatedAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_assistant_memories_profile_active")
+      .on(t.profileId, t.importance, t.updatedAt)
       .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
@@ -706,6 +731,9 @@ export const assistantMessages = pgTable(
       .notNull()
       .default([]),
     modelUsed: text("model_used"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("uq_assistant_messages_thread_seq").on(t.threadId, t.seq)],

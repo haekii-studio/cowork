@@ -10,6 +10,8 @@ import type {
   AssistantThreadDetailView,
   AssistantThreadSummaryView,
   AssistantToolCallRecord,
+  BotRoutineConfig,
+  BotStatsView,
   CatalogItemDetail,
   CatalogItemSummary,
   CatalogItemType,
@@ -47,6 +49,7 @@ import type {
   ProjectView,
   PublicBrandingView,
   RevisionView,
+  RunRoutineResultView,
   SyncFeedResult,
   UploadBrandingLogoPayload,
   UploadedMediaView,
@@ -81,9 +84,14 @@ export const denQueryKeys = {
   feedRoot: ["feed", "posts"] as const,
   feedPosts: (params: Record<string, unknown>) => ["feed", "posts", params] as const,
   llmProviders: ["admin", "llm-providers"] as const,
+  assistantBots: ["assistant", "bots"] as const,
+  assistantBot: (botId: string) => ["assistant", "bot", botId] as const,
+  assistantBotMemories: (botId: string) => ["assistant", "bot", botId, "memories"] as const,
+  assistantBotStats: (botId: string) => ["assistant", "bot", botId, "stats"] as const,
   assistantProfile: ["assistant", "profile"] as const,
   assistantMemories: ["assistant", "memories"] as const,
   assistantThreads: ["assistant", "threads"] as const,
+  assistantThreadsByBot: (botId?: string) => ["assistant", "threads", botId ?? "all"] as const,
   assistantThread: (threadId: string) => ["assistant", "thread", threadId] as const,
 };
 
@@ -536,9 +544,94 @@ export const denApi = {
   },
 
   assistant: {
+    listBots: () => apiRequest<AssistantProfileView[]>("/api/v1/assistant/bots"),
+    getBot: (botId: string) =>
+      apiRequest<AssistantProfileView>(`/api/v1/assistant/bots/${encodeURIComponent(botId)}`),
+    createBot: (payload: {
+      scope?: "personal" | "org";
+      name: string;
+      description?: string;
+      avatarShape?: string;
+      avatarColor?: string;
+      avatarUrl?: string | null;
+      systemInstructions?: string;
+      preferredProviderId?: string | null;
+      preferredModel?: string | null;
+      routines?: BotRoutineConfig[];
+    }) =>
+      apiRequest<AssistantProfileView>("/api/v1/assistant/bots", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    updateBot: (
+      botId: string,
+      payload: {
+        name?: string;
+        description?: string;
+        avatarShape?: string;
+        avatarColor?: string;
+        avatarUrl?: string | null;
+        routines?: BotRoutineConfig[];
+        systemInstructions?: string;
+        preferredProviderId?: string | null;
+        preferredModel?: string | null;
+      },
+    ) =>
+      apiRequest<AssistantProfileView>(`/api/v1/assistant/bots/${encodeURIComponent(botId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    deleteBot: (botId: string) =>
+      apiRequest<void>(`/api/v1/assistant/bots/${encodeURIComponent(botId)}`, {
+        method: "DELETE",
+      }),
+    equipBot: (botId: string, payload: { itemType: AssistantEquipmentType; slug: string }) =>
+      apiRequest<AssistantProfileView>(
+        `/api/v1/assistant/bots/${encodeURIComponent(botId)}/equipments`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    unequipBot: (botId: string, canonicalKey: string) =>
+      apiRequest<AssistantProfileView>(
+        `/api/v1/assistant/bots/${encodeURIComponent(botId)}/equipments/${encodeURIComponent(canonicalKey)}`,
+        { method: "DELETE" },
+      ),
+    listBotMemories: (botId: string) =>
+      apiRequest<AssistantMemoryView[]>(
+        `/api/v1/assistant/bots/${encodeURIComponent(botId)}/memories`,
+      ),
+    createBotMemory: (
+      botId: string,
+      payload: {
+        category: AssistantMemoryCategory;
+        content: string;
+        importance?: number;
+      },
+    ) =>
+      apiRequest<AssistantMemoryView>(
+        `/api/v1/assistant/bots/${encodeURIComponent(botId)}/memories`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    getBotStats: (botId: string) =>
+      apiRequest<BotStatsView>(`/api/v1/assistant/bots/${encodeURIComponent(botId)}/stats`),
+    runBotRoutine: (botId: string, routineId: string) =>
+      apiRequest<RunRoutineResultView>(
+        `/api/v1/assistant/bots/${encodeURIComponent(botId)}/routines/${encodeURIComponent(routineId)}/run`,
+        { method: "POST" },
+      ),
     getProfile: () => apiRequest<AssistantProfileView>("/api/v1/assistant/profile"),
     updateProfile: (payload: {
       name?: string;
+      description?: string;
+      avatarShape?: string;
+      avatarColor?: string;
+      avatarUrl?: string | null;
+      routines?: BotRoutineConfig[];
       systemInstructions?: string;
       preferredProviderId?: string | null;
       preferredModel?: string | null;
@@ -571,8 +664,11 @@ export const denApi = {
       apiRequest<void>(`/api/v1/assistant/memories/${encodeURIComponent(memoryId)}`, {
         method: "DELETE",
       }),
-    listThreads: () => apiRequest<AssistantThreadSummaryView[]>("/api/v1/assistant/threads"),
-    createThread: (payload?: { title?: string }) =>
+    listThreads: (botId?: string) =>
+      apiRequest<AssistantThreadSummaryView[]>(
+        `/api/v1/assistant/threads${buildQueryString({ botId })}`,
+      ),
+    createThread: (payload?: { title?: string; profileId?: string }) =>
       apiRequest<AssistantThreadSummaryView>("/api/v1/assistant/threads", {
         method: "POST",
         body: JSON.stringify(payload ?? {}),

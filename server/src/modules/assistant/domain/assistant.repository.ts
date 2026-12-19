@@ -1,4 +1,8 @@
-import type { AssistantEquipmentType, AssistantToolCallRecord } from "../assistant.facade";
+import type {
+  AssistantEquipmentType,
+  AssistantScope,
+  AssistantToolCallRecord,
+} from "../assistant.facade";
 import type { AssistantMemory } from "./memory/assistant-memory";
 import type { AssistantProfile } from "./profile/assistant-profile";
 import type { AssistantApproval } from "./thread/assistant-approval";
@@ -12,6 +16,9 @@ export interface StoredAssistantMessage {
   content: string;
   toolCalls: AssistantToolCallRecord[];
   modelUsed: string | null;
+  inputTokens?: number;
+  outputTokens?: number;
+  estimatedCostUsd?: number;
   createdAt: Date;
 }
 
@@ -26,6 +33,8 @@ export interface StoredAssistantEquipment {
 
 export interface AssistantRepository {
   findPersonalProfileByOwner(ownerUserId: string): Promise<AssistantProfile | null>;
+  findProfileById(profileId: string): Promise<AssistantProfile | null>;
+  listAccessibleProfiles(userId: string): Promise<AssistantProfile[]>;
   saveProfile(profile: AssistantProfile): Promise<void>;
 
   listEquipments(profileId: string): Promise<StoredAssistantEquipment[]>;
@@ -40,11 +49,26 @@ export interface AssistantRepository {
 
   findMemoryById(memoryId: string): Promise<AssistantMemory | null>;
   listPersonalMemories(ownerUserId: string, limit: number): Promise<AssistantMemory[]>;
+  listMemoriesByProfile(params: {
+    profileId: string;
+    scope: AssistantScope;
+    ownerUserId: string;
+    includeLegacyUnscoped?: boolean;
+    limit: number;
+  }): Promise<AssistantMemory[]>;
   searchPersonalMemories(
     ownerUserId: string,
     query: string,
     limit: number,
   ): Promise<AssistantMemory[]>;
+  searchMemoriesByProfile(params: {
+    profileId: string;
+    scope: AssistantScope;
+    ownerUserId: string;
+    includeLegacyUnscoped?: boolean;
+    query: string;
+    limit: number;
+  }): Promise<AssistantMemory[]>;
   saveMemory(memory: AssistantMemory): Promise<void>;
 
   findThreadById(threadId: string): Promise<AssistantThread | null>;

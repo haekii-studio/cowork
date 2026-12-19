@@ -38,7 +38,11 @@ export type AgentStreamEvent =
       status: "ok" | "approval_required" | "error";
       approvalId?: string;
     }
-  | { type: "finish"; finishReason: string };
+  | {
+      type: "finish";
+      finishReason: string;
+      usage?: { inputTokens: number; outputTokens: number };
+    };
 
 export interface AgentTurnRequest {
   llm: AgentLlmConfig;

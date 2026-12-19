@@ -76,15 +76,16 @@ export function AssistantComposerBar({
       preferredModel: string | null;
     }) => {
       if (!profile) return Promise.reject(new Error("비서 프로필이 준비되지 않았습니다."));
-      return denApi.assistant.updateProfile({
-        name: profile.name,
-        systemInstructions: profile.systemInstructions,
+      return denApi.assistant.updateBot(profile.id, {
         preferredProviderId: payload.preferredProviderId,
         preferredModel: payload.preferredModel,
       });
     },
     onSuccess: (nextProfile) => {
-      queryClient.setQueryData(denQueryKeys.assistantProfile, nextProfile);
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+      ]);
       setModelPopoverOpen(false);
       setCustomModel("");
       toast.show({
@@ -364,7 +365,7 @@ export function AssistantComposerBar({
                             type="button"
                             className="den-model-row"
                             data-selected={isSelected ? "" : undefined}
-                            disabled={updateModelMutation.isPending}
+                            disabled={updateModelMutation.isPending || profile?.canEdit === false}
                             onClick={() => {
                               if (!activeRailProvider) return;
                               updateModelMutation.mutate({

@@ -5,6 +5,7 @@ export type NavSpace = "workspace" | "account" | "admin";
 export type DenNavPath =
   | "/"
   | "/assistant"
+  | "/bots"
   | "/ontology"
   | "/catalog"
   | "/account"
@@ -40,8 +41,15 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     to: "/assistant",
     label: "AI 비서",
     shortLabel: "비서",
-    description: "1:1 개인 비서 · 회사 지식 · 내 기억",
+    description: "개인 봇 · 조직 봇 대화 · 회사 지식",
     icon: "sparkles",
+  },
+  {
+    to: "/bots",
+    label: "봇 스튜디오",
+    shortLabel: "봇",
+    description: "내 봇 · 조직 봇 꾸미기 · 도구 · 비용 통계",
+    icon: "wand",
   },
   {
     to: "/ontology",

@@ -48,4 +48,19 @@ export const AssistantErrorCode = {
     httpStatus: 502,
     defaultMessage: "LLM 런타임 응답 생성 중 오류가 발생했습니다.",
   },
+  BOT_NOT_FOUND: {
+    code: "ASSISTANT_BOT_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "요청한 봇을 찾을 수 없습니다.",
+  },
+  BOT_FORBIDDEN: {
+    code: "ASSISTANT_BOT_FORBIDDEN",
+    httpStatus: 403,
+    defaultMessage: "이 봇을 생성하거나 수정할 권한이 없습니다.",
+  },
+  ROUTINE_NOT_FOUND: {
+    code: "ASSISTANT_ROUTINE_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "실행할 봇 루틴을 찾을 수 없습니다.",
+  },
 } as const satisfies Record<string, ErrorCode>;

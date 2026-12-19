@@ -7,6 +7,7 @@ export class AssistantMemory {
 
   readonly id!: string;
   readonly scope!: AssistantScope;
+  readonly profileId!: string | null;
   readonly ownerUserId!: string;
   readonly category!: AssistantMemoryCategory;
   readonly content!: string;
@@ -22,6 +23,31 @@ export class AssistantMemory {
 
   static createPersonal(params: {
     id: string;
+    ownerUserId: string;
+    profileId?: string | null;
+    category: AssistantMemoryCategory;
+    content: string;
+    importance?: number;
+    sourceThreadId?: string | null;
+    now: Date;
+  }): AssistantMemory {
+    return AssistantMemory.createForBot({
+      id: params.id,
+      scope: "personal",
+      profileId: params.profileId ?? null,
+      ownerUserId: params.ownerUserId,
+      category: params.category,
+      content: params.content,
+      importance: params.importance,
+      sourceThreadId: params.sourceThreadId,
+      now: params.now,
+    });
+  }
+
+  static createForBot(params: {
+    id: string;
+    scope: "personal" | "org";
+    profileId: string | null;
     ownerUserId: string;
     category: AssistantMemoryCategory;
     content: string;
@@ -39,7 +65,8 @@ export class AssistantMemory {
 
     return new AssistantMemory({
       id: params.id,
-      scope: "personal",
+      scope: params.scope,
+      profileId: params.profileId,
       ownerUserId: params.ownerUserId,
       category: params.category,
       content,
@@ -52,11 +79,18 @@ export class AssistantMemory {
   }
 
   static reconstitute(row: EntityData<AssistantMemory>): AssistantMemory {
-    return new AssistantMemory(row);
+    return new AssistantMemory({
+      ...row,
+      profileId: row.profileId ?? null,
+    });
   }
 
-  canBeAccessedBy(userId: string): boolean {
-    return this.deletedAt === null && this.scope === "personal" && this.ownerUserId === userId;
+  canBeAccessedBy(userId: string, role?: "owner" | "admin" | "member"): boolean {
+    if (this.deletedAt !== null) return false;
+    if (this.scope === "org") {
+      return role === "owner" || role === "admin";
+    }
+    return this.scope === "personal" && this.ownerUserId === userId;
   }
 
   softDelete(now: Date): void {

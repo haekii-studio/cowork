@@ -28,7 +28,8 @@ export class AssistantToolBuilder {
   ) {}
 
   buildCoreTools(params: CoreToolBuildParams): AgentRuntimeTool[] {
-    const { principal, threadId, onApprovalCreated } = params;
+    const { principal, threadId, onApprovalCreated, profileId, profileScope, includeLegacyUnscoped } =
+      params;
 
     return [
       {
@@ -201,7 +202,16 @@ export class AssistantToolBuilder {
           const q = String(args.q ?? "").trim();
           const limit = typeof args.limit === "number" ? Math.min(15, Math.max(1, args.limit)) : 8;
           const items = await this.tx.inReadTx(() =>
-            this.repo.searchPersonalMemories(principal.userId, q, limit),
+            profileId && profileScope
+              ? this.repo.searchMemoriesByProfile({
+                  profileId,
+                  scope: profileScope,
+                  ownerUserId: principal.userId,
+                  includeLegacyUnscoped,
+                  query: q,
+                  limit,
+                })
+              : this.repo.searchPersonalMemories(principal.userId, q, limit),
           );
           return items.map((m) => ({
             id: m.id,
@@ -213,7 +223,7 @@ export class AssistantToolBuilder {
       },
       {
         name: "memory_save",
-        description: "사용자의 지속적인 업무 선호·역할·프로젝트 맥락을 개인 장기 기억에 저장합니다(본인 전용).",
+        description: "사용자의 지속적인 업무 선호·역할·프로젝트 맥락을 장기 기억에 저장합니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -228,8 +238,10 @@ export class AssistantToolBuilder {
           const content = String(args.content ?? "").trim();
           const category = AssistantToolBuilder.asMemoryCategory(args.category);
           const importance = typeof args.importance === "number" ? args.importance : 3;
-          const memory = AssistantMemory.createPersonal({
+          const memory = AssistantMemory.createForBot({
             id: crypto.randomUUID(),
+            scope: profileScope === "org" ? "org" : "personal",
+            profileId: profileId ?? null,
             ownerUserId: principal.userId,
             category,
             content,
@@ -418,5 +430,8 @@ export class AssistantToolBuilder {
 export interface CoreToolBuildParams {
   principal: AuthPrincipal;
   threadId: string;
+  profileId?: string;
+  profileScope?: "personal" | "team" | "org";
+  includeLegacyUnscoped?: boolean;
   onApprovalCreated: (approval: AssistantApproval) => void;
 }

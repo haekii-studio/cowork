@@ -27,8 +27,19 @@ import { LlmProvider } from "../src/modules/assistant/domain/provider/llm-provid
 import type { LlmProviderRepository } from "../src/modules/assistant/domain/provider/llm-provider.repository";
 import type { AssistantApproval } from "../src/modules/assistant/domain/thread/assistant-approval";
 import type { AssistantThread } from "../src/modules/assistant/domain/thread/assistant-thread";
+import { UsageCostPolicy } from "../src/modules/assistant/domain/usage-cost.policy";
 
-describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리", () => {
+describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조직/개인 멀티 봇) · 기억 격리", () => {
+  const adminUser: AuthPrincipal = {
+    userId: "00000000-0000-4000-8000-000000000001",
+    email: "owner@example.org",
+    displayName: "Owner",
+    role: "owner",
+    authType: "session",
+    scopes: [],
+    allowedProjectIds: null,
+  };
+
   const userA: AuthPrincipal = {
     userId: "00000000-0000-4000-8000-000000000a01",
     email: "alice@example.org",
@@ -64,7 +75,10 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
       name: "Test OpenAI",
       providerType: "openai",
       defaultModel: "gpt-4o-mini",
-      apiKeyEncrypted: encryptSecret("dummy-key-1234567890", env.DEN_SECRET_KEY ?? env.SESSION_SECRET),
+      apiKeyEncrypted: encryptSecret(
+        "dummy-key-1234567890",
+        env.DEN_SECRET_KEY ?? env.SESSION_SECRET,
+      ),
       apiKeyHint: "dumm...7890",
       isDefault: true,
       enabled: true,
@@ -78,10 +92,39 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
       current: () => ({}) as never,
     };
 
+    const matchesMemory = (
+      m: AssistantMemory,
+      params: {
+        profileId: string;
+        scope: "personal" | "team" | "org";
+        ownerUserId: string;
+        includeLegacyUnscoped?: boolean;
+      },
+    ) => {
+      if (m.deletedAt !== null) return false;
+      if (params.scope === "org") {
+        return m.scope === "org" && m.profileId === params.profileId;
+      }
+      if (m.scope !== "personal" || m.ownerUserId !== params.ownerUserId) return false;
+      if (params.includeLegacyUnscoped) {
+        return m.profileId === params.profileId || m.profileId === null;
+      }
+      return m.profileId === params.profileId;
+    };
+
     const repo: AssistantRepository = {
-      findPersonalProfileByOwner: async (ownerId) => profiles.get(ownerId) ?? null,
+      findPersonalProfileByOwner: async (ownerId) =>
+        Array.from(profiles.values()).find(
+          (p) => p.scope === "personal" && p.ownerUserId === ownerId && p.deletedAt === null,
+        ) ?? null,
+      findProfileById: async (id) => {
+        const p = profiles.get(id);
+        return p && p.deletedAt === null ? p : null;
+      },
+      listAccessibleProfiles: async (userId) =>
+        Array.from(profiles.values()).filter((p) => p.canBeReadBy(userId)),
       saveProfile: async (p) => {
-        profiles.set(p.ownerUserId, p);
+        profiles.set(p.id, p);
       },
       listEquipments: async (profileId) => equipments.get(profileId) ?? [],
       upsertEquipment: async (params) => {
@@ -109,10 +152,18 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
         Array.from(memories.values())
           .filter((m) => m.canBeAccessedBy(ownerId))
           .slice(0, limit),
+      listMemoriesByProfile: async (params) =>
+        Array.from(memories.values())
+          .filter((m) => matchesMemory(m, params))
+          .slice(0, params.limit),
       searchPersonalMemories: async (ownerId, _q, limit) =>
         Array.from(memories.values())
           .filter((m) => m.canBeAccessedBy(ownerId))
           .slice(0, limit),
+      searchMemoriesByProfile: async (params) =>
+        Array.from(memories.values())
+          .filter((m) => matchesMemory(m, params))
+          .slice(0, params.limit),
       saveMemory: async (m) => {
         memories.set(m.id, m);
       },
@@ -139,11 +190,12 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
 
     const query: AssistantQuery = {
       listLlmProviders: async () => [],
-      listThreadsByOwner: async (ownerId) =>
+      listThreadsByOwner: async (ownerId, _limit, profileId) =>
         Array.from(threads.values())
-          .filter((t) => t.isOwnedBy(ownerId))
+          .filter((t) => t.isOwnedBy(ownerId) && (!profileId || t.profileId === profileId))
           .map((t) => ({
             id: t.id,
+            profileId: t.profileId,
             title: t.title,
             lastMessageAt: t.lastMessageAt.toISOString(),
             createdAt: t.createdAt.toISOString(),
@@ -154,6 +206,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
         if (!t || !t.isOwnedBy(ownerId)) return null;
         return {
           id: t.id,
+          profileId: t.profileId,
           title: t.title,
           rollingSummary: t.rollingSummary,
           lastMessageAt: t.lastMessageAt.toISOString(),
@@ -165,6 +218,9 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
             content: m.content,
             toolCalls: m.toolCalls,
             modelUsed: m.modelUsed,
+            inputTokens: m.inputTokens ?? 0,
+            outputTokens: m.outputTokens ?? 0,
+            estimatedCostUsd: m.estimatedCostUsd ?? 0,
             createdAt: m.createdAt.toISOString(),
           })),
           approvals: Array.from(approvals.values())
@@ -189,6 +245,20 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
           .filter((m) => m.canBeAccessedBy(ownerId))
           .map((m) => ({
             id: m.id,
+            profileId: m.profileId,
+            category: m.category,
+            content: m.content,
+            importance: m.importance,
+            sourceThreadId: m.sourceThreadId,
+            createdAt: m.createdAt.toISOString(),
+            updatedAt: m.updatedAt.toISOString(),
+          })),
+      listMemoriesByProfile: async (params) =>
+        Array.from(memories.values())
+          .filter((m) => matchesMemory(m, params))
+          .map((m) => ({
+            id: m.id,
+            profileId: m.profileId,
             category: m.category,
             content: m.content,
             importance: m.importance,
@@ -198,6 +268,24 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
           })),
       listMessagesByThread: async () => [],
       listApprovalsByThread: async () => [],
+      getBotStats: async (params) => {
+        const mems = Array.from(memories.values()).filter((m) => matchesMemory(m, params));
+        return {
+          profileId: params.profileId,
+          memoryCount: mems.length,
+          memoryCapacityMax: UsageCostPolicy.MAX_MEMORY_ITEMS,
+          memoryCharsUsed: mems.reduce((acc, m) => acc + m.content.length, 0),
+          memoryCharsMax: UsageCostPolicy.MAX_MEMORY_CHARS,
+          threadCount: Array.from(threads.values()).filter((t) => t.profileId === params.profileId)
+            .length,
+          messageCount: 0,
+          totalInputTokens: 0,
+          totalOutputTokens: 0,
+          totalEstimatedCostUsd: 0,
+          last30Days: [],
+          byModel: [],
+        };
+      },
     };
 
     const providerRepo: LlmProviderRepository = {
@@ -256,10 +344,10 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
             version: "0.1.0",
             iconUrl: null,
             homepageUrl: null,
+            screenshots: [],
             tags: [],
             updatedAt: now.toISOString(),
             feedSourceId: null,
-            screenshots: [],
             activation: {},
             spec: {},
             contentBody: "# 코딩 전용",
@@ -291,10 +379,10 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
             version: "0.1.0",
             iconUrl: null,
             homepageUrl: null,
+            screenshots: [],
             tags: [],
             updatedAt: now.toISOString(),
             feedSourceId: null,
-            screenshots: [],
             activation: {},
             spec: { transport: "stdio", command: "npx" },
             contentBody: null,
@@ -373,7 +461,11 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
           };
         }
         yield { type: "text-delta", text: "승인 카드를 생성했습니다." };
-        yield { type: "finish", finishReason: "stop" };
+        yield {
+          type: "finish",
+          finishReason: "stop",
+          usage: { inputTokens: 1200, outputTokens: 350 },
+        };
       },
     };
 
@@ -396,6 +488,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
       toolBuilder,
       ontology,
       catalog,
+      feed,
       tx,
       clock,
     );
@@ -403,7 +496,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
     return { service, proposeChangeSpy, publishSystemPostSpy };
   }
 
-  it("쓰기 도구 호출 시 즉시 실행하지 않고 승인 카드를 만들고, 소유자 승인 시에만 실제 실행한다", async () => {
+  it("쓰기 도구 호출 시 승인 카드를 생성하고 토큰·비용 텔레메트리를 기록한다", async () => {
     const { service, proposeChangeSpy } = createHarness();
     const thread = await service.createThread(userA, {});
     const prepared = await service.prepareStreamContext(userA, thread.id);
@@ -413,22 +506,86 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
       onEvent: (event, payload) => emitted.push({ event, payload }),
     });
 
-    // 스트리밍 직후에는 실제 쓰기가 호출되지 않고 승인 카드만 대기 상태여야 한다
+    const doneEvent = emitted.find((e) => e.event === "done")?.payload as {
+      message: { inputTokens: number; outputTokens: number; estimatedCostUsd: number };
+    };
+    expect(doneEvent.message.inputTokens).toBe(1200);
+    expect(doneEvent.message.outputTokens).toBe(350);
+    expect(doneEvent.message.estimatedCostUsd).toBeGreaterThan(0);
+
     expect(proposeChangeSpy).not.toHaveBeenCalled();
     const approvalEvent = emitted.find((e) => e.event === "approval-required");
     expect(approvalEvent).toBeDefined();
     const approvalId = (approvalEvent!.payload as { id: string }).id;
 
-    // 타인(userB)은 승인할 수 없다
     await expect(
       service.decideApproval(userB, approvalId, { decision: "approve" }),
     ).rejects.toThrow(BusinessException);
     expect(proposeChangeSpy).not.toHaveBeenCalled();
 
-    // 소유자(userA)가 승인하면 OntologyFacade.proposeChange가 실행된다
     const decided = await service.decideApproval(userA, approvalId, { decision: "approve" });
     expect(decided.status).toBe("executed");
     expect(proposeChangeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("조직 봇은 관리자만 생성·편집하고 모든 팀원이 조회할 수 있으며, 개인 멀티 봇은 본인에게만 격리된다", async () => {
+    const { service, publishSystemPostSpy } = createHarness();
+
+    // 일반 멤버는 조직 봇 생성 불가
+    await expect(
+      service.createBot(userA, {
+        scope: "org",
+        name: "보안 검토 봇",
+        description: "사내 보안 정책 점검",
+        systemInstructions: "보안 정책 기준으로 점검합니다.",
+      }),
+    ).rejects.toThrow(BusinessException);
+
+    // 관리자는 조직 봇 + 루틴 생성 가능
+    const orgBot = await service.createBot(adminUser, {
+      scope: "org",
+      name: "온보딩 안내 봇",
+      description: "신규 입사자를 돕는 전사 공용 봇",
+      avatarShape: "wizard",
+      avatarColor: "violet",
+      systemInstructions: "온보딩 문서를 바탕으로 친절히 안내합니다.",
+      routines: [
+        {
+          id: "r-daily",
+          title: "일일 지식 변경 요약",
+          prompt: "오늘 변경된 회사 지식을 요약해 줘",
+          schedule: "매일 오전 9시",
+          postToFeed: true,
+          enabled: true,
+          lastRunAt: null,
+        },
+      ],
+    });
+
+    // 일반 멤버(userA)는 개인 커스텀 봇을 추가로 만들 수 있음
+    const personalBot = await service.createBot(userA, {
+      scope: "personal",
+      name: "코드 리뷰 봇",
+      description: "PR 요약 전용 개인 봇",
+      avatarShape: "robot",
+      avatarColor: "cobalt",
+      systemInstructions: "핵심 결함만 3줄로 정리합니다.",
+    });
+
+    // userB는 조직 봇은 보이지만 userA의 개인 봇은 절대 보이지 않음
+    const bobBots = await service.listBots(userB);
+    expect(bobBots.some((b) => b.id === orgBot.id)).toBe(true);
+    expect(bobBots.some((b) => b.id === personalBot.id)).toBe(false);
+
+    // 일반 멤버는 조직 봇 수정 불가
+    await expect(
+      service.updateBot(userA, orgBot.id, { name: "무단 변경" }),
+    ).rejects.toThrow(BusinessException);
+
+    // 관리자가 조직 봇 루틴 실행 시 피드 보고서 자동 게시
+    const runRes = await service.runBotRoutine(adminUser, orgBot.id, "r-daily");
+    expect(runRes.feedPostId).toBe("post-1");
+    expect(publishSystemPostSpy).toHaveBeenCalledTimes(1);
   });
 
   it("개인 기억과 스레드는 타 사용자에게 절대 노출·삭제되지 않으며 stdio MCP 장착은 차단한다", async () => {
@@ -444,7 +601,6 @@ describe("AssistantService 스트리밍 · 승인 카드 · 개인 기억 격리
     await expect(service.deleteMemory(userB, mem.id)).rejects.toThrow(BusinessException);
     await expect(service.getThreadDetail(userB, thread.id)).rejects.toThrow(BusinessException);
 
-    // stdio MCP 및 코딩 에이전트 전용(workspace) 스킬 장착 거부 검증
     await expect(
       service.equipItem(userA, { itemType: "mcp", slug: "stdio-local" }),
     ).rejects.toThrow(BusinessException);

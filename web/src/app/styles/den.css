@@ -4233,3 +4233,612 @@
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   봇 아바타 · 봇 스튜디오 (/bots) · 멀티 봇 스위처
+   ========================================================================== */
+
+.den-bot-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  user-select: none;
+}
+
+.den-bot-avatar-photo {
+  border-radius: 26%;
+  overflow: hidden;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-bot-avatar-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.den-bot-avatar-svg {
+  display: block;
+  transition: transform 220ms var(--hkui-sys-transition-easing);
+}
+
+.den-bot-avatar[data-mood="happy"] .den-bot-avatar-svg {
+  animation: den-bot-float 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.den-bot-avatar[data-mood="thinking"] .den-bot-avatar-svg {
+  animation: den-bot-tilt 1.8s ease-in-out infinite;
+}
+
+.den-bot-eyes-idle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: den-bot-blink 4.6s ease-in-out infinite;
+}
+
+@keyframes den-bot-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes den-bot-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@keyframes den-bot-tilt {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .den-bot-avatar[data-mood="happy"] .den-bot-avatar-svg,
+  .den-bot-avatar[data-mood="thinking"] .den-bot-avatar-svg,
+  .den-bot-eyes-idle {
+    animation: none;
+  }
+}
+
+/* 봇 전환 팝오버 (/assistant 중앙 필) */
+.den-bot-switcher-anchor {
+  position: relative;
+}
+
+.den-bot-switcher-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: min(320px, 90vw);
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 96%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: var(--hkui-sys-shadow-m);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-bot-switcher-group {
+  padding: var(--hkui-sys-space-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-bot-switcher-group + .den-bot-switcher-group {
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-bot-switcher-label {
+  padding: 4px 10px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-bot-switcher-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-bot-switcher-row:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-bot-switcher-row[data-active] {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+}
+
+.den-bot-switcher-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-bot-switcher-name {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-bot-switcher-desc {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-bot-switcher-foot {
+  padding: var(--hkui-sys-space-xs);
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-bot-switcher-studio-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-xs);
+  padding: 8px 10px;
+  border-radius: var(--hkui-sys-radius-field);
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-brand-on-quiet);
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-bot-switcher-studio-link:hover {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+/* 봇 스튜디오 (/bots) 레이아웃 */
+.den-studio-layout {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: var(--hkui-sys-space-l);
+  align-items: start;
+}
+
+.den-studio-roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  padding: var(--hkui-sys-space-s);
+  border-radius: var(--hkui-sys-radius-box);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-studio-roster-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.den-studio-roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-studio-roster-add {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-s);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.den-studio-roster-add:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-studio-roster-empty {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.5;
+}
+
+.den-studio-bot-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast);
+}
+
+.den-studio-bot-item:hover {
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.den-studio-bot-item[data-active] {
+  background-color: var(--hkui-sys-color-surface-default);
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  box-shadow: var(--hkui-sys-shadow-s);
+}
+
+.den-studio-bot-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-studio-bot-name {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-studio-bot-sub {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-studio-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-l);
+  min-width: 0;
+}
+
+.den-studio-hero {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: var(--hkui-sys-space-l);
+  padding: var(--hkui-sys-space-l);
+  border-radius: calc(var(--hkui-sys-radius-box) * 1.15);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+}
+
+.den-studio-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hkui-sys-space-m);
+  padding: var(--hkui-sys-space-l) var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-box);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--hkui-sys-color-text-quiet) 16%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+}
+
+.den-studio-stage-canvas {
+  display: grid;
+  place-items: center;
+  min-height: 152px;
+}
+
+.den-studio-moods {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-surface-default);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-studio-mood-pill {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.den-studio-mood-pill[data-active] {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-studio-identity {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  min-width: 0;
+}
+
+.den-studio-id-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-studio-quick-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-studio-mini-kpi {
+  padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-s);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-studio-mini-kpi > span {
+  font-size: var(--hkui-sys-font-size-2xs);
+}
+
+.den-studio-mini-kpi > strong {
+  font-size: var(--hkui-sys-font-size-m);
+}
+
+.den-studio-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--hkui-sys-space-m);
+  align-items: start;
+}
+
+.den-studio-shape-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-studio-shape-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-xs);
+  border-radius: var(--hkui-sys-radius-field);
+  border: 1px solid transparent;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast),
+    transform var(--hkui-sys-transition-fast);
+}
+
+.den-studio-shape-btn:hover:not(:disabled) {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  transform: translateY(-1px);
+}
+
+.den-studio-shape-btn[data-active] {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-on-quiet);
+  font-weight: 650;
+}
+
+.den-studio-color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.den-studio-color-swatch {
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--hkui-sys-transition-fast), border-color var(--hkui-sys-transition-fast);
+}
+
+.den-studio-color-swatch > span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
+
+.den-studio-color-swatch:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.den-studio-color-swatch[data-active] {
+  border-color: var(--hkui-sys-color-text-normal);
+}
+
+.den-studio-routine-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-studio-routine-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-studio-create-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-m);
+  padding: var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-studio-shape-mini-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.den-studio-shape-mini {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  border: 1px solid transparent;
+  background-color: var(--hkui-sys-color-surface-default);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.den-studio-shape-mini[data-active] {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+/* 최근 30일 API 사용량 막대 차트 */
+.den-usage-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 150px;
+  padding-top: var(--hkui-sys-space-xs);
+  overflow-x: auto;
+}
+
+.den-usage-bar-col {
+  flex: 1 0 22px;
+  max-width: 36px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.den-usage-bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  overflow: hidden;
+}
+
+.den-usage-bar-fill {
+  width: 100%;
+  border-radius: var(--hkui-sys-radius-s) var(--hkui-sys-radius-s) 0 0;
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  transition: height 240ms var(--hkui-sys-transition-easing);
+}
+
+.den-usage-bar-date {
+  font-size: 10px;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 1020px) {
+  .den-studio-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .den-studio-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .den-studio-panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .den-studio-quick-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .den-studio-shape-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

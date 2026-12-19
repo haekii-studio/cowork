@@ -9,7 +9,6 @@ import {
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Avatar,
   Badge,
   Button,
   Callout,
@@ -22,9 +21,6 @@ import {
   type WorkLogItemData,
   useToast,
 } from "@haekii-studio/ui-react";
-import { Icon } from "@/shared/ui/icon";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
 import { ApprovalCard } from "@/features/assistant/approval-card";
 import { AssistantComposerBar } from "@/features/assistant/assistant-composer-bar";
 import { AssistantContextPanel } from "@/features/assistant/assistant-context-panel";
@@ -34,11 +30,14 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantApprovalView,
   AssistantMessageView,
+  AssistantProfileView,
   AssistantThreadSummaryView,
   AssistantToolCallRecord,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
+import { Icon } from "@/shared/ui/icon";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 import { SplitResizer } from "@/shared/ui/layout/split-resizer";
 
@@ -54,6 +53,8 @@ function readInspectorWidth(): number {
 }
 
 export const Route = createFileRoute("/_app/assistant")({
+  validateSearch: (search: Record<string, unknown>): { botId?: string } =>
+    typeof search.botId === "string" ? { botId: search.botId } : {},
   component: AssistantPage,
 });
 
@@ -137,15 +138,17 @@ function mapToolCallsToWorkLog(
 }
 
 function AssistantPage() {
+  const { botId: searchBotId } = Route.useSearch();
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { sidebarToggle, openMobileMenu } = usePageChrome();
-  const { avatarStyle } = useDenTheme();
   const router = useRouter();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const isAdmin = isAdminRole(user.role);
 
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(searchBotId ?? null);
+  const [botSwitcherOpen, setBotSwitcherOpen] = useState(false);
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [pendingDeleteThread, setPendingDeleteThread] = useState<AssistantThreadSummaryView | null>(
     null,
@@ -165,22 +168,41 @@ function AssistantPage() {
 
   const abortRef = useRef<AbortController | null>(null);
   const historyWrapRef = useRef<HTMLDivElement>(null);
+  const botSwitcherRef = useRef<HTMLDivElement>(null);
   const mobileInspectorRef = useRef<HTMLDialogElement>(null);
   const threadsDrawerRef = useRef<HTMLDialogElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
 
-  const profileQuery = useQuery({
-    queryKey: denQueryKeys.assistantProfile,
-    queryFn: () => denApi.assistant.getProfile(),
+  const botsQuery = useQuery({
+    queryKey: denQueryKeys.assistantBots,
+    queryFn: () => denApi.assistant.listBots(),
   });
+
+  const bots = useMemo(() => botsQuery.data ?? [], [botsQuery.data]);
+  const personalBots = useMemo(() => bots.filter((b) => b.scope !== "org"), [bots]);
+  const orgBots = useMemo(() => bots.filter((b) => b.scope === "org"), [bots]);
+
+  const activeBot: AssistantProfileView | undefined = useMemo(() => {
+    const requestedId = selectedBotId ?? searchBotId ?? null;
+    if (requestedId) {
+      const found = bots.find((b) => b.id === requestedId);
+      if (found) return found;
+    }
+    return bots.find((b) => b.isDefault) ?? bots[0];
+  }, [bots, selectedBotId, searchBotId]);
+
+  const activeBotId = activeBot?.id;
+
   const memoriesQuery = useQuery({
-    queryKey: denQueryKeys.assistantMemories,
-    queryFn: () => denApi.assistant.listMemories(),
+    queryKey: denQueryKeys.assistantBotMemories(activeBotId ?? "none"),
+    queryFn: () => denApi.assistant.listBotMemories(activeBotId!),
+    enabled: Boolean(activeBotId),
   });
   const threadsQuery = useQuery({
-    queryKey: denQueryKeys.assistantThreads,
-    queryFn: () => denApi.assistant.listThreads(),
+    queryKey: denQueryKeys.assistantThreadsByBot(activeBotId),
+    queryFn: () => denApi.assistant.listThreads(activeBotId),
+    enabled: Boolean(activeBotId),
   });
 
   const threads = useMemo(() => threadsQuery.data ?? [], [threadsQuery.data]);
@@ -211,14 +233,20 @@ function AssistantPage() {
   }, [threadDetailQuery.data?.messages.length, streamedText, streamToolCalls.length, streaming]);
 
   useEffect(() => {
-    if (!historyOpen) return;
+    if (!historyOpen && !botSwitcherOpen) return;
     const onPointerDown = (event: MouseEvent) => {
       if (historyWrapRef.current && !historyWrapRef.current.contains(event.target as Node)) {
         setHistoryOpen(false);
       }
+      if (botSwitcherRef.current && !botSwitcherRef.current.contains(event.target as Node)) {
+        setBotSwitcherOpen(false);
+      }
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setHistoryOpen(false);
+      if (event.key === "Escape") {
+        setHistoryOpen(false);
+        setBotSwitcherOpen(false);
+      }
     };
     document.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKey);
@@ -226,10 +254,10 @@ function AssistantPage() {
       document.removeEventListener("mousedown", onPointerDown);
       window.removeEventListener("keydown", onKey);
     };
-  }, [historyOpen]);
+  }, [historyOpen, botSwitcherOpen]);
 
   const createThreadMutation = useMutation({
-    mutationFn: () => denApi.assistant.createThread(),
+    mutationFn: () => denApi.assistant.createThread({ profileId: activeBotId }),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantThreads });
       setSelectedThreadId(created.id);
@@ -379,7 +407,7 @@ function AssistantPage() {
     let targetThreadId = activeThreadId;
     if (!targetThreadId) {
       try {
-        const created = await denApi.assistant.createThread();
+        const created = await denApi.assistant.createThread({ profileId: activeBotId });
         await queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantThreads });
         setSelectedThreadId(created.id);
         targetThreadId = created.id;
@@ -405,6 +433,9 @@ function AssistantPage() {
       content,
       toolCalls: [],
       modelUsed: null,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
       createdAt: new Date().toISOString(),
     });
     setStreamToolCalls([]);
@@ -472,8 +503,17 @@ function AssistantPage() {
       await Promise.all([
         queryClient.refetchQueries({ queryKey: denQueryKeys.assistantThread(targetThreadId) }),
         queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantThreads }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantMemories }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        activeBotId
+          ? queryClient.invalidateQueries({
+              queryKey: denQueryKeys.assistantBotMemories(activeBotId),
+            })
+          : Promise.resolve(),
+        activeBotId
+          ? queryClient.invalidateQueries({
+              queryKey: denQueryKeys.assistantBotStats(activeBotId),
+            })
+          : Promise.resolve(),
       ]);
       setStreaming(false);
       setStreamedText("");
@@ -483,21 +523,18 @@ function AssistantPage() {
     }
   };
 
-  const profile = profileQuery.data;
+  const profile = activeBot;
   const messages = threadDetailQuery.data?.messages ?? [];
   const approvals = threadDetailQuery.data?.approvals ?? [];
   const isEmpty = messages.length === 0 && !streaming;
   const equippedCount = profile?.equipments.length ?? 0;
   const companionName = profile?.name?.trim() || "Den 비서";
 
-  const companionAvatarSrc = useMemo(
-    () =>
-      avatarPresetDataUri({
-        style: avatarStyle,
-        seed: `assistant:${user.email}:${companionName}`,
-      }),
-    [avatarStyle, user.email, companionName],
-  );
+  const handleSelectBot = (bot: AssistantProfileView) => {
+    setSelectedBotId(bot.id);
+    setSelectedThreadId(null);
+    setBotSwitcherOpen(false);
+  };
 
   const renderThreadListItems = () => (
     <div className="den-chat-thread-list">
@@ -636,16 +673,26 @@ function AssistantPage() {
             </div>
           </div>
 
-          {/* 중앙 고정: AI 비서 캐릭터 아바타 + 이름 */}
-          <div className="den-chat-topbar-center">
+          {/* 중앙 고정: 봇 캐릭터 + 봇 전환 스위처 팝오버 */}
+          <div ref={botSwitcherRef} className="den-chat-topbar-center den-bot-switcher-anchor">
             <button
               type="button"
               className="den-companion-pill"
-              aria-label={`${companionName} 정보 및 설정 열기`}
-              onClick={handleToggleInspector}
+              aria-label={`${companionName} 전환 및 봇 목록 열기`}
+              aria-expanded={botSwitcherOpen}
+              onClick={() => {
+                setHistoryOpen(false);
+                setBotSwitcherOpen((prev) => !prev);
+              }}
             >
               <span className="den-companion-avatar-wrap" data-streaming={streaming ? "" : undefined}>
-                <Avatar src={companionAvatarSrc} name={companionName} size="xs" color="brand" />
+                <BotAvatar
+                  shape={profile?.avatarShape}
+                  color={profile?.avatarColor}
+                  avatarUrl={profile?.avatarUrl}
+                  size="xs"
+                  mood={streaming ? "thinking" : "idle"}
+                />
                 <span className="den-companion-status-dot" aria-hidden="true" />
               </span>
               <span className="den-companion-meta">
@@ -653,12 +700,90 @@ function AssistantPage() {
                 <span className="den-companion-sub">
                   {streaming
                     ? "응답하는 중…"
-                    : equippedCount > 0
-                      ? `도구 ${equippedCount} · 1:1 비서`
-                      : "1:1 에이전트 비서"}
+                    : profile?.scope === "org"
+                      ? `조직 봇 · 도구 ${equippedCount}`
+                      : equippedCount > 0
+                        ? `내 봇 · 도구 ${equippedCount}`
+                        : "내 봇 · 전환하기"}
                 </span>
               </span>
+              <Icon name="chevron-down" size={13} />
             </button>
+
+            {botSwitcherOpen ? (
+              <div className="den-bot-switcher-popover" role="dialog" aria-label="대화할 봇 선택">
+                {personalBots.length > 0 ? (
+                  <div className="den-bot-switcher-group">
+                    <div className="den-bot-switcher-label">내 봇</div>
+                    {personalBots.map((bot) => (
+                      <button
+                        key={bot.id}
+                        type="button"
+                        className="den-bot-switcher-row"
+                        data-active={bot.id === activeBotId ? "" : undefined}
+                        onClick={() => handleSelectBot(bot)}
+                      >
+                        <BotAvatar
+                          shape={bot.avatarShape}
+                          color={bot.avatarColor}
+                          avatarUrl={bot.avatarUrl}
+                          size="xs"
+                        />
+                        <span className="den-bot-switcher-meta">
+                          <span className="den-bot-switcher-name">{bot.name}</span>
+                          {bot.description ? (
+                            <span className="den-bot-switcher-desc">{bot.description}</span>
+                          ) : null}
+                        </span>
+                        {bot.id === activeBotId ? <Icon name="check" size={14} /> : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                {orgBots.length > 0 ? (
+                  <div className="den-bot-switcher-group">
+                    <div className="den-bot-switcher-label">조직 공용 봇</div>
+                    {orgBots.map((bot) => (
+                      <button
+                        key={bot.id}
+                        type="button"
+                        className="den-bot-switcher-row"
+                        data-active={bot.id === activeBotId ? "" : undefined}
+                        onClick={() => handleSelectBot(bot)}
+                      >
+                        <BotAvatar
+                          shape={bot.avatarShape}
+                          color={bot.avatarColor}
+                          avatarUrl={bot.avatarUrl}
+                          size="xs"
+                        />
+                        <span className="den-bot-switcher-meta">
+                          <span className="den-bot-switcher-name">{bot.name}</span>
+                          {bot.description ? (
+                            <span className="den-bot-switcher-desc">{bot.description}</span>
+                          ) : null}
+                        </span>
+                        {bot.id === activeBotId ? <Icon name="check" size={14} /> : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                <div className="den-bot-switcher-foot">
+                  <Link
+                    to="/bots"
+                    search={{ botId: activeBotId }}
+                    className="den-bot-switcher-studio-link"
+                    onClick={() => setBotSwitcherOpen(false)}
+                  >
+                    <Icon name="wand" size={14} />
+                    <span>봇 스튜디오에서 꾸미기 · 새 봇 만들기</span>
+                    <Icon name="arrow-right" size={13} />
+                  </Link>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {/* 우측: 새 대화 + 비서 정보/설정 */}
@@ -714,13 +839,21 @@ function AssistantPage() {
           emptyContent={
             <div className="den-chat-empty-hero">
               <div className="den-companion-hero-avatar">
-                <Avatar src={companionAvatarSrc} name={companionName} size="xl" color="brand" />
+                <BotAvatar
+                  shape={profile?.avatarShape}
+                  color={profile?.avatarColor}
+                  avatarUrl={profile?.avatarUrl}
+                  name={companionName}
+                  size="l"
+                  mood="happy"
+                />
               </div>
               <h2 className="den-chat-empty-title">
                 {companionName}에게 무엇을 맡길까요?
               </h2>
               <p className="den-chat-empty-sub">
-                회사 지식과 연결된 도구를 직접 확인하고, 나만의 기억을 바탕으로 응답합니다.
+                {profile?.description ||
+                  "회사 지식과 연결된 도구를 직접 확인하고, 봇의 기억을 바탕으로 응답합니다."}
               </p>
               <div className="den-chat-starters">
                 {STARTER_PROMPTS.map((prompt) => (
@@ -814,6 +947,14 @@ function AssistantPage() {
                       <div className="den-chat-msg-meta">
                         <span>{formatClockTime(msg.createdAt)}</span>
                         {msg.modelUsed ? <span className="den-mono">{msg.modelUsed}</span> : null}
+                        {msg.inputTokens + msg.outputTokens > 0 ? (
+                          <span className="den-mono">
+                            {(msg.inputTokens + msg.outputTokens).toLocaleString()} tok
+                            {msg.estimatedCostUsd > 0
+                              ? ` · $${msg.estimatedCostUsd < 0.01 ? msg.estimatedCostUsd.toFixed(4) : msg.estimatedCostUsd.toFixed(2)}`
+                              : ""}
+                          </span>
+                        ) : null}
                       </div>
                     </>
                   ) : undefined

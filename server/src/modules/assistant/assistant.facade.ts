@@ -4,6 +4,16 @@ export type AssistantEquipmentType = "skill" | "mcp";
 export type AssistantMemoryCategory = "preference" | "fact" | "workflow" | "project";
 export type AssistantApprovalStatus = "pending" | "executed" | "rejected" | "failed";
 
+export interface BotRoutineConfig {
+  id: string;
+  title: string;
+  prompt: string;
+  schedule: string;
+  postToFeed: boolean;
+  enabled: boolean;
+  lastRunAt: string | null;
+}
+
 export interface AssistantToolCallRecord {
   callId: string;
   toolName: string;

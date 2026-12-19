@@ -334,9 +334,20 @@ export interface UploadedMediaView {
 }
 
 export type LlmProviderType = "openai" | "anthropic" | "google" | "openai_compatible";
+export type AssistantScope = "personal" | "team" | "org";
 export type AssistantEquipmentType = "skill" | "mcp";
 export type AssistantMemoryCategory = "preference" | "fact" | "workflow" | "project";
 export type AssistantApprovalStatus = "pending" | "executed" | "rejected" | "failed";
+
+export interface BotRoutineConfig {
+  id: string;
+  title: string;
+  prompt: string;
+  schedule: string;
+  postToFeed: boolean;
+  enabled: boolean;
+  lastRunAt: string | null;
+}
 
 export interface LlmProviderView {
   id: string;
@@ -383,7 +394,17 @@ export interface AssistantEquipmentView {
 
 export interface AssistantProfileView {
   id: string;
+  scope: AssistantScope;
+  ownerUserId: string;
   name: string;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarUrl: string | null;
+  routines: BotRoutineConfig[];
+  isDefault: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   systemInstructions: string;
   preferredProviderId: string | null;
   preferredModel: string | null;
@@ -391,11 +412,13 @@ export interface AssistantProfileView {
   availableProviders: AvailableLlmProviderOptionView[];
   equipments: AssistantEquipmentView[];
   pendingApprovalCount: number;
+  memoryCount: number;
   updatedAt: string;
 }
 
 export interface AssistantMemoryView {
   id: string;
+  profileId: string | null;
   category: AssistantMemoryCategory;
   content: string;
   importance: number;
@@ -420,6 +443,9 @@ export interface AssistantMessageView {
   content: string;
   toolCalls: AssistantToolCallRecord[];
   modelUsed: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
   createdAt: string;
 }
 
@@ -439,6 +465,7 @@ export interface AssistantApprovalView {
 
 export interface AssistantThreadSummaryView {
   id: string;
+  profileId: string;
   title: string;
   lastMessageAt: string;
   createdAt: string;
@@ -447,12 +474,51 @@ export interface AssistantThreadSummaryView {
 
 export interface AssistantThreadDetailView {
   id: string;
+  profileId: string;
   title: string;
   rollingSummary: string;
   lastMessageAt: string;
   createdAt: string;
   messages: AssistantMessageView[];
   approvals: AssistantApprovalView[];
+}
+
+export interface BotDailyUsageView {
+  date: string;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
+  messageCount: number;
+}
+
+export interface BotModelUsageView {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
+  messageCount: number;
+}
+
+export interface BotStatsView {
+  profileId: string;
+  memoryCount: number;
+  memoryCapacityMax: number;
+  memoryCharsUsed: number;
+  memoryCharsMax: number;
+  threadCount: number;
+  messageCount: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalEstimatedCostUsd: number;
+  last30Days: BotDailyUsageView[];
+  byModel: BotModelUsageView[];
+}
+
+export interface RunRoutineResultView {
+  routineId: string;
+  output: string;
+  feedPostId: string | null;
+  ranAt: string;
 }
 
 export interface PublicBrandingView {
