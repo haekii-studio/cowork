@@ -104,10 +104,13 @@ function AdminOrgBotsPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label="조직 봇 만들기"
+          title="조직 봇 만들기"
+          start={<Icon name="plus" size={18} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          조직 봇 만들기
+          <span className="den-desktop-only">조직 봇 만들기</span>
         </Button>
       }
     >

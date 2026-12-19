@@ -123,10 +123,13 @@ function AdminFeedsPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label="저장소 연결"
+          title="저장소 연결"
+          start={<Icon name="plus" size={18} />}
           onClick={() => createFeedDialogRef.current?.showModal()}
         >
-          저장소 연결
+          <span className="den-desktop-only">저장소 연결</span>
         </Button>
       }
     >

@@ -385,9 +385,12 @@ function CatalogPage() {
       render={<Link to="/admin/feeds" />}
       variant="outlined"
       size="s"
-      start={<Icon name="refresh" size={14} />}
+      className="den-header-mobile-circle"
+      aria-label="외부 스킬 동기화"
+      title="외부 스킬 동기화"
+      start={<Icon name="refresh" size={16} />}
     >
-      외부 스킬 동기화
+      <span className="den-desktop-only">외부 스킬 동기화</span>
     </Button>
   ) : null;
 
@@ -396,10 +399,13 @@ function CatalogPage() {
       color="brand"
       variant="accent"
       size="s"
-      start={<Icon name="plus" size={15} />}
+      className="den-header-mobile-circle"
+      aria-label={isAdmin ? "스킬 · 도구 등록" : "등록 요청"}
+      title={isAdmin ? "스킬 · 도구 등록" : "등록 요청"}
+      start={<Icon name="plus" size={18} />}
       onClick={() => openCreateModal(activeCategory)}
     >
-      {isAdmin ? "스킬 · 도구 등록" : "등록 요청"}
+      <span className="den-desktop-only">{isAdmin ? "스킬 · 도구 등록" : "등록 요청"}</span>
     </Button>
   );
 

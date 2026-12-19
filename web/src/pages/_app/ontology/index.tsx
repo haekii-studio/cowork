@@ -318,9 +318,12 @@ function OntologyListPage() {
             render={<Link to="/admin/governance" />}
             variant="outlined"
             size="s"
-            start={<Icon name="check-circle" size={14} />}
+            className="den-header-mobile-circle"
+            aria-label="검토 · 가져오기"
+            title="검토 · 가져오기"
+            start={<Icon name="check-circle" size={16} />}
           >
-            검토 · 가져오기
+            <span className="den-desktop-only">검토 · 가져오기</span>
           </Button>
         ) : null
       }
@@ -329,10 +332,13 @@ function OntologyListPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label={isAdmin ? "새 지식" : "등록 요청"}
+          title={isAdmin ? "새 지식" : "등록 요청"}
+          start={<Icon name="plus" size={18} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          {isAdmin ? "새 지식" : "등록 요청"}
+          <span className="den-desktop-only">{isAdmin ? "새 지식" : "등록 요청"}</span>
         </Button>
       }
     >

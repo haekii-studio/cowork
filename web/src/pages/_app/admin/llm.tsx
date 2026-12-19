@@ -146,10 +146,13 @@ function AdminLlmProvidersPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label="AI 서비스 추가"
+          title="AI 서비스 추가"
+          start={<Icon name="plus" size={18} />}
           onClick={() => dialogRef.current?.showModal()}
         >
-          AI 서비스 추가
+          <span className="den-desktop-only">AI 서비스 추가</span>
         </Button>
       }
     >

@@ -174,10 +174,13 @@ function AccountDeveloperPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={16} />}
+          className="den-header-mobile-circle"
+          aria-label="새 토큰 발급"
+          title="새 토큰 발급"
+          start={<Icon name="plus" size={18} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          새 토큰 발급
+          <span className="den-desktop-only">새 토큰 발급</span>
         </Button>
       }
       views={

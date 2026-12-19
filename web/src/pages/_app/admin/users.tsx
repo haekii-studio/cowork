@@ -121,10 +121,13 @@ function AdminUsersPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label="팀원 계정 생성"
+          title="팀원 계정 생성"
+          start={<Icon name="plus" size={18} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          팀원 계정 생성
+          <span className="den-desktop-only">팀원 계정 생성</span>
         </Button>
       }
     >

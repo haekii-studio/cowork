@@ -156,10 +156,13 @@ function AdminProjectsPage() {
           color="brand"
           variant="accent"
           size="s"
-          start={<Icon name="plus" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label="프로젝트 등록"
+          title="프로젝트 등록"
+          start={<Icon name="plus" size={18} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          프로젝트 등록
+          <span className="den-desktop-only">프로젝트 등록</span>
         </Button>
       }
     >
