@@ -49,6 +49,7 @@ export function Page({
 }: PageProps) {
   const { sidebarToggle } = usePageChrome();
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Den";
   const parentCrumb = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
@@ -58,12 +59,8 @@ export function Page({
     <div
       className="den-page-frame"
       data-chrome={borderlessChrome ? "borderless" : undefined}
+      data-scrolled={scrolled ? "" : undefined}
     >
-      {backdrop ? (
-        <div className="den-page-backdrop" aria-hidden="true">
-          {backdrop}
-        </div>
-      ) : null}
       <header className="den-page-bar">
         <div className="den-page-bar-left">
           <span className="den-desktop-only">{sidebarToggle}</span>
@@ -101,6 +98,7 @@ export function Page({
                 render={<Link to={parentCrumb.to} />}
                 variant="plain"
                 size="s"
+                className="den-header-icon-btn"
                 aria-label={`${parentCrumb.label}로 돌아가기`}
               >
                 <Icon name="chevron-left" size={18} />
@@ -118,49 +116,67 @@ export function Page({
         ) : null}
       </header>
 
-      {hasToolbar ? (
-        <div className="den-page-toolbar-wrap">
-          <div className="den-page-toolbar">
-            <div className="den-page-toolbar-views">{views}</div>
-            {tools ? (
-              <>
-                <div className="den-page-toolbar-tools den-page-toolbar-tools-desktop">
-                  {tools}
-                </div>
-                <div className="den-page-toolbar-filter-trigger">
-                  <button
-                    type="button"
-                    className="den-toolbar-filter-btn"
-                    data-active={mobileToolsOpen || toolsActive ? "" : undefined}
-                    aria-label={mobileToolsOpen ? "검색 및 필터 닫기" : "검색 및 필터 열기"}
-                    aria-expanded={mobileToolsOpen}
-                    onClick={() => setMobileToolsOpen((prev) => !prev)}
-                  >
-                    <Icon name="filter" size={15} />
-                    {toolsActive ? <span className="den-toolbar-filter-dot" aria-hidden="true" /> : null}
-                  </button>
-                </div>
-              </>
-            ) : null}
+      <div
+        className="den-page-scroll"
+        onScroll={(e) => {
+          const next = e.currentTarget.scrollTop > 4;
+          if (next !== scrolled) setScrolled(next);
+        }}
+      >
+        {backdrop ? (
+          <div className="den-page-backdrop" aria-hidden="true">
+            {backdrop}
           </div>
+        ) : null}
 
-          {tools && mobileToolsOpen ? (
-            <div className="den-page-toolbar-mobile-panel">
-              <div className="den-page-toolbar-tools den-page-toolbar-tools-mobile">{tools}</div>
+        <div className="den-page-scroll-body">
+          {hasToolbar ? (
+            <div className="den-page-toolbar-wrap">
+              <div className="den-page-toolbar">
+                <div className="den-page-toolbar-views">{views}</div>
+                {tools ? (
+                  <>
+                    <div className="den-page-toolbar-tools den-page-toolbar-tools-desktop">
+                      {tools}
+                    </div>
+                    <div className="den-page-toolbar-filter-trigger">
+                      <button
+                        type="button"
+                        className="den-toolbar-filter-btn"
+                        data-active={mobileToolsOpen || toolsActive ? "" : undefined}
+                        aria-label={mobileToolsOpen ? "검색 및 필터 닫기" : "검색 및 필터 열기"}
+                        aria-expanded={mobileToolsOpen}
+                        onClick={() => setMobileToolsOpen((prev) => !prev)}
+                      >
+                        <Icon name="filter" size={15} />
+                        {toolsActive ? (
+                          <span className="den-toolbar-filter-dot" aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+
+              {tools && mobileToolsOpen ? (
+                <div className="den-page-toolbar-mobile-panel">
+                  <div className="den-page-toolbar-tools den-page-toolbar-tools-mobile">
+                    {tools}
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
-        </div>
-      ) : null}
 
-      {below ? <div className="den-page-below">{below}</div> : null}
+          {below ? <div className="den-page-below">{below}</div> : null}
 
-      <div className="den-page-scroll">
-        <div
-          className="den-page-inner"
-          style={maxWidth === "full" ? { maxWidth: "none" } : { maxWidth: `${maxWidth}px` }}
-        >
-          {description ? <p className="den-page-caption">{description}</p> : null}
-          {children}
+          <div
+            className="den-page-inner"
+            style={maxWidth === "full" ? { maxWidth: "none" } : { maxWidth: `${maxWidth}px` }}
+          >
+            {description ? <p className="den-page-caption">{description}</p> : null}
+            {children}
+          </div>
         </div>
       </div>
     </div>

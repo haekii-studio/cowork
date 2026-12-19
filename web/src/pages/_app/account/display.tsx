@@ -57,7 +57,6 @@ function AccountDisplayPage() {
               onValueChange={(value) => setTheme(value as DenTheme)}
               options={[
                 { value: "modern", label: "모던" },
-                { value: "retro", label: "레트로" },
                 { value: "soft", label: "소프트" },
               ]}
             />

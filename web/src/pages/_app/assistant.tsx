@@ -157,6 +157,7 @@ function AssistantPage() {
   const [showInspector, setShowInspector] = useState(false);
   const [inspectorWidth, setInspectorWidth] = useState<number>(readInspectorWidth);
   const [resizingInspector, setResizingInspector] = useState(false);
+  const [chatScrolled, setChatScrolled] = useState(false);
   const [composerText, setComposerText] = useState("");
 
   const [streaming, setStreaming] = useState(false);
@@ -218,21 +219,27 @@ function AssistantPage() {
   });
 
   // 사용자가 직접 위로 스크롤해 이전 대화를 읽고 있을 때는 강제로 아래로 끌어내리지 않는다.
+  // 동시에 상단 헤더 뒤에 메시지가 지나갈 때만 플로팅 글래스 효과를 활성화한다.
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const onScroll = () => {
+    const syncScroll = () => {
       const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
       isNearBottomRef.current = distance <= 96;
+      setChatScrolled(el.scrollTop > 4);
     };
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
+    syncScroll();
+    el.addEventListener("scroll", syncScroll, { passive: true });
+    return () => el.removeEventListener("scroll", syncScroll);
   }, [activeThreadId]);
 
   useEffect(() => {
     const el = viewportRef.current;
-    if (!el || !isNearBottomRef.current) return;
-    el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    if (isNearBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+    setChatScrolled(el.scrollTop > 4);
   }, [threadDetailQuery.data?.messages.length, streamedText, streamToolCalls.length, streaming]);
 
   useEffect(() => {
@@ -611,7 +618,7 @@ function AssistantPage() {
       data-inspector-open={showInspector ? "" : undefined}
       data-dragging={resizingInspector ? "" : undefined}
     >
-      <div className="den-chat-stage">
+      <div className="den-chat-stage" data-scrolled={chatScrolled ? "" : undefined}>
         <h1 className="den-sr-only">{companionName} — 1:1 개인 AI 비서</h1>
         <header className="den-chat-topbar">
           {/* 좌측: 데스크톱(사이드바 + 대화 기록 팝오버) · 모바일(전체 메뉴 + 뒤로가기 + 대화 기록 드로어) */}

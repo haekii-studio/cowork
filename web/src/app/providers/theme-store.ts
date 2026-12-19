@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { AvatarPresetStyle } from "@haekii-studio/ui/assets/avatars";
 
-export type DenTheme = "modern" | "retro" | "soft";
+export type DenTheme = "modern" | "soft";
 export type DenColorScheme = "system" | "light" | "dark";
 export type DenShellLayout = "inset" | "split";
 export type DenScale = "95" | "100" | "105";
@@ -30,7 +30,7 @@ function readInitialState(): DenAppearanceState {
   const rawAvatar = localStorage.getItem(STORAGE_KEYS.avatarStyle);
 
   return {
-    theme: rawTheme === "retro" || rawTheme === "soft" ? rawTheme : "modern",
+    theme: rawTheme === "soft" ? "soft" : "modern",
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
     layout: rawLayout === "split" ? "split" : "inset",
     scale: rawScale === "95" || rawScale === "105" ? rawScale : "100",

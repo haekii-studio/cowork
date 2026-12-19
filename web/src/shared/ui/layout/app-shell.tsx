@@ -197,6 +197,7 @@ export function AppShell({ user, children }: AppShellProps) {
         <Button
           variant="plain"
           size="s"
+          className="den-header-icon-btn"
           aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
           onClick={toggleCollapsed}
         >
