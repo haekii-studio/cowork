@@ -25,7 +25,7 @@ export const Route = createFileRoute("/login")({
       // 미인증 상태에서는 로그인 화면을 그대로 표시합니다.
     }
     if (authenticated) {
-      throw redirect({ to: "/" });
+      throw redirect({ to: "/assistant" });
     }
   },
   component: LoginPage,
@@ -53,7 +53,7 @@ function LoginPage() {
         title: `${user.displayName}님, 환영합니다.`,
         color: "success",
       });
-      await navigate({ to: "/" });
+      await navigate({ to: "/assistant" });
     } catch (err) {
       if (err instanceof ProblemDetailsError) {
         setErrorMessage(err.message);
@@ -73,11 +73,11 @@ function LoginPage() {
       <section className="den-login-stage" aria-label={`${branding.name} 로그인`}>
         <div className="den-login-art-pane" aria-hidden="true">
           <img
-            src="/brand/login-art.jpg"
+            src="/brand/login-art-px.png"
             alt=""
             className="den-login-art-img"
-            width={900}
-            height={1200}
+            width={144}
+            height={192}
           />
         </div>
 

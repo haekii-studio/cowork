@@ -20,6 +20,10 @@ export interface PageProps {
   /** 모바일 필터 토글 버튼에 활성 필터 표시 점을 띄울지 여부 */
   toolsActive?: boolean;
   below?: ReactNode;
+  /** 상단 헤더·툴바 경계선과 불투명 배경을 걷어내고 배너 배경 위에 띄울지 여부 */
+  borderlessChrome?: boolean;
+  /** 페이지 상단 전체 너비에 깔리는 배경 장식 레이어 */
+  backdrop?: ReactNode;
   maxWidth?: number | "full";
   children: ReactNode;
 }
@@ -38,6 +42,8 @@ export function Page({
   tools,
   toolsActive = false,
   below,
+  borderlessChrome = false,
+  backdrop,
   maxWidth = 1240,
   children,
 }: PageProps) {
@@ -49,7 +55,15 @@ export function Page({
   const hasToolbar = Boolean(views || tools);
 
   return (
-    <div className="den-page-frame">
+    <div
+      className="den-page-frame"
+      data-chrome={borderlessChrome ? "borderless" : undefined}
+    >
+      {backdrop ? (
+        <div className="den-page-backdrop" aria-hidden="true">
+          {backdrop}
+        </div>
+      ) : null}
       <header className="den-page-bar">
         <div className="den-page-bar-left">
           <span className="den-desktop-only">{sidebarToggle}</span>

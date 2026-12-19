@@ -1,8 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Callout,
   Field,
@@ -28,7 +27,6 @@ import {
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
-  CatalogItemSummary,
   CatalogItemType,
   CatalogRuntime,
   CatalogVisibility,
@@ -61,7 +59,6 @@ function CatalogPage() {
   const [runtimeFilter, setRuntimeFilter] = useState<string>("all");
   const [visibility, setVisibility] = useState<string>("all");
   const [q, setQ] = useState("");
-  const [featuredIndex, setFeaturedIndex] = useState(0);
 
   const [newType, setNewType] = useState<CatalogItemType>("skill");
   const [newRuntime, setNewRuntime] = useState<CatalogRuntime>("universal");
@@ -193,31 +190,27 @@ function CatalogPage() {
     if (!newDesc.trim() && meta.description) setNewDesc(meta.description);
   };
 
-  const items = useMemo(() => catalogQuery.data?.items ?? [], [catalogQuery.data]);
+  const items = catalogQuery.data?.items ?? [];
   const hasFilter = Boolean(
     q.trim() || itemType !== "all" || runtimeFilter !== "all" || visibility !== "all",
   );
-
-  // 스포트라이트 후보: 이미지가 있거나 승인된 스킬/MCP 우선으로 최대 4종 선별
-  const featuredItems = useMemo<CatalogItemSummary[]>(() => {
-    if (hasFilter || items.length === 0) return [];
-    const scored = [...items].sort((a, b) => {
-      const score = (x: CatalogItemSummary) =>
-        (x.screenshots.length > 0 ? 4 : 0) +
-        (x.iconUrl ? 2 : 0) +
-        (x.status === "verified" ? 2 : 0) +
-        (x.itemType === "skill" ? 1 : 0);
-      return score(b) - score(a);
-    });
-    return scored.slice(0, Math.min(4, scored.length));
-  }, [hasFilter, items]);
-
-  const activeFeatured = featuredItems[featuredIndex % Math.max(1, featuredItems.length)] ?? null;
 
   return (
     <Page
       crumbs={[{ label: "마켓스토어" }]}
       maxWidth={1280}
+      borderlessChrome
+      backdrop={
+        <div className="den-store-banner-art">
+          <img
+            src="/brand/market-banner-px.png"
+            alt=""
+            className="den-store-banner-img"
+            width={184}
+            height={104}
+          />
+        </div>
+      }
       toolsActive={Boolean(q.trim() || runtimeFilter !== "all" || visibility !== "all")}
       actions={
         isAdmin ? (
@@ -292,113 +285,45 @@ function CatalogPage() {
         </>
       }
     >
-      {catalogQuery.isLoading ? (
-        <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
-          <Spinner label="마켓스토어 불러오는 중" />
-        </div>
-      ) : items.length === 0 ? (
-        <DenEmptyState
-          kind={hasFilter ? "search" : "empty"}
-          title="등록된 스킬이나 도구가 없습니다"
-          description={
-            isAdmin
-              ? "사내 스킬을 등록하거나 외부 스킬 동기화에서 공개 저장소를 연결해 마켓스토어를 채워 보세요."
-              : "조건을 변경하거나 새 스킬·도구 등록을 요청해 보세요."
-          }
-          actions={
-            <Button
-              color="brand"
-              variant="accent"
-              start={<Icon name="plus" size={15} />}
-              onClick={() => createItemDialogRef.current?.showModal()}
-            >
-              {isAdmin ? "첫 항목 등록" : "등록 요청"}
-            </Button>
-          }
-        />
-      ) : (
-        <div className="den-store-shell">
-          {/* 스포트라이트 쇼케이스 (기본 전체 화면에서 제품 감성 강조) */}
-          {activeFeatured ? (
-            <section className="den-store-spotlight" aria-label="추천 스킬과 도구">
-              <div className="den-store-spotlight-info">
-                <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-                  <Badge color="brand" variant="filled-outlined" size="xs">
-                    추천 {CATALOG_TYPE_SHORT_LABELS[activeFeatured.itemType]}
-                  </Badge>
-                  <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                    {RUNTIME_SHORT_LABELS[activeFeatured.runtime]} · v{activeFeatured.version}
-                  </span>
-                </div>
+      <div className="den-store-shell">
+        <header className="den-store-hero">
+          <h2 className="den-store-hero-title">
+            {itemType === "all"
+              ? "팀과 에이전트가 함께 쓰는 스킬과 도구"
+              : CATALOG_TYPE_SHORT_LABELS[itemType as CatalogItemType]}
+          </h2>
+          <p className="den-store-hero-sub">
+            승인된 스킬, MCP 도구, 운영 가이드를 둘러보고 워크스페이스에 바로 연결하세요
+            {!catalogQuery.isLoading ? ` · ${items.length}개 항목` : ""}
+          </p>
+        </header>
 
-                <div className="den-store-spotlight-head">
-                  <CatalogAppIcon item={activeFeatured} size="l" />
-                  <div className="den-stack-2xs" style={{ minWidth: 0 }}>
-                    <h2 className="den-store-spotlight-title">{activeFeatured.title}</h2>
-                    <p className="den-store-spotlight-desc">{activeFeatured.description}</p>
-                  </div>
-                </div>
-
-                <div className="den-row" style={{ gap: "var(--hkui-sys-space-s)" }}>
-                  <Button
-                    render={
-                      <Link
-                        to="/catalog/$itemType/$slug"
-                        params={{ itemType: activeFeatured.itemType, slug: activeFeatured.slug }}
-                      />
-                    }
-                    color="brand"
-                    variant="accent"
-                    size="m"
-                    end={<Icon name="arrow-right" size={15} />}
-                  >
-                    상세 보기
-                  </Button>
-                  {featuredItems.length > 1 ? (
-                    <div className="den-store-spotlight-dots" role="tablist" aria-label="추천 항목 전환">
-                      {featuredItems.map((candidate, idx) => (
-                        <button
-                          key={candidate.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={candidate.id === activeFeatured.id}
-                          className="den-store-spotlight-dot"
-                          onClick={() => setFeaturedIndex(idx)}
-                          title={candidate.title}
-                        >
-                          <CatalogAppIcon item={candidate} size="s" />
-                          <span>{candidate.title}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-
-              <Link
-                to="/catalog/$itemType/$slug"
-                params={{ itemType: activeFeatured.itemType, slug: activeFeatured.slug }}
-                className="den-store-spotlight-visual"
-                aria-label={`${activeFeatured.title} 상세 페이지로 이동`}
+        {catalogQuery.isLoading ? (
+          <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
+            <Spinner label="마켓스토어 불러오는 중" />
+          </div>
+        ) : items.length === 0 ? (
+          <DenEmptyState
+            kind={hasFilter ? "search" : "empty"}
+            title="등록된 스킬이나 도구가 없습니다"
+            description={
+              isAdmin
+                ? "사내 스킬을 등록하거나 외부 스킬 동기화에서 공개 저장소를 연결해 마켓스토어를 채워 보세요."
+                : "조건을 변경하거나 새 스킬·도구 등록을 요청해 보세요."
+            }
+            actions={
+              <Button
+                color="brand"
+                variant="accent"
+                start={<Icon name="plus" size={15} />}
+                onClick={() => createItemDialogRef.current?.showModal()}
               >
-                <CatalogProductCover item={activeFeatured} variant="hero" />
-              </Link>
-            </section>
-          ) : null}
-
-          {/* 앱스토어 비주얼 상품 그리드 */}
+                {isAdmin ? "첫 항목 등록" : "등록 요청"}
+              </Button>
+            }
+          />
+        ) : (
           <section className="den-stack-s" aria-label="전체 마켓스토어 항목">
-            <div className="den-row-between">
-              <h2 className="den-section-title">
-                {itemType === "all"
-                  ? "모든 스킬 · 도구"
-                  : CATALOG_TYPE_SHORT_LABELS[itemType as CatalogItemType]}
-              </h2>
-              <span className="den-muted den-tabular" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                {items.length}개 항목
-              </span>
-            </div>
-
             <div className="den-store-grid">
               {items.map((item) => (
                 <Link
@@ -447,8 +372,8 @@ function CatalogPage() {
               ))}
             </div>
           </section>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Linear 스타일 스킬 · 도구 등록 모달 (아이콘·스크린샷 첨부 포함) */}
       <ModalDialog

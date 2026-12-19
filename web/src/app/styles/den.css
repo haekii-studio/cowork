@@ -515,6 +515,52 @@
   overflow: hidden;
 }
 
+.den-page-frame[data-chrome="borderless"] {
+  position: relative;
+}
+
+.den-page-backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(360px, 50vh, 490px);
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.den-page-frame[data-chrome="borderless"] > .den-page-bar,
+.den-page-frame[data-chrome="borderless"] > .den-page-toolbar-wrap {
+  position: relative;
+  z-index: 2;
+  border-bottom: 0;
+  background-color: transparent;
+}
+
+.den-page-frame[data-chrome="borderless"] > .den-page-scroll {
+  position: relative;
+  z-index: 1;
+}
+
+.den-page-frame[data-chrome="borderless"] .den-page-bar .hkui-button[data-variant="outlined"],
+.den-page-frame[data-chrome="borderless"] .den-page-toolbar .hkui-text-field-control,
+.den-page-frame[data-chrome="borderless"] .den-page-toolbar .hkui-select,
+.den-page-frame[data-chrome="borderless"] .den-page-toolbar .hkui-segmented-control {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 76%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+}
+
+@container style(--hkui-sys-depth: flat) {
+  .den-page-frame[data-chrome="borderless"] .den-page-bar .hkui-button[data-variant="outlined"],
+  .den-page-frame[data-chrome="borderless"] .den-page-toolbar .hkui-text-field-control,
+  .den-page-frame[data-chrome="borderless"] .den-page-toolbar .hkui-select,
+  .den-page-frame[data-chrome="borderless"] .den-page-toolbar .hkui-segmented-control {
+    background-color: var(--hkui-sys-color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .den-page-bar {
   flex: none;
   min-height: calc(2rem * var(--hkui-sys-scale-field) + var(--hkui-sys-space-s) * 2);
@@ -1209,20 +1255,30 @@
 
 .den-login-backdrop {
   position: absolute;
-  inset: -32px;
-  background-image: url("/brand/login-art.jpg");
+  inset: 0;
+  background-image: url("/brand/login-art-px.png");
   background-size: cover;
   background-position: center;
-  filter: blur(28px) saturate(1.12);
-  transform: scale(1.06);
+  image-rendering: pixelated;
+  filter: saturate(1.06);
   pointer-events: none;
 }
 
 .den-login-scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 36%, transparent);
+  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 34%, transparent);
   pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-hkui-color-scheme="light"]) .den-login-backdrop {
+    filter: brightness(0.46) saturate(0.95);
+  }
+}
+
+[data-hkui-color-scheme="dark"] .den-login-backdrop {
+  filter: brightness(0.46) saturate(0.95);
 }
 
 .den-login-stage {
@@ -1254,6 +1310,7 @@
   display: block;
   object-fit: cover;
   object-position: center;
+  image-rendering: pixelated;
 }
 
 .den-login-form-pane {
@@ -3570,113 +3627,131 @@
 }
 
 /* ==========================================================================
-   마켓스토어 (/catalog) — 앱스토어형 쇼케이스 · 비주얼 카드 · 갤러리 · 파일 탐색기
+   마켓스토어 (/catalog) — 회화 배너 페이드 · 비주얼 카드 · 갤러리 · 파일 탐색기
    ========================================================================== */
+
+.den-store-banner-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.den-store-banner-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 54%;
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.88) 46%,
+    rgba(0, 0, 0, 0.36) 76%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.88) 46%,
+    rgba(0, 0, 0, 0.36) 76%,
+    transparent 100%
+  );
+}
+
+.den-store-banner-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 56% 52% at 22% 48%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 56%, transparent) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 42%, transparent) 0%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 14%, transparent) 32%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 58%, transparent) 74%,
+      var(--hkui-sys-color-surface-default) 100%
+    );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-hkui-color-scheme="light"]) .den-store-banner-img {
+    filter: brightness(0.5) saturate(0.92) contrast(1.05);
+  }
+
+  :root:not([data-hkui-color-scheme="light"]) .den-store-banner-art::after {
+    background:
+      radial-gradient(
+        ellipse 56% 52% at 22% 48%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 18%, transparent) 34%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 74%, transparent) 74%,
+        var(--hkui-sys-color-surface-default) 100%
+      );
+  }
+}
+
+[data-hkui-color-scheme="dark"] .den-store-banner-img {
+  filter: brightness(0.5) saturate(0.92) contrast(1.05);
+}
+
+[data-hkui-color-scheme="dark"] .den-store-banner-art::after {
+  background:
+    radial-gradient(
+      ellipse 56% 52% at 22% 48%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 18%, transparent) 34%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 74%, transparent) 74%,
+      var(--hkui-sys-color-surface-default) 100%
+    );
+}
 
 .den-store-shell {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-xl);
+  gap: var(--hkui-sys-space-l);
 }
 
-.den-store-spotlight {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--hkui-sys-space-xl);
-  padding: var(--hkui-sys-space-l);
-  border-radius: calc(var(--hkui-sys-radius-box) * 1.25);
-  corner-shape: var(--hkui-sys-corner-box);
-  border: 1px solid var(--hkui-sys-color-surface-border);
-  background: linear-gradient(
-    135deg,
-    var(--hkui-sys-color-surface-raised) 0%,
-    var(--hkui-sys-color-surface-lowered) 100%
-  );
-}
-
-.den-store-spotlight-info {
+.den-store-hero {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-m);
-  min-width: 0;
+  gap: var(--hkui-sys-space-xs);
+  padding: clamp(1.75rem, 4.8vh, 3rem) 0 var(--hkui-sys-space-m);
+  max-width: 620px;
 }
 
-.den-store-spotlight-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hkui-sys-space-m);
-}
-
-.den-store-spotlight-title {
+.den-store-hero-title {
   margin: 0;
   font-family: var(--hkui-sys-font-family-heading);
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-size: clamp(1.5rem, 2.5vw, 2.05rem);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.028em;
   line-height: 1.22;
+  color: var(--hkui-sys-color-text-normal);
+  text-wrap: balance;
+  text-shadow: 0 1px 18px color-mix(in oklch, var(--hkui-sys-color-surface-default) 75%, transparent);
 }
 
-.den-store-spotlight-desc {
-  margin: var(--hkui-sys-space-3xs) 0 0;
+.den-store-hero-sub {
+  margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   line-height: 1.55;
-  color: var(--hkui-sys-color-text-quiet);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.den-store-spotlight-visual {
-  display: block;
-  border-radius: var(--hkui-sys-radius-box);
-  overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 75%, transparent);
-  box-shadow: var(--hkui-sys-shadow-m);
-  transition: transform var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
-}
-
-.den-store-spotlight-visual:hover {
-  transform: translateY(-2px);
-}
-
-.den-store-spotlight-dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.den-store-spotlight-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 168px;
-  padding: 4px 10px 4px 5px;
-  border-radius: var(--hkui-sys-radius-pill);
-  border: 1px solid var(--hkui-sys-color-surface-border);
-  background-color: var(--hkui-sys-color-surface-default);
-  color: var(--hkui-sys-color-text-quiet);
-  font: inherit;
-  font-size: var(--hkui-sys-font-size-xs);
-  cursor: pointer;
-  transition:
-    background-color var(--hkui-sys-transition-fast),
-    border-color var(--hkui-sys-transition-fast),
-    color var(--hkui-sys-transition-fast);
-}
-
-.den-store-spotlight-dot > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.den-store-spotlight-dot[aria-selected="true"] {
-  border-color: var(--hkui-sys-color-brand-border-normal);
-  background-color: var(--hkui-sys-color-brand-fill-quiet);
-  color: var(--hkui-sys-color-brand-on-quiet);
-  font-weight: 600;
+  color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 80%, transparent);
+  text-shadow: 0 1px 14px color-mix(in oklch, var(--hkui-sys-color-surface-default) 82%, transparent);
 }
 
 .den-store-grid {
@@ -4259,10 +4334,6 @@
 }
 
 @media (max-width: 900px) {
-  .den-store-spotlight {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .den-store-file-browser {
     grid-template-columns: minmax(0, 1fr);
   }

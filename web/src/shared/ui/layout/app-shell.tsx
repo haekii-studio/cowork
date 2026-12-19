@@ -230,13 +230,13 @@ export function AppShell({ user, children }: AppShellProps) {
             header={
               <div className="den-rail-header">
                 {space === "workspace" ? (
-                  <Link to="/" className="den-brand-link" title={`${branding.name} 피드`}>
+                  <Link to="/assistant" className="den-brand-link" title={`${branding.name} AI 비서`}>
                     <BrandMark branding={branding} size="s" />
                     {!collapsed ? <span className="den-brand-name">{branding.name}</span> : null}
                   </Link>
                 ) : (
                   <Link
-                    to="/"
+                    to="/assistant"
                     className="den-space-back"
                     title="워크스페이스로 돌아가기"
                   >

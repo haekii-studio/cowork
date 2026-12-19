@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   useInfiniteQuery,
   useMutation,
@@ -39,6 +39,9 @@ import { Page } from "@/shared/ui/layout/page";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
 export const Route = createFileRoute("/_app/")({
+  beforeLoad: () => {
+    throw redirect({ to: "/assistant" });
+  },
   component: FeedHomePage,
 });
 

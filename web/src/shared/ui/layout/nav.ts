@@ -32,13 +32,6 @@ export interface NavItem {
 
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
-    to: "/",
-    label: "피드",
-    description: "에이전트 보고 · 팀 소식 · 공지",
-    icon: "inbox",
-    exact: true,
-  },
-  {
     to: "/assistant",
     label: "AI 비서",
     shortLabel: "비서",
