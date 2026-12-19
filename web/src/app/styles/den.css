@@ -3399,10 +3399,31 @@
   margin-inline: auto;
 }
 
+/* ChatComposer 하단 도구 모음을 단일 행으로 유지해 전송 버튼이 우측 끝에 고정되도록 보장합니다.
+   (@haekii-studio/ui 차기 배포의 ChatComposer 환류와 동일한 규칙) */
+.den-composer-host .hkui-chat-composer-start,
+.den-composer-host .hkui-chat-composer-end {
+  flex-wrap: nowrap;
+}
+
+.den-composer-host .hkui-chat-composer-start {
+  flex: 0 0 auto;
+}
+
+.den-composer-host .hkui-chat-composer-end {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+.den-composer-host .hkui-chat-composer-end > :not(.hkui-chat-composer-submit) {
+  min-width: 0;
+}
+
 .den-composer-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 36px;
   height: 36px;
   padding: 0;
@@ -3439,10 +3460,15 @@
   color: var(--hkui-sys-color-text-quiet);
   font: inherit;
   font-size: var(--hkui-sys-font-size-xs);
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--hkui-sys-transition-fast),
     color var(--hkui-sys-transition-fast);
+}
+
+.den-composer-context-btn {
+  flex: none;
 }
 
 .den-composer-context-btn:hover,
@@ -3453,10 +3479,13 @@
 }
 
 .den-model-trigger {
+  min-width: 0;
+  max-width: 100%;
   color: var(--hkui-sys-color-text-normal);
 }
 
 .den-model-trigger-name {
+  min-width: 0;
   font-weight: 550;
   max-width: 160px;
   white-space: nowrap;
@@ -3813,7 +3842,28 @@
   }
 
   .den-chat-topbar {
-    padding: 0 var(--hkui-sys-space-xs);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--hkui-sys-space-2xs);
+    padding: var(--hkui-sys-space-xs);
+  }
+
+  .den-chat-topbar-left,
+  .den-chat-topbar-right {
+    gap: var(--hkui-sys-space-2xs);
+  }
+
+  .den-companion-pill {
+    max-width: 100%;
+    padding: 0 10px 0 6px;
+    gap: 6px;
+  }
+
+  .den-companion-name {
+    max-width: 100%;
+  }
+
+  .den-companion-sub {
+    display: none;
   }
 
   .den-chat-mobile-only,
@@ -3821,8 +3871,13 @@
     display: inline-flex;
   }
 
+  .den-composer-context-btn,
+  .den-model-trigger {
+    padding: 0 8px;
+  }
+
   .den-model-trigger-name {
-    max-width: 132px;
+    max-width: 140px;
   }
 
   .den-slash-desc {

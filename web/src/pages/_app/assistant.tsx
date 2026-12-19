@@ -140,7 +140,7 @@ function mapToolCallsToWorkLog(
 function AssistantPage() {
   const { botId: searchBotId } = Route.useSearch();
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { sidebarToggle, openMobileMenu } = usePageChrome();
+  const { sidebarToggle } = usePageChrome();
   const router = useRouter();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -354,7 +354,8 @@ function AssistantPage() {
       router.history.back();
       return;
     }
-    void navigate({ to: "/" });
+    // 피드(/)는 현재 /assistant로 리다이렉트되므로, 이전 히스토리가 없으면 지식 허브로 이동합니다.
+    void navigate({ to: "/ontology" });
   };
 
   const handleToggleHistory = () => {
@@ -621,18 +622,9 @@ function AssistantPage() {
       <div className="den-chat-stage" data-scrolled={chatScrolled ? "" : undefined}>
         <h1 className="den-sr-only">{companionName} — 1:1 개인 AI 비서</h1>
         <header className="den-chat-topbar">
-          {/* 좌측: 데스크톱(사이드바 + 대화 기록 팝오버) · 모바일(전체 메뉴 + 뒤로가기 + 대화 기록 드로어) */}
+          {/* 좌측: 데스크톱(사이드바 + 대화 기록 팝오버) · 모바일(뒤로가기 + 대화 기록 드로어) */}
           <div className="den-chat-topbar-left">
             <span className="den-desktop-only">{sidebarToggle}</span>
-
-            <button
-              type="button"
-              className="den-chat-mobile-only den-chat-icon-btn"
-              aria-label="전체 메뉴 및 공간 이동"
-              onClick={openMobileMenu}
-            >
-              <Icon name="menu" size={18} />
-            </button>
 
             <button
               type="button"
