@@ -1970,7 +1970,62 @@
 }
 
 /* ==========================================================================
-   로그인 화면 — 데스크톱 2단 에디토리얼 프레임 · 모바일 무박스 네이티브 폼
+   공통 풀컬러 디더링 쉐이더 아트워크 래퍼
+   ========================================================================== */
+
+.den-dither-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: block;
+}
+
+.den-dither-art-fallback,
+.den-dither-art-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.den-dither-art-fallback {
+  object-fit: cover;
+  transition: opacity 160ms ease;
+}
+
+.den-dither-art[data-fade-bottom] .den-dither-art-fallback {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.92) 52%,
+    transparent 96%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.92) 52%,
+    transparent 96%
+  );
+}
+
+.den-dither-art-canvas {
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.den-dither-art[data-ready] .den-dither-art-canvas {
+  opacity: 1;
+}
+
+.den-dither-art[data-ready] .den-dither-art-fallback {
+  opacity: 0;
+}
+
+/* ==========================================================================
+   로그인 화면 — 데스크톱 2단 에디토리얼 프레임 · 모바일 상단 디더링 페이드 폼
    ========================================================================== */
 
 .den-login-wrap {
@@ -1986,10 +2041,10 @@
 .den-login-backdrop {
   position: absolute;
   inset: -32px;
-  background-image: url("/brand/login-art-px.png");
+  background-image: url("/brand/login-art.webp");
   background-size: cover;
   background-position: center;
-  filter: blur(28px) saturate(1.12);
+  filter: blur(28px) saturate(1.25);
   transform: scale(1.06);
   pointer-events: none;
 }
@@ -1997,18 +2052,18 @@
 .den-login-scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 36%, transparent);
+  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 32%, transparent);
   pointer-events: none;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-hkui-color-scheme="light"]) .den-login-backdrop {
-    filter: blur(28px) brightness(0.55) saturate(1.05);
+    filter: blur(28px) brightness(0.48) saturate(1.18);
   }
 }
 
 [data-hkui-color-scheme="dark"] .den-login-backdrop {
-  filter: blur(28px) brightness(0.55) saturate(1.05);
+  filter: blur(28px) brightness(0.48) saturate(1.18);
 }
 
 .den-login-stage {
@@ -2034,13 +2089,9 @@
   background-color: var(--hkui-sys-color-surface-lowered);
 }
 
-.den-login-art-img {
+.den-login-art-dither {
   width: 100%;
   height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center;
-  image-rendering: pixelated;
 }
 
 .den-login-form-pane {
@@ -2128,20 +2179,22 @@
 @media (max-width: 767px) {
   .den-login-wrap {
     padding: 0;
-    align-items: stretch;
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
     background-color: var(--hkui-sys-color-surface-default);
   }
 
   .den-login-backdrop,
-  .den-login-scrim,
-  .den-login-art-pane {
+  .den-login-scrim {
     display: none;
   }
 
   .den-login-stage {
     width: 100%;
     min-height: 100dvh;
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -2149,14 +2202,42 @@
     background: transparent;
   }
 
+  .den-login-art-pane {
+    display: block;
+    width: 100%;
+    height: clamp(276px, 41svh, 360px);
+    flex-shrink: 0;
+    border-radius: 0;
+    corner-shape: round;
+    background: transparent;
+  }
+
   .den-login-form-pane {
-    justify-content: center;
-    padding: max(var(--hkui-sys-space-2xl), env(safe-area-inset-top, 0px)) var(--hkui-sys-space-l)
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    margin-top: -28px;
+    justify-content: space-between;
+    padding: 0 var(--hkui-sys-space-l)
       max(var(--hkui-sys-space-xl), env(safe-area-inset-bottom, 0px));
     gap: var(--hkui-sys-space-xl);
   }
 
+  .den-login-header {
+    align-items: center;
+    text-align: center;
+  }
+
+  .den-login-headline {
+    font-size: clamp(1.5rem, 6.4vw, 1.85rem);
+  }
+
+  .den-login-help {
+    text-align: center;
+  }
+
   .den-login-brand-foot {
+    justify-content: center;
     padding-top: var(--hkui-sys-space-s);
   }
 }
@@ -4848,86 +4929,69 @@
   height: 100%;
 }
 
-.den-store-banner-img {
+.den-store-banner-dither {
   width: 100%;
   height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center 54%;
-  image-rendering: pixelated;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.96) 0%,
-    rgba(0, 0, 0, 0.88) 46%,
-    rgba(0, 0, 0, 0.36) 76%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.96) 0%,
-    rgba(0, 0, 0, 0.88) 46%,
-    rgba(0, 0, 0, 0.36) 76%,
-    transparent 100%
-  );
 }
 
 .den-store-banner-art::after {
   content: "";
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background:
     radial-gradient(
-      ellipse 56% 52% at 22% 48%,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 56%, transparent) 0%,
+      ellipse 64% 62% at 22% 46%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 70%, transparent) 0%,
       transparent 100%
     ),
     linear-gradient(
       to bottom,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 42%, transparent) 0%,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 14%, transparent) 32%,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 58%, transparent) 74%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 16%, transparent) 0%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 8%, transparent) 38%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 56%, transparent) 80%,
       var(--hkui-sys-color-surface-default) 100%
     );
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-hkui-color-scheme="light"]) .den-store-banner-img {
-    filter: brightness(0.5) saturate(0.92) contrast(1.05);
+  :root:not([data-hkui-color-scheme="light"]) .den-store-banner-dither {
+    filter: brightness(0.68) saturate(1.06);
   }
 
   :root:not([data-hkui-color-scheme="light"]) .den-store-banner-art::after {
     background:
       radial-gradient(
-        ellipse 56% 52% at 22% 48%,
-        color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
+        ellipse 58% 60% at 20% 48%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 56%, transparent) 0%,
         transparent 100%
       ),
       linear-gradient(
         to bottom,
-        color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
-        color-mix(in oklch, var(--hkui-sys-color-surface-default) 18%, transparent) 34%,
-        color-mix(in oklch, var(--hkui-sys-color-surface-default) 74%, transparent) 74%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 24%, transparent) 0%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 14%, transparent) 38%,
+        color-mix(in oklch, var(--hkui-sys-color-surface-default) 70%, transparent) 78%,
         var(--hkui-sys-color-surface-default) 100%
       );
   }
 }
 
-[data-hkui-color-scheme="dark"] .den-store-banner-img {
-  filter: brightness(0.5) saturate(0.92) contrast(1.05);
+[data-hkui-color-scheme="dark"] .den-store-banner-dither {
+  filter: brightness(0.68) saturate(1.06);
 }
 
 [data-hkui-color-scheme="dark"] .den-store-banner-art::after {
   background:
     radial-gradient(
-      ellipse 56% 52% at 22% 48%,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
+      ellipse 58% 60% at 20% 48%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 56%, transparent) 0%,
       transparent 100%
     ),
     linear-gradient(
       to bottom,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 48%, transparent) 0%,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 18%, transparent) 34%,
-      color-mix(in oklch, var(--hkui-sys-color-surface-default) 74%, transparent) 74%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 24%, transparent) 0%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 14%, transparent) 38%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 70%, transparent) 78%,
       var(--hkui-sys-color-surface-default) 100%
     );
 }
@@ -4969,8 +5033,8 @@
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   line-height: 1.55;
-  color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 76%, transparent);
-  text-shadow: 0 1px 14px color-mix(in oklch, var(--hkui-sys-color-surface-default) 84%, transparent);
+  color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 86%, transparent);
+  text-shadow: 0 1px 16px color-mix(in oklch, var(--hkui-sys-color-surface-default) 90%, transparent);
 }
 
 .den-store-hero-search {
@@ -5449,16 +5513,11 @@
 }
 
 .den-cat-art-disc-img,
-.den-cat-art-disc-pixel {
+.den-cat-art-disc-dither {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-}
-
-.den-cat-art-disc-pixel {
-  image-rendering: pixelated;
-  transform: scale(1.18);
 }
 
 .den-cat-art-disc-tint {
@@ -6461,9 +6520,7 @@
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
-  image-rendering: pixelated;
-  opacity: 0.42;
+  opacity: 0.48;
   mix-blend-mode: soft-light;
 }
 

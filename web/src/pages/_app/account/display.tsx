@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Avatar, SegmentedControl } from "@haekii-studio/ui-react";
+import { Avatar, SegmentedControl, Switch } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri, type AvatarPresetStyle } from "@haekii-studio/ui/assets/avatars";
 import {
   useDenTheme,
@@ -30,6 +30,8 @@ function AccountDisplayPage() {
     setScale,
     avatarStyle,
     setAvatarStyle,
+    artworkShimmer,
+    setArtworkShimmer,
   } = useDenTheme();
 
   const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.email });
@@ -93,6 +95,21 @@ function AccountDisplayPage() {
                 { value: "100", label: "기본" },
                 { value: "105", label: "크게" },
               ]}
+            />
+          }
+        />
+      </SettingsSection>
+
+      <SettingsSection title="화면 효과">
+        <SettingsRow
+          label="배경 아트워크 물결 쉬머"
+          description="로그인과 마켓스토어 디더링 아트워크에 천천히 빛이 흔들리는 미세 애니메이션을 켭니다. 기기의 모션 축소 설정이 켜져 있으면 자동으로 멈춥니다."
+          control={
+            <Switch
+              size="m"
+              checked={artworkShimmer}
+              aria-label="배경 아트워크 물결 쉬머"
+              onChange={(e) => setArtworkShimmer(e.target.checked)}
             />
           }
         />

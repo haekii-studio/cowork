@@ -10,6 +10,7 @@ interface DenAppearanceState {
   layout: DenShellLayout;
   scale: DenScale;
   avatarStyle: AvatarPresetStyle;
+  artworkShimmer: boolean;
 }
 
 const STORAGE_KEYS = {
@@ -17,6 +18,7 @@ const STORAGE_KEYS = {
   layout: "den:shell:layout",
   scale: "den:hkui:scale",
   avatarStyle: "den:hkui:avatar-style",
+  artworkShimmer: "den:hkui:artwork-shimmer",
 } as const;
 
 function readInitialState(): DenAppearanceState {
@@ -24,12 +26,14 @@ function readInitialState(): DenAppearanceState {
   const rawLayout = localStorage.getItem(STORAGE_KEYS.layout);
   const rawScale = localStorage.getItem(STORAGE_KEYS.scale);
   const rawAvatar = localStorage.getItem(STORAGE_KEYS.avatarStyle);
+  const rawShimmer = localStorage.getItem(STORAGE_KEYS.artworkShimmer);
 
   return {
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
     layout: rawLayout === "split" ? "split" : "inset",
     scale: rawScale === "95" || rawScale === "105" ? rawScale : "100",
     avatarStyle: rawAvatar === "pastel" || rawAvatar === "tile" ? rawAvatar : "aura",
+    artworkShimmer: rawShimmer !== "0",
   };
 }
 
@@ -60,6 +64,7 @@ function updateState(patch: Partial<DenAppearanceState>): void {
   localStorage.setItem(STORAGE_KEYS.layout, currentState.layout);
   localStorage.setItem(STORAGE_KEYS.scale, currentState.scale);
   localStorage.setItem(STORAGE_KEYS.avatarStyle, currentState.avatarStyle);
+  localStorage.setItem(STORAGE_KEYS.artworkShimmer, currentState.artworkShimmer ? "1" : "0");
   applyDomAttributes(currentState);
   for (const listener of listeners) {
     listener();
@@ -91,5 +96,6 @@ export function useDenTheme() {
     setLayout: (layout: DenShellLayout) => updateState({ layout }),
     setScale: (scale: DenScale) => updateState({ scale }),
     setAvatarStyle: (avatarStyle: AvatarPresetStyle) => updateState({ avatarStyle }),
+    setArtworkShimmer: (artworkShimmer: boolean) => updateState({ artworkShimmer }),
   };
 }

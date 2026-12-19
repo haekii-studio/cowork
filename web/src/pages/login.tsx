@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
@@ -6,6 +6,19 @@ import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { BrandMark } from "@/shared/ui/brand-mark";
+import { DitherArtwork } from "@/shared/ui/dither-artwork";
+
+const MOBILE_QUERY = "(max-width: 767px)";
+
+function subscribeMobileViewport(listener: () => void): () => void {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", listener);
+  return () => mql.removeEventListener("change", listener);
+}
+
+function getMobileViewportSnapshot(): boolean {
+  return window.matchMedia(MOBILE_QUERY).matches;
+}
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context }) => {
@@ -36,6 +49,11 @@ function LoginPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
+  const isMobile = useSyncExternalStore(
+    subscribeMobileViewport,
+    getMobileViewportSnapshot,
+    () => false,
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -72,12 +90,13 @@ function LoginPage() {
 
       <section className="den-login-stage" aria-label={`${branding.name} 로그인`}>
         <div className="den-login-art-pane" aria-hidden="true">
-          <img
-            src="/brand/login-art-px.png"
-            alt=""
-            className="den-login-art-img"
-            width={144}
-            height={192}
+          <DitherArtwork
+            src="/brand/login-art.webp"
+            pixelSize={2}
+            focalX={0.5}
+            focalY={isMobile ? 0.94 : 0.62}
+            fadeBottom={isMobile}
+            className="den-login-art-dither"
           />
         </div>
 

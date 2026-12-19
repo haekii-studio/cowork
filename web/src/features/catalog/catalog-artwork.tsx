@@ -4,6 +4,7 @@ import { Button, Spinner, useToast } from "@haekii-studio/ui-react";
 import { denApi } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemSummary, CatalogItemType } from "@/shared/api/types";
+import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
 interface ArtworkPalette {
@@ -252,11 +253,11 @@ export function CatalogDetailBanner({
       }}
       aria-hidden="true"
     >
-      <img
-        src="/brand/market-banner-px.png"
-        alt=""
+      <DitherArtwork
+        src="/brand/market-banner.webp"
+        pixelSize={2}
+        {...parseArtworkPosition(crop)}
         className="den-detail-banner-pixel"
-        style={{ objectPosition: crop }}
       />
       <div className="den-detail-banner-scrim" />
     </div>

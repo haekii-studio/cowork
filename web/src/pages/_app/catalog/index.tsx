@@ -43,6 +43,7 @@ import type {
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
@@ -488,11 +489,12 @@ function CatalogPage() {
                     className="den-cat-art-disc-img"
                   />
                 ) : (
-                  <img
-                    src="/brand/market-banner-px.png"
-                    alt=""
-                    className="den-cat-art-disc-pixel"
-                    style={{ objectPosition: activeCategory.artPosition }}
+                  <DitherArtwork
+                    src="/brand/market-banner.webp"
+                    pixelSize={2}
+                    {...parseArtworkPosition(activeCategory.artPosition)}
+                    zoom={1.18}
+                    className="den-cat-art-disc-dither"
                   />
                 )}
                 <span className="den-cat-art-disc-tint" />
@@ -904,12 +906,13 @@ function CatalogPage() {
       borderlessChrome
       backdrop={
         <div className="den-store-banner-art">
-          <img
-            src="/brand/market-banner-px.png"
-            alt=""
-            className="den-store-banner-img"
-            width={184}
-            height={104}
+          <DitherArtwork
+            src="/brand/market-banner.webp"
+            pixelSize={2}
+            focalX={0.5}
+            focalY={0.56}
+            fadeBottom
+            className="den-store-banner-dither"
           />
         </div>
       }
