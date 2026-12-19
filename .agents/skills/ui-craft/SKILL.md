@@ -49,8 +49,9 @@ npx skills add https://github.com/pbakaus/impeccable --skill impeccable
 1. **부품·토큰·아이콘은 `haekii-ui`가 항상 우선한다.**
    - 색·글꼴·모서리·그림자·재질·컴포넌트는 `@haekii-studio/ui-*`와 `--hkui-sys-*` / `--hkui-thm-*`만 사용합니다.
    - `impeccable`이 제안하는 임의 폰트 셀프호스팅, 새 색 팔레트 창작, `DESIGN.md` 신설, Tailwind 임의 유틸리티 덮어쓰기는 건너뜁니다.
-2. **공간·위계·마감·검증 절차는 `impeccable`을 그대로 따른다.**
-   - 제품 UI는 기본 모드를 **`Operate`**(문서·가이드는 **`Read`**)로 두고, 검수는 무한 반복 대신 `빌드 → 1회 일괄 점검(데스크톱·모바일·라이트/다크) → 일괄 수정 → 1회 재확인`으로 끝냅니다.
+2. **공간·위계·마감·검증 절차는 `impeccable`과 [시각 트리아지 프로토콜](references/visual-triage-protocol.md)을 따른다.**
+   - 제품 UI는 기본 모드를 **`Operate`**(문서·가이드는 **`Read`**)로 둡니다.
+   - 다수 화면을 다듬을 때는 인지 부하를 줄이기 위해 **전 화면 캡처 공유 → 핵심 2~3개 후보 선별 → 1건 집중 Before/After 스케치 합의 → 구현·실측 검증** 순서로 한 화면씩 닫습니다.
 3. **컴포넌트 결함은 앱에 임시 패치하지 않고 즉시 `Haekii UI`로 환류한다.**
    - 화면 배치·조합·밀도 문제는 제품 저장소(`web/`)에서 고칩니다.
    - 버튼·입력·표·사이드바·모달·토큰 자체의 버그나 누락은 앱에 `!important`나 하드코딩 CSS로 덮지 않고 `haekii-studio/ui`에서 근본 수정합니다. 상세 판정 기준은 [references/flywheel-protocol.md](references/flywheel-protocol.md)를 따릅니다.
@@ -64,9 +65,9 @@ npx skills add https://github.com/pbakaus/impeccable --skill impeccable
 | 작업 유형 | 호출 조합 | 핵심 산출물 |
 | --- | --- | --- |
 | **새 화면 설계 · 구현** | `haekii-ui` + `impeccable` (`shape` → `layout` → `polish`) | 데이터 성격에 맞는 뼈대 확정 → `@haekii-studio/ui-*` 조립 → 상태(로딩·빈 상태·오류) 및 모바일 전환 마감 |
-| **기존 화면 다듬기** | `impeccable` (`critique` → `distill` / `layout` / `polish`) | 우선순위(P0~P3) 진단 → 중복 크롬 제거 · 여백/정렬 보정 → `Haekii UI` 결함 분리 환류 |
-| **모바일 · 접근성 보강** | `impeccable` (`adapt` + `harden`) | 390px 오버플로·터치 타깃(36~44px)·키보드 포커스·스크린 리더 이름·`reduced-motion` 점검 |
-| **배포 전 전수 점검** | `impeccable` (`critique` + `audit`) | 디자인 평가 + 기계적 스캔(`detect`) + 라이트/다크·테마 조합 실측 검증 |
+| **기존 화면 다듬기** | `impeccable` (`critique` → `distill` / `layout` / `polish`) + [시각 트리아지 프로토콜](references/visual-triage-protocol.md) | 전 화면 캡처 → 핵심 2~3건 선별 → 1건 집중 Before/After 스케치 합의 → 수정 · 실측 검증 |
+| **모바일 · 접근성 보강** | `impeccable` (`adapt` + `harden`) + [시각 트리아지 프로토콜](references/visual-triage-protocol.md) | 390px·360px 오버플로·터치 타깃(36~44px)·키보드 포커스·스크린 리더 이름·`reduced-motion` 실측 점검 |
+| **배포 전 전수 점검** | `impeccable` (`critique` + `audit`) + [시각 트리아지 프로토콜](references/visual-triage-protocol.md) | 전 화면 갤러리 공유 → 우선순위(P0~P3) 진단 → 소수 선별 · 단계별 개선 |
 
 ---
 
