@@ -5,8 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Field,
-  FieldGroup,
   ModalDialog,
   Select,
   Spinner,
@@ -309,9 +307,21 @@ function OntologyListPage() {
         label={isAdmin ? "새 회사 지식 등록" : "회사 지식 등록 요청"}
       >
         <form className="den-dialog-content" onSubmit={handleCreateSubmit}>
-          <h2 className="den-dialog-title">
-            {isAdmin ? "새 회사 지식 등록" : "회사 지식 등록 요청"}
-          </h2>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">
+              {isAdmin ? "새 회사 지식" : "회사 지식 등록 요청"}
+            </h2>
+            <Button
+              type="button"
+              variant="plain"
+              size="xs"
+              aria-label="닫기"
+              onClick={() => createDialogRef.current?.close()}
+            >
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
+
           {!isAdmin ? (
             <Callout color="brand" size="s">
               <p>
@@ -326,61 +336,70 @@ function OntologyListPage() {
             </Callout>
           ) : null}
 
-          <FieldGroup>
-            <Field label="분류" required>
+          {/* Linear 스타일 상단 메타데이터 스트립 */}
+          <div className="den-linear-prop-strip">
+            <Select
+              variant="filled"
+              size="s"
+              aria-label="분류"
+              value={domainGroup}
+              onChange={(e) => handleDomainGroupChange(e.target.value as OntologyDomainGroup)}
+            >
+              <option value="policies">정책</option>
+              <option value="products">제품</option>
+              <option value="domains">도메인</option>
+              <option value="accounts">공용 계정</option>
+              <option value="secrets">보안 키 위치표</option>
+              <option value="roles">역할</option>
+              <option value="glossary">용어</option>
+              <option value="hr">인사</option>
+            </Select>
+            {isAdmin ? (
               <Select
-                value={domainGroup}
-                onChange={(e) => handleDomainGroupChange(e.target.value as OntologyDomainGroup)}
+                variant="filled"
+                size="s"
+                aria-label="초기 상태"
+                value={newStatus}
+                onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
               >
-                <option value="domains">도메인 (infra.domain.*)</option>
-                <option value="accounts">공용 계정 (infra.*)</option>
-                <option value="secrets">보안 키 위치표 (secret.*)</option>
-                <option value="products">제품 (product.*)</option>
-                <option value="policies">정책 (policy.*)</option>
-                <option value="roles">역할 (role.*)</option>
-                <option value="glossary">용어 (glossary.*)</option>
-                <option value="hr">인사 (hr.*)</option>
+                <option value="needs-review">검토 필요</option>
+                <option value="inferred">자동 추출</option>
+                <option value="verified">승인됨</option>
               </Select>
-            </Field>
-            <Field label="지식 ID" required>
+            ) : null}
+            <div style={{ flex: "1 1 200px" }}>
               <TextField
+                variant="filled"
+                size="s"
+                aria-label="지식 ID"
+                placeholder="지식 ID (예: policy.security-review)"
                 value={entityKey}
                 onChange={(e) => setEntityKey(e.target.value)}
                 required
               />
-            </Field>
-            {isAdmin ? (
-              <Field label="초기 상태">
-                <Select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
-                >
-                  <option value="needs-review">검토 필요</option>
-                  <option value="inferred">자동 추출</option>
-                  <option value="verified">승인됨</option>
-                </Select>
-              </Field>
-            ) : null}
-            <div className="den-stack-xs">
-              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                상세 속성 — 보안을 위해 실제 비밀번호나 API 키 원문은 저장되지 않습니다.
-              </span>
-              <StructuredAttributesEditor jsonText={attrsJson} onJsonChange={setAttrsJson} rows={8} />
             </div>
-          </FieldGroup>
+          </div>
 
-          <div className="den-row-end">
-            <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
-              취소
-            </Button>
-            <Button
-              type="submit"
-              color="brand"
-              variant="accent"
-              loading={createMutation.isPending}
-            >
-              {isAdmin ? "등록" : "등록 요청"}
-            </Button>
+          <StructuredAttributesEditor jsonText={attrsJson} onJsonChange={setAttrsJson} rows={8} />
+
+          <div className="den-linear-footer">
+            <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+              실제 비밀번호나 API 키 원문은 저장하지 않습니다.
+            </span>
+            <div className="den-row">
+              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                loading={createMutation.isPending}
+              >
+                {isAdmin ? "등록" : "등록 요청"}
+              </Button>
+            </div>
           </div>
         </form>
       </ModalDialog>

@@ -1,15 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Button,
-  Callout,
-  Card,
-  Field,
-  FieldGroup,
-  TextField,
-  useToast,
-} from "@haekii-studio/ui-react";
+import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -75,62 +67,90 @@ function LoginPage() {
 
   return (
     <main className="den-login-wrap">
-      <div className="den-login-card">
-        <Card
-          variant="outlined"
-          size="l"
-          header={
-            <div className="den-row">
-              <BrandMark branding={branding} size="l" />
-              <div>
-                <h1 style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-xl)" }}>
-                  {branding.name} 로그인
-                </h1>
-                {branding.tagline ? <div className="den-muted">{branding.tagline}</div> : null}
-              </div>
+      <div className="den-login-backdrop" aria-hidden="true" />
+      <div className="den-login-scrim" aria-hidden="true" />
+
+      <section className="den-login-stage" aria-label={`${branding.name} 로그인`}>
+        <div className="den-login-art-pane" aria-hidden="true">
+          <img
+            src="/brand/login-art.jpg"
+            alt=""
+            className="den-login-art-img"
+            width={900}
+            height={1200}
+          />
+        </div>
+
+        <div className="den-login-form-pane">
+          <div className="den-stack-l">
+            <header className="den-login-header">
+              <p className="den-login-eyebrow">{branding.name} 로그인</p>
+              <h1 className="den-login-headline">
+                팀의 지식과 에이전트가
+                <br />
+                함께 움직이는 본부
+              </h1>
+            </header>
+
+            <form className="den-login-form" onSubmit={(e) => void handleSubmit(e)}>
+              {errorMessage ? (
+                <Callout color="danger" size="s" role="alert">
+                  <p>{errorMessage}</p>
+                </Callout>
+              ) : null}
+
+              <TextField
+                type="email"
+                variant="filled"
+                size="l"
+                aria-label="이메일"
+                autoComplete="email"
+                placeholder="이메일 입력 (name@company.com)"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+
+              <TextField
+                type="password"
+                variant="filled"
+                size="l"
+                aria-label="비밀번호"
+                autoComplete="current-password"
+                placeholder="비밀번호 입력"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="l"
+                loading={submitting}
+                className="den-login-submit"
+              >
+                계속하기
+              </Button>
+
+              <p className="den-login-help">
+                계정 발급이나 비밀번호 재설정은 워크스페이스 관리자에게 문의하세요.
+              </p>
+            </form>
+          </div>
+
+          <footer className="den-login-brand-foot">
+            <BrandMark branding={branding} size="m" />
+            <div>
+              <div className="den-login-brand-name">{branding.name}</div>
+              {branding.tagline ? (
+                <div className="den-login-brand-tagline">{branding.tagline}</div>
+              ) : null}
             </div>
-          }
-        >
-          <form className="den-stack-m" onSubmit={(e) => void handleSubmit(e)}>
-            {errorMessage ? (
-              <Callout color="danger" size="s" role="alert">
-                <p>{errorMessage}</p>
-              </Callout>
-            ) : null}
-
-            <FieldGroup>
-              <Field label="이메일" required>
-                <TextField
-                  type="email"
-                  autoComplete="email"
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </Field>
-              <Field label="비밀번호" required>
-                <TextField
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="비밀번호 입력"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </Field>
-            </FieldGroup>
-
-            <Button type="submit" color="brand" variant="accent" loading={submitting}>
-              로그인
-            </Button>
-
-            <p className="den-muted" style={{ margin: 0, textAlign: "center" }}>
-              계정 발급이나 비밀번호 재설정은 워크스페이스 관리자에게 문의하세요.
-            </p>
-          </form>
-        </Card>
-      </div>
+          </footer>
+        </div>
+      </section>
     </main>
   );
 }

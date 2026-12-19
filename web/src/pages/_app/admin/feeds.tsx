@@ -242,60 +242,77 @@ function AdminFeedsPage() {
         label="외부 스킬 저장소 연결"
       >
         <form className="den-dialog-content" onSubmit={handleCreateFeed}>
-          <h2 className="den-dialog-title">외부 스킬 저장소 연결</h2>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">외부 스킬 저장소 연결</h2>
+            <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={() => createFeedDialogRef.current?.close()}>
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
           {feedError ? (
             <Callout color="danger" size="s" role="alert">
               <p>{feedError}</p>
             </Callout>
           ) : null}
           <FieldGroup>
-            <Field label="소스 슬러그" required>
-              <TextField
-                placeholder="예: public-skills"
-                value={feedSlug}
-                onChange={(e) => setFeedSlug(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="표시 이름" required>
-              <TextField
-                placeholder="예: 공개 스킬 저장소"
-                value={feedName}
-                onChange={(e) => setFeedName(e.target.value)}
-                required
-              />
-            </Field>
+            <div className="den-form-grid-2">
+              <Field label="표시 이름" required>
+                <TextField
+                  variant="filled"
+                  placeholder="예: 공개 스킬 저장소"
+                  value={feedName}
+                  onChange={(e) => setFeedName(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field label="슬러그" required>
+                <TextField
+                  variant="filled"
+                  placeholder="예: public-skills"
+                  value={feedSlug}
+                  onChange={(e) => setFeedSlug(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
             <Field label="Git 저장소 URL" required>
               <TextField
+                variant="filled"
                 value={feedRepoUrl}
                 onChange={(e) => setFeedRepoUrl(e.target.value)}
                 required
               />
             </Field>
-            <Field label="브랜치 / 태그" required>
-              <TextField value={feedRef} onChange={(e) => setFeedRef(e.target.value)} required />
-            </Field>
-            <Field label="수집 경로 (쉼표 구분)" required>
-              <TextField
-                placeholder="skills, .agents/skills"
-                value={feedPaths}
-                onChange={(e) => setFeedPaths(e.target.value)}
-                required
-              />
-            </Field>
+            <div className="den-form-grid-2">
+              <Field label="브랜치 / 태그" required>
+                <TextField variant="filled" value={feedRef} onChange={(e) => setFeedRef(e.target.value)} required />
+              </Field>
+              <Field label="수집 경로 (쉼표 구분)" required>
+                <TextField
+                  variant="filled"
+                  placeholder="skills, .agents/skills"
+                  value={feedPaths}
+                  onChange={(e) => setFeedPaths(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
           </FieldGroup>
-          <div className="den-row-end">
-            <Button variant="outlined" onClick={() => createFeedDialogRef.current?.close()}>
-              취소
-            </Button>
-            <Button
-              type="submit"
-              color="brand"
-              variant="accent"
-              loading={createFeedMutation.isPending}
-            >
-              등록
-            </Button>
+          <div className="den-linear-footer">
+            <span />
+            <div className="den-row">
+              <Button type="button" variant="plain" size="s" onClick={() => createFeedDialogRef.current?.close()}>
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                loading={createFeedMutation.isPending}
+              >
+                연결 등록
+              </Button>
+            </div>
           </div>
         </form>
       </ModalDialog>

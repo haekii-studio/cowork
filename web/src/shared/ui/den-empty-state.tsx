@@ -51,6 +51,8 @@ function artStyleForTheme(theme: DenTheme): EmptyStateArtStyle {
 export interface DenEmptyStateProps {
   kind?: EmptyStateKind;
   size?: "s" | "m" | "l";
+  /** 중첩 컨테이너 내부에서도 페이지 광학 중심(세로 약 42%) 배치를 적용할지 여부 */
+  stage?: boolean;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -63,6 +65,7 @@ export interface DenEmptyStateProps {
 export function DenEmptyState({
   kind = "empty",
   size = "m",
+  stage = false,
   title,
   description,
   actions,
@@ -75,6 +78,7 @@ export function DenEmptyState({
     <EmptyState
       size={size}
       art={art}
+      className={stage ? "den-empty-stage" : undefined}
       illustration={<img src={src} alt="" width={640} height={427} loading="lazy" />}
       title={title}
       description={description}

@@ -321,58 +321,74 @@ function AdminProjectsPage() {
         label="허용 프로젝트 등록"
       >
         <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <h2 className="den-dialog-title">허용 프로젝트 등록</h2>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">허용 프로젝트 등록</h2>
+            <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={() => createDialogRef.current?.close()}>
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
           {formError ? (
             <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}
           <FieldGroup>
-            <Field label="프로젝트 슬러그" description="예: den, sample-app" required>
-              <TextField value={slug} onChange={(e) => setSlug(e.target.value)} required />
-            </Field>
-            <Field label="프로젝트 이름" required>
-              <TextField value={name} onChange={(e) => setName(e.target.value)} required />
-            </Field>
-            <Field label="Git 저장소 (선택)" description="owner/repo 형식">
+            <div className="den-form-grid-2">
+              <Field label="프로젝트 이름" required>
+                <TextField variant="filled" placeholder="예: Den 플랫폼" value={name} onChange={(e) => setName(e.target.value)} required />
+              </Field>
+              <Field label="슬러그" required>
+                <TextField variant="filled" placeholder="예: den" value={slug} onChange={(e) => setSlug(e.target.value)} required />
+              </Field>
+            </div>
+            <div className="den-form-grid-2">
+              <Field label="Git 저장소 (선택)">
+                <TextField
+                  variant="filled"
+                  placeholder="org/repo"
+                  value={repoSlug}
+                  onChange={(e) => setRepoSlug(e.target.value)}
+                />
+              </Field>
+              <Field label="공개 범위">
+                <Select
+                  variant="filled"
+                  value={visibility}
+                  onChange={(e) =>
+                    setVisibility(e.target.value as "public" | "private" | "internal")
+                  }
+                >
+                  <option value="private">사내 전용</option>
+                  <option value="internal">내부 전용</option>
+                  <option value="public">외부 공개</option>
+                </Select>
+              </Field>
+            </div>
+            <Field label="연결할 제품 지식 ID (선택)">
               <TextField
-                placeholder="example-org/sample-app"
-                value={repoSlug}
-                onChange={(e) => setRepoSlug(e.target.value)}
-              />
-            </Field>
-            <Field label="연결할 제품 지식 ID (선택)" description="예: product.sample-app">
-              <TextField
+                variant="filled"
                 placeholder="product.sample-app"
                 value={productKey}
                 onChange={(e) => setProductKey(e.target.value)}
               />
             </Field>
-            <Field label="공개 범위">
-              <Select
-                value={visibility}
-                onChange={(e) =>
-                  setVisibility(e.target.value as "public" | "private" | "internal")
-                }
-              >
-                <option value="private">사내 전용</option>
-                <option value="internal">내부 전용</option>
-                <option value="public">외부 공개</option>
-              </Select>
-            </Field>
           </FieldGroup>
-          <div className="den-row-end">
-            <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
-              취소
-            </Button>
-            <Button
-              type="submit"
-              color="brand"
-              variant="accent"
-              loading={createMutation.isPending}
-            >
-              등록
-            </Button>
+          <div className="den-linear-footer">
+            <span />
+            <div className="den-row">
+              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                loading={createMutation.isPending}
+              >
+                등록
+              </Button>
+            </div>
           </div>
         </form>
       </ModalDialog>

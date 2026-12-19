@@ -554,6 +554,11 @@
   gap: var(--hkui-sys-space-m);
 }
 
+/* 밑줄(plain) 탭이 있는 툴바는 탭을 바 전체 높이로 늘려 활성 밑줄을 툴바 하단 경계선에 밀착시킨다 */
+.den-page-toolbar:has(.hkui-tabs:not([data-variant="filled"])) {
+  align-items: stretch;
+}
+
 .den-page-toolbar-views {
   flex: 1 1 auto;
   min-width: 0;
@@ -561,6 +566,27 @@
   align-items: center;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.den-page-toolbar-views:has(.hkui-tabs:not([data-variant="filled"])) {
+  align-items: stretch;
+  overflow: visible;
+  margin-bottom: -1px;
+}
+
+.den-page-toolbar-views .hkui-tabs:not([data-variant="filled"]) {
+  --_height: 2.75rem;
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.den-page-toolbar-views .hkui-tabs:not([data-variant="filled"]) > .hkui-tabs-list {
+  box-shadow: none;
+}
+
+.den-page-toolbar-views .hkui-tabs:not([data-variant="filled"]) > .hkui-tabs-list > .hkui-tabs-tab {
+  min-height: 44px;
 }
 
 .den-page-toolbar-views::-webkit-scrollbar {
@@ -691,11 +717,24 @@
 
 .den-page-inner {
   width: 100%;
+  min-height: 100%;
   margin: 0 auto;
   padding: var(--hkui-sys-space-l) var(--hkui-sys-space-l) var(--hkui-sys-space-2xl);
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
+}
+
+/* 전체 페이지 빈 상태는 세로 정중앙보다 살짝 위(광학 중심 ~42%)에 배치한다 */
+.den-page-inner > .hkui-empty-state,
+.den-empty-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(300px, 56dvh, 520px);
+  padding-block: var(--hkui-sys-space-l) clamp(3rem, 12dvh, 7.5rem);
 }
 
 .den-page-caption {
@@ -1112,17 +1151,185 @@
   word-break: break-word;
 }
 
+/* ==========================================================================
+   로그인 화면 — 데스크톱 2단 에디토리얼 프레임 · 모바일 무박스 네이티브 폼
+   ========================================================================== */
+
 .den-login-wrap {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: var(--hkui-sys-space-l);
+  padding: var(--hkui-sys-space-xl) var(--hkui-sys-space-l);
+  overflow: hidden;
   background-color: var(--hkui-sys-color-surface-lowered);
 }
 
-.den-login-card {
+.den-login-backdrop {
+  position: absolute;
+  inset: -32px;
+  background-image: url("/brand/login-art.jpg");
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) saturate(1.12);
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.den-login-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 36%, transparent);
+  pointer-events: none;
+}
+
+.den-login-stage {
+  position: relative;
+  z-index: 1;
+  width: min(920px, 100%);
+  min-height: 560px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  padding: var(--hkui-sys-space-s);
+  border-radius: calc(var(--hkui-sys-radius-box) * 1.4);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: var(--hkui-sys-color-surface-default);
+  border: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 82%, transparent);
+  box-shadow: var(--hkui-sys-shadow-l, 0 24px 64px color-mix(in oklch, black 18%, transparent));
+}
+
+.den-login-art-pane {
+  position: relative;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  overflow: hidden;
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-login-art-img {
   width: 100%;
-  max-width: 420px;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.den-login-form-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-xl);
+  padding: clamp(2rem, 4vw, 3.25rem) clamp(1.75rem, 4vw, 3rem);
+}
+
+.den-login-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-login-eyebrow {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 500;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-login-headline {
+  margin: 0;
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: clamp(1.65rem, 2.7vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+  color: var(--hkui-sys-color-text-normal);
+  word-break: keep-all;
+}
+
+.den-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-login-submit {
+  margin-top: var(--hkui-sys-space-2xs);
+  width: 100%;
+}
+
+.den-login-help {
+  margin: var(--hkui-sys-space-2xs) 0 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.5;
+}
+
+.den-login-brand-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  padding-top: var(--hkui-sys-space-m);
+}
+
+.den-login-brand-name {
+  font-size: var(--hkui-sys-font-size-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-login-brand-tagline {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.4;
+}
+
+@container style(--hkui-sys-depth: flat) {
+  .den-login-backdrop {
+    filter: none;
+    opacity: 0.14;
+  }
+
+  .den-login-stage {
+    box-shadow: none;
+    border-radius: var(--hkui-sys-radius-box);
+  }
+}
+
+@media (max-width: 767px) {
+  .den-login-wrap {
+    padding: 0;
+    align-items: stretch;
+    background-color: var(--hkui-sys-color-surface-default);
+  }
+
+  .den-login-backdrop,
+  .den-login-scrim,
+  .den-login-art-pane {
+    display: none;
+  }
+
+  .den-login-stage {
+    width: 100%;
+    min-height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .den-login-form-pane {
+    justify-content: center;
+    padding: max(var(--hkui-sys-space-2xl), env(safe-area-inset-top, 0px)) var(--hkui-sys-space-l)
+      max(var(--hkui-sys-space-xl), env(safe-area-inset-bottom, 0px));
+    gap: var(--hkui-sys-space-xl);
+  }
+
+  .den-login-brand-foot {
+    padding-top: var(--hkui-sys-space-s);
+  }
 }
 
 /* ModalDialog / AlertDialog 자체에 기본 패딩(space-l)이 있으므로 안쪽 콘텐츠에는 중복 패딩을 두지 않는다 */
@@ -1135,8 +1342,52 @@
 
 .den-dialog-title {
   margin: 0;
+  font-size: var(--hkui-sys-font-size-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Linear 스타일 미니멀 폼 · 모달 유틸리티 */
+.den-linear-prop-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  padding-bottom: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-linear-prop-strip .hkui-select {
+  width: auto;
+  min-width: 112px;
+}
+
+.den-linear-title-field .hkui-text-field-input {
   font-size: var(--hkui-sys-font-size-xl);
   font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.den-linear-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  padding-top: var(--hkui-sys-space-s);
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-s);
+}
+
+@media (max-width: 640px) {
+  .den-form-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ==========================================================================
@@ -3206,7 +3457,33 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--hkui-sys-space-xs);
-  align-items: start;
+  align-items: end;
+}
+
+.den-attr-del-btn {
+  opacity: 0;
+  transition: opacity var(--hkui-sys-transition-fast);
+}
+
+.den-attr-field-row:is(:hover, :focus-within) .den-attr-del-btn,
+.den-attr-bool-row:is(:hover, :focus-within) .den-attr-del-btn {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .den-attr-del-btn {
+    opacity: 1;
+  }
+}
+
+.den-attr-add-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  padding: var(--hkui-sys-space-xs);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
 }
 
 @media (max-width: 640px) {

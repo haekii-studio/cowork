@@ -152,15 +152,39 @@ function AdminUsersPage() {
         label="팀원 계정 생성"
       >
         <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <h2 className="den-dialog-title">팀원 계정 생성</h2>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">팀원 계정 생성</h2>
+            <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={() => createDialogRef.current?.close()}>
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
           {formError ? (
             <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}
           <FieldGroup>
+            <div className="den-form-grid-2">
+              <Field label="표시 이름" required>
+                <TextField
+                  variant="filled"
+                  placeholder="예: 홍길동"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field label="역할">
+                <Select variant="filled" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+                  <option value="member">팀원</option>
+                  <option value="admin">관리자</option>
+                  <option value="owner">오너</option>
+                </Select>
+              </Field>
+            </div>
             <Field label="이메일" required>
               <TextField
+                variant="filled"
                 type="email"
                 placeholder="member@example.com"
                 value={email}
@@ -168,43 +192,34 @@ function AdminUsersPage() {
                 required
               />
             </Field>
-            <Field label="표시 이름" required>
-              <TextField
-                placeholder="예: 홍길동"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-              />
-            </Field>
             <Field label="초기 비밀번호" description="최소 12자 이상" required>
               <TextField
+                variant="filled"
                 type="password"
                 minLength={12}
+                placeholder="12자 이상 입력"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </Field>
-            <Field label="역할">
-              <Select value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
-                <option value="member">팀원 (member — 열람 · 초안 제안 · PAT)</option>
-                <option value="admin">관리자 (admin — 승인 · 피드 · 프로젝트 · 사용자)</option>
-                <option value="owner">오너 (owner — 전체 권한)</option>
-              </Select>
-            </Field>
           </FieldGroup>
-          <div className="den-row" style={{ justifyContent: "flex-end" }}>
-            <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
-              취소
-            </Button>
-            <Button
-              type="submit"
-              color="brand"
-              variant="accent"
-              loading={createMutation.isPending}
-            >
-              생성
-            </Button>
+          <div className="den-linear-footer">
+            <span />
+            <div className="den-row">
+              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                loading={createMutation.isPending}
+              >
+                계정 생성
+              </Button>
+            </div>
           </div>
         </form>
       </ModalDialog>

@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -163,24 +162,23 @@ function AdminLlmProvidersPage() {
       </Callout>
 
       {providers.length === 0 ? (
-        <Card variant="outlined" size="l">
-          <DenEmptyState
-            kind="empty"
-            title="등록된 AI 서비스가 없습니다"
-            description="OpenAI, Anthropic, Google Gemini 또는 사내 호환 엔드포인트를 등록하면 팀원별 1:1 AI 비서가 바로 활성화됩니다."
-            actions={
-              <Button
-                color="brand"
-                variant="accent"
-                size="s"
-                start={<Icon name="plus" size={15} />}
-                onClick={() => dialogRef.current?.showModal()}
-              >
-                첫 AI 서비스 등록
-              </Button>
-            }
-          />
-        </Card>
+        <DenEmptyState
+          stage
+          kind="empty"
+          title="등록된 AI 서비스가 없습니다"
+          description="OpenAI, Anthropic, Google Gemini 또는 사내 호환 엔드포인트를 등록하면 팀원별 1:1 AI 비서가 바로 활성화됩니다."
+          actions={
+            <Button
+              color="brand"
+              variant="accent"
+              size="s"
+              start={<Icon name="plus" size={15} />}
+              onClick={() => dialogRef.current?.showModal()}
+            >
+              첫 AI 서비스 등록
+            </Button>
+          }
+        />
       ) : (
         <div className="den-table-frame">
           <Table size="m" striped>
@@ -289,35 +287,40 @@ function AdminLlmProvidersPage() {
           ) : null}
 
           <FieldGroup>
-            <Field label="표시 이름" required>
-              <TextField
-                size="m"
-                required
-                placeholder="예: 팀 공용 OpenAI"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
+            <div className="den-form-grid-2">
+              <Field label="표시 이름" required>
+                <TextField
+                  variant="filled"
+                  size="m"
+                  required
+                  placeholder="예: 팀 공용 OpenAI"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </Field>
 
-            <Field label="AI 서비스" required>
-              <Select
-                size="m"
-                value={providerType}
-                onChange={(e) => {
-                  const next = e.target.value as LlmProviderType;
-                  setProviderType(next);
-                  setDefaultModel(MODEL_PLACEHOLDERS[next].split(" ")[0] ?? "");
-                }}
-              >
-                <option value="openai">OpenAI</option>
-                <option value="anthropic">Anthropic (Claude)</option>
-                <option value="google">Google Gemini</option>
-                <option value="openai_compatible">OpenAI 호환 (Ollama · LiteLLM · vLLM)</option>
-              </Select>
-            </Field>
+              <Field label="AI 서비스" required>
+                <Select
+                  variant="filled"
+                  size="m"
+                  value={providerType}
+                  onChange={(e) => {
+                    const next = e.target.value as LlmProviderType;
+                    setProviderType(next);
+                    setDefaultModel(MODEL_PLACEHOLDERS[next].split(" ")[0] ?? "");
+                  }}
+                >
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic (Claude)</option>
+                  <option value="google">Google Gemini</option>
+                  <option value="openai_compatible">OpenAI 호환</option>
+                </Select>
+              </Field>
+            </div>
 
             <Field label="기본 모델 ID" required>
               <TextField
+                variant="filled"
                 size="m"
                 required
                 placeholder={MODEL_PLACEHOLDERS[providerType]}
@@ -329,15 +332,16 @@ function AdminLlmProvidersPage() {
             <Field
               label={
                 providerType === "openai_compatible"
-                  ? "베이스 URL (필수)"
+                  ? "베이스 URL"
                   : "커스텀 베이스 URL (선택)"
               }
               required={providerType === "openai_compatible"}
             >
               <TextField
+                variant="filled"
                 size="m"
                 required={providerType === "openai_compatible"}
-                placeholder="예: https://openrouter.ai/api/v1 또는 http://host:11434/v1"
+                placeholder="https://openrouter.ai/api/v1 또는 http://host:11434/v1"
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
               />
@@ -345,45 +349,47 @@ function AdminLlmProvidersPage() {
 
             <Field label="API 키" description="암호화되어 저장되며, 저장 후에는 원문이 다시 표시되지 않습니다." required>
               <TextField
+                variant="filled"
                 size="m"
                 type="password"
                 required
                 autoComplete="new-password"
-                placeholder="API 키를 입력하세요 (로컬 Ollama는 임의 문자열)"
+                placeholder="API 키 입력 (로컬 Ollama는 임의 문자열)"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
               />
             </Field>
+          </FieldGroup>
 
+          <div className="den-linear-footer">
             <label className="den-switch-label">
               <Switch
                 size="s"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
               />
-              <span>팀 기본 AI 서비스로 바로 지정</span>
+              <span>팀 기본 서비스로 지정</span>
             </label>
-          </FieldGroup>
-
-          <div className="den-row-end">
-            <Button
-              type="button"
-              variant="plain"
-              size="s"
-              onClick={() => dialogRef.current?.close()}
-            >
-              취소
-            </Button>
-            <Button
-              type="submit"
-              color="brand"
-              variant="accent"
-              size="s"
-              disabled={createMutation.isPending}
-              start={<Icon name="check" size={15} />}
-            >
-              {createMutation.isPending ? "저장 중..." : "저장"}
-            </Button>
+            <div className="den-row">
+              <Button
+                type="button"
+                variant="plain"
+                size="s"
+                onClick={() => dialogRef.current?.close()}
+              >
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                disabled={createMutation.isPending}
+                start={<Icon name="check" size={15} />}
+              >
+                {createMutation.isPending ? "저장 중..." : "저장"}
+              </Button>
+            </div>
           </div>
         </form>
       </ModalDialog>

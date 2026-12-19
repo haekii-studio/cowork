@@ -646,14 +646,14 @@ packages:
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
   '@haekii-studio/ui-react@file:../../rebapui/packages/react/dist/haekii-studio-ui-react-0.5.0.tgz':
-    resolution: {integrity: sha512-jtLmCfknCKpO2GXUK7VsstaroX0weBzemPkQaNMY25rtJpvhKHqP7p47e616+6WA5ZEptU5nNXTA3GinlpM4OA==, tarball: file:../../rebapui/packages/react/dist/haekii-studio-ui-react-0.5.0.tgz}
+    resolution: {integrity: sha512-l9k2qdTs39AgEXa153/z0v+Z6BLwvhGtKGsNaRmT2u1UYiEnxEWbcKzOVznL6xppEjYAAoXI4Gi5mRvWzcyi6w==, tarball: file:../../rebapui/packages/react/dist/haekii-studio-ui-react-0.5.0.tgz}
     version: 0.5.0
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
   '@haekii-studio/ui@file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.5.0.tgz':
-    resolution: {integrity: sha512-aA0eBa42fJC5qwkUgBpAU8WFILECy8hClet4cda+qtcF3jm8BcLoGkOGCnXz1dejp9MdopFJ2sqdTHWKpcwbTA==, tarball: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.5.0.tgz}
+    resolution: {integrity: sha512-TQVxbKprEzJ7P4PUc6MqREQ+sF7AQgbjvKKYhmet1FTx5aQzejaa6m4uzrG0Xd8I3WOHSZHMpN2QOi8SgqD/sA==, tarball: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.5.0.tgz}
     version: 0.5.0
 
   '@humanfs/core@0.19.2':

@@ -272,6 +272,7 @@ function FeedHomePage() {
             />
           ) : posts.length === 0 ? (
             <DenEmptyState
+              stage
               kind={hasFilter ? "search" : "empty"}
               title={hasFilter ? "조건에 맞는 게시물이 없습니다" : "아직 피드 게시물이 없습니다"}
               description={

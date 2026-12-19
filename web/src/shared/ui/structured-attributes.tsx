@@ -153,6 +153,7 @@ export function StructuredAttributesEditor({
   rows = 10,
 }: StructuredAttributesEditorProps) {
   const [mode, setMode] = useState<"form" | "json">("form");
+  const [addingField, setAddingField] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [newVal, setNewVal] = useState("");
 
@@ -186,6 +187,7 @@ export function StructuredAttributesEditor({
     onJsonChange(JSON.stringify(next, null, 2));
     setNewKey("");
     setNewVal("");
+    setAddingField(false);
   };
 
   const effectiveMode = parsedObj ? mode : "json";
@@ -193,7 +195,9 @@ export function StructuredAttributesEditor({
   return (
     <div className="den-stack-s">
       <div className="den-row-between">
-        <span className="den-muted">편집 방식</span>
+        <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+          상세 내용
+        </span>
         <SegmentedControl
           label="속성 편집 방식"
           size="xs"
@@ -201,8 +205,8 @@ export function StructuredAttributesEditor({
           value={effectiveMode}
           onValueChange={(next) => setMode(next as "form" | "json")}
           options={[
-            { value: "form", label: "항목별 편집", disabled: !parsedObj },
-            { value: "json", label: "JSON 직접 편집" },
+            { value: "form", label: "간편 입력", disabled: !parsedObj },
+            { value: "json", label: "JSON" },
           ]}
         />
       </div>
@@ -210,11 +214,11 @@ export function StructuredAttributesEditor({
       {effectiveMode === "form" && parsedObj ? (
         <div className="den-stack-s">
           {Object.entries(parsedObj).map(([key, value]) => {
-            const label = ATTRIBUTE_LABELS[key] ? `${ATTRIBUTE_LABELS[key]} (${key})` : key;
+            const label = labelForKey(key);
 
             if (typeof value === "boolean") {
               return (
-                <div key={key} className="den-row-between">
+                <div key={key} className="den-row-between den-attr-bool-row">
                   <label className="den-switch-label">
                     <Switch
                       size="s"
@@ -227,6 +231,7 @@ export function StructuredAttributesEditor({
                     type="button"
                     variant="plain"
                     size="xs"
+                    className="den-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
                   >
@@ -244,7 +249,8 @@ export function StructuredAttributesEditor({
                 <div key={key} className="den-attr-field-row">
                   <Field label={label} description="쉼표(,)로 여러 값을 구분합니다">
                     <TextField
-                      size="s"
+                      variant="filled"
+                      size="m"
                       value={value.map(String).join(", ")}
                       onChange={(e) =>
                         updateKey(
@@ -261,6 +267,7 @@ export function StructuredAttributesEditor({
                     type="button"
                     variant="plain"
                     size="xs"
+                    className="den-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
                   >
@@ -272,20 +279,22 @@ export function StructuredAttributesEditor({
 
             if (typeof value === "string" || typeof value === "number" || value === null) {
               const text = value === null ? "" : String(value);
-              const multiline = text.includes("\n") || text.length > 80 || key === "rule";
+              const multiline = text.includes("\n") || text.length > 80 || key === "rule" || key === "meaning" || key === "description";
               return (
                 <div key={key} className="den-attr-field-row">
                   <Field label={label}>
                     {multiline ? (
                       <Textarea
+                        variant="filled"
                         rows={3}
-                        size="s"
+                        size="m"
                         value={text}
                         onChange={(e) => updateKey(key, e.target.value)}
                       />
                     ) : (
                       <TextField
-                        size="s"
+                        variant="filled"
+                        size="m"
                         value={text}
                         onChange={(e) =>
                           updateKey(
@@ -302,6 +311,7 @@ export function StructuredAttributesEditor({
                     type="button"
                     variant="plain"
                     size="xs"
+                    className="den-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
                   >
@@ -313,8 +323,9 @@ export function StructuredAttributesEditor({
 
             return (
               <div key={key} className="den-attr-field-row">
-                <Field label={`${label} (중첩 JSON)`}>
+                <Field label={label}>
                   <Textarea
+                    variant="filled"
                     rows={3}
                     size="s"
                     className="den-mono"
@@ -332,6 +343,7 @@ export function StructuredAttributesEditor({
                   type="button"
                   variant="plain"
                   size="xs"
+                  className="den-attr-del-btn"
                   aria-label={`${label} 항목 삭제`}
                   onClick={() => removeKey(key)}
                 >
@@ -341,45 +353,74 @@ export function StructuredAttributesEditor({
             );
           })}
 
-          <div className="den-row" style={{ alignItems: "flex-end" }}>
-            <div style={{ flex: "1 1 140px" }}>
-              <TextField
+          {addingField ? (
+            <div className="den-attr-add-panel">
+              <div style={{ flex: "1 1 130px" }}>
+                <TextField
+                  variant="filled"
+                  size="s"
+                  aria-label="새 속성 이름"
+                  placeholder="항목 이름 (예: notes)"
+                  value={newKey}
+                  onChange={(e) => setNewKey(e.target.value)}
+                />
+              </div>
+              <div style={{ flex: "2 1 190px" }}>
+                <TextField
+                  variant="filled"
+                  size="s"
+                  aria-label="새 속성 값"
+                  placeholder="내용 입력"
+                  value={newVal}
+                  onChange={(e) => setNewVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddField();
+                    }
+                  }}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="filled"
+                color="brand"
                 size="s"
-                aria-label="새 속성 이름"
-                placeholder="새 항목 이름 (예: notes)"
-                value={newKey}
-                onChange={(e) => setNewKey(e.target.value)}
-              />
-            </div>
-            <div style={{ flex: "2 1 200px" }}>
-              <TextField
+                disabled={!newKey.trim()}
+                onClick={handleAddField}
+              >
+                추가
+              </Button>
+              <Button
+                type="button"
+                variant="plain"
                 size="s"
-                aria-label="새 속성 값"
-                placeholder="항목 내용"
-                value={newVal}
-                onChange={(e) => setNewVal(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddField();
-                  }
+                onClick={() => {
+                  setAddingField(false);
+                  setNewKey("");
+                  setNewVal("");
                 }}
-              />
+              >
+                취소
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outlined"
-              size="s"
-              disabled={!newKey.trim()}
-              start={<Icon name="plus" size={14} />}
-              onClick={handleAddField}
-            >
-              항목 추가
-            </Button>
-          </div>
+          ) : (
+            <div>
+              <Button
+                type="button"
+                variant="plain"
+                size="xs"
+                start={<Icon name="plus" size={14} />}
+                onClick={() => setAddingField(true)}
+              >
+                속성 추가
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <Textarea
+          variant="filled"
           rows={rows}
           resize="vertical"
           aria-label="속성 JSON"

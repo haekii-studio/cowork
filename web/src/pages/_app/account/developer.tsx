@@ -330,6 +330,7 @@ function AccountDeveloperPage() {
             <Spinner label="토큰 목록 불러오는 중" />
           ) : tokens.length === 0 ? (
             <DenEmptyState
+              stage
               kind="empty"
               title="발급된 액세스 토큰이 없습니다"
               description="로컬 코딩 에이전트에서 Den MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
@@ -426,6 +427,7 @@ function AccountDeveloperPage() {
             <Spinner label="프로젝트 목록 불러오는 중" />
           ) : projects.length === 0 ? (
             <DenEmptyState
+              stage
               kind="empty"
               title="연결 가능한 프로젝트가 없습니다"
               description="빠른 시작 탭에서 전역 MCP를 연결하고 에이전트에게 'Den으로 온보딩해 줘'라고 요청하거나, 관리자에게 프로젝트 등록을 요청하세요."
@@ -501,30 +503,39 @@ function AccountDeveloperPage() {
         label="새 액세스 토큰 발급"
       >
         <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <h2 className="den-dialog-title">새 액세스 토큰 발급</h2>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">새 액세스 토큰 발급</h2>
+            <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={() => createDialogRef.current?.close()}>
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
           {formError ? (
             <Callout color="danger" size="s" role="alert">
               <p>{formError}</p>
             </Callout>
           ) : null}
           <FieldGroup>
-            <Field label="토큰 이름" required>
-              <TextField
-                placeholder="예: 내 노트북 코딩 에이전트"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="유효 기간 (일)" description="비워 두면 무기한">
-              <TextField
-                type="number"
-                min={1}
-                max={365}
-                value={expiresInDays}
-                onChange={(e) => setExpiresInDays(e.target.value)}
-              />
-            </Field>
+            <div className="den-form-grid-2">
+              <Field label="토큰 이름" required>
+                <TextField
+                  variant="filled"
+                  placeholder="예: 내 노트북 코딩 에이전트"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field label="유효 기간 (일)" description="비워 두면 무기한">
+                <TextField
+                  variant="filled"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={expiresInDays}
+                  onChange={(e) => setExpiresInDays(e.target.value)}
+                />
+              </Field>
+            </div>
             <Field label="권한 범위" required>
               <div className="den-stack-xs">
                 {availableScopes.map((item) => (
@@ -543,19 +554,23 @@ function AccountDeveloperPage() {
               </div>
             </Field>
           </FieldGroup>
-          <div className="den-row-end">
-            <Button variant="outlined" onClick={() => createDialogRef.current?.close()}>
-              취소
-            </Button>
-            <Button
-              type="submit"
-              color="brand"
-              variant="accent"
-              loading={createMutation.isPending}
-              disabled={selectedScopes.length === 0}
-            >
-              토큰 발급
-            </Button>
+          <div className="den-linear-footer">
+            <span />
+            <div className="den-row">
+              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                loading={createMutation.isPending}
+                disabled={selectedScopes.length === 0}
+              >
+                토큰 발급
+              </Button>
+            </div>
           </div>
         </form>
       </ModalDialog>

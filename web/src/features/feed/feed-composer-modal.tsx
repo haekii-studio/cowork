@@ -258,27 +258,22 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
     >
       <form className="den-dialog-content" onSubmit={handleSubmit}>
         <div className="den-row-between">
-          <h2 className="den-dialog-title">새 게시물 작성</h2>
-          <Button variant="plain" size="xs" aria-label="닫기" onClick={handleClose}>
-            <Icon name="close" size={16} />
-          </Button>
-        </div>
-
-        <div className="den-composer-grid">
-          <Field label="게시물 유형">
+          <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
             <Select
+              variant="filled"
               size="s"
+              aria-label="게시물 유형"
               value={postKind}
               onChange={(e) => setPostKind(e.target.value as "post" | "announcement")}
             >
               <option value="post">팀 소식</option>
               {isAdmin ? <option value="announcement">전사 공지</option> : null}
             </Select>
-          </Field>
 
-          <Field label="공개 범위">
             <Select
+              variant="filled"
               size="s"
+              aria-label="공개 범위"
               value={visibility}
               onChange={(e) => {
                 const next = e.target.value as FeedVisibility;
@@ -290,12 +285,12 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               <option value="project">프로젝트 한정</option>
               {isAdmin ? <option value="admin_only">운영자 전용</option> : null}
             </Select>
-          </Field>
 
-          {visibility === "project" ? (
-            <Field label="대상 프로젝트" required>
+            {visibility === "project" ? (
               <Select
+                variant="filled"
                 size="s"
+                aria-label="대상 프로젝트"
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
                 required
@@ -303,63 +298,50 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                 <option value="">프로젝트 선택...</option>
                 {projects.map((proj) => (
                   <option key={proj.id} value={proj.id}>
-                    {proj.name} ({proj.slug})
+                    {proj.name}
                   </option>
                 ))}
               </Select>
-            </Field>
-          ) : null}
+            ) : null}
+          </div>
+          <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={handleClose}>
+            <Icon name="close" size={16} />
+          </Button>
         </div>
 
-        <Field label="제목 (선택)">
+        <div className="den-stack-xs">
           <TextField
-            size="m"
+            variant="plain"
+            size="l"
+            className="den-linear-title-field"
+            aria-label="제목 (선택)"
             maxLength={160}
-            placeholder="핵심 요약 제목을 입력할 수 있습니다"
+            placeholder="제목 (선택)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-        </Field>
 
-        <Field label="본문" required>
           <Textarea
+            variant="plain"
             rows={5}
             maxLength={8000}
             required
-            placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 작성해 주세요..."
+            aria-label="본문"
+            placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 편하게 작성해 주세요..."
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
-        </Field>
+        </div>
 
         {/* 이미지 첨부 */}
         <div className="den-stack-xs">
-          <div className="den-row-between">
-            <span className="den-muted">이미지 첨부 ({media.length}/4 · 최대 4MB)</span>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              style={{ display: "none" }}
-              onChange={(e) => void handleFileChange(e)}
-            />
-            <Button
-              type="button"
-              variant="outlined"
-              size="xs"
-              disabled={media.length >= 4 || uploadMutation.isPending}
-              start={
-                uploadMutation.isPending ? (
-                  <Spinner size="s" label="업로드 중" />
-                ) : (
-                  <Icon name="image" size={14} />
-                )
-              }
-              onClick={() => fileInputRef.current?.click()}
-            >
-              이미지 추가
-            </Button>
-          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            style={{ display: "none" }}
+            onChange={(e) => void handleFileChange(e)}
+          />
 
           {media.length > 0 ? (
             <div className="den-composer-media-list">
@@ -398,6 +380,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               <div className="den-row">
                 <div style={{ flex: 1, minWidth: "200px" }}>
                   <TextField
+                    variant="filled"
                     size="s"
                     aria-label="링크 URL"
                     placeholder="https://... 공유할 링크 주소 추가 (최대 3개)"
@@ -416,7 +399,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                 </div>
                 <Button
                   type="button"
-                  variant="outlined"
+                  variant="filled"
                   size="s"
                   disabled={
                     !linkUrlInput.trim() || linkPreviews.length >= 3 || linkPreviewMutation.isPending
@@ -457,6 +440,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                   <div className="den-row">
                     <div style={{ flex: 1, minWidth: "150px" }}>
                       <TextField
+                        variant="filled"
                         size="s"
                         list="den-ontology-entity-keys"
                         placeholder="예: product.sample-app"
@@ -477,7 +461,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                         ))}
                       </datalist>
                     </div>
-                    <Button type="button" variant="outlined" size="s" onClick={handleAddEntityRef}>
+                    <Button type="button" variant="filled" size="s" onClick={handleAddEntityRef}>
                       추가
                     </Button>
                   </div>
@@ -509,6 +493,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
 
               <Field label="태그 (쉼표로 구분)">
                 <TextField
+                  variant="filled"
                   size="s"
                   placeholder="release, governance, daily"
                   value={tagsInput}
@@ -519,19 +504,35 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
           </div>
         </details>
 
-        <div className="den-row-between">
-          {isAdmin ? (
-            <label className="den-switch-label">
-              <Switch
-                size="s"
-                checked={pinned}
-                onChange={(e) => setPinned(e.target.checked)}
-              />
-              <span>피드 상단에 고정</span>
-            </label>
-          ) : (
-            <span />
-          )}
+        <div className="den-linear-footer">
+          <div className="den-row">
+            <Button
+              type="button"
+              variant="filled"
+              size="xs"
+              disabled={media.length >= 4 || uploadMutation.isPending}
+              start={
+                uploadMutation.isPending ? (
+                  <Spinner size="s" label="업로드 중" />
+                ) : (
+                  <Icon name="image" size={14} />
+                )
+              }
+              onClick={() => fileInputRef.current?.click()}
+            >
+              이미지 {media.length > 0 ? `(${media.length}/4)` : ""}
+            </Button>
+            {isAdmin ? (
+              <label className="den-switch-label">
+                <Switch
+                  size="s"
+                  checked={pinned}
+                  onChange={(e) => setPinned(e.target.checked)}
+                />
+                <span>상단 고정</span>
+              </label>
+            ) : null}
+          </div>
 
           <div className="den-row">
             <Button type="button" variant="plain" size="s" onClick={handleClose}>

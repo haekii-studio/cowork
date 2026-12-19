@@ -279,23 +279,28 @@ function OntologyDetailPage() {
                   />
                   <Field label="변경 사유">
                     <TextField
+                      variant="filled"
                       placeholder="변경 이유를 간단히 기록하세요"
                       value={editReason}
                       onChange={(e) => setEditReason(e.target.value)}
                     />
                   </Field>
-                  <div className="den-row-end">
-                    <Button type="button" variant="outlined" onClick={() => setEditJson(null)}>
-                      취소
-                    </Button>
-                    <Button
-                      type="submit"
-                      color="brand"
-                      variant="accent"
-                      loading={updateMutation.isPending}
-                    >
-                      {isAdmin ? "저장" : "초안 제출"}
-                    </Button>
+                  <div className="den-linear-footer">
+                    <span />
+                    <div className="den-row">
+                      <Button type="button" variant="plain" size="s" onClick={() => setEditJson(null)}>
+                        취소
+                      </Button>
+                      <Button
+                        type="submit"
+                        color="brand"
+                        variant="accent"
+                        size="s"
+                        loading={updateMutation.isPending}
+                      >
+                        {isAdmin ? "저장" : "초안 제출"}
+                      </Button>
+                    </div>
                   </div>
                 </form>
               )}
