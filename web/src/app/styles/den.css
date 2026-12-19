@@ -509,7 +509,8 @@
    ========================================================================== */
 
 .den-page-frame {
-  --den-header-h: calc(2rem * var(--hkui-sys-scale-field) + var(--hkui-sys-space-s) * 2 + 4px);
+  --den-header-ctrl-h: calc(2rem * var(--hkui-sys-scale-field));
+  --den-header-h: calc(var(--den-header-ctrl-h) + var(--hkui-sys-space-s) * 2 + 4px);
   --den-glass-bg: light-dark(
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 64%, transparent),
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 56%, transparent)
@@ -574,8 +575,8 @@
 
 /* 헤더 원형 아이콘 버튼 (기본 원형 배경 + 뒤 콘텐츠 존재 시 글래스 전환) */
 .den-header-icon-btn.hkui-button {
-  width: calc(2.125rem * var(--hkui-sys-scale-field));
-  height: calc(2.125rem * var(--hkui-sys-scale-field));
+  width: var(--den-header-ctrl-h, calc(2rem * var(--hkui-sys-scale-field)));
+  height: var(--den-header-ctrl-h, calc(2rem * var(--hkui-sys-scale-field)));
   padding: 0;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
@@ -594,13 +595,16 @@
 }
 
 .den-page-crumbs {
+  display: inline-flex;
+  align-items: center;
+  height: var(--den-header-ctrl-h);
   min-width: 0;
   overflow: hidden;
-  padding: 6px 12px;
-  margin-inline-start: -4px;
+  padding: 0 14px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
   border: 1px solid transparent;
+  box-sizing: border-box;
   transition:
     background-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
     border-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
@@ -608,6 +612,7 @@
 }
 
 .den-page-bar-right .hkui-button {
+  height: var(--den-header-ctrl-h);
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
 }
@@ -653,15 +658,27 @@
   display: inline-flex;
   align-items: center;
   gap: var(--hkui-sys-space-2xs);
+  height: var(--den-header-ctrl-h);
   min-width: 0;
-  padding: 4px 12px 4px 6px;
+  padding: 0 14px 0 6px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
   border: 1px solid transparent;
+  box-sizing: border-box;
   transition:
     background-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
     border-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
     box-shadow var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
+}
+
+.den-mobile-title-row .den-header-icon-btn.hkui-button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .den-mobile-title {
@@ -2260,7 +2277,8 @@
 
 /* 중앙 대화 캔버스 + 완전 투명 플로팅 글래스 헤더 (메시지가 헤더 뒤로 지나가며 원형·알약만 글래스로 굴절) */
 .den-chat-stage {
-  --den-header-h: calc(2rem * var(--hkui-sys-scale-field) + var(--hkui-sys-space-s) * 2 + 8px);
+  --den-header-ctrl-h: calc(2rem * var(--hkui-sys-scale-field));
+  --den-header-h: calc(var(--den-header-ctrl-h) + var(--hkui-sys-space-s) * 2 + 8px);
   --den-glass-bg: light-dark(
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 64%, transparent),
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 56%, transparent)
@@ -2346,8 +2364,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(2.125rem * var(--hkui-sys-scale-field));
-  height: calc(2.125rem * var(--hkui-sys-scale-field));
+  width: var(--den-header-ctrl-h);
+  height: var(--den-header-ctrl-h);
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--hkui-sys-radius-pill);
@@ -2446,11 +2464,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  height: var(--den-header-ctrl-h);
   max-width: 240px;
-  padding: 4px 12px 4px 6px;
+  padding: 0 12px 0 5px;
   border: 1px solid transparent;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
+  box-sizing: border-box;
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
   font: inherit;
