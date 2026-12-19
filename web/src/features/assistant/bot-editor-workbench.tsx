@@ -1083,7 +1083,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                   집계된 모델 호출 이력이 없습니다.
                 </p>
               ) : (
-                <Table size="s" striped>
+                <Table size="s">
                   <thead>
                     <tr>
                       <th scope="col">모델</th>

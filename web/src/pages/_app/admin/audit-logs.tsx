@@ -113,7 +113,7 @@ function AdminAuditLogsPage() {
         />
       ) : (
         <div className="den-table-frame">
-          <Table size="s" striped stickyHeader>
+          <Table size="s" stickyHeader>
             <thead>
               <tr>
                 <th scope="col">시각</th>

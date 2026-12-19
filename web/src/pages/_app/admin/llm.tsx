@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Callout,
   Field,
@@ -21,6 +20,7 @@ import type { LlmProviderType, LlmProviderView } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
+import { StatusDotBadge } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/admin/llm")({
   component: AdminLlmProvidersPage,
@@ -180,14 +180,12 @@ function AdminLlmProvidersPage() {
           }
         />
       ) : (
-        <div className="den-table-frame">
-          <Table size="m" striped>
+        <div className="den-table-canvas">
+          <Table size="m">
             <thead>
               <tr>
-                <th scope="col">이름</th>
-                <th scope="col">유형</th>
+                <th scope="col">AI 서비스</th>
                 <th scope="col">기본 모델</th>
-                <th scope="col">API 키 힌트</th>
                 <th scope="col">상태</th>
                 <th scope="col" data-align="end">
                   작업
@@ -198,64 +196,81 @@ function AdminLlmProvidersPage() {
               {providers.map((prov) => (
                 <tr key={prov.id}>
                   <td>
-                    <strong>{prov.name}</strong>
-                    {prov.baseUrl ? <div className="den-mono den-muted">{prov.baseUrl}</div> : null}
-                  </td>
-                  <td>
-                    <Badge color="brand" variant="outlined" size="xs">
-                      {PROVIDER_LABELS[prov.providerType]}
-                    </Badge>
-                  </td>
-                  <td className="den-mono">{prov.defaultModel}</td>
-                  <td className="den-mono den-muted">{prov.apiKeyHint}</td>
-                  <td>
-                    <div className="den-row" style={{ gap: "4px" }}>
-                      {prov.isDefault ? (
-                        <Badge color="success" variant="filled-outlined" size="xs">
-                          기본값
-                        </Badge>
-                      ) : null}
-                      <Badge color={prov.enabled ? "neutral" : "danger"} variant="outlined" size="xs">
-                        {prov.enabled ? "활성" : "비활성"}
-                      </Badge>
+                    <div className="den-table-entity">
+                      <div
+                        className="den-table-icon"
+                        data-tone={prov.isDefault ? "brand" : prov.enabled ? "success" : "neutral"}
+                        aria-hidden="true"
+                      >
+                        <Icon name="sparkles" size={18} />
+                      </div>
+                      <div className="den-table-entity-text">
+                        <div className="den-table-title">{prov.name}</div>
+                        <div className="den-table-sub">
+                          {PROVIDER_LABELS[prov.providerType]} ·{" "}
+                          <span className="den-table-sub-code">{prov.apiKeyHint}</span>
+                          {prov.baseUrl ? (
+                            <>
+                              {" · "}
+                              <span className="den-table-sub-code">{prov.baseUrl}</span>
+                            </>
+                          ) : null}
+                        </div>
+                      </div>
                     </div>
                   </td>
+                  <td>
+                    <span className="den-table-sub-code">{prov.defaultModel}</span>
+                  </td>
+                  <td>
+                    <StatusDotBadge
+                      color={!prov.enabled ? "danger" : prov.isDefault ? "brand" : "success"}
+                    >
+                      {!prov.enabled ? "비활성" : prov.isDefault ? "기본값" : "활성"}
+                    </StatusDotBadge>
+                  </td>
                   <td data-align="end">
-                    <div className="den-row-end" style={{ gap: "4px" }}>
-                      {!prov.isDefault && prov.enabled ? (
+                    <div className="den-table-meta-cell">
+                      <span className="den-table-meta-rest den-table-meta-rest--swap">관리</span>
+                      <div className="den-table-row-actions">
+                        {!prov.isDefault && prov.enabled ? (
+                          <Button
+                            variant="filled"
+                            size="xs"
+                            disabled={updateMutation.isPending}
+                            onClick={() =>
+                              updateMutation.mutate({ id: prov.id, payload: { isDefault: true } })
+                            }
+                          >
+                            기본값 지정
+                          </Button>
+                        ) : null}
                         <Button
-                          variant="outlined"
+                          variant="plain"
                           size="xs"
                           disabled={updateMutation.isPending}
                           onClick={() =>
-                            updateMutation.mutate({ id: prov.id, payload: { isDefault: true } })
+                            updateMutation.mutate({
+                              id: prov.id,
+                              payload: {
+                                enabled: !prov.enabled,
+                                isDefault: prov.enabled ? false : undefined,
+                              },
+                            })
                           }
                         >
-                          기본값 지정
+                          {prov.enabled ? "비활성화" : "활성화"}
                         </Button>
-                      ) : null}
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        disabled={updateMutation.isPending}
-                        onClick={() =>
-                          updateMutation.mutate({
-                            id: prov.id,
-                            payload: { enabled: !prov.enabled, isDefault: prov.enabled ? false : undefined },
-                          })
-                        }
-                      >
-                        {prov.enabled ? "비활성화" : "활성화"}
-                      </Button>
-                      <Button
-                        variant="plain"
-                        color="danger"
-                        size="xs"
-                        disabled={deleteMutation.isPending}
-                        onClick={() => setPendingDeleteProvider(prov)}
-                      >
-                        삭제
-                      </Button>
+                        <Button
+                          variant="plain"
+                          color="danger"
+                          size="xs"
+                          disabled={deleteMutation.isPending}
+                          onClick={() => setPendingDeleteProvider(prov)}
+                        >
+                          삭제
+                        </Button>
+                      </div>
                     </div>
                   </td>
                 </tr>

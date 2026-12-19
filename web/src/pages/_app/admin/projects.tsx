@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Callout,
   Card,
@@ -18,6 +17,7 @@ import {
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ProjectView } from "@/shared/api/types";
+import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
@@ -26,7 +26,7 @@ import { Page } from "@/shared/ui/layout/page";
 import {
   CatalogTypeBadge,
   DriftStatusBadge,
-  VisibilityBadge,
+  StatusDotBadge,
 } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/admin/projects")({
@@ -165,13 +165,11 @@ function AdminProjectsPage() {
           }
         />
       ) : (
-        <div className="den-table-frame">
-          <Table size="m" striped>
+        <div className="den-table-canvas">
+          <Table size="m">
             <thead>
               <tr>
-                <th scope="col">슬러그</th>
-                <th scope="col">이름 · 저장소</th>
-                <th scope="col">연결 제품 지식</th>
+                <th scope="col">프로젝트</th>
                 <th scope="col">공개 범위</th>
                 <th scope="col">상태</th>
                 <th scope="col" data-align="end">
@@ -180,55 +178,106 @@ function AdminProjectsPage() {
               </tr>
             </thead>
             <tbody>
-              {projects.map((p) => (
-                <tr key={p.id}>
-                  <td className="den-mono" style={{ fontWeight: 600 }}>
-                    {p.slug}
-                  </td>
-                  <td>
-                    <div>{p.name}</div>
-                    {p.repoSlug ? <div className="den-mono den-muted">{p.repoSlug}</div> : null}
-                  </td>
-                  <td className="den-mono">{p.ontologyProductKey ?? "-"}</td>
-                  <td>
-                    <VisibilityBadge visibility={p.visibility} />
-                  </td>
-                  <td>
-                    <Badge color={p.isActive ? "success" : "neutral"} size="s">
-                      {p.isActive ? "활성" : "비활성"}
-                    </Badge>
-                  </td>
-                  <td data-align="end">
-                    <div className="den-row-end">
-                      <Button
-                        size="xs"
-                        variant={selectedSlug === p.slug ? "accent" : "outlined"}
-                        color={selectedSlug === p.slug ? "brand" : "neutral"}
-                        onClick={() => setSelectedSlug(p.slug)}
-                      >
-                        MCP 설정
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="plain"
-                        loading={rotateMutation.isPending && rotateMutation.variables === p.slug}
-                        onClick={() => rotateMutation.mutate(p.slug)}
-                      >
-                        토큰 재발급
-                      </Button>
-                      <Button
-                        size="xs"
-                        color="danger"
-                        variant="plain"
-                        loading={deleteMutation.isPending && deleteMutation.variables === p.slug}
-                        onClick={() => setPendingDeleteProject(p)}
-                      >
-                        삭제
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {projects.map((p) => {
+                const isSelected = selectedSlug === p.slug;
+                const visibilityLabel =
+                  p.visibility === "public"
+                    ? "외부 공개"
+                    : p.visibility === "internal"
+                      ? "내부 전용"
+                      : "사내 전용";
+                return (
+                  <tr
+                    key={p.id}
+                    data-interactive=""
+                    data-selected={isSelected ? "" : undefined}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a, button")) return;
+                      setSelectedSlug(p.slug);
+                    }}
+                  >
+                    <td>
+                      <div className="den-table-entity">
+                        <div
+                          className="den-table-icon"
+                          data-tone={isSelected ? "brand" : "neutral"}
+                          aria-hidden="true"
+                        >
+                          <Icon name="folder" size={18} />
+                        </div>
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">{p.name}</div>
+                          <div className="den-table-sub">
+                            <span className="den-table-sub-code">{p.slug}</span>
+                            {p.repoSlug ? (
+                              <>
+                                {" · "}
+                                <span className="den-table-sub-code">{p.repoSlug}</span>
+                              </>
+                            ) : null}
+                            {p.ontologyProductKey ? (
+                              <>
+                                {" · "}
+                                <span className="den-table-sub-code">{p.ontologyProductKey}</span>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="den-table-cat">{visibilityLabel}</span>
+                    </td>
+                    <td>
+                      <StatusDotBadge color={p.isActive ? "success" : "neutral"}>
+                        {p.isActive ? "활성" : "비활성"}
+                      </StatusDotBadge>
+                    </td>
+                    <td data-align="end">
+                      <div className="den-table-meta-cell">
+                        {!isSelected ? (
+                          <span className="den-table-meta-rest den-table-meta-rest--swap">
+                            MCP 설정
+                          </span>
+                        ) : null}
+                        <div
+                          className={
+                            isSelected
+                              ? "den-table-row-actions den-table-row-actions--visible"
+                              : "den-table-row-actions"
+                          }
+                        >
+                          <Button
+                            size="xs"
+                            variant={isSelected ? "accent" : "filled"}
+                            color={isSelected ? "brand" : "neutral"}
+                            onClick={() => setSelectedSlug(p.slug)}
+                          >
+                            MCP 설정
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="plain"
+                            loading={rotateMutation.isPending && rotateMutation.variables === p.slug}
+                            onClick={() => rotateMutation.mutate(p.slug)}
+                          >
+                            토큰 재발급
+                          </Button>
+                          <Button
+                            size="xs"
+                            color="danger"
+                            variant="plain"
+                            loading={deleteMutation.isPending && deleteMutation.variables === p.slug}
+                            onClick={() => setPendingDeleteProject(p)}
+                          >
+                            삭제
+                          </Button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </Table>
         </div>
@@ -256,25 +305,31 @@ function AdminProjectsPage() {
               <code className="den-mono">den_pull_context</code>를 호출하면 자동으로 추적됩니다.
             </div>
           ) : (
-            <Table size="m" striped>
+            <Table size="m">
               <thead>
                 <tr>
-                  <th scope="col">유형</th>
                   <th scope="col">항목 · 배치 경로</th>
+                  <th scope="col">유형</th>
                   <th scope="col">버전</th>
                   <th scope="col">상태</th>
-                  <th scope="col">비고</th>
+                  <th scope="col" data-align="end">
+                    최근 검진
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {bindings.map((b) => (
                   <tr key={b.id}>
                     <td>
-                      <CatalogTypeBadge itemType={b.itemType} />
+                      <div className="den-table-entity-text">
+                        <div className="den-table-title">{b.title}</div>
+                        <div className="den-table-sub">
+                          <span className="den-table-sub-code">{b.targetPath}</span>
+                        </div>
+                      </div>
                     </td>
                     <td>
-                      <div style={{ fontWeight: 600 }}>{b.title}</div>
-                      <div className="den-mono den-muted">{b.targetPath}</div>
+                      <CatalogTypeBadge itemType={b.itemType} />
                     </td>
                     <td className="den-mono">
                       v{b.lockedVersion}
@@ -285,11 +340,14 @@ function AdminProjectsPage() {
                     <td>
                       <DriftStatusBadge status={b.driftStatus} />
                     </td>
-                    <td className="den-muted">
-                      {b.frozenReason ??
-                        (b.lastCheckedAt
-                          ? `최근 검진: ${new Date(b.lastCheckedAt).toLocaleString("ko-KR")}`
-                          : "-")}
+                    <td data-align="end">
+                      <span
+                        className="den-table-meta-rest"
+                        title={b.lastCheckedAt ? formatFullDateTime(b.lastCheckedAt) : undefined}
+                      >
+                        {b.frozenReason ??
+                          (b.lastCheckedAt ? formatRelativeDate(b.lastCheckedAt) : "-")}
+                      </span>
                     </td>
                   </tr>
                 ))}

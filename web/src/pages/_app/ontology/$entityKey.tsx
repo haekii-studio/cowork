@@ -15,6 +15,7 @@ import {
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
@@ -384,7 +385,7 @@ function OntologyDetailPage() {
                   impactQuery.data.transitiveEntities.length === 0 ? (
                     <div className="den-muted">연쇄 영향받는 상위 레이어 1 엔티티가 없습니다.</div>
                   ) : (
-                    <Table size="s" striped>
+                    <Table size="s">
                       <thead>
                         <tr>
                           <th scope="col">깊이</th>
@@ -422,7 +423,7 @@ function OntologyDetailPage() {
                   {impactQuery.data.impactedAssets.length === 0 ? (
                     <div className="den-muted">영향받는 레이어 2 자산이 없습니다.</div>
                   ) : (
-                    <Table size="s" striped>
+                    <Table size="s">
                       <thead>
                         <tr>
                           <th scope="col">구분</th>
@@ -458,14 +459,12 @@ function OntologyDetailPage() {
             revisionsQuery.isLoading ? (
               <Spinner label="리비전 이력 불러오는 중" />
             ) : (
-              <div className="den-table-frame">
-                <Table size="s" striped>
+              <div className="den-table-canvas">
+                <Table size="m">
                   <thead>
                     <tr>
-                      <th scope="col">버전</th>
-                      <th scope="col">변경 유형</th>
+                      <th scope="col">버전 · 변경</th>
                       <th scope="col">상태</th>
-                      <th scope="col">요약 · 사유</th>
                       <th scope="col" data-align="end">
                         시각
                       </th>
@@ -479,28 +478,35 @@ function OntologyDetailPage() {
                   <tbody>
                     {(revisionsQuery.data ?? []).map((rev) => (
                       <tr key={rev.id}>
-                        <td className="den-mono den-tabular">v{rev.revisionNo}</td>
                         <td>
-                          <Badge variant="outlined" size="xs">
-                            {CHANGE_TYPE_LABELS[rev.changeType] ?? rev.changeType}
-                          </Badge>
+                          <div className="den-table-entity-text">
+                            <div className="den-table-title">
+                              <span className="den-mono den-tabular">v{rev.revisionNo}</span> ·{" "}
+                              {CHANGE_TYPE_LABELS[rev.changeType] ?? rev.changeType}
+                            </div>
+                            <div className="den-table-sub">
+                              {rev.diffSummary ?? "-"}
+                              {rev.reason ? ` · ${rev.reason}` : ""}
+                            </div>
+                          </div>
                         </td>
                         <td>
                           <OntologyStatusBadge status={rev.statusSnapshot} />
                         </td>
-                        <td>
-                          <div>{rev.diffSummary ?? "-"}</div>
-                          {rev.reason ? <div className="den-muted">{rev.reason}</div> : null}
-                        </td>
-                        <td className="den-muted" data-align="end">
-                          {new Date(rev.createdAt).toLocaleString("ko-KR")}
+                        <td data-align="end">
+                          <span
+                            className="den-table-meta-rest"
+                            title={formatFullDateTime(rev.createdAt)}
+                          >
+                            {formatRelativeDate(rev.createdAt)}
+                          </span>
                         </td>
                         {isAdmin ? (
                           <td data-align="end">
                             {rev.revisionNo !== entity.currentRevisionNo ? (
                               <Button
                                 size="xs"
-                                variant="outlined"
+                                variant="filled"
                                 loading={rollbackMutation.isPending}
                                 onClick={() => rollbackMutation.mutate(rev.revisionNo)}
                               >

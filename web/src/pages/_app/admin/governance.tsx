@@ -19,6 +19,7 @@ import {
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemType } from "@/shared/api/types";
+import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -232,14 +233,13 @@ function AdminGovernancePage() {
                 description="팀원이나 에이전트가 지식 변경을 요청하면 여기에 표시됩니다."
               />
             ) : (
-              <Table size="m" striped>
+              <Table size="m">
                 <thead>
                   <tr>
-                    <th scope="col">지식 ID</th>
-                    <th scope="col">제목 · 요약</th>
+                    <th scope="col">항목</th>
                     <th scope="col">상태</th>
                     <th scope="col" data-align="end">
-                      수정 시각
+                      수정
                     </th>
                     <th scope="col" data-align="end">
                       작업
@@ -250,24 +250,32 @@ function AdminGovernancePage() {
                   {pendingOntology.map((item) => (
                     <tr key={item.id}>
                       <td>
-                        <Link
-                          to="/ontology/$entityKey"
-                          params={{ entityKey: item.entityKey }}
-                          className="den-mono"
-                          style={{ color: "var(--hkui-sys-color-text-link)", fontWeight: 600 }}
-                        >
-                          {item.entityKey}
-                        </Link>
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{item.title}</div>
-                        {item.summary ? <div className="den-muted">{item.summary}</div> : null}
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">
+                            <Link
+                              to="/ontology/$entityKey"
+                              params={{ entityKey: item.entityKey }}
+                              className="den-table-title-link"
+                            >
+                              {item.title}
+                            </Link>
+                          </div>
+                          <div className="den-table-sub">
+                            {item.summary ? `${item.summary} · ` : ""}
+                            <span className="den-table-sub-code">{item.entityKey}</span>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         <OntologyStatusBadge status={item.status} />
                       </td>
-                      <td className="den-muted" data-align="end">
-                        {new Date(item.updatedAt).toLocaleString("ko-KR")}
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={formatFullDateTime(item.updatedAt)}
+                        >
+                          {formatRelativeDate(item.updatedAt)}
+                        </span>
                       </td>
                       <td data-align="end">
                         <Button
@@ -313,14 +321,14 @@ function AdminGovernancePage() {
                 description="새 사내 스킬이나 MCP 도구가 요청되면 여기에서 승인할 수 있습니다."
               />
             ) : (
-              <Table size="m" striped>
+              <Table size="m">
                 <thead>
                   <tr>
+                    <th scope="col">항목</th>
                     <th scope="col">유형</th>
-                    <th scope="col">이름 · ID</th>
                     <th scope="col">상태</th>
                     <th scope="col" data-align="end">
-                      수정 시각
+                      수정
                     </th>
                     <th scope="col" data-align="end">
                       작업
@@ -331,23 +339,34 @@ function AdminGovernancePage() {
                   {pendingCatalog.map((item) => (
                     <tr key={item.id}>
                       <td>
-                        <CatalogTypeBadge itemType={item.itemType} />
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">
+                            <Link
+                              to="/catalog/$itemType/$slug"
+                              params={{ itemType: item.itemType, slug: item.slug }}
+                              className="den-table-title-link"
+                            >
+                              {item.title}
+                            </Link>
+                          </div>
+                          <div className="den-table-sub">
+                            <span className="den-table-sub-code">{item.canonicalKey}</span>
+                          </div>
+                        </div>
                       </td>
                       <td>
-                        <Link
-                          to="/catalog/$itemType/$slug"
-                          params={{ itemType: item.itemType, slug: item.slug }}
-                          style={{ color: "var(--hkui-sys-color-text-link)", fontWeight: 600 }}
-                        >
-                          {item.title}
-                        </Link>
-                        <div className="den-mono den-muted">{item.canonicalKey}</div>
+                        <CatalogTypeBadge itemType={item.itemType} />
                       </td>
                       <td>
                         <OntologyStatusBadge status={item.status} />
                       </td>
-                      <td className="den-muted" data-align="end">
-                        {new Date(item.updatedAt).toLocaleString("ko-KR")}
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={formatFullDateTime(item.updatedAt)}
+                        >
+                          {formatRelativeDate(item.updatedAt)}
+                        </span>
                       </td>
                       <td data-align="end">
                         <Button
@@ -398,7 +417,7 @@ function AdminGovernancePage() {
                 description="프로젝트에서 로컬 수정한 규칙·스킬을 den_propose_upstream으로 올리면 여기서 Diff를 검토하고 새 버전으로 발행할 수 있습니다."
               />
             ) : (
-              <Table size="m" striped>
+              <Table size="m">
                 <thead>
                   <tr>
                     <th scope="col">대상 규칙 · 스킬</th>

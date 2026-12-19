@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
-  Badge,
   Button,
   Callout,
   Field,
@@ -20,10 +19,12 @@ import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { UserRole } from "@/shared/api/types";
+import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import { StatusDotBadge } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/admin/users")({
   component: AdminUsersPage,
@@ -97,16 +98,15 @@ function AdminUsersPage() {
       ) : users.length === 0 ? (
         <DenEmptyState kind="empty" title="등록된 사용자가 없습니다" />
       ) : (
-        <div className="den-table-frame">
-          <Table size="m" striped>
+        <div className="den-table-canvas">
+          <Table size="m">
             <thead>
               <tr>
-                <th scope="col">표시 이름</th>
-                <th scope="col">이메일</th>
+                <th scope="col">팀원</th>
                 <th scope="col">역할</th>
                 <th scope="col">상태</th>
                 <th scope="col" data-align="end">
-                  생성 시각
+                  가입
                 </th>
               </tr>
             </thead>
@@ -114,29 +114,35 @@ function AdminUsersPage() {
               {users.map((u) => (
                 <tr key={u.id}>
                   <td>
-                    <div className="den-row">
+                    <div className="den-table-entity">
                       <Avatar
                         src={avatarPresetDataUri({ style: avatarStyle, seed: u.email })}
                         name={u.displayName}
-                        size="xs"
+                        size="m"
+                        shape="rounded"
                         color={isAdminRole(u.role) ? "brand" : "neutral"}
                       />
-                      <span style={{ fontWeight: 600 }}>{u.displayName}</span>
+                      <div className="den-table-entity-text">
+                        <div className="den-table-title">{u.displayName}</div>
+                        <div className="den-table-sub">{u.email}</div>
+                      </div>
                     </div>
                   </td>
-                  <td className="den-mono">{u.email}</td>
                   <td>
-                    <Badge color={isAdminRole(u.role) ? "brand" : "neutral"} size="s">
-                      {getRoleLabel(u.role)}
-                    </Badge>
+                    <span className="den-table-cat">{getRoleLabel(u.role)}</span>
                   </td>
                   <td>
-                    <Badge color={u.isActive ? "success" : "neutral"} size="s">
+                    <StatusDotBadge color={u.isActive ? "success" : "neutral"}>
                       {u.isActive ? "활성" : "비활성"}
-                    </Badge>
+                    </StatusDotBadge>
                   </td>
-                  <td className="den-muted" data-align="end">
-                    {new Date(u.createdAt).toLocaleString("ko-KR")}
+                  <td data-align="end">
+                    <span
+                      className="den-table-meta-rest"
+                      title={formatFullDateTime(u.createdAt)}
+                    >
+                      {formatRelativeDate(u.createdAt)}
+                    </span>
                   </td>
                 </tr>
               ))}

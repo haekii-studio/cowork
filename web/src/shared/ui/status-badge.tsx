@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@haekii-studio/ui-react";
 import type {
   CatalogItemType,
@@ -7,6 +8,7 @@ import type {
   OntologyDomainGroup,
   OntologyStatus,
 } from "@/shared/api/types";
+import type { IconName } from "@/shared/config/icons";
 
 export const ONTOLOGY_STATUS_LABELS: Record<OntologyStatus, string> = {
   verified: "승인됨",
@@ -25,6 +27,22 @@ export const DOMAIN_GROUP_LABELS: Record<OntologyDomainGroup, string> = {
   hr: "인사",
 };
 
+export type TableIconTone = "neutral" | "brand" | "success" | "warning" | "danger";
+
+export const DOMAIN_GROUP_META: Record<
+  OntologyDomainGroup,
+  { icon: IconName; tone: TableIconTone }
+> = {
+  products: { icon: "grid", tone: "warning" },
+  domains: { icon: "link", tone: "brand" },
+  accounts: { icon: "user", tone: "neutral" },
+  secrets: { icon: "lock", tone: "danger" },
+  policies: { icon: "shield", tone: "brand" },
+  roles: { icon: "users", tone: "success" },
+  glossary: { icon: "document", tone: "neutral" },
+  hr: { icon: "calendar", tone: "success" },
+};
+
 export const CATALOG_TYPE_LABELS: Record<CatalogItemType, string> = {
   guide: "가이드",
   skill: "스킬",
@@ -38,26 +56,30 @@ export const CATALOG_RUNTIME_LABELS: Record<CatalogRuntime, string> = {
   universal: "공통",
 };
 
-export function OntologyStatusBadge({ status }: { status: OntologyStatus }) {
-  if (status === "verified") {
-    return (
-      <Badge color="success" variant="filled-outlined" size="s">
-        {ONTOLOGY_STATUS_LABELS.verified}
-      </Badge>
-    );
-  }
-  if (status === "inferred") {
-    return (
-      <Badge color="warning" variant="filled-outlined" size="s">
-        {ONTOLOGY_STATUS_LABELS.inferred}
-      </Badge>
-    );
-  }
+/** Mercury 결 표와 목록에서 쓰는 부드러운 채움 알약 + 상태 점 배지 */
+export function StatusDotBadge({
+  color,
+  children,
+}: {
+  color: TableIconTone;
+  children: ReactNode;
+}) {
   return (
-    <Badge color="danger" variant="filled-outlined" size="s">
-      {ONTOLOGY_STATUS_LABELS["needs-review"]}
+    <Badge color={color} variant="filled" size="m">
+      <span className="den-status-dot" aria-hidden="true" />
+      {children}
     </Badge>
   );
+}
+
+export function OntologyStatusBadge({ status }: { status: OntologyStatus }) {
+  if (status === "verified") {
+    return <StatusDotBadge color="success">{ONTOLOGY_STATUS_LABELS.verified}</StatusDotBadge>;
+  }
+  if (status === "inferred") {
+    return <StatusDotBadge color="brand">{ONTOLOGY_STATUS_LABELS.inferred}</StatusDotBadge>;
+  }
+  return <StatusDotBadge color="warning">{ONTOLOGY_STATUS_LABELS["needs-review"]}</StatusDotBadge>;
 }
 
 export function VisibilityBadge({
@@ -67,7 +89,7 @@ export function VisibilityBadge({
 }) {
   if (visibility === "public") {
     return (
-      <Badge color="brand" variant="outlined" size="s">
+      <Badge color="brand" variant="filled" size="s">
         외부 공개
       </Badge>
     );
@@ -105,20 +127,20 @@ export function CatalogTypeBadge({ itemType }: { itemType: CatalogItemType }) {
 export function RuntimeBadge({ runtime }: { runtime: CatalogRuntime }) {
   if (runtime === "assistant") {
     return (
-      <Badge color="success" variant="filled-outlined" size="xs">
+      <Badge color="success" variant="filled" size="xs">
         {CATALOG_RUNTIME_LABELS.assistant}
       </Badge>
     );
   }
   if (runtime === "universal") {
     return (
-      <Badge color="brand" variant="filled-outlined" size="xs">
+      <Badge color="brand" variant="filled" size="xs">
         {CATALOG_RUNTIME_LABELS.universal}
       </Badge>
     );
   }
   return (
-    <Badge color="neutral" variant="outlined" size="xs">
+    <Badge color="neutral" variant="filled" size="xs">
       {CATALOG_RUNTIME_LABELS.workspace}
     </Badge>
   );
@@ -127,28 +149,12 @@ export function RuntimeBadge({ runtime }: { runtime: CatalogRuntime }) {
 export function DriftStatusBadge({ status }: { status: ContextDriftStatus }) {
   switch (status) {
     case "up_to_date":
-      return (
-        <Badge color="success" variant="filled-outlined" size="xs">
-          최신
-        </Badge>
-      );
+      return <StatusDotBadge color="success">최신</StatusDotBadge>;
     case "outdated":
-      return (
-        <Badge color="warning" variant="filled-outlined" size="xs">
-          업데이트 가능
-        </Badge>
-      );
+      return <StatusDotBadge color="warning">업데이트 가능</StatusDotBadge>;
     case "drifted":
-      return (
-        <Badge color="danger" variant="filled-outlined" size="xs">
-          로컬 수정됨
-        </Badge>
-      );
+      return <StatusDotBadge color="danger">로컬 수정됨</StatusDotBadge>;
     case "frozen":
-      return (
-        <Badge color="neutral" variant="filled" size="xs">
-          프리징
-        </Badge>
-      );
+      return <StatusDotBadge color="neutral">프리징</StatusDotBadge>;
   }
 }

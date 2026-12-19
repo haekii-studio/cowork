@@ -1,8 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Callout,
   ModalDialog,
@@ -22,11 +21,16 @@ import type {
   OntologyNamespace,
   OntologyStatus,
 } from "@/shared/api/types";
+import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
-import { DOMAIN_GROUP_LABELS, OntologyStatusBadge } from "@/shared/ui/status-badge";
+import {
+  DOMAIN_GROUP_LABELS,
+  DOMAIN_GROUP_META,
+  OntologyStatusBadge,
+} from "@/shared/ui/status-badge";
 import { StructuredAttributesEditor } from "@/shared/ui/structured-attributes";
 
 export const Route = createFileRoute("/_app/ontology/")({
@@ -72,6 +76,7 @@ const DEFAULT_ATTRS_BY_GROUP: Record<OntologyDomainGroup, string> = {
 function OntologyListPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = isAdminRole(user.role);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const createDialogRef = useRef<HTMLDialogElement>(null);
@@ -246,55 +251,113 @@ function OntologyListPage() {
           }
         />
       ) : (
-        <div className="den-table-frame">
-          <Table striped stickyHeader size="m">
+        <div className="den-table-canvas">
+          <Table size="m">
             <thead>
               <tr>
-                <th scope="col">지식 ID</th>
-                <th scope="col">제목</th>
+                <th scope="col">항목</th>
                 <th scope="col">분류</th>
                 <th scope="col">상태</th>
                 <th scope="col" data-align="end">
-                  버전
-                </th>
-                <th scope="col" data-align="end">
-                  수정 시각
+                  수정
                 </th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <Link
-                      to="/ontology/$entityKey"
-                      params={{ entityKey: item.entityKey }}
-                      className="den-mono"
-                      style={{ color: "var(--hkui-sys-color-text-link)", fontWeight: 600 }}
-                    >
-                      {item.entityKey}
-                    </Link>
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{item.title}</div>
-                    {item.summary ? <div className="den-muted">{item.summary}</div> : null}
-                  </td>
-                  <td>
-                    <Badge variant="outlined" size="s">
-                      {DOMAIN_GROUP_LABELS[item.domainGroup] ?? item.domainGroup}
-                    </Badge>
-                  </td>
-                  <td>
-                    <OntologyStatusBadge status={item.status} />
-                  </td>
-                  <td className="den-mono" data-align="end">
-                    v{item.currentRevisionNo}
-                  </td>
-                  <td className="den-muted" data-align="end">
-                    {new Date(item.updatedAt).toLocaleString("ko-KR")}
-                  </td>
-                </tr>
-              ))}
+              {items.map((item) => {
+                const groupMeta = DOMAIN_GROUP_META[item.domainGroup] ?? {
+                  icon: "document" as const,
+                  tone: "neutral" as const,
+                };
+                return (
+                  <tr
+                    key={item.id}
+                    data-interactive=""
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a, button")) return;
+                      void navigate({
+                        to: "/ontology/$entityKey",
+                        params: { entityKey: item.entityKey },
+                      });
+                    }}
+                  >
+                    <td>
+                      <div className="den-table-entity">
+                        <div
+                          className="den-table-icon"
+                          data-tone={groupMeta.tone}
+                          aria-hidden="true"
+                        >
+                          <Icon name={groupMeta.icon} size={18} />
+                        </div>
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">
+                            <Link
+                              to="/ontology/$entityKey"
+                              params={{ entityKey: item.entityKey }}
+                              className="den-table-title-link"
+                            >
+                              {item.title}
+                            </Link>
+                          </div>
+                          <div className="den-table-sub">
+                            {item.summary ? `${item.summary} · ` : ""}
+                            <span className="den-table-sub-code">{item.entityKey}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="den-table-cat">
+                        {DOMAIN_GROUP_LABELS[item.domainGroup] ?? item.domainGroup}
+                      </span>
+                    </td>
+                    <td>
+                      <OntologyStatusBadge status={item.status} />
+                    </td>
+                    <td data-align="end">
+                      <div className="den-table-meta-cell">
+                        <span
+                          className="den-table-meta-rest den-table-meta-rest--swap"
+                          title={formatFullDateTime(item.updatedAt)}
+                        >
+                          {formatRelativeDate(item.updatedAt)} · v{item.currentRevisionNo}
+                        </span>
+                        <div className="den-table-row-actions">
+                          <Button
+                            type="button"
+                            variant="plain"
+                            size="xs"
+                            aria-label={`${item.entityKey} ID 복사`}
+                            onClick={() => {
+                              void navigator.clipboard.writeText(item.entityKey);
+                              toast.show({
+                                title: `'${item.entityKey}' 복사됨`,
+                                color: "success",
+                              });
+                            }}
+                          >
+                            <Icon name="copy" size={14} />
+                          </Button>
+                          <Button
+                            render={
+                              <Link
+                                to="/ontology/$entityKey"
+                                params={{ entityKey: item.entityKey }}
+                              />
+                            }
+                            variant="plain"
+                            size="xs"
+                            aria-label={`${item.title} 상세 보기`}
+                          >
+                            <Icon name="chevron-right" size={15} />
+                          </Button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </Table>
         </div>

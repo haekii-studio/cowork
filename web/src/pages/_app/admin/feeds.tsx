@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Callout,
   Field,
@@ -20,6 +19,7 @@ import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import { StatusDotBadge } from "@/shared/ui/status-badge";
 
 const SYNC_STATUS_LABELS: Record<FeedSourceView["lastSyncStatus"], string> = {
   idle: "대기",
@@ -155,14 +155,13 @@ function AdminFeedsPage() {
           }
         />
       ) : (
-        <div className="den-table-frame">
-          <Table size="m" striped>
+        <div className="den-table-canvas">
+          <Table size="m">
             <thead>
               <tr>
-                <th scope="col">소스</th>
-                <th scope="col">저장소 · 브랜치</th>
+                <th scope="col">저장소</th>
                 <th scope="col">경로</th>
-                <th scope="col">최근 동기화</th>
+                <th scope="col">동기화</th>
                 <th scope="col" data-align="end">
                   동작
                 </th>
@@ -172,60 +171,87 @@ function AdminFeedsPage() {
               {feeds.map((feed) => (
                 <tr key={feed.id}>
                   <td>
-                    <strong>{feed.name}</strong>
-                    <div className="den-mono den-muted">{feed.slug}</div>
-                  </td>
-                  <td>
-                    <div className="den-mono">{feed.repoUrl}</div>
-                    <div className="den-muted">ref: {feed.gitRef}</div>
-                  </td>
-                  <td className="den-mono">{feed.paths.join(", ")}</td>
-                  <td>
-                    <Badge
-                      color={
-                        feed.lastSyncStatus === "success"
-                          ? "success"
-                          : feed.lastSyncStatus === "failed"
-                            ? "danger"
-                            : "neutral"
-                      }
-                      size="s"
-                    >
-                      {SYNC_STATUS_LABELS[feed.lastSyncStatus] ?? feed.lastSyncStatus}
-                    </Badge>
-                    {feed.lastSyncedCommit ? (
-                      <div className="den-mono den-muted">{feed.lastSyncedCommit.slice(0, 7)}</div>
-                    ) : null}
-                    {feed.lastSyncError ? (
-                      <div className="den-muted" style={{ maxWidth: "240px" }}>
-                        {feed.lastSyncError}
+                    <div className="den-table-entity">
+                      <div
+                        className="den-table-icon"
+                        data-tone={
+                          feed.lastSyncStatus === "success"
+                            ? "success"
+                            : feed.lastSyncStatus === "failed"
+                              ? "danger"
+                              : "brand"
+                        }
+                        aria-hidden="true"
+                      >
+                        <Icon name="layers" size={18} />
                       </div>
-                    ) : null}
+                      <div className="den-table-entity-text">
+                        <div className="den-table-title">{feed.name}</div>
+                        <div className="den-table-sub">
+                          <span className="den-table-sub-code">{feed.repoUrl}</span> ·{" "}
+                          <span className="den-table-sub-code">{feed.gitRef}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="den-table-sub-code">{feed.paths.join(", ")}</span>
+                  </td>
+                  <td>
+                    <div className="den-table-entity-text">
+                      <div>
+                        <StatusDotBadge
+                          color={
+                            feed.lastSyncStatus === "success"
+                              ? "success"
+                              : feed.lastSyncStatus === "failed"
+                                ? "danger"
+                                : "neutral"
+                          }
+                        >
+                          {SYNC_STATUS_LABELS[feed.lastSyncStatus] ?? feed.lastSyncStatus}
+                        </StatusDotBadge>
+                      </div>
+                      {feed.lastSyncError ? (
+                        <div className="den-table-sub" title={feed.lastSyncError}>
+                          {feed.lastSyncError}
+                        </div>
+                      ) : feed.lastSyncedCommit ? (
+                        <div className="den-table-sub-code">
+                          {feed.lastSyncedCommit.slice(0, 7)}
+                        </div>
+                      ) : null}
+                    </div>
                   </td>
                   <td data-align="end">
-                    <div className="den-row-end">
-                      <Button
-                        size="xs"
-                        variant="outlined"
-                        start={<Icon name="refresh" size={13} />}
-                        loading={
-                          syncFeedMutation.isPending && syncFeedMutation.variables === feed.slug
-                        }
-                        onClick={() => syncFeedMutation.mutate(feed.slug)}
-                      >
-                        동기화
-                      </Button>
-                      <Button
-                        size="xs"
-                        color="danger"
-                        variant="plain"
-                        loading={
-                          deleteFeedMutation.isPending && deleteFeedMutation.variables === feed.slug
-                        }
-                        onClick={() => setPendingDeleteFeed(feed)}
-                      >
-                        삭제
-                      </Button>
+                    <div className="den-table-meta-cell">
+                      <span className="den-table-meta-rest den-table-meta-rest--swap">
+                        {feed.lastSyncedCommit ? feed.lastSyncedCommit.slice(0, 7) : "관리"}
+                      </span>
+                      <div className="den-table-row-actions">
+                        <Button
+                          size="xs"
+                          variant="filled"
+                          start={<Icon name="refresh" size={13} />}
+                          loading={
+                            syncFeedMutation.isPending && syncFeedMutation.variables === feed.slug
+                          }
+                          onClick={() => syncFeedMutation.mutate(feed.slug)}
+                        >
+                          동기화
+                        </Button>
+                        <Button
+                          size="xs"
+                          color="danger"
+                          variant="plain"
+                          loading={
+                            deleteFeedMutation.isPending && deleteFeedMutation.variables === feed.slug
+                          }
+                          onClick={() => setPendingDeleteFeed(feed)}
+                        >
+                          삭제
+                        </Button>
+                      </div>
                     </div>
                   </td>
                 </tr>
