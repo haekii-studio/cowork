@@ -32,7 +32,7 @@ function readInitialState(): DenAppearanceState {
   return {
     theme: rawTheme === "retro" || rawTheme === "soft" ? rawTheme : "modern",
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
-    layout: rawLayout === "inset" ? "inset" : "split",
+    layout: rawLayout === "split" ? "split" : "inset",
     scale: rawScale === "95" || rawScale === "105" ? rawScale : "100",
     avatarStyle: rawAvatar === "pastel" || rawAvatar === "tile" ? rawAvatar : "aura",
   };

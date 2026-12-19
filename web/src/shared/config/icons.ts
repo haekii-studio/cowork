@@ -3,6 +3,7 @@
  * 새 아이콘이 필요하면 여기에 항목을 추가한 뒤 `pnpm icons:gen`을 실행합니다.
  */
 export const DEN_ICONS = {
+  "add-circle": "add-circle",
   "arrow-left": "arrow-left",
   "arrow-right": "arrow-right",
   bell: "bell",
@@ -31,7 +32,9 @@ export const DEN_ICONS = {
   layers: "layers-minimalistic",
   link: "link-round",
   lock: "lock",
+  logout: "logout-2",
   menu: "hamburger-menu",
+  "menu-dots-vertical": "menu-dots-vertical",
   palette: "palette",
   paperclip: "paperclip",
   plus: "add",

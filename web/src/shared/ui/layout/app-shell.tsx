@@ -11,7 +11,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
-  Badge,
   Button,
   Divider,
   Popover,
@@ -27,7 +26,7 @@ import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { UserView } from "@/shared/api/types";
-import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
+import { isAdminRole } from "@/shared/lib/permissions";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { CommandSearchModal } from "./command-search-modal";
 import {
@@ -82,7 +81,19 @@ export function AppShell({ user, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [dragging, setDragging] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [meOpen, setMeOpen] = useState(false);
   const mobileSheetRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const el = document.getElementById(ME_POPOVER_ID);
+    if (!el) return;
+    const onToggle = (ev: Event) => {
+      const toggleEv = ev as ToggleEvent;
+      setMeOpen(toggleEv.newState === "open");
+    };
+    el.addEventListener("toggle", onToggle);
+    return () => el.removeEventListener("toggle", onToggle);
+  }, []);
 
   const isAdmin = isAdminRole(user.role);
   const space = spaceOf(pathname);
@@ -239,14 +250,30 @@ export function AppShell({ user, children }: AppShellProps) {
             }
             footer={
               <div className="den-rail-footer">
-                {space === "workspace" && isAdmin ? (
-                  <SidebarNavigationItem
-                    icon={<Icon name="shield" size={18} />}
-                    end={<Icon name="arrow-right" size={14} />}
-                    render={<Link to="/admin/governance" />}
-                  >
-                    운영 · 관리
-                  </SidebarNavigationItem>
+                {space === "workspace" ? (
+                  <div className="den-rail-utility">
+                    {isAdmin ? (
+                      <SidebarNavigationItem
+                        icon={<Icon name="settings" size={18} />}
+                        render={<Link to="/admin/governance" />}
+                      >
+                        운영 · 관리
+                      </SidebarNavigationItem>
+                    ) : null}
+                    <SidebarNavigationItem
+                      icon={<Icon name="code" size={18} />}
+                      render={<Link to="/account/developer" />}
+                    >
+                      개발자 연동
+                    </SidebarNavigationItem>
+                    <SidebarNavigationItem
+                      icon={<Icon name="search" size={18} />}
+                      end={!collapsed ? <kbd className="den-kbd">Ctrl K</kbd> : undefined}
+                      onClick={openSearch}
+                    >
+                      탐색
+                    </SidebarNavigationItem>
+                  </div>
                 ) : null}
 
                 {collapsed ? (
@@ -258,7 +285,13 @@ export function AppShell({ user, children }: AppShellProps) {
                       aria-label={`${user.displayName} 계정 및 설정 메뉴`}
                       className="den-me-trigger"
                     >
-                      <Avatar src={avatarSrc} name={user.displayName} size="s" color="brand" />
+                      <Avatar
+                        src={avatarSrc}
+                        name={user.displayName}
+                        size="m"
+                        shape="rounded"
+                        color="brand"
+                      />
                     </Button>
                   </Tooltip>
                 ) : (
@@ -266,30 +299,67 @@ export function AppShell({ user, children }: AppShellProps) {
                     type="button"
                     popoverTarget={ME_POPOVER_ID}
                     aria-label={`${user.displayName} 계정 및 설정 메뉴`}
+                    aria-expanded={meOpen}
+                    data-open={meOpen ? "" : undefined}
                     className="den-user-box"
                   >
-                    <Avatar src={avatarSrc} name={user.displayName} size="s" color="brand" />
+                    <Avatar
+                      src={avatarSrc}
+                      name={user.displayName}
+                      size="m"
+                      shape="rounded"
+                      color="brand"
+                    />
                     <span className="den-user-box-meta">
                       <span className="den-user-box-name">{user.displayName}</span>
                       <span className="den-user-box-email">{user.email}</span>
                     </span>
-                    <span className="den-user-box-gear" aria-hidden="true">
-                      <Icon name="settings" size={16} />
+                    <span className="den-user-box-more" aria-hidden="true">
+                      <Icon name="menu-dots-vertical" size={16} />
                     </span>
                   </button>
                 )}
               </div>
             }
           >
-            <SidebarNavigationGroup>
-              <SidebarNavigationItem
-                icon={<Icon name="search" size={18} />}
-                end={<kbd className="den-kbd">Ctrl K</kbd>}
-                onClick={openSearch}
-              >
-                탐색
-              </SidebarNavigationItem>
-            </SidebarNavigationGroup>
+            {space === "workspace" ? (
+              <div className="den-rail-quick">
+                {collapsed ? (
+                  <Tooltip content="새 대화 시작">
+                    <Button
+                      variant="accent"
+                      size="s"
+                      aria-label="새 대화 시작"
+                      render={<Link to="/assistant" />}
+                    >
+                      <Icon name="add-circle" size={17} />
+                    </Button>
+                  </Tooltip>
+                ) : (
+                  <>
+                    <Button
+                      variant="accent"
+                      size="s"
+                      className="den-rail-quick-primary"
+                      start={<Icon name="add-circle" size={16} />}
+                      render={<Link to="/assistant" />}
+                    >
+                      새 대화
+                    </Button>
+                    <Tooltip content="내 봇 설정">
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        aria-label="내 봇 설정"
+                        render={<Link to="/account/bot" />}
+                      >
+                        <Icon name="wand" size={16} />
+                      </Button>
+                    </Tooltip>
+                  </>
+                )}
+              </div>
+            ) : null}
 
             {space === "admin" ? (
               ADMIN_NAV_GROUPS.map((group) => (
@@ -300,12 +370,12 @@ export function AppShell({ user, children }: AppShellProps) {
                   {renderNavItems(group.items)}
                 </SidebarNavigationGroup>
               ))
-            ) : (
-              <SidebarNavigationGroup
-                label={collapsed ? undefined : space === "workspace" ? "워크스페이스" : getSpaceTitle(space)}
-              >
-                {renderNavItems(space === "account" ? ACCOUNT_NAV_ITEMS : WORKSPACE_NAV_ITEMS)}
+            ) : space === "account" ? (
+              <SidebarNavigationGroup label={collapsed ? undefined : getSpaceTitle(space)}>
+                {renderNavItems(ACCOUNT_NAV_ITEMS)}
               </SidebarNavigationGroup>
+            ) : (
+              <SidebarNavigationGroup>{renderNavItems(WORKSPACE_NAV_ITEMS)}</SidebarNavigationGroup>
             )}
           </SidebarNavigation>
         </aside>
@@ -329,20 +399,23 @@ export function AppShell({ user, children }: AppShellProps) {
       <Popover
         id={ME_POPOVER_ID}
         label="내 계정 메뉴"
-        placement="top"
+        placement="end"
         material="frost"
         className="den-me-popover"
       >
         <div className="den-me-menu">
           <div className="den-me-card">
-            <Avatar src={avatarSrc} name={user.displayName} size="m" color="brand" />
+            <Avatar
+              src={avatarSrc}
+              name={user.displayName}
+              size="m"
+              shape="rounded"
+              color="brand"
+            />
             <div className="den-me-meta">
               <div className="den-me-name">{user.displayName}</div>
               <div className="den-me-email">{user.email}</div>
             </div>
-            <Badge color={isAdmin ? "brand" : "neutral"} variant="outlined" size="xs">
-              {getRoleLabel(user.role)}
-            </Badge>
           </div>
 
           <Divider decorative />
@@ -378,7 +451,7 @@ export function AppShell({ user, children }: AppShellProps) {
             className="den-me-item den-me-item-danger"
             onClick={() => void handleLogout()}
           >
-            <Icon name="lock" size={16} />
+            <Icon name="logout" size={16} />
             <span>로그아웃</span>
           </button>
         </div>

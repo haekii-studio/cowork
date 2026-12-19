@@ -653,7 +653,7 @@ packages:
       react-dom: ^19.0.0
 
   '@haekii-studio/ui@file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.5.0.tgz':
-    resolution: {integrity: sha512-49iVpsymM2EVGC87EbXJLnqIH6ue3DfUHMuTurYR5AefzyneshK/Xsvv7QyW8utFxks7P3fBqBQHgzi5tdR3Kw==, tarball: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.5.0.tgz}
+    resolution: {integrity: sha512-eUuicLvfUFjGiBggZTif0Em4llio000GwU9Kmy4exRaghG4nHkWfvi3idP9DMBfc7Nze8etal80BSN0nKPTDoQ==, tarball: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.5.0.tgz}
     version: 0.5.0
 
   '@humanfs/core@0.19.2':
