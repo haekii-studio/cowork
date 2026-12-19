@@ -24,6 +24,15 @@ const ARTWORK_PALETTES: readonly ArtworkPalette[] = [
   { bg: "oklch(0.46 0.10 264)", accent: "oklch(0.66 0.14 246)", orb: "oklch(0.82 0.11 226)", fg: "#ffffff" },
 ];
 
+const BANNER_CROPS = [
+  "20% 38%",
+  "74% 32%",
+  "50% 56%",
+  "32% 68%",
+  "82% 58%",
+  "44% 24%",
+] as const;
+
 function hashSeed(input: string): number {
   let hash = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
@@ -104,6 +113,152 @@ export function CatalogAppIcon({ item, size = "m" }: CatalogAppIconProps) {
       aria-hidden="true"
     >
       <Icon name={iconName} variant="duotone" size={iconPx} />
+    </div>
+  );
+}
+
+interface SquareLogoTheme {
+  readonly bg: string;
+  readonly fg: string;
+  readonly sub: string;
+  readonly glow: string;
+}
+
+const SQUARE_LOGO_THEMES: readonly SquareLogoTheme[] = [
+  { bg: "linear-gradient(145deg, #2541ff 0%, #1727c9 100%)", fg: "#ffffff", sub: "rgba(255,255,255,0.72)", glow: "rgba(147,197,253,0.34)" },
+  { bg: "linear-gradient(145deg, #1b3b2b 0%, #10261b 100%)", fg: "#d9f99d", sub: "rgba(217,249,157,0.7)", glow: "rgba(134,239,172,0.24)" },
+  { bg: "linear-gradient(145deg, #d8c7ff 0%, #b79eff 100%)", fg: "#1e1635", sub: "rgba(30,22,53,0.68)", glow: "rgba(255,255,255,0.5)" },
+  { bg: "linear-gradient(145deg, #ff7a59 0%, #e0483e 100%)", fg: "#fff7ed", sub: "rgba(255,247,237,0.76)", glow: "rgba(254,215,170,0.32)" },
+  { bg: "linear-gradient(145deg, #111827 0%, #090d16 100%)", fg: "#93c5fd", sub: "rgba(147,197,253,0.72)", glow: "rgba(96,165,250,0.34)" },
+  { bg: "linear-gradient(145deg, #fef08a 0%, #f59e0b 100%)", fg: "#291d06", sub: "rgba(41,29,6,0.68)", glow: "rgba(255,255,255,0.48)" },
+  { bg: "linear-gradient(145deg, #f9a8d4 0%, #c084fc 100%)", fg: "#2e1036", sub: "rgba(46,16,54,0.7)", glow: "rgba(255,255,255,0.45)" },
+  { bg: "linear-gradient(145deg, #0f766e 0%, #115e59 100%)", fg: "#ccfbf1", sub: "rgba(204,251,241,0.72)", glow: "rgba(94,234,212,0.3)" },
+];
+
+const TYPE_MONO_LABELS: Record<CatalogItemType, string> = {
+  skill: "SKILL",
+  guide: "GUIDE",
+  mcp: "MCP",
+  bundle: "BUNDLE",
+};
+
+export interface CatalogSquareTileProps {
+  item: Pick<
+    CatalogItemSummary,
+    "canonicalKey" | "itemType" | "slug" | "title" | "iconUrl" | "screenshots" | "tags" | "version"
+  >;
+  size?: "compact" | "card" | "hero" | "orbit";
+}
+
+/**
+ * 불투명 반투명 베젤 프레임 안에 정사각형 로고·아트워크를 담는 마켓스토어 대표 타일.
+ * 업로드된 아이콘 → 첫 스크린샷 → 슬러그 기반 정사각형 로고 포스터 순으로 렌더링합니다.
+ */
+export function CatalogSquareTile({ item, size = "card" }: CatalogSquareTileProps) {
+  const theme = SQUARE_LOGO_THEMES[hashSeed(item.canonicalKey) % SQUARE_LOGO_THEMES.length] ?? SQUARE_LOGO_THEMES[0]!;
+  const iconName = pickIconForItem(item);
+  const artworkSrc = item.iconUrl || item.screenshots?.[0] || null;
+  const isIconic = size === "compact" || size === "hero";
+  const iconPx =
+    size === "compact" ? 26 : size === "hero" ? 42 : size === "orbit" ? 36 : 48;
+
+  return (
+    <div className="den-store-tile-bezel" data-size={size}>
+      <div className="den-store-tile-inner">
+        {artworkSrc ? (
+          <img
+            src={artworkSrc}
+            alt={`${item.title} 로고`}
+            className="den-store-tile-img"
+            loading="lazy"
+          />
+        ) : (
+          <div
+            className="den-store-logo-poster"
+            data-compact={isIconic ? "" : undefined}
+            style={{
+              background: `radial-gradient(95% 95% at 18% 14%, ${theme.glow} 0%, transparent 56%), ${theme.bg}`,
+              color: theme.fg,
+            }}
+            aria-hidden="true"
+          >
+            {!isIconic ? (
+              <span className="den-store-logo-kicker" style={{ color: theme.sub }}>
+                {TYPE_MONO_LABELS[item.itemType]}
+              </span>
+            ) : null}
+            <div className="den-store-logo-mark">
+              <Icon name={iconName} variant="duotone" size={iconPx} />
+            </div>
+            {!isIconic ? (
+              <span className="den-store-logo-stamp" style={{ color: theme.sub }}>
+                {item.slug.replace(/[-_]+/g, " ").toUpperCase()}
+              </span>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export interface CatalogDetailBannerProps {
+  item: Pick<
+    CatalogItemSummary,
+    "canonicalKey" | "itemType" | "slug" | "title" | "iconUrl" | "screenshots" | "tags"
+  >;
+  coverUrl?: string | null;
+  onCoverClick?: () => void;
+}
+
+/**
+ * 항목 상세 페이지 최상단의 와이드 라운드 커버 배너.
+ * 스크린샷이 있으면 실제 이미지를, 없으면 항목 고유의 팔레트와 픽셀 회화 텍스처를 조합해 렌더링합니다.
+ */
+export function CatalogDetailBanner({
+  item,
+  coverUrl,
+  onCoverClick,
+}: CatalogDetailBannerProps) {
+  const palette = pickPalette(item.canonicalKey);
+  const crop = BANNER_CROPS[hashSeed(item.canonicalKey) % BANNER_CROPS.length] ?? "50% 50%";
+
+  if (coverUrl) {
+    return (
+      <button
+        type="button"
+        className="den-detail-banner den-detail-banner-clickable"
+        onClick={onCoverClick}
+        aria-label={`${item.title} 대표 이미지 크게 보기`}
+      >
+        <img
+          src={coverUrl}
+          alt={`${item.title} 커버`}
+          className="den-detail-banner-photo"
+        />
+        <span className="den-detail-banner-zoom" aria-hidden="true">
+          <Icon name="image" size={14} />
+          <span>크게 보기</span>
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className="den-detail-banner"
+      style={{
+        background: `radial-gradient(88% 120% at 16% 18%, ${palette.orb} 0%, transparent 56%), linear-gradient(128deg, ${palette.bg} 0%, ${palette.accent} 100%)`,
+      }}
+      aria-hidden="true"
+    >
+      <img
+        src="/brand/market-banner-px.png"
+        alt=""
+        className="den-detail-banner-pixel"
+        style={{ objectPosition: crop }}
+      />
+      <div className="den-detail-banner-scrim" />
     </div>
   );
 }

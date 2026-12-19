@@ -22,9 +22,14 @@ import {
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
   CATALOG_TYPE_SHORT_LABELS,
-  CatalogAppIcon,
+  CatalogDetailBanner,
   CatalogMediaUploader,
+  CatalogSquareTile,
 } from "@/features/catalog/catalog-artwork";
+import {
+  getPrimaryCategoryForItem,
+  RUNTIME_SHORT_LABELS,
+} from "@/features/catalog/catalog-categories";
 import {
   SkillFolderPicker,
   type SelectedSkillUploadFile,
@@ -40,7 +45,6 @@ import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import {
   OntologyStatusBadge,
-  RuntimeBadge,
   VisibilityBadge,
 } from "@/shared/ui/status-badge";
 
@@ -117,6 +121,11 @@ function CatalogDetailPage() {
     if (!item || !profileQuery.data) return false;
     return profileQuery.data.equipments.some((eq) => eq.canonicalKey === item.canonicalKey);
   }, [item, profileQuery.data]);
+
+  const primaryCategory = useMemo(
+    () => (item ? getPrimaryCategoryForItem(item) : null),
+    [item],
+  );
 
   const canEquipToBot = Boolean(
     item &&
@@ -323,7 +332,11 @@ function CatalogDetailPage() {
       ? `docs/guides/${item.slug}.md`
       : item?.itemType === "skill"
         ? `.agents/skills/${item.slug}/SKILL.md`
-        : null;
+        : item?.itemType === "mcp"
+          ? "Remote MCP · /mcp"
+          : null;
+
+  const heroCover = galleryImages[0] ?? null;
 
   return (
     <Page
@@ -331,52 +344,7 @@ function CatalogDetailPage() {
         { label: "마켓스토어", to: "/catalog" },
         { label: item?.title ?? slug },
       ]}
-      maxWidth={1120}
-      actions={
-        item && isAdmin ? (
-          <>
-            <Button
-              variant="outlined"
-              size="s"
-              start={<Icon name="edit" size={14} />}
-              onClick={openEditMetaModal}
-            >
-              소개 · 이미지 편집
-            </Button>
-            {canPublishRevision ? (
-              <Button
-                variant="outlined"
-                size="s"
-                start={<Icon name="upload" size={14} />}
-                onClick={openPublishModal}
-              >
-                새 버전 발행
-              </Button>
-            ) : null}
-            {item.status !== "verified" ? (
-              <Button
-                color="success"
-                variant="accent"
-                size="s"
-                start={<Icon name="check-circle" size={15} />}
-                loading={approveMutation.isPending}
-                onClick={() => approveMutation.mutate()}
-              >
-                승인
-              </Button>
-            ) : null}
-            <Button
-              color="danger"
-              variant="plain"
-              size="s"
-              aria-label="삭제"
-              onClick={() => setDeleteDialogOpen(true)}
-            >
-              <Icon name="trash" size={15} />
-            </Button>
-          </>
-        ) : null
-      }
+      maxWidth={980}
     >
       {detailQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
@@ -398,396 +366,612 @@ function CatalogDetailPage() {
           }
         />
       ) : (
-        <div className="den-stack-l">
-          {/* 앱스토어 상품 히어로 헤더 */}
-          <section className="den-store-detail-hero">
-            <div className="den-store-detail-id">
-              <CatalogAppIcon item={item} size="l" />
-              <div className="den-stack-xs" style={{ minWidth: 0 }}>
-                <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-                  <Badge color="brand" variant="filled-outlined" size="xs">
-                    {CATALOG_TYPE_SHORT_LABELS[item.itemType]}
-                  </Badge>
-                  <RuntimeBadge runtime={item.runtime} />
-                  <VisibilityBadge visibility={item.visibility} />
-                  {item.status !== "verified" ? <OntologyStatusBadge status={item.status} /> : null}
-                </div>
-                <h2 className="den-store-detail-title">{item.title}</h2>
-                <p className="den-store-detail-pitch">{item.description}</p>
-                {item.tags.length > 0 ? (
-                  <div className="den-row" style={{ gap: "6px" }}>
-                    {item.tags.map((tag) => (
-                      <span key={tag} className="den-store-mini-tag">
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </div>
+        <div className="den-detail-shell">
+          {/* 상단 라운드 커버 배너 + 겹치는 정사각형 로고 + 우측 대표 액션 */}
+          <section className="den-detail-hero">
+            <CatalogDetailBanner
+              item={item}
+              coverUrl={heroCover?.url}
+              onCoverClick={heroCover ? () => setLightboxImage(heroCover) : undefined}
+            />
 
-            <div className="den-store-detail-actions">
-              {canEquipToBot ? (
-                isEquipped ? (
-                  <Button
-                    variant="filled"
-                    color="neutral"
-                    size="m"
-                    start={<Icon name="check-circle" size={16} />}
-                    loading={unequipMutation.isPending}
-                    onClick={() => unequipMutation.mutate()}
-                  >
-                    내 봇에 장착됨
-                  </Button>
+            <div className="den-detail-identity-bar">
+              <div className="den-detail-overlap-logo">
+                <CatalogSquareTile item={item} size="hero" />
+              </div>
+
+              <div className="den-detail-primary-cta">
+                {canEquipToBot ? (
+                  isEquipped ? (
+                    <Button
+                      variant="filled"
+                      color="neutral"
+                      size="m"
+                      start={<Icon name="check-circle" size={16} />}
+                      loading={unequipMutation.isPending}
+                      onClick={() => unequipMutation.mutate()}
+                    >
+                      내 봇에 장착됨
+                    </Button>
+                  ) : (
+                    <Button
+                      color="brand"
+                      variant="accent"
+                      size="m"
+                      start={<Icon name="sparkles" size={16} />}
+                      loading={equipMutation.isPending}
+                      onClick={() => equipMutation.mutate()}
+                    >
+                      내 봇에 장착
+                    </Button>
+                  )
                 ) : (
                   <Button
                     color="brand"
                     variant="accent"
                     size="m"
-                    start={<Icon name="sparkles" size={16} />}
-                    loading={equipMutation.isPending}
-                    onClick={() => equipMutation.mutate()}
+                    start={<Icon name="copy" size={15} />}
+                    onClick={() => void handleCopyInstallPrompt()}
                   >
-                    내 봇에 장착
+                    설치 안내 복사
                   </Button>
-                )
-              ) : (
-                <Button
-                  color="brand"
-                  variant="accent"
-                  size="m"
-                  start={<Icon name="copy" size={15} />}
-                  onClick={() => void handleCopyInstallPrompt()}
-                >
-                  설치 안내 복사
-                </Button>
-              )}
-              <div className="den-store-detail-meta-bar">
-                <span className="den-mono den-tabular">v{item.version}</span>
-                {item.files.length > 0 ? (
-                  <span>첨부 {item.files.length}개</span>
-                ) : null}
-                <span>{new Date(item.updatedAt).toLocaleDateString("ko-KR")}</span>
+                )}
               </div>
+            </div>
+
+            <div className="den-detail-intro">
+              <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)", flexWrap: "wrap" }}>
+                <h2 className="den-detail-title">{item.title}</h2>
+                {item.status !== "verified" ? (
+                  <OntologyStatusBadge status={item.status} />
+                ) : null}
+              </div>
+
+              <div className="den-detail-meta-line">
+                <span>
+                  <Icon name="layers" size={14} />
+                  {CATALOG_TYPE_SHORT_LABELS[item.itemType]} · {RUNTIME_SHORT_LABELS[item.runtime]}
+                </span>
+                <span className="den-mono den-tabular">v{item.version}</span>
+                {primaryCategory ? (
+                  <Link
+                    to="/catalog"
+                    search={{ category: primaryCategory.slug }}
+                    className="den-detail-category-link"
+                  >
+                    <Icon name={primaryCategory.icon} size={13} />
+                    <span>{primaryCategory.label} 카테고리에 등록됨</span>
+                  </Link>
+                ) : null}
+              </div>
+
+              <p className="den-detail-pitch">{item.description}</p>
+
+              {(item.tags.length > 0 || item.homepageUrl) ? (
+                <div className="den-detail-tags-row">
+                  {item.tags.map((tag) => (
+                    <span key={tag} className="den-store-mini-tag">
+                      #{tag}
+                    </span>
+                  ))}
+                  {item.homepageUrl ? (
+                    <a
+                      href={item.homepageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="den-detail-ext-link"
+                      aria-label="외부 문서 열기"
+                    >
+                      <Icon name="external-link" size={14} />
+                      <span>외부 링크</span>
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </section>
 
-          {/* 스크린샷 갤러리 (이미지가 있거나 관리자 편집 안내) */}
-          {galleryImages.length > 0 ? (
-            <section className="den-stack-xs" aria-label="미리보기 갤러리">
-              <div className="den-store-gallery">
-                {galleryImages.map((img, idx) => (
-                  <button
-                    key={`${img.url}-${idx}`}
-                    type="button"
-                    className="den-store-gallery-shot"
-                    onClick={() => setLightboxImage(img)}
-                  >
-                    <img src={img.url} alt={img.caption} loading="lazy" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : isAdmin ? (
-            <div className="den-store-gallery-hint">
-              <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-                <Icon name="image" size={16} />
-                <span>실행 예시 스크린샷이나 대표 아이콘을 첨부하면 상품 페이지가 훨씬 풍성해집니다.</span>
-              </div>
-              <Button variant="filled" size="xs" onClick={openEditMetaModal}>
-                이미지 추가
-              </Button>
-            </div>
-          ) : null}
+          <hr className="den-store-divider" />
 
-          {/* 깔끔한 탭 내비게이션 */}
-          <Tabs
-            label="상품 상세 탭"
-            variant="plain"
-            size="m"
-            value={activeTab}
-            onValueChange={setActiveTab}
-          >
-            <TabsList>
-              <TabsTab value="overview">소개</TabsTab>
-              {item.itemType === "skill" && item.files.length > 0 ? (
-                <TabsTab value="files">포함 파일 ({item.files.length})</TabsTab>
-              ) : null}
-              <TabsTab value="install">설치 · 사용법</TabsTab>
-              {parsedType === "guide" || parsedType === "skill" ? (
-                <TabsTab value="revisions">버전 이력 ({revisions.length})</TabsTab>
-              ) : null}
-            </TabsList>
-          </Tabs>
-
-          {/* 탭 1: 소개 */}
-          {activeTab === "overview" ? (
-            <div className="den-stack-m">
-              {(item.itemType === "skill" || item.itemType === "guide") ? (
-                <Card
-                  variant="outlined"
-                  size="m"
-                  header={
-                    <div className="den-row-between">
-                      <strong>{item.itemType === "guide" ? "가이드 문서" : "스킬 안내서 (SKILL.md)"}</strong>
-                      <SegmentedControl
-                        label="문서 보기 형식"
-                        size="xs"
-                        fit="content"
-                        value={docViewMode}
-                        onValueChange={(next) => setDocViewMode(next as "rendered" | "raw")}
-                        options={[
-                          { value: "rendered", label: "읽기 보기" },
-                          { value: "raw", label: "마크다운 원문" },
-                        ]}
-                      />
-                    </div>
-                  }
+          {/* 하단 2단 본문 + 우측 정보 사이드바 */}
+          <div className="den-detail-split">
+            {/* 좌측 메인 컬럼 */}
+            <div className="den-detail-main">
+              {/* 빠른 연결 하이라이트 스트립 카드 */}
+              <div className="den-detail-strip">
+                <div className="den-detail-strip-left">
+                  <span className="den-detail-strip-orb" aria-hidden="true">
+                    <Icon name={canEquipToBot ? "sparkles" : "code"} variant="duotone" size={17} />
+                  </span>
+                  <div className="den-detail-strip-copy">
+                    <strong>
+                      {canEquipToBot
+                        ? "AI 비서와 코딩 에이전트에서 바로 사용"
+                        : "로컬 코딩 에이전트에 바로 설치"}
+                    </strong>
+                    <span className="den-mono">
+                      {targetPathHint ?? item.canonicalKey}
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  variant="filled"
+                  size="xs"
+                  start={<Icon name="copy" size={13} />}
+                  onClick={() => void handleCopyInstallPrompt()}
                 >
-                  {!item.contentBody ? (
-                    <div className="den-muted">(본문 없음)</div>
-                  ) : docViewMode === "rendered" ? (
-                    <div className="den-doc-markdown">
-                      <ChatMarkdown content={item.contentBody} />
-                    </div>
-                  ) : (
-                    <pre className="den-code">{item.contentBody}</pre>
-                  )}
-                </Card>
-              ) : null}
+                  설치 문구 복사
+                </Button>
+              </div>
 
-              {item.itemType === "mcp" ? (
-                <Card
-                  variant="outlined"
+              {/* 탭 헤더 + 보기 형식 토글 */}
+              <div className="den-detail-tabs-row">
+                <Tabs
+                  label="상품 상세 탭"
+                  variant="plain"
                   size="m"
-                  header={<strong>MCP 연결 명세 (실물 시크릿 제외)</strong>}
+                  value={activeTab}
+                  onValueChange={setActiveTab}
                 >
-                  <pre className="den-code">{JSON.stringify(item.spec, null, 2)}</pre>
-                </Card>
+                  <TabsList>
+                    <TabsTab value="overview">소개</TabsTab>
+                    {item.itemType === "skill" && item.files.length > 0 ? (
+                      <TabsTab value="files">포함 파일 ({item.files.length})</TabsTab>
+                    ) : null}
+                    <TabsTab value="install">설치 · 사용법</TabsTab>
+                    {parsedType === "guide" || parsedType === "skill" ? (
+                      <TabsTab value="revisions">버전 이력 ({revisions.length})</TabsTab>
+                    ) : null}
+                  </TabsList>
+                </Tabs>
+
+                {activeTab === "overview" &&
+                (item.itemType === "skill" || item.itemType === "guide") ? (
+                  <SegmentedControl
+                    label="문서 보기 형식"
+                    size="xs"
+                    fit="content"
+                    value={docViewMode}
+                    onValueChange={(next) => setDocViewMode(next as "rendered" | "raw")}
+                    options={[
+                      { value: "rendered", label: "읽기 보기" },
+                      { value: "raw", label: "원문" },
+                    ]}
+                  />
+                ) : null}
+              </div>
+
+              {/* 탭 1: 소개 */}
+              {activeTab === "overview" ? (
+                <div className="den-stack-m">
+                  {galleryImages.length > 1 ? (
+                    <section className="den-stack-xs" aria-label="미리보기 갤러리">
+                      <div className="den-store-gallery">
+                        {galleryImages.map((img, idx) => (
+                          <button
+                            key={`${img.url}-${idx}`}
+                            type="button"
+                            className="den-store-gallery-shot"
+                            onClick={() => setLightboxImage(img)}
+                          >
+                            <img src={img.url} alt={img.caption} loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {item.itemType === "skill" || item.itemType === "guide" ? (
+                    <Card
+                      variant="outlined"
+                      size="m"
+                      header={
+                        <strong>
+                          {item.itemType === "guide"
+                            ? "가이드 문서"
+                            : "스킬 안내서 (SKILL.md)"}
+                        </strong>
+                      }
+                    >
+                      {!item.contentBody ? (
+                        <div className="den-muted">(본문 없음)</div>
+                      ) : docViewMode === "rendered" ? (
+                        <div className="den-doc-markdown">
+                          <ChatMarkdown content={item.contentBody} />
+                        </div>
+                      ) : (
+                        <pre className="den-code">{item.contentBody}</pre>
+                      )}
+                    </Card>
+                  ) : null}
+
+                  {item.itemType === "mcp" ? (
+                    <Card
+                      variant="outlined"
+                      size="m"
+                      header={<strong>MCP 연결 명세 (실물 시크릿 제외)</strong>}
+                    >
+                      <pre className="den-code">{JSON.stringify(item.spec, null, 2)}</pre>
+                    </Card>
+                  ) : null}
+
+                  {item.itemType === "bundle" ? (
+                    <Card variant="outlined" size="m" header={<strong>번들 구성 항목</strong>}>
+                      {item.bundleMembers.length === 0 ? (
+                        <div className="den-muted">연결된 하위 가이드·스킬·MCP가 없습니다.</div>
+                      ) : (
+                        <div className="den-cat-item-list">
+                          {item.bundleMembers.map((m) => (
+                            <Link
+                              key={m.id}
+                              to="/catalog/$itemType/$slug"
+                              params={{ itemType: m.itemType, slug: m.slug }}
+                              className="den-cat-item-row"
+                            >
+                              <CatalogSquareTile item={m} size="compact" />
+                              <div className="den-cat-item-row-body">
+                                <span className="den-store-featured-title">{m.title}</span>
+                                <p className="den-cat-item-row-desc">{m.description}</p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </Card>
+                  ) : null}
+
+                  {item.refs.length > 0 ? (
+                    <Card variant="outlined" size="m" header={<strong>연결된 회사 지식</strong>}>
+                      <div className="den-row" style={{ flexWrap: "wrap" }}>
+                        {item.refs.map((ref) => (
+                          <Link
+                            key={`${ref.targetEntityKey}-${ref.refField}`}
+                            to="/ontology/$entityKey"
+                            params={{ entityKey: ref.targetEntityKey }}
+                            className="den-feed-entity-chip"
+                          >
+                            <Icon name="layers" variant="duotone" size={12} />
+                            <span className="den-mono">{ref.targetEntityKey}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </Card>
+                  ) : null}
+                </div>
               ) : null}
 
-              {item.itemType === "bundle" ? (
-                <Card variant="outlined" size="m" header={<strong>번들 구성 항목</strong>}>
-                  {item.bundleMembers.length === 0 ? (
-                    <div className="den-muted">연결된 하위 가이드·스킬·MCP가 없습니다.</div>
-                  ) : (
-                    <div className="den-store-grid">
-                      {item.bundleMembers.map((m) => (
-                        <Link
-                          key={m.id}
-                          to="/catalog/$itemType/$slug"
-                          params={{ itemType: m.itemType, slug: m.slug }}
-                          className="den-store-bundle-row"
-                        >
-                          <CatalogAppIcon item={m} size="s" />
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600 }}>{m.title}</div>
-                            <div className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                              {m.description}
-                            </div>
+              {/* 탭 2: 포함 파일 (2단 탐색기 + 즉시 미리보기) */}
+              {activeTab === "files" && item.itemType === "skill" ? (
+                <div className="den-store-file-browser">
+                  <div className="den-store-file-list">
+                    {item.files.map((f) => (
+                      <button
+                        key={f.relPath}
+                        type="button"
+                        className="den-store-file-row"
+                        data-active={activeFilePath === f.relPath ? "" : undefined}
+                        onClick={() => setSelectedFilePath(f.relPath)}
+                      >
+                        <Icon name={f.isBinary ? "image" : "document"} size={15} />
+                        <span className="den-store-file-name">{f.relPath}</span>
+                        <span className="den-store-file-meta">
+                          {f.isBinary
+                            ? `${Math.max(1, Math.round(f.sizeBytes / 1024))}KB`
+                            : `${f.lineCount}줄`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="den-store-file-preview">
+                    {fileQuery.isLoading ? (
+                      <div
+                        className="den-row"
+                        style={{ justifyContent: "center", padding: "48px 0" }}
+                      >
+                        <Spinner size="s" label="파일 불러오는 중" />
+                      </div>
+                    ) : fileQuery.data ? (
+                      <div className="den-stack-s">
+                        <div className="den-row-between">
+                          <div className="den-row" style={{ gap: "6px" }}>
+                            <span className="den-mono" style={{ fontWeight: 600 }}>
+                              {fileQuery.data.relPath}
+                            </span>
+                            <Badge color="neutral" variant="outlined" size="xs">
+                              {fileQuery.data.mimeType}
+                            </Badge>
                           </div>
-                        </Link>
+                          <Button
+                            href={fileQuery.data.downloadUrl}
+                            linkProps={{ download: true }}
+                            size="xs"
+                            variant="filled"
+                            start={<Icon name="download" size={13} />}
+                          >
+                            다운로드
+                          </Button>
+                        </div>
+                        {fileQuery.data.isBinary ? (
+                          fileQuery.data.mimeType.startsWith("image/") &&
+                          fileQuery.data.mimeType !== "image/svg+xml" ? (
+                            <div className="den-store-file-image-stage">
+                              <img
+                                src={fileQuery.data.downloadUrl}
+                                alt={fileQuery.data.relPath}
+                              />
+                            </div>
+                          ) : (
+                            <Callout color="neutral" size="s">
+                              <p>
+                                바이너리 파일({fileQuery.data.mimeType} ·{" "}
+                                {fileQuery.data.sizeBytes.toLocaleString()} bytes)입니다. 우측 상단
+                                다운로드 버튼으로 내려받으세요.
+                              </p>
+                            </Callout>
+                          )
+                        ) : fileQuery.data.relPath.endsWith(".md") ? (
+                          <div className="den-doc-markdown">
+                            <ChatMarkdown content={fileQuery.data.content ?? ""} />
+                          </div>
+                        ) : (
+                          <pre className="den-code">{fileQuery.data.content ?? ""}</pre>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="den-muted">왼쪽에서 미리 볼 파일을 선택하세요.</div>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* 탭 3: 설치 · 사용법 */}
+              {activeTab === "install" ? (
+                <div className="den-stack-m">
+                  {canEquipToBot ? (
+                    <Card
+                      variant="outlined"
+                      size="m"
+                      header={<strong>웹 AI 비서 · 봇에서 바로 쓰기</strong>}
+                    >
+                      <div className="den-row-between">
+                        <p className="den-muted" style={{ margin: 0 }}>
+                          상단의 <strong>내 봇에 장착</strong> 버튼을 누르거나 내 봇 설정에서
+                          장착하면 채팅 중 바로 이 능력을 활용할 수 있습니다.
+                        </p>
+                        <Button
+                          render={<Link to="/assistant" />}
+                          variant="outlined"
+                          size="s"
+                          end={<Icon name="arrow-right" size={14} />}
+                        >
+                          AI 비서로 이동
+                        </Button>
+                      </div>
+                    </Card>
+                  ) : null}
+
+                  <CodeSnippet
+                    title="로컬 코딩 에이전트(Claude Code · Codex · Cursor)에서 설치"
+                    description={
+                      targetPathHint && item.itemType !== "mcp"
+                        ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치되고 .agents/context.lock.json으로 자동 추적됩니다.`
+                        : "Den MCP가 연결된 프로젝트 채팅창에 아래 문장을 입력하면 자동으로 적용됩니다."
+                    }
+                    code={`Den 마켓스토어에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                  />
+                </div>
+              ) : null}
+
+              {/* 탭 4: 버전 이력 */}
+              {activeTab === "revisions" ? (
+                <Card variant="outlined" size="m">
+                  {revisions.length === 0 ? (
+                    <div className="den-muted">
+                      아직 기록된 버전 스냅샷이 없습니다. 새 버전을 발행하면 이곳에 이력이 남습니다.
+                    </div>
+                  ) : (
+                    <div className="den-stack-xs">
+                      {revisions.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="den-row-between"
+                          style={{
+                            padding: "var(--hkui-sys-space-xs) 0",
+                            borderBottom: "1px solid var(--hkui-sys-color-surface-border)",
+                          }}
+                        >
+                          <div className="den-stack-2xs">
+                            <div className="den-row">
+                              <Badge color="brand" variant="filled-outlined" size="xs">
+                                v{rev.version}
+                              </Badge>
+                              <span style={{ fontWeight: 500 }}>
+                                {rev.changelog || "변경 요약 없음"}
+                              </span>
+                            </div>
+                            <span className="den-mono den-muted" style={{ fontSize: "11px" }}>
+                              {rev.contentHash.slice(0, 20)}...
+                            </span>
+                          </div>
+                          <span className="den-muted" style={{ fontSize: "12px" }}>
+                            {new Date(rev.createdAt).toLocaleString("ko-KR")}
+                          </span>
+                        </div>
                       ))}
                     </div>
                   )}
                 </Card>
               ) : null}
-
-              {item.refs.length > 0 ? (
-                <Card variant="outlined" size="m" header={<strong>연결된 회사 지식</strong>}>
-                  <div className="den-row">
-                    {item.refs.map((ref) => (
-                      <Link
-                        key={`${ref.targetEntityKey}-${ref.refField}`}
-                        to="/ontology/$entityKey"
-                        params={{ entityKey: ref.targetEntityKey }}
-                        className="den-feed-entity-chip"
-                      >
-                        <Icon name="layers" variant="duotone" size={12} />
-                        <span className="den-mono">{ref.targetEntityKey}</span>
-                      </Link>
-                    ))}
-                  </div>
-                </Card>
-              ) : null}
             </div>
-          ) : null}
 
-          {/* 탭 2: 포함 파일 (2단 탐색기 + 즉시 미리보기) */}
-          {activeTab === "files" && item.itemType === "skill" ? (
-            <div className="den-store-file-browser">
-              <div className="den-store-file-list">
-                {item.files.map((f) => (
-                  <button
-                    key={f.relPath}
-                    type="button"
-                    className="den-store-file-row"
-                    data-active={activeFilePath === f.relPath ? "" : undefined}
-                    onClick={() => setSelectedFilePath(f.relPath)}
-                  >
-                    <Icon name={f.isBinary ? "image" : "document"} size={15} />
-                    <span className="den-store-file-name">{f.relPath}</span>
-                    <span className="den-store-file-meta">
-                      {f.isBinary
-                        ? `${Math.max(1, Math.round(f.sizeBytes / 1024))}KB`
-                        : `${f.lineCount}줄`}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="den-store-file-preview">
-                {fileQuery.isLoading ? (
-                  <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
-                    <Spinner size="s" label="파일 불러오는 중" />
-                  </div>
-                ) : fileQuery.data ? (
-                  <div className="den-stack-s">
-                    <div className="den-row-between">
-                      <div className="den-row" style={{ gap: "6px" }}>
-                        <span className="den-mono" style={{ fontWeight: 600 }}>
-                          {fileQuery.data.relPath}
-                        </span>
-                        <Badge color="neutral" variant="outlined" size="xs">
-                          {fileQuery.data.mimeType}
-                        </Badge>
-                      </div>
-                      <Button
-                        href={fileQuery.data.downloadUrl}
-                        linkProps={{ download: true }}
-                        size="xs"
-                        variant="filled"
-                        start={<Icon name="download" size={13} />}
-                      >
-                        다운로드
-                      </Button>
-                    </div>
-                    {fileQuery.data.isBinary ? (
-                      fileQuery.data.mimeType.startsWith("image/") &&
-                      fileQuery.data.mimeType !== "image/svg+xml" ? (
-                        <div className="den-store-file-image-stage">
-                          <img
-                            src={fileQuery.data.downloadUrl}
-                            alt={fileQuery.data.relPath}
-                          />
-                        </div>
-                      ) : (
-                        <Callout color="neutral" size="s">
-                          <p>
-                            바이너리 파일({fileQuery.data.mimeType} ·{" "}
-                            {fileQuery.data.sizeBytes.toLocaleString()} bytes)입니다. 우측 상단
-                            다운로드 버튼으로 내려받으세요.
-                          </p>
-                        </Callout>
-                      )
-                    ) : fileQuery.data.relPath.endsWith(".md") ? (
-                      <div className="den-doc-markdown">
-                        <ChatMarkdown content={fileQuery.data.content ?? ""} />
-                      </div>
-                    ) : (
-                      <pre className="den-code">{fileQuery.data.content ?? ""}</pre>
-                    )}
-                  </div>
-                ) : (
-                  <div className="den-muted">왼쪽에서 미리 볼 파일을 선택하세요.</div>
-                )}
-              </div>
-            </div>
-          ) : null}
-
-          {/* 탭 3: 설치 · 사용법 */}
-          {activeTab === "install" ? (
-            <div className="den-stack-m">
-              {canEquipToBot ? (
-                <Card variant="outlined" size="m" header={<strong>웹 AI 비서 · 봇에서 바로 쓰기</strong>}>
-                  <div className="den-row-between">
-                    <p className="den-muted" style={{ margin: 0 }}>
-                      상단의 <strong>내 봇에 장착</strong> 버튼을 누르거나 봇 스튜디오에서 장착하면
-                      채팅 중 바로 이 능력을 활용할 수 있습니다.
-                    </p>
-                    <Button
-                      render={<Link to="/assistant" />}
-                      variant="outlined"
-                      size="s"
-                      end={<Icon name="arrow-right" size={14} />}
+            {/* 우측 고정 사이드바 (관리 액션 + 상세 명세 카드 + 연결 정보 카드) */}
+            <aside className="den-detail-aside">
+              {isAdmin ? (
+                <div className="den-detail-aside-actions">
+                  {canPublishRevision ? (
+                    <button
+                      type="button"
+                      className="den-detail-aside-primary-btn"
+                      onClick={openPublishModal}
                     >
-                      AI 비서로 이동
-                    </Button>
-                  </div>
-                </Card>
+                      <Icon name="upload" size={14} />
+                      <span>새 버전 발행</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="den-detail-aside-primary-btn"
+                      onClick={openEditMetaModal}
+                    >
+                      <Icon name="edit" size={14} />
+                      <span>소개 · 이미지 편집</span>
+                    </button>
+                  )}
+
+                  {canPublishRevision ? (
+                    <button
+                      type="button"
+                      className="den-detail-aside-icon-btn"
+                      aria-label="소개 및 이미지 편집"
+                      title="소개 · 이미지 편집"
+                      onClick={openEditMetaModal}
+                    >
+                      <Icon name="edit" size={15} />
+                    </button>
+                  ) : null}
+
+                  {item.status !== "verified" ? (
+                    <button
+                      type="button"
+                      className="den-detail-aside-icon-btn"
+                      data-tone="success"
+                      aria-label="승인"
+                      title="승인하기"
+                      disabled={approveMutation.isPending}
+                      onClick={() => approveMutation.mutate()}
+                    >
+                      <Icon name="check-circle" size={15} />
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    className="den-detail-aside-icon-btn"
+                    data-tone="danger"
+                    aria-label="삭제"
+                    title="항목 삭제"
+                    onClick={() => setDeleteDialogOpen(true)}
+                  >
+                    <Icon name="trash" size={15} />
+                  </button>
+                </div>
               ) : null}
 
-              <CodeSnippet
-                title="로컬 코딩 에이전트(Claude Code · Codex · Cursor)에서 설치"
-                description={
-                  targetPathHint
-                    ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치되고 .agents/context.lock.json으로 자동 추적됩니다.`
-                    : "Den MCP가 연결된 프로젝트 채팅창에 아래 문장을 입력하면 자동으로 적용됩니다."
-                }
-                code={`Den 마켓스토어에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
-              />
+              {/* 카드 1: 항목 정보 명세 */}
+              <div className="den-detail-aside-card">
+                <div className="den-detail-aside-card-head">
+                  <strong>항목 정보</strong>
+                  <span className="den-mono den-tabular den-detail-version-chip">
+                    v{item.version}
+                  </span>
+                </div>
 
-              <Card variant="outlined" size="m" header={<strong>식별자 정보</strong>}>
-                <dl className="den-attr-dl">
-                  <div className="den-attr-row">
-                    <dt className="den-attr-key">식별자 (Canonical Key)</dt>
-                    <dd className="den-attr-val den-mono">{item.canonicalKey}</dd>
+                <dl className="den-detail-spec-list">
+                  <div className="den-detail-spec-row">
+                    <dt>유형</dt>
+                    <dd>{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</dd>
                   </div>
-                  {targetPathHint ? (
-                    <div className="den-attr-row">
-                      <dt className="den-attr-key">프로젝트 배치 경로</dt>
-                      <dd className="den-attr-val den-mono">{targetPathHint}</dd>
+                  <div className="den-detail-spec-row">
+                    <dt>실행 환경</dt>
+                    <dd>{RUNTIME_SHORT_LABELS[item.runtime]}</dd>
+                  </div>
+                  <div className="den-detail-spec-row">
+                    <dt>공개 범위</dt>
+                    <dd>
+                      <VisibilityBadge visibility={item.visibility} />
+                    </dd>
+                  </div>
+                  <div className="den-detail-spec-row">
+                    <dt>검토 상태</dt>
+                    <dd>
+                      <OntologyStatusBadge status={item.status} />
+                    </dd>
+                  </div>
+                  {item.files.length > 0 ? (
+                    <div className="den-detail-spec-row">
+                      <dt>포함 파일</dt>
+                      <dd className="den-tabular">{item.files.length}개</dd>
                     </div>
                   ) : null}
-                  <div className="den-attr-row">
-                    <dt className="den-attr-key">현재 버전</dt>
-                    <dd className="den-attr-val den-mono">v{item.version}</dd>
+                  <div className="den-detail-spec-row">
+                    <dt>최근 수정</dt>
+                    <dd className="den-tabular">
+                      {new Date(item.updatedAt).toLocaleDateString("ko-KR")}
+                    </dd>
                   </div>
                 </dl>
-              </Card>
-            </div>
-          ) : null}
 
-          {/* 탭 4: 버전 이력 */}
-          {activeTab === "revisions" ? (
-            <Card variant="outlined" size="m">
-              {revisions.length === 0 ? (
-                <div className="den-muted">
-                  아직 기록된 버전 스냅샷이 없습니다. 새 버전을 발행하면 이곳에 이력이 남습니다.
+                <div className="den-detail-canonical-box">
+                  <span className="den-detail-canonical-label">식별자 (Canonical Key)</span>
+                  <code className="den-detail-canonical-code">{item.canonicalKey}</code>
                 </div>
-              ) : (
-                <div className="den-stack-xs">
-                  {revisions.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="den-row-between"
-                      style={{
-                        padding: "var(--hkui-sys-space-xs) 0",
-                        borderBottom: "1px solid var(--hkui-sys-color-surface-border)",
-                      }}
+
+                {isAdmin && galleryImages.length === 0 ? (
+                  <button
+                    type="button"
+                    className="den-detail-media-hint-btn"
+                    onClick={openEditMetaModal}
+                  >
+                    <Icon name="image" size={14} />
+                    <span>대표 이미지 · 스크린샷 추가</span>
+                  </button>
+                ) : null}
+              </div>
+
+              {/* 카드 2: 배치 경로 및 에이전트 연동 */}
+              <div className="den-detail-connect-card">
+                <div className="den-detail-connect-head">
+                  <span className="den-detail-connect-badge">
+                    <Icon name="link" size={14} />
+                  </span>
+                  <div className="den-stack-2xs" style={{ minWidth: 0 }}>
+                    <strong>연동 위치</strong>
+                    <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-2xs)" }}>
+                      {RUNTIME_SHORT_LABELS[item.runtime]}
+                    </span>
+                  </div>
+                </div>
+
+                {targetPathHint ? (
+                  <div className="den-detail-connect-path">
+                    <code className="den-mono">{targetPathHint}</code>
+                  </div>
+                ) : null}
+
+                <div className="den-detail-connect-actions">
+                  <Button
+                    variant="filled"
+                    size="xs"
+                    start={<Icon name="copy" size={13} />}
+                    onClick={() => void handleCopyInstallPrompt()}
+                  >
+                    설치 명령 복사
+                  </Button>
+                  {canEquipToBot ? (
+                    <Button
+                      render={<Link to="/assistant" />}
+                      variant="plain"
+                      size="xs"
+                      end={<Icon name="arrow-right" size={13} />}
                     >
-                      <div className="den-stack-2xs">
-                        <div className="den-row">
-                          <Badge color="brand" variant="filled-outlined" size="xs">
-                            v{rev.version}
-                          </Badge>
-                          <span style={{ fontWeight: 500 }}>
-                            {rev.changelog || "변경 요약 없음"}
-                          </span>
-                        </div>
-                        <span className="den-mono den-muted" style={{ fontSize: "11px" }}>
-                          {rev.contentHash.slice(0, 20)}...
-                        </span>
-                      </div>
-                      <span className="den-muted" style={{ fontSize: "12px" }}>
-                        {new Date(rev.createdAt).toLocaleString("ko-KR")}
-                      </span>
-                    </div>
-                  ))}
+                      AI 비서 열기
+                    </Button>
+                  ) : null}
                 </div>
-              )}
-            </Card>
-          ) : null}
+              </div>
+            </aside>
+          </div>
 
           {/* 스크린샷 확대 라이트박스 */}
           {lightboxImage ? (

@@ -3854,41 +3854,1174 @@
 .den-store-shell {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-l);
+  gap: 2.25rem;
+  padding-bottom: 2rem;
 }
 
 .den-store-hero {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-xs);
-  padding: clamp(1.75rem, 4.8vh, 3rem) 0 var(--hkui-sys-space-m);
-  max-width: 620px;
+  padding: clamp(2rem, 5vh, 3.25rem) 0 var(--hkui-sys-space-s);
+}
+
+.den-store-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-l);
 }
 
 .den-store-hero-title {
   margin: 0;
   font-family: var(--hkui-sys-font-family-heading);
-  font-size: clamp(1.5rem, 2.5vw, 2.05rem);
-  font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.22;
+  font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.032em;
+  line-height: 1.18;
   color: var(--hkui-sys-color-text-normal);
   text-wrap: balance;
-  text-shadow: 0 1px 18px color-mix(in oklch, var(--hkui-sys-color-surface-default) 75%, transparent);
+  text-shadow: 0 1px 18px color-mix(in oklch, var(--hkui-sys-color-surface-default) 78%, transparent);
 }
 
 .den-store-hero-sub {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   line-height: 1.55;
-  color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 80%, transparent);
-  text-shadow: 0 1px 14px color-mix(in oklch, var(--hkui-sys-color-surface-default) 82%, transparent);
+  color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 76%, transparent);
+  text-shadow: 0 1px 14px color-mix(in oklch, var(--hkui-sys-color-surface-default) 84%, transparent);
+}
+
+.den-store-hero-search {
+  flex: 0 1 288px;
+  min-width: 220px;
+}
+
+.den-store-hero-search .hkui-text-field-control {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.den-store-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+}
+
+.den-store-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-store-section-title {
+  margin: 0;
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: var(--hkui-sys-font-size-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-store-section-count {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 500;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.den-store-divider {
+  margin: 0;
+  border: 0;
+  height: 1px;
+  background-color: var(--hkui-sys-color-surface-border);
+}
+
+/* 카테고리별 탐색 3단 타일 그리드 */
+.den-store-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-store-cat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  padding: 13px 15px;
+  border-radius: calc(var(--hkui-sys-radius-box) * 0.82);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast),
+    transform var(--hkui-sys-transition-fast) var(--hkui-sys-transition-easing);
+}
+
+.den-store-cat-card:hover {
+  background-color: color-mix(in oklch, var(--den-cat-accent) 6%, var(--hkui-sys-color-surface-raised));
+  border-color: color-mix(in oklch, var(--den-cat-accent) 28%, var(--hkui-sys-color-surface-border));
+  transform: translateY(-1px);
+}
+
+.den-store-cat-card:focus-visible {
+  outline: var(--hkui-sys-focus-ring);
+  outline-offset: var(--hkui-sys-focus-ring-offset);
+}
+
+.den-store-cat-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background-color: color-mix(in oklch, var(--den-cat-accent) 14%, transparent);
+  color: var(--den-cat-accent);
+}
+
+.den-store-cat-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.den-store-cat-name {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 650;
+  letter-spacing: -0.014em;
+  color: var(--hkui-sys-color-text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-store-cat-count {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3단 추천 도구 카드 (불투명 라운드 스퀘어 로고 + 필 배지) */
+.den-store-featured-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-m);
+}
+
+.den-store-featured-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  padding: 16px;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast),
+    transform var(--hkui-sys-transition-normal) cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow var(--hkui-sys-transition-normal);
+}
+
+.den-store-featured-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 16%, var(--hkui-sys-color-surface-border));
+  box-shadow: var(--hkui-sys-shadow-m);
+}
+
+.den-store-featured-card:focus-visible {
+  outline: var(--hkui-sys-focus-ring);
+  outline-offset: var(--hkui-sys-focus-ring-offset);
+}
+
+.den-store-featured-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-store-featured-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  color: var(--hkui-sys-color-text-quiet);
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  flex: none;
+  transition: background-color var(--hkui-sys-transition-fast), color var(--hkui-sys-transition-fast);
+}
+
+.den-store-featured-pill[data-equipped] {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-on-quiet);
+}
+
+.den-store-featured-card:hover .den-store-featured-pill:not([data-equipped]) {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-store-featured-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.den-store-featured-title {
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 1.3;
+  color: var(--hkui-sys-color-text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-store-featured-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.5;
+  color: var(--hkui-sys-color-text-quiet);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.den-store-featured-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-xs);
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 65%, transparent);
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+/* 하단 실행 환경 · 태그별 탐색 */
+.den-store-runtime-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.den-store-runtime-tab {
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast), color var(--hkui-sys-transition-fast);
+}
+
+.den-store-runtime-tab:hover {
+  color: var(--hkui-sys-color-text-normal);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-store-runtime-tab[data-active] {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-store-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-store-tag-chip {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: calc(var(--hkui-sys-radius-box) * 0.78);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-store-tag-chip:hover {
+  background-color: var(--hkui-sys-color-surface-raised);
+}
+
+.den-store-tag-orb {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: color-mix(in oklch, var(--den-tag-accent) 18%, transparent);
+  color: var(--den-tag-accent);
+}
+
+.den-store-tag-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.den-store-tag-name {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-store-tag-count {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 카테고리 상세 뷰 (/catalog?category=<slug>) */
+.den-cat-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding-top: var(--hkui-sys-space-s);
+  padding-bottom: 2.5rem;
+}
+
+.den-cat-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  padding: var(--hkui-sys-space-s) 0;
+}
+
+.den-cat-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  min-width: 0;
+}
+
+.den-cat-hero-title {
+  margin: 0;
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: clamp(2rem, 3.6vw, 2.65rem);
+  font-weight: 800;
+  letter-spacing: -0.036em;
+  line-height: 1.12;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-cat-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hkui-sys-space-m);
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 500;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.den-cat-hero-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.den-cat-hero-desc {
+  margin: 0;
+  max-width: 48ch;
+  font-size: var(--hkui-sys-font-size-s);
+  line-height: 1.62;
+  color: var(--hkui-sys-color-text-quiet);
+  word-break: keep-all;
+}
+
+.den-cat-hero-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  margin-top: var(--hkui-sys-space-2xs);
+}
+
+.den-cat-search-field {
+  flex: 1 1 220px;
+  max-width: 300px;
+}
+
+.den-cat-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-neutral-fill-loud);
+  color: var(--hkui-sys-color-neutral-on-loud);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity var(--hkui-sys-transition-fast), transform var(--hkui-sys-transition-fast);
+}
+
+.den-cat-hero-cta:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* 우측 정사각형 에디토리얼 원형 아트워크 카드 */
+.den-cat-art-card {
+  position: relative;
+  width: 286px;
+  height: 286px;
+  border-radius: 26px;
+  corner-shape: var(--hkui-sys-corner-box);
+  background:
+    radial-gradient(
+      84% 84% at 50% 48%,
+      color-mix(in oklch, var(--den-cat-accent) 16%, transparent) 0%,
+      transparent 72%
+    ),
+    var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  user-select: none;
+  box-shadow: var(--hkui-sys-shadow-s);
+}
+
+.den-cat-art-badge {
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 16px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: color-mix(in oklch, var(--den-cat-accent) 18%, var(--hkui-sys-color-surface-default));
+  border: 1px solid color-mix(in oklch, var(--den-cat-accent) 32%, transparent);
+  color: var(--den-cat-accent);
+  z-index: 2;
+}
+
+.den-cat-art-disc {
+  position: relative;
+  width: 174px;
+  height: 174px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--den-cat-accent) 26%, var(--hkui-sys-color-surface-border));
+  box-shadow: 0 14px 36px -12px color-mix(in oklch, black 38%, transparent);
+}
+
+.den-cat-art-disc-img,
+.den-cat-art-disc-pixel {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.den-cat-art-disc-pixel {
+  image-rendering: pixelated;
+  transform: scale(1.18);
+}
+
+.den-cat-art-disc-tint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 28%, oklch(1 0 0 / 16%) 0%, transparent 56%),
+    linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--den-cat-accent) 22%, transparent) 0%,
+      color-mix(in oklch, black 18%, transparent) 100%
+    );
+  pointer-events: none;
+}
+
+.den-cat-art-vertical {
+  position: absolute;
+  top: 18px;
+  right: 12px;
+  writing-mode: vertical-rl;
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 60%, transparent);
+  max-height: 184px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.den-cat-art-corner-left,
+.den-cat-art-corner-right {
+  position: absolute;
+  bottom: 14px;
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 66%, transparent);
+}
+
+.den-cat-art-corner-left {
+  inset-inline-start: 18px;
+}
+
+.den-cat-art-corner-right {
+  inset-inline-end: 18px;
+}
+
+.den-cat-art-corner-right strong {
+  color: var(--den-cat-accent);
+  font-weight: 700;
+}
+
+/* 카테고리 상세 하단 2단 구성 */
+.den-cat-bottom-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) 280px;
+  gap: 2rem;
+  align-items: start;
+}
+
+.den-cat-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-cat-item-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-m);
+  padding: 13px 15px;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--hkui-sys-transition-fast),
+    transform var(--hkui-sys-transition-fast) var(--hkui-sys-transition-easing),
+    box-shadow var(--hkui-sys-transition-fast);
+}
+
+.den-cat-item-row:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 16%, var(--hkui-sys-color-surface-border));
+  box-shadow: var(--hkui-sys-shadow-s);
+}
+
+.den-cat-item-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.den-cat-item-row-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.45;
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-cat-item-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 84%, transparent);
+}
+
+.den-cat-item-row-arrow {
+  flex: none;
+  color: var(--hkui-sys-color-text-quiet);
+  opacity: 0.55;
+  transition: transform var(--hkui-sys-transition-fast), opacity var(--hkui-sys-transition-fast);
+}
+
+.den-cat-item-row:hover .den-cat-item-row-arrow {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.den-cat-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-l);
+  position: sticky;
+  top: 72px;
+}
+
+.den-cat-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  padding: 20px;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-cat-side-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: color-mix(in oklch, var(--den-cat-accent) 16%, transparent);
+  color: var(--den-cat-accent);
+}
+
+.den-cat-side-title {
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-cat-side-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.55;
+  color: var(--hkui-sys-color-text-quiet);
+  word-break: keep-all;
+}
+
+.den-cat-side-cta {
+  margin-top: 4px;
+  width: 100%;
+  height: 38px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-neutral-fill-loud);
+  color: var(--hkui-sys-color-neutral-on-loud);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity var(--hkui-sys-transition-fast);
+}
+
+.den-cat-side-cta:hover {
+  opacity: 0.9;
+}
+
+.den-cat-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-cat-side-nav-label {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-cat-side-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.den-cat-side-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  color: var(--hkui-sys-color-text-quiet);
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--hkui-sys-transition-fast), border-color var(--hkui-sys-transition-fast);
+}
+
+.den-cat-side-pill:hover {
+  color: var(--hkui-sys-color-text-normal);
+  border-color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 20%, var(--hkui-sys-color-surface-border));
+}
+
+.den-cat-side-pill-count {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
 }
 
 .den-store-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(292px, 1fr));
-  gap: var(--hkui-sys-space-l);
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: var(--hkui-sys-space-xl) var(--hkui-sys-space-l);
+}
+
+/* 불투명/반투명 라운드 프레임 + 정사각형 로고 타일 카드 */
+.den-store-tile-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.den-store-tile-bezel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 8px;
+  border-radius: calc(var(--hkui-sys-radius-box) * 1.12);
+  corner-shape: var(--hkui-sys-corner-box);
+  background: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-text-normal) 6%, var(--hkui-sys-color-surface-raised)),
+    color-mix(in oklch, oklch(1 0 0) 10%, var(--hkui-sys-color-surface-raised))
+  );
+  border: 1px solid light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-text-normal) 9%, transparent),
+    oklch(1 0 0 / 16%)
+  );
+  box-shadow:
+    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 82%), oklch(1 0 0 / 18%)),
+    0 8px 22px -8px light-dark(oklch(0 0 0 / 12%), oklch(0 0 0 / 56%));
+  transition:
+    transform var(--hkui-sys-transition-normal) cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
+    border-color var(--hkui-sys-transition-fast);
+}
+
+.den-store-tile-bezel[data-size="orbit"] {
+  padding: 7px;
+  border-radius: 22px;
+}
+
+.den-store-tile-bezel[data-size="compact"] {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  padding: 4px;
+  border-radius: 15px;
+  box-shadow:
+    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 82%), oklch(1 0 0 / 18%)),
+    0 4px 12px -4px light-dark(oklch(0 0 0 / 12%), oklch(0 0 0 / 48%));
+}
+
+.den-store-tile-bezel[data-size="hero"] {
+  width: 92px;
+  height: 92px;
+  flex: none;
+  padding: 5px;
+  border-radius: 22px;
+  background: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-surface-default) 88%, var(--hkui-sys-color-text-normal) 6%),
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) 82%, oklch(1 0 0) 12%)
+  );
+  backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 92%), oklch(1 0 0 / 24%)),
+    0 12px 30px -8px light-dark(oklch(0 0 0 / 22%), oklch(0 0 0 / 68%));
+}
+
+.den-store-tile-card:hover .den-store-tile-bezel,
+.den-welcome-orbit-tile:hover .den-store-tile-bezel {
+  transform: translateY(-4px) scale(1.018);
+  border-color: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-text-normal) 16%, transparent),
+    oklch(1 0 0 / 28%)
+  );
+  box-shadow:
+    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 92%), oklch(1 0 0 / 26%)),
+    0 16px 32px -10px light-dark(oklch(0 0 0 / 18%), oklch(0 0 0 / 68%));
+}
+
+.den-store-featured-card:hover .den-store-tile-bezel[data-size="compact"],
+.den-cat-item-row:hover .den-store-tile-bezel[data-size="compact"] {
+  transform: scale(1.04);
+}
+
+.den-store-tile-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--hkui-sys-radius-box) * 0.78);
+  corner-shape: var(--hkui-sys-corner-box);
+  overflow: hidden;
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-store-tile-bezel[data-size="orbit"] .den-store-tile-inner {
+  border-radius: 15px;
+}
+
+.den-store-tile-bezel[data-size="compact"] .den-store-tile-inner {
+  border-radius: 11px;
+}
+
+.den-store-tile-bezel[data-size="hero"] .den-store-tile-inner {
+  border-radius: 17px;
+}
+
+.den-store-tile-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.den-store-tile-card:hover .den-store-tile-img {
+  transform: scale(1.04);
+}
+
+.den-store-logo-poster {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  user-select: none;
+}
+
+.den-store-logo-poster[data-compact] {
+  padding: 0;
+  justify-content: center;
+}
+
+.den-store-logo-kicker {
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.den-store-logo-mark {
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+}
+
+.den-store-logo-glyph {
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: clamp(1.35rem, 2.2vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.den-store-logo-stamp {
+  width: 100%;
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-store-tile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-inline: 4px;
+  min-width: 0;
+}
+
+.den-store-tile-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.den-store-tile-title {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--hkui-sys-color-text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-store-tile-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.45;
+  color: var(--hkui-sys-color-text-quiet);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.den-store-tile-sub {
+  margin-top: 2px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 82%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 마켓스토어 최초 진입 오비탈 웰컴 화면 */
+.den-welcome-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      62% 52% at 50% 48%,
+      color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 38%, transparent) 0%,
+      transparent 72%
+    ),
+    var(--hkui-sys-color-surface-default);
+}
+
+.den-welcome-top-chrome {
+  position: absolute;
+  top: var(--hkui-sys-space-s);
+  inset-inline-start: var(--hkui-sys-space-m);
+  z-index: 25;
+}
+
+.den-welcome-orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.den-welcome-orbit-tile {
+  position: absolute;
+  pointer-events: auto;
+  text-decoration: none;
+  animation: den-orbit-float 7.5s ease-in-out infinite;
+}
+
+@keyframes den-orbit-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+.den-welcome-orbit-tile[data-slot="1"] { top: 6%; left: 6%; width: clamp(104px, 9.5vw, 136px); animation-delay: 0s; }
+.den-welcome-orbit-tile[data-slot="2"] { top: 12%; left: 20%; width: clamp(108px, 9.8vw, 140px); animation-delay: -1.4s; }
+.den-welcome-orbit-tile[data-slot="3"] { top: -4%; left: 39%; width: clamp(120px, 11vw, 156px); animation-delay: -2.8s; }
+.den-welcome-orbit-tile[data-slot="4"] { top: -3%; right: 33%; width: clamp(106px, 9.5vw, 134px); animation-delay: -0.9s; }
+.den-welcome-orbit-tile[data-slot="5"] { top: 5%; right: 17%; width: clamp(114px, 10.2vw, 146px); animation-delay: -3.5s; }
+.den-welcome-orbit-tile[data-slot="6"] { top: 28%; right: 5%; width: clamp(104px, 9.4vw, 134px); animation-delay: -2.1s; }
+.den-welcome-orbit-tile[data-slot="7"] { top: 30%; left: 4.5%; width: clamp(92px, 8.2vw, 118px); animation-delay: -4.2s; }
+.den-welcome-orbit-tile[data-slot="8"] { top: 48%; left: 11%; width: clamp(124px, 11.4vw, 162px); animation-delay: -1.8s; }
+.den-welcome-orbit-tile[data-slot="9"] { top: 49%; right: 20%; width: clamp(102px, 9vw, 130px); animation-delay: -5.1s; }
+.den-welcome-orbit-tile[data-slot="10"] { top: 51%; right: 3.5%; width: clamp(96px, 8.6vw, 124px); animation-delay: -0.6s; }
+.den-welcome-orbit-tile[data-slot="11"] { bottom: 6%; right: 11%; width: clamp(122px, 11vw, 158px); animation-delay: -3.1s; }
+.den-welcome-orbit-tile[data-slot="12"] { bottom: -4%; left: 26%; width: clamp(112px, 10vw, 144px); animation-delay: -2.4s; }
+
+.den-welcome-center {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--hkui-sys-space-l);
+  max-width: 460px;
+}
+
+.den-welcome-eyebrow {
+  margin: 0 0 var(--hkui-sys-space-s);
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-welcome-headline {
+  margin: 0 0 var(--hkui-sys-space-m);
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: clamp(2.15rem, 4.4vw, 3.35rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.036em;
+  color: var(--hkui-sys-color-text-normal);
+  word-break: keep-all;
+}
+
+.den-welcome-headline-accent {
+  background: linear-gradient(95deg, oklch(0.64 0.21 302) 0%, oklch(0.66 0.22 350) 52%, oklch(0.74 0.17 58) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.den-welcome-desc {
+  margin: 0 0 var(--hkui-sys-space-xl);
+  font-size: var(--hkui-sys-font-size-s);
+  line-height: 1.65;
+  color: var(--hkui-sys-color-text-quiet);
+  word-break: keep-all;
+}
+
+.den-welcome-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-welcome-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-neutral-fill-loud);
+  color: var(--hkui-sys-color-neutral-on-loud);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: var(--hkui-sys-shadow-m);
+  transition:
+    transform var(--hkui-sys-transition-fast) var(--hkui-sys-transition-easing),
+    opacity var(--hkui-sys-transition-fast);
+}
+
+.den-welcome-cta-primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.den-welcome-cta-primary:active {
+  transform: scale(0.98);
+}
+
+.den-welcome-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--hkui-sys-transition-fast);
+}
+
+.den-welcome-cta-secondary:hover {
+  color: var(--hkui-sys-color-text-normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .den-welcome-orbit-tile {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .den-welcome-orbit-tile[data-slot="2"],
+  .den-welcome-orbit-tile[data-slot="4"],
+  .den-welcome-orbit-tile[data-slot="7"],
+  .den-welcome-orbit-tile[data-slot="9"] {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .den-welcome-orbit-tile[data-slot="6"],
+  .den-welcome-orbit-tile[data-slot="8"],
+  .den-welcome-orbit-tile[data-slot="10"] {
+    display: none;
+  }
+
+  .den-welcome-orbit-tile[data-slot="1"] { top: 4%; left: 5%; width: 88px; }
+  .den-welcome-orbit-tile[data-slot="3"] { top: 2%; left: 38%; width: 92px; }
+  .den-welcome-orbit-tile[data-slot="5"] { top: 5%; right: 5%; width: 88px; }
+  .den-welcome-orbit-tile[data-slot="11"] { bottom: 10%; right: 6%; width: 92px; }
+  .den-welcome-orbit-tile[data-slot="12"] { bottom: 10%; left: 6%; width: 92px; }
+
+  .den-store-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--hkui-sys-space-m);
+  }
 }
 
 .den-store-card {
@@ -4164,6 +5297,559 @@
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 600;
   color: var(--hkui-sys-color-brand-on-quiet);
+}
+
+/* 상품 상세 페이지 — 커버 배너 + 겹치는 스퀘어 로고 + 2단 레이아웃 */
+.den-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding-top: var(--hkui-sys-space-2xs);
+  padding-bottom: 2.5rem;
+}
+
+.den-detail-hero {
+  display: flex;
+  flex-direction: column;
+}
+
+.den-detail-banner {
+  position: relative;
+  width: 100%;
+  height: clamp(188px, 26vh, 248px);
+  padding: 0;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: calc(var(--hkui-sys-radius-box) * 1.12);
+  corner-shape: var(--hkui-sys-corner-box);
+  overflow: hidden;
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-detail-banner-clickable {
+  cursor: pointer;
+  display: block;
+}
+
+.den-detail-banner-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.den-detail-banner-clickable:hover .den-detail-banner-photo {
+  transform: scale(1.02);
+}
+
+.den-detail-banner-zoom {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background: color-mix(in oklch, black 48%, transparent);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--hkui-sys-transition-fast);
+}
+
+.den-detail-banner-clickable:hover .den-detail-banner-zoom {
+  opacity: 1;
+}
+
+.den-detail-banner-pixel {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.42;
+  mix-blend-mode: soft-light;
+}
+
+.den-detail-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 35%,
+    color-mix(in oklch, black 28%, transparent) 100%
+  );
+  pointer-events: none;
+}
+
+.den-detail-identity-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  padding-inline: 22px 4px;
+  margin-top: -48px;
+  position: relative;
+  z-index: 2;
+}
+
+.den-detail-overlap-logo {
+  flex: none;
+}
+
+.den-detail-primary-cta {
+  padding-bottom: 4px;
+}
+
+.den-detail-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 4px 0;
+}
+
+.den-detail-title {
+  margin: 0;
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: clamp(1.65rem, 2.8vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-detail-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-detail-meta-line > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.den-detail-category-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hkui-sys-color-text-quiet);
+  text-decoration: none;
+  transition: color var(--hkui-sys-transition-fast);
+}
+
+.den-detail-category-link:hover {
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-detail-pitch {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--hkui-sys-font-size-s);
+  line-height: 1.62;
+  color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 78%, transparent);
+  word-break: keep-all;
+}
+
+.den-detail-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.den-detail-ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--hkui-sys-radius-pill);
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  text-decoration: none;
+  transition: color var(--hkui-sys-transition-fast), background-color var(--hkui-sys-transition-fast);
+}
+
+.den-detail-ext-link:hover {
+  color: var(--hkui-sys-color-text-normal);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+/* 상세 페이지 하단 2단 레이아웃 */
+.den-detail-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  gap: 2rem;
+  align-items: start;
+}
+
+.den-detail-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-l);
+}
+
+.den-detail-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  padding: 14px 16px;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-detail-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.den-detail-strip-orb {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-on-quiet);
+}
+
+.den-detail-strip-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.den-detail-strip-copy strong {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 650;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-detail-strip-copy span {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-detail-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-detail-tabs-row .hkui-tabs {
+  margin-bottom: -1px;
+}
+
+.den-detail-tabs-row .hkui-segmented-control {
+  margin-bottom: 6px;
+}
+
+/* 우측 고정 사이드바 */
+.den-detail-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  position: sticky;
+  top: 72px;
+}
+
+.den-detail-aside-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.den-detail-aside-primary-btn {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast), border-color var(--hkui-sys-transition-fast);
+}
+
+.den-detail-aside-primary-btn:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-detail-aside-icon-btn {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: 50%;
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-quiet);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast);
+}
+
+.den-detail-aside-icon-btn:hover {
+  color: var(--hkui-sys-color-text-normal);
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-detail-aside-icon-btn[data-tone="success"] {
+  color: var(--hkui-sys-color-success-on-quiet);
+  background-color: var(--hkui-sys-color-success-fill-quiet);
+}
+
+.den-detail-aside-icon-btn[data-tone="danger"]:hover {
+  color: var(--hkui-sys-color-danger-on-quiet);
+  background-color: var(--hkui-sys-color-danger-fill-quiet);
+}
+
+.den-detail-aside-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  padding: 18px;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-detail-aside-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-xs);
+  font-size: var(--hkui-sys-font-size-s);
+}
+
+.den-detail-version-chip {
+  padding: 2px 8px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-detail-spec-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.den-detail-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  font-size: var(--hkui-sys-font-size-xs);
+}
+
+.den-detail-spec-row dt {
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-detail-spec-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+  text-align: end;
+}
+
+.den-detail-canonical-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-detail-canonical-label {
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-detail-canonical-code {
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-normal);
+  word-break: break-all;
+}
+
+.den-detail-media-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  border: 1px dashed var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  cursor: pointer;
+  transition: color var(--hkui-sys-transition-fast), background-color var(--hkui-sys-transition-fast);
+}
+
+.den-detail-media-hint-btn:hover {
+  color: var(--hkui-sys-color-text-normal);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-detail-connect-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  padding: 18px;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: var(--hkui-sys-corner-box);
+  background:
+    radial-gradient(
+      90% 90% at 100% 0%,
+      color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 44%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-detail-connect-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.den-detail-connect-badge {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-on-quiet);
+}
+
+.den-detail-connect-path {
+  padding: 8px 10px;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-normal);
+  overflow-x: auto;
+}
+
+.den-detail-connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 마켓스토어 반응형 조정 */
+@media (max-width: 900px) {
+  .den-store-cat-grid,
+  .den-store-featured-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .den-store-tag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .den-cat-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--hkui-sys-space-l);
+  }
+
+  .den-cat-art-card {
+    width: 100%;
+    max-width: 320px;
+    height: 240px;
+  }
+
+  .den-cat-art-disc {
+    width: 152px;
+    height: 152px;
+  }
+
+  .den-cat-bottom-split,
+  .den-detail-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .den-cat-side-stack,
+  .den-detail-aside {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .den-store-cat-grid,
+  .den-store-featured-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .den-store-hero-search {
+    flex: 1 1 100%;
+  }
+
+  .den-detail-identity-bar {
+    padding-inline: 14px 0;
+    margin-top: -40px;
+  }
+
+  .den-store-tile-bezel[data-size="hero"] {
+    width: 78px;
+    height: 78px;
+    border-radius: 19px;
+  }
+
+  .den-store-tile-bezel[data-size="hero"] .den-store-tile-inner {
+    border-radius: 14px;
+  }
 }
 
 /* 상품 상세 헤더 · 스크린샷 갤러리 · 파일 브라우저 */
