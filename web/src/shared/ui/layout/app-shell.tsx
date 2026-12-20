@@ -253,13 +253,13 @@ export function AppShell({ user, children }: AppShellProps) {
             header={
               <div className="den-rail-header">
                 {space === "workspace" ? (
-                  <Link to="/assistant" className="den-brand-link" title={`${branding.name} AI 비서`}>
+                  <Link to="/messages" className="den-brand-link" title={`${branding.name} 메시지`}>
                     <BrandMark branding={branding} size="s" />
                     {!collapsed ? <span className="den-brand-name">{branding.name}</span> : null}
                   </Link>
                 ) : (
                   <Link
-                    to="/assistant"
+                    to="/messages"
                     className="den-space-back"
                     title="워크스페이스로 돌아가기"
                   >
@@ -372,14 +372,14 @@ export function AppShell({ user, children }: AppShellProps) {
             {space === "workspace" ? (
               <div className="den-rail-quick">
                 {collapsed ? (
-                  <Tooltip content="새 대화 시작">
+                  <Tooltip content="메시지 열기">
                     <Button
                       variant="accent"
                       size="s"
-                      aria-label="새 대화 시작"
-                      render={<Link to="/assistant" />}
+                      aria-label="메시지 열기"
+                      render={<Link to="/messages" />}
                     >
-                      <Icon name="add-circle" size={17} />
+                      <Icon name="chat" size={17} />
                     </Button>
                   </Tooltip>
                 ) : (
@@ -389,9 +389,9 @@ export function AppShell({ user, children }: AppShellProps) {
                       size="s"
                       className="den-rail-quick-primary"
                       start={<Icon name="add-circle" size={16} />}
-                      render={<Link to="/assistant" />}
+                      render={<Link to="/messages" />}
                     >
-                      새 대화
+                      새 메시지
                     </Button>
                     <Tooltip content="내 봇 설정">
                       <Button
@@ -537,7 +537,7 @@ export function AppShell({ user, children }: AppShellProps) {
       <PhoneBar
         pathname={pathname}
         user={user}
-        floating={!pathname.startsWith("/assistant")}
+        floating={!(pathname.startsWith("/messages/") && pathname.length > "/messages/".length)}
         sheetRef={mobileSheetRef}
         adminNavApps={adminNavApps}
         unreadNotificationCount={unreadNotificationCount}

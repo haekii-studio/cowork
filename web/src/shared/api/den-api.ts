@@ -16,6 +16,8 @@ import type {
   AssistantThreadSummaryView,
   AssistantToolCallRecord,
   BotRoutineConfig,
+  BotScheduleKind,
+  BotScheduleView,
   BotStatsView,
   CatalogItemDetail,
   CatalogItemSummary,
@@ -27,6 +29,15 @@ import type {
   CatalogRuntime,
   CatalogSkillFileDetail,
   CatalogVisibility,
+  ChatApprovalView,
+  ChatAttachmentView,
+  ChatMention,
+  ChatMessagesPageView,
+  ChatMessageView,
+  ChatReactionSummaryView,
+  ChatRoomDetailView,
+  ChatRoomKind,
+  ChatRoomSummaryView,
   CreatedInvitationView,
   IncomingSkillFileInput,
   CursorSlice,
@@ -44,6 +55,7 @@ import type {
   LlmProviderView,
   LoginResponseView,
   McpAuditLogView,
+  MessagingDirectoryView,
   NotificationListView,
   NotificationView,
   OAuthAuthorizeDecidePayload,
@@ -118,6 +130,12 @@ export const denQueryKeys = {
   adminNavApps: ["admin", "apps"] as const,
   oauthGrants: ["oauth", "grants"] as const,
   notifications: (unreadOnly = false) => ["notifications", unreadOnly ? "unread" : "all"] as const,
+  messagingDirectory: ["messaging", "directory"] as const,
+  messagingRooms: ["messaging", "rooms"] as const,
+  messagingRoom: (roomId: string) => ["messaging", "room", roomId] as const,
+  messagingMessages: (roomId: string) => ["messaging", "messages", roomId] as const,
+  messagingAttachments: (roomId: string) => ["messaging", "attachments", roomId] as const,
+  messagingSchedules: (roomId: string) => ["messaging", "schedules", roomId] as const,
   invitations: ["admin", "invitations"] as const,
   groups: ["groups"] as const,
   smtpSettings: ["admin", "smtp"] as const,
@@ -1028,5 +1046,184 @@ export const denApi = {
         dispatchFrame(buffer.trim());
       }
     },
+  },
+
+  messaging: {
+    directory: () => apiRequest<MessagingDirectoryView>("/api/v1/messages/directory"),
+    listRooms: () => apiRequest<ChatRoomSummaryView[]>("/api/v1/messages/rooms"),
+    createOrOpenRoom: (payload: {
+      kind: ChatRoomKind;
+      targetUserId?: string;
+      targetBotId?: string;
+      name?: string;
+      description?: string;
+      memberUserIds?: string[];
+      memberBotIds?: string[];
+    }) =>
+      apiRequest<ChatRoomDetailView>("/api/v1/messages/rooms", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    getRoom: (roomId: string) =>
+      apiRequest<ChatRoomDetailView>(`/api/v1/messages/rooms/${encodeURIComponent(roomId)}`),
+    updateRoom: (
+      roomId: string,
+      payload: { name?: string; description?: string; pinned?: boolean; muted?: boolean },
+    ) =>
+      apiRequest<ChatRoomDetailView>(`/api/v1/messages/rooms/${encodeURIComponent(roomId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    addMembers: (roomId: string, payload: { userIds?: string[]; botIds?: string[] }) =>
+      apiRequest<ChatRoomDetailView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/members`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    removeMember: (roomId: string, memberId: string) =>
+      apiRequest<void>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/members/${encodeURIComponent(memberId)}`,
+        { method: "DELETE" },
+      ),
+    markRead: (roomId: string, seq?: number) =>
+      apiRequest<{ roomId: string; lastReadSeq: number }>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/read`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(seq !== undefined ? { seq } : {}),
+        },
+      ),
+    resetContext: (roomId: string) =>
+      apiRequest<ChatMessageView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/reset-context`,
+        { method: "POST" },
+      ),
+    listMessages: (
+      roomId: string,
+      params?: { beforeSeq?: number; afterSeq?: number; q?: string; limit?: number },
+    ) =>
+      apiRequest<ChatMessagesPageView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages${buildQueryString(params ?? {})}`,
+      ),
+    sendMessage: (
+      roomId: string,
+      payload: {
+        clientMsgId?: string;
+        bodyText: string;
+        bodyDoc?: Record<string, unknown> | null;
+        replyToMessageId?: string | null;
+        attachmentIds?: string[];
+        mentions?: ChatMention[];
+      },
+    ) =>
+      apiRequest<ChatMessageView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    deleteMessage: (roomId: string, messageId: string) =>
+      apiRequest<void>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(messageId)}`,
+        { method: "DELETE" },
+      ),
+    toggleReaction: (roomId: string, messageId: string, emoji: string) =>
+      apiRequest<ChatReactionSummaryView[]>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(messageId)}/reactions`,
+        {
+          method: "POST",
+          body: JSON.stringify({ emoji }),
+        },
+      ),
+    listAttachments: (roomId: string, limit = 40) =>
+      apiRequest<ChatAttachmentView[]>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/attachments${buildQueryString({ limit })}`,
+      ),
+    uploadAttachment: (
+      roomId: string,
+      payload: {
+        fileName: string;
+        mimeType: string;
+        contentBase64: string;
+        width?: number | null;
+        height?: number | null;
+      },
+    ) =>
+      apiRequest<ChatAttachmentView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/attachments`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    decideApproval: (
+      approvalId: string,
+      payload: { decision: "approve" | "reject"; reason?: string },
+    ) =>
+      apiRequest<ChatApprovalView>(
+        `/api/v1/messages/approvals/${encodeURIComponent(approvalId)}/decision`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    listSchedules: (roomId: string) =>
+      apiRequest<BotScheduleView[]>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules`,
+      ),
+    createSchedule: (
+      roomId: string,
+      payload: {
+        botId?: string;
+        title: string;
+        prompt: string;
+        scheduleKind: BotScheduleKind;
+        cronExpr?: string | null;
+        runAt?: string | null;
+        timezone?: string;
+        enabled?: boolean;
+        notifyOnComplete?: boolean;
+      },
+    ) =>
+      apiRequest<BotScheduleView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    updateSchedule: (
+      roomId: string,
+      scheduleId: string,
+      payload: {
+        title?: string;
+        prompt?: string;
+        cronExpr?: string | null;
+        runAt?: string | null;
+        timezone?: string;
+        enabled?: boolean;
+        notifyOnComplete?: boolean;
+      },
+    ) =>
+      apiRequest<BotScheduleView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules/${encodeURIComponent(scheduleId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        },
+      ),
+    deleteSchedule: (roomId: string, scheduleId: string) =>
+      apiRequest<void>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules/${encodeURIComponent(scheduleId)}`,
+        { method: "DELETE" },
+      ),
+    runScheduleNow: (roomId: string, scheduleId: string) =>
+      apiRequest<{ schedule: BotScheduleView; message: ChatMessageView | null }>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules/${encodeURIComponent(scheduleId)}/run-now`,
+        { method: "POST" },
+      ),
   },
 };

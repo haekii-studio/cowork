@@ -40,7 +40,7 @@ import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
 export const Route = createFileRoute("/_app/")({
   beforeLoad: () => {
-    throw redirect({ to: "/assistant" });
+    throw redirect({ to: "/messages" });
   },
   component: FeedHomePage,
 });

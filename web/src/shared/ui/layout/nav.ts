@@ -4,7 +4,7 @@ export type NavSpace = "workspace" | "account" | "admin";
 
 export type DenNavPath =
   | "/"
-  | "/assistant"
+  | "/messages"
   | "/explore"
   | "/notifications"
   | "/ontology"
@@ -36,11 +36,11 @@ export interface NavItem {
 
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
-    to: "/assistant",
-    label: "AI 비서",
-    shortLabel: "비서",
-    description: "1:1 개인 비서 · 조직 봇 대화 · 회사 지식",
-    icon: "sparkles",
+    to: "/messages",
+    label: "메시지",
+    shortLabel: "메시지",
+    description: "팀원 DM · 그룹 채팅 · 개인/조직 AI 봇 · 자율 스케줄",
+    icon: "chat",
   },
   {
     to: "/explore",

@@ -798,3 +798,238 @@ export interface SecurityAuditLogView {
   ipAddress: string | null;
   createdAt: string;
 }
+
+// ============================================================================
+// 통합 메시징 · 첨부 · 자율 봇 스케줄 타입 (ADR 0008)
+// ============================================================================
+
+export type ChatRoomKind = "dm" | "group" | "bot_dm";
+export type ChatMemberType = "user" | "bot";
+export type ChatMemberRole = "owner" | "member";
+export type ChatSenderType = "user" | "bot" | "system";
+export type ChatMessageKind = "text" | "system" | "context_reset" | "proactive";
+export type ChatApprovalStatus = "pending" | "executed" | "rejected" | "failed";
+export type BotScheduleKind = "once" | "cron";
+export type BotScheduleLastStatus = "ok" | "failed" | "skipped";
+
+export interface ChatMention {
+  kind: "user" | "bot" | "entity";
+  id: string;
+  label: string;
+}
+
+export interface DirectoryUserSummary {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+}
+
+export interface DirectoryBotSummary {
+  id: string;
+  scope: AssistantScope;
+  ownerUserId: string;
+  name: string;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarUrl: string | null;
+  isDefault: boolean;
+}
+
+export interface MessagingDirectoryView {
+  users: DirectoryUserSummary[];
+  bots: DirectoryBotSummary[];
+}
+
+export interface ChatRoomMemberView {
+  id: string;
+  memberType: ChatMemberType;
+  role: ChatMemberRole;
+  userId: string | null;
+  botId: string | null;
+  displayName: string;
+  email: string | null;
+  botScope: AssistantScope | null;
+  avatarShape: string | null;
+  avatarColor: string | null;
+  avatarUrl: string | null;
+  lastReadSeq: number;
+  joinedAt: string;
+}
+
+export interface ChatRoomSummaryView {
+  id: string;
+  kind: ChatRoomKind;
+  title: string;
+  description: string;
+  primaryBotId: string | null;
+  avatarLabel: string;
+  avatarShape: string | null;
+  avatarColor: string | null;
+  avatarUrl: string | null;
+  isDefaultPersonalBot: boolean;
+  memberCount: number;
+  botCount: number;
+  lastSeq: number;
+  contextResetSeq: number;
+  lastReadSeq: number;
+  unreadCount: number;
+  pinned: boolean;
+  muted: boolean;
+  lastMessagePreview: string;
+  lastMessageAt: string;
+  peerUserId: string | null;
+}
+
+export interface ChatAttachmentView {
+  id: string;
+  roomId: string;
+  messageId: string | null;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  url: string;
+  isImage: boolean;
+  createdAt: string;
+}
+
+export interface ChatReactionSummaryView {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+  userIds: string[];
+}
+
+export interface ChatReplyPreviewView {
+  id: string;
+  seq: number;
+  senderName: string;
+  bodyText: string;
+  deleted: boolean;
+}
+
+export interface ChatApprovalView {
+  id: string;
+  roomId: string;
+  messageId: string | null;
+  botId: string | null;
+  requestedByUserId: string;
+  decidedByUserId: string | null;
+  toolName: string;
+  title: string;
+  summary: string;
+  toolArgs: Record<string, unknown>;
+  status: ChatApprovalStatus;
+  resultSummary: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatMessageView {
+  id: string;
+  roomId: string;
+  seq: number;
+  clientMsgId: string | null;
+  senderType: ChatSenderType;
+  senderUserId: string | null;
+  senderBotId: string | null;
+  senderName: string;
+  senderAvatarShape: string | null;
+  senderAvatarColor: string | null;
+  senderAvatarUrl: string | null;
+  messageKind: ChatMessageKind;
+  bodyText: string;
+  bodyDoc: Record<string, unknown> | null;
+  replyTo: ChatReplyPreviewView | null;
+  mentions: ChatMention[];
+  toolCalls: AssistantToolCallRecord[];
+  modelUsed: string | null;
+  attachments: ChatAttachmentView[];
+  reactions: ChatReactionSummaryView[];
+  approvals: ChatApprovalView[];
+  createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+}
+
+export interface ChatMessagesPageView {
+  roomId: string;
+  items: ChatMessageView[];
+  hasMoreBefore: boolean;
+  oldestSeq: number | null;
+  newestSeq: number | null;
+}
+
+export interface ChatRoomDetailView extends ChatRoomSummaryView {
+  members: ChatRoomMemberView[];
+  pendingApprovals: ChatApprovalView[];
+  scheduleCount: number;
+}
+
+export interface BotScheduleView {
+  id: string;
+  roomId: string;
+  botId: string;
+  botName: string;
+  ownerUserId: string;
+  title: string;
+  prompt: string;
+  scheduleKind: BotScheduleKind;
+  cronExpr: string | null;
+  runAt: string | null;
+  timezone: string;
+  enabled: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastStatus: BotScheduleLastStatus | null;
+  lastError: string | null;
+  notifyOnComplete: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MessagingWsEvent =
+  | { type: "connected"; userId: string; serverTime: string }
+  | { type: "pong"; serverTime: string }
+  | { type: "room.updated"; roomId: string; removedUserId?: string | null }
+  | { type: "message.created"; roomId: string; message: ChatMessageView }
+  | { type: "message.deleted"; roomId: string; messageId: string }
+  | {
+      type: "reaction.updated";
+      roomId: string;
+      messageId: string;
+      reactions: ChatReactionSummaryView[];
+    }
+  | { type: "typing"; roomId: string; userId: string; displayName: string; isTyping: boolean }
+  | { type: "read.updated"; roomId: string; userId: string; lastReadSeq: number }
+  | {
+      type: "bot.start";
+      roomId: string;
+      runId: string;
+      botId: string;
+      botName: string;
+      triggerType?: "dm" | "mention" | "schedule";
+    }
+  | { type: "bot.delta"; roomId: string; runId: string; botId: string; text: string }
+  | {
+      type: "bot.tool";
+      roomId: string;
+      runId: string;
+      botId: string;
+      toolCall: AssistantToolCallRecord;
+    }
+  | { type: "bot.approval"; roomId: string; runId: string; approval: ChatApprovalView }
+  | {
+      type: "bot.done";
+      roomId: string;
+      runId: string;
+      botId: string;
+      message: ChatMessageView;
+    }
+  | { type: "bot.error"; roomId: string; runId: string; botId: string; error: string }
+  | { type: "approval.updated"; roomId: string; approval: ChatApprovalView }
+  | { type: "schedule.updated"; roomId: string; schedule: BotScheduleView }
+  | { type: "schedule.deleted"; roomId: string; scheduleId: string };

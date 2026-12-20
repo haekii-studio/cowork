@@ -37,19 +37,19 @@ interface PhoneTabsState {
   seq: number;
 }
 
-const PHONE_TABS_KEY = "den:mobile:phone-tabs:v1";
+const PHONE_TABS_KEY = "den:mobile:phone-tabs:v2";
 const DEFAULT_SLOTS: readonly [DenNavPath, DenNavPath, DenNavPath] = [
-  "/assistant",
+  "/messages",
   "/explore",
   "/catalog",
 ];
 
 function createDefaultState(): PhoneTabsState {
-  // 초기 딥링크 시 비서·탐색을 우선 보존하고 마켓 자리부터 교체되도록 초기 가중치를 부여합니다.
+  // 초기 딥링크 시 메시지·탐색을 우선 보존하고 마켓 자리부터 교체되도록 초기 가중치를 부여합니다.
   return {
     slots: [...DEFAULT_SLOTS] as [DenNavPath, DenNavPath, DenNavPath],
     lastUsed: {
-      "/assistant": 3,
+      "/messages": 3,
       "/explore": 2,
       "/catalog": 1,
     },
@@ -109,7 +109,7 @@ function resolvePhoneTabs(
   for (let i = 0; i < 3; i++) {
     const candidate = sanitized[i]!;
     if (!allowedMap.has(candidate) || seen.has(candidate)) {
-      const fallback = DEFAULT_SLOTS.find((p) => allowedMap.has(p) && !seen.has(p)) ?? "/assistant";
+      const fallback = DEFAULT_SLOTS.find((p) => allowedMap.has(p) && !seen.has(p)) ?? "/messages";
       sanitized[i] = fallback;
       seen.add(fallback);
     } else {

@@ -9131,3 +9131,1569 @@
   flex-direction: column;
   overflow: clip;
 }
+
+/* ============================================================================
+ * 공용 리치 에디터(Tiptap 3) · 첨부 파일 · 라이트박스 (ADR 0008)
+ * ============================================================================ */
+
+.den-rich-doc {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: transparent;
+}
+
+.den-rich-doc[data-editable] {
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  overflow: hidden;
+}
+
+.den-rich-toolbar,
+.den-composer-format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: color-mix(
+    in oklch,
+    var(--hkui-sys-color-surface-lowered) 60%,
+    var(--hkui-sys-color-surface-raised)
+  );
+}
+
+.den-composer-format-bar {
+  padding: 4px 8px;
+  border-radius: calc(var(--hkui-sys-radius-field) - 2px) calc(var(--hkui-sys-radius-field) - 2px) 0 0;
+}
+
+.den-rich-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-s);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast), color var(--hkui-sys-transition-fast);
+}
+
+.den-rich-tool-btn:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-rich-tool-btn[data-active] {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.den-rich-tool-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background-color: var(--hkui-sys-color-surface-border);
+}
+
+.den-rich-doc-body {
+  padding: 0;
+}
+
+.den-rich-doc[data-editable] .den-rich-doc-body {
+  padding: 12px 14px;
+}
+
+.den-rich-doc-body .ProseMirror,
+.den-composer-prosemirror {
+  outline: none;
+  word-break: break-word;
+}
+
+.den-rich-doc-body .ProseMirror p.is-editor-empty:first-child::before,
+.den-composer-prosemirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--hkui-sys-color-text-quiet);
+  pointer-events: none;
+  height: 0;
+}
+
+.den-composer-prosemirror {
+  padding: 10px 14px 4px;
+  min-height: 44px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: var(--hkui-sys-font-size-s);
+  line-height: 1.58;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-composer-prosemirror p {
+  margin: 0 0 4px;
+}
+
+.den-composer-prosemirror p:last-child {
+  margin-bottom: 0;
+}
+
+.den-composer-prosemirror pre {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: var(--hkui-sys-font-size-xs);
+  overflow-x: auto;
+}
+
+.den-composer-prosemirror blockquote {
+  margin: 4px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--hkui-sys-color-brand-border-normal);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-mention-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-weight: 600;
+  font-size: 0.92em;
+  text-decoration: none;
+}
+
+.den-mention-chip[data-kind="bot"] {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-success-fill-quiet) 85%, transparent);
+  color: var(--hkui-sys-color-success-on-quiet);
+}
+
+.den-mention-chip[data-kind="entity"] {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-link);
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 0.86em;
+}
+
+.den-chat-editor-wrap {
+  position: relative;
+}
+
+.den-mention-popup {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  max-width: 340px;
+  border-radius: var(--hkui-sys-radius-box);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  box-shadow: var(--hkui-sys-shadow-m);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-mention-popup-head {
+  padding: 4px 8px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 650;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-mention-popup-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-s);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.den-mention-popup-item[data-active],
+.den-mention-popup-item:hover {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.den-mention-popup-avatar {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-mention-popup-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-mention-popup-label {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-mention-popup-sub {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-mention-popup-badge {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  flex: none;
+}
+
+/* 첨부 대기 큐 · 첨부 카드 · 이미지 라이트박스 */
+.den-attach-queue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 2px;
+}
+
+.den-attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 5px 8px;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-attach-chip[data-status="error"] {
+  border-color: var(--hkui-sys-color-danger-border-normal);
+  background-color: var(--hkui-sys-color-danger-fill-quiet);
+}
+
+.den-attach-chip-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex: none;
+}
+
+.den-attach-chip-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: var(--hkui-sys-color-surface-raised);
+  display: grid;
+  place-items: center;
+  color: var(--hkui-sys-color-text-quiet);
+  flex: none;
+}
+
+.den-attach-chip-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-attach-chip-name {
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-attach-chip-sub {
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-attach-chip-remove {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.den-attach-chip-remove:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.den-attach-img-grid {
+  display: grid;
+  gap: 6px;
+  max-width: 460px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.den-attach-img-grid[data-count="1"] {
+  max-width: 340px;
+}
+
+.den-attach-img-btn {
+  padding: 0;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-field);
+  overflow: hidden;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  cursor: zoom-in;
+  max-height: 280px;
+  display: block;
+}
+
+.den-attach-img-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.den-attach-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.den-attach-file-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: var(--hkui-sys-radius-field);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-normal);
+  text-decoration: none;
+  transition: border-color var(--hkui-sys-transition-fast), background-color var(--hkui-sys-transition-fast);
+}
+
+.den-attach-file-card:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-attach-file-icon {
+  color: var(--hkui-sys-color-brand-text-normal);
+  flex: none;
+}
+
+.den-attach-file-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-attach-file-name {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-attach-file-size {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-attach-file-dl {
+  color: var(--hkui-sys-color-text-quiet);
+  flex: none;
+}
+
+.den-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background-color: oklch(0 0 0 / 78%);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+}
+
+.den-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-lightbox-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--hkui-sys-font-size-s);
+}
+
+.den-lightbox-meta span {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.den-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--hkui-sys-radius-field);
+  box-shadow: var(--hkui-sys-shadow-l);
+}
+
+/* ============================================================================
+ * 통합 메시지 (/messages, /messages/$roomId) — 데스크탑 3단 · 모바일 2화면 (ADR 0008)
+ * ============================================================================ */
+
+.den-msg-workspace {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  overflow: hidden;
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.den-msg-workspace[data-inspector="open"] {
+  grid-template-columns: 300px minmax(0, 1fr) 320px;
+}
+
+.den-msg-list-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-end: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: color-mix(
+    in oklch,
+    var(--hkui-sys-color-surface-lowered) 48%,
+    var(--hkui-sys-color-surface-default)
+  );
+}
+
+.den-msg-mobile-list-bar {
+  display: none;
+}
+
+.den-msg-pane-head {
+  flex: none;
+  height: 54px;
+  padding: 0 var(--hkui-sys-space-s) 0 var(--hkui-sys-space-m);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-xs);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-msg-pane-head-left {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  min-width: 0;
+}
+
+.den-msg-pane-title {
+  margin: 0;
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.den-msg-list-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+  padding: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-msg-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-msg-room-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-msg-room-row:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-msg-room-row[data-selected] {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.den-msg-room-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.den-msg-group-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  display: grid;
+  place-items: center;
+}
+
+.den-msg-group-badge-s {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.den-msg-room-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.den-msg-room-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.den-msg-room-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 560;
+}
+
+.den-msg-room-row[data-unread] .den-msg-room-title {
+  font-weight: 700;
+}
+
+.den-msg-room-title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-msg-room-count {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.den-msg-room-time {
+  flex: none;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.den-msg-room-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.den-msg-room-preview {
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-msg-room-indicators {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+/* 중앙 대화방 열 */
+.den-msg-conv-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.den-msg-conv-head {
+  flex: none;
+  min-height: 54px;
+  padding: 6px var(--hkui-sys-space-m);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.den-msg-conv-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.den-msg-conv-title-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-msg-conv-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.den-msg-conv-title {
+  margin: 0;
+  font-family: var(--hkui-sys-font-family-heading);
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-msg-conv-sub {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-msg-conv-sub[data-typing] {
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-weight: 600;
+}
+
+.den-msg-conv-head-right {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.den-msg-search-strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--hkui-sys-space-m);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-msg-search-strip > :first-child {
+  flex: 1;
+}
+
+.den-msg-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-default) 82%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.den-msg-drop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 36px;
+  border-radius: var(--hkui-sys-radius-box);
+  border: 2px dashed var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.den-msg-drop-card span {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-msg-timeline {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.den-msg-timeline-inner {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 12px var(--hkui-sys-space-m) 20px;
+}
+
+.den-msg-load-more {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 12px;
+}
+
+.den-msg-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 10px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-msg-divider::before,
+.den-msg-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--hkui-sys-color-surface-border);
+}
+
+.den-msg-divider-unread {
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.den-msg-divider-unread::before,
+.den-msg-divider-unread::after {
+  background-color: var(--hkui-sys-color-brand-border-quiet);
+}
+
+.den-msg-system-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px auto;
+  padding: 5px 12px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  color: var(--hkui-sys-color-text-quiet);
+  font-size: var(--hkui-sys-font-size-2xs);
+  width: fit-content;
+}
+
+.den-msg-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--hkui-sys-radius-field);
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-msg-item[data-grouped] {
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+
+.den-msg-item[data-optimistic] {
+  opacity: 0.68;
+}
+
+.den-msg-item:hover {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 65%, transparent);
+}
+
+.den-msg-gutter {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.den-msg-gutter-time {
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity var(--hkui-sys-transition-fast);
+}
+
+.den-msg-item:hover .den-msg-gutter-time {
+  opacity: 1;
+}
+
+.den-msg-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.den-msg-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.den-msg-sender {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 680;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-msg-time,
+.den-msg-model {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.den-msg-reply-quote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-inline-start: 2px solid var(--hkui-sys-color-brand-border-normal);
+  border-radius: 0 var(--hkui-sys-radius-s) var(--hkui-sys-radius-s) 0;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-msg-reply-quote strong {
+  flex: none;
+  white-space: nowrap;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-msg-reply-quote span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-msg-prose {
+  font-size: var(--hkui-sys-font-size-s);
+  line-height: 1.62;
+  color: var(--hkui-sys-color-text-normal);
+  word-break: break-word;
+}
+
+.den-msg-prose > :first-child {
+  margin-top: 0;
+}
+
+.den-msg-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.den-msg-prose p {
+  margin: 0.35em 0;
+}
+
+.den-msg-prose code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 0.9em;
+}
+
+.den-msg-prose pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.den-msg-prose blockquote {
+  margin: 0.5em 0;
+  padding: 4px 10px;
+  border-inline-start: 2px solid var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-msg-deleted {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-style: italic;
+}
+
+.den-msg-tools-box {
+  margin-top: 4px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  padding: 4px 10px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.den-msg-tools-box > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--hkui-sys-color-text-quiet);
+  font-weight: 600;
+}
+
+.den-msg-tools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.den-msg-tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.den-msg-live-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.den-msg-live-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-size: var(--hkui-sys-font-size-2xs);
+}
+
+.den-msg-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 2px;
+}
+
+.den-msg-thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  opacity: 0.4;
+  animation: den-msg-pulse 1.2s infinite ease-in-out;
+}
+
+.den-msg-thinking-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.den-msg-thinking-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes den-msg-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.den-msg-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.den-msg-reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-2xs);
+  cursor: pointer;
+}
+
+.den-msg-reaction-pill[data-reacted] {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.den-msg-hover-bar {
+  position: absolute;
+  top: -12px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: var(--hkui-sys-radius-pill);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  box-shadow: var(--hkui-sys-shadow-s);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--hkui-sys-transition-fast);
+}
+
+.den-msg-item:is(:hover, :focus-within) .den-msg-hover-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.den-msg-hover-btn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.den-msg-hover-btn:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-msg-hover-danger:hover {
+  background-color: var(--hkui-sys-color-danger-fill-quiet);
+  color: var(--hkui-sys-color-danger-on-quiet);
+}
+
+.den-msg-jump-bottom {
+  position: sticky;
+  bottom: 12px;
+  margin-inline: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: var(--hkui-sys-radius-pill);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-normal);
+  box-shadow: var(--hkui-sys-shadow-m);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 하단 컴포저 */
+.den-msg-composer-wrap {
+  flex: none;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 4px var(--hkui-sys-space-m) 14px;
+}
+
+.den-msg-composer-box {
+  border-radius: var(--hkui-sys-radius-box);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  box-shadow: var(--hkui-sys-shadow-xs);
+  transition: border-color var(--hkui-sys-transition-fast);
+}
+
+.den-msg-composer-box:focus-within {
+  border-color: var(--hkui-sys-color-brand-border-quiet);
+}
+
+.den-msg-reply-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  border-radius: var(--hkui-sys-radius-box) var(--hkui-sys-radius-box) 0 0;
+}
+
+.den-msg-reply-banner-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-msg-reply-banner-text span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-msg-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 8px 10px;
+}
+
+.den-msg-composer-left,
+.den-msg-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.den-msg-composer-hint {
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+  margin-inline-end: 6px;
+}
+
+.den-msg-send-btn.hkui-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--hkui-sys-radius-circle);
+}
+
+/* 우측 인스펙터 패널 */
+.den-msg-inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-start: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: color-mix(
+    in oklch,
+    var(--hkui-sys-color-surface-lowered) 42%,
+    var(--hkui-sys-color-surface-default)
+  );
+}
+
+.den-msg-inspector-title {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 700;
+}
+
+.den-msg-inspector-tabs {
+  flex: none;
+  padding: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-msg-inspector-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--hkui-sys-space-m);
+}
+
+.den-inspector-tip-box,
+.den-inspector-form-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-raised);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  font-size: var(--hkui-sys-font-size-xs);
+}
+
+.den-inspector-member-row,
+.den-inspector-file-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 4px;
+}
+
+.den-inspector-member-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-inspector-member-name {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-inspector-member-sub {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-inspector-file-thumb {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+  cursor: zoom-in;
+  flex: none;
+}
+
+.den-inspector-file-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.den-inspector-file-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--hkui-sys-color-surface-raised);
+  display: grid;
+  place-items: center;
+  color: var(--hkui-sys-color-text-quiet);
+  flex: none;
+}
+
+.den-native-datetime {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--hkui-sys-radius-field);
+  border: 0;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+}
+
+.den-schedule-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--hkui-sys-radius-field);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+}
+
+.den-schedule-card[data-disabled] {
+  opacity: 0.65;
+}
+
+.den-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.den-schedule-title {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 700;
+}
+
+.den-schedule-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-schedule-prompt {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-normal);
+  line-height: 1.45;
+}
+
+.den-schedule-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+/* 새 대화 다이얼로그 선택 목록 */
+.den-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.den-picker-list-compact {
+  max-height: 148px;
+  padding: 4px;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-picker-section-label {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-picker-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.den-picker-row:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-picker-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--hkui-sys-radius-s);
+  cursor: pointer;
+}
+
+.den-picker-check-row:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-picker-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.den-picker-title {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.den-picker-sub {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 태블릿/모바일 반응형 (960px 미만에서 2화면 분리 + 100dvh) */
+@media (max-width: 959px) {
+  .den-msg-workspace,
+  .den-msg-workspace[data-inspector="open"] {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .den-msg-list-pane {
+    flex: 1;
+    border-inline-end: 0;
+    background-color: var(--hkui-sys-color-surface-default);
+  }
+
+  .den-msg-desktop-head {
+    display: none;
+  }
+
+  .den-msg-mobile-list-bar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px var(--hkui-sys-space-m) 8px;
+    background-color: var(--hkui-sys-color-surface-default);
+  }
+
+  .den-msg-mobile-list-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .den-msg-mobile-list-title {
+    margin: 0;
+    font-family: var(--hkui-sys-font-family-heading);
+    font-size: var(--hkui-sys-font-size-xl);
+    font-weight: 760;
+    letter-spacing: -0.025em;
+    color: var(--hkui-sys-color-text-normal);
+  }
+
+  .den-msg-model {
+    display: none;
+  }
+
+  .den-msg-mobile-fab-btn.hkui-button {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: var(--hkui-sys-radius-circle);
+  }
+
+  .den-msg-list-scroll {
+    padding: 6px 8px calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .den-msg-workspace[data-mobile-mode="list"] .den-msg-conv-pane,
+  .den-msg-workspace[data-mobile-mode="list"] .den-msg-inspector {
+    display: none;
+  }
+
+  .den-msg-workspace[data-mobile-mode="room"] .den-msg-list-pane {
+    display: none;
+  }
+
+  .den-msg-conv-pane {
+    flex: 1;
+    height: 100dvh;
+  }
+
+  .den-msg-conv-head {
+    padding: 6px var(--hkui-sys-space-s);
+  }
+
+  .den-msg-timeline-inner {
+    padding: 8px var(--hkui-sys-space-s) 16px;
+  }
+
+  .den-msg-composer-wrap {
+    padding: 4px var(--hkui-sys-space-s) calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .den-msg-inspector {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border-inline-start: 0;
+    background-color: var(--hkui-sys-color-surface-default);
+  }
+}

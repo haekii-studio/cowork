@@ -36,6 +36,8 @@ import { Route as AppAdminSmtpRouteImport } from './../../pages/_app/admin/smtp'
 import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/users'
 import { Route as AppAppsSlugRouteImport } from './../../pages/_app/apps/$slug'
 import { Route as AppCatalogIndexRouteImport } from './../../pages/_app/catalog/index'
+import { Route as AppMessagesIndexRouteImport } from './../../pages/_app/messages/index'
+import { Route as AppMessagesRoomIdRouteImport } from './../../pages/_app/messages/$roomId'
 import { Route as AppOntologyIndexRouteImport } from './../../pages/_app/ontology/index'
 import { Route as AppOntologyEntityKeyRouteImport } from './../../pages/_app/ontology/$entityKey'
 import { Route as AppSettingsTokensRouteImport } from './../../pages/_app/settings/tokens'
@@ -176,6 +178,16 @@ const AppCatalogIndexRoute = AppCatalogIndexRouteImport.update({
   path: '/catalog/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesRoomIdRoute = AppMessagesRoomIdRouteImport.update({
+  id: '/messages/$roomId',
+  path: '/messages/$roomId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOntologyIndexRoute = AppOntologyIndexRouteImport.update({
   id: '/ontology/',
   path: '/ontology/',
@@ -226,11 +238,13 @@ export interface FileRoutesByFullPath {
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
+  '/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
   '/account/': typeof AppAccountIndexRoute
   '/admin/': typeof AppAdminIndexRoute
   '/catalog/': typeof AppCatalogIndexRoute
+  '/messages/': typeof AppMessagesIndexRoute
   '/ontology/': typeof AppOntologyIndexRoute
   '/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
@@ -258,11 +272,13 @@ export interface FileRoutesByTo {
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
+  '/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
   '/account': typeof AppAccountIndexRoute
   '/admin': typeof AppAdminIndexRoute
   '/catalog': typeof AppCatalogIndexRoute
+  '/messages': typeof AppMessagesIndexRoute
   '/ontology': typeof AppOntologyIndexRoute
   '/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
@@ -293,11 +309,13 @@ export interface FileRoutesById {
   '/_app/admin/smtp': typeof AppAdminSmtpRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/apps/$slug': typeof AppAppsSlugRoute
+  '/_app/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/_app/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
   '/_app/settings/tokens': typeof AppSettingsTokensRoute
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/catalog/': typeof AppCatalogIndexRoute
+  '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/ontology/': typeof AppOntologyIndexRoute
   '/_app/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/_app/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
@@ -328,11 +346,13 @@ export interface FileRouteTypes {
     | '/admin/smtp'
     | '/admin/users'
     | '/apps/$slug'
+    | '/messages/$roomId'
     | '/ontology/$entityKey'
     | '/settings/tokens'
     | '/account/'
     | '/admin/'
     | '/catalog/'
+    | '/messages/'
     | '/ontology/'
     | '/admin/apps/$slug'
     | '/catalog/$itemType/$slug'
@@ -360,11 +380,13 @@ export interface FileRouteTypes {
     | '/admin/smtp'
     | '/admin/users'
     | '/apps/$slug'
+    | '/messages/$roomId'
     | '/ontology/$entityKey'
     | '/settings/tokens'
     | '/account'
     | '/admin'
     | '/catalog'
+    | '/messages'
     | '/ontology'
     | '/admin/apps/$slug'
     | '/catalog/$itemType/$slug'
@@ -394,11 +416,13 @@ export interface FileRouteTypes {
     | '/_app/admin/smtp'
     | '/_app/admin/users'
     | '/_app/apps/$slug'
+    | '/_app/messages/$roomId'
     | '/_app/ontology/$entityKey'
     | '/_app/settings/tokens'
     | '/_app/account/'
     | '/_app/admin/'
     | '/_app/catalog/'
+    | '/_app/messages/'
     | '/_app/ontology/'
     | '/_app/admin/apps/$slug'
     | '/_app/catalog/$itemType/$slug'
@@ -601,6 +625,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCatalogIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/messages/': {
+      id: '/_app/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof AppMessagesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/$roomId': {
+      id: '/_app/messages/$roomId'
+      path: '/messages/$roomId'
+      fullPath: '/messages/$roomId'
+      preLoaderRoute: typeof AppMessagesRoomIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ontology/': {
       id: '/_app/ontology/'
       path: '/ontology'
@@ -685,10 +723,12 @@ interface AppRouteChildren {
   AppAccountDeveloperRoute: typeof AppAccountDeveloperRoute
   AppAccountDisplayRoute: typeof AppAccountDisplayRoute
   AppAppsSlugRoute: typeof AppAppsSlugRoute
+  AppMessagesRoomIdRoute: typeof AppMessagesRoomIdRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
   AppSettingsTokensRoute: typeof AppSettingsTokensRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppCatalogIndexRoute: typeof AppCatalogIndexRoute
+  AppMessagesIndexRoute: typeof AppMessagesIndexRoute
   AppOntologyIndexRoute: typeof AppOntologyIndexRoute
   AppCatalogItemTypeSlugRoute: typeof AppCatalogItemTypeSlugRoute
 }
@@ -705,10 +745,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountDeveloperRoute: AppAccountDeveloperRoute,
   AppAccountDisplayRoute: AppAccountDisplayRoute,
   AppAppsSlugRoute: AppAppsSlugRoute,
+  AppMessagesRoomIdRoute: AppMessagesRoomIdRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,
   AppSettingsTokensRoute: AppSettingsTokensRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
   AppCatalogIndexRoute: AppCatalogIndexRoute,
+  AppMessagesIndexRoute: AppMessagesIndexRoute,
   AppOntologyIndexRoute: AppOntologyIndexRoute,
   AppCatalogItemTypeSlugRoute: AppCatalogItemTypeSlugRoute,
 }

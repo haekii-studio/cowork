@@ -22,6 +22,7 @@ import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 import {
   StructuredAttributesEditor,
@@ -67,6 +68,9 @@ function OntologyDetailPage() {
   const [editJson, setEditJson] = useState<string | null>(null);
   const [editReason, setEditReason] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const [docEditing, setDocEditing] = useState(false);
+  const [docDraftHtml, setDocDraftHtml] = useState("");
+  const [docReason, setDocReason] = useState("");
 
   const detailQuery = useQuery({
     queryKey: denQueryKeys.ontologyDetail(entityKey),
@@ -92,6 +96,8 @@ function OntologyDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["ontology"] });
       setEditJson(null);
       setEditReason("");
+      setDocEditing(false);
+      setDocReason("");
       toast.show({
         title: isAdmin ? "지식 항목을 저장했습니다." : "변경 사항을 요청했습니다.",
         description: isAdmin ? undefined : "관리자 승인 후 공식 지식으로 반영됩니다.",
@@ -201,7 +207,7 @@ function OntologyDetailPage() {
             value={tab}
             onValueChange={setTab}
             options={[
-              { value: "attributes", label: "속성 · 편집" },
+              { value: "attributes", label: "속성 · 문서" },
               {
                 value: "relations",
                 label: `연결 관계 (${entity.outgoingRelations.length + entity.incomingRelations.length})`,
@@ -248,70 +254,156 @@ function OntologyDetailPage() {
           {entity.summary ? <p className="den-page-caption">{entity.summary}</p> : null}
 
           {tab === "attributes" ? (
-            <Card variant="outlined" size="m">
-              {editJson === null ? (
+            <div className="den-stack-m">
+              <Card variant="outlined" size="m">
                 <div className="den-stack-m">
                   <div className="den-row-between">
-                    <strong>등록된 속성</strong>
-                    <Button
-                      variant="outlined"
-                      size="s"
-                      start={<Icon name="edit" size={14} />}
-                      onClick={() => setEditJson(JSON.stringify(entity.attributes, null, 2))}
-                    >
-                      {isAdmin ? "속성 편집" : "변경 초안 제안"}
-                    </Button>
-                  </div>
-                  <StructuredAttributesView attributes={entity.attributes} />
-                </div>
-              ) : (
-                <form className="den-stack-m" onSubmit={handleSave}>
-                  {!isAdmin ? (
-                    <Callout color="brand" size="s">
-                      <p>
-                        변경 내용을 제출하면 <strong>검토 필요</strong> 상태로 기록되며 관리자 승인
-                        후 공식 지식으로 반영됩니다.
-                      </p>
-                    </Callout>
-                  ) : null}
-                  {editError ? (
-                    <Callout color="danger" size="s" role="alert">
-                      <p>{editError}</p>
-                    </Callout>
-                  ) : null}
-                  <StructuredAttributesEditor
-                    jsonText={editJson}
-                    onJsonChange={setEditJson}
-                    rows={12}
-                  />
-                  <Field label="변경 사유">
-                    <TextField
-                      variant="filled"
-                      placeholder="변경 이유를 간단히 기록하세요"
-                      value={editReason}
-                      onChange={(e) => setEditReason(e.target.value)}
-                    />
-                  </Field>
-                  <div className="den-linear-footer">
-                    <span />
-                    <div className="den-row">
-                      <Button type="button" variant="plain" size="s" onClick={() => setEditJson(null)}>
-                        취소
-                      </Button>
+                    <strong>상세 문서</strong>
+                    {!docEditing ? (
                       <Button
-                        type="submit"
-                        color="brand"
-                        variant="accent"
+                        variant="outlined"
                         size="s"
-                        loading={updateMutation.isPending}
+                        start={<Icon name="edit" size={14} />}
+                        onClick={() => {
+                          const rawDoc =
+                            typeof entity.attributes.documentation === "string"
+                              ? entity.attributes.documentation
+                              : typeof entity.attributes.notes === "string"
+                                ? entity.attributes.notes
+                                : "";
+                          setDocDraftHtml(rawDoc);
+                          setDocEditing(true);
+                        }}
                       >
-                        {isAdmin ? "저장" : "초안 제출"}
+                        {isAdmin ? "문서 편집" : "문서 수정 제안"}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {docEditing ? (
+                    <div className="den-stack-s">
+                      <DenRichDocument
+                        editable
+                        value={docDraftHtml}
+                        onChangeHtml={setDocDraftHtml}
+                        minHeight={180}
+                      />
+                      <Field label="변경 사유">
+                        <TextField
+                          variant="filled"
+                          placeholder="문서 수정 이유를 간단히 기록하세요"
+                          value={docReason}
+                          onChange={(e) => setDocReason(e.target.value)}
+                        />
+                      </Field>
+                      <div className="den-linear-footer">
+                        <span />
+                        <div className="den-row">
+                          <Button
+                            type="button"
+                            variant="plain"
+                            size="s"
+                            onClick={() => setDocEditing(false)}
+                          >
+                            취소
+                          </Button>
+                          <Button
+                            type="button"
+                            color="brand"
+                            variant="accent"
+                            size="s"
+                            loading={updateMutation.isPending}
+                            onClick={() => {
+                              updateMutation.mutate({
+                                attributes: {
+                                  ...entity.attributes,
+                                  documentation: docDraftHtml,
+                                },
+                                reason: docReason || "상세 문서 업데이트",
+                              });
+                            }}
+                          >
+                            {isAdmin ? "문서 저장" : "초안 제출"}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : typeof entity.attributes.documentation === "string" &&
+                    entity.attributes.documentation.trim() ? (
+                    <DenRichDocument value={entity.attributes.documentation} editable={false} />
+                  ) : (
+                    <p className="den-muted" style={{ margin: 0 }}>
+                      아직 작성된 상세 문서가 없습니다. 위 편집 버튼으로 배경·아키텍처·운영 가이드를
+                      리치 텍스트로 기록할 수 있습니다.
+                    </p>
+                  )}
+                </div>
+              </Card>
+
+              <Card variant="outlined" size="m">
+                {editJson === null ? (
+                  <div className="den-stack-m">
+                    <div className="den-row-between">
+                      <strong>구조화 속성</strong>
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        start={<Icon name="edit" size={14} />}
+                        onClick={() => setEditJson(JSON.stringify(entity.attributes, null, 2))}
+                      >
+                        {isAdmin ? "속성 편집" : "변경 초안 제안"}
                       </Button>
                     </div>
+                    <StructuredAttributesView attributes={entity.attributes} />
                   </div>
-                </form>
-              )}
-            </Card>
+                ) : (
+                  <form className="den-stack-m" onSubmit={handleSave}>
+                    {!isAdmin ? (
+                      <Callout color="brand" size="s">
+                        <p>
+                          변경 내용을 제출하면 <strong>검토 필요</strong> 상태로 기록되며 관리자 승인
+                          후 공식 지식으로 반영됩니다.
+                        </p>
+                      </Callout>
+                    ) : null}
+                    {editError ? (
+                      <Callout color="danger" size="s" role="alert">
+                        <p>{editError}</p>
+                      </Callout>
+                    ) : null}
+                    <StructuredAttributesEditor
+                      jsonText={editJson}
+                      onJsonChange={setEditJson}
+                      rows={12}
+                    />
+                    <Field label="변경 사유">
+                      <TextField
+                        variant="filled"
+                        placeholder="변경 이유를 간단히 기록하세요"
+                        value={editReason}
+                        onChange={(e) => setEditReason(e.target.value)}
+                      />
+                    </Field>
+                    <div className="den-linear-footer">
+                      <span />
+                      <div className="den-row">
+                        <Button type="button" variant="plain" size="s" onClick={() => setEditJson(null)}>
+                          취소
+                        </Button>
+                        <Button
+                          type="submit"
+                          color="brand"
+                          variant="accent"
+                          size="s"
+                          loading={updateMutation.isPending}
+                        >
+                          {isAdmin ? "저장" : "초안 제출"}
+                        </Button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </Card>
+            </div>
           ) : null}
 
           {tab === "relations" ? (
