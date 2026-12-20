@@ -621,13 +621,16 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--hkui-sys-space-m);
-  border-bottom: 0;
+  border-bottom: 1px solid transparent;
   background-color: transparent;
   pointer-events: none;
+  transition:
+    background-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
+    border-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
 }
 
-/* 유리 위 유리(불투명 띠 + 하단 선) 대신 경계선 없는 프로그레시브 페이드로 통일 */
-.den-page-bar::before {
+/* 아트워크·배너가 깔린 borderless 페이지 전용 프로그레시브 페이드 (유리 위 유리 방지) */
+.den-page-frame[data-chrome="borderless"] .den-page-bar::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -645,8 +648,16 @@
   transition: opacity var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
 }
 
-.den-page-frame[data-scrolled] .den-page-bar::before {
+.den-page-frame[data-chrome="borderless"][data-scrolled] .den-page-bar::before {
   opacity: 1;
+}
+
+/* 일반 콘텐츠 페이지: 스크롤로 콘텐츠가 겹치면 불투명 면 + 얇은 구분선으로 전환하고,
+   그 위 모든 버튼·아이콘은 리퀴드 글래스를 벗고 면(flat surface) 스타일로 통일한다. */
+.den-page-frame:not([data-chrome="borderless"])[data-scrolled] .den-page-bar {
+  background-color: var(--hkui-sys-color-surface-default);
+  border-bottom-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 72%, transparent);
+  pointer-events: auto;
 }
 
 .den-page-bar-left,
@@ -667,7 +678,7 @@
   flex: none;
 }
 
-/* 헤더 원형 아이콘 버튼 (기본 원형 배경 + 뒤 콘텐츠 존재 시 글래스 전환) */
+/* 헤더 원형 아이콘 버튼 (기본 평면 원형 + .den-page-bar 비겹침/배너 위에서는 리퀴드 글래스) */
 .den-header-icon-btn.hkui-button {
   width: var(--den-header-ctrl-h, calc(2rem * var(--hkui-sys-scale-field)));
   height: var(--den-header-ctrl-h, calc(2rem * var(--hkui-sys-scale-field)));
@@ -688,13 +699,31 @@
   background-color: var(--hkui-sys-color-neutral-fill-normal);
 }
 
+.den-page-bar .den-header-icon-btn.hkui-button {
+  border-color: var(--den-glass-border);
+  background-color: var(--den-glass-bg);
+  background-image: var(--den-glass-sheen);
+  box-shadow: var(--den-glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+}
+
+.den-page-bar .den-header-icon-btn.hkui-button:hover {
+  background-color: color-mix(
+    in oklch,
+    var(--den-glass-bg) 86%,
+    var(--hkui-sys-color-text-normal) 6%
+  );
+}
+
+/* 데스크톱 브레드크럼: 일반 페이지에서는 캡슐 밖 캔버스 텍스트로 여유롭게 두고, borderless 배너 위에서만 유리 캡슐을 씌운다 */
 .den-page-crumbs {
   display: inline-flex;
   align-items: center;
   height: var(--den-header-ctrl-h);
   min-width: 0;
   overflow: hidden;
-  padding: 0 14px;
+  padding: 0 4px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
   border: 1px solid transparent;
@@ -709,6 +738,10 @@
   height: var(--den-header-ctrl-h);
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
+  transition:
+    background-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
+    border-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
+    box-shadow var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
 }
 
 .den-page-bar-right .hkui-button:is([data-variant="outlined"], [data-variant="plain"]) {
@@ -726,19 +759,74 @@
     0 6px 18px -6px color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 52%, transparent);
 }
 
-/* 헤더 뒤에 콘텐츠(스크롤 본문 또는 배너)가 있을 때 원형 아이콘·알약 캡슐을 글래스로 띄운다 */
-.den-page-frame:is([data-scrolled], [data-chrome="borderless"]) .den-header-icon-btn.hkui-button,
-.den-page-frame:is([data-scrolled], [data-chrome="borderless"]) .den-page-crumbs,
-.den-page-frame:is([data-scrolled], [data-chrome="borderless"]) .den-mobile-title-row,
-.den-page-frame:is([data-scrolled], [data-chrome="borderless"])
-  .den-page-bar-right
-  .hkui-button:is([data-variant="outlined"], [data-variant="plain"]) {
+/* 배너 아트워크 위(borderless)에서는 제목·브레드크럼도 리퀴드 글래스 캡슐로 가독성을 지킨다 */
+.den-page-frame[data-chrome="borderless"] .den-page-crumbs {
+  padding: 0 14px;
   background-color: var(--den-glass-bg);
   background-image: var(--den-glass-sheen);
   border-color: var(--den-glass-border);
   box-shadow: var(--den-glass-shadow);
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
+}
+
+.den-page-frame[data-chrome="borderless"] .den-mobile-title-row {
+  padding: 0 14px;
+  background-color: var(--den-glass-bg);
+  background-image: var(--den-glass-sheen);
+  border-color: var(--den-glass-border);
+  box-shadow: var(--den-glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+}
+
+.den-page-frame[data-chrome="borderless"] .den-mobile-title-row:has(.den-header-icon-btn) {
+  padding-inline-start: 8px;
+}
+
+.den-page-frame[data-chrome="borderless"] .den-mobile-title-row .den-header-icon-btn.hkui-button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.den-page-frame[data-chrome="borderless"] .den-mobile-title {
+  font-size: var(--hkui-sys-font-size-m);
+}
+
+/* 일반 페이지가 스크롤되어 불투명 헤더 면으로 바뀔 때: 아이콘·버튼 모두 평면 면으로 전환 */
+.den-page-frame:not([data-chrome="borderless"])[data-scrolled]
+  .den-page-bar
+  .den-header-icon-btn.hkui-button,
+.den-page-frame:not([data-chrome="borderless"])[data-scrolled]
+  .den-page-bar-right
+  .hkui-button:is([data-variant="outlined"], [data-variant="plain"]) {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.den-page-frame:not([data-chrome="borderless"])[data-scrolled]
+  .den-page-bar
+  .den-header-icon-btn.hkui-button:hover,
+.den-page-frame:not([data-chrome="borderless"])[data-scrolled]
+  .den-page-bar-right
+  .hkui-button:is([data-variant="outlined"], [data-variant="plain"]):hover {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+}
+
+.den-page-frame:not([data-chrome="borderless"])[data-scrolled]
+  .den-page-bar-right
+  .hkui-button[data-variant="accent"] {
+  box-shadow: none;
 }
 
 .den-page-frame[data-chrome="borderless"] .den-page-toolbar-wrap {
@@ -767,10 +855,10 @@
 .den-mobile-title-row {
   display: inline-flex;
   align-items: center;
-  gap: var(--hkui-sys-space-2xs);
+  gap: var(--hkui-sys-space-xs);
   height: var(--den-header-ctrl-h);
   min-width: 0;
-  padding: 0 14px 0 6px;
+  padding: 0 4px 0 2px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
   border: 1px solid transparent;
@@ -779,16 +867,6 @@
     background-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
     border-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
     box-shadow var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
-}
-
-.den-mobile-title-row .den-header-icon-btn.hkui-button {
-  width: 26px;
-  height: 26px;
-  border: 0;
-  background-color: transparent;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .den-mobile-title {
@@ -949,21 +1027,15 @@
   .den-mobile-title-row {
     height: var(--den-header-ctrl-h);
     min-height: var(--den-header-ctrl-h);
-    padding: 0 14px;
-    background-color: var(--den-glass-bg);
-    background-image: var(--den-glass-sheen);
-    border-color: var(--den-glass-border);
-    box-shadow: var(--den-glass-shadow);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
+    padding: 0 4px 0 2px;
   }
 
   .den-mobile-title-row:has(.den-header-icon-btn) {
-    padding-inline-start: 8px;
+    padding-inline-start: 0;
   }
 
   .den-mobile-title {
-    font-size: var(--hkui-sys-font-size-m);
+    font-size: var(--hkui-sys-font-size-l);
   }
 
   .den-page-bar-right .den-header-mobile-circle.hkui-button {
@@ -11758,15 +11830,26 @@
 
 .den-search-back-btn.hkui-button {
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: calc(2.5rem * var(--hkui-sys-scale-field));
+  height: calc(2.5rem * var(--hkui-sys-scale-field));
+  border: 0;
   border-radius: var(--hkui-sys-radius-circle);
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .den-search-page-input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.den-search-page-input .hkui-text-field-control {
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  padding-inline: 14px 10px;
 }
 
 .den-search-scope-rail {
