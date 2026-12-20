@@ -51,6 +51,7 @@ import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork"
 import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
 
@@ -219,7 +220,8 @@ function CatalogPage() {
   const [newScreenshots, setNewScreenshots] = useState<string[]>([]);
   const [newVis, setNewVis] = useState<CatalogVisibility>("org_private");
   const [newStatus, setNewStatus] = useState<OntologyStatus>("needs-review");
-  const [newBody, setNewBody] = useState("# 절차\n\n1. 작업을 확인합니다.\n");
+  const [newBody, setNewBody] = useState("## 절차\n\n1. 작업을 확인합니다.\n");
+  const [guideEditorMode, setGuideEditorMode] = useState<"rich" | "markdown">("rich");
   const [newFiles, setNewFiles] = useState<SelectedSkillUploadFile[]>([]);
   const [newMcpSpec, setNewMcpSpec] = useState(
     JSON.stringify(
@@ -944,8 +946,60 @@ function CatalogPage() {
                 </Field>
               ) : null}
 
-              {newType === "skill" || newType === "guide" ? (
-                <Field label={newType === "guide" ? "가이드 본문 (Markdown)" : "SKILL.md 본문"}>
+              {newType === "guide" ? (
+                <div className="den-stack-xs">
+                  <div className="den-row-between">
+                    <span className="den-field-inline-label">가이드 본문</span>
+                    <div
+                      className="den-rich-mode-switch"
+                      role="tablist"
+                      aria-label="가이드 편집 방식"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={guideEditorMode === "rich"}
+                        className="den-rich-mode-btn"
+                        data-active={guideEditorMode === "rich" ? "" : undefined}
+                        onClick={() => setGuideEditorMode("rich")}
+                      >
+                        리치 편집
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={guideEditorMode === "markdown"}
+                        className="den-rich-mode-btn"
+                        data-active={guideEditorMode === "markdown" ? "" : undefined}
+                        onClick={() => setGuideEditorMode("markdown")}
+                      >
+                        Markdown 원문
+                      </button>
+                    </div>
+                  </div>
+                  {guideEditorMode === "rich" ? (
+                    <DenRichDocument
+                      editable
+                      value={newBody}
+                      onChangeMarkdown={setNewBody}
+                      minHeight={180}
+                      placeholder="팀 가이드 내용을 작성하세요. '/'를 입력해 제목, 체크리스트, 표, 코드 블록을 바로 삽입할 수 있습니다..."
+                    />
+                  ) : (
+                    <Textarea
+                      variant="filled"
+                      rows={8}
+                      aria-label="가이드 Markdown 원문"
+                      value={newBody}
+                      onChange={(e) => setNewBody(e.target.value)}
+                      className="den-mono"
+                    />
+                  )}
+                </div>
+              ) : null}
+
+              {newType === "skill" ? (
+                <Field label="SKILL.md 본문">
                   <Textarea
                     variant="filled"
                     rows={7}

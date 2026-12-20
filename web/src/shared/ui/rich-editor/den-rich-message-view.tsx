@@ -68,8 +68,14 @@ function renderMarks(text: string, marks: JSONContent["marks"], key: string): Re
       case "italic":
         node = <em key={mk}>{node}</em>;
         break;
+      case "underline":
+        node = <u key={mk}>{node}</u>;
+        break;
       case "strike":
         node = <del key={mk}>{node}</del>;
+        break;
+      case "highlight":
+        node = <mark key={mk}>{node}</mark>;
         break;
       case "code":
         node = <code key={mk}>{node}</code>;
@@ -160,6 +166,62 @@ function renderNode(node: JSONContent, key: string): ReactNode {
     case "listItem":
       return (
         <li key={key}>{(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}</li>
+      );
+    case "taskList":
+      return (
+        <ul key={key} className="den-task-list" data-type="taskList">
+          {(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}
+        </ul>
+      );
+    case "taskItem": {
+      const checked = Boolean(node.attrs?.checked);
+      return (
+        <li
+          key={key}
+          className="den-task-item"
+          data-type="taskItem"
+          data-checked={checked ? "true" : "false"}
+        >
+          <span className="den-task-check" aria-hidden="true">
+            {checked ? <Icon name="check" size={11} /> : null}
+          </span>
+          <div className="den-task-body">
+            {(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}
+          </div>
+        </li>
+      );
+    }
+    case "table":
+      return (
+        <div key={key} className="den-md-table-wrap">
+          <table>
+            <tbody>{(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}</tbody>
+          </table>
+        </div>
+      );
+    case "tableRow":
+      return (
+        <tr key={key}>{(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}</tr>
+      );
+    case "tableHeader":
+      return (
+        <th
+          key={key}
+          colSpan={typeof node.attrs?.colspan === "number" ? node.attrs.colspan : undefined}
+          rowSpan={typeof node.attrs?.rowspan === "number" ? node.attrs.rowspan : undefined}
+        >
+          {(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}
+        </th>
+      );
+    case "tableCell":
+      return (
+        <td
+          key={key}
+          colSpan={typeof node.attrs?.colspan === "number" ? node.attrs.colspan : undefined}
+          rowSpan={typeof node.attrs?.rowspan === "number" ? node.attrs.rowspan : undefined}
+        >
+          {(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}
+        </td>
       );
     case "codeBlock": {
       const lang = typeof node.attrs?.language === "string" ? node.attrs.language : "";

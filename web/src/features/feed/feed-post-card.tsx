@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Avatar, Badge, Button, Card, Tooltip } from "@haekii-studio/ui-react";
+import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import type { FeedPostView, FeedReactionEmoji } from "@/shared/api/types";
@@ -174,7 +175,9 @@ export function FeedPostCard({
 
         {post.title ? <h3 className="den-feed-title">{post.title}</h3> : null}
 
-        <p className="den-feed-body">{post.body}</p>
+        <div className="den-feed-body den-msg-prose">
+          <ChatMarkdown content={post.body} />
+        </div>
 
         {post.media.length > 0 ? (
           <div className="den-feed-media-grid" data-count={post.media.length}>

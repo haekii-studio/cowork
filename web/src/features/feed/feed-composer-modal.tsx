@@ -9,10 +9,10 @@ import {
   Spinner,
   Switch,
   TextField,
-  Textarea,
   useToast,
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
+import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
@@ -321,15 +321,12 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
             onChange={(e) => setTitle(e.target.value)}
           />
 
-          <Textarea
-            variant="plain"
-            rows={5}
-            maxLength={8000}
-            required
-            aria-label="본문"
-            placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 편하게 작성해 주세요..."
+          <DenRichDocument
+            editable
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChangeMarkdown={setBody}
+            minHeight={160}
+            placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 작성해 주세요... ('/'로 제목·체크리스트·표 삽입)"
           />
         </div>
 

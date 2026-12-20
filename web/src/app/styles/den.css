@@ -10906,6 +10906,7 @@
  * ============================================================================ */
 
 .den-rich-doc {
+  position: relative;
   display: flex;
   flex-direction: column;
   border-radius: var(--hkui-sys-radius-field);
@@ -10915,7 +10916,6 @@
 .den-rich-doc[data-editable] {
   border: 1px solid var(--hkui-sys-color-surface-border);
   background-color: var(--hkui-sys-color-surface-raised);
-  overflow: hidden;
 }
 
 .den-rich-toolbar,
@@ -10926,6 +10926,7 @@
   gap: 2px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: calc(var(--hkui-sys-radius-field) - 1px) calc(var(--hkui-sys-radius-field) - 1px) 0 0;
   background-color: color-mix(
     in oklch,
     var(--hkui-sys-color-surface-lowered) 60%,
@@ -10934,8 +10935,334 @@
 }
 
 .den-composer-format-bar {
-  padding: 4px 8px;
-  border-radius: calc(var(--hkui-sys-radius-field) - 2px) calc(var(--hkui-sys-radius-field) - 2px) 0 0;
+  padding: 5px 8px;
+  border-radius: calc(var(--hkui-sys-radius-box) + 3px) calc(var(--hkui-sys-radius-box) + 3px) 0 0;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 52%, transparent);
+}
+
+.den-rich-tool-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.den-rich-table-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-rich-table-btn {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.den-rich-table-btn:hover {
+  color: var(--hkui-sys-color-text-normal);
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-rich-table-btn[data-danger]:hover {
+  color: var(--hkui-sys-color-danger-on-quiet);
+  border-color: var(--hkui-sys-color-danger-border-quiet);
+  background-color: var(--hkui-sys-color-danger-fill-quiet);
+}
+
+/* 텍스트 선택 플로팅 버블 툴바 & 인라인 링크 입력 바 */
+.den-bubble-toolbar {
+  position: absolute;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 16px);
+  padding: 4px 6px;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  border: 1px solid var(--den-glass-border);
+  background-color: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent),
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) 90%, transparent)
+  );
+  box-shadow: var(--hkui-sys-shadow-m);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transform: translate(-50%, -100%);
+}
+
+.den-bubble-toolbar[data-placement="below"] {
+  transform: translate(-50%, 0);
+}
+
+.den-bubble-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast), color var(--hkui-sys-transition-fast);
+}
+
+.den-bubble-btn:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-bubble-btn[data-active] {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.den-bubble-sep {
+  width: 1px;
+  height: 15px;
+  margin: 0 2px;
+  background-color: var(--hkui-sys-color-surface-border);
+}
+
+.den-link-inline-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 220px;
+  max-width: 100%;
+  padding: 2px 4px;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-link-inline-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: max(var(--hkui-sys-font-size-input-min, 0px), var(--hkui-sys-font-size-xs));
+  outline: none;
+}
+
+.den-link-inline-input:focus {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+}
+
+.den-link-inline-apply {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-on-loud);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.den-link-inline-remove {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-s);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.den-link-inline-remove:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+/* '/' 통합 슬래시 명령 팔레트 (채팅 · 문서 공용) */
+.den-slash-popup {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  z-index: 35;
+  max-width: 360px;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: squircle;
+  border: 1px solid var(--den-glass-border);
+  background-color: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) 94%, transparent),
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent)
+  );
+  box-shadow: var(--hkui-sys-shadow-l, var(--hkui-sys-shadow-m));
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-slash-popup[data-placement="above"] {
+  bottom: calc(100% + 8px);
+}
+
+.den-slash-popup[data-placement="below"] {
+  top: calc(100% + 6px);
+}
+
+.den-slash-entry {
+  display: flex;
+  flex-direction: column;
+}
+
+.den-slash-group-head {
+  padding: 6px 8px 3px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-slash-entry:first-child .den-slash-group-head {
+  padding-top: 3px;
+}
+
+.den-slash-item {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-slash-item[data-active],
+.den-slash-item:hover {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.den-slash-item-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  display: grid;
+  place-items: center;
+}
+
+.den-slash-item[data-active] .den-slash-item-icon {
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-on-loud);
+}
+
+.den-slash-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.den-slash-item-label {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 650;
+  color: var(--hkui-sys-color-text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-slash-item-desc {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.den-slash-item-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--hkui-sys-radius-s);
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+  font-family: var(--hkui-sys-font-family-code);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.den-slash-empty {
+  padding: 12px 10px;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  text-align: center;
+}
+
+/* 가이드 리치 편집 / Markdown 원문 전환 필 */
+.den-field-inline-label {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-rich-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-rich-mode-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast), color var(--hkui-sys-transition-fast);
+}
+
+.den-rich-mode-btn[data-active] {
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-normal);
+  box-shadow: var(--hkui-sys-shadow-xs);
 }
 
 .den-rich-tool-btn {
@@ -11039,6 +11366,220 @@
   padding-inline-start: 10px;
   border-inline-start: 2px solid var(--hkui-sys-color-brand-border-normal);
   color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-composer-prosemirror h2,
+.den-composer-prosemirror h3 {
+  margin: 6px 0 4px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.den-composer-prosemirror h2 {
+  font-size: 1.08em;
+}
+
+.den-composer-prosemirror h3 {
+  font-size: 1em;
+}
+
+.den-composer-prosemirror ul,
+.den-composer-prosemirror ol {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+
+.den-composer-prosemirror hr {
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-composer-prosemirror table {
+  width: 100%;
+  margin: 6px 0;
+  border-collapse: collapse;
+  font-size: var(--hkui-sys-font-size-xs);
+}
+
+.den-composer-prosemirror th,
+.den-composer-prosemirror td {
+  padding: 5px 8px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  text-align: start;
+}
+
+.den-composer-prosemirror th {
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-weight: 650;
+}
+
+/* 형광펜 강조 · 체크리스트 (에디터 + 메시지 + 피드 공용) */
+.den-msg-prose mark,
+.den-doc-markdown mark,
+.den-composer-prosemirror mark {
+  padding: 0.06em 0.28em;
+  border-radius: 4px;
+  background-color: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-warning-fill-quiet) 85%, transparent),
+    color-mix(in oklch, var(--hkui-sys-color-warning-fill-loud) 34%, transparent)
+  );
+  color: inherit;
+}
+
+.den-msg-prose u,
+.den-doc-markdown u,
+.den-composer-prosemirror u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+.den-doc-markdown ul[data-type="taskList"],
+.den-composer-prosemirror ul[data-type="taskList"],
+.den-task-list {
+  list-style: none;
+  margin: 6px 0;
+  padding-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.den-doc-markdown ul[data-type="taskList"] > li,
+.den-composer-prosemirror ul[data-type="taskList"] > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.den-doc-markdown ul[data-type="taskList"] > li > label,
+.den-composer-prosemirror ul[data-type="taskList"] > li > label {
+  flex: none;
+  margin-top: 3px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.den-doc-markdown ul[data-type="taskList"] > li > label input[type="checkbox"],
+.den-composer-prosemirror ul[data-type="taskList"] > li > label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--hkui-sys-color-brand-fill-loud);
+  cursor: pointer;
+}
+
+.den-doc-markdown ul[data-type="taskList"] > li > div,
+.den-composer-prosemirror ul[data-type="taskList"] > li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.den-doc-markdown ul[data-type="taskList"] > li > div > p,
+.den-composer-prosemirror ul[data-type="taskList"] > li > div > p {
+  margin: 0;
+}
+
+.den-doc-markdown ul[data-type="taskList"] > li[data-checked="true"] > div,
+.den-composer-prosemirror ul[data-type="taskList"] > li[data-checked="true"] > div {
+  color: var(--hkui-sys-color-text-quiet);
+  text-decoration: line-through;
+}
+
+.den-msg-prose .den-md-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--hkui-sys-font-size-xs);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-s);
+  overflow: hidden;
+}
+
+.den-msg-prose .den-md-table-wrap th,
+.den-msg-prose .den-md-table-wrap td {
+  padding: 6px 10px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.den-msg-prose .den-md-table-wrap th {
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-weight: 650;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-msg-prose .den-md-table-wrap th > p,
+.den-msg-prose .den-md-table-wrap td > p {
+  margin: 0;
+}
+
+.den-task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.den-task-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border-radius: 5px;
+  border: 1.5px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-default);
+  display: grid;
+  place-items: center;
+  color: var(--hkui-sys-color-brand-on-loud);
+}
+
+.den-task-item[data-checked="true"] .den-task-check {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.den-task-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.den-task-body > p {
+  margin: 0;
+}
+
+.den-task-item[data-checked="true"] .den-task-body {
+  color: var(--hkui-sys-color-text-quiet);
+  text-decoration: line-through;
+}
+
+@media (max-width: 767px) {
+  .den-rich-toolbar,
+  .den-composer-format-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .den-rich-toolbar::-webkit-scrollbar,
+  .den-composer-format-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .den-rich-tool-btn,
+  .den-rich-tool-sep {
+    flex: none;
+  }
+
+  .den-slash-popup {
+    max-width: calc(100% - 16px);
+    max-height: 240px;
+  }
+
+  .den-slash-item {
+    min-height: 42px;
+  }
 }
 
 .den-mention-chip {

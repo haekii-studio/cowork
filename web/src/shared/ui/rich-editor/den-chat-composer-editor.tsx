@@ -10,13 +10,23 @@ import {
 import { mergeAttributes, Node, type JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import Highlight from "@tiptap/extension-highlight";
 import LinkExtension from "@tiptap/extension-link";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
 import type { ChatMention } from "@/shared/api/types";
 import { denLowlight, extractChatPayloadFromDoc } from "./editor-utils";
+import { InlineLinkBar, RichBubbleToolbar } from "./rich-bubble-toolbar";
+import {
+  buildBlockSlashCommands,
+  filterSlashCommands,
+  SlashCommandPopup,
+  type SlashCommandItem,
+} from "./slash-command-menu";
 
 export interface MentionCandidate {
   kind: "user" | "bot" | "entity";
@@ -31,7 +41,7 @@ export interface DenChatComposerHandle {
   focus: () => void;
   clear: () => void;
   submit: () => void;
-  insertTrigger: (trigger: "@" | "#") => void;
+  insertTrigger: (trigger: "@" | "/") => void;
 }
 
 interface DenChatComposerEditorProps {
@@ -48,6 +58,9 @@ interface DenChatComposerEditorProps {
   onPasteFiles?: (files: File[]) => void;
   onTypingChange?: (isTyping: boolean) => void;
   onEmptyChange?: (empty: boolean) => void;
+  onAttachFile?: () => void;
+  onOpenSchedules?: () => void;
+  onResetContext?: () => void;
 }
 
 const DenMentionNode = Node.create({
@@ -90,8 +103,8 @@ const DenMentionNode = Node.create({
   },
 });
 
-interface ActiveSuggestion {
-  trigger: "@" | "#";
+interface ActiveTrigger {
+  trigger: "@" | "/";
   query: string;
   from: number;
   to: number;
@@ -100,7 +113,7 @@ interface ActiveSuggestion {
 export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatComposerEditorProps>(
   function DenChatComposerEditor(
     {
-      placeholder = "메시지를 입력하세요... (@멘션 · #지식 · Shift+Enter 줄바꿈)",
+      placeholder = "메시지를 입력하세요... (@멘션 · /명령어 · Shift+Enter 줄바꿈)",
       disabled = false,
       showToolbar = false,
       mentionCandidates,
@@ -109,43 +122,126 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
       onPasteFiles,
       onTypingChange,
       onEmptyChange,
+      onAttachFile,
+      onOpenSchedules,
+      onResetContext,
     },
     ref,
   ) {
-    const [suggestion, setSuggestion] = useState<ActiveSuggestion | null>(null);
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [activeTrigger, setActiveTrigger] = useState<ActiveTrigger | null>(null);
     const [selectedIdx, setSelectedIdx] = useState(0);
+    const [toolbarLinkOpen, setToolbarLinkOpen] = useState(false);
 
     const typingTimerRef = useRef<number | null>(null);
     const isTypingRef = useRef(false);
     const submitRef = useRef<() => void>(() => undefined);
-    const suggestionRef = useRef<ActiveSuggestion | null>(null);
-    const candidatesRef = useRef<MentionCandidate[]>([]);
+    const triggerRef = useRef<ActiveTrigger | null>(null);
+    const mentionListRef = useRef<MentionCandidate[]>([]);
+    const slashListRef = useRef<SlashCommandItem[]>([]);
     const selectedIdxRef = useRef(0);
-    const applyCandidateRef = useRef<(cand: MentionCandidate) => void>(() => undefined);
+    const applyMentionRef = useRef<(cand: MentionCandidate) => void>(() => undefined);
+    const applySlashRef = useRef<(item: SlashCommandItem) => void>(() => undefined);
 
-    const filteredCandidates = useMemo(() => {
-      if (!suggestion) return [];
-      const source = suggestion.trigger === "@" ? mentionCandidates : entityCandidates;
-      const q = suggestion.query.trim().toLowerCase();
+    const allSlashCommands = useMemo<SlashCommandItem[]>(() => {
+      const actions: SlashCommandItem[] = [];
+      if (onAttachFile) {
+        actions.push({
+          id: "action-attach",
+          group: "action",
+          label: "파일 · 이미지 첨부",
+          description: "문서나 이미지를 선택해 메시지에 첨부합니다",
+          keywords: ["파일", "첨부", "이미지", "사진", "file", "upload", "attach", "image"],
+          icon: "paperclip",
+          badge: "/파일",
+          run: () => onAttachFile(),
+        });
+      }
+      if (onOpenSchedules) {
+        actions.push({
+          id: "action-schedule",
+          group: "action",
+          label: "봇 일정 예약",
+          description: "정기 보고·알림 일정을 확인하거나 새로 예약합니다",
+          keywords: ["일정", "스케줄", "예약", "알림", "schedule", "cron", "remind"],
+          icon: "calendar",
+          badge: "/일정",
+          run: () => onOpenSchedules(),
+        });
+      }
+      if (onResetContext) {
+        actions.push({
+          id: "action-reset",
+          group: "action",
+          label: "봇 문맥 초기화",
+          description: "대화 이력은 남기고 AI 봇 문맥을 새로 시작합니다",
+          keywords: ["초기화", "리셋", "새대화", "reset", "clear"],
+          icon: "refresh",
+          badge: "/초기화",
+          run: () => onResetContext(),
+        });
+      }
+
+      const blocks = buildBlockSlashCommands();
+
+      const knowledge: SlashCommandItem[] = entityCandidates.map((entity) => ({
+        id: `knowledge-${entity.id}`,
+        group: "knowledge",
+        label: entity.subtitle || entity.label,
+        description: entity.id,
+        keywords: ["지식", "온톨로지", "참조", "knowledge", "ontology", entity.id, entity.label, entity.subtitle ?? ""],
+        icon: "layers",
+        badge: "지식",
+        run: (ed) => {
+          ed.chain()
+            .focus()
+            .insertContent([
+              {
+                type: "denMention",
+                attrs: { kind: "entity", id: entity.id, label: entity.label },
+              },
+              { type: "text", text: " " },
+            ])
+            .run();
+        },
+      }));
+
+      return [...actions, ...blocks, ...knowledge];
+    }, [entityCandidates, onAttachFile, onOpenSchedules, onResetContext]);
+
+    const filteredMentions = useMemo(() => {
+      if (!activeTrigger || activeTrigger.trigger !== "@") return [];
+      const q = activeTrigger.query.trim().toLowerCase();
       const matched = q
-        ? source.filter(
+        ? mentionCandidates.filter(
             (item) =>
               item.label.toLowerCase().includes(q) ||
               item.id.toLowerCase().includes(q) ||
               (item.subtitle ?? "").toLowerCase().includes(q),
           )
-        : source;
-      return matched.slice(0, 7);
-    }, [suggestion, mentionCandidates, entityCandidates]);
+        : mentionCandidates;
+      return matched.slice(0, 8);
+    }, [activeTrigger, mentionCandidates]);
 
-    const safeSelectedIdx =
-      filteredCandidates.length > 0 ? Math.min(selectedIdx, filteredCandidates.length - 1) : 0;
+    const filteredSlashItems = useMemo(() => {
+      if (!activeTrigger || activeTrigger.trigger !== "/") return [];
+      return filterSlashCommands(allSlashCommands, activeTrigger.query, 14);
+    }, [activeTrigger, allSlashCommands]);
+
+    const currentCount =
+      activeTrigger?.trigger === "@"
+        ? filteredMentions.length
+        : activeTrigger?.trigger === "/"
+          ? filteredSlashItems.length
+          : 0;
+    const safeSelectedIdx = currentCount > 0 ? Math.min(selectedIdx, currentCount - 1) : 0;
 
     useEffect(() => {
-      suggestionRef.current = suggestion;
-      candidatesRef.current = filteredCandidates;
+      triggerRef.current = activeTrigger;
+      mentionListRef.current = filteredMentions;
+      slashListRef.current = filteredSlashItems;
       selectedIdxRef.current = safeSelectedIdx;
-    }, [suggestion, filteredCandidates, safeSelectedIdx]);
+    }, [activeTrigger, filteredMentions, filteredSlashItems, safeSelectedIdx]);
 
     const notifyTyping = useCallback(
       (next: boolean) => {
@@ -188,10 +284,19 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
       editable: !disabled,
       extensions: [
         StarterKit.configure({
-          heading: false,
-          horizontalRule: false,
+          heading: { levels: [2, 3] },
           codeBlock: false,
           link: false,
+        }),
+        Highlight.configure({
+          multicolor: false,
+        }),
+        TaskList,
+        TaskItem.configure({
+          nested: true,
+        }),
+        TableKit.configure({
+          table: { resizable: false },
         }),
         CodeBlockLowlight.configure({
           lowlight: denLowlight,
@@ -220,36 +325,62 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
           return false;
         },
         handleKeyDown: (_view, event) => {
-          const activeSug = suggestionRef.current;
-          const list = candidatesRef.current;
+          const trig = triggerRef.current;
 
-          if (activeSug && list.length > 0) {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setSelectedIdx((i) => (i + 1) % list.length);
-              return true;
-            }
-            if (event.key === "ArrowUp") {
-              event.preventDefault();
-              setSelectedIdx((i) => (i - 1 + list.length) % list.length);
-              return true;
-            }
-            if (event.key === "Enter" || event.key === "Tab") {
-              event.preventDefault();
-              const chosen = list[selectedIdxRef.current] ?? list[0];
-              if (chosen) applyCandidateRef.current(chosen);
-              return true;
-            }
+          if (trig) {
+            const count =
+              trig.trigger === "@"
+                ? mentionListRef.current.length
+                : slashListRef.current.length;
+
             if (event.key === "Escape") {
               event.preventDefault();
-              setSuggestion(null);
+              setActiveTrigger(null);
               return true;
+            }
+            if (count > 0) {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setSelectedIdx((i) => (i + 1) % count);
+                return true;
+              }
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setSelectedIdx((i) => (i - 1 + count) % count);
+                return true;
+              }
+              if (event.key === "Enter" || event.key === "Tab") {
+                event.preventDefault();
+                if (trig.trigger === "@") {
+                  const chosen =
+                    mentionListRef.current[selectedIdxRef.current] ?? mentionListRef.current[0];
+                  if (chosen) applyMentionRef.current(chosen);
+                } else {
+                  const chosen =
+                    slashListRef.current[selectedIdxRef.current] ?? slashListRef.current[0];
+                  if (chosen) applySlashRef.current(chosen);
+                }
+                return true;
+              }
             }
           }
 
+          // Ctrl/Cmd + Enter는 코드 블록·목록·표 안에서도 즉시 전송합니다.
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing) {
+            event.preventDefault();
+            submitRef.current();
+            return true;
+          }
+
           if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-            // 코드 블록 내부에서는 줄바꿈을 유지합니다.
-            if (editor?.isActive("codeBlock")) {
+            // 구조화 블록 내부에서는 자연스럽게 다음 줄·다음 항목을 생성합니다.
+            if (
+              editor?.isActive("codeBlock") ||
+              editor?.isActive("bulletList") ||
+              editor?.isActive("orderedList") ||
+              editor?.isActive("taskList") ||
+              editor?.isActive("table")
+            ) {
               return false;
             }
             event.preventDefault();
@@ -275,21 +406,21 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
     const detectTrigger = useCallback((instance: NonNullable<typeof editor>) => {
       const { state } = instance;
       const { from, empty } = state.selection;
-      if (!empty) {
-        setSuggestion(null);
+      if (!empty || instance.isActive("codeBlock")) {
+        setActiveTrigger(null);
         return;
       }
       const $from = state.selection.$from;
       const textBefore = $from.parent.textBetween(0, $from.parentOffset, "\n", "\0");
-      const match = /(?:^|\s)([@#])([^\s@#]{0,30})$/.exec(textBefore);
+      const match = /(?:^|\s)([@/])([^\s@/]{0,30})$/.exec(textBefore);
       if (!match || !match[1]) {
-        setSuggestion(null);
+        setActiveTrigger(null);
         return;
       }
-      const trigger = match[1] as "@" | "#";
+      const trigger = match[1] as "@" | "/";
       const query = match[2] ?? "";
       const tokenLen = 1 + query.length;
-      setSuggestion({
+      setActiveTrigger({
         trigger,
         query,
         from: from - tokenLen,
@@ -298,10 +429,10 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
       setSelectedIdx(0);
     }, []);
 
-    const applyCandidate = useCallback(
+    const applyMention = useCallback(
       (cand: MentionCandidate) => {
-        if (!editor || !suggestionRef.current) return;
-        const { from, to } = suggestionRef.current;
+        if (!editor || !triggerRef.current) return;
+        const { from, to } = triggerRef.current;
         editor
           .chain()
           .focus()
@@ -314,7 +445,18 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
             { type: "text", text: " " },
           ])
           .run();
-        setSuggestion(null);
+        setActiveTrigger(null);
+      },
+      [editor],
+    );
+
+    const applySlashCommand = useCallback(
+      (item: SlashCommandItem) => {
+        if (!editor || !triggerRef.current) return;
+        const { from, to } = triggerRef.current;
+        editor.chain().focus().deleteRange({ from, to }).run();
+        setActiveTrigger(null);
+        item.run(editor);
       },
       [editor],
     );
@@ -333,8 +475,9 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
 
     useEffect(() => {
       submitRef.current = handleSubmit;
-      applyCandidateRef.current = applyCandidate;
-    }, [handleSubmit, applyCandidate]);
+      applyMentionRef.current = applyMention;
+      applySlashRef.current = applySlashCommand;
+    }, [handleSubmit, applyMention, applySlashCommand]);
 
     useEffect(() => {
       if (editor) {
@@ -349,25 +492,32 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
         clear: () => {
           editor?.commands.clearContent(true);
           onEmptyChange?.(true);
-          setSuggestion(null);
+          setActiveTrigger(null);
+          setToolbarLinkOpen(false);
         },
         submit: () => handleSubmit(),
         insertTrigger: (trigger) => {
           if (!editor) return;
-          editor.chain().focus().insertContent(trigger).run();
+          const { $from } = editor.state.selection;
+          const before = $from.parent.textBetween(0, $from.parentOffset, "\n", "\0");
+          const needsSpace = before.length > 0 && !/\s$/.test(before);
+          editor
+            .chain()
+            .focus()
+            .insertContent(needsSpace ? ` ${trigger}` : trigger)
+            .run();
         },
       }),
       [editor, handleSubmit, onEmptyChange],
     );
 
     return (
-      <div className="den-chat-editor-wrap">
-        {suggestion && filteredCandidates.length > 0 ? (
+      <div ref={wrapRef} className="den-chat-editor-wrap">
+        {/* '@' 팀원 · 봇 멘션 팝업 */}
+        {activeTrigger?.trigger === "@" && filteredMentions.length > 0 ? (
           <div className="den-mention-popup" role="listbox" aria-label="멘션 후보">
-            <div className="den-mention-popup-head">
-              {suggestion.trigger === "@" ? "팀원 · 봇 멘션" : "온톨로지 지식 참조"}
-            </div>
-            {filteredCandidates.map((cand, idx) => (
+            <div className="den-mention-popup-head">팀원 · 봇 멘션</div>
+            {filteredMentions.map((cand, idx) => (
               <button
                 key={`${cand.kind}-${cand.id}`}
                 type="button"
@@ -375,9 +525,10 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 aria-selected={idx === safeSelectedIdx}
                 className="den-mention-popup-item"
                 data-active={idx === safeSelectedIdx ? "" : undefined}
+                onMouseEnter={() => setSelectedIdx(idx)}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  applyCandidate(cand);
+                  applyMention(cand);
                 }}
               >
                 <span className="den-mention-popup-avatar">
@@ -388,7 +539,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                       size="xs"
                     />
                   ) : (
-                    <Icon name={cand.kind === "entity" ? "hashtag" : "user"} size={14} />
+                    <Icon name="user" size={14} />
                   )}
                 </span>
                 <span className="den-mention-popup-text">
@@ -398,87 +549,234 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                   ) : null}
                 </span>
                 <span className="den-mention-popup-badge">
-                  {cand.kind === "bot" ? "봇" : cand.kind === "entity" ? "지식" : "팀원"}
+                  {cand.kind === "bot" ? "봇" : "팀원"}
                 </span>
               </button>
             ))}
           </div>
         ) : null}
 
+        {/* '/' 통합 슬래시 명령 팔레트 */}
+        {activeTrigger?.trigger === "/" ? (
+          <SlashCommandPopup
+            items={filteredSlashItems}
+            activeIndex={safeSelectedIdx}
+            query={activeTrigger.query}
+            placement="above"
+            onHoverIndex={setSelectedIdx}
+            onSelect={applySlashCommand}
+          />
+        ) : null}
+
+        {/* 텍스트 선택 시 플로팅 서식 버블 툴바 */}
+        <RichBubbleToolbar
+          editor={editor}
+          containerRef={wrapRef}
+          overlapFallback="above-container"
+        />
+
+        {/* Aa 토글 서식 바 (호호코워크급 풀 서식 지원) */}
         {showToolbar && editor ? (
           <div className="den-composer-format-bar" role="toolbar" aria-label="채팅 서식">
-            <button
-              type="button"
-              className="den-rich-tool-btn"
-              data-active={editor.isActive("bold") ? "" : undefined}
-              aria-label="굵게"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                editor.chain().focus().toggleBold().run();
-              }}
-            >
-              <Icon name="bold" size={14} />
-            </button>
-            <button
-              type="button"
-              className="den-rich-tool-btn"
-              data-active={editor.isActive("italic") ? "" : undefined}
-              aria-label="기울임"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                editor.chain().focus().toggleItalic().run();
-              }}
-            >
-              <Icon name="italic" size={14} />
-            </button>
-            <button
-              type="button"
-              className="den-rich-tool-btn"
-              data-active={editor.isActive("code") ? "" : undefined}
-              aria-label="인라인 코드"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                editor.chain().focus().toggleCode().run();
-              }}
-            >
-              <Icon name="code" size={14} />
-            </button>
-            <button
-              type="button"
-              className="den-rich-tool-btn"
-              data-active={editor.isActive("codeBlock") ? "" : undefined}
-              aria-label="코드 블록"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                editor.chain().focus().toggleCodeBlock().run();
-              }}
-            >
-              {"</>"}
-            </button>
-            <button
-              type="button"
-              className="den-rich-tool-btn"
-              data-active={editor.isActive("blockquote") ? "" : undefined}
-              aria-label="인용"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                editor.chain().focus().toggleBlockquote().run();
-              }}
-            >
-              <Icon name="quote" size={14} />
-            </button>
-            <button
-              type="button"
-              className="den-rich-tool-btn"
-              data-active={editor.isActive("bulletList") ? "" : undefined}
-              aria-label="목록"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                editor.chain().focus().toggleBulletList().run();
-              }}
-            >
-              <Icon name="checklist" size={14} />
-            </button>
+            {toolbarLinkOpen ? (
+              <InlineLinkBar editor={editor} onDone={() => setToolbarLinkOpen(false)} />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("heading", { level: 2 }) ? "" : undefined}
+                  aria-label="제목"
+                  title="제목"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleHeading({ level: 2 }).run();
+                  }}
+                >
+                  H2
+                </button>
+                <span className="den-rich-tool-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("bold") ? "" : undefined}
+                  aria-label="굵게"
+                  title="굵게 (Ctrl+B)"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleBold().run();
+                  }}
+                >
+                  <Icon name="bold" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("italic") ? "" : undefined}
+                  aria-label="기울임"
+                  title="기울임 (Ctrl+I)"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleItalic().run();
+                  }}
+                >
+                  <Icon name="italic" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("underline") ? "" : undefined}
+                  aria-label="밑줄"
+                  title="밑줄 (Ctrl+U)"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleUnderline().run();
+                  }}
+                >
+                  <Icon name="underline" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("strike") ? "" : undefined}
+                  aria-label="취소선"
+                  title="취소선"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleStrike().run();
+                  }}
+                >
+                  <Icon name="strikethrough" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("highlight") ? "" : undefined}
+                  aria-label="형광펜"
+                  title="형광펜 강조"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleHighlight().run();
+                  }}
+                >
+                  <Icon name="highlight" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("code") ? "" : undefined}
+                  aria-label="인라인 코드"
+                  title="인라인 코드"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleCode().run();
+                  }}
+                >
+                  <Icon name="code" size={14} />
+                </button>
+                <span className="den-rich-tool-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("taskList") ? "" : undefined}
+                  aria-label="체크리스트"
+                  title="체크리스트"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleTaskList().run();
+                  }}
+                >
+                  <Icon name="list-check" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("bulletList") ? "" : undefined}
+                  aria-label="글머리 목록"
+                  title="글머리 목록"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleBulletList().run();
+                  }}
+                >
+                  <Icon name="list-bullet" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("orderedList") ? "" : undefined}
+                  aria-label="번호 목록"
+                  title="번호 목록"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleOrderedList().run();
+                  }}
+                >
+                  <Icon name="list-ordered" size={14} />
+                </button>
+                <span className="den-rich-tool-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("blockquote") ? "" : undefined}
+                  aria-label="인용구"
+                  title="인용구"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleBlockquote().run();
+                  }}
+                >
+                  <Icon name="quote" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("codeBlock") ? "" : undefined}
+                  aria-label="코드 블록"
+                  title="코드 블록"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    editor.chain().focus().toggleCodeBlock().run();
+                  }}
+                >
+                  {"</>"}
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("table") ? "" : undefined}
+                  aria-label="표 삽입"
+                  title="3×3 표 삽입"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (editor.isActive("table")) {
+                      editor.chain().focus().deleteTable().run();
+                    } else {
+                      editor
+                        .chain()
+                        .focus()
+                        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                        .run();
+                    }
+                  }}
+                >
+                  <Icon name="grid" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="den-rich-tool-btn"
+                  data-active={editor.isActive("link") ? "" : undefined}
+                  aria-label="링크 삽입"
+                  title="링크 삽입"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setToolbarLinkOpen(true);
+                  }}
+                >
+                  <Icon name="link" size={14} />
+                </button>
+              </>
+            )}
           </div>
         ) : null}
 

@@ -9,6 +9,7 @@ type Block =
   | { kind: "heading"; level: 1 | 2 | 3 | 4; text: string }
   | { kind: "code"; lang: string; code: string }
   | { kind: "blockquote"; lines: string[] }
+  | { kind: "tasklist"; items: Array<{ checked: boolean; text: string }> }
   | { kind: "ul"; items: string[] }
   | { kind: "ol"; items: string[] }
   | { kind: "table"; headers: string[]; rows: string[][] }
@@ -114,12 +115,29 @@ function parseBlocks(markdown: string): Block[] {
       continue;
     }
 
+    // Task list (- [ ] / - [x])
+    if (/^\s*[-*+]\s+\[([ xX])\]\s*/.test(line)) {
+      const items: Array<{ checked: boolean; text: string }> = [];
+      while (i < lines.length) {
+        const cur = lines[i] ?? "";
+        const m = cur.match(/^\s*[-*+]\s+\[([ xX])\]\s*(.*)$/);
+        if (!m) break;
+        items.push({
+          checked: m[1]?.toLowerCase() === "x",
+          text: m[2] ?? "",
+        });
+        i += 1;
+      }
+      blocks.push({ kind: "tasklist", items });
+      continue;
+    }
+
     // Unordered list
     if (/^\s*[-*+]\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length) {
         const cur = lines[i] ?? "";
-        if (!/^\s*[-*+]\s+/.test(cur)) break;
+        if (!/^\s*[-*+]\s+/.test(cur) || /^\s*[-*+]\s+\[([ xX])\]/.test(cur)) break;
         items.push(cur.replace(/^\s*[-*+]\s+/, ""));
         i += 1;
       }
@@ -169,7 +187,7 @@ function parseBlocks(markdown: string): Block[] {
 }
 
 const INLINE_PATTERN =
-  /(`[^`\n]+`)|(\[([^\]\n]+)\]\(([^)\s]+)\))|(\*\*([^*\n]+)\*\*)|(__([^_\n]+)__)|(~~([^~\n]+)~~)|(\*([^*\n]+)\*)/g;
+  /(`[^`\n]+`)|(\[([^\]\n]+)\]\(([^)\s]+)\))|(\*\*([^*\n]+)\*\*)|(__([^_\n]+)__)|(~~([^~\n]+)~~)|(==([^=\n]+)==)|(<u>([^<\n]+)<\/u>)|(\*([^*\n]+)\*)/g;
 
 function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -208,7 +226,11 @@ function renderInline(text: string): ReactNode[] {
     } else if (match[9]) {
       nodes.push(<del key={key}>{match[10] ?? ""}</del>);
     } else if (match[11]) {
-      nodes.push(<em key={key}>{match[12] ?? ""}</em>);
+      nodes.push(<mark key={key}>{match[12] ?? ""}</mark>);
+    } else if (match[13]) {
+      nodes.push(<u key={key}>{match[14] ?? ""}</u>);
+    } else if (match[15]) {
+      nodes.push(<em key={key}>{match[16] ?? ""}</em>);
     }
 
     lastIndex = INLINE_PATTERN.lastIndex;
@@ -280,6 +302,24 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
                   <p key={i}>{renderInline(line)}</p>
                 ))}
               </blockquote>
+            );
+          case "tasklist":
+            return (
+              <ul key={key} className="den-task-list" data-type="taskList">
+                {block.items.map((item, i) => (
+                  <li
+                    key={i}
+                    className="den-task-item"
+                    data-type="taskItem"
+                    data-checked={item.checked ? "true" : "false"}
+                  >
+                    <span className="den-task-check" aria-hidden="true">
+                      {item.checked ? <Icon name="check" size={11} /> : null}
+                    </span>
+                    <div className="den-task-body">{renderInline(item.text)}</div>
+                  </li>
+                ))}
+              </ul>
             );
           case "ul":
             return (

@@ -155,7 +155,7 @@ export function RoomConversationPane({
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [activeTouchMsgId, setActiveTouchMsgId] = useState<string | null>(null);
 
-  // #온톨로지 자동완성 후보 로드 (캐시 재사용)
+  // '/' 슬래시 명령어 온톨로지 지식 참조 후보 로드 (캐시 재사용)
   const ontologySuggestQuery = useQuery({
     queryKey: denQueryKeys.ontologyList({ size: 40 }),
     queryFn: () => denApi.ontology.list({ size: 40 }),
@@ -416,6 +416,17 @@ export function RoomConversationPane({
   );
 
   const hasBot = room.kind === "bot_dm" || room.botCount > 0;
+
+  const handleOpenSchedules = useCallback(() => {
+    if (!inspectorOpen) {
+      onToggleInspector();
+    }
+    toast.show({
+      title: "봇 예약 일정",
+      description: "우측 정보 패널에서 일정을 관리하거나 채팅으로 자연어 예약 요청을 보낼 수 있습니다.",
+      color: "neutral",
+    });
+  }, [inspectorOpen, onToggleInspector, toast]);
   const headerSubtitle = useMemo(() => {
     if (typingUsers.length > 0) {
       const names = typingUsers.map((t) => t.displayName).join(", ");
@@ -791,17 +802,20 @@ export function RoomConversationPane({
             entityCandidates={entityCandidates}
             placeholder={
               room.kind === "bot_dm"
-                ? `${room.title}에게 질문하거나 일정을 예약해 보세요...`
+                ? `${room.title}에게 질문하거나 /명령어로 서식·일정을 입력해 보세요...`
                 : room.kind === "dm"
-                  ? `${room.title}에게 메시지 보내기...`
+                  ? `${room.title}에게 메시지 보내기... (/명령어)`
                   : room.botCount > 0
-                    ? `${room.title}에 메시지 보내기... (@봇이름으로 AI 호출)`
-                    : `${room.title}에 메시지 보내기...`
+                    ? `${room.title}에 메시지 보내기... (@멘션 · /명령어)`
+                    : `${room.title}에 메시지 보내기... (/명령어)`
             }
             onSubmit={(payload) => void handleSubmitPayload(payload)}
             onPasteFiles={(files) => void enqueueFiles(files)}
             onTypingChange={onTypingChange}
             onEmptyChange={setComposerEmpty}
+            onAttachFile={openFilePicker}
+            onOpenSchedules={hasBot ? handleOpenSchedules : undefined}
+            onResetContext={hasBot ? () => resetContextMutation.mutate() : undefined}
           />
 
           <div className="den-msg-composer-bar">
@@ -839,21 +853,21 @@ export function RoomConversationPane({
                   </button>
                 </Tooltip>
               ) : null}
-              <Tooltip content="온톨로지 지식 참조 (#)">
+              <Tooltip content="슬래시 명령어 · 서식 · 지식 참조 (/)">
                 <button
                   type="button"
                   className="den-composer-icon-btn"
-                  aria-label="지식 참조 삽입"
-                  onClick={() => composerRef.current?.insertTrigger("#")}
+                  aria-label="슬래시 명령어"
+                  onClick={() => composerRef.current?.insertTrigger("/")}
                 >
-                  <Icon name="hashtag" size={16} />
+                  <Icon name="slash" size={17} />
                 </button>
               </Tooltip>
             </div>
 
             <div className="den-msg-composer-right">
               <span className="den-msg-composer-hint den-desktop-only">
-                Enter 전송 · Shift+Enter 줄바꿈
+                Enter 전송 · / 명령어 · Shift+Enter 줄바꿈
               </span>
               <Button
                 variant="accent"
