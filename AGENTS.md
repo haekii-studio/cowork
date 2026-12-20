@@ -17,8 +17,8 @@
 
 | 작업 대상 | 먼저 읽을 문서 |
 | --- | --- |
-| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md`, `docs/adr/0004-managed-context-delivery.md`, `docs/adr/0005-skill-runtime-and-cas-storage.md`, `docs/adr/0006-bot-studio-and-org-bots.md`, `docs/adr/0007-in-app-platform-and-foundation.md` |
-| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/in-app-platform/{spec,design}.md`, `docs/specs/personal-assistant/{spec,design}.md`, `docs/specs/context-delivery/{spec,design}.md`, `docs/specs/skill-runtime-cas/{spec,design}.md` |
+| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md`, `docs/adr/0004-managed-context-delivery.md`, `docs/adr/0005-skill-runtime-and-cas-storage.md`, `docs/adr/0006-bot-studio-and-org-bots.md`, `docs/adr/0007-in-app-platform-and-foundation.md`, `docs/adr/0008-unified-messaging-and-rich-editor.md` |
+| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/messaging/{spec,design}.md`, `docs/specs/in-app-platform/{spec,design}.md`, `docs/specs/personal-assistant/{spec,design}.md`, `docs/specs/context-delivery/{spec,design}.md`, `docs/specs/skill-runtime-cas/{spec,design}.md` |
 | 이슈 생성 · 조회 · 트리아지 | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 
 ## 모노레포 경계와 스택

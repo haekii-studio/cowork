@@ -119,6 +119,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         },
       }),
       findUsersByIds: async () => new Map(),
+      listActiveUsers: async () => [],
+      findActiveUserById: async () => null,
       listProjectsForPrincipal: async () => [],
     };
 
@@ -341,7 +343,30 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(callJson.result.content[0].text).toContain("product.den");
   });
 
-  it("2차 방어: 전역 /mcp 연결은 마커 없이 도구 호출 시 거절하고, 올바른 마커 전달 시 허용한다", async () => {
+  it("2차 방어: 전역 /mcp 연결은 프로젝트 동기화 도구에 마커를 강제하고, 회사 온톨로지 조회는 PAT만으로 허용한다", async () => {
+    const orgOpenRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 30,
+        method: "tools/call",
+        params: {
+          name: "ontology_get",
+          arguments: { entity_key: "product.den" },
+        },
+      },
+    });
+    expect(orgOpenRes.statusCode).toBe(200);
+    const orgOpenJson = orgOpenRes.json();
+    expect(orgOpenJson.result.isError).toBeFalsy();
+    expect(orgOpenJson.result.content[0].text).toContain("product.den");
+    expect(auditLogs.some((log) => log.guardMode === "pat_org_open")).toBe(true);
+
     const deniedRes = await app.inject({
       method: "POST",
       url: "/mcp",
@@ -354,8 +379,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 3,
         method: "tools/call",
         params: {
-          name: "ontology_get",
-          arguments: { entity_key: "product.den" },
+          name: "den_project_context",
+          arguments: {},
         },
       },
     });
@@ -376,9 +401,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 4,
         method: "tools/call",
         params: {
-          name: "ontology_get",
+          name: "den_project_context",
           arguments: {
-            entity_key: "product.den",
             project_context: { project: "den", markerToken: TEST_MARKER },
           },
         },

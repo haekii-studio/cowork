@@ -1,0 +1,484 @@
+import crypto from "node:crypto";
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { BusinessException } from "../../../../shared/error/business-exception";
+import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import type { AuthPrincipal } from "../../../identity";
+import {
+  NOTIFICATIONS_FACADE_TOKEN,
+  type NotificationsFacade,
+} from "../../../notifications";
+import type { ChatApproval } from "../../domain/approval/chat-approval";
+import {
+  CHAT_APPROVAL_REPOSITORY,
+  type ChatApprovalRepository,
+} from "../../domain/approval/chat-approval.repository";
+import { ChatAttachment } from "../../domain/message/chat-attachment";
+import { ChatMessage } from "../../domain/message/chat-message";
+import {
+  CHAT_MESSAGE_REPOSITORY,
+  type ChatMessageRepository,
+} from "../../domain/message/chat-message.repository";
+import {
+  CHAT_BLOB_STORAGE_PORT,
+  type ChatBlobStoragePort,
+} from "../../domain/ports/blob-storage.port";
+import {
+  REALTIME_BROKER_PORT,
+  type RealtimeBrokerPort,
+} from "../../domain/ports/realtime-broker.port";
+import {
+  CHAT_ROOM_REPOSITORY,
+  type ChatRoomRepository,
+} from "../../domain/room/chat-room.repository";
+import { MessagingErrorCode } from "../messaging.error-code";
+import { MESSAGING_QUERY, type MessagingQuery } from "../messaging.query";
+import type {
+  ListMessagesQuery,
+  SendMessageRequest,
+  ToggleReactionRequest,
+  UploadAttachmentRequest,
+} from "../messaging.requests";
+import type {
+  ChatAttachmentView,
+  ChatMessagesPageView,
+  ChatMessageView,
+  ChatReactionSummaryView,
+} from "../messaging.views";
+import { BotTurnOrchestrator } from "../runtime/bot-turn.orchestrator";
+import { MessagingPresenter } from "../runtime/messaging-presenter";
+
+@Injectable()
+export class MessagesService {
+  private readonly logger = new Logger(MessagesService.name);
+
+  constructor(
+    @Inject(CHAT_ROOM_REPOSITORY) private readonly roomRepo: ChatRoomRepository,
+    @Inject(CHAT_MESSAGE_REPOSITORY) private readonly messageRepo: ChatMessageRepository,
+    @Inject(CHAT_APPROVAL_REPOSITORY) private readonly approvalRepo: ChatApprovalRepository,
+    @Inject(MESSAGING_QUERY) private readonly query: MessagingQuery,
+    @Inject(CHAT_BLOB_STORAGE_PORT) private readonly blobStorage: ChatBlobStoragePort,
+    @Inject(REALTIME_BROKER_PORT) private readonly broker: RealtimeBrokerPort,
+    @Inject(NOTIFICATIONS_FACADE_TOKEN) private readonly notifications: NotificationsFacade,
+    @Inject(BotTurnOrchestrator) private readonly botOrchestrator: BotTurnOrchestrator,
+    @Inject(MessagingPresenter) private readonly presenter: MessagingPresenter,
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+  ) {}
+
+  async listMessages(
+    principal: AuthPrincipal,
+    roomId: string,
+    query: ListMessagesQuery,
+  ): Promise<ChatMessagesPageView> {
+    await this.assertRoomMember(roomId, principal.userId);
+
+    const [page, roomApprovals] = await this.tx.inReadTx(() =>
+      Promise.all([
+        this.query.listRoomMessages({
+          roomId,
+          beforeSeq: query.beforeSeq,
+          afterSeq: query.afterSeq,
+          q: query.q,
+          limit: query.limit,
+        }),
+        this.approvalRepo.listByRoom(roomId, 100),
+      ]),
+    );
+
+    const approvalsByMessageId = new Map<string, ChatApproval[]>();
+    for (const approval of roomApprovals) {
+      if (!approval.messageId) continue;
+      const list = approvalsByMessageId.get(approval.messageId) ?? [];
+      list.push(approval);
+      approvalsByMessageId.set(approval.messageId, list);
+    }
+
+    const userIds = new Set<string>();
+    const botIds = new Set<string>();
+    for (const msg of [...page.messages, ...page.replyTargetsById.values()]) {
+      if (msg.senderUserId) userIds.add(msg.senderUserId);
+      if (msg.senderBotId) botIds.add(msg.senderBotId);
+    }
+    const { users, bots } = await this.presenter.resolveActors({
+      userIds: [...userIds],
+      botIds: [...botIds],
+    });
+
+    const items = this.presenter.toMessageViews({
+      messages: page.messages,
+      viewerUserId: principal.userId,
+      users,
+      bots,
+      attachmentsByMessageId: page.attachmentsByMessageId,
+      reactionsByMessageId: page.reactionsByMessageId,
+      approvalsByMessageId,
+      replyTargetsById: page.replyTargetsById,
+    });
+
+    return {
+      roomId,
+      items,
+      hasMoreBefore: page.hasMoreBefore,
+      oldestSeq: items[0]?.seq ?? null,
+      newestSeq: items[items.length - 1]?.seq ?? null,
+    };
+  }
+
+  async sendMessage(
+    principal: AuthPrincipal,
+    roomId: string,
+    body: SendMessageRequest,
+  ): Promise<ChatMessageView> {
+    const now = this.clock.now();
+
+    const writeResult = await this.tx.inWriteTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      const membership = room
+        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        : null;
+      if (!room || !membership) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+
+      if (body.clientMsgId) {
+        const duplicate = await this.messageRepo.findMessageByClientId(roomId, body.clientMsgId);
+        if (duplicate) {
+          const existingAtts = await this.messageRepo.findAttachmentsByIds(
+            roomId,
+            body.attachmentIds,
+          );
+          return {
+            duplicate: true,
+            room,
+            message: duplicate,
+            attachments: existingAtts.filter((a) => a.messageId === duplicate.id),
+            replyTarget: null as ChatMessage | null,
+            activeMembers: await this.roomRepo.listActiveMembers(roomId),
+          };
+        }
+      }
+
+      const attachments =
+        body.attachmentIds.length > 0
+          ? await this.messageRepo.findAttachmentsByIds(roomId, body.attachmentIds)
+          : [];
+
+      const seq = await this.roomRepo.allocateNextSeq(roomId);
+      const message = ChatMessage.create({
+        id: crypto.randomUUID(),
+        roomId,
+        seq,
+        clientMsgId: body.clientMsgId ?? null,
+        senderType: "user",
+        senderUserId: principal.userId,
+        messageKind: "text",
+        bodyText: body.bodyText,
+        bodyDoc: body.bodyDoc ?? null,
+        replyToMessageId: body.replyToMessageId ?? null,
+        mentions: body.mentions,
+        allowEmptyBody: attachments.length > 0,
+        now,
+      });
+
+      await this.messageRepo.saveMessage(message);
+      if (attachments.length > 0) {
+        await this.messageRepo.bindAttachmentsToMessage(
+          roomId,
+          attachments.map((a) => a.id),
+          message.id,
+        );
+        for (const att of attachments) {
+          att.attachToMessage(message.id);
+        }
+      }
+
+      room.recordMessage(seq, message.previewText(attachments.length), now);
+      await this.roomRepo.saveRoom(room);
+      membership.markRead(seq);
+      await this.roomRepo.saveMember(membership);
+
+      const replyTarget = body.replyToMessageId
+        ? await this.messageRepo.findMessageById(body.replyToMessageId)
+        : null;
+      const activeMembers = await this.roomRepo.listActiveMembers(roomId);
+
+      return {
+        duplicate: false,
+        room,
+        message,
+        attachments,
+        replyTarget,
+        activeMembers,
+      };
+    });
+
+    const userIds = [
+      principal.userId,
+      ...(writeResult.replyTarget?.senderUserId ? [writeResult.replyTarget.senderUserId] : []),
+    ];
+    const botIds = [
+      ...writeResult.activeMembers
+        .map((m) => m.botId)
+        .filter((id): id is string => typeof id === "string"),
+      ...(writeResult.replyTarget?.senderBotId ? [writeResult.replyTarget.senderBotId] : []),
+    ];
+    const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+
+    const attachmentsMap = new Map<string, ChatAttachment[]>();
+    if (writeResult.attachments.length > 0) {
+      attachmentsMap.set(writeResult.message.id, writeResult.attachments);
+    }
+    const replyMap = new Map<string, ChatMessage>();
+    if (writeResult.replyTarget) {
+      replyMap.set(writeResult.replyTarget.id, writeResult.replyTarget);
+    }
+
+    const [view] = this.presenter.toMessageViews({
+      messages: [writeResult.message],
+      viewerUserId: principal.userId,
+      users,
+      bots,
+      attachmentsByMessageId: attachmentsMap,
+      reactionsByMessageId: new Map(),
+      approvalsByMessageId: new Map(),
+      replyTargetsById: replyMap,
+    });
+
+    if (writeResult.duplicate) {
+      return view!;
+    }
+
+    const activeUserMembers = writeResult.activeMembers.filter(
+      (m) => m.memberType === "user" && m.userId,
+    );
+    const memberUserIds = activeUserMembers.map((m) => m.userId!);
+
+    this.broker.publishToUsers(memberUserIds, {
+      type: "message.created",
+      roomId,
+      message: view,
+    });
+
+    const actorSummary = {
+      id: principal.userId,
+      email: principal.email,
+      displayName: principal.displayName,
+      role: principal.role,
+    };
+
+    // 봇 응답 트리거 (1:1 봇 방 자동 응답 / 그룹 방 @멘션 응답)
+    const activeBotIds = writeResult.activeMembers
+      .filter((m) => m.memberType === "bot" && m.botId)
+      .map((m) => m.botId!);
+
+    if (writeResult.room.kind === "bot_dm") {
+      const targetBotId = writeResult.room.primaryBotId ?? activeBotIds[0];
+      if (targetBotId) {
+        this.botOrchestrator.triggerReplyInBackground({
+          roomId,
+          botId: targetBotId,
+          actor: actorSummary,
+          triggerType: "dm",
+          triggerMessageId: writeResult.message.id,
+        });
+      }
+    } else if (writeResult.room.kind === "group" && activeBotIds.length > 0) {
+      const triggeredBots = new Set<string>();
+      for (const mention of body.mentions) {
+        if (mention.kind === "bot" && activeBotIds.includes(mention.id)) {
+          triggeredBots.add(mention.id);
+        }
+      }
+      // 텍스트 내 @봇이름 직접 입력도 인식해 멘션 팝업 없이 타이핑해도 봇이 응답하도록 지원합니다.
+      for (const botId of activeBotIds) {
+        const botName = bots.get(botId)?.name;
+        if (botName && writeResult.message.bodyText.includes(`@${botName}`)) {
+          triggeredBots.add(botId);
+        }
+      }
+      for (const botId of triggeredBots) {
+        this.botOrchestrator.triggerReplyInBackground({
+          roomId,
+          botId,
+          actor: actorSummary,
+          triggerType: "mention",
+          triggerMessageId: writeResult.message.id,
+        });
+      }
+    }
+
+    // 그룹 멘션 알림 (음소거가 아닌 대상 팀원에게 발송)
+    const mentionedUserIds = body.mentions
+      .filter((m) => m.kind === "user" && m.id !== principal.userId)
+      .map((m) => m.id);
+    const notifyTargets = activeUserMembers
+      .filter((m) => !m.muted && m.userId && mentionedUserIds.includes(m.userId))
+      .map((m) => m.userId!);
+    if (notifyTargets.length > 0) {
+      void this.notifications
+        .send({
+          userIds: notifyTargets,
+          appSlug: null,
+          title: `${principal.displayName}님이 멘션했습니다`,
+          body: writeResult.message.previewText(writeResult.attachments.length),
+          deepLinkPath: `/messages/${roomId}`,
+        })
+        .catch((err: unknown) => {
+          this.logger.warn(
+            `멘션 알림 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
+    }
+
+    return view!;
+  }
+
+  async deleteMessage(
+    principal: AuthPrincipal,
+    roomId: string,
+    messageId: string,
+  ): Promise<void> {
+    const now = this.clock.now();
+    const memberUserIds = await this.tx.inWriteTx(async () => {
+      const membership = await this.roomRepo.findActiveUserMember(roomId, principal.userId);
+      if (!membership) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+      const message = await this.messageRepo.findMessageById(messageId);
+      if (!message || message.roomId !== roomId) {
+        throw new BusinessException(MessagingErrorCode.MESSAGE_NOT_FOUND);
+      }
+      if (!message.canBeDeletedBy(principal.userId)) {
+        throw new BusinessException(MessagingErrorCode.MESSAGE_FORBIDDEN);
+      }
+      message.softDelete(now);
+      await this.messageRepo.saveMessage(message);
+      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+    });
+
+    this.broker.publishToUsers(memberUserIds, {
+      type: "message.deleted",
+      roomId,
+      messageId,
+    });
+  }
+
+  async toggleReaction(
+    principal: AuthPrincipal,
+    roomId: string,
+    messageId: string,
+    body: ToggleReactionRequest,
+  ): Promise<ChatReactionSummaryView[]> {
+    const now = this.clock.now();
+    const { rows, memberUserIds } = await this.tx.inWriteTx(async () => {
+      const membership = await this.roomRepo.findActiveUserMember(roomId, principal.userId);
+      if (!membership) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+      const message = await this.messageRepo.findMessageById(messageId);
+      if (!message || message.roomId !== roomId || message.deletedAt !== null) {
+        throw new BusinessException(MessagingErrorCode.MESSAGE_NOT_FOUND);
+      }
+      await this.messageRepo.toggleReaction({
+        messageId,
+        userId: principal.userId,
+        emoji: body.emoji,
+        now,
+      });
+      const updatedRows = await this.messageRepo.listReactionsForMessage(messageId);
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
+      return { rows: updatedRows, memberUserIds: userIds };
+    });
+
+    for (const uid of memberUserIds) {
+      this.broker.publishToUser(uid, {
+        type: "reaction.updated",
+        roomId,
+        messageId,
+        reactions: this.presenter.summarizeReactionsForViewer(rows, uid),
+      });
+    }
+
+    return this.presenter.summarizeReactionsForViewer(rows, principal.userId);
+  }
+
+  async listRoomAttachments(
+    principal: AuthPrincipal,
+    roomId: string,
+    limit: number,
+  ): Promise<ChatAttachmentView[]> {
+    await this.assertRoomMember(roomId, principal.userId);
+    const items = await this.tx.inReadTx(() => this.query.listRoomAttachments(roomId, limit));
+    return items.map((a) => this.presenter.toAttachmentView(a));
+  }
+
+  async uploadAttachment(
+    principal: AuthPrincipal,
+    roomId: string,
+    body: UploadAttachmentRequest,
+  ): Promise<ChatAttachmentView> {
+    await this.assertRoomMember(roomId, principal.userId);
+
+    const stripped = body.contentBase64.replace(/^data:[^;]+;base64,/, "").trim();
+    const buffer = Buffer.from(stripped, "base64");
+    if (buffer.length === 0 || buffer.length > ChatAttachment.MAX_SIZE_BYTES) {
+      throw new BusinessException(
+        MessagingErrorCode.ATTACHMENT_INVALID,
+        "첨부 파일 크기는 1바이트~15MB 사이여야 합니다.",
+      );
+    }
+
+    // 바이너리 파일 I/O는 트랜잭션 밖에서 수행합니다.
+    const stored = await this.blobStorage.put(buffer, {
+      mimeType: body.mimeType,
+      fileName: body.fileName,
+    });
+
+    const attachment = ChatAttachment.createStaged({
+      id: crypto.randomUUID(),
+      roomId,
+      uploadedByUserId: principal.userId,
+      fileName: body.fileName,
+      mimeType: body.mimeType,
+      sizeBytes: stored.sizeBytes,
+      storageDriver: stored.storageDriver,
+      storageKey: stored.storageKey,
+      width: body.width ?? null,
+      height: body.height ?? null,
+      now: this.clock.now(),
+    });
+
+    await this.tx.inWriteTx(() => this.messageRepo.saveAttachment(attachment));
+    return this.presenter.toAttachmentView(attachment);
+  }
+
+  async downloadAttachment(
+    principal: AuthPrincipal,
+    attachmentId: string,
+  ): Promise<{ attachment: ChatAttachment; buffer: Buffer }> {
+    const attachment = await this.tx.inReadTx(() =>
+      this.messageRepo.findAttachmentById(attachmentId),
+    );
+    if (!attachment) {
+      throw new BusinessException(MessagingErrorCode.ATTACHMENT_NOT_FOUND);
+    }
+    await this.assertRoomMember(attachment.roomId, principal.userId);
+
+    const buffer = await this.blobStorage.get(attachment.storageDriver, attachment.storageKey);
+    if (!buffer) {
+      throw new BusinessException(MessagingErrorCode.ATTACHMENT_NOT_FOUND);
+    }
+    return { attachment, buffer };
+  }
+
+  private async assertRoomMember(roomId: string, userId: string): Promise<void> {
+    const membership = await this.tx.inReadTx(() =>
+      this.roomRepo.findActiveUserMember(roomId, userId),
+    );
+    if (!membership) {
+      throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+    }
+  }
+}

@@ -1,0 +1,189 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import { chatRoomMembers, chatRooms } from "../../../shared/persistence/schema";
+import type { TxManager } from "../../../shared/persistence/tx-manager";
+import { ChatRoom } from "../domain/room/chat-room";
+import { ChatRoomMember } from "../domain/room/chat-room-member";
+import type { ChatRoomRepository } from "../domain/room/chat-room.repository";
+
+@Injectable()
+export class DrizzleChatRoomRepository implements ChatRoomRepository {
+  constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
+
+  async findById(roomId: string): Promise<ChatRoom | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatRooms)
+      .where(and(eq(chatRooms.id, roomId), isNull(chatRooms.archivedAt)))
+      .limit(1);
+    const row = rows[0];
+    return row ? ChatRoom.reconstitute(row) : null;
+  }
+
+  async findByDirectKey(directKey: string): Promise<ChatRoom | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatRooms)
+      .where(and(eq(chatRooms.directKey, directKey), isNull(chatRooms.archivedAt)))
+      .limit(1);
+    const row = rows[0];
+    return row ? ChatRoom.reconstitute(row) : null;
+  }
+
+  async saveRoom(room: ChatRoom): Promise<void> {
+    await this.tx
+      .current()
+      .insert(chatRooms)
+      .values({
+        id: room.id,
+        kind: room.kind,
+        directKey: room.directKey,
+        name: room.name,
+        description: room.description,
+        createdByUserId: room.createdByUserId,
+        primaryBotId: room.primaryBotId,
+        lastSeq: room.lastSeq,
+        contextResetSeq: room.contextResetSeq,
+        rollingSummary: room.rollingSummary,
+        summarizedUntilSeq: room.summarizedUntilSeq,
+        lastMessagePreview: room.lastMessagePreview,
+        lastMessageAt: room.lastMessageAt,
+        createdAt: room.createdAt,
+        updatedAt: room.updatedAt,
+        archivedAt: room.archivedAt,
+      })
+      .onConflictDoUpdate({
+        target: chatRooms.id,
+        set: {
+          name: room.name,
+          description: room.description,
+          lastSeq: room.lastSeq,
+          contextResetSeq: room.contextResetSeq,
+          rollingSummary: room.rollingSummary,
+          summarizedUntilSeq: room.summarizedUntilSeq,
+          lastMessagePreview: room.lastMessagePreview,
+          lastMessageAt: room.lastMessageAt,
+          updatedAt: room.updatedAt,
+          archivedAt: room.archivedAt,
+        },
+      });
+  }
+
+  async allocateNextSeq(roomId: string): Promise<number> {
+    const rows = await this.tx
+      .current()
+      .update(chatRooms)
+      .set({ lastSeq: sql`${chatRooms.lastSeq} + 1` })
+      .where(eq(chatRooms.id, roomId))
+      .returning({ lastSeq: chatRooms.lastSeq });
+    const nextSeq = rows[0]?.lastSeq;
+    if (nextSeq === undefined) {
+      throw new Error(`대화방(${roomId})의 시퀀스를 발급할 수 없습니다.`);
+    }
+    return nextSeq;
+  }
+
+  async listActiveMembers(roomId: string): Promise<ChatRoomMember[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatRoomMembers)
+      .where(and(eq(chatRoomMembers.roomId, roomId), isNull(chatRoomMembers.leftAt)))
+      .orderBy(asc(chatRoomMembers.joinedAt));
+    return rows.map((row) => ChatRoomMember.reconstitute(row));
+  }
+
+  async findActiveUserMember(roomId: string, userId: string): Promise<ChatRoomMember | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatRoomMembers)
+      .where(
+        and(
+          eq(chatRoomMembers.roomId, roomId),
+          eq(chatRoomMembers.memberType, "user"),
+          eq(chatRoomMembers.userId, userId),
+          isNull(chatRoomMembers.leftAt),
+        ),
+      )
+      .limit(1);
+    const row = rows[0];
+    return row ? ChatRoomMember.reconstitute(row) : null;
+  }
+
+  async findActiveBotMember(roomId: string, botId: string): Promise<ChatRoomMember | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatRoomMembers)
+      .where(
+        and(
+          eq(chatRoomMembers.roomId, roomId),
+          eq(chatRoomMembers.memberType, "bot"),
+          eq(chatRoomMembers.botId, botId),
+          isNull(chatRoomMembers.leftAt),
+        ),
+      )
+      .limit(1);
+    const row = rows[0];
+    return row ? ChatRoomMember.reconstitute(row) : null;
+  }
+
+  async findMemberById(memberId: string): Promise<ChatRoomMember | null> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatRoomMembers)
+      .where(eq(chatRoomMembers.id, memberId))
+      .limit(1);
+    const row = rows[0];
+    return row ? ChatRoomMember.reconstitute(row) : null;
+  }
+
+  async listActiveUserIdsInRoom(roomId: string): Promise<string[]> {
+    const rows = await this.tx
+      .current()
+      .select({ userId: chatRoomMembers.userId })
+      .from(chatRoomMembers)
+      .where(
+        and(
+          eq(chatRoomMembers.roomId, roomId),
+          eq(chatRoomMembers.memberType, "user"),
+          isNull(chatRoomMembers.leftAt),
+        ),
+      );
+    return rows.map((r) => r.userId).filter((id): id is string => typeof id === "string");
+  }
+
+  async saveMember(member: ChatRoomMember): Promise<void> {
+    await this.tx
+      .current()
+      .insert(chatRoomMembers)
+      .values({
+        id: member.id,
+        roomId: member.roomId,
+        memberType: member.memberType,
+        userId: member.userId,
+        botId: member.botId,
+        role: member.role,
+        lastReadSeq: member.lastReadSeq,
+        pinned: member.pinned,
+        muted: member.muted,
+        joinedAt: member.joinedAt,
+        leftAt: member.leftAt,
+      })
+      .onConflictDoUpdate({
+        target: chatRoomMembers.id,
+        set: {
+          role: member.role,
+          lastReadSeq: member.lastReadSeq,
+          pinned: member.pinned,
+          muted: member.muted,
+          leftAt: member.leftAt,
+        },
+      });
+  }
+}

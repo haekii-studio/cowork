@@ -121,6 +121,10 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         const p = profiles.get(id);
         return p && p.deletedAt === null ? p : null;
       },
+      findProfilesByIds: async (ids) =>
+        ids
+          .map((id) => profiles.get(id))
+          .filter((p): p is AssistantProfile => Boolean(p && p.deletedAt === null)),
       listAccessibleProfiles: async (userId) =>
         Array.from(profiles.values()).filter((p) => p.canBeReadBy(userId)),
       saveProfile: async (p) => {

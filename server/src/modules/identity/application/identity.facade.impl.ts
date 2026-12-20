@@ -100,6 +100,23 @@ export class IdentityFacadeImpl implements IdentityFacade {
     return this.tx.inReadTx(() => this.identityQuery.findUserSummariesByIds(ids));
   }
 
+  async listActiveUsers(): Promise<UserSummary[]> {
+    const all = await this.tx.inReadTx(() => this.identityQuery.listUsers());
+    return all
+      .filter((u) => u.isActive)
+      .map((u) => ({
+        id: u.id,
+        email: u.email,
+        displayName: u.displayName,
+        role: u.role,
+      }));
+  }
+
+  async findActiveUserById(userId: string): Promise<UserSummary | null> {
+    const active = await this.listActiveUsers();
+    return active.find((u) => u.id === userId) ?? null;
+  }
+
   async listProjectsForPrincipal(principal: AuthPrincipal): Promise<ProjectSummary[]> {
     const list = await this.projectService.listProjects(principal);
     return list.map((p) => ({

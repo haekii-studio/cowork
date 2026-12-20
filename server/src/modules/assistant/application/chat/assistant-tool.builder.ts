@@ -28,10 +28,18 @@ export class AssistantToolBuilder {
   ) {}
 
   buildCoreTools(params: CoreToolBuildParams): AgentRuntimeTool[] {
-    const { principal, threadId, onApprovalCreated, profileId, profileScope, includeLegacyUnscoped } =
-      params;
+    const {
+      principal,
+      threadId,
+      onApprovalCreated,
+      createExternalApproval,
+      includeWriteApprovalTools = true,
+      profileId,
+      profileScope,
+      includeLegacyUnscoped,
+    } = params;
 
-    return [
+    const readTools: AgentRuntimeTool[] = [
       {
         name: "ontology_search",
         description: "회사 레이어 1 온톨로지(제품·인프라·정책·역할·용어·시크릿 위치표)를 키워드나 네임스페이스로 검색합니다.",
@@ -255,6 +263,13 @@ export class AssistantToolBuilder {
           return { saved: true, id: memory.id, category: memory.category, content: memory.content };
         },
       },
+    ];
+
+    if (!includeWriteApprovalTools) {
+      return readTools;
+    }
+
+    const writeTools: AgentRuntimeTool[] = [
       {
         name: "ontology_propose_change",
         description:
@@ -276,14 +291,29 @@ export class AssistantToolBuilder {
             typeof args.attributesPatch === "object" && args.attributesPatch !== null
               ? (args.attributesPatch as Record<string, unknown>)
               : {};
-          const approval = AssistantApproval.createPending({
-            id: crypto.randomUUID(),
-            ownerUserId: principal.userId,
-            threadId,
+          const proposal = {
             toolName: "ontology_propose_change",
             title: `온톨로지 초안 제안: ${entityKey}`,
             summary: reason || `${entityKey} 속성을 검토 대기(needs-review) 초안으로 제안합니다.`,
             toolArgs: { entityKey, attributesPatch, reason },
+          };
+          if (createExternalApproval) {
+            const approvalId = await createExternalApproval(proposal);
+            return {
+              __denApprovalRequired: true,
+              approvalId,
+              message:
+                "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인 버튼을 누르면 needs-review 초안이 등록됩니다.",
+            };
+          }
+          const approval = AssistantApproval.createPending({
+            id: crypto.randomUUID(),
+            ownerUserId: principal.userId,
+            threadId,
+            toolName: proposal.toolName,
+            title: proposal.title,
+            summary: proposal.summary,
+            toolArgs: proposal.toolArgs,
             now: this.clock.now(),
           });
           await this.tx.inWriteTx(async () => {
@@ -325,14 +355,30 @@ export class AssistantToolBuilder {
             : [];
           const tags = Array.isArray(args.tags) ? args.tags.map((x) => String(x)) : [];
 
-          const approval = AssistantApproval.createPending({
-            id: crypto.randomUUID(),
-            ownerUserId: principal.userId,
-            threadId,
+          const proposal = {
             toolName: "feed_publish_post",
             title: `피드 게시 요청: ${title || "(제목 없음)"}`,
             summary: body.slice(0, 220),
             toolArgs: { title, body, entityRefs, tags },
+          };
+          if (createExternalApproval) {
+            const approvalId = await createExternalApproval(proposal);
+            return {
+              __denApprovalRequired: true,
+              approvalId,
+              message:
+                "피드 게시 승인 대기 카드를 생성했습니다. 사용자가 승인하면 팀 피드에 게시됩니다.",
+            };
+          }
+
+          const approval = AssistantApproval.createPending({
+            id: crypto.randomUUID(),
+            ownerUserId: principal.userId,
+            threadId,
+            toolName: proposal.toolName,
+            title: proposal.title,
+            summary: proposal.summary,
+            toolArgs: proposal.toolArgs,
             now: this.clock.now(),
           });
           await this.tx.inWriteTx(async () => {
@@ -347,6 +393,8 @@ export class AssistantToolBuilder {
         },
       },
     ];
+
+    return [...readTools, ...writeTools];
   }
 
   async executeApprovedTool(
@@ -433,5 +481,12 @@ export interface CoreToolBuildParams {
   profileId?: string;
   profileScope?: "personal" | "team" | "org";
   includeLegacyUnscoped?: boolean;
+  includeWriteApprovalTools?: boolean;
+  createExternalApproval?: (proposal: {
+    toolName: string;
+    title: string;
+    summary: string;
+    toolArgs: Record<string, unknown>;
+  }) => Promise<string>;
   onApprovalCreated: (approval: AssistantApproval) => void;
 }

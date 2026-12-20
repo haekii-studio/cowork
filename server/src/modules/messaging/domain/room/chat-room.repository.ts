@@ -1,0 +1,20 @@
+import type { ChatRoom } from "./chat-room";
+import type { ChatRoomMember } from "./chat-room-member";
+
+export interface ChatRoomRepository {
+  findById(roomId: string): Promise<ChatRoom | null>;
+  findByDirectKey(directKey: string): Promise<ChatRoom | null>;
+  saveRoom(room: ChatRoom): Promise<void>;
+
+  /** 방 단위 행 잠금(FOR UPDATE)으로 단조 seq를 원자적으로 발급합니다. */
+  allocateNextSeq(roomId: string): Promise<number>;
+
+  listActiveMembers(roomId: string): Promise<ChatRoomMember[]>;
+  findActiveUserMember(roomId: string, userId: string): Promise<ChatRoomMember | null>;
+  findActiveBotMember(roomId: string, botId: string): Promise<ChatRoomMember | null>;
+  findMemberById(memberId: string): Promise<ChatRoomMember | null>;
+  listActiveUserIdsInRoom(roomId: string): Promise<string[]>;
+  saveMember(member: ChatRoomMember): Promise<void>;
+}
+
+export const CHAT_ROOM_REPOSITORY = Symbol("CHAT_ROOM_REPOSITORY");

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   assistantApprovals,
@@ -52,6 +52,19 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .limit(1);
     const row = rows[0];
     return row ? AssistantProfile.reconstitute(row) : null;
+  }
+
+  async findProfilesByIds(profileIds: ReadonlyArray<string>): Promise<AssistantProfile[]> {
+    const uniqueIds = [...new Set(profileIds.filter((id) => id.length > 0))];
+    if (uniqueIds.length === 0) return [];
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantProfiles)
+      .where(
+        and(inArray(assistantProfiles.id, uniqueIds), isNull(assistantProfiles.deletedAt)),
+      );
+    return rows.map((row) => AssistantProfile.reconstitute(row));
   }
 
   async listAccessibleProfiles(userId: string): Promise<AssistantProfile[]> {

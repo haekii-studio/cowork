@@ -1,0 +1,125 @@
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { FastifyReply } from "fastify";
+import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
+import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../../identity";
+import {
+  ListMessagesQuery,
+  ListRoomAttachmentsQuery,
+  SendMessageRequest,
+  ToggleReactionRequest,
+  UploadAttachmentRequest,
+} from "../messaging.requests";
+import type {
+  ChatAttachmentView,
+  ChatMessagesPageView,
+  ChatMessageView,
+  ChatReactionSummaryView,
+} from "../messaging.views";
+import { MessagesService } from "./messages.service";
+
+@ApiTags("messaging")
+@Controller("api/v1/messages")
+@UseGuards(AuthGuard)
+export class MessagesController {
+  constructor(@Inject(MessagesService) private readonly messagesService: MessagesService) {}
+
+  @Get("rooms/:roomId/messages")
+  @ApiOperation({ summary: "대화방 메시지 커서 조회 (beforeSeq / afterSeq / q 검색)" })
+  listMessages(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @ValidatedQuery(ListMessagesQuery) query: ListMessagesQuery,
+  ): Promise<ChatMessagesPageView> {
+    return this.messagesService.listMessages(principal, roomId, query);
+  }
+
+  @Post("rooms/:roomId/messages")
+  @HttpCode(201)
+  @ApiOperation({ summary: "메시지 전송 (멱등 clientMsgId · 첨부 연결 · 봇 자동/멘션 실행)" })
+  sendMessage(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @ValidatedBody(SendMessageRequest) body: SendMessageRequest,
+  ): Promise<ChatMessageView> {
+    return this.messagesService.sendMessage(principal, roomId, body);
+  }
+
+  @Delete("rooms/:roomId/messages/:messageId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "본인 메시지 소프트 삭제" })
+  deleteMessage(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @Param("messageId") messageId: string,
+  ): Promise<void> {
+    return this.messagesService.deleteMessage(principal, roomId, messageId);
+  }
+
+  @Post("rooms/:roomId/messages/:messageId/reactions")
+  @HttpCode(200)
+  @ApiOperation({ summary: "메시지 이모지 반응 토글" })
+  toggleReaction(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @Param("messageId") messageId: string,
+    @ValidatedBody(ToggleReactionRequest) body: ToggleReactionRequest,
+  ): Promise<ChatReactionSummaryView[]> {
+    return this.messagesService.toggleReaction(principal, roomId, messageId, body);
+  }
+
+  @Get("rooms/:roomId/attachments")
+  @ApiOperation({ summary: "대화방 공유 파일 목록 조회" })
+  listAttachments(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @ValidatedQuery(ListRoomAttachmentsQuery) query: ListRoomAttachmentsQuery,
+  ): Promise<ChatAttachmentView[]> {
+    return this.messagesService.listRoomAttachments(principal, roomId, query.limit);
+  }
+
+  @Post("rooms/:roomId/attachments")
+  @HttpCode(201)
+  @ApiOperation({ summary: "대화방 파일 첨부 업로드 (CAS 저장 · 최대 15MB)" })
+  uploadAttachment(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @ValidatedBody(UploadAttachmentRequest) body: UploadAttachmentRequest,
+  ): Promise<ChatAttachmentView> {
+    return this.messagesService.uploadAttachment(principal, roomId, body);
+  }
+
+  @Get("attachments/:attachmentId/raw")
+  @ApiOperation({ summary: "대화방 멤버십 검증 후 첨부 파일 바이너리 다운로드" })
+  async downloadAttachment(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("attachmentId") attachmentId: string,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const { attachment, buffer } = await this.messagesService.downloadAttachment(
+      principal,
+      attachmentId,
+    );
+    const isImage = attachment.mimeType.toLowerCase().startsWith("image/");
+    const disposition = isImage ? "inline" : "attachment";
+    reply
+      .header("Content-Type", attachment.mimeType)
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Cache-Control", "private, max-age=3600")
+      .header(
+        "Content-Disposition",
+        `${disposition}; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`,
+      )
+      .send(buffer);
+  }
+}

@@ -1,4 +1,9 @@
-export type McpGuardMode = "project_query" | "marker_verified" | "initialize_open" | "rejected";
+export type McpGuardMode =
+  | "project_query"
+  | "marker_verified"
+  | "initialize_open"
+  | "pat_org_open"
+  | "rejected";
 export type McpAuditStatus = "ok" | "denied" | "error";
 
 export interface McpAuditLogView {

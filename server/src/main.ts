@@ -1,11 +1,13 @@
 import "reflect-metadata";
 import fastifyCookie from "@fastify/cookie";
+import fastifyWebsocket from "@fastify/websocket";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 import { BRANDING_FACADE_TOKEN, type BrandingFacade } from "./modules/branding";
+import { MessagingWsGateway } from "./modules/messaging";
 import { getEnv } from "./shared/config/env";
 import { ProblemDetailsExceptionFilter } from "./shared/web/problem-details.filter";
 import { registerSpaStaticAssets } from "./shared/web/spa-fallback";
@@ -22,6 +24,8 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   const fastify = app.getHttpAdapter().getInstance();
   registerTraceIdHook(fastify);
   await app.register(fastifyCookie);
+  await app.register(fastifyWebsocket);
+  app.get(MessagingWsGateway).registerRoute(fastify);
 
   app.enableCors({
     origin: env.WEB_ORIGIN.split(",")

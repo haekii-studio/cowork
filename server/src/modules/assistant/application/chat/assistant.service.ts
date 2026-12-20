@@ -14,7 +14,13 @@ import {
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
 import type { AuthPrincipal } from "../../../identity";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
-import type { AssistantToolCallRecord, LlmProviderType } from "../../assistant.facade";
+import type {
+  AssistantToolCallRecord,
+  BotSummary,
+  BotTurnInput,
+  BotTurnResult,
+  LlmProviderType,
+} from "../../assistant.facade";
 import {
   AGENT_RUNTIME_PORT,
   type AgentLlmConfig,
@@ -753,6 +759,199 @@ export class AssistantService {
     }
   }
 
+  async ensurePersonalBotSummary(actor: {
+    userId: string;
+    displayName: string;
+  }): Promise<BotSummary> {
+    const profile = await this.ensurePersonalProfile({
+      userId: actor.userId,
+      email: "",
+      displayName: actor.displayName,
+      role: "member",
+      authType: "session",
+      scopes: [],
+      allowedProjectIds: null,
+    });
+    return AssistantService.toBotSummary(profile);
+  }
+
+  async listAccessibleBotSummaries(userId: string): Promise<BotSummary[]> {
+    const profiles = await this.tx.inReadTx(() => this.repo.listAccessibleProfiles(userId));
+    return profiles.map(AssistantService.toBotSummary);
+  }
+
+  async findBotSummariesByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>> {
+    const profiles = await this.tx.inReadTx(() => this.repo.findProfilesByIds(ids));
+    const map = new Map<string, BotSummary>();
+    for (const profile of profiles) {
+      map.set(profile.id, AssistantService.toBotSummary(profile));
+    }
+    return map;
+  }
+
+  async findReadableBotSummary(botId: string, userId: string): Promise<BotSummary | null> {
+    const profile = await this.tx.inReadTx(() => this.repo.findProfileById(botId));
+    if (!profile || !profile.canBeReadBy(userId)) return null;
+    return AssistantService.toBotSummary(profile);
+  }
+
+  async runBotTurnForMessaging(input: BotTurnInput): Promise<BotTurnResult> {
+    const principal: AuthPrincipal = {
+      userId: input.actor.userId,
+      email: input.actor.email,
+      displayName: input.actor.displayName,
+      role: input.actor.role,
+      authType: "session",
+      scopes: ["mcp:read", "ontology:read", "ontology:propose", "catalog:read"],
+      allowedProjectIds: null,
+    };
+
+    const profile = await this.tx.inReadTx(() => this.repo.findProfileById(input.botId));
+    if (!profile || !profile.canBeReadBy(principal.userId)) {
+      throw new BusinessException(AssistantErrorCode.BOT_NOT_FOUND);
+    }
+
+    const llm = await this.resolveLlmConfigOrThrow(profile);
+    const lastUserMessage =
+      [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+
+    const [equipments, memories, ontologyMatches] = await Promise.all([
+      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
+      this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, lastUserMessage)),
+      this.loadRelevantOntology(lastUserMessage),
+    ]);
+
+    const { equippedSkills, remoteMcpTargets, mcpSummaries } = await this.resolveEquipmentsForRun(
+      equipments,
+      principal,
+    );
+    const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
+
+    try {
+      const coreTools = this.toolBuilder.buildCoreTools({
+        principal,
+        threadId: crypto.randomUUID(),
+        profileId: profile.id,
+        profileScope: profile.scope,
+        includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+        includeWriteApprovalTools: input.allowWriteApprovals !== false,
+        createExternalApproval: input.onApprovalProposal,
+        onApprovalCreated: () => undefined,
+      });
+
+      const extraRuntimeTools: AgentRuntimeTool[] = (input.extraTools ?? []).map((t) => ({
+        name: t.name,
+        description: t.description,
+        source: "core" as const,
+        inputJsonSchema: t.inputJsonSchema,
+        execute: t.execute,
+      }));
+
+      const mergedTools = AssistantService.mergeTools(
+        [...coreTools, ...extraRuntimeTools],
+        mcpSession.tools,
+      );
+      const finalMcpSummaries = mcpSummaries.map((item) => {
+        const warning = mcpSession.warnings.find((w) => w.canonicalKey === item.canonicalKey);
+        return warning ? { ...item, status: `연결 제외 (${warning.reason})` } : item;
+      });
+
+      const customInstructions = [
+        profile.systemInstructions.trim(),
+        input.roomContextNote?.trim() ?? "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      const instructions = ContextBudgetPolicy.buildInstructions({
+        assistantName: profile.name,
+        userDisplayName: principal.displayName,
+        userRole: principal.role,
+        customInstructions,
+        equippedSkills,
+        equippedMcpSummaries: finalMcpSummaries,
+        memories,
+        relevantOntology: ontologyMatches,
+        rollingSummary: input.rollingSummary ?? "",
+      });
+
+      let fullText = "";
+      let reportedInputTokens = 0;
+      let reportedOutputTokens = 0;
+      const toolCallsById = new Map<string, AssistantToolCallRecord>();
+
+      for await (const event of this.runtime.streamTurn({
+        llm,
+        instructions,
+        messages: input.messages.slice(-ContextBudgetPolicy.RECENT_MESSAGE_WINDOW),
+        tools: mergedTools,
+        maxSteps: 6,
+        maxToolOutputChars: ContextBudgetPolicy.MAX_TOOL_OUTPUT_CHARS,
+        abortSignal: input.abortSignal,
+      })) {
+        if (event.type === "text-delta") {
+          fullText += event.text;
+          input.onTextDelta?.(event.text);
+        } else if (event.type === "tool-call") {
+          const rec: AssistantToolCallRecord = {
+            callId: event.callId,
+            toolName: event.toolName,
+            source: event.source,
+            args: event.args,
+            resultPreview: "",
+            status: "ok",
+          };
+          toolCallsById.set(event.callId, rec);
+          input.onToolCall?.(rec);
+        } else if (event.type === "tool-result") {
+          const existing = toolCallsById.get(event.callId);
+          const updated: AssistantToolCallRecord = {
+            callId: event.callId,
+            toolName: event.toolName,
+            source: event.source,
+            args: existing?.args ?? {},
+            resultPreview: event.resultPreview,
+            status: event.status,
+          };
+          toolCallsById.set(event.callId, updated);
+          input.onToolResult?.(updated);
+        } else if (event.type === "finish" && event.usage) {
+          reportedInputTokens = event.usage.inputTokens;
+          reportedOutputTokens = event.usage.outputTokens;
+        }
+      }
+
+      const contentToSave = fullText.trim() || "요청을 처리했습니다.";
+      const promptApproxText =
+        instructions + "\n" + input.messages.map((m) => m.content).join("\n");
+      const inputTokens =
+        reportedInputTokens > 0
+          ? reportedInputTokens
+          : UsageCostPolicy.estimateTokensFromText(promptApproxText);
+      const outputTokens =
+        reportedOutputTokens > 0
+          ? reportedOutputTokens
+          : UsageCostPolicy.estimateTokensFromText(contentToSave);
+      const modelUsed = `${llm.providerType}/${llm.model}`;
+      const estimatedCostUsd = UsageCostPolicy.estimateCostUsd({
+        model: llm.model,
+        inputTokens,
+        outputTokens,
+      });
+
+      return {
+        text: contentToSave,
+        toolCalls: Array.from(toolCallsById.values()),
+        modelUsed,
+        inputTokens,
+        outputTokens,
+        estimatedCostUsd,
+      };
+    } finally {
+      await mcpSession.close();
+    }
+  }
+
   async decideApproval(
     principal: AuthPrincipal,
     approvalId: string,
@@ -1205,6 +1404,20 @@ export class AssistantService {
       outputTokens: msg.outputTokens ?? 0,
       estimatedCostUsd: msg.estimatedCostUsd ?? 0,
       createdAt: msg.createdAt.toISOString(),
+    };
+  }
+
+  private static toBotSummary(profile: AssistantProfile): BotSummary {
+    return {
+      id: profile.id,
+      scope: profile.scope,
+      ownerUserId: profile.ownerUserId,
+      name: profile.name,
+      description: profile.description,
+      avatarShape: profile.avatarShape,
+      avatarColor: profile.avatarColor,
+      avatarUrl: profile.avatarUrl,
+      isDefault: profile.isDefault,
     };
   }
 

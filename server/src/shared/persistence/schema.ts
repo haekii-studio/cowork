@@ -600,7 +600,9 @@ export const mcpAuditLogs = pgTable(
     projectSlug: text("project_slug"),
     guardMode: text("guard_mode")
       .notNull()
-      .$type<"project_query" | "marker_verified" | "initialize_open" | "rejected">(),
+      .$type<
+        "project_query" | "marker_verified" | "initialize_open" | "pat_org_open" | "rejected"
+      >(),
     method: text("method").notNull(),
     targetName: text("target_name"),
     status: text("status").notNull().$type<"ok" | "denied" | "error">(),
@@ -1040,6 +1042,285 @@ export const auditLogs = pgTable(
   ],
 );
 
+// ============================================================================
+// 8. 통합 메시징 · 첨부 · 자율 봇 스케줄 테이블 (ADR 0008)
+// ============================================================================
+
+export const chatRooms = pgTable(
+  "chat_rooms",
+  {
+    id: uuid("id").primaryKey(),
+    kind: text("kind").notNull().$type<"dm" | "group" | "bot_dm">(),
+    directKey: text("direct_key"),
+    name: text("name").notNull().default(""),
+    description: text("description").notNull().default(""),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    primaryBotId: uuid("primary_bot_id").references(() => assistantProfiles.id, {
+      onDelete: "set null",
+    }),
+    lastSeq: integer("last_seq").notNull().default(0),
+    contextResetSeq: integer("context_reset_seq").notNull().default(0),
+    rollingSummary: text("rolling_summary").notNull().default(""),
+    summarizedUntilSeq: integer("summarized_until_seq").notNull().default(0),
+    lastMessagePreview: text("last_message_preview").notNull().default(""),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_chat_rooms_direct_key")
+      .on(t.directKey)
+      .where(sql`${t.directKey} IS NOT NULL AND ${t.archivedAt} IS NULL`),
+    index("idx_chat_rooms_last_message")
+      .on(t.lastMessageAt)
+      .where(sql`${t.archivedAt} IS NULL`),
+  ],
+);
+
+export const chatRoomMembers = pgTable(
+  "chat_room_members",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    memberType: text("member_type").notNull().$type<"user" | "bot">(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    botId: uuid("bot_id").references(() => assistantProfiles.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member").$type<"owner" | "member">(),
+    lastReadSeq: integer("last_read_seq").notNull().default(0),
+    pinned: boolean("pinned").notNull().default(false),
+    muted: boolean("muted").notNull().default(false),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+    leftAt: timestamp("left_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_chat_room_members_user_active")
+      .on(t.roomId, t.userId)
+      .where(sql`${t.memberType} = 'user' AND ${t.leftAt} IS NULL`),
+    uniqueIndex("uq_chat_room_members_bot_active")
+      .on(t.roomId, t.botId)
+      .where(sql`${t.memberType} = 'bot' AND ${t.leftAt} IS NULL`),
+    index("idx_chat_room_members_user_rooms")
+      .on(t.userId, t.pinned, t.roomId)
+      .where(sql`${t.memberType} = 'user' AND ${t.leftAt} IS NULL`),
+  ],
+);
+
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    clientMsgId: text("client_msg_id"),
+    senderType: text("sender_type").notNull().$type<"user" | "bot" | "system">(),
+    senderUserId: uuid("sender_user_id").references(() => users.id, { onDelete: "set null" }),
+    senderBotId: uuid("sender_bot_id").references(() => assistantProfiles.id, {
+      onDelete: "set null",
+    }),
+    messageKind: text("message_kind")
+      .notNull()
+      .default("text")
+      .$type<"text" | "system" | "context_reset" | "proactive">(),
+    bodyText: text("body_text").notNull().default(""),
+    bodyDoc: jsonb("body_doc").$type<Record<string, unknown> | null>(),
+    replyToMessageId: uuid("reply_to_message_id"),
+    mentionsJson: jsonb("mentions_json")
+      .$type<Array<{ kind: "user" | "bot" | "entity"; id: string; label: string }>>()
+      .notNull()
+      .default([]),
+    toolCallsJson: jsonb("tool_calls_json")
+      .$type<
+        Array<{
+          callId: string;
+          toolName: string;
+          source: "core" | "mcp";
+          args: Record<string, unknown>;
+          resultPreview: string;
+          status: "ok" | "approval_required" | "error";
+        }>
+      >()
+      .notNull()
+      .default([]),
+    modelUsed: text("model_used"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_chat_messages_room_seq").on(t.roomId, t.seq),
+    uniqueIndex("uq_chat_messages_room_client_id")
+      .on(t.roomId, t.clientMsgId)
+      .where(sql`${t.clientMsgId} IS NOT NULL`),
+  ],
+);
+
+export const chatAttachments = pgTable(
+  "chat_attachments",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => chatMessages.id, { onDelete: "cascade" }),
+    uploadedByUserId: uuid("uploaded_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storageDriver: text("storage_driver")
+      .notNull()
+      .default("local_cas")
+      .$type<"local_cas" | "s3" | "r2">(),
+    storageKey: text("storage_key").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_chat_attachments_message")
+      .on(t.messageId)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_chat_attachments_room_created")
+      .on(t.roomId, t.createdAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const chatMessageReactions = pgTable(
+  "chat_message_reactions",
+  {
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    emoji: text("emoji").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.messageId, t.userId, t.emoji] }),
+    index("idx_chat_message_reactions_message").on(t.messageId),
+  ],
+);
+
+export const chatBotRuns = pgTable(
+  "chat_bot_runs",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    botId: uuid("bot_id")
+      .notNull()
+      .references(() => assistantProfiles.id, { onDelete: "cascade" }),
+    triggerType: text("trigger_type").notNull().$type<"dm" | "mention" | "schedule">(),
+    triggerMessageId: uuid("trigger_message_id").references(() => chatMessages.id, {
+      onDelete: "set null",
+    }),
+    responseMessageId: uuid("response_message_id").references(() => chatMessages.id, {
+      onDelete: "set null",
+    }),
+    scheduleId: uuid("schedule_id"),
+    status: text("status")
+      .notNull()
+      .default("running")
+      .$type<"running" | "completed" | "failed" | "cancelled">(),
+    modelUsed: text("model_used"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_chat_bot_runs_room_started").on(t.roomId, t.startedAt),
+    index("idx_chat_bot_runs_bot_started").on(t.botId, t.startedAt),
+  ],
+);
+
+export const chatApprovals = pgTable(
+  "chat_approvals",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => chatMessages.id, { onDelete: "set null" }),
+    botId: uuid("bot_id").references(() => assistantProfiles.id, { onDelete: "set null" }),
+    requestedByUserId: uuid("requested_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    decidedByUserId: uuid("decided_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    toolName: text("tool_name").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    toolArgs: jsonb("tool_args").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status")
+      .notNull()
+      .default("pending")
+      .$type<"pending" | "executed" | "rejected" | "failed">(),
+    resultSummary: text("result_summary"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_chat_approvals_room").on(t.roomId, t.createdAt),
+    index("idx_chat_approvals_requester_status").on(t.requestedByUserId, t.status, t.createdAt),
+  ],
+);
+
+export const botSchedules = pgTable(
+  "bot_schedules",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    botId: uuid("bot_id")
+      .notNull()
+      .references(() => assistantProfiles.id, { onDelete: "cascade" }),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    prompt: text("prompt").notNull(),
+    scheduleKind: text("schedule_kind").notNull().$type<"once" | "cron">(),
+    cronExpr: text("cron_expr"),
+    runAt: timestamp("run_at", { withTimezone: true }),
+    timezone: text("timezone").notNull().default("Asia/Seoul"),
+    enabled: boolean("enabled").notNull().default(true),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    lastStatus: text("last_status").$type<"ok" | "failed" | "skipped" | null>(),
+    lastError: text("last_error"),
+    notifyOnComplete: boolean("notify_on_complete").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_bot_schedules_due")
+      .on(t.nextRunAt)
+      .where(sql`${t.enabled} = true AND ${t.deletedAt} IS NULL AND ${t.nextRunAt} IS NOT NULL`),
+    index("idx_bot_schedules_room")
+      .on(t.roomId, t.createdAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
 export const schema = {
   users,
   personalAccessTokens,
@@ -1080,6 +1361,14 @@ export const schema = {
   notifications,
   appFiles,
   auditLogs,
+  chatRooms,
+  chatRoomMembers,
+  chatMessages,
+  chatAttachments,
+  chatMessageReactions,
+  chatBotRuns,
+  chatApprovals,
+  botSchedules,
 };
 
 export type DenSchema = typeof schema;

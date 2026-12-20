@@ -40,12 +40,10 @@ export class McpServerFactory {
   private async buildInstructions(ctx: McpRequestContext): Promise<string> {
     if (!ctx.boundProject) {
       return [
-        "Den Remote MCP 서버에 전역 모드로 연결되었습니다 (2차 프로젝트 격리 가드 활성).",
-        "1. 작업 시작 전 현재 저장소 루트에 `.agents/context.lock.json` 또는 `.den-project.json`이 있는지 먼저 확인하세요.",
-        "2. 해당 파일이 없는 개인·외부 프로젝트에서는 사용자가 명시적으로 요청하지 않는 한 Den MCP 도구와 리소스를 절대 자동 호출하지 마세요.",
-        "3. 사용자가 명시적으로 'Den으로 온보딩해 줘'라고 요청한 경우에만 현재 저장소(git remote, 폴더명, package.json 등)를 파악한 뒤 `den_init_project`를 호출하세요. 프로젝트 등록·`.mcp.json` 생성·추천 목록 조회를 한 번에 처리합니다.",
-        "4. 마커 정보가 있으면 모든 도구 호출 시 `project_context: { project, markerToken }` 인자를 전달하세요.",
-        "5. 온보딩·버전 검진·업데이트·프리징·역기여는 `den_init_project`, `den_recommend_context`, `den_pull_context`, `den_check_drift`, `den_freeze_context`, `den_propose_upstream` 도구를 사용하세요.",
+        "Den Remote MCP 서버에 전역 모드로 연결되었습니다.",
+        "1. 회사 공통 온톨로지·마켓스토어 조회 및 초안 제안(`ontology_search`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT만으로 즉시 호출할 수 있습니다.",
+        "2. 프로젝트 파일 동기화(`den_project_context`, `den_recommend_context`, `den_pull_context`, `den_check_drift`, `den_freeze_context`, `den_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.den-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
+        "3. 사용자가 명시적으로 'Den으로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `den_init_project`를 호출하세요.",
       ].join("\n");
     }
 
@@ -64,6 +62,49 @@ export class McpServerFactory {
     ]
       .filter(Boolean)
       .join("\n\n");
+  }
+
+  private async runOrgTool<T>(
+    ctx: McpRequestContext,
+    toolName: string,
+    projectContextArg: { project: string; markerToken: string } | undefined,
+    handler: () => Promise<T>,
+  ) {
+    const started = Date.now();
+    let projectSlug: string | null = ctx.boundProject?.project.slug ?? null;
+    let guardMode: "project_query" | "marker_verified" | "pat_org_open" = "pat_org_open";
+    try {
+      if (ctx.boundProject || projectContextArg?.project) {
+        const access = await this.guardService.enforceProjectGuard(ctx, projectContextArg);
+        projectSlug = access.project.slug;
+        guardMode = access.guardMode;
+      }
+      const data = await handler();
+      await this.guardService.safeAudit({
+        userId: ctx.principal.userId,
+        patId: ctx.principal.patId ?? null,
+        projectSlug,
+        guardMode,
+        method: "tools/call",
+        targetName: toolName,
+        status: "ok",
+        latencyMs: Date.now() - started,
+      });
+      return McpServerFactory.toTextToolResult(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await this.guardService.safeAudit({
+        userId: ctx.principal.userId,
+        patId: ctx.principal.patId ?? null,
+        projectSlug: projectContextArg?.project ?? projectSlug,
+        guardMode: message.includes("DEN_PROJECT_GUARD_REQUIRED") ? "rejected" : guardMode,
+        method: "tools/call",
+        targetName: toolName,
+        status: "denied",
+        latencyMs: Date.now() - started,
+      });
+      return McpServerFactory.toErrorToolResult(message);
+    }
   }
 
   private async runGuardedTool<T>(
@@ -201,7 +242,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.ontologySearch,
       },
       async ({ q, namespace, status, limit, project_context }) =>
-        this.runGuardedTool(ctx, "ontology_search", project_context, () =>
+        this.runOrgTool(ctx, "ontology_search", project_context, () =>
           this.ontology.searchEntities({ q, namespace, status, size: limit }),
         ),
     );
@@ -214,7 +255,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.ontologyGet,
       },
       async ({ entity_key, project_context }) =>
-        this.runGuardedTool(ctx, "ontology_get", project_context, async () => {
+        this.runOrgTool(ctx, "ontology_get", project_context, async () => {
           const entity = await this.ontology.getEntityByKey(entity_key);
           if (!entity) {
             throw new Error(`레이어 1 엔티티 '${entity_key}'를 찾을 수 없습니다.`);
@@ -232,7 +273,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.ontologyImpact,
       },
       async ({ entity_key, max_depth, project_context }) =>
-        this.runGuardedTool(ctx, "ontology_impact", project_context, () =>
+        this.runOrgTool(ctx, "ontology_impact", project_context, () =>
           this.ontology.analyzeImpact(entity_key, max_depth),
         ),
     );
@@ -245,7 +286,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.catalogSearch,
       },
       async ({ q, type, audience, tags, limit, project_context }) =>
-        this.runGuardedTool(ctx, "catalog_search", project_context, () =>
+        this.runOrgTool(ctx, "catalog_search", project_context, () =>
           this.catalog.searchCatalog(
             { q, itemType: type, audience, tags, size: limit },
             ctx.principal,
@@ -262,7 +303,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.catalogGetSkill,
       },
       async ({ slug, file_path, project_context }) =>
-        this.runGuardedTool(ctx, "catalog_get_skill", project_context, async () => {
+        this.runOrgTool(ctx, "catalog_get_skill", project_context, async () => {
           if (file_path) {
             const file = await this.catalog.getSkillFile(slug, file_path, ctx.principal);
             if (!file) {
@@ -287,7 +328,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.catalogGetMcpSpec,
       },
       async ({ canonical_key, project_context }) =>
-        this.runGuardedTool(ctx, "catalog_get_mcp_spec", project_context, async () => {
+        this.runOrgTool(ctx, "catalog_get_mcp_spec", project_context, async () => {
           const mcp = await this.catalog.getMcpByKey(canonical_key, ctx.principal);
           if (!mcp) {
             throw new Error(`승인 MCP '${canonical_key}'를 찾을 수 없습니다.`);
@@ -305,7 +346,7 @@ export class McpServerFactory {
         inputSchema: mcpToolSchemas.ontologyProposeChange,
       },
       async ({ entity_key, attributes_patch, reason, project_context }) =>
-        this.runGuardedTool(ctx, "ontology_propose_change", project_context, async () => {
+        this.runOrgTool(ctx, "ontology_propose_change", project_context, async () => {
           if (!ctx.principal.scopes.includes("ontology:propose")) {
             throw new Error("PAT에 'ontology:propose' 스코프가 필요합니다.");
           }
@@ -480,6 +521,32 @@ export class McpServerFactory {
       },
     );
 
+    const ensureOrgResourceAudit = async (uri: string) => {
+      if (ctx.boundProject) {
+        await this.guardService.safeAudit({
+          userId: ctx.principal.userId,
+          patId: ctx.principal.patId ?? null,
+          projectSlug: ctx.boundProject.project.slug,
+          guardMode: ctx.boundProject.guardMode,
+          method: "resources/read",
+          targetName: uri,
+          status: "ok",
+          latencyMs: 0,
+        });
+        return;
+      }
+      await this.guardService.safeAudit({
+        userId: ctx.principal.userId,
+        patId: ctx.principal.patId ?? null,
+        projectSlug: null,
+        guardMode: "pat_org_open",
+        method: "resources/read",
+        targetName: uri,
+        status: "ok",
+        latencyMs: 0,
+      });
+    };
+
     server.registerResource(
       "ontology-entity",
       new ResourceTemplate("den://ontology/{entity_key}", { list: undefined }),
@@ -488,7 +555,7 @@ export class McpServerFactory {
         mimeType: "application/json",
       },
       async (uri, variables) => {
-        await ensureResourceGuard(uri.href);
+        await ensureOrgResourceAudit(uri.href);
         const entityKey = String(variables.entity_key ?? "");
         const entity = await this.ontology.getEntityByKey(entityKey);
         if (!entity) {
@@ -514,7 +581,7 @@ export class McpServerFactory {
         mimeType: "text/markdown",
       },
       async (uri, variables) => {
-        await ensureResourceGuard(uri.href);
+        await ensureOrgResourceAudit(uri.href);
         const slug = String(variables.slug ?? "");
         const skill = await this.catalog.getSkillDetail(slug, ctx.principal);
         if (!skill) {
@@ -540,7 +607,7 @@ export class McpServerFactory {
         mimeType: "text/markdown",
       },
       async (uri, variables) => {
-        await ensureResourceGuard(uri.href);
+        await ensureOrgResourceAudit(uri.href);
         const slug = String(variables.slug ?? "");
         const relPath = String(variables.rel_path ?? "");
         const file = await this.catalog.getSkillFile(slug, relPath, ctx.principal);
@@ -567,7 +634,7 @@ export class McpServerFactory {
         mimeType: "application/json",
       },
       async (uri) => {
-        await ensureResourceGuard(uri.href);
+        await ensureOrgResourceAudit(uri.href);
         const mcps = await this.catalog.listApprovedMcps(ctx.principal);
         return {
           contents: [

@@ -129,6 +129,8 @@ export interface IdentityFacade {
     visibility?: ProjectVisibility;
   }): Promise<OnboardedProjectResult>;
   findUsersByIds(ids: ReadonlyArray<string>): Promise<Map<string, UserSummary>>;
+  listActiveUsers(): Promise<UserSummary[]>;
+  findActiveUserById(userId: string): Promise<UserSummary | null>;
   listProjectsForPrincipal(principal: AuthPrincipal): Promise<ProjectSummary[]>;
 }
 
