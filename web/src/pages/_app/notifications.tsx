@@ -229,6 +229,7 @@ function NotificationsPage() {
             <div className="den-inbox-center-state">
               <DenEmptyState
                 size="s"
+                hideIllustration="desktop"
                 kind={searchText.trim() || readFilter === "unread" ? "search" : "empty"}
                 title={
                   readFilter === "unread"
@@ -334,10 +335,23 @@ function NotificationsPage() {
           {!activeItem ? (
             <div className="den-inbox-center-state">
               <DenEmptyState
-                size="s"
-                kind="unselected"
-                title="알림을 선택해 내용을 확인하세요"
-                description="왼쪽 목록에서 알림을 누르면 상세 내용과 인앱 바로가기 링크가 표시됩니다."
+                size="m"
+                stage
+                kind={
+                  filteredItems.length === 0 && !searchText.trim() && readFilter !== "unread"
+                    ? "empty"
+                    : "unselected"
+                }
+                title={
+                  filteredItems.length === 0
+                    ? "도착한 알림이 없습니다"
+                    : "알림을 선택해 내용을 확인하세요"
+                }
+                description={
+                  filteredItems.length === 0
+                    ? "연결된 인앱에서 알림을 보내면 이곳에서 상세 내용을 바로 확인할 수 있습니다."
+                    : "왼쪽 목록에서 알림을 누르면 상세 내용과 인앱 바로가기 링크가 표시됩니다."
+                }
               />
             </div>
           ) : (

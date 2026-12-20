@@ -224,6 +224,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
                 <DenEmptyState
                   kind="search"
                   size="s"
+                  layout="compact"
                   title="일치하는 항목이 없습니다"
                   description="다른 검색어나 지식 ID로 찾아보세요."
                 />

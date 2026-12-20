@@ -37,21 +37,21 @@ interface PhoneTabsState {
   seq: number;
 }
 
-const PHONE_TABS_KEY = "den:mobile:phone-tabs:v2";
+const PHONE_TABS_KEY = "den:mobile:phone-tabs:v3";
 const DEFAULT_SLOTS: readonly [DenNavPath, DenNavPath, DenNavPath] = [
+  "/notifications",
   "/messages",
   "/explore",
-  "/catalog",
 ];
 
 function createDefaultState(): PhoneTabsState {
-  // 초기 딥링크 시 메시지·탐색을 우선 보존하고 마켓 자리부터 교체되도록 초기 가중치를 부여합니다.
+  // 초기 진입 시 알림(좌측 1번)·메시지·탐색 순으로 배치하며, 딥링크 시 탐색 자리부터 LRU 교체됩니다.
   return {
     slots: [...DEFAULT_SLOTS] as [DenNavPath, DenNavPath, DenNavPath],
     lastUsed: {
-      "/messages": 3,
-      "/explore": 2,
-      "/catalog": 1,
+      "/notifications": 3,
+      "/messages": 2,
+      "/explore": 1,
     },
     seq: 3,
   };
@@ -488,6 +488,7 @@ export function PhoneBar({
           >
             {slotItems.map((item) => {
               const active = isNavItemActive(pathname, item);
+              const showNotifBadge = item.to === "/notifications" && unreadNotificationCount > 0;
               return (
                 <Link
                   key={item.to}
@@ -495,8 +496,24 @@ export function PhoneBar({
                   activeOptions={{ exact: Boolean(item.exact) }}
                   className="den-phone-tab"
                   aria-current={active ? "page" : undefined}
+                  aria-label={
+                    showNotifBadge
+                      ? `${item.label} (안 읽음 ${unreadNotificationCount}건)`
+                      : undefined
+                  }
                 >
-                  <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={20} />
+                  <span className="den-phone-tab-icon-wrap" aria-hidden="true">
+                    <Icon
+                      name={item.icon}
+                      variant={active || showNotifBadge ? "duotone" : "linear"}
+                      size={20}
+                    />
+                    {showNotifBadge ? (
+                      <span className="den-phone-tab-badge">
+                        {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="den-phone-tab-label">{item.shortLabel ?? item.label}</span>
                 </Link>
               );

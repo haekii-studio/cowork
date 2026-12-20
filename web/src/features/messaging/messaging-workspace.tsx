@@ -670,7 +670,8 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
               <Spinner size="s" label="대화방 준비 중" />
             ) : (
               <DenEmptyState
-                size="s"
+                size="m"
+                stage
                 kind="unselected"
                 title="대화방을 선택해 대화를 이어가세요"
                 description="왼쪽 목록에서 내 개인 비서, 팀원 DM 또는 그룹 대화를 선택할 수 있습니다."

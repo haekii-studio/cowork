@@ -129,6 +129,7 @@ export function RoomListPane({
           <div className="den-inbox-center-state">
             <DenEmptyState
               size="s"
+              hideIllustration="desktop"
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "일치하는 대화방이 없습니다" : "아직 대화가 없습니다"}
               description="상단 + 버튼으로 팀원이나 봇과 새 대화를 시작해 보세요."

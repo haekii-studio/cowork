@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Breadcrumb, Button } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import type { DenNavPath } from "./nav";
@@ -47,10 +47,7 @@ export function Page({
   maxWidth = 1240,
   children,
 }: PageProps) {
-  const { sidebarToggle, unreadNotificationCount } = usePageChrome();
-  const isNotificationsPage = useRouterState({
-    select: (state) => state.location.pathname === "/notifications",
-  });
+  const { sidebarToggle } = usePageChrome();
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -124,26 +121,6 @@ export function Page({
         <div className="den-page-bar-right">
           {actions}
           {create}
-          {!isNotificationsPage ? (
-            <Button
-              variant="plain"
-              size="s"
-              className="den-header-icon-btn den-mobile-only den-notif-header-btn"
-              aria-label={
-                unreadNotificationCount > 0
-                  ? `알림함 열기 (안 읽음 ${unreadNotificationCount}건)`
-                  : "알림함 열기"
-              }
-              render={<Link to="/notifications" />}
-            >
-              <Icon name="bell" variant={unreadNotificationCount > 0 ? "duotone" : "linear"} size={18} />
-              {unreadNotificationCount > 0 ? (
-                <span className="den-notif-badge-dot" aria-hidden="true">
-                  {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
-                </span>
-              ) : null}
-            </Button>
-          ) : null}
         </div>
       </header>
 

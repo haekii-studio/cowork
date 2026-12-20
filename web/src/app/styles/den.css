@@ -1043,20 +1043,74 @@
   padding-block: var(--hkui-sys-space-l) clamp(3rem, 12dvh, 7.5rem);
 }
 
-/* 풀컬러 베이어 디더링 빈 상태 일러스트 — 넓은 3:2 풍경 + 다크 모드 명도 보정 */
-.den-empty-dither.hkui-empty-state > [slot="illustration"] img.den-empty-dither-art {
-  width: clamp(210px, 56vw, 276px);
+/* 풀컬러 베이어 디더링 빈 상태 일러스트 — 와이드 풀-블리드 상단 페이드(안 3) · 컴팩트(모달용) · 분할 뷰 좌측 숨김 */
+.den-empty-hero.hkui-empty-state {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding-top: var(--hkui-sys-space-m);
+  padding-bottom: var(--hkui-sys-space-xl);
+}
+
+.den-empty-hero.hkui-empty-state > [slot="illustration"] {
+  width: 100%;
+  margin-block-end: calc(-1 * clamp(14px, 2.6vw, 28px));
+  pointer-events: none;
+}
+
+.den-empty-hero.hkui-empty-state > [slot="illustration"] img.den-empty-hero-art {
+  width: min(100%, 620px);
   height: auto;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
 }
 
-.den-empty-dither.hkui-empty-state[data-size="s"] > [slot="illustration"] img.den-empty-dither-art {
-  width: clamp(160px, 44vw, 204px);
+.den-empty-hero.hkui-empty-state[data-size="s"] > [slot="illustration"] img.den-empty-hero-art {
+  width: min(100%, 540px);
 }
 
-.den-empty-dither.hkui-empty-state[data-size="l"] > [slot="illustration"] img.den-empty-dither-art {
-  width: clamp(244px, 64vw, 324px);
+.den-empty-hero.hkui-empty-state[data-size="l"] > [slot="illustration"] img.den-empty-hero-art {
+  width: min(100%, 680px);
+}
+
+/* 하단 디더링 페이드 위에 텍스트와 CTA가 또렷하게 올라오도록 쌓임 순서를 확보한다 */
+.den-empty-hero.hkui-empty-state > :not([slot="illustration"]) {
+  position: relative;
+  z-index: 1;
+}
+
+.den-empty-compact.hkui-empty-state > [slot="illustration"] img.den-empty-dither-art {
+  width: clamp(160px, 44vw, 224px);
+  height: auto;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* 데스크탑 분할 뷰 좌측 좁은 리스트 영역에서는 중복 그림을 숨기고 우측 본문 한쪽에만 집중한다 */
+@media (min-width: 768px) {
+  .den-inbox-list-pane .den-empty-hide-desktop > [slot="illustration"] {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .den-msg-list-pane .den-empty-hide-desktop > [slot="illustration"] {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .den-empty-hero.hkui-empty-state {
+    padding-inline: var(--hkui-sys-space-s);
+  }
+  .den-empty-hero.hkui-empty-state > [slot="illustration"] {
+    width: calc(100% + var(--hkui-sys-space-m));
+    margin-inline: calc(-1 * var(--hkui-sys-space-s));
+    margin-block-end: -14px;
+  }
+  .den-empty-hero.hkui-empty-state > [slot="illustration"] img.den-empty-hero-art {
+    width: 100%;
+  }
 }
 
 :root[data-hkui-color-scheme="dark"] .den-empty-dither-art {
@@ -1627,12 +1681,13 @@
 }
 
 .den-table-empty-cell {
-  padding-block: var(--hkui-sys-space-2xl);
+  padding-block: var(--hkui-sys-space-l) var(--hkui-sys-space-xl);
+  padding-inline: 0;
   text-align: center;
 }
 
 .den-table-empty-cell .hkui-empty-state {
-  padding-block: var(--hkui-sys-space-s);
+  padding-block: var(--hkui-sys-space-xs);
 }
 
 /* Mercury 표 바로 위 무테두리 컨트롤 바 (검색 · 필터 칩 · 건수 · 정렬) */
@@ -2787,6 +2842,32 @@
     transition:
       background-color var(--hkui-sys-transition-fast),
       color var(--hkui-sys-transition-fast);
+  }
+
+  .den-phone-tab-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 20px;
+  }
+
+  .den-phone-tab-badge {
+    position: absolute;
+    top: -4px;
+    right: -7px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: var(--hkui-sys-color-danger-fill-loud, #e5484d);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 0 0 1.5px var(--hkui-sys-color-surface-default);
   }
 
   .den-phone-tab-label {

@@ -91,7 +91,7 @@ export const Route = createFileRoute("/_app/explore")({
 
 function ExploreWorkspacePage() {
   const { app: routeAppSlug, path: routeDeepLink, consent: routeConsent } = Route.useSearch();
-  const { sidebarToggle, unreadNotificationCount } = usePageChrome();
+  const { sidebarToggle } = usePageChrome();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -493,39 +493,15 @@ function ExploreWorkspacePage() {
               </Tooltip>
             </>
           ) : (
-            <>
-              <Button
-                variant="plain"
-                size="xs"
-                className="den-desktop-only"
-                start={<Icon name="shapes" size={14} />}
-                render={<Link to="/catalog" search={{ category: "apps" }} />}
-              >
-                마켓에서 더 찾기
-              </Button>
-              <Button
-                variant="plain"
-                size="s"
-                className="den-header-icon-btn den-mobile-only den-notif-header-btn"
-                aria-label={
-                  unreadNotificationCount > 0
-                    ? `알림함 열기 (안 읽음 ${unreadNotificationCount}건)`
-                    : "알림함 열기"
-                }
-                render={<Link to="/notifications" />}
-              >
-                <Icon
-                  name="bell"
-                  variant={unreadNotificationCount > 0 ? "duotone" : "linear"}
-                  size={18}
-                />
-                {unreadNotificationCount > 0 ? (
-                  <span className="den-notif-badge-dot" aria-hidden="true">
-                    {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
-                  </span>
-                ) : null}
-              </Button>
-            </>
+            <Button
+              variant="plain"
+              size="xs"
+              className="den-desktop-only"
+              start={<Icon name="shapes" size={14} />}
+              render={<Link to="/catalog" search={{ category: "apps" }} />}
+            >
+              마켓에서 더 찾기
+            </Button>
           )}
         </div>
       </header>
