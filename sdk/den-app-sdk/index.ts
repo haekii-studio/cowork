@@ -67,6 +67,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
   let initPayload: DenHostInitPayload | null = null;
   const initWaiters: Array<(payload: DenHostInitPayload) => void> = [];
   const deepLinkListeners = new Set<(path: string) => void>();
+  const themeListeners = new Set<(mode: "light" | "dark") => void>();
   const pendingAuth = new Map<
     string,
     {
@@ -100,6 +101,14 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       const nextPath = typeof data.path === "string" ? data.path : null;
       if (nextPath) {
         for (const cb of deepLinkListeners) cb(nextPath);
+      }
+      return;
+    }
+
+    if (data.type === "den:host:theme") {
+      const payload = data.payload as { mode?: unknown } | undefined;
+      if (payload?.mode === "light" || payload?.mode === "dark") {
+        for (const cb of themeListeners) cb(payload.mode);
       }
       return;
     }
@@ -176,6 +185,12 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       return () => deepLinkListeners.delete(listener);
     },
 
+    /** Den 호스트의 라이트/다크 모드가 바뀔 때 구독합니다. */
+    onThemeChange(listener: (mode: "light" | "dark") => void): () => void {
+      themeListeners.add(listener);
+      return () => themeListeners.delete(listener);
+    },
+
     /** 호스트 상단 토스트 알림을 띄웁니다. */
     toast(title: string, color: "neutral" | "success" | "warning" | "danger" = "neutral"): void {
       postToHost({ type: "den:app:toast", title, color });
@@ -185,6 +200,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       window.removeEventListener("message", onMessage);
       pendingAuth.clear();
       deepLinkListeners.clear();
+      themeListeners.clear();
     },
   };
 }

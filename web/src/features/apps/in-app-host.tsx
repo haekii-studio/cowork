@@ -58,6 +58,7 @@ export function InAppHost({
   const toast = useToast();
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const connectedOriginRef = useRef<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [bridgeConnected, setBridgeConnected] = useState(false);
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
@@ -117,6 +118,7 @@ export function InAppHost({
       if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 
       if (data.type === "den:app:ready") {
+        connectedOriginRef.current = event.origin;
         setBridgeConnected(true);
         postToApp(buildHostInitMessage(), event.origin);
         return;
@@ -195,6 +197,13 @@ export function InAppHost({
     if (!bridgeConnected || !deepLinkPath || !app?.allowedOrigins[0]) return;
     postToApp({ type: "den:host:deeplink", path: deepLinkPath }, app.allowedOrigins[0]);
   }, [bridgeConnected, deepLinkPath, app, postToApp]);
+
+  // Den 라이트/다크 모드가 바뀌면 실행 중인 인앱에 즉시 전달
+  useEffect(() => {
+    const targetOrigin = connectedOriginRef.current ?? app?.allowedOrigins[0];
+    if (!bridgeConnected || !targetOrigin) return;
+    postToApp({ type: "den:host:theme", payload: { mode: resolvedMode } }, targetOrigin);
+  }, [bridgeConnected, resolvedMode, app, postToApp]);
 
   const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
     if (pendingConsent) return pendingConsent;

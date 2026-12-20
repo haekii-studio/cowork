@@ -120,6 +120,7 @@ function ExploreWorkspacePage() {
   const [consentSubmitting, setConsentSubmitting] = useState(false);
 
   const iframeMapRef = useRef<Map<string, HTMLIFrameElement>>(new Map());
+  const connectedOriginsRef = useRef<Map<string, string>>(new Map());
   const detailCacheRef = useRef<Map<string, AppDetailView>>(new Map());
 
   const appsQuery = useQuery({
@@ -193,6 +194,7 @@ function ExploreWorkspacePage() {
         return next;
       });
       iframeMapRef.current.delete(slug);
+      connectedOriginsRef.current.delete(slug);
     },
     [activeTabId, navigate],
   );
@@ -229,6 +231,7 @@ function ExploreWorkspacePage() {
       if (!frameWin) return;
 
       if (data.type === "den:app:ready") {
+        connectedOriginsRef.current.set(matchedSlug, event.origin);
         const tab = openTabs.find((t) => t.slug === matchedSlug);
         frameWin.postMessage(
           {
@@ -293,6 +296,16 @@ function ExploreWorkspacePage() {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [appBySlug, openTabs, resolvedMode, toast, user.displayName, user.id, user.role]);
+
+  // Den 테마(라이트/다크)가 변경되면 브리지 연결된 모든 인앱 탭에 실시간 동기화
+  useEffect(() => {
+    for (const [slug, origin] of connectedOriginsRef.current.entries()) {
+      const win = iframeMapRef.current.get(slug)?.contentWindow;
+      if (win) {
+        win.postMessage({ type: "den:host:theme", payload: { mode: resolvedMode } }, origin);
+      }
+    }
+  }, [resolvedMode]);
 
   const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
     if (pendingConsent) return pendingConsent;
