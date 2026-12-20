@@ -12,6 +12,6 @@ export class CreateInvitationRequest extends createZodDto(
 export class AcceptInvitationRequest extends createZodDto(
   z.object({
     displayName: z.string().trim().min(1).max(80),
-    password: z.string().min(8).max(128).optional(),
+    password: z.string().min(12).max(128),
   }),
 ) {}

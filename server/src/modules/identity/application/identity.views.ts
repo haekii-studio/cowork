@@ -9,6 +9,17 @@ export interface UserView {
   createdAt: string;
 }
 
+export interface LoginMfaChallengeView {
+  mfaRequired: true;
+  mfaToken: string;
+  email: string;
+  delivered: boolean;
+  expiresInSeconds: number;
+  devCode?: string;
+}
+
+export type LoginResponseView = (UserView & { mfaRequired?: false }) | LoginMfaChallengeView;
+
 export interface OtpRequestResultView {
   delivered: boolean;
   expiresInSeconds: number;

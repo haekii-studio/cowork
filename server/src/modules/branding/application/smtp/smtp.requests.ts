@@ -4,6 +4,7 @@ import { createZodDto } from "../../../../shared/web/zod-validation";
 export class UpdateSmtpSettingsRequest extends createZodDto(
   z.object({
     enabled: z.boolean(),
+    requireEmailMfa: z.boolean().default(false),
     host: z.string().trim().max(255).nullable().optional(),
     port: z.coerce.number().int().min(1).max(65535).nullable().optional(),
     secure: z.boolean().default(true),

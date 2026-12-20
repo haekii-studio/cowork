@@ -165,7 +165,7 @@ function AdminUsersPage() {
       setCreatedInvite(created);
       setInviteEmail("");
       toast.show({
-        title: created.mailDelivered
+        title: created.delivered
           ? `${created.invitation.email}로 초대 메일을 발송했습니다.`
           : "초대 링크를 생성했습니다. 복사해 팀원에게 전달하세요.",
         color: "success",
@@ -401,7 +401,7 @@ function AdminUsersPage() {
             <div className="den-stack-m">
               <Callout color="success" size="s">
                 <p>
-                  {createdInvite.mailDelivered
+                  {createdInvite.delivered
                     ? `${createdInvite.invitation.email}로 초대 메일을 발송했습니다.`
                     : "SMTP가 비활성 상태이므로 아래 초대 링크를 복사해 팀원에게 직접 전달하세요."}
                 </p>
@@ -477,7 +477,7 @@ function AdminUsersPage() {
               </FieldGroup>
               <div className="den-linear-footer">
                 <Badge variant="outlined" size="xs">
-                  초대 수락 시 비밀번호 없이 OTP 전용 가입 가능
+                  초대 수락 시 본인 비밀번호를 설정해 합류합니다
                 </Badge>
                 <div className="den-row">
                   <Button

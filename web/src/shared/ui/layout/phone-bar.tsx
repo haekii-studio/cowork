@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Avatar, Badge, Button, Divider } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
-import type { AdminAppNavItemView, AppSummaryView, UserView } from "@/shared/api/types";
+import type { AdminAppNavItemView, UserView } from "@/shared/api/types";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import {
@@ -24,7 +24,6 @@ interface PhoneBarProps {
   user: UserView;
   floating?: boolean;
   sheetRef?: RefObject<HTMLDialogElement | null>;
-  installedApps?: readonly AppSummaryView[];
   adminNavApps?: readonly AdminAppNavItemView[];
   onOpenSearch: () => void;
   onLogout: () => Promise<void>;
@@ -39,17 +38,17 @@ interface PhoneTabsState {
 const PHONE_TABS_KEY = "den:mobile:phone-tabs:v1";
 const DEFAULT_SLOTS: readonly [DenNavPath, DenNavPath, DenNavPath] = [
   "/assistant",
-  "/ontology",
+  "/explore",
   "/catalog",
 ];
 
 function createDefaultState(): PhoneTabsState {
-  // 초기 딥링크 시 비서·지식을 우선 보존하고 마켓 자리부터 교체되도록 초기 가중치를 부여합니다.
+  // 초기 딥링크 시 비서·탐색을 우선 보존하고 마켓 자리부터 교체되도록 초기 가중치를 부여합니다.
   return {
     slots: [...DEFAULT_SLOTS] as [DenNavPath, DenNavPath, DenNavPath],
     lastUsed: {
       "/assistant": 3,
-      "/ontology": 2,
+      "/explore": 2,
       "/catalog": 1,
     },
     seq: 3,
@@ -195,7 +194,6 @@ export function PhoneBar({
   pathname,
   user,
   floating = true,
-  installedApps = [],
   adminNavApps = [],
   onOpenSearch,
   onLogout,
@@ -326,48 +324,22 @@ export function PhoneBar({
 
               <div className="den-phone-more-list">
                 {currentSpace.id === "workspace" ? (
-                  <>
-                    {WORKSPACE_NAV_ITEMS.map((item) => {
-                      const active = isNavItemActive(pathname, item);
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          activeOptions={{ exact: Boolean(item.exact) }}
-                          className="den-phone-more-item"
-                          aria-current={active ? "page" : undefined}
-                          onClick={closeMore}
-                        >
-                          <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={19} />
-                          <span>{item.label}</span>
-                        </Link>
-                      );
-                    })}
-                    {installedApps.length > 0 ? (
-                      <div className="den-phone-more-group">
-                        <div className="den-phone-more-group-sep" aria-hidden="true" />
-                        <div className="den-phone-more-group-label">설치된 앱</div>
-                        {installedApps.map((app) => {
-                          const targetPath = `/apps/${app.slug}`;
-                          const active =
-                            pathname === targetPath || pathname.startsWith(`${targetPath}/`);
-                          return (
-                            <Link
-                              key={app.slug}
-                              to="/apps/$slug"
-                              params={{ slug: app.slug }}
-                              className="den-phone-more-item"
-                              aria-current={active ? "page" : undefined}
-                              onClick={closeMore}
-                            >
-                              <Icon name="grid" variant={active ? "duotone" : "linear"} size={19} />
-                              <span>{app.title}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </>
+                  WORKSPACE_NAV_ITEMS.map((item) => {
+                    const active = isNavItemActive(pathname, item);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        activeOptions={{ exact: Boolean(item.exact) }}
+                        className="den-phone-more-item"
+                        aria-current={active ? "page" : undefined}
+                        onClick={closeMore}
+                      >
+                        <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={19} />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })
                 ) : currentSpace.id === "account" ? (
                   <>
                     <div className="den-phone-more-profile">

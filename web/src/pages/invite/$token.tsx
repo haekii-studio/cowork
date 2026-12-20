@@ -55,7 +55,7 @@ function InviteAcceptPage() {
     try {
       const user = await denApi.invitations.accept(token, {
         displayName: displayName.trim(),
-        password: password.trim() ? password : null,
+        password,
       });
       queryClient.setQueryData(denQueryKeys.me, user);
       toast.show({
@@ -94,9 +94,7 @@ function InviteAcceptPage() {
         <div className="den-login-form-pane">
           <div className="den-stack-l">
             <header className="den-login-header">
-              <p className="den-login-eyebrow">
-                {inspectQuery.data?.workspaceName ?? branding.name} 초대장
-              </p>
+              <p className="den-login-eyebrow">{branding.name} 초대장</p>
               <h1 className="den-login-headline">
                 워크스페이스 합류를
                 <br />
@@ -108,7 +106,7 @@ function InviteAcceptPage() {
               <div className="den-row" style={{ padding: "24px 0" }}>
                 <Spinner label="초대장 확인 중" />
               </div>
-            ) : inspectQuery.isError || !inspectQuery.data ? (
+            ) : inspectQuery.isError || !inspectQuery.data || !inspectQuery.data.valid ? (
               <div className="den-stack-m">
                 <Callout color="danger" size="s" role="alert">
                   <p>
@@ -148,17 +146,19 @@ function InviteAcceptPage() {
                 </Field>
 
                 <Field
-                  label="비밀번호 (선택)"
-                  description="비워 두면 이메일 OTP 전용 계정으로 가입합니다. 설정 시 12자 이상 입력하세요."
+                  label="비밀번호"
+                  description="12자 이상 입력하세요. 워크스페이스에서 2단계 이메일 인증이 켜져 있으면 로그인 시 이메일 코드를 함께 확인합니다."
+                  required
                 >
                   <TextField
                     type="password"
                     variant="filled"
                     size="m"
-                    minLength={password.length > 0 ? 12 : undefined}
-                    placeholder="선택 사항 (12자 이상)"
+                    minLength={12}
+                    placeholder="비밀번호 입력 (12자 이상)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    required
                   />
                 </Field>
 

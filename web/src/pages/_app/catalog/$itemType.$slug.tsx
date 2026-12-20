@@ -404,10 +404,10 @@ function CatalogDetailPage() {
                       color="brand"
                       variant="accent"
                       size="m"
-                      start={<Icon name="grid" size={16} />}
-                      render={<Link to="/apps/$slug" params={{ slug: item.slug }} />}
+                      start={<Icon name="compass" size={16} />}
+                      render={<Link to="/explore" search={{ app: item.slug }} />}
                     >
-                      인앱 실행하기
+                      탐색에서 실행
                     </Button>
                   </div>
                 ) : canEquipToBot ? (
@@ -526,7 +526,7 @@ function CatalogDetailPage() {
                     variant="filled"
                     size="xs"
                     start={<Icon name="arrow-right" size={13} />}
-                    render={<Link to="/apps/$slug" params={{ slug: item.slug }} />}
+                    render={<Link to="/explore" search={{ app: item.slug }} />}
                   >
                     열기
                   </Button>

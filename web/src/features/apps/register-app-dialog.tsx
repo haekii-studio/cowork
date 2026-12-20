@@ -229,16 +229,16 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
               color="brand"
               variant="accent"
               size="s"
-              start={<Icon name="grid" size={15} />}
+              start={<Icon name="compass" size={15} />}
               render={
                 <Link
-                  to="/apps/$slug"
-                  params={{ slug: registered.app.slug }}
+                  to="/explore"
+                  search={{ app: registered.app.slug }}
                   onClick={() => dialogRef.current?.close()}
                 />
               }
             >
-              지금 인앱 열기
+              탐색에서 바로 열기
             </Button>
           </div>
         </div>
@@ -377,7 +377,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
 
             {groups.length > 0 ? (
               <Field
-                label="접근 허용 평면 그룹 (선택)"
+                label="접근 허용 그룹 (선택)"
                 description="아무 그룹도 선택하지 않으면 모든 워크스페이스 구성원에게 공개됩니다."
               >
                 <div className="den-row" style={{ gap: "10px", flexWrap: "wrap" }}>

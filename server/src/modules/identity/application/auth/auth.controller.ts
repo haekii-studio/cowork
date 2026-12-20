@@ -16,14 +16,18 @@ import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import type { AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { CurrentPrincipal, RequireRoles } from "../auth.decorators";
-import type { OtpRequestResultView, UserView } from "../identity.views";
+import type {
+  LoginResponseView,
+  OtpRequestResultView,
+  UserView,
+} from "../identity.views";
 import { AuthGuard } from "../session.guard";
 import {
   CreateUserRequest,
   LoginRequest,
-  RequestEmailOtpRequest,
+  ResendMfaCodeRequest,
   UpdateUserStatusRequest,
-  VerifyEmailOtpRequest,
+  VerifyMfaLoginRequest,
 } from "./auth.requests";
 import { AuthService } from "./auth.service";
 
@@ -34,33 +38,38 @@ export class AuthController {
 
   @Post("login")
   @HttpCode(200)
-  @ApiOperation({ summary: "이메일·비밀번호 로그인 및 HttpOnly 세션 쿠키 발급" })
+  @ApiOperation({
+    summary: "이메일·비밀번호 1차 로그인 (이메일 2단계 인증 활성 시 6자리 코드 챌린지 반환)",
+  })
   async login(
     @ValidatedBody(LoginRequest) body: LoginRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<UserView> {
-    const { sessionToken, user } = await this.authService.login(body.email, body.password);
-    this.attachSessionCookie(reply, sessionToken);
-    return user;
+  ): Promise<LoginResponseView> {
+    const result = await this.authService.login(body.email, body.password);
+    if (result.mfaRequired) {
+      return result.challenge;
+    }
+    this.attachSessionCookie(reply, result.sessionToken);
+    return { ...result.user, mfaRequired: false };
   }
 
-  @Post("otp/request")
+  @Post("login/mfa")
   @HttpCode(200)
-  @ApiOperation({ summary: "이메일 일회용 6자리 OTP 코드 발송 요청" })
-  requestOtp(@ValidatedBody(RequestEmailOtpRequest) body: RequestEmailOtpRequest): Promise<OtpRequestResultView> {
-    return this.authService.requestLoginOtp(body.email);
-  }
-
-  @Post("otp/verify")
-  @HttpCode(200)
-  @ApiOperation({ summary: "이메일 OTP 코드 검증 및 HttpOnly 세션 쿠키 발급" })
-  async verifyOtp(
-    @ValidatedBody(VerifyEmailOtpRequest) body: VerifyEmailOtpRequest,
+  @ApiOperation({ summary: "이메일 2단계 인증(2FA) 6자리 코드 검증 및 세션 쿠키 발급" })
+  async verifyMfa(
+    @ValidatedBody(VerifyMfaLoginRequest) body: VerifyMfaLoginRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UserView> {
-    const { sessionToken, user } = await this.authService.verifyLoginOtp(body.email, body.code);
+    const { sessionToken, user } = await this.authService.verifyMfaLogin(body.mfaToken, body.code);
     this.attachSessionCookie(reply, sessionToken);
     return user;
+  }
+
+  @Post("login/mfa/resend")
+  @HttpCode(200)
+  @ApiOperation({ summary: "유효한 2단계 인증 세션에 대해 6자리 이메일 코드 재발송" })
+  resendMfa(@ValidatedBody(ResendMfaCodeRequest) body: ResendMfaCodeRequest): Promise<OtpRequestResultView> {
+    return this.authService.resendMfaCode(body.mfaToken);
   }
 
   @Post("logout")

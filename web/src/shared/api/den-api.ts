@@ -42,6 +42,7 @@ import type {
   ImpactReport,
   LlmProviderType,
   LlmProviderView,
+  LoginResponseView,
   McpAuditLogView,
   NotificationListView,
   NotificationView,
@@ -174,10 +175,23 @@ export const denApi = {
 
   auth: {
     login: (email: string, password: string) =>
-      apiRequest<UserView>("/api/v1/auth/login", {
+      apiRequest<LoginResponseView>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       }),
+    verifyMfa: (mfaToken: string, code: string) =>
+      apiRequest<UserView>("/api/v1/auth/login/mfa", {
+        method: "POST",
+        body: JSON.stringify({ mfaToken, code }),
+      }),
+    resendMfa: (mfaToken: string) =>
+      apiRequest<{ delivered: boolean; expiresInSeconds: number; devCode?: string }>(
+        "/api/v1/auth/login/mfa/resend",
+        {
+          method: "POST",
+          body: JSON.stringify({ mfaToken }),
+        },
+      ),
     logout: () => apiRequest<void>("/api/v1/auth/logout", { method: "POST" }),
     me: () => apiRequest<UserView>("/api/v1/auth/me"),
     listUsers: () => apiRequest<UserView[]>("/api/v1/auth/users"),
@@ -196,24 +210,11 @@ export const denApi = {
         method: "PATCH",
         body: JSON.stringify({ isActive }),
       }),
-    requestOtp: (email: string) =>
-      apiRequest<{ sent: boolean; mailDelivered: boolean; devCode?: string }>(
-        "/api/v1/auth/otp/request",
-        {
-          method: "POST",
-          body: JSON.stringify({ email }),
-        },
-      ),
-    verifyOtp: (email: string, code: string) =>
-      apiRequest<UserView>("/api/v1/auth/otp/verify", {
-        method: "POST",
-        body: JSON.stringify({ email, code }),
-      }),
   },
 
   invitations: {
     list: () => apiRequest<UserInvitationView[]>("/api/v1/admin/invitations"),
-    create: (payload: { email: string; role: UserRole; expiresInHours?: number }) =>
+    create: (payload: { email: string; role: UserRole; expiresInDays?: number }) =>
       apiRequest<CreatedInvitationView>("/api/v1/admin/invitations", {
         method: "POST",
         body: JSON.stringify(payload),
@@ -224,7 +225,7 @@ export const denApi = {
       }),
     inspect: (token: string) =>
       apiRequest<PublicInvitationView>(`/api/v1/auth/invitations/${encodeURIComponent(token)}`),
-    accept: (token: string, payload: { displayName: string; password?: string | null }) =>
+    accept: (token: string, payload: { displayName: string; password: string }) =>
       apiRequest<UserView>(`/api/v1/auth/invitations/${encodeURIComponent(token)}/accept`, {
         method: "POST",
         body: JSON.stringify(payload),
@@ -357,6 +358,7 @@ export const denApi = {
     get: () => apiRequest<WorkspaceSmtpView>("/api/v1/admin/smtp"),
     update: (payload: {
       enabled: boolean;
+      requireEmailMfa?: boolean;
       host?: string | null;
       port?: number | null;
       secure: boolean;

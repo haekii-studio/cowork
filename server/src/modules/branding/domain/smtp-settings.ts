@@ -6,6 +6,7 @@ export class WorkspaceSmtpSettings {
 
   readonly id!: number;
   readonly enabled!: boolean;
+  readonly requireEmailMfa!: boolean;
   readonly host!: string | null;
   readonly port!: number | null;
   readonly secure!: boolean;
@@ -23,6 +24,7 @@ export class WorkspaceSmtpSettings {
     return new WorkspaceSmtpSettings({
       id: WorkspaceSmtpSettings.SINGLETON_ID,
       enabled: false,
+      requireEmailMfa: false,
       host: null,
       port: 587,
       secure: false,
@@ -41,6 +43,7 @@ export class WorkspaceSmtpSettings {
   update(
     patch: {
       enabled: boolean;
+      requireEmailMfa?: boolean;
       host: string | null;
       port: number | null;
       secure: boolean;
@@ -82,6 +85,7 @@ export class WorkspaceSmtpSettings {
 
     this.assign({
       enabled: patch.enabled,
+      requireEmailMfa: patch.enabled ? Boolean(patch.requireEmailMfa ?? this.requireEmailMfa) : false,
       host,
       port,
       secure: patch.secure,

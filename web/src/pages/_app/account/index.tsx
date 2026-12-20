@@ -82,7 +82,7 @@ function AccountProfilePage() {
           label="역할 · 권한"
           description={
             isAdmin
-              ? "회사 지식·마켓·인앱 승인, 초대장, 평면 그룹, SMTP 및 사용자 관리를 수행할 수 있습니다."
+              ? "회사 지식·마켓·인앱 승인, 초대장, 그룹, SMTP 및 사용자 관리를 수행할 수 있습니다."
               : "허용된 인앱을 사용하고 승인된 회사 지식과 마켓스토어를 탐색할 수 있습니다."
           }
           control={
@@ -182,7 +182,7 @@ function AccountProfilePage() {
         {isAdmin ? (
           <SettingsRow
             label="운영 · 관리"
-            description="인앱 · 평면 그룹 · 초대장 · SMTP · 보안 감사 로그를 관리합니다."
+            description="인앱 · 그룹 · 초대장 · SMTP · 보안 감사 로그를 관리합니다."
             control={
               <Button
                 render={<Link to="/admin/governance" />}

@@ -23,7 +23,7 @@ import type { AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { IdentityErrorCode } from "../identity.error-code";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
-import type { OtpRequestResultView, UserView } from "../identity.views";
+import type { LoginMfaChallengeView, OtpRequestResultView, UserView } from "../identity.views";
 import type { CreateUserRequest } from "./auth.requests";
 
 @Injectable()
@@ -69,7 +69,13 @@ export class AuthService {
     });
   }
 
-  async login(email: string, password: string): Promise<{ sessionToken: string; user: UserView }> {
+  async login(
+    email: string,
+    password: string,
+  ): Promise<
+    | { mfaRequired: false; sessionToken: string; user: UserView }
+    | { mfaRequired: true; challenge: LoginMfaChallengeView }
+  > {
     const user = await this.tx.inReadTx(() => this.userRepo.findByEmail(email));
     if (
       !user ||
@@ -80,52 +86,58 @@ export class AuthService {
       throw new BusinessException(IdentityErrorCode.INVALID_CREDENTIALS);
     }
 
-    const sessionToken = this.sessionSigner.sign(user.id, this.clock.now());
-    return { sessionToken, user: this.toView(user) };
-  }
-
-  async requestLoginOtp(email: string): Promise<OtpRequestResultView> {
-    const normalized = email.trim().toLowerCase();
-    const user = await this.tx.inReadTx(() => this.userRepo.findByEmail(normalized));
-    const ttlSeconds = Math.floor(AuthOtp.TTL_MS / 1000);
-
-    // 계정 존재 여부 열거 공격을 방지하기 위해 미등록·비활성 이메일에도 동일한 응답 형태를 유지합니다.
-    if (!user || !user.isActive) {
-      return { delivered: false, expiresInSeconds: ttlSeconds };
+    const now = this.clock.now();
+    const mfaRequired = await this.mailSender.isEmailMfaRequired();
+    if (!mfaRequired) {
+      const sessionToken = this.sessionSigner.sign(user.id, now);
+      return { mfaRequired: false, sessionToken, user: this.toView(user) };
     }
 
-    const rawCode = generateNumericOtp(6);
-    const otp = AuthOtp.create({
-      id: crypto.randomUUID(),
-      email: normalized,
-      codeHash: sha256Hex(`${normalized}:${rawCode}`),
-      purpose: "login",
-      now: this.clock.now(),
-    });
-    await this.tx.inWriteTx(() => this.otpRepo.save(otp));
-
-    // SMTP 네트워크 I/O는 DB 트랜잭션 바깥에서 수행합니다.
-    const delivery = await this.mailSender.send({
-      to: normalized,
-      subject: "[Den] 로그인 일회용 인증 코드",
-      text: `Den 로그인 인증 코드는 ${rawCode} 입니다.\n5분 안에 입력해 주세요.`,
-    });
-
-    const isProd = getEnv().NODE_ENV === "production";
+    const delivery = await this.issueAndSendMfaOtp(user.email, now);
+    const mfaToken = this.sessionSigner.signMfaChallenge(user.id, user.email, now);
     return {
-      delivered: delivery.delivered,
-      expiresInSeconds: ttlSeconds,
-      devCode: !isProd && !delivery.delivered ? rawCode : undefined,
+      mfaRequired: true,
+      challenge: {
+        mfaRequired: true,
+        mfaToken,
+        email: user.email,
+        delivered: delivery.delivered,
+        expiresInSeconds: delivery.expiresInSeconds,
+        devCode: delivery.devCode,
+      },
     };
   }
 
-  async verifyLoginOtp(
-    email: string,
+  async resendMfaCode(mfaToken: string): Promise<OtpRequestResultView> {
+    const now = this.clock.now();
+    const challenge = this.sessionSigner.verifyMfaChallenge(mfaToken, now);
+    if (!challenge) {
+      throw new BusinessException(
+        IdentityErrorCode.INVALID_OTP,
+        "2단계 인증 세션이 만료되었습니다. 다시 로그인해 주세요.",
+      );
+    }
+    const user = await this.tx.inReadTx(() => this.userRepo.findById(challenge.uid));
+    if (!user || !user.isActive) {
+      throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+    }
+    return this.issueAndSendMfaOtp(user.email, now);
+  }
+
+  async verifyMfaLogin(
+    mfaToken: string,
     code: string,
   ): Promise<{ sessionToken: string; user: UserView }> {
-    const normalized = email.trim().toLowerCase();
     const now = this.clock.now();
+    const challenge = this.sessionSigner.verifyMfaChallenge(mfaToken, now);
+    if (!challenge) {
+      throw new BusinessException(
+        IdentityErrorCode.INVALID_OTP,
+        "2단계 인증 세션이 만료되었습니다. 다시 로그인해 주세요.",
+      );
+    }
 
+    const normalized = challenge.email.trim().toLowerCase();
     const user = await this.tx.inWriteTx(async () => {
       const otp = await this.otpRepo.findLatestActive(normalized, "login");
       if (!otp || !otp.isUsable(now)) {
@@ -139,7 +151,7 @@ export class AuthService {
         throw new BusinessException(IdentityErrorCode.INVALID_OTP);
       }
 
-      const found = await this.userRepo.findByEmail(normalized);
+      const found = await this.userRepo.findById(challenge.uid);
       if (!found || !found.isActive) {
         throw new BusinessException(IdentityErrorCode.INVALID_OTP);
       }
@@ -151,6 +163,34 @@ export class AuthService {
 
     const sessionToken = this.sessionSigner.sign(user.id, now);
     return { sessionToken, user: this.toView(user) };
+  }
+
+  private async issueAndSendMfaOtp(email: string, now: Date): Promise<OtpRequestResultView> {
+    const normalized = email.trim().toLowerCase();
+    const ttlSeconds = Math.floor(AuthOtp.TTL_MS / 1000);
+    const rawCode = generateNumericOtp(6);
+    const otp = AuthOtp.create({
+      id: crypto.randomUUID(),
+      email: normalized,
+      codeHash: sha256Hex(`${normalized}:${rawCode}`),
+      purpose: "login",
+      now,
+    });
+    await this.tx.inWriteTx(() => this.otpRepo.save(otp));
+
+    // SMTP 네트워크 I/O는 DB 트랜잭션 바깥에서 수행합니다.
+    const delivery = await this.mailSender.send({
+      to: normalized,
+      subject: "[Den] 로그인 2단계 인증 코드",
+      text: `Den 로그인 2단계 인증 코드는 ${rawCode} 입니다.\n5분 안에 입력해 주세요.`,
+    });
+
+    const isProd = getEnv().NODE_ENV === "production";
+    return {
+      delivered: delivery.delivered,
+      expiresInSeconds: ttlSeconds,
+      devCode: !isProd && !delivery.delivered ? rawCode : undefined,
+    };
   }
 
   async authenticateSession(sessionToken: string): Promise<AuthPrincipal | null> {

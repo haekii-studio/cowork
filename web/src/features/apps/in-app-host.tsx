@@ -234,6 +234,16 @@ export function InAppHost({
 
   const handleConsentDecision = async (decision: "approve" | "deny") => {
     if (!effectiveConsent) return;
+    if (decision === "deny") {
+      postToApp(
+        { type: "den:host:auth-response", error: "access_denied", state: effectiveConsent.state },
+        effectiveConsent.origin,
+      );
+      setPendingConsent(null);
+      setPreviewDismissed(true);
+      return;
+    }
+
     setConsentSubmitting(true);
     try {
       const res = await denApi.oauth.authorizeDecide({
@@ -242,22 +252,19 @@ export function InAppHost({
         codeChallenge: effectiveConsent.codeChallenge,
         codeChallengeMethod: "S256",
         redirectUri: effectiveConsent.redirectUri,
-        state: effectiveConsent.state,
-        decision,
+        approve: true,
       });
 
-      if (decision === "approve" && res.code) {
+      if (res.status === "authorized" && res.code) {
         postToApp(
-          { type: "den:host:auth-response", code: res.code, state: res.state },
+          { type: "den:host:auth-response", code: res.code, state: effectiveConsent.state },
           effectiveConsent.origin,
         );
         void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
-        toast.show({ title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`, color: "success" });
-      } else {
-        postToApp(
-          { type: "den:host:auth-response", error: "access_denied", state: effectiveConsent.state },
-          effectiveConsent.origin,
-        );
+        toast.show({
+          title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`,
+          color: "success",
+        });
       }
       setPendingConsent(null);
       setPreviewDismissed(true);
@@ -316,10 +323,10 @@ export function InAppHost({
               <Button
                 variant="outlined"
                 size="s"
-                start={<Icon name="grid" size={14} />}
-                render={<Link to="/apps/$slug" params={{ slug: app.slug }} />}
+                start={<Icon name="compass" size={14} />}
+                render={<Link to="/explore" search={{ app: app.slug }} />}
               >
-                <span className="den-desktop-only">앱 화면</span>
+                <span className="den-desktop-only">탐색에서 열기</span>
               </Button>
             ) : null}
             {mode === "user" ? (

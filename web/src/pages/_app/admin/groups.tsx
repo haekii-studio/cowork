@@ -141,7 +141,7 @@ function AdminGroupsPage() {
 
   const openMembers = (group: GroupView) => {
     setMemberTarget(group);
-    setSelectedUserIds(new Set(group.memberUserIds));
+    setSelectedUserIds(new Set(group.memberIds));
     setMemberSearch("");
     membersDialogRef.current?.showModal();
   };
@@ -188,9 +188,9 @@ function AdminGroupsPage() {
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "평면 그룹" },
+        { label: "그룹" },
       ]}
-      description="계층 없이 디스코드 역할처럼 자유롭게 묶는 평면 그룹입니다. 인앱 접근 제어와 통합 알림 수신 대상 지정에 사용합니다."
+      description="부서 계층 없이 디스코드 역할처럼 팀원을 자유롭게 묶습니다. 인앱 접근 권한과 알림 수신 대상 지정에 사용합니다."
       create={
         <Button
           color="brand"
@@ -210,7 +210,7 @@ function AdminGroupsPage() {
         searchValue={queryText}
         onSearchChange={setQueryText}
         searchPlaceholder="그룹 이름, 슬러그 검색..."
-        searchLabel="평면 그룹 검색"
+        searchLabel="그룹 검색"
         hasActiveFilters={Boolean(queryText.trim())}
         onResetFilters={() => setQueryText("")}
         countLabel={
@@ -248,9 +248,9 @@ function AdminGroupsPage() {
                       title={
                         queryText.trim()
                           ? "조건에 맞는 그룹이 없습니다"
-                          : "생성된 평면 그룹이 없습니다"
+                          : "생성된 그룹이 없습니다"
                       }
-                      description="예: dev, hr, finance 같은 평면 그룹을 만들어 인앱 접근 권한과 알림 대상을 묶어 보세요."
+                      description="예: dev, ops, finance 같은 그룹을 만들어 인앱 접근 권한과 알림 대상을 묶어 보세요."
                       actions={
                         <Button variant="accent" color="brand" size="s" onClick={openCreate}>
                           첫 그룹 만들기
@@ -338,12 +338,12 @@ function AdminGroupsPage() {
         id="den-group-editor"
         ref={editorDialogRef}
         size="s"
-        label={editingGroup ? "그룹 수정" : "새 평면 그룹 만들기"}
+        label={editingGroup ? "그룹 수정" : "새 그룹 만들기"}
       >
         <form className="den-dialog-content" onSubmit={handleSave}>
           <div className="den-row-between">
             <h2 className="den-dialog-title">
-              {editingGroup ? "그룹 수정" : "새 평면 그룹 만들기"}
+              {editingGroup ? "그룹 수정" : "새 그룹 만들기"}
             </h2>
             <Button
               type="button"

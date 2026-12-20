@@ -56,6 +56,7 @@ export class SmtpSettingsService {
       existing.update(
         {
           enabled: body.enabled,
+          requireEmailMfa: body.requireEmailMfa,
           host: body.host !== undefined ? body.host : existing.host,
           port: body.port !== undefined ? body.port : existing.port,
           secure: body.secure,
@@ -99,6 +100,7 @@ export class SmtpSettingsService {
 
     return {
       enabled: settings.enabled,
+      requireEmailMfa: settings.requireEmailMfa,
       host: settings.host,
       port: settings.port,
       secure: settings.secure,

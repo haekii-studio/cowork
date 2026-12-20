@@ -32,7 +32,7 @@ function AdminSmtpPage() {
         { label: "운영 · 관리", to: "/admin/governance" },
         { label: "SMTP 메일" },
       ]}
-      description="팀원 초대 메일과 6자리 이메일 OTP 발송에 사용하는 워크스페이스 SMTP 서버를 설정합니다. 비활성 상태에서도 초대 링크 복사 방식으로 운영할 수 있습니다."
+      description="팀원 초대 메일과 로그인 이메일 2단계 인증(2FA) 코드 발송에 사용하는 워크스페이스 SMTP 서버를 설정합니다. 비활성 상태에서도 초대 링크 복사 방식으로 운영할 수 있습니다."
     >
       {smtpQuery.isLoading || !smtpQuery.data ? (
         <div style={{ padding: "32px 0" }}>
@@ -53,6 +53,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
   const toast = useToast();
 
   const [enabled, setEnabled] = useState(initial.enabled);
+  const [requireEmailMfa, setRequireEmailMfa] = useState(initial.requireEmailMfa);
   const [host, setHost] = useState(initial.host ?? "");
   const [port, setPort] = useState(initial.port ? String(initial.port) : "587");
   const [secure, setSecure] = useState(initial.secure);
@@ -67,6 +68,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
     mutationFn: () =>
       denApi.smtp.update({
         enabled,
+        requireEmailMfa: enabled ? requireEmailMfa : false,
         host: host.trim() || null,
         port: Number.parseInt(port, 10) || null,
         secure,
@@ -134,12 +136,28 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
         >
           <SettingsRow
             label="SMTP 메일 발송 사용"
-            description="활성화하면 초대장과 이메일 OTP 코드를 자동으로 발송합니다."
+            description="활성화하면 초대 메일과 2단계 인증 코드를 자동으로 발송합니다."
             control={
               <Switch
                 checked={enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setEnabled(next);
+                  if (!next) setRequireEmailMfa(false);
+                }}
                 aria-label="SMTP 메일 발송 사용"
+              />
+            }
+          />
+          <SettingsRow
+            label="로그인 시 이메일 2단계 인증(2FA) 필수"
+            description="비밀번호 로그인 통과 후 이메일로 보낸 6자리 코드를 한 번 더 검증합니다. SMTP가 켜져 있을 때만 활성화됩니다."
+            control={
+              <Switch
+                checked={enabled && requireEmailMfa}
+                disabled={!enabled}
+                onChange={(e) => setRequireEmailMfa(e.target.checked)}
+                aria-label="로그인 시 이메일 2단계 인증 필수"
               />
             }
           />

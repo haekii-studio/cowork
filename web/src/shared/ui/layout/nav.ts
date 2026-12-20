@@ -5,6 +5,8 @@ export type NavSpace = "workspace" | "account" | "admin";
 export type DenNavPath =
   | "/"
   | "/assistant"
+  | "/explore"
+  | "/notifications"
   | "/ontology"
   | "/catalog"
   | "/account"
@@ -41,6 +43,20 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     icon: "sparkles",
   },
   {
+    to: "/explore",
+    label: "탐색",
+    shortLabel: "탐색",
+    description: "설치된 업무 인앱 런처 · 멀티탭 워크스페이스",
+    icon: "compass",
+  },
+  {
+    to: "/notifications",
+    label: "알림함",
+    shortLabel: "알림",
+    description: "인앱 알림 목록 · 상세 확인 · 바로가기",
+    icon: "bell",
+  },
+  {
     to: "/ontology",
     label: "지식 허브",
     shortLabel: "지식",
@@ -51,7 +67,7 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     to: "/catalog",
     label: "마켓스토어",
     shortLabel: "마켓",
-    description: "에이전트 스킬 · 승인 MCP · 번들",
+    description: "업무 인앱 · 에이전트 스킬 · 승인 MCP · 번들",
     icon: "shapes",
   },
 ];
@@ -165,7 +181,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         to: "/admin/groups",
-        label: "평면 그룹",
+        label: "그룹",
         shortLabel: "그룹",
         description: "인앱 접근 · 통합 알림 수신 대상 그룹 관리",
         icon: "layers",

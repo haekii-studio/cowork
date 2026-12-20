@@ -25,7 +25,6 @@ import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { useDenTheme } from "@/app/providers/theme-store";
-import { NotificationCenterDialog } from "@/features/notifications/notification-center";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
@@ -83,17 +82,10 @@ export function AppShell({ user, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [dragging, setDragging] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
   const mobileSheetRef = useRef<HTMLDialogElement>(null);
 
   const isAdmin = isAdminRole(user.role);
-
-  const appsQuery = useQuery({
-    queryKey: denQueryKeys.apps,
-    queryFn: () => denApi.apps.list(),
-    staleTime: 30_000,
-  });
 
   const adminNavAppsQuery = useQuery({
     queryKey: denQueryKeys.adminNavApps,
@@ -108,10 +100,6 @@ export function AppShell({ user, children }: AppShellProps) {
     staleTime: 20_000,
   });
 
-  const installedApps = useMemo(
-    () => (appsQuery.data ?? []).filter((app) => app.installedScopes.length > 0),
-    [appsQuery.data],
-  );
   const adminNavApps = adminNavAppsQuery.data ?? [];
   const unreadNotificationCount = notifSummaryQuery.data?.unreadCount ?? 0;
 
@@ -142,10 +130,6 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const openSearch = useCallback(() => {
     setSearchOpen(true);
-  }, []);
-
-  const openNotifications = useCallback(() => {
-    setNotifOpen(true);
   }, []);
 
   const openMobileMenu = useCallback(() => {
@@ -212,17 +196,25 @@ export function AppShell({ user, children }: AppShellProps) {
   const renderNavItems = (items: readonly NavItem[]) =>
     items.map((item) => {
       const active = isNavItemActive(pathname, item);
-      const navNode = (
+      const showUnread =
+        item.to === "/notifications" && !collapsed && unreadNotificationCount > 0;
+      return (
         <SidebarNavigationItem
           key={item.to}
           current={active}
           icon={<Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />}
+          end={
+            showUnread ? (
+              <Badge color="brand" variant="filled" size="xs">
+                {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+              </Badge>
+            ) : undefined
+          }
           render={<Link to={item.to} activeOptions={{ exact: Boolean(item.exact) }} />}
         >
           {item.label}
         </SidebarNavigationItem>
       );
-      return navNode;
     });
 
   const sidebarToggle = useMemo(
@@ -247,10 +239,9 @@ export function AppShell({ user, children }: AppShellProps) {
       sidebarToggle,
       openSearch,
       openMobileMenu,
-      openNotifications,
       unreadNotificationCount,
     }),
-    [sidebarToggle, openSearch, openMobileMenu, openNotifications, unreadNotificationCount],
+    [sidebarToggle, openSearch, openMobileMenu, unreadNotificationCount],
   );
 
   return (
@@ -308,30 +299,11 @@ export function AppShell({ user, children }: AppShellProps) {
                       개발자 연동
                     </SidebarNavigationItem>
                     <SidebarNavigationItem
-                      icon={
-                        <Icon
-                          name="bell"
-                          variant={unreadNotificationCount > 0 ? "duotone" : "linear"}
-                          size={18}
-                        />
-                      }
-                      end={
-                        !collapsed && unreadNotificationCount > 0 ? (
-                          <Badge color="brand" variant="filled" size="xs">
-                            {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-                          </Badge>
-                        ) : undefined
-                      }
-                      onClick={openNotifications}
-                    >
-                      알림
-                    </SidebarNavigationItem>
-                    <SidebarNavigationItem
                       icon={<Icon name="search" size={18} />}
                       end={!collapsed ? <kbd className="den-kbd">Ctrl K</kbd> : undefined}
                       onClick={openSearch}
                     >
-                      탐색
+                      빠른 검색
                     </SidebarNavigationItem>
                   </div>
                 ) : null}
@@ -461,33 +433,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 {renderNavItems(ACCOUNT_NAV_ITEMS)}
               </SidebarNavigationGroup>
             ) : (
-              <>
-                <SidebarNavigationGroup>{renderNavItems(WORKSPACE_NAV_ITEMS)}</SidebarNavigationGroup>
-                {installedApps.length > 0 ? (
-                  <SidebarNavigationGroup label={collapsed ? undefined : "설치된 앱"}>
-                    {installedApps.map((app) => {
-                      const targetPath = `/apps/${app.slug}`;
-                      const active = pathname === targetPath || pathname.startsWith(`${targetPath}/`);
-                      return (
-                        <SidebarNavigationItem
-                          key={app.slug}
-                          current={active}
-                          icon={
-                            <Icon
-                              name="grid"
-                              variant={active ? "duotone" : "linear"}
-                              size={18}
-                            />
-                          }
-                          render={<Link to="/apps/$slug" params={{ slug: app.slug }} />}
-                        >
-                          {app.title}
-                        </SidebarNavigationItem>
-                      );
-                    })}
-                  </SidebarNavigationGroup>
-                ) : null}
-              </>
+              <SidebarNavigationGroup>{renderNavItems(WORKSPACE_NAV_ITEMS)}</SidebarNavigationGroup>
             )}
           </SidebarNavigation>
         </aside>
@@ -574,13 +520,10 @@ export function AppShell({ user, children }: AppShellProps) {
         user={user}
         floating={!pathname.startsWith("/assistant")}
         sheetRef={mobileSheetRef}
-        installedApps={installedApps}
         adminNavApps={adminNavApps}
         onOpenSearch={openSearch}
         onLogout={handleLogout}
       />
-
-      <NotificationCenterDialog open={notifOpen} onClose={() => setNotifOpen(false)} />
 
       <CommandSearchModal
         open={searchOpen}

@@ -927,6 +927,7 @@ export const workspaceBranding = pgTable("workspace_branding", {
 export const workspaceSmtpSettings = pgTable("workspace_smtp_settings", {
   id: integer("id").primaryKey(),
   enabled: boolean("enabled").notNull().default(false),
+  requireEmailMfa: boolean("require_email_mfa").notNull().default(false),
   host: text("host"),
   port: integer("port"),
   secure: boolean("secure").notNull().default(true),

@@ -53,6 +53,15 @@ async function computeS256Challenge(verifier: string): Promise<string> {
   return base64UrlEncode(new Uint8Array(digest));
 }
 
+/** 현재 페이지가 Den 인앱 iframe 안에서 실행 중인지 판별합니다(듀얼 모드 웹앱 분기용). */
+export function isInsideDen(): boolean {
+  try {
+    return typeof window !== "undefined" && window.parent !== window;
+  } catch {
+    return true;
+  }
+}
+
 export function createDenBridge(options: DenBridgeOptions = {}) {
   let trustedOrigin = options.denOrigin ?? null;
   let initPayload: DenHostInitPayload | null = null;

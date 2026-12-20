@@ -28,6 +28,7 @@ export class DrizzleSmtpSettingsRepository implements SmtpSettingsRepository {
       .values({
         id: settings.id,
         enabled: settings.enabled,
+        requireEmailMfa: settings.requireEmailMfa,
         host: settings.host,
         port: settings.port,
         secure: settings.secure,
@@ -41,6 +42,7 @@ export class DrizzleSmtpSettingsRepository implements SmtpSettingsRepository {
         target: workspaceSmtpSettings.id,
         set: {
           enabled: settings.enabled,
+          requireEmailMfa: settings.requireEmailMfa,
           host: settings.host,
           port: settings.port,
           secure: settings.secure,
@@ -57,6 +59,7 @@ export class DrizzleSmtpSettingsRepository implements SmtpSettingsRepository {
     return WorkspaceSmtpSettings.reconstitute({
       id: row.id,
       enabled: row.enabled,
+      requireEmailMfa: row.requireEmailMfa,
       host: row.host,
       port: row.port,
       secure: row.secure,

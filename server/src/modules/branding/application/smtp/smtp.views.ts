@@ -1,5 +1,6 @@
 export interface WorkspaceSmtpView {
   enabled: boolean;
+  requireEmailMfa: boolean;
   host: string | null;
   port: number | null;
   secure: boolean;

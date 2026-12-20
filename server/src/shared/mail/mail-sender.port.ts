@@ -11,6 +11,7 @@ export interface MailDeliveryResult {
 
 export interface MailSenderPort {
   send(message: MailMessage): Promise<MailDeliveryResult>;
+  isEmailMfaRequired(): Promise<boolean>;
 }
 
 export const MAIL_SENDER_TOKEN = Symbol("MAIL_SENDER");

@@ -17,6 +17,7 @@ export const DEN_ICONS = {
   "chevron-up": "alt-arrow-up",
   close: "close",
   code: "code",
+  compass: "compass",
   copy: "copy",
   danger: "danger-circle",
   document: "document-text",

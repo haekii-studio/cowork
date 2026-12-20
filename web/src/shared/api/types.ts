@@ -47,6 +47,17 @@ export interface UserView {
   createdAt: string;
 }
 
+export interface LoginMfaChallengeView {
+  mfaRequired: true;
+  mfaToken: string;
+  email: string;
+  delivered: boolean;
+  expiresInSeconds: number;
+  devCode?: string;
+}
+
+export type LoginResponseView = (UserView & { mfaRequired?: false }) | LoginMfaChallengeView;
+
 export interface PatView {
   id: string;
   name: string;
@@ -682,15 +693,17 @@ export interface OAuthAuthorizeDecidePayload {
   codeChallenge: string;
   codeChallengeMethod?: "S256";
   redirectUri?: string;
-  state?: string;
-  decision: "approve" | "deny";
+  approve: boolean;
 }
 
 export interface OAuthAuthorizeDecideView {
-  decision: "approved" | "denied";
+  status: "authorized" | "consent_required";
   code?: string;
-  state?: string;
-  expiresIn?: number;
+  clientId: string;
+  appSlug: string;
+  appName: string;
+  requestedScopes: OAuthScope[];
+  approvedScopes: OAuthScope[];
 }
 
 export interface OAuthGrantView {
@@ -723,7 +736,7 @@ export interface GroupView {
   slug: string;
   name: string;
   description: string;
-  memberUserIds: string[];
+  memberIds: string[];
   memberCount: number;
   createdAt: string;
   updatedAt: string;
@@ -734,6 +747,7 @@ export interface UserInvitationView {
   email: string;
   role: UserRole;
   invitedBy: string;
+  status?: "pending" | "accepted" | "revoked" | "expired";
   expiresAt: string;
   acceptedAt: string | null;
   revokedAt: string | null;
@@ -743,18 +757,19 @@ export interface UserInvitationView {
 export interface CreatedInvitationView {
   invitation: UserInvitationView;
   inviteUrl: string;
-  mailDelivered: boolean;
+  delivered: boolean;
 }
 
 export interface PublicInvitationView {
   email: string;
   role: UserRole;
   expiresAt: string;
-  workspaceName: string;
+  valid: boolean;
 }
 
 export interface WorkspaceSmtpView {
   enabled: boolean;
+  requireEmailMfa: boolean;
   host: string | null;
   port: number | null;
   secure: boolean;

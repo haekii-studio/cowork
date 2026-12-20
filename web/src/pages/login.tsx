@@ -1,12 +1,14 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Callout, SegmentedControl, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import type { LoginMfaChallengeView, UserView } from "@/shared/api/types";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
+import { Icon } from "@/shared/ui/icon";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 
@@ -21,6 +23,9 @@ function getMobileViewportSnapshot(): boolean {
 }
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { mfa?: string } => ({
+    mfa: String(search.mfa ?? "") === "1" ? "1" : undefined,
+  }),
   beforeLoad: async ({ context }) => {
     const existingState = context.queryClient.getQueryState(denQueryKeys.me);
     if (
@@ -44,6 +49,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const { mfa: previewMfa } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -54,16 +60,26 @@ function LoginPage() {
     () => false,
   );
 
-  const [loginMode, setLoginMode] = useState<"password" | "otp">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [otpCode, setOtpCode] = useState("");
-  const [otpRequested, setOtpRequested] = useState(false);
-  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<LoginMfaChallengeView | null>(() =>
+    previewMfa === "1"
+      ? {
+          mfaRequired: true,
+          mfaToken: "preview-mfa-token",
+          email: "doyun@example.org",
+          delivered: true,
+          expiresInSeconds: 300,
+        }
+      : null,
+  );
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaNotice, setMfaNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
 
-  const finishLogin = async (user: Awaited<ReturnType<typeof denApi.auth.login>>) => {
+  const finishLogin = async (user: UserView) => {
     queryClient.setQueryData(denQueryKeys.me, user);
     toast.show({
       title: `${user.displayName}님, 환영합니다.`,
@@ -75,10 +91,21 @@ function LoginPage() {
   const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setMfaNotice(null);
     setSubmitting(true);
     try {
-      const user = await denApi.auth.login(email, password);
-      await finishLogin(user);
+      const result = await denApi.auth.login(email, password);
+      if (result.mfaRequired) {
+        setMfaChallenge(result);
+        setMfaCode("");
+        if (result.devCode) {
+          setMfaNotice(`개발 환경 2단계 인증 코드: ${result.devCode}`);
+        } else {
+          setMfaNotice(`${result.email}로 6자리 2단계 인증 코드를 보냈습니다. 5분 안에 입력해 주세요.`);
+        }
+        return;
+      }
+      await finishLogin(result);
     } catch (err) {
       setErrorMessage(
         err instanceof ProblemDetailsError
@@ -90,47 +117,42 @@ function LoginPage() {
     }
   };
 
-  const handleRequestOtp = async (e: FormEvent) => {
+  const handleVerifyMfa = async (e: FormEvent) => {
     e.preventDefault();
+    if (!mfaChallenge) return;
     setErrorMessage(null);
-    setOtpNotice(null);
     setSubmitting(true);
     try {
-      const res = await denApi.auth.requestOtp(email);
-      setOtpRequested(true);
-      if (res.devCode) {
-        setOtpNotice(`SMTP 미설정 환경입니다. 발급된 6자리 코드: ${res.devCode}`);
-      } else if (res.mailDelivered) {
-        setOtpNotice("입력한 이메일로 6자리 인증 코드를 발송했습니다. 5분 안에 입력해 주세요.");
-      } else {
-        setOtpNotice("인증 코드를 발급했습니다. 이메일을 확인하거나 관리자에게 SMTP 설정을 문의하세요.");
-      }
+      const user = await denApi.auth.verifyMfa(mfaChallenge.mfaToken, mfaCode.trim());
+      await finishLogin(user);
     } catch (err) {
       setErrorMessage(
         err instanceof ProblemDetailsError
           ? err.message
-          : "인증 코드 발송에 실패했습니다.",
+          : "2단계 인증 코드가 올바르지 않거나 만료되었습니다.",
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleVerifyOtp = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleResendMfa = async () => {
+    if (!mfaChallenge) return;
     setErrorMessage(null);
-    setSubmitting(true);
+    setResending(true);
     try {
-      const user = await denApi.auth.verifyOtp(email, otpCode.trim());
-      await finishLogin(user);
+      const res = await denApi.auth.resendMfa(mfaChallenge.mfaToken);
+      setMfaNotice(
+        res.devCode
+          ? `새 인증 코드가 발급되었습니다: ${res.devCode}`
+          : `${mfaChallenge.email}로 새 6자리 인증 코드를 다시 보냈습니다.`,
+      );
     } catch (err) {
       setErrorMessage(
-        err instanceof ProblemDetailsError
-          ? err.message
-          : "인증 코드 확인에 실패했습니다.",
+        err instanceof ProblemDetailsError ? err.message : "인증 코드 재발송에 실패했습니다.",
       );
     } finally {
-      setSubmitting(false);
+      setResending(false);
     }
   };
 
@@ -154,160 +176,140 @@ function LoginPage() {
         <div className="den-login-form-pane">
           <div className="den-stack-l">
             <header className="den-login-header">
-              <p className="den-login-eyebrow">{branding.name} 로그인</p>
+              <p className="den-login-eyebrow">
+                {mfaChallenge ? "2단계 이메일 인증" : `${branding.name} 로그인`}
+              </p>
               <h1 className="den-login-headline">
-                팀의 지식과 업무 앱이
-                <br />
-                함께 움직이는 본부
+                {mfaChallenge ? (
+                  <>
+                    이메일로 도착한
+                    <br />
+                    6자리 코드를 입력하세요
+                  </>
+                ) : (
+                  <>
+                    팀의 지식과 업무 앱이
+                    <br />
+                    함께 움직이는 본부
+                  </>
+                )}
               </h1>
             </header>
 
-            <div className="den-login-form">
-              <SegmentedControl
-                size="s"
-                fit="equal"
-                label="로그인 방식 선택"
-                value={loginMode}
-                onValueChange={(next) => {
-                  setLoginMode(next as "password" | "otp");
-                  setErrorMessage(null);
-                  setOtpNotice(null);
-                }}
-                options={[
-                  { value: "password", label: "비밀번호" },
-                  { value: "otp", label: "이메일 코드(OTP)" },
-                ]}
-              />
+            {mfaChallenge ? (
+              <form className="den-login-form" onSubmit={(e) => void handleVerifyMfa(e)}>
+                {errorMessage ? (
+                  <Callout color="danger" size="s" role="alert">
+                    <p>{errorMessage}</p>
+                  </Callout>
+                ) : null}
 
-              {errorMessage ? (
-                <Callout color="danger" size="s" role="alert">
-                  <p>{errorMessage}</p>
-                </Callout>
-              ) : null}
-
-              {otpNotice ? (
                 <Callout color="brand" size="s">
-                  <p>{otpNotice}</p>
+                  <p>
+                    {mfaNotice ??
+                      `${mfaChallenge.email}로 6자리 2단계 인증 코드를 보냈습니다. 5분 안에 입력해 주세요.`}
+                  </p>
                 </Callout>
-              ) : null}
 
-              {loginMode === "password" ? (
-                <form className="den-login-form" onSubmit={(e) => void handlePasswordSubmit(e)}>
-                  <TextField
-                    type="email"
-                    variant="filled"
-                    size="m"
-                    aria-label="이메일"
-                    autoComplete="email"
-                    placeholder="이메일 입력 (name@company.com)"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+                <TextField
+                  type="text"
+                  inputMode="numeric"
+                  variant="filled"
+                  size="m"
+                  aria-label="6자리 이메일 인증 코드"
+                  autoComplete="one-time-code"
+                  placeholder="6자리 숫자 코드 (예: 482910)"
+                  maxLength={6}
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  required
+                />
 
-                  <TextField
-                    type="password"
-                    variant="filled"
-                    size="m"
-                    aria-label="비밀번호"
-                    autoComplete="current-password"
-                    placeholder="비밀번호 입력"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                <Button
+                  type="submit"
+                  color="brand"
+                  variant="accent"
+                  size="m"
+                  loading={submitting}
+                  className="den-login-submit"
+                >
+                  인증하고 로그인
+                </Button>
 
-                  <Button
-                    type="submit"
-                    color="brand"
-                    variant="accent"
-                    size="m"
-                    loading={submitting}
-                    className="den-login-submit"
-                  >
-                    계속하기
-                  </Button>
-                </form>
-              ) : !otpRequested ? (
-                <form className="den-login-form" onSubmit={(e) => void handleRequestOtp(e)}>
-                  <TextField
-                    type="email"
-                    variant="filled"
-                    size="m"
-                    aria-label="이메일"
-                    autoComplete="email"
-                    placeholder="초대·등록된 이메일 (name@company.com)"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-
-                  <Button
-                    type="submit"
-                    color="brand"
-                    variant="accent"
-                    size="m"
-                    loading={submitting}
-                    className="den-login-submit"
-                  >
-                    6자리 코드 받기
-                  </Button>
-                </form>
-              ) : (
-                <form className="den-login-form" onSubmit={(e) => void handleVerifyOtp(e)}>
-                  <TextField
-                    type="email"
-                    variant="filled"
-                    size="m"
-                    aria-label="이메일"
-                    value={email}
-                    disabled
-                  />
-
-                  <TextField
-                    type="text"
-                    inputMode="numeric"
-                    variant="filled"
-                    size="m"
-                    aria-label="6자리 인증 코드"
-                    autoComplete="one-time-code"
-                    placeholder="6자리 숫자 코드 입력"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    required
-                  />
-
-                  <Button
-                    type="submit"
-                    color="brand"
-                    variant="accent"
-                    size="m"
-                    loading={submitting}
-                    className="den-login-submit"
-                  >
-                    코드 확인 및 로그인
-                  </Button>
-
+                <div className="den-row-between">
                   <Button
                     type="button"
                     variant="plain"
-                    size="s"
+                    size="xs"
+                    start={<Icon name="arrow-left" size={14} />}
                     onClick={() => {
-                      setOtpRequested(false);
-                      setOtpCode("");
-                      setOtpNotice(null);
+                      setMfaChallenge(null);
+                      setMfaCode("");
+                      setMfaNotice(null);
+                      setErrorMessage(null);
                     }}
                   >
-                    이메일 다시 입력하기
+                    비밀번호 입력으로 돌아가기
                   </Button>
-                </form>
-              )}
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="xs"
+                    loading={resending}
+                    onClick={() => void handleResendMfa()}
+                  >
+                    코드 다시 보내기
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <form className="den-login-form" onSubmit={(e) => void handlePasswordSubmit(e)}>
+                {errorMessage ? (
+                  <Callout color="danger" size="s" role="alert">
+                    <p>{errorMessage}</p>
+                  </Callout>
+                ) : null}
 
-              <p className="den-login-help">
-                처음 참여하시나요? 관리자에게 초대 링크를 받거나 이메일 OTP 로그인을 이용하세요.
-              </p>
-            </div>
+                <TextField
+                  type="email"
+                  variant="filled"
+                  size="m"
+                  aria-label="이메일"
+                  autoComplete="email"
+                  placeholder="이메일 입력 (name@company.com)"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+
+                <TextField
+                  type="password"
+                  variant="filled"
+                  size="m"
+                  aria-label="비밀번호"
+                  autoComplete="current-password"
+                  placeholder="비밀번호 입력"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+
+                <Button
+                  type="submit"
+                  color="brand"
+                  variant="accent"
+                  size="m"
+                  loading={submitting}
+                  className="den-login-submit"
+                >
+                  계속하기
+                </Button>
+
+                <p className="den-login-help">
+                  계정 초대나 비밀번호 재설정은 워크스페이스 관리자에게 문의하세요.
+                </p>
+              </form>
+            )}
           </div>
 
           <footer className="den-login-brand-foot">

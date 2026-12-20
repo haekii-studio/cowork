@@ -29,6 +29,22 @@ export class SmtpMailSender implements MailSenderPort {
 
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
+  async isEmailMfaRequired(): Promise<boolean> {
+    const row = await this.tx.inReadTx(async () => {
+      const rows = await this.tx
+        .current()
+        .select({
+          enabled: workspaceSmtpSettings.enabled,
+          requireEmailMfa: workspaceSmtpSettings.requireEmailMfa,
+        })
+        .from(workspaceSmtpSettings)
+        .where(eq(workspaceSmtpSettings.id, 1))
+        .limit(1);
+      return rows[0] ?? null;
+    });
+    return Boolean(row?.enabled && row.requireEmailMfa);
+  }
+
   async send(message: MailMessage): Promise<MailDeliveryResult> {
     const config = await this.loadConfig();
     if (!config || !config.enabled) {

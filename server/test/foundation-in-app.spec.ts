@@ -15,6 +15,7 @@ import {
   verifyPkceS256,
 } from "../src/modules/identity/domain/oauth/pkce.policy";
 import { AuthOtp } from "../src/modules/identity/domain/otp/auth-otp";
+import { HmacSessionSigner } from "../src/modules/identity/infrastructure/hmac-session-signer";
 import { Notification } from "../src/modules/notifications/domain/notification";
 import { AppFile } from "../src/modules/storage/domain/app-file";
 
@@ -326,6 +327,7 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
       smtp.update(
         {
           enabled: true,
+          requireEmailMfa: true,
           host: "smtp.example.com",
           port: 465,
           secure: true,
@@ -337,7 +339,35 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
         NOW,
       );
       expect(smtp.enabled).toBe(true);
+      expect(smtp.requireEmailMfa).toBe(true);
       expect(smtp.host).toBe("smtp.example.com");
+
+      // SMTP를 비활성화하면 requireEmailMfa도 자동으로 꺼져 잠금 사고를 방지한다.
+      smtp.update(
+        {
+          enabled: false,
+          requireEmailMfa: true,
+          host: "smtp.example.com",
+          port: 465,
+          secure: true,
+          username: "mailer",
+          fromAddress: "noreply@example.com",
+        },
+        "admin-1",
+        NOW,
+      );
+      expect(smtp.requireEmailMfa).toBe(false);
+    });
+
+    it("HmacSessionSigner는 2단계 인증 챌린지 토큰을 세션 토큰으로 오용할 수 없도록 격리한다", () => {
+      const signer = new HmacSessionSigner();
+      const sessionToken = signer.sign("user-1", NOW);
+      const mfaToken = signer.signMfaChallenge("user-1", "user@example.com", NOW);
+
+      expect(signer.verify(sessionToken, NOW)?.uid).toBe("user-1");
+      expect(signer.verify(mfaToken, NOW)).toBeNull();
+      expect(signer.verifyMfaChallenge(mfaToken, NOW)?.email).toBe("user@example.com");
+      expect(signer.verifyMfaChallenge(sessionToken, NOW)).toBeNull();
     });
   });
 });
