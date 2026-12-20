@@ -13,6 +13,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { FeedSourceView } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
@@ -30,6 +31,11 @@ const SYNC_STATUS_LABELS: Record<FeedSourceView["lastSyncStatus"], string> = {
 };
 
 export const Route = createFileRoute("/_app/admin/feeds")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.feedSources,
+      queryFn: () => denApi.catalog.listFeeds(),
+    }),
   component: AdminFeedsPage,
 });
 

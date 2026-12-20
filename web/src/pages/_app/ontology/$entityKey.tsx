@@ -14,6 +14,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { isAdminRole } from "@/shared/lib/permissions";
@@ -45,6 +46,11 @@ const ASSET_TYPE_LABELS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/_app/ontology/$entityKey")({
+  loader: ({ context, params }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.ontologyDetail(params.entityKey),
+      queryFn: () => denApi.ontology.get(params.entityKey),
+    }),
   component: OntologyDetailPage,
 });
 

@@ -34,6 +34,7 @@ import {
   type SelectedSkillUploadFile,
 } from "@/features/catalog/skill-folder-picker";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   CatalogItemSummary,
@@ -54,6 +55,17 @@ export const Route = createFileRoute("/_app/catalog/")({
     typeof search.category === "string" && search.category.trim().length > 0
       ? { category: search.category.trim() }
       : {},
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.catalogList({ size: 100 }),
+        queryFn: () => denApi.catalog.list({ size: 100 }),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.assistantProfile,
+        queryFn: () => denApi.assistant.getProfile(),
+      }),
+    ]),
   component: CatalogPage,
 });
 

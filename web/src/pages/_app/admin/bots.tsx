@@ -12,6 +12,7 @@ import {
 } from "@haekii-studio/ui-react";
 import { BotEditorWorkbench } from "@/features/assistant/bot-editor-workbench";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import {
   BOT_AVATAR_COLORS,
@@ -25,6 +26,11 @@ import { Page } from "@/shared/ui/layout/page";
 export const Route = createFileRoute("/_app/admin/bots")({
   validateSearch: (search: Record<string, unknown>): { botId?: string } =>
     typeof search.botId === "string" ? { botId: search.botId } : {},
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.assistantBots,
+      queryFn: () => denApi.assistant.listBots(),
+    }),
   component: AdminOrgBotsPage,
 });
 

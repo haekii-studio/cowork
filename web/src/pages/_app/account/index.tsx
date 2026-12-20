@@ -4,6 +4,7 @@ import { Avatar, Badge, Button, Spinner, useToast } from "@haekii-studio/ui-reac
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
@@ -16,6 +17,11 @@ import {
 } from "@/shared/ui/layout/settings-page";
 
 export const Route = createFileRoute("/_app/account/")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.oauthGrants,
+      queryFn: () => denApi.oauth.listGrants(),
+    }),
   component: AccountProfilePage,
 });
 

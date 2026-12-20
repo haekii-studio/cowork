@@ -20,6 +20,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   OntologyDomainGroup,
@@ -49,7 +50,19 @@ import {
   type TableRowMenuItem,
 } from "@/shared/ui/table-controls";
 
+const DEFAULT_ONTOLOGY_LIST_PARAMS = {
+  q: undefined,
+  namespace: undefined,
+  status: undefined,
+  size: 50,
+} as const;
+
 export const Route = createFileRoute("/_app/ontology/")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.ontologyList(DEFAULT_ONTOLOGY_LIST_PARAMS),
+      queryFn: () => denApi.ontology.list(DEFAULT_ONTOLOGY_LIST_PARAMS),
+    }),
   component: OntologyListPage,
 });
 

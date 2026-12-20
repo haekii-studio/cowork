@@ -30,8 +30,29 @@ function upsertHeadMeta(name: string, content: string): void {
   meta.content = content;
 }
 
+const BOOT_BRAND_STORAGE_KEY = "den:boot-brand:v1";
+
+function persistBootBrand(branding: PublicBrandingView): void {
+  try {
+    const title = branding.tagline ? `${branding.name} — ${branding.tagline}` : branding.name;
+    localStorage.setItem(
+      BOOT_BRAND_STORAGE_KEY,
+      JSON.stringify({
+        hasCustomLogo: branding.hasCustomLogo,
+        logoUrl: branding.logoUrl,
+        themeColor: branding.themeColor,
+        title,
+      }),
+    );
+  } catch {
+    // 저장소 접근 불가 환경에서는 무시합니다.
+  }
+}
+
 export function BrandingHeadSync() {
-  const branding = useWorkspaceBranding();
+  const brandingQuery = useQuery(brandingQueryOptions());
+  const branding = brandingQuery.data ?? DEFAULT_BRANDING;
+  const loadedBranding = brandingQuery.data;
 
   useEffect(() => {
     document.title = branding.tagline ? `${branding.name} — ${branding.tagline}` : branding.name;
@@ -53,6 +74,13 @@ export function BrandingHeadSync() {
     branding.tagline,
     branding.themeColor,
   ]);
+
+  // 실제 서버 응답이 도착한 경우에만 부트 캐시를 갱신해 기본값으로 커스텀 로고가 덮이지 않게 합니다.
+  useEffect(() => {
+    if (loadedBranding) {
+      persistBootBrand(loadedBranding);
+    }
+  }, [loadedBranding]);
 
   return null;
 }

@@ -18,6 +18,7 @@ import {
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PatScope, PatView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
@@ -30,6 +31,17 @@ import { StatusDotBadge } from "@/shared/ui/status-badge";
 import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/account/developer")({
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.tokens,
+        queryFn: () => denApi.tokens.list(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.projects,
+        queryFn: () => denApi.projects.list(),
+      }),
+    ]),
   component: AccountDeveloperPage,
 });
 

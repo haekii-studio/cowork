@@ -9121,3 +9121,149 @@
     padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ── SPA 라우트 전환 (브라우저 최상단 프로그레스 바 · 본문 범위 View Transitions) ── */
+.den-route-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+
+.den-route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 200;
+  height: 3px;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 18%, transparent);
+  transition: opacity 200ms ease-out;
+}
+
+.den-route-progress[data-phase="running"] {
+  opacity: 1;
+}
+
+.den-route-progress[data-phase="finishing"] {
+  opacity: 0;
+  transition: opacity 220ms ease-out 60ms;
+}
+
+.den-route-progress-beam {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 44%;
+  border-radius: 0 9999px 9999px 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--hkui-sys-color-brand-fill-loud) 28%,
+    var(--hkui-sys-color-brand-fill-loud) 76%,
+    color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 55%, white) 94%,
+    transparent 100%
+  );
+  box-shadow: 0 0 12px color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 65%, transparent);
+  transform: translateX(-100%);
+  will-change: transform, width;
+}
+
+.den-route-progress[data-phase="running"] .den-route-progress-beam {
+  animation: den-route-progress-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.den-route-progress[data-phase="finishing"] .den-route-progress-beam {
+  animation: none;
+  width: 100%;
+  transform: translateX(0);
+  background: var(--hkui-sys-color-brand-fill-loud);
+  transition:
+    width 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes den-route-progress-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .den-route-progress[data-phase="running"] .den-route-progress-beam {
+    animation: none;
+    width: 100%;
+    transform: translateX(0);
+    background: var(--hkui-sys-color-brand-fill-loud);
+    opacity: 0.72;
+  }
+}
+
+/* 루트 전체가 아닌 본문 콘텐츠(.den-route-content)만 부드럽게 교차 페이드합니다. */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+html:active-view-transition-type(den-content) .den-route-content {
+  view-transition-name: den-content;
+}
+
+::view-transition-group(den-content) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-image-pair(den-content) {
+  isolation: isolate;
+  overflow: clip;
+}
+
+::view-transition-old(den-content),
+::view-transition-new(den-content) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: plus-lighter;
+}
+
+/* 모바일 하단 글래스 막대는 본문 전환 위에 고정해 깜박임·블러 모서리 튐을 방지합니다. */
+@media (max-width: 767px) {
+  html:active-view-transition-type(den-content) .den-phone-pill {
+    view-transition-name: den-phone-bar;
+  }
+
+  html:active-view-transition-type(den-content) .den-phone-search-btn {
+    view-transition-name: den-phone-search;
+  }
+
+  ::view-transition-group(den-phone-bar),
+  ::view-transition-group(den-phone-search) {
+    animation: none;
+    overflow: hidden;
+    border-radius: 9999px;
+  }
+
+  ::view-transition-image-pair(den-phone-bar),
+  ::view-transition-image-pair(den-phone-search) {
+    overflow: hidden;
+    border-radius: 9999px;
+  }
+
+  ::view-transition-old(den-phone-bar),
+  ::view-transition-old(den-phone-search) {
+    display: none;
+  }
+
+  ::view-transition-new(den-phone-bar),
+  ::view-transition-new(den-phone-search) {
+    animation: none;
+  }
+}

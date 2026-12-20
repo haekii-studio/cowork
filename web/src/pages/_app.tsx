@@ -1,6 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Spinner } from "@haekii-studio/ui-react";
 import { meQueryOptions } from "@/shared/api/den-api";
 import { AppShell } from "@/shared/ui/layout/app-shell";
 
@@ -12,11 +11,8 @@ export const Route = createFileRoute("/_app")({
       throw redirect({ to: "/login" });
     }
   },
-  pendingComponent: () => (
-    <div className="den-login-wrap">
-      <Spinner size="l" label="인증 상태 확인 중" />
-    </div>
-  ),
+  // 초기 진입은 index.html 부트 스플래시가 덮고, 페이지 전환은 직전 화면을 유지하므로 별도 스피너를 두지 않습니다.
+  pendingComponent: () => null,
   component: AuthenticatedLayout,
 });
 

@@ -11,12 +11,18 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPage, SettingsRow, SettingsSection } from "@/shared/ui/layout/settings-page";
 
 export const Route = createFileRoute("/_app/admin/smtp")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.smtpSettings,
+      queryFn: () => denApi.smtp.get(),
+    }),
   component: AdminSmtpPage,
 });
 

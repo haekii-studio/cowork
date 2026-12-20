@@ -26,6 +26,7 @@ import { AssistantComposerBar } from "@/features/assistant/assistant-composer-ba
 import { AssistantContextPanel } from "@/features/assistant/assistant-context-panel";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantApprovalView,
@@ -55,6 +56,36 @@ function readInspectorWidth(): number {
 export const Route = createFileRoute("/_app/assistant")({
   validateSearch: (search: Record<string, unknown>): { botId?: string } =>
     typeof search.botId === "string" ? { botId: search.botId } : {},
+  loaderDeps: ({ search }) => ({ botId: search.botId }),
+  loader: async ({ context, deps }) => {
+    const bots = await prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.assistantBots,
+      queryFn: () => denApi.assistant.listBots(),
+    });
+    if (!bots || bots.length === 0) return;
+    const activeBot =
+      (deps.botId ? bots.find((b) => b.id === deps.botId) : undefined) ??
+      bots.find((b) => b.isDefault) ??
+      bots[0];
+    if (!activeBot) return;
+    const [, threads] = await Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.assistantBotMemories(activeBot.id),
+        queryFn: () => denApi.assistant.listBotMemories(activeBot.id),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.assistantThreadsByBot(activeBot.id),
+        queryFn: () => denApi.assistant.listThreads(activeBot.id),
+      }),
+    ]);
+    const firstThreadId = threads?.[0]?.id;
+    if (firstThreadId) {
+      await prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.assistantThread(firstThreadId),
+        queryFn: () => denApi.assistant.getThread(firstThreadId),
+      });
+    }
+  },
   component: AssistantPage,
 });
 

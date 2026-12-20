@@ -15,6 +15,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ProjectView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
@@ -45,6 +46,11 @@ const PROJECT_VISIBILITY_OPTIONS = [
 type ProjectVisibilityFilter = (typeof PROJECT_VISIBILITY_OPTIONS)[number]["value"];
 
 export const Route = createFileRoute("/_app/admin/projects")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.projects,
+      queryFn: () => denApi.projects.list(),
+    }),
   component: AdminProjectsPage,
 });
 

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Badge, Button, SegmentedControl, Spinner, Table } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
@@ -13,6 +14,17 @@ import { StatusDotBadge, type TableIconTone } from "@/shared/ui/status-badge";
 import { TableControlBar, TableFilterChip } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/admin/audit-logs")({
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.securityAuditLogs({ limit: 50 }),
+        queryFn: () => denApi.securityAudit.list({ limit: 50 }),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.mcpAuditLogs({ limit: 50 }),
+        queryFn: () => denApi.mcp.listAuditLogs({ limit: 50 }),
+      }),
+    ]),
   component: AdminAuditLogsPage,
 });
 

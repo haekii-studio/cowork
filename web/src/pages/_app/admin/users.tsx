@@ -20,6 +20,7 @@ import {
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   CreatedInvitationView,
@@ -42,6 +43,17 @@ import {
 } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/admin/users")({
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.users,
+        queryFn: () => denApi.auth.listUsers(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.invitations,
+        queryFn: () => denApi.invitations.list(),
+      }),
+    ]),
   component: AdminUsersPage,
 });
 

@@ -3,10 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Spinner } from "@haekii-studio/ui-react";
 import { BotEditorWorkbench } from "@/features/assistant/bot-editor-workbench";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/account/bot")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.assistantProfile,
+      queryFn: () => denApi.assistant.getProfile(),
+    }),
   component: AccountBotSettingsPage,
 });
 

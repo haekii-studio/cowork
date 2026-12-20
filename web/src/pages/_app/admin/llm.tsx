@@ -15,6 +15,7 @@ import {
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { LlmProviderType, LlmProviderView } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
@@ -24,6 +25,11 @@ import { StatusDotBadge } from "@/shared/ui/status-badge";
 import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/admin/llm")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.llmProviders,
+      queryFn: () => denApi.llmProviders.list(),
+    }),
   component: AdminLlmProvidersPage,
 });
 

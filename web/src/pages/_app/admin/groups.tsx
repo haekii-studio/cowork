@@ -18,6 +18,7 @@ import {
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { GroupView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
@@ -29,6 +30,17 @@ import { Page } from "@/shared/ui/layout/page";
 import { TableControlBar, TableRowMenu } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/admin/groups")({
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.groups,
+        queryFn: () => denApi.groups.list(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.users,
+        queryFn: () => denApi.auth.listUsers(),
+      }),
+    ]),
   component: AdminGroupsPage,
 });
 

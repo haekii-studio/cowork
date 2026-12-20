@@ -17,6 +17,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemType } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
@@ -27,6 +28,21 @@ import { CatalogTypeBadge, OntologyStatusBadge } from "@/shared/ui/status-badge"
 import { TextDiff } from "@/shared/ui/text-diff";
 
 export const Route = createFileRoute("/_app/admin/governance")({
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.catalogProposals("pending"),
+        queryFn: () => denApi.catalog.listProposals("pending"),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.ontologyList({ status: "needs-review", size: 50 }),
+        queryFn: () => denApi.ontology.list({ status: "needs-review", size: 50 }),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.catalogList({ status: "needs-review", size: 50 }),
+        queryFn: () => denApi.catalog.list({ status: "needs-review", size: 50 }),
+      }),
+    ]),
   component: AdminGovernancePage,
 });
 

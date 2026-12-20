@@ -5,6 +5,7 @@ import { Badge, Button, Spinner, TextField, Tooltip, useToast } from "@haekii-st
 import { useDenTheme } from "@/app/providers/theme-store";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "@/features/apps/oauth-consent-dialog";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { AppDetailView, AppSummaryView, OAuthScope } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
@@ -70,6 +71,21 @@ export const Route = createFileRoute("/_app/explore")({
       typeof search.path === "string" && search.path.startsWith("/") ? search.path : undefined,
     consent: String(search.consent ?? "") === "1" ? "1" : undefined,
   }),
+  loaderDeps: ({ search }) => ({ app: search.app }),
+  loader: async ({ context, deps }) => {
+    await Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.apps,
+        queryFn: () => denApi.apps.list(),
+      }),
+      deps.app
+        ? prefetchQuiet(context.queryClient, {
+            queryKey: denQueryKeys.appDetail(deps.app),
+            queryFn: () => denApi.apps.get(deps.app!),
+          })
+        : Promise.resolve(),
+    ]);
+  },
   component: ExploreWorkspacePage,
 });
 

@@ -6,6 +6,7 @@ import { configureIcons } from "@haekii-studio/ui/core/icons";
 import { solarCoreIcons } from "@/shared/ui/icon";
 import { queryClient } from "@/app/providers/query-client";
 import { initThemeOnBoot } from "@/app/providers/theme-store";
+import { BootCoverController } from "@/app/router/boot-cover-controller";
 import { router } from "@/app/router/router";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "@/app/styles/den.css";
@@ -21,6 +22,7 @@ if (!rootEl) {
 createRoot(rootEl).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
+      <BootCoverController router={router} />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,

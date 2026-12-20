@@ -35,6 +35,7 @@ import {
   type SelectedSkillUploadFile,
 } from "@/features/catalog/skill-folder-picker";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemType, CatalogRuntime } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
@@ -49,6 +50,29 @@ import {
 } from "@/shared/ui/status-badge";
 
 export const Route = createFileRoute("/_app/catalog/$itemType/$slug")({
+  loader: ({ context, params }) => {
+    const parsedType = params.itemType as CatalogItemType;
+    return Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.catalogDetail(parsedType, params.slug),
+        queryFn: () => denApi.catalog.get(parsedType, params.slug),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.assistantProfile,
+        queryFn: () => denApi.assistant.getProfile(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.catalogRevisions(parsedType, params.slug),
+        queryFn: () => denApi.catalog.listRevisions(parsedType, params.slug),
+      }),
+      parsedType === "app"
+        ? prefetchQuiet(context.queryClient, {
+            queryKey: denQueryKeys.appDetail(params.slug),
+            queryFn: () => denApi.apps.get(params.slug),
+          })
+        : Promise.resolve(),
+    ]);
+  },
   component: CatalogDetailPage,
 });
 
