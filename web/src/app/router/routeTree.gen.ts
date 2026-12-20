@@ -18,6 +18,7 @@ import { Route as AppDeveloperRouteImport } from './../../pages/_app/developer'
 import { Route as AppExploreRouteImport } from './../../pages/_app/explore'
 import { Route as AppNotificationsRouteImport } from './../../pages/_app/notifications'
 import { Route as AppProjectsRouteImport } from './../../pages/_app/projects'
+import { Route as AppSearchRouteImport } from './../../pages/_app/search'
 import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
 import { Route as AppAccountBotRouteImport } from './../../pages/_app/account/bot'
@@ -86,6 +87,11 @@ const AppNotificationsRoute = AppNotificationsRouteImport.update({
 const AppProjectsRoute = AppProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof AppExploreRoute
   '/notifications': typeof AppNotificationsRoute
   '/projects': typeof AppProjectsRoute
+  '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/account/bot': typeof AppAccountBotRoute
   '/account/developer': typeof AppAccountDeveloperRoute
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/explore': typeof AppExploreRoute
   '/notifications': typeof AppNotificationsRoute
   '/projects': typeof AppProjectsRoute
+  '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/account/bot': typeof AppAccountBotRoute
@@ -293,6 +301,7 @@ export interface FileRoutesById {
   '/_app/explore': typeof AppExploreRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/projects': typeof AppProjectsRoute
+  '/_app/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/account/bot': typeof AppAccountBotRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/notifications'
     | '/projects'
+    | '/search'
     | '/invite/$token'
     | '/account/bot'
     | '/account/developer'
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/notifications'
     | '/projects'
+    | '/search'
     | '/invite/$token'
     | '/'
     | '/account/bot'
@@ -400,6 +411,7 @@ export interface FileRouteTypes {
     | '/_app/explore'
     | '/_app/notifications'
     | '/_app/projects'
+    | '/_app/search'
     | '/invite/$token'
     | '/_app/'
     | '/_app/account/bot'
@@ -497,6 +509,13 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof AppProjectsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
     '/invite/$token': {
@@ -718,6 +737,7 @@ interface AppRouteChildren {
   AppExploreRoute: typeof AppExploreRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppProjectsRoute: typeof AppProjectsRoute
+  AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAccountBotRoute: typeof AppAccountBotRoute
   AppAccountDeveloperRoute: typeof AppAccountDeveloperRoute
@@ -740,6 +760,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExploreRoute: AppExploreRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppProjectsRoute: AppProjectsRoute,
+  AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
   AppAccountBotRoute: AppAccountBotRoute,
   AppAccountDeveloperRoute: AppAccountDeveloperRoute,

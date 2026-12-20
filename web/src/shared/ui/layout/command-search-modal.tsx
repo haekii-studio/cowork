@@ -1,12 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Badge, ModalDialog, Spinner, TextField } from "@haekii-studio/ui-react";
-import { Icon, type IconName } from "@/shared/ui/icon";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { useCommandSearch, type SearchResultItem } from "@/shared/lib/use-command-search";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { CATALOG_TYPE_LABELS, ONTOLOGY_STATUS_LABELS } from "@/shared/ui/status-badge";
-import { getSearchableNavItems, type DenNavPath } from "./nav";
+import { Icon } from "@/shared/ui/icon";
 
 interface CommandSearchModalProps {
   open: boolean;
@@ -14,33 +10,12 @@ interface CommandSearchModalProps {
   onClose: () => void;
 }
 
-interface SearchResultItem {
-  id: string;
-  group: "메뉴" | "지식 허브" | "마켓스토어";
-  title: string;
-  subtitle?: string;
-  badge?: string;
-  icon: IconName;
-  onSelect: () => Promise<void>;
-}
-
 export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-
-  const trimmed = query.trim();
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(trimmed);
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [trimmed]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -56,88 +31,17 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
     }
   }, [open]);
 
-  const ontologyQuery = useQuery({
-    queryKey: denQueryKeys.ontologyList({ q: debouncedQuery || undefined, size: 6 }),
-    queryFn: () => denApi.ontology.list({ q: debouncedQuery || undefined, size: 6 }),
+  const { results, grouped, isFetching } = useCommandSearch({
     enabled: open,
+    isAdmin,
+    query,
   });
-
-  const catalogQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ q: debouncedQuery || undefined, size: 6 }),
-    queryFn: () => denApi.catalog.list({ q: debouncedQuery || undefined, size: 6 }),
-    enabled: open,
-  });
-
-  const navItems = useMemo(() => getSearchableNavItems(isAdmin), [isAdmin]);
-
-  const results = useMemo<SearchResultItem[]>(() => {
-    const lower = trimmed.toLowerCase();
-    const list: SearchResultItem[] = [];
-
-    for (const item of navItems) {
-      if (
-        !lower ||
-        item.label.toLowerCase().includes(lower) ||
-        (item.description?.toLowerCase().includes(lower) ?? false) ||
-        item.to.toLowerCase().includes(lower)
-      ) {
-        list.push({
-          id: `nav:${item.to}`,
-          group: "메뉴",
-          title: item.label,
-          subtitle: item.description,
-          badge: item.adminOnly ? "관리" : undefined,
-          icon: item.icon,
-          onSelect: async () => {
-            await navigate({ to: item.to as DenNavPath });
-          },
-        });
-      }
-    }
-
-    for (const entity of ontologyQuery.data?.items ?? []) {
-      list.push({
-        id: `ont:${entity.id}`,
-        group: "지식 허브",
-        title: entity.title,
-        subtitle: entity.entityKey,
-        badge: ONTOLOGY_STATUS_LABELS[entity.status],
-        icon: "layers",
-        onSelect: async () => {
-          await navigate({
-            to: "/ontology/$entityKey",
-            params: { entityKey: entity.entityKey },
-          });
-        },
-      });
-    }
-
-    for (const asset of catalogQuery.data?.items ?? []) {
-      list.push({
-        id: `cat:${asset.id}`,
-        group: "마켓스토어",
-        title: asset.title,
-        subtitle: asset.canonicalKey,
-        badge: CATALOG_TYPE_LABELS[asset.itemType],
-        icon: "shapes",
-        onSelect: async () => {
-          await navigate({
-            to: "/catalog/$itemType/$slug",
-            params: { itemType: asset.itemType, slug: asset.slug },
-          });
-        },
-      });
-    }
-
-    return list;
-  }, [trimmed, navItems, ontologyQuery.data, catalogQuery.data, navigate]);
 
   const clampedIndex = results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
   const activeOptionId = results[clampedIndex] ? `den-cmd-opt-${clampedIndex}` : undefined;
 
   const handleDialogClose = () => {
     setQuery("");
-    setDebouncedQuery("");
     setActiveIndex(0);
     onClose();
   };
@@ -167,16 +71,6 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
     }
   };
 
-  const grouped = useMemo(() => {
-    const map = new Map<SearchResultItem["group"], Array<{ item: SearchResultItem; idx: number }>>();
-    results.forEach((item, idx) => {
-      const bucket = map.get(item.group) ?? [];
-      bucket.push({ item, idx });
-      map.set(item.group, bucket);
-    });
-    return Array.from(map.entries());
-  }, [results]);
-
   return (
     <ModalDialog
       id="den-command-search"
@@ -199,10 +93,10 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
             aria-expanded={open}
             aria-controls="den-cmd-listbox"
             aria-activedescendant={activeOptionId}
-            placeholder="메뉴, 회사 지식, 스킬·도구 검색..."
+            placeholder="메뉴, 대화방, 회사 지식, 스킬·도구 검색..."
             start={<Icon name="search" size={18} />}
             end={
-              ontologyQuery.isFetching || catalogQuery.isFetching ? (
+              isFetching ? (
                 <Spinner size="s" label="검색 중" />
               ) : (
                 <kbd className="den-kbd">ESC</kbd>

@@ -1,6 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
-import { Button, Popover, TextField } from "@haekii-studio/ui-react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { BottomSheet, Button, Popover, TextField } from "@haekii-studio/ui-react";
 import type { IconName } from "@/shared/config/icons";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "./icon";
 
 function closePopoverById(id: string) {
@@ -19,11 +20,15 @@ export interface TableControlBarProps {
   countLabel?: string;
   sort?: ReactNode;
   rightExtra?: ReactNode;
+  /** 모바일에서 다중 선택 체크박스를 토글할 수 있을 때 전달 */
+  selectionMode?: boolean;
+  onToggleSelectionMode?: () => void;
 }
 
 /**
- * Mercury 결 테이블 바로 위에 놓이는 무테두리 1줄 컨트롤 바.
- * 좌측: 무테두리 filled 검색 · 필터 칩 · 조건부 초기화 / 우측: 건수 · 정렬
+ * Mercury 결 테이블 바로 위에 놓이는 무테두리 컨트롤 바.
+ * - 데스크톱: 좌측 검색 · 필터 칩 · 초기화 / 우측 건수 · 정렬 1줄 배치
+ * - 모바일: 1줄 검색창(우측 건수/선택 토글) + 1줄 가로 스크롤 필터·정렬 칩 레일(줄바꿈 없음)
  */
 export function TableControlBar({
   searchValue,
@@ -36,10 +41,14 @@ export function TableControlBar({
   countLabel,
   sort,
   rightExtra,
+  selectionMode = false,
+  onToggleSelectionMode,
 }: TableControlBarProps) {
+  const hasChipRail = Boolean(filters || sort || (hasActiveFilters && onResetFilters) || rightExtra);
+
   return (
     <div className="den-table-ctrl-bar">
-      <div className="den-table-ctrl-left">
+      <div className="den-table-ctrl-top">
         {onSearchChange !== undefined ? (
           <div className="den-table-search">
             <TextField
@@ -65,19 +74,51 @@ export function TableControlBar({
             />
           </div>
         ) : null}
-        {filters}
-        {hasActiveFilters && onResetFilters ? (
-          <Button type="button" variant="plain" size="s" onClick={onResetFilters}>
-            초기화
+
+        {onToggleSelectionMode ? (
+          <Button
+            type="button"
+            variant={selectionMode ? "filled" : "plain"}
+            color={selectionMode ? "brand" : "neutral"}
+            size="s"
+            className="den-mobile-only den-table-select-toggle"
+            onClick={onToggleSelectionMode}
+          >
+            {selectionMode ? "완료" : "선택"}
           </Button>
         ) : null}
+
+        {countLabel ? <span className="den-table-count den-mobile-only">{countLabel}</span> : null}
       </div>
 
-      {countLabel || sort || rightExtra ? (
-        <div className="den-table-ctrl-right">
-          {countLabel ? <span className="den-table-count">{countLabel}</span> : null}
-          {sort}
-          {rightExtra}
+      {hasChipRail ? (
+        <div className="den-table-ctrl-rail">
+          <div className="den-table-ctrl-left">
+            {filters}
+            {hasActiveFilters && onResetFilters ? (
+              <Button
+                type="button"
+                variant="plain"
+                size="s"
+                className="den-table-reset-btn"
+                onClick={onResetFilters}
+              >
+                초기화
+              </Button>
+            ) : null}
+          </div>
+
+          {countLabel || sort || rightExtra ? (
+            <div className="den-table-ctrl-right">
+              {countLabel ? <span className="den-table-count den-desktop-only">{countLabel}</span> : null}
+              {sort}
+              {rightExtra}
+            </div>
+          ) : null}
+        </div>
+      ) : countLabel ? (
+        <div className="den-table-ctrl-right den-desktop-only">
+          <span className="den-table-count">{countLabel}</span>
         </div>
       ) : null}
     </div>
@@ -100,7 +141,8 @@ export interface TableFilterChipProps<T extends string> {
 
 /**
  * 무테두리 filled 필터 칩.
- * 기본값이면 중립 면 + ⌄, 필터가 적용되면 브랜드 채움 면 + 선택 값 + 즉시 해제 × 버튼을 표시한다.
+ * - 데스크톱: Popover 드롭다운으로 옵션 선택
+ * - 모바일: Haekii UI BottomSheet로 옵션 선택 (48px 터치 행 · 스와이프 닫기)
  */
 export function TableFilterChip<T extends string>({
   label,
@@ -110,7 +152,12 @@ export function TableFilterChip<T extends string>({
   onChange,
   icon,
 }: TableFilterChipProps<T>) {
-  const popoverId = `den-filter-${useId().replaceAll(":", "")}`;
+  const uid = useId().replaceAll(":", "");
+  const popoverId = `den-filter-${uid}`;
+  const sheetId = `den-filter-sheet-${uid}`;
+  const sheetRef = useRef<HTMLDialogElement>(null);
+  const isMobile = useIsMobile();
+
   const isActive = value !== defaultValue;
   const currentOption = options.find((opt) => opt.value === value);
 
@@ -118,9 +165,11 @@ export function TableFilterChip<T extends string>({
     <div className="den-filter-chip" data-active={isActive ? "" : undefined}>
       <button
         type="button"
-        popoverTarget={popoverId}
+        popoverTarget={isMobile ? undefined : popoverId}
         className="den-filter-chip-trigger"
         aria-label={`${label} 필터`}
+        aria-haspopup={isMobile ? "dialog" : "listbox"}
+        onClick={isMobile ? () => sheetRef.current?.showModal() : undefined}
       >
         {icon && !isActive ? <Icon name={icon} size={13} /> : null}
         <span>{isActive ? `${label} · ${currentOption?.label ?? value}` : label}</span>
@@ -137,30 +186,73 @@ export function TableFilterChip<T extends string>({
         </button>
       ) : null}
 
-      <Popover id={popoverId} label={`${label} 필터 선택`} className="den-popover-menu">
-        <div className="den-popover-menu-list" role="listbox" aria-label={label}>
-          {options.map((opt) => {
-            const selected = opt.value === value;
-            return (
-              <button
-                key={opt.value}
+      {isMobile ? (
+        <BottomSheet id={sheetId} ref={sheetRef} label={`${label} 필터 선택`} className="den-action-sheet">
+          <div className="den-action-sheet-head">
+            <h3 className="den-action-sheet-title">{label}</h3>
+            {isActive ? (
+              <Button
                 type="button"
-                role="option"
-                aria-selected={selected}
-                className="den-popover-menu-item"
-                data-selected={selected ? "" : undefined}
+                variant="plain"
+                size="xs"
                 onClick={() => {
-                  onChange(opt.value);
-                  closePopoverById(popoverId);
+                  onChange(defaultValue);
+                  sheetRef.current?.close();
                 }}
               >
-                <span className="den-popover-menu-item-label">{opt.label}</span>
-                {selected ? <Icon name="check" size={14} /> : null}
-              </button>
-            );
-          })}
-        </div>
-      </Popover>
+                초기화
+              </Button>
+            ) : null}
+          </div>
+          <div className="den-action-sheet-list" role="listbox" aria-label={label}>
+            {options.map((opt) => {
+              const selected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className="den-action-sheet-item"
+                  data-selected={selected ? "" : undefined}
+                  onClick={() => {
+                    onChange(opt.value);
+                    sheetRef.current?.close();
+                  }}
+                >
+                  <span className="den-action-sheet-item-label">{opt.label}</span>
+                  {selected ? <Icon name="check" size={16} /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </BottomSheet>
+      ) : (
+        <Popover id={popoverId} label={`${label} 필터 선택`} className="den-popover-menu">
+          <div className="den-popover-menu-list" role="listbox" aria-label={label}>
+            {options.map((opt) => {
+              const selected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className="den-popover-menu-item"
+                  data-selected={selected ? "" : undefined}
+                  onClick={() => {
+                    onChange(opt.value);
+                    closePopoverById(popoverId);
+                  }}
+                >
+                  <span className="den-popover-menu-item-label">{opt.label}</span>
+                  {selected ? <Icon name="check" size={14} /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </Popover>
+      )}
     </div>
   );
 }
@@ -177,57 +269,98 @@ export interface TableSortMenuProps<T extends string> {
   ariaLabel?: string;
 }
 
-/** 표 우측 끝에 놓이는 가벼운 정렬 드롭다운 트리거 */
+/**
+ * 정렬 선택 트리거.
+ * - 데스크톱: 표 우측 끝 Popover 드롭다운
+ * - 모바일: 칩 레일 안에서 Haekii UI BottomSheet로 정렬 선택
+ */
 export function TableSortMenu<T extends string>({
   value,
   options,
   onChange,
   ariaLabel = "정렬 기준 선택",
 }: TableSortMenuProps<T>) {
-  const popoverId = `den-sort-${useId().replaceAll(":", "")}`;
+  const uid = useId().replaceAll(":", "");
+  const popoverId = `den-sort-${uid}`;
+  const sheetId = `den-sort-sheet-${uid}`;
+  const sheetRef = useRef<HTMLDialogElement>(null);
+  const isMobile = useIsMobile();
+
   const current = options.find((opt) => opt.value === value) ?? options[0];
 
   return (
     <>
       <button
         type="button"
-        popoverTarget={popoverId}
+        popoverTarget={isMobile ? undefined : popoverId}
         className="den-sort-trigger"
         aria-label={ariaLabel}
+        aria-haspopup={isMobile ? "dialog" : "listbox"}
+        onClick={isMobile ? () => sheetRef.current?.showModal() : undefined}
       >
         <Icon name="sliders" size={13} />
         <strong>{current?.label ?? value}</strong>
         <Icon name="chevron-down" size={13} />
       </button>
 
-      <Popover
-        id={popoverId}
-        label={ariaLabel}
-        className="den-popover-menu den-popover-menu--end"
-      >
-        <div className="den-popover-menu-list" role="listbox" aria-label={ariaLabel}>
-          {options.map((opt) => {
-            const selected = opt.value === value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className="den-popover-menu-item"
-                data-selected={selected ? "" : undefined}
-                onClick={() => {
-                  onChange(opt.value);
-                  closePopoverById(popoverId);
-                }}
-              >
-                <span className="den-popover-menu-item-label">{opt.label}</span>
-                {selected ? <Icon name="check" size={14} /> : null}
-              </button>
-            );
-          })}
-        </div>
-      </Popover>
+      {isMobile ? (
+        <BottomSheet id={sheetId} ref={sheetRef} label={ariaLabel} className="den-action-sheet">
+          <div className="den-action-sheet-head">
+            <h3 className="den-action-sheet-title">정렬</h3>
+          </div>
+          <div className="den-action-sheet-list" role="listbox" aria-label={ariaLabel}>
+            {options.map((opt) => {
+              const selected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className="den-action-sheet-item"
+                  data-selected={selected ? "" : undefined}
+                  onClick={() => {
+                    onChange(opt.value);
+                    sheetRef.current?.close();
+                  }}
+                >
+                  <span className="den-action-sheet-item-label">{opt.label}</span>
+                  {selected ? <Icon name="check" size={16} /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </BottomSheet>
+      ) : (
+        <Popover
+          id={popoverId}
+          label={ariaLabel}
+          className="den-popover-menu den-popover-menu--end"
+        >
+          <div className="den-popover-menu-list" role="listbox" aria-label={ariaLabel}>
+            {options.map((opt) => {
+              const selected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className="den-popover-menu-item"
+                  data-selected={selected ? "" : undefined}
+                  onClick={() => {
+                    onChange(opt.value);
+                    closePopoverById(popoverId);
+                  }}
+                >
+                  <span className="den-popover-menu-item-label">{opt.label}</span>
+                  {selected ? <Icon name="check" size={14} /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </Popover>
+      )}
     </>
   );
 }
@@ -247,13 +380,19 @@ export interface TableRowMenuProps {
 }
 
 /**
- * 행 우측 호버 시 노출되는 ⋮ 더보기 메뉴.
- * 브라우저 Top-Layer Popover를 사용해 가로 스크롤 표 안에서도 잘리지 않고,
- * 위험 동작(삭제)을 구분선 아래로 격리한다.
+ * 행 우측 ⋮ 더보기 메뉴.
+ * - 데스크톱: Top-Layer Popover 드롭다운
+ * - 모바일: Haekii UI BottomSheet 액션 시트 (48px 터치 행 · 위험 동작 구분)
  */
 export function TableRowMenu({ label, items }: TableRowMenuProps) {
-  const popoverId = `den-row-menu-${useId().replaceAll(":", "")}`;
+  const uid = useId().replaceAll(":", "");
+  const popoverId = `den-row-menu-${uid}`;
+  const sheetId = `den-row-sheet-${uid}`;
+  const sheetRef = useRef<HTMLDialogElement>(null);
+  const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
+
+  const sheetTitle = label.replace(/\s*작업\s*메뉴\s*$/, "").trim() || label;
 
   return (
     <>
@@ -261,48 +400,95 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
         type="button"
         variant="plain"
         size="xs"
-        popoverTarget={popoverId}
+        popoverTarget={isMobile ? undefined : popoverId}
         aria-label={label}
         aria-expanded={open}
+        aria-haspopup={isMobile ? "dialog" : "menu"}
         data-open={open ? "" : undefined}
         className="den-table-more-btn"
+        onClick={
+          isMobile
+            ? (e) => {
+                e.stopPropagation();
+                setOpen(true);
+                sheetRef.current?.showModal();
+              }
+            : undefined
+        }
       >
-        <Icon name="menu-dots-vertical" size={15} />
+        <Icon name="menu-dots-vertical" size={16} />
       </Button>
 
-      <Popover
-        id={popoverId}
-        label={label}
-        className="den-popover-menu den-popover-menu--end"
-        onToggle={(e) => {
-          const ev = e.nativeEvent as ToggleEvent;
-          setOpen(ev.newState === "open");
-        }}
-      >
-        <div className="den-popover-menu-list" role="menu" aria-label={label}>
-          {items.map((item, idx) =>
-            item === "separator" ? (
-              <div key={`sep-${idx}`} className="den-popover-menu-sep" role="separator" />
-            ) : (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                disabled={item.disabled}
-                className="den-popover-menu-item"
-                data-danger={item.danger ? "" : undefined}
-                onClick={() => {
-                  closePopoverById(popoverId);
-                  item.onSelect();
-                }}
-              >
-                {item.icon ? <Icon name={item.icon} size={14} /> : null}
-                <span className="den-popover-menu-item-label">{item.label}</span>
-              </button>
-            ),
-          )}
-        </div>
-      </Popover>
+      {isMobile ? (
+        <BottomSheet
+          id={sheetId}
+          ref={sheetRef}
+          label={label}
+          className="den-action-sheet"
+          onClose={() => setOpen(false)}
+        >
+          <div className="den-action-sheet-head">
+            <h3 className="den-action-sheet-title">{sheetTitle}</h3>
+          </div>
+          <div className="den-action-sheet-list" role="menu" aria-label={label}>
+            {items.map((item, idx) =>
+              item === "separator" ? (
+                <div key={`sep-${idx}`} className="den-action-sheet-sep" role="separator" />
+              ) : (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  className="den-action-sheet-item"
+                  data-danger={item.danger ? "" : undefined}
+                  onClick={() => {
+                    sheetRef.current?.close();
+                    item.onSelect();
+                  }}
+                >
+                  {item.icon ? <Icon name={item.icon} size={17} /> : null}
+                  <span className="den-action-sheet-item-label">{item.label}</span>
+                </button>
+              ),
+            )}
+          </div>
+        </BottomSheet>
+      ) : (
+        <Popover
+          id={popoverId}
+          label={label}
+          className="den-popover-menu den-popover-menu--end"
+          onToggle={(e) => {
+            const ev = e.nativeEvent as ToggleEvent;
+            setOpen(ev.newState === "open");
+          }}
+        >
+          <div className="den-popover-menu-list" role="menu" aria-label={label}>
+            {items.map((item, idx) =>
+              item === "separator" ? (
+                <div key={`sep-${idx}`} className="den-popover-menu-sep" role="separator" />
+              ) : (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  className="den-popover-menu-item"
+                  data-danger={item.danger ? "" : undefined}
+                  onClick={() => {
+                    closePopoverById(popoverId);
+                    item.onSelect();
+                  }}
+                >
+                  {item.icon ? <Icon name={item.icon} size={14} /> : null}
+                  <span className="den-popover-menu-item-label">{item.label}</span>
+                </button>
+              ),
+            )}
+          </div>
+        </Popover>
+      )}
     </>
   );
 }

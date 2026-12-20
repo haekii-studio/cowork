@@ -129,8 +129,12 @@ export function AppShell({ user, children }: AppShellProps) {
   }, []);
 
   const openSearch = useCallback(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+      void navigate({ to: "/search" });
+      return;
+    }
     setSearchOpen(true);
-  }, []);
+  }, [navigate]);
 
   const openMobileMenu = useCallback(() => {
     mobileSheetRef.current?.showModal();
@@ -537,7 +541,10 @@ export function AppShell({ user, children }: AppShellProps) {
       <PhoneBar
         pathname={pathname}
         user={user}
-        floating={!(pathname.startsWith("/messages/") && pathname.length > "/messages/".length)}
+        floating={
+          pathname !== "/search" &&
+          !(pathname.startsWith("/messages/") && pathname.length > "/messages/".length)
+        }
         sheetRef={mobileSheetRef}
         adminNavApps={adminNavApps}
         unreadNotificationCount={unreadNotificationCount}

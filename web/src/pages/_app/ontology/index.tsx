@@ -134,6 +134,7 @@ function OntologyListPage() {
   const [q, setQ] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [mobileSelectMode, setMobileSelectMode] = useState(false);
   const [pendingDeleteItems, setPendingDeleteItems] = useState<OntologyEntitySummary[]>([]);
 
   const [entityKey, setEntityKey] = useState("policy.");
@@ -385,6 +386,17 @@ function OntologyListPage() {
         hasActiveFilters={hasAnyFilter}
         onResetFilters={resetFilters}
         countLabel={listQuery.isLoading ? undefined : `총 ${sortedItems.length}건`}
+        selectionMode={mobileSelectMode}
+        onToggleSelectionMode={
+          isAdmin
+            ? () => {
+                setMobileSelectMode((prev) => {
+                  if (prev) setSelectedKeys(new Set());
+                  return !prev;
+                });
+              }
+            : undefined
+        }
         sort={
           <TableSortMenu
             value={sortBy}
@@ -403,6 +415,7 @@ function OntologyListPage() {
         <div
           className={isAdmin ? "den-table-canvas den-table-selectable" : "den-table-canvas"}
           data-has-selection={selectedCount > 0 ? "" : undefined}
+          data-mobile-select={mobileSelectMode ? "" : undefined}
           data-fetching={listQuery.isPlaceholderData ? "" : undefined}
         >
           <Table size="m">
