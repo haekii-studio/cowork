@@ -30,6 +30,7 @@ export interface AuthPrincipal {
   displayName: string;
   role: UserRole;
   authType: "session" | "pat";
+  sessionId?: string;
   patId?: string;
   scopes: ReadonlyArray<PatScope>;
   allowedProjectIds: ReadonlyArray<string> | null;
@@ -95,7 +96,10 @@ export interface OnboardedProjectResult {
 
 export interface IdentityFacade {
   authenticatePat(rawToken: string): Promise<AuthPrincipal | null>;
-  authenticateSessionToken(sessionToken: string): Promise<AuthPrincipal | null>;
+  authenticateSessionToken(
+    sessionToken: string,
+    ipAddress?: string | null,
+  ): Promise<AuthPrincipal | null>;
   verifyOAuthAccessToken(rawToken: string): Promise<OAuthAccessContext | null>;
   provisionOAuthClient(params: {
     appSlug: string;

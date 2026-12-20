@@ -1,4 +1,5 @@
 import type { OAuthScope, PatScope, ProjectVisibility, UserRole } from "../identity.facade";
+import type { DeviceType } from "../domain/session/device-agent.policy";
 
 export interface UserView {
   id: string;
@@ -6,7 +7,27 @@ export interface UserView {
   displayName: string;
   role: UserRole;
   isActive: boolean;
+  activeSessionCount?: number;
   createdAt: string;
+}
+
+export interface UserSessionView {
+  id: string;
+  deviceId: string;
+  deviceName: string;
+  deviceType: DeviceType;
+  os: string;
+  browser: string;
+  ipAddress: string | null;
+  isCurrent: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+}
+
+export interface UserSessionsListView {
+  maxDevices: number;
+  items: UserSessionView[];
 }
 
 export interface LoginMfaChallengeView {
@@ -18,7 +39,25 @@ export interface LoginMfaChallengeView {
   devCode?: string;
 }
 
-export type LoginResponseView = (UserView & { mfaRequired?: false }) | LoginMfaChallengeView;
+export interface LoginDeviceLimitChallengeView {
+  mfaRequired?: false;
+  deviceLimitExceeded: true;
+  challengeToken: string;
+  maxDevices: number;
+  currentDevice: {
+    deviceName: string;
+    deviceType: DeviceType;
+    os: string;
+    browser: string;
+    ipAddress: string | null;
+  };
+  activeSessions: UserSessionView[];
+}
+
+export type LoginResponseView =
+  | (UserView & { mfaRequired?: false; deviceLimitExceeded?: false })
+  | LoginMfaChallengeView
+  | LoginDeviceLimitChallengeView;
 
 export interface OtpRequestResultView {
   delivered: boolean;

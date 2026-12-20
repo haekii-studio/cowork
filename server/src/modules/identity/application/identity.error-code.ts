@@ -16,6 +16,21 @@ export const IdentityErrorCode = {
     httpStatus: 401,
     defaultMessage: "인증 코드가 올바르지 않거나 만료되었습니다.",
   },
+  SESSION_NOT_FOUND: {
+    code: "IDENTITY_SESSION_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "해당 기기 세션을 찾을 수 없거나 이미 로그아웃되었습니다.",
+  },
+  DEVICE_LIMIT_EXCEEDED: {
+    code: "IDENTITY_DEVICE_LIMIT_EXCEEDED",
+    httpStatus: 409,
+    defaultMessage: "최대 로그인 기기 수(5대)를 초과했습니다. 기존 기기 1대를 해제해 주세요.",
+  },
+  INVALID_DEVICE_CHALLENGE: {
+    code: "IDENTITY_INVALID_DEVICE_CHALLENGE",
+    httpStatus: 401,
+    defaultMessage: "기기 선택 세션이 만료되었습니다. 다시 로그인해 주세요.",
+  },
   INSUFFICIENT_SCOPE: {
     code: "IDENTITY_INSUFFICIENT_SCOPE",
     httpStatus: 403,

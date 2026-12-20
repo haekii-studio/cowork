@@ -359,15 +359,32 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
       expect(smtp.requireEmailMfa).toBe(false);
     });
 
-    it("HmacSessionSigner는 2단계 인증 챌린지 토큰을 세션 토큰으로 오용할 수 없도록 격리한다", () => {
+    it("HmacSessionSigner는 2단계 인증·기기 한도 챌린지 토큰을 세션 토큰으로 오용할 수 없도록 격리한다", () => {
       const signer = new HmacSessionSigner();
-      const sessionToken = signer.sign("user-1", NOW);
+      const sessionToken = signer.sign("user-1", "session-1", NOW);
       const mfaToken = signer.signMfaChallenge("user-1", "user@example.com", NOW);
+      const limitToken = signer.signDeviceLimitChallenge(
+        {
+          userId: "user-1",
+          deviceId: "dev-6",
+          deviceName: "iPhone · Safari",
+          deviceType: "mobile",
+          os: "iOS",
+          browser: "Safari",
+          userAgent: "Mozilla/5.0 (iPhone)",
+          ipAddress: "127.0.0.1",
+        },
+        NOW,
+      );
 
       expect(signer.verify(sessionToken, NOW)?.uid).toBe("user-1");
+      expect(signer.verify(sessionToken, NOW)?.sid).toBe("session-1");
       expect(signer.verify(mfaToken, NOW)).toBeNull();
+      expect(signer.verify(limitToken, NOW)).toBeNull();
       expect(signer.verifyMfaChallenge(mfaToken, NOW)?.email).toBe("user@example.com");
       expect(signer.verifyMfaChallenge(sessionToken, NOW)).toBeNull();
+      expect(signer.verifyDeviceLimitChallenge(limitToken, NOW)?.deviceId).toBe("dev-6");
+      expect(signer.verifyDeviceLimitChallenge(sessionToken, NOW)).toBeNull();
     });
   });
 });

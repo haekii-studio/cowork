@@ -176,6 +176,15 @@ export class ChatRoom {
     });
   }
 
+  /** 최신 메시지가 삭제됐을 때 대화방 목록 미리보기에서 원문 잔류를 제거합니다. */
+  replaceLatestPreview(preview: string, now: Date): void {
+    const compact = preview.replace(/\s+/g, " ").trim().slice(0, ChatRoom.MAX_PREVIEW_LENGTH);
+    this.assign({
+      lastMessagePreview: compact,
+      updatedAt: now,
+    });
+  }
+
   resetContext(dividerSeq: number, now: Date): void {
     this.assign({
       lastSeq: Math.max(this.lastSeq, dividerSeq),

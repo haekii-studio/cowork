@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import {
   Controller,
   Delete,
@@ -6,13 +7,15 @@ import {
   Inject,
   Param,
   Post,
+  Req,
   Res,
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { FastifyReply } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { getEnv } from "../../../../shared/config/env";
 import { ValidatedBody } from "../../../../shared/web/zod-validation";
+import type { ClientDeviceContext } from "../../domain/session/device-agent.policy";
 import type { AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { CurrentPrincipal, RequireRoles } from "../auth.decorators";
@@ -29,6 +32,8 @@ import { InvitationService } from "./invitation.service";
 @ApiTags("invitations")
 @Controller("api/v1")
 export class InvitationController {
+  private static readonly DEVICE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 3600;
+
   constructor(@Inject(InvitationService) private readonly invitationService: InvitationService) {}
 
   @Get("admin/invitations")
@@ -47,8 +52,9 @@ export class InvitationController {
   createInvitation(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateInvitationRequest) body: CreateInvitationRequest,
+    @Req() req: FastifyRequest,
   ): Promise<CreatedInvitationView> {
-    return this.invitationService.createInvitation(principal, body);
+    return this.invitationService.createInvitation(principal, body, req.ip ?? null);
   }
 
   @Delete("admin/invitations/:id")
@@ -56,8 +62,12 @@ export class InvitationController {
   @UseGuards(AuthGuard)
   @RequireRoles("owner", "admin")
   @ApiOperation({ summary: "대기 중인 초대장 취소 (관리자 전용)" })
-  revokeInvitation(@Param("id") id: string): Promise<void> {
-    return this.invitationService.revokeInvitation(id);
+  revokeInvitation(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("id") id: string,
+    @Req() req: FastifyRequest,
+  ): Promise<void> {
+    return this.invitationService.revokeInvitation(principal, id, req.ip ?? null);
   }
 
   @Get("auth/invitations/:token")
@@ -72,9 +82,15 @@ export class InvitationController {
   async acceptInvitation(
     @Param("token") token: string,
     @ValidatedBody(AcceptInvitationRequest) body: AcceptInvitationRequest,
+    @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<UserView> {
-    const { sessionToken, user } = await this.invitationService.acceptInvitation(token, body);
+    const device = InvitationController.resolveDeviceContext(req, reply);
+    const { sessionToken, user } = await this.invitationService.acceptInvitation(
+      token,
+      body,
+      device,
+    );
     const env = getEnv();
     reply.setCookie(HmacSessionSigner.COOKIE_NAME, sessionToken, {
       httpOnly: true,
@@ -84,5 +100,30 @@ export class InvitationController {
       maxAge: env.SESSION_TTL_HOURS * 3600,
     });
     return user;
+  }
+
+  private static resolveDeviceContext(
+    req: FastifyRequest,
+    reply: FastifyReply,
+  ): ClientDeviceContext {
+    const existing = req.cookies?.[HmacSessionSigner.DEVICE_COOKIE_NAME]?.trim();
+    const deviceId = existing && existing.length <= 128 ? existing : crypto.randomUUID();
+    if (!existing) {
+      const env = getEnv();
+      reply.setCookie(HmacSessionSigner.DEVICE_COOKIE_NAME, deviceId, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: env.SESSION_COOKIE_SECURE,
+        path: "/",
+        maxAge: InvitationController.DEVICE_COOKIE_MAX_AGE_SECONDS,
+      });
+    }
+    const rawUa = req.headers["user-agent"];
+    const userAgent = Array.isArray(rawUa) ? rawUa[0] ?? "" : rawUa ?? "";
+    return {
+      deviceId,
+      userAgent,
+      ipAddress: req.ip ?? null,
+    };
   }
 }

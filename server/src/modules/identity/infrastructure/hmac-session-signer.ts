@@ -1,16 +1,19 @@
 import crypto from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { getEnv } from "../../../shared/config/env";
+import type { DeviceType } from "../domain/session/device-agent.policy";
 
 @Injectable()
 export class HmacSessionSigner {
   static readonly COOKIE_NAME = "den_session";
+  static readonly DEVICE_COOKIE_NAME = "den_device";
   private static readonly MFA_CHALLENGE_TTL_SECONDS = 5 * 60;
+  private static readonly DEVICE_LIMIT_CHALLENGE_TTL_SECONDS = 5 * 60;
 
-  sign(userId: string, now: Date): string {
+  sign(userId: string, sessionId: string, now: Date): string {
     const env = getEnv();
     const exp = Math.floor(now.getTime() / 1000) + env.SESSION_TTL_HOURS * 3600;
-    const payload: SessionPayload = { kind: "session", uid: userId, exp };
+    const payload: SessionPayload = { kind: "session", uid: userId, sid: sessionId, exp };
     return this.signPayload(payload, env.SESSION_SECRET);
   }
 
@@ -20,7 +23,7 @@ export class HmacSessionSigner {
     if (parsed.kind !== undefined && parsed.kind !== "session") {
       return null;
     }
-    if (typeof parsed.uid !== "string") {
+    if (typeof parsed.uid !== "string" || typeof parsed.sid !== "string" || !parsed.sid) {
       return null;
     }
     return parsed;
@@ -44,6 +47,52 @@ export class HmacSessionSigner {
       return null;
     }
     if (typeof parsed.uid !== "string" || typeof parsed.email !== "string") {
+      return null;
+    }
+    return parsed;
+  }
+
+  signDeviceLimitChallenge(
+    params: {
+      userId: string;
+      deviceId: string;
+      deviceName: string;
+      deviceType: DeviceType;
+      os: string;
+      browser: string;
+      userAgent: string;
+      ipAddress: string | null;
+    },
+    now: Date,
+  ): string {
+    const env = getEnv();
+    const exp =
+      Math.floor(now.getTime() / 1000) + HmacSessionSigner.DEVICE_LIMIT_CHALLENGE_TTL_SECONDS;
+    const payload: DeviceLimitChallengePayload = {
+      kind: "device_limit",
+      uid: params.userId,
+      deviceId: params.deviceId,
+      deviceName: params.deviceName,
+      deviceType: params.deviceType,
+      os: params.os,
+      browser: params.browser,
+      userAgent: params.userAgent.slice(0, 320),
+      ipAddress: params.ipAddress,
+      exp,
+    };
+    return this.signPayload(payload, env.SESSION_SECRET);
+  }
+
+  verifyDeviceLimitChallenge(token: string, now: Date): DeviceLimitChallengePayload | null {
+    const parsed = this.verifyRaw<DeviceLimitChallengePayload>(token, now);
+    if (!parsed || parsed.kind !== "device_limit") {
+      return null;
+    }
+    if (
+      typeof parsed.uid !== "string" ||
+      typeof parsed.deviceId !== "string" ||
+      typeof parsed.deviceName !== "string"
+    ) {
       return null;
     }
     return parsed;
@@ -92,6 +141,7 @@ export class HmacSessionSigner {
 export interface SessionPayload {
   kind?: "session";
   uid: string;
+  sid: string;
   exp: number;
 }
 
@@ -99,5 +149,18 @@ export interface MfaChallengePayload {
   kind: "mfa";
   uid: string;
   email: string;
+  exp: number;
+}
+
+export interface DeviceLimitChallengePayload {
+  kind: "device_limit";
+  uid: string;
+  deviceId: string;
+  deviceName: string;
+  deviceType: DeviceType;
+  os: string;
+  browser: string;
+  userAgent: string;
+  ipAddress: string | null;
   exp: number;
 }

@@ -160,6 +160,17 @@ export class MessagesService {
         }
       }
 
+      const replyTarget = body.replyToMessageId
+        ? await this.messageRepo.findMessageById(body.replyToMessageId)
+        : null;
+      // 다른 대화방(예: 타인의 개인 봇 방) 메시지를 답장으로 인용해 원문이 유출되는 IDOR를 차단합니다.
+      if (body.replyToMessageId && (!replyTarget || replyTarget.roomId !== roomId)) {
+        throw new BusinessException(
+          MessagingErrorCode.MESSAGE_NOT_FOUND,
+          "답장 대상 메시지를 이 대화방에서 찾을 수 없습니다.",
+        );
+      }
+
       const attachments =
         body.attachmentIds.length > 0
           ? await this.messageRepo.findAttachmentsByIds(roomId, body.attachmentIds)
@@ -199,9 +210,6 @@ export class MessagesService {
       membership.markRead(seq);
       await this.roomRepo.saveMember(membership);
 
-      const replyTarget = body.replyToMessageId
-        ? await this.messageRepo.findMessageById(body.replyToMessageId)
-        : null;
       const activeMembers = await this.roomRepo.listActiveMembers(roomId);
 
       return {
@@ -341,9 +349,12 @@ export class MessagesService {
     messageId: string,
   ): Promise<void> {
     const now = this.clock.now();
-    const memberUserIds = await this.tx.inWriteTx(async () => {
-      const membership = await this.roomRepo.findActiveUserMember(roomId, principal.userId);
-      if (!membership) {
+    const { memberUserIds, previewUpdated } = await this.tx.inWriteTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      const membership = room
+        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        : null;
+      if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
       const message = await this.messageRepo.findMessageById(messageId);
@@ -355,7 +366,16 @@ export class MessagesService {
       }
       message.softDelete(now);
       await this.messageRepo.saveMessage(message);
-      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+
+      let updatedPreview = false;
+      if (message.seq >= room.lastSeq) {
+        room.replaceLatestPreview("삭제된 메시지입니다.", now);
+        await this.roomRepo.saveRoom(room);
+        updatedPreview = true;
+      }
+
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
+      return { memberUserIds: userIds, previewUpdated: updatedPreview };
     });
 
     this.broker.publishToUsers(memberUserIds, {
@@ -363,6 +383,12 @@ export class MessagesService {
       roomId,
       messageId,
     });
+    if (previewUpdated) {
+      this.broker.publishToUsers(memberUserIds, {
+        type: "room.updated",
+        roomId,
+      });
+    }
   }
 
   async toggleReaction(

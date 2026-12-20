@@ -21,6 +21,7 @@ import { OAUTH_REPOSITORY_TOKEN } from "./domain/oauth/oauth.repository";
 import { AUTH_OTP_REPOSITORY_TOKEN } from "./domain/otp/auth-otp.repository";
 import { PASSWORD_HASHER_TOKEN } from "./domain/password-hasher";
 import { PROJECT_REPOSITORY_TOKEN } from "./domain/project/project.repository";
+import { USER_SESSION_REPOSITORY_TOKEN } from "./domain/session/user-session.repository";
 import { PAT_REPOSITORY_TOKEN } from "./domain/token/pat.repository";
 import { USER_REPOSITORY_TOKEN } from "./domain/user/user.repository";
 import { IDENTITY_FACADE_TOKEN } from "./identity.facade";
@@ -33,6 +34,7 @@ import { DrizzlePatRepository } from "./infrastructure/drizzle-pat.repository";
 import { DrizzleProjectRepository } from "./infrastructure/drizzle-project.repository";
 import { DrizzleUserInvitationRepository } from "./infrastructure/drizzle-user-invitation.repository";
 import { DrizzleUserRepository } from "./infrastructure/drizzle-user.repository";
+import { DrizzleUserSessionRepository } from "./infrastructure/drizzle-user-session.repository";
 import { HmacSessionSigner } from "./infrastructure/hmac-session-signer";
 import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
 
@@ -50,6 +52,7 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
     { provide: PASSWORD_HASHER_TOKEN, useClass: ScryptPasswordHasher },
     HmacSessionSigner,
     { provide: USER_REPOSITORY_TOKEN, useClass: DrizzleUserRepository },
+    { provide: USER_SESSION_REPOSITORY_TOKEN, useClass: DrizzleUserSessionRepository },
     { provide: USER_INVITATION_REPOSITORY_TOKEN, useClass: DrizzleUserInvitationRepository },
     { provide: GROUP_REPOSITORY_TOKEN, useClass: DrizzleGroupRepository },
     { provide: AUTH_OTP_REPOSITORY_TOKEN, useClass: DrizzleAuthOtpRepository },

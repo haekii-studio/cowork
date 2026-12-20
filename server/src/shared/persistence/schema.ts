@@ -38,6 +38,39 @@ export const users = pgTable(
   ],
 );
 
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deviceId: text("device_id").notNull(),
+    deviceName: text("device_name").notNull(),
+    deviceType: text("device_type")
+      .notNull()
+      .default("desktop")
+      .$type<"desktop" | "mobile" | "tablet">(),
+    os: text("os").notNull().default(""),
+    browser: text("browser").notNull().default(""),
+    userAgent: text("user_agent").notNull().default(""),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokeReason: text("revoke_reason"),
+  },
+  (t) => [
+    index("idx_user_sessions_user_active")
+      .on(t.userId, t.lastSeenAt)
+      .where(sql`${t.revokedAt} IS NULL`),
+    index("idx_user_sessions_user_device_active")
+      .on(t.userId, t.deviceId)
+      .where(sql`${t.revokedAt} IS NULL`),
+  ],
+);
+
 export const personalAccessTokens = pgTable(
   "personal_access_tokens",
   {

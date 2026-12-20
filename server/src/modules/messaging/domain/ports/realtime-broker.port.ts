@@ -1,6 +1,7 @@
 export interface RealtimeConnection {
   readonly connectionId: string;
   readonly userId: string;
+  readonly sessionId?: string | null;
   sendJson(payload: unknown): void;
   close(code?: number, reason?: string): void;
 }
@@ -12,6 +13,7 @@ export interface RealtimeConnection {
 export interface RealtimeBrokerPort {
   registerConnection(connection: RealtimeConnection): void;
   unregisterConnection(userId: string, connectionId: string): void;
+  disconnectSession(userId: string, sessionId: string | null): void;
   publishToUser(userId: string, event: Record<string, unknown>): void;
   publishToUsers(userIds: ReadonlyArray<string>, event: Record<string, unknown>): void;
   getConnectedUserCount(): number;

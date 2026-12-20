@@ -12,7 +12,8 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ValidatedBody } from "../../../../shared/web/zod-validation";
-import { RequireRoles } from "../auth.decorators";
+import type { AuthPrincipal } from "../../identity.facade";
+import { CurrentPrincipal, RequireRoles } from "../auth.decorators";
 import type { GroupView } from "../identity.views";
 import { AuthGuard } from "../session.guard";
 import {
@@ -38,8 +39,11 @@ export class GroupController {
   @HttpCode(201)
   @RequireRoles("owner", "admin")
   @ApiOperation({ summary: "평면 그룹 생성 (관리자 전용)" })
-  createGroup(@ValidatedBody(CreateGroupRequest) body: CreateGroupRequest): Promise<GroupView> {
-    return this.groupService.createGroup(body);
+  createGroup(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(CreateGroupRequest) body: CreateGroupRequest,
+  ): Promise<GroupView> {
+    return this.groupService.createGroup(body, principal);
   }
 
   @Patch("admin/groups/:id")
@@ -66,7 +70,10 @@ export class GroupController {
   @HttpCode(204)
   @RequireRoles("owner", "admin")
   @ApiOperation({ summary: "평면 그룹 삭제 (관리자 전용)" })
-  deleteGroup(@Param("id") id: string): Promise<void> {
-    return this.groupService.deleteGroup(id);
+  deleteGroup(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("id") id: string,
+  ): Promise<void> {
+    return this.groupService.deleteGroup(id, principal);
   }
 }

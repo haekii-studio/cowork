@@ -1,5 +1,4 @@
 import { Global, Module } from "@nestjs/common";
-import { IdentityModule } from "../identity";
 import { AuditController } from "./application/audit.controller";
 import { AuditFacadeImpl } from "./application/audit.facade.impl";
 import { AuditService } from "./application/audit.service";
@@ -9,7 +8,6 @@ import { DrizzleAuditLogRepository } from "./infrastructure/drizzle-audit-log.re
 
 @Global()
 @Module({
-  imports: [IdentityModule],
   controllers: [AuditController],
   providers: [
     DrizzleAuditLogRepository,

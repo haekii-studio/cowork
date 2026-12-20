@@ -487,7 +487,7 @@ export class OntologyService {
     if (missing.length > 0) {
       throw new BusinessException(
         OntologyErrorCode.BROKEN_REFERENCE,
-        `참조 대상 레이어 1 엔티티가 존재하지 않습니다: ${missing.join(", ")}`,
+        `참조 대상 회사 지식이 존재하지 않습니다: ${missing.join(", ")}`,
         missing.map((k) => ({ field: "attributes", message: `'${k}' 엔티티를 찾을 수 없습니다.` })),
       );
     }

@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { RawData, WebSocket } from "ws";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { subscribeSessionRevoked } from "../../../../shared/security/session-revocation.bus";
 import {
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
@@ -24,8 +25,12 @@ import {
  * 실시간 메시지 수신, 봇 스트리밍, 입력 중 표시, 읽음 동기화를 담당합니다.
  */
 @Injectable()
-export class MessagingWsGateway {
+export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
+  private static readonly UUID_REGEX =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   private readonly logger = new Logger(MessagingWsGateway.name);
+  private unsubscribeSessionRevoked: (() => void) | null = null;
 
   constructor(
     @Inject(IDENTITY_FACADE_TOKEN) private readonly identity: IdentityFacade,
@@ -34,6 +39,17 @@ export class MessagingWsGateway {
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
   ) {}
+
+  onModuleInit(): void {
+    this.unsubscribeSessionRevoked = subscribeSessionRevoked((event) => {
+      this.broker.disconnectSession(event.userId, event.sessionId);
+    });
+  }
+
+  onModuleDestroy(): void {
+    this.unsubscribeSessionRevoked?.();
+    this.unsubscribeSessionRevoked = null;
+  }
 
   registerRoute(fastify: FastifyInstance): void {
     fastify.get("/ws/messages", { websocket: true }, async (socket: WebSocket, req) => {
@@ -47,6 +63,7 @@ export class MessagingWsGateway {
       this.broker.registerConnection({
         connectionId,
         userId: principal.userId,
+        sessionId: principal.sessionId ?? null,
         sendJson: (payload) => {
           if (socket.readyState === 1) {
             socket.send(JSON.stringify(payload));
@@ -64,7 +81,11 @@ export class MessagingWsGateway {
       );
 
       socket.on("message", (raw: RawData) => {
-        void this.handleClientFrame(principal, socket, raw);
+        void this.handleClientFrame(principal, socket, raw).catch((err: unknown) => {
+          this.logger.warn(
+            `WebSocket 프레임 처리 오류 (${connectionId}): ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
       });
 
       const cleanup = () => {
@@ -92,7 +113,7 @@ export class MessagingWsGateway {
     const sessionToken =
       cookieMap?.den_session ?? MessagingWsGateway.extractCookieValue(req.headers.cookie, "den_session");
     if (!sessionToken) return null;
-    return this.identity.authenticateSessionToken(sessionToken);
+    return this.identity.authenticateSessionToken(sessionToken, req.ip ?? null);
   }
 
   private async handleClientFrame(
@@ -121,7 +142,8 @@ export class MessagingWsGateway {
     }
 
     if (type === "typing" && typeof parsed.roomId === "string") {
-      const roomId = parsed.roomId;
+      const roomId = parsed.roomId.trim();
+      if (!MessagingWsGateway.UUID_REGEX.test(roomId)) return;
       const isTyping = Boolean(parsed.isTyping);
       const { member, userIds } = await this.tx.inReadTx(async () => ({
         member: await this.roomRepo.findActiveUserMember(roomId, principal.userId),
@@ -142,9 +164,11 @@ export class MessagingWsGateway {
     if (
       type === "room.read" &&
       typeof parsed.roomId === "string" &&
-      typeof parsed.seq === "number"
+      typeof parsed.seq === "number" &&
+      Number.isFinite(parsed.seq)
     ) {
-      const roomId = parsed.roomId;
+      const roomId = parsed.roomId.trim();
+      if (!MessagingWsGateway.UUID_REGEX.test(roomId)) return;
       const seq = Math.max(0, Math.floor(parsed.seq));
       const updated = await this.tx.inWriteTx(async () => {
         const room = await this.roomRepo.findById(roomId);

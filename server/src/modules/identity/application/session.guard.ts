@@ -66,7 +66,7 @@ export class AuthGuard implements CanActivate {
 
     const sessionCookie = req.cookies?.[HmacSessionSigner.COOKIE_NAME];
     if (sessionCookie) {
-      return this.identity.authenticateSessionToken(sessionCookie);
+      return this.identity.authenticateSessionToken(sessionCookie, req.ip ?? null);
     }
 
     return null;

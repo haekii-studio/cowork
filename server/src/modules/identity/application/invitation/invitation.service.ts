@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { MAIL_SENDER_TOKEN, type MailSenderPort } from "../../../../shared/mail/mail-sender.port";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
 import { UserInvitation } from "../../domain/invitation/user-invitation";
 import {
   USER_INVITATION_REPOSITORY_TOKEN,
@@ -13,6 +14,15 @@ import {
 } from "../../domain/invitation/user-invitation.repository";
 import { generateOpaqueToken, sha256Hex } from "../../domain/oauth/pkce.policy";
 import { PASSWORD_HASHER_TOKEN, type PasswordHasher } from "../../domain/password-hasher";
+import {
+  parseDeviceAgent,
+  type ClientDeviceContext,
+} from "../../domain/session/device-agent.policy";
+import { UserSession } from "../../domain/session/user-session";
+import {
+  USER_SESSION_REPOSITORY_TOKEN,
+  type UserSessionRepository,
+} from "../../domain/session/user-session.repository";
 import { User } from "../../domain/user/user";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
 import type { AuthPrincipal } from "../../identity.facade";
@@ -32,11 +42,13 @@ export class InvitationService {
     @Inject(USER_INVITATION_REPOSITORY_TOKEN)
     private readonly invitationRepo: UserInvitationRepository,
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
+    @Inject(USER_SESSION_REPOSITORY_TOKEN) private readonly sessionRepo: UserSessionRepository,
     @Inject(PASSWORD_HASHER_TOKEN) private readonly passwordHasher: PasswordHasher,
     @Inject(MAIL_SENDER_TOKEN) private readonly mailSender: MailSenderPort,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
     @Inject(HmacSessionSigner) private readonly sessionSigner: HmacSessionSigner,
+    @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
   ) {}
 
   async listInvitations(): Promise<InvitationView[]> {
@@ -48,6 +60,7 @@ export class InvitationService {
   async createInvitation(
     actor: AuthPrincipal,
     input: CreateInvitationRequest,
+    ipAddress: string | null = null,
   ): Promise<CreatedInvitationView> {
     const now = this.clock.now();
     const rawToken = generateOpaqueToken("den_inv_", 24);
@@ -89,6 +102,15 @@ export class InvitationService {
       text: `${actor.displayName}님이 Den 워크스페이스에 초대했습니다.\n아래 링크에서 계정을 활성화하세요:\n${inviteUrl}`,
     });
 
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.invitation.created",
+      targetType: "user_invitation",
+      targetId: invitation.id,
+      ipAddress,
+      metadata: { email: invitation.email, role: invitation.role, delivered: delivery.delivered },
+    });
+
     return {
       invitation: this.toView(invitation, now),
       inviteUrl,
@@ -96,15 +118,29 @@ export class InvitationService {
     };
   }
 
-  async revokeInvitation(id: string): Promise<void> {
+  async revokeInvitation(
+    actor: AuthPrincipal,
+    id: string,
+    ipAddress: string | null = null,
+  ): Promise<void> {
     const now = this.clock.now();
-    await this.tx.inWriteTx(async () => {
+    const revoked = await this.tx.inWriteTx(async () => {
       const invitation = await this.invitationRepo.findById(id);
       if (!invitation) {
         throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
       }
       invitation.revoke(now);
       await this.invitationRepo.save(invitation);
+      return invitation;
+    });
+
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.invitation.revoked",
+      targetType: "user_invitation",
+      targetId: revoked.id,
+      ipAddress,
+      metadata: { email: revoked.email },
     });
   }
 
@@ -113,23 +149,27 @@ export class InvitationService {
     const invitation = await this.tx.inReadTx(() =>
       this.invitationRepo.findByTokenHash(sha256Hex(rawToken)),
     );
-    if (!invitation) {
+    if (!invitation || !invitation.isPending(now)) {
       throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
     }
     return {
       email: invitation.email,
       role: invitation.role,
       expiresAt: invitation.expiresAt.toISOString(),
-      valid: invitation.isPending(now),
+      valid: true,
     };
   }
 
   async acceptInvitation(
     rawToken: string,
     input: AcceptInvitationRequest,
+    device: ClientDeviceContext,
   ): Promise<{ sessionToken: string; user: UserView }> {
     const now = this.clock.now();
-    const user = await this.tx.inWriteTx(async () => {
+    const parsed = parseDeviceAgent(device.userAgent);
+    const expiresAt = new Date(now.getTime() + getEnv().SESSION_TTL_HOURS * 3600 * 1000);
+
+    const { user, session } = await this.tx.inWriteTx(async () => {
       const invitation = await this.invitationRepo.findByTokenHash(sha256Hex(rawToken));
       if (!invitation || !invitation.isPending(now)) {
         throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
@@ -149,10 +189,34 @@ export class InvitationService {
       invitation.accept(now);
       await this.userRepo.save(createdUser);
       await this.invitationRepo.save(invitation);
-      return createdUser;
+
+      const createdSession = UserSession.create({
+        id: crypto.randomUUID(),
+        userId: createdUser.id,
+        deviceId: device.deviceId,
+        deviceName: parsed.defaultDeviceName,
+        deviceType: parsed.deviceType,
+        os: parsed.os,
+        browser: parsed.browser,
+        userAgent: device.userAgent,
+        ipAddress: device.ipAddress,
+        expiresAt,
+        now,
+      });
+      await this.sessionRepo.save(createdSession);
+      return { user: createdUser, session: createdSession };
     });
 
-    const sessionToken = this.sessionSigner.sign(user.id, now);
+    await this.safeAudit({
+      actorUserId: user.id,
+      action: "auth.invitation.accepted",
+      targetType: "user",
+      targetId: user.id,
+      ipAddress: device.ipAddress,
+      metadata: { email: user.email, role: user.role, deviceName: session.deviceName },
+    });
+
+    const sessionToken = this.sessionSigner.sign(user.id, session.id, now);
     return {
       sessionToken,
       user: {
@@ -164,6 +228,22 @@ export class InvitationService {
         createdAt: user.createdAt.toISOString(),
       },
     };
+  }
+
+  private async safeAudit(input: {
+    actorUserId?: string | null;
+    action: string;
+    targetType?: string | null;
+    targetId?: string | null;
+    metadata?: Record<string, unknown>;
+    ipAddress?: string | null;
+  }): Promise<void> {
+    if (!this.audit) return;
+    try {
+      await this.audit.record(input);
+    } catch {
+      // 감사 로그 저장 실패가 초대 처리 흐름을 중단시키지 않도록 보호합니다.
+    }
   }
 
   private toView(invitation: UserInvitation, now: Date): InvitationView {
@@ -179,8 +259,8 @@ export class InvitationService {
       invitedBy: invitation.invitedBy,
       status,
       expiresAt: invitation.expiresAt.toISOString(),
-      acceptedAt: invitation.acceptedAt ? invitation.acceptedAt.toISOString() : null,
-      revokedAt: invitation.revokedAt ? invitation.revokedAt.toISOString() : null,
+      acceptedAt: invitation.acceptedAt?.toISOString() ?? null,
+      revokedAt: invitation.revokedAt?.toISOString() ?? null,
       createdAt: invitation.createdAt.toISOString(),
     };
   }

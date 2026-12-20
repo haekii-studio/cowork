@@ -37,8 +37,12 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
 
     const problem = this.toProblemDetails(exception, traceId);
 
-    // 프로덕션 단일 컨테이너 SPA 폴백 (비-API 404 GET -> 동적 브랜딩 index.html)
-    if (problem.status === 404 && this.spaIndexHtmlPath && request.method === "GET") {
+    // 프로덕션 단일 컨테이너 SPA 폴백 (비-API 404 GET/HEAD -> 동적 브랜딩 index.html)
+    if (
+      problem.status === 404 &&
+      this.spaIndexHtmlPath &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) {
       const urlPath = request.url.split("?")[0] ?? "/";
       const isApiOrMcp =
         urlPath.startsWith("/api/") ||
@@ -150,6 +154,21 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
       };
     }
 
+    // PostgreSQL 입력 형식 오류(22P02: 잘못된 UUID 등, 22021: NUL 바이트/UTF-8 인코딩 오류)는 500 대신 400으로 매핑합니다.
+    const pgCode = this.extractPgErrorCode(exception);
+    if (pgCode === "22P02" || pgCode === "22021") {
+      return {
+        title: httpStatusTitle(400),
+        status: 400,
+        detail:
+          pgCode === "22P02"
+            ? "요청 식별자 또는 입력 형식이 올바르지 않습니다."
+            : "허용되지 않는 제어 문자(NUL 등)가 포함되어 있습니다.",
+        code: CommonErrorCode.INVALID_REQUEST.code,
+        traceId,
+      };
+    }
+
     return {
       title: httpStatusTitle(500),
       status: 500,
@@ -157,5 +176,16 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
       code: CommonErrorCode.INTERNAL_ERROR.code,
       traceId,
     };
+  }
+
+  private extractPgErrorCode(exception: unknown): string | null {
+    if (!exception || typeof exception !== "object") return null;
+    const obj = exception as { code?: unknown; cause?: unknown };
+    if (typeof obj.code === "string") return obj.code;
+    if (obj.cause && typeof obj.cause === "object") {
+      const causeCode = (obj.cause as { code?: unknown }).code;
+      if (typeof causeCode === "string") return causeCode;
+    }
+    return null;
   }
 }

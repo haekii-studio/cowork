@@ -23,6 +23,27 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
 
   const fastify = app.getHttpAdapter().getInstance();
   registerTraceIdHook(fastify);
+
+  // 모든 HTTP 응답에 기본 보안 헤더를 부여해 클릭재킹·MIME 스니핑·스크립트 삽입을 방어합니다.
+  fastify.addHook("onSend", async (_req, reply, payload) => {
+    if (!reply.hasHeader("x-content-type-options")) {
+      reply.header("X-Content-Type-Options", "nosniff");
+    }
+    if (!reply.hasHeader("x-frame-options")) {
+      reply.header("X-Frame-Options", "SAMEORIGIN");
+    }
+    if (!reply.hasHeader("referrer-policy")) {
+      reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    }
+    if (!reply.hasHeader("content-security-policy")) {
+      reply.header(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' ws: wss: https:; frame-src 'self' https: http:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+      );
+    }
+    return payload;
+  });
+
   await app.register(fastifyCookie);
   await app.register(fastifyWebsocket);
   app.get(MessagingWsGateway).registerRoute(fastify);

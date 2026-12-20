@@ -95,7 +95,8 @@ export class DrizzleMessagingQuery implements MessagingQuery {
     const db = this.tx.current();
     const limit = Math.min(100, Math.max(1, params.limit));
     const conditions = [eq(chatMessages.roomId, params.roomId)];
-    const trimmedQuery = params.q?.trim();
+    // PostgreSQL UTF-8 문자열에 허용되지 않는 NUL 바이트를 제거해 검색 시 500 오류를 방지합니다.
+    const trimmedQuery = params.q?.replace(/\0/g, "").trim();
     if (trimmedQuery) {
       conditions.push(isNull(chatMessages.deletedAt));
       conditions.push(ilike(chatMessages.bodyText, `%${trimmedQuery}%`));
@@ -179,7 +180,7 @@ export class DrizzleMessagingQuery implements MessagingQuery {
         const replyRows = await db
           .select()
           .from(chatMessages)
-          .where(inArray(chatMessages.id, replyIds));
+          .where(and(eq(chatMessages.roomId, params.roomId), inArray(chatMessages.id, replyIds)));
         for (const row of replyRows) {
           replyTargetsById.set(row.id, ChatMessage.reconstitute(row));
         }

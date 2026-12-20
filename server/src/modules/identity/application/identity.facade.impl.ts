@@ -36,8 +36,11 @@ export class IdentityFacadeImpl implements IdentityFacade {
     return this.patService.authenticatePat(rawToken);
   }
 
-  authenticateSessionToken(sessionToken: string): Promise<AuthPrincipal | null> {
-    return this.authService.authenticateSession(sessionToken);
+  authenticateSessionToken(
+    sessionToken: string,
+    ipAddress?: string | null,
+  ): Promise<AuthPrincipal | null> {
+    return this.authService.authenticateSession(sessionToken, ipAddress ?? null);
   }
 
   verifyOAuthAccessToken(rawToken: string): Promise<OAuthAccessContext | null> {

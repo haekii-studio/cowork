@@ -31,6 +31,27 @@ export class InMemoryRealtimeBroker implements RealtimeBrokerPort {
     }
   }
 
+  disconnectSession(userId: string, sessionId: string | null): void {
+    const userMap = this.connectionsByUser.get(userId);
+    if (!userMap || userMap.size === 0) return;
+
+    const toClose: RealtimeConnection[] = [];
+    for (const conn of userMap.values()) {
+      if (sessionId === null || conn.sessionId === sessionId) {
+        toClose.push(conn);
+      }
+    }
+
+    for (const conn of toClose) {
+      this.unregisterConnection(userId, conn.connectionId);
+      try {
+        conn.close(4002, "Session revoked");
+      } catch {
+        // 이미 닫힌 소켓 종료 예외는 무시합니다.
+      }
+    }
+  }
+
   publishToUser(userId: string, event: Record<string, unknown>): void {
     const userMap = this.connectionsByUser.get(userId);
     if (!userMap || userMap.size === 0) return;

@@ -32,6 +32,16 @@ import { MessagesService } from "./messages.service";
 @Controller("api/v1/messages")
 @UseGuards(AuthGuard)
 export class MessagesController {
+  // SVG(image/svg+xml) 등 스크립트 실행 가능한 형식은 inline 서빙을 금지하고 래스터 이미지만 허용합니다.
+  private static readonly SAFE_INLINE_IMAGE_MIMES = new Set([
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ]);
+
   constructor(@Inject(MessagesService) private readonly messagesService: MessagesService) {}
 
   @Get("rooms/:roomId/messages")
@@ -110,11 +120,13 @@ export class MessagesController {
       principal,
       attachmentId,
     );
-    const isImage = attachment.mimeType.toLowerCase().startsWith("image/");
-    const disposition = isImage ? "inline" : "attachment";
+    const normalizedMime = attachment.mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+    const isSafeInlineImage = MessagesController.SAFE_INLINE_IMAGE_MIMES.has(normalizedMime);
+    const disposition = isSafeInlineImage ? "inline" : "attachment";
     reply
-      .header("Content-Type", attachment.mimeType)
+      .header("Content-Type", isSafeInlineImage ? normalizedMime : "application/octet-stream")
       .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "sandbox; default-src 'none'")
       .header("Cache-Control", "private, max-age=3600")
       .header(
         "Content-Disposition",

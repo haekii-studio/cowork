@@ -35,3 +35,16 @@ export class UpdateUserStatusRequest extends createZodDto(
     isActive: z.boolean(),
   }),
 ) {}
+
+export class ResolveDeviceLimitRequest extends createZodDto(
+  z.object({
+    challengeToken: z.string().trim().min(16).max(2048),
+    revokeSessionId: z.string().trim().uuid("해제할 기기 세션 ID가 올바르지 않습니다."),
+  }),
+) {}
+
+export class RenameSessionRequest extends createZodDto(
+  z.object({
+    deviceName: z.string().trim().min(1, "기기 이름을 입력하세요.").max(80),
+  }),
+) {}

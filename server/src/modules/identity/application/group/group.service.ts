@@ -1,11 +1,13 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
 import { Group } from "../../domain/group/group";
 import { GROUP_REPOSITORY_TOKEN, type GroupRepository } from "../../domain/group/group.repository";
+import type { AuthPrincipal } from "../../identity.facade";
 import { IdentityErrorCode } from "../identity.error-code";
 import type { GroupView } from "../identity.views";
 import type { CreateGroupRequest, UpdateGroupRequest } from "./group.requests";
@@ -16,6 +18,7 @@ export class GroupService {
     @Inject(GROUP_REPOSITORY_TOKEN) private readonly groupRepo: GroupRepository,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
   ) {}
 
   async listGroups(): Promise<GroupView[]> {
@@ -26,22 +29,34 @@ export class GroupService {
     });
   }
 
-  async createGroup(input: CreateGroupRequest): Promise<GroupView> {
-    return this.tx.inWriteTx(async () => {
+  async createGroup(input: CreateGroupRequest, actor?: AuthPrincipal): Promise<GroupView> {
+    const group = await this.tx.inWriteTx(async () => {
       const existing = await this.groupRepo.findBySlug(input.slug);
       if (existing) {
         throw new BusinessException(IdentityErrorCode.GROUP_ALREADY_EXISTS);
       }
-      const group = Group.create({
+      const created = Group.create({
         id: crypto.randomUUID(),
         slug: input.slug,
         name: input.name,
         description: input.description,
         now: this.clock.now(),
       });
-      await this.groupRepo.save(group);
-      return this.toView(group, []);
+      await this.groupRepo.save(created);
+      return created;
     });
+    if (this.audit) {
+      await this.audit
+        .record({
+          actorUserId: actor?.userId ?? null,
+          action: "admin.group.created",
+          targetType: "group",
+          targetId: group.id,
+          metadata: { slug: group.slug, name: group.name },
+        })
+        .catch(() => undefined);
+    }
+    return this.toView(group, []);
   }
 
   async updateGroup(id: string, input: UpdateGroupRequest): Promise<GroupView> {
@@ -69,15 +84,27 @@ export class GroupService {
     });
   }
 
-  async deleteGroup(id: string): Promise<void> {
-    await this.tx.inWriteTx(async () => {
+  async deleteGroup(id: string, actor?: AuthPrincipal): Promise<void> {
+    const deleted = await this.tx.inWriteTx(async () => {
       const group = await this.groupRepo.findById(id);
       if (!group) {
         throw new BusinessException(IdentityErrorCode.GROUP_NOT_FOUND);
       }
       group.softDelete(this.clock.now());
       await this.groupRepo.save(group);
+      return group;
     });
+    if (this.audit) {
+      await this.audit
+        .record({
+          actorUserId: actor?.userId ?? null,
+          action: "admin.group.deleted",
+          targetType: "group",
+          targetId: deleted.id,
+          metadata: { slug: deleted.slug },
+        })
+        .catch(() => undefined);
+    }
   }
 
   listUserGroupIds(userId: string): Promise<string[]> {
