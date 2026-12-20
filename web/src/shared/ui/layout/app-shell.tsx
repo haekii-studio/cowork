@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -28,6 +27,7 @@ import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { useResizablePaneWidth } from "@/shared/lib/use-resizable-pane-width";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { CommandSearchModal } from "./command-search-modal";
 import {
@@ -55,12 +55,6 @@ const MIN_SIDEBAR_WIDTH = 212;
 const MAX_SIDEBAR_WIDTH = 340;
 const ME_POPOVER_ID = "den-me-popover";
 
-function readSidebarWidth(): number {
-  const raw = Number.parseInt(localStorage.getItem(SIDEBAR_WIDTH_KEY) ?? "", 10);
-  if (!Number.isFinite(raw)) return DEFAULT_SIDEBAR_WIDTH;
-  return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, raw));
-}
-
 function readSidebarCollapsed(): boolean {
   return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
 }
@@ -78,9 +72,20 @@ export function AppShell({ user, children }: AppShellProps) {
   const { layout, avatarStyle } = useDenTheme();
   const branding = useWorkspaceBranding();
 
-  const [sidebarWidth, setSidebarWidth] = useState<number>(readSidebarWidth);
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
-  const [dragging, setDragging] = useState(false);
+  const {
+    width: sidebarWidth,
+    dragging,
+    handleResizeStart,
+    handleReset: handleSidebarReset,
+    handleKeyDown: handleSidebarKeyDown,
+  } = useResizablePaneWidth({
+    storageKey: SIDEBAR_WIDTH_KEY,
+    defaultWidth: DEFAULT_SIDEBAR_WIDTH,
+    minWidth: MIN_SIDEBAR_WIDTH,
+    maxWidth: MAX_SIDEBAR_WIDTH,
+    disabled: collapsed,
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
   const mobileSheetRef = useRef<HTMLDialogElement>(null);
@@ -157,37 +162,6 @@ export function AppShell({ user, children }: AppShellProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleCollapsed]);
-
-  const handleResizeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (collapsed) return;
-    e.preventDefault();
-    const startX = e.clientX;
-    const startWidth = sidebarWidth;
-    setDragging(true);
-
-    const onMove = (moveEvent: PointerEvent) => {
-      const next = Math.min(
-        MAX_SIDEBAR_WIDTH,
-        Math.max(MIN_SIDEBAR_WIDTH, startWidth + (moveEvent.clientX - startX)),
-      );
-      setSidebarWidth(next);
-    };
-
-    const onUp = (upEvent: PointerEvent) => {
-      const finalWidth = Math.min(
-        MAX_SIDEBAR_WIDTH,
-        Math.max(MIN_SIDEBAR_WIDTH, startWidth + (upEvent.clientX - startX)),
-      );
-      setSidebarWidth(finalWidth);
-      localStorage.setItem(SIDEBAR_WIDTH_KEY, String(finalWidth));
-      setDragging(false);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
 
   const handleLogout = useCallback(async () => {
     closePopover(ME_POPOVER_ID);
@@ -373,45 +347,6 @@ export function AppShell({ user, children }: AppShellProps) {
               </div>
             }
           >
-            {space === "workspace" ? (
-              <div className="den-rail-quick">
-                {collapsed ? (
-                  <Tooltip content="메시지 열기">
-                    <Button
-                      variant="accent"
-                      size="s"
-                      aria-label="메시지 열기"
-                      render={<Link to="/messages" />}
-                    >
-                      <Icon name="chat" size={17} />
-                    </Button>
-                  </Tooltip>
-                ) : (
-                  <>
-                    <Button
-                      variant="accent"
-                      size="s"
-                      className="den-rail-quick-primary"
-                      start={<Icon name="add-circle" size={16} />}
-                      render={<Link to="/messages" />}
-                    >
-                      새 메시지
-                    </Button>
-                    <Tooltip content="내 봇 설정">
-                      <Button
-                        variant="outlined"
-                        size="s"
-                        aria-label="내 봇 설정"
-                        render={<Link to="/account/bot" />}
-                      >
-                        <Icon name="wand" size={16} />
-                      </Button>
-                    </Tooltip>
-                  </>
-                )}
-              </div>
-            ) : null}
-
             {space === "admin" ? (
               <>
                 {ADMIN_NAV_GROUPS.map((group) => (
@@ -462,7 +397,12 @@ export function AppShell({ user, children }: AppShellProps) {
             label="사이드바 너비 조절"
             active={dragging}
             edge="between"
+            valueNow={sidebarWidth}
+            valueMin={MIN_SIDEBAR_WIDTH}
+            valueMax={MAX_SIDEBAR_WIDTH}
             onResizeStart={handleResizeStart}
+            onReset={handleSidebarReset}
+            onKeyDown={handleSidebarKeyDown}
           />
         ) : null}
 

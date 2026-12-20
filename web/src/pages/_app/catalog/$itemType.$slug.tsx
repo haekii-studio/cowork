@@ -390,7 +390,8 @@ function CatalogDetailPage() {
             <Button
               render={<Link to="/catalog" />}
               variant="outlined"
-              start={<Icon name="arrow-left" size={15} />}
+              size="s"
+              start={<Icon name="arrow-left" size={14} />}
             >
               마켓스토어로 돌아가기
             </Button>

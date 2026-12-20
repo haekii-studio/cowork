@@ -515,6 +515,7 @@ function AdminBrandingPage() {
                 <Button
                   type="button"
                   variant="plain"
+                  size="s"
                   onClick={() => {
                     setSelectedFile(null);
                     setGeneratedPack(null);

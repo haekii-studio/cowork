@@ -649,16 +649,18 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
             </Card>
 
             {dirty && canEdit ? (
-              <Button
-                color="brand"
-                variant="accent"
-                size="m"
-                loading={saveBotMutation.isPending}
-                start={<Icon name="check" size={15} />}
-                onClick={() => saveBotMutation.mutate()}
-              >
-                외형 변경 저장
-              </Button>
+              <div className="den-row-end">
+                <Button
+                  color="brand"
+                  variant="accent"
+                  size="s"
+                  loading={saveBotMutation.isPending}
+                  start={<Icon name="check" size={14} />}
+                  onClick={() => saveBotMutation.mutate()}
+                >
+                  외형 변경 저장
+                </Button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -948,7 +950,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 <div style={{ flex: "1 1 260px" }}>
                   <Select
                     variant="filled"
-                    size="m"
+                    size="s"
                     aria-label="장착할 스킬 또는 MCP 선택"
                     value={selectedCatalogKey}
                     onChange={(e) => setSelectedCatalogKey(e.target.value)}
@@ -964,9 +966,9 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 <Button
                   color="brand"
                   variant="accent"
-                  size="m"
+                  size="s"
                   disabled={!selectedCatalogKey || equipMutation.isPending}
-                  start={<Icon name="plus" size={15} />}
+                  start={<Icon name="plus" size={14} />}
                   onClick={() => {
                     const sep = selectedCatalogKey.indexOf(":");
                     if (sep <= 0) return;

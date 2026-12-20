@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
@@ -10,8 +18,10 @@ import type {
   ChatRoomKind,
   MessagingWsEvent,
 } from "@/shared/api/types";
+import { useResizablePaneWidth } from "@/shared/lib/use-resizable-pane-width";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
+import { SplitResizer } from "@/shared/ui/layout/split-resizer";
 import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
 import { NewRoomDialog } from "./new-room-dialog";
 import {
@@ -70,10 +80,28 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const [newRoomOpen, setNewRoomOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<ChatAttachmentView | null>(null);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
+
+  const {
+    width: listWidth,
+    dragging: listDragging,
+    minWidth: listMinWidth,
+    maxWidth: listMaxWidth,
+    handleResizeStart: handleListResizeStart,
+    handleReset: handleListReset,
+    handleKeyDown: handleListKeyDown,
+  } = useResizablePaneWidth({
+    storageKey: "den:list-width:messages",
+    defaultWidth: 300,
+    minWidth: 240,
+    maxWidth: 460,
+    containerRef: workspaceRef,
+    minRemainingWidth: inspectorOpen ? 620 : 360,
+  });
 
   // 방별 추가 메시지(과거 페이지 · WS 실시간 · 낙관적 전송) 및 삭제/반응 패치
   const [extraMessagesByRoom, setExtraMessagesByRoom] = useState<
@@ -644,9 +672,12 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
 
   return (
     <div
+      ref={workspaceRef}
       className="den-msg-workspace"
       data-mobile-mode={mobileMode}
       data-inspector={inspectorOpen ? "open" : "closed"}
+      data-dragging={listDragging ? "" : undefined}
+      style={{ "--den-msg-list-width": `${listWidth}px` } as CSSProperties}
     >
       <RoomListPane
         rooms={rooms}
@@ -661,6 +692,19 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           void navigate({ to: "/messages/$roomId", params: { roomId } });
         }}
         onOpenNewRoom={() => setNewRoomOpen(true)}
+      />
+
+      <SplitResizer
+        label="대화방 목록 너비 조절"
+        active={listDragging}
+        edge="between"
+        className="den-msg-list-resizer"
+        valueNow={listWidth}
+        valueMin={listMinWidth}
+        valueMax={listMaxWidth}
+        onResizeStart={handleListResizeStart}
+        onReset={handleListReset}
+        onKeyDown={handleListKeyDown}
       />
 
       {!activeRoomId ? (

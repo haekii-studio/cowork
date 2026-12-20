@@ -356,7 +356,8 @@ function AccountDeveloperPage() {
                 <Button
                   color="brand"
                   variant="accent"
-                  start={<Icon name="plus" size={16} />}
+                  size="s"
+                  start={<Icon name="plus" size={14} />}
                   onClick={() => createDialogRef.current?.showModal()}
                 >
                   첫 토큰 발급

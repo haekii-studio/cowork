@@ -243,7 +243,8 @@ function OntologyDetailPage() {
             <Button
               render={<Link to="/ontology" />}
               variant="outlined"
-              start={<Icon name="arrow-left" size={15} />}
+              size="s"
+              start={<Icon name="arrow-left" size={14} />}
             >
               목록으로 돌아가기
             </Button>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,9 +17,11 @@ import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { NotificationView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { useResizablePaneWidth } from "@/shared/lib/use-resizable-pane-width";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
+import { SplitResizer } from "@/shared/ui/layout/split-resizer";
 
 export const Route = createFileRoute("/_app/notifications")({
   loader: ({ context }) =>
@@ -35,11 +37,29 @@ function NotificationsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const [readFilter, setReadFilter] = useState<"all" | "unread">("all");
   const [appFilter, setAppFilter] = useState<string>("all");
   const [searchText, setSearchText] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+
+  const {
+    width: listWidth,
+    dragging: listDragging,
+    minWidth: listMinWidth,
+    maxWidth: listMaxWidth,
+    handleResizeStart: handleListResizeStart,
+    handleReset: handleListReset,
+    handleKeyDown: handleListKeyDown,
+  } = useResizablePaneWidth({
+    storageKey: "den:list-width:notifications",
+    defaultWidth: 340,
+    minWidth: 260,
+    maxWidth: 480,
+    containerRef: workspaceRef,
+    minRemainingWidth: 360,
+  });
 
   const debouncedSearch = useDebouncedValue(searchText, 200);
 
@@ -116,7 +136,13 @@ function NotificationsPage() {
   const mobileView = mobileDetailOpen && activeItem ? "detail" : "list";
 
   return (
-    <div className="den-inbox-workspace" data-mobile-view={mobileView}>
+    <div
+      ref={workspaceRef}
+      className="den-inbox-workspace"
+      data-mobile-view={mobileView}
+      data-dragging={listDragging ? "" : undefined}
+      style={{ "--den-inbox-list-width": `${listWidth}px` } as CSSProperties}
+    >
       {/* 모바일 전용 플로팅 글래스 헤더 */}
       <header className="den-inbox-mobile-bar den-mobile-only">
         {mobileView === "detail" ? (
@@ -283,6 +309,19 @@ function NotificationsPage() {
           )}
         </div>
       </section>
+
+      <SplitResizer
+        label="알림 목록 너비 조절"
+        active={listDragging}
+        edge="between"
+        className="den-desktop-only"
+        valueNow={listWidth}
+        valueMin={listMinWidth}
+        valueMax={listMaxWidth}
+        onResizeStart={handleListResizeStart}
+        onReset={handleListReset}
+        onKeyDown={handleListKeyDown}
+      />
 
       {/* 우측 알림 상세 열 (풀블리드 본문 면) */}
       <article className="den-inbox-detail-pane" aria-label="선택한 알림 상세">

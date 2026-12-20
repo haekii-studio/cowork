@@ -283,9 +283,9 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             type="submit"
             color="brand"
             variant="accent"
-            size="m"
+            size="s"
             loading={saveMutation.isPending}
-            start={<Icon name="check" size={15} />}
+            start={<Icon name="check" size={14} />}
           >
             설정 저장
           </Button>

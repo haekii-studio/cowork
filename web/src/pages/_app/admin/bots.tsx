@@ -133,7 +133,8 @@ function AdminOrgBotsPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<Icon name="plus" size={15} />}
+              size="s"
+              start={<Icon name="plus" size={14} />}
               onClick={() => createDialogRef.current?.showModal()}
             >
               첫 조직 봇 만들기

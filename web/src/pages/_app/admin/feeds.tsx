@@ -157,7 +157,8 @@ function AdminFeedsPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<Icon name="plus" size={15} />}
+              size="s"
+              start={<Icon name="plus" size={14} />}
               onClick={() => createFeedDialogRef.current?.showModal()}
             >
               첫 저장소 연결

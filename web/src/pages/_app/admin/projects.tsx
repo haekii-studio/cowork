@@ -183,7 +183,8 @@ function AdminProjectsPage() {
             <Button
               color="brand"
               variant="accent"
-              start={<Icon name="plus" size={15} />}
+              size="s"
+              start={<Icon name="plus" size={14} />}
               onClick={() => createDialogRef.current?.showModal()}
             >
               첫 프로젝트 등록

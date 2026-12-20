@@ -531,6 +531,7 @@ function AdminGovernancePage() {
                     <Button
                       type="button"
                       variant="outlined"
+                      size="s"
                       onClick={() => proposalDialogRef.current?.close()}
                     >
                       닫기
@@ -539,6 +540,7 @@ function AdminGovernancePage() {
                       type="button"
                       color="danger"
                       variant="outlined"
+                      size="s"
                       loading={rejectProposalMutation.isPending}
                       disabled={reviewNote.trim().length < 2}
                       onClick={() =>
@@ -554,6 +556,7 @@ function AdminGovernancePage() {
                       type="button"
                       color="success"
                       variant="accent"
+                      size="s"
                       loading={approveProposalMutation.isPending}
                       disabled={!approveVersion.trim()}
                       onClick={() =>
@@ -612,7 +615,8 @@ function AdminGovernancePage() {
                 type="submit"
                 color="brand"
                 variant="accent"
-                start={<Icon name="upload" size={15} />}
+                size="s"
+                start={<Icon name="upload" size={14} />}
                 loading={importYamlMutation.isPending}
               >
                 일괄 등록
