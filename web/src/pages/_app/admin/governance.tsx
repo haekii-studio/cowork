@@ -9,9 +9,11 @@ import {
   Field,
   FieldGroup,
   ModalDialog,
-  SegmentedControl,
   Spinner,
   Table,
+  Tabs,
+  TabsList,
+  TabsTab,
   Textarea,
   TextField,
   useToast,
@@ -209,20 +211,20 @@ function AdminGovernancePage() {
       crumbs={[{ label: "운영 · 관리" }, { label: "검토 · 일괄 가져오기" }]}
       description="팀원과 에이전트가 요청한 지식·도구 등록 및 프로젝트 역기여 제안을 승인하고 YAML 문서를 한 번에 불러옵니다."
       views={
-        <SegmentedControl
+        <Tabs
           label="검토 관리 보기"
-          size="s"
-          fit="content"
+          variant="plain"
+          size="m"
           value={tab}
           onValueChange={setTab}
-          options={[
-            {
-              value: "reviews",
-              label: `검토 대기 (${pendingOntology.length + pendingCatalog.length + pendingProposals.length})`,
-            },
-            { value: "yaml-import", label: "YAML 일괄 등록" },
-          ]}
-        />
+        >
+          <TabsList>
+            <TabsTab value="reviews">
+              검토 대기 ({pendingOntology.length + pendingCatalog.length + pendingProposals.length})
+            </TabsTab>
+            <TabsTab value="yaml-import">YAML 일괄 등록</TabsTab>
+          </TabsList>
+        </Tabs>
       }
     >
       {tab === "reviews" ? (

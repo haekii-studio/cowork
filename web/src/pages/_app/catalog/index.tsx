@@ -443,7 +443,7 @@ function CatalogPage() {
   }
 
   const headerActions = isAdmin ? (
-    <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+    <>
       <Button
         variant="outlined"
         size="s"
@@ -466,7 +466,7 @@ function CatalogPage() {
       >
         <span className="den-desktop-only">외부 스킬 동기화</span>
       </Button>
-    </div>
+    </>
   ) : null;
 
   const headerCreate = (

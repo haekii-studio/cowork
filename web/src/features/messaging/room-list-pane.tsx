@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Avatar, Badge, Button, SegmentedControl, Spinner, TextField, Tooltip } from "@haekii-studio/ui-react";
+import { Avatar, Badge, Button, Spinner, TextField, Tooltip } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import type { ChatRoomSummaryView } from "@/shared/api/types";
@@ -97,18 +97,6 @@ export function RoomListPane({
       </div>
 
       <div className="den-msg-list-controls">
-        <SegmentedControl
-          label="대화방 필터"
-          size="s"
-          fit="equal"
-          value={filter}
-          onValueChange={(v) => setFilter(v as RoomFilter)}
-          options={[
-            { value: "all", label: "전체" },
-            { value: "team", label: "팀" },
-            { value: "bot", label: "봇" },
-          ]}
-        />
         <TextField
           variant="filled"
           size="s"
@@ -130,6 +118,27 @@ export function RoomListPane({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <div className="den-pill-filter-rail" role="tablist" aria-label="대화방 필터">
+          {(
+            [
+              { value: "all", label: "전체" },
+              { value: "team", label: "팀" },
+              { value: "bot", label: "봇" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              role="tab"
+              aria-selected={filter === opt.value}
+              className="den-pill-filter-chip"
+              data-active={filter === opt.value ? "" : undefined}
+              onClick={() => setFilter(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="den-msg-list-scroll" role="listbox" aria-label="참여 중인 대화방">

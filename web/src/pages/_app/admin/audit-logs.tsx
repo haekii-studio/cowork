@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Badge, Button, SegmentedControl, Spinner, Table } from "@haekii-studio/ui-react";
+import { Badge, Button, Spinner, Table, Tabs, TabsList, TabsTab } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
@@ -140,29 +140,33 @@ function AdminAuditLogsPage() {
       ]}
       description="인앱 등록·OAuth 승인·계정 보안 이력과 외부 개발 도구의 MCP 호출 기록을 통합 조회합니다."
       views={
-        <SegmentedControl
-          size="s"
-          fit="content"
+        <Tabs
           label="감사 로그 유형"
+          variant="plain"
+          size="m"
           value={logTab}
           onValueChange={(next) => setLogTab(next as "security" | "mcp")}
-          options={[
-            { value: "security", label: `보안 · 인앱 (${securityLogs.length})` },
-            { value: "mcp", label: `MCP 연동 (${mcpLogs.length})` },
-          ]}
-        />
+        >
+          <TabsList>
+            <TabsTab value="security">보안 · 인앱 ({securityLogs.length})</TabsTab>
+            <TabsTab value="mcp">MCP 연동 ({mcpLogs.length})</TabsTab>
+          </TabsList>
+        </Tabs>
       }
       actions={
         <Button
           variant="outlined"
           size="s"
-          start={<Icon name="refresh" size={14} />}
+          className="den-header-mobile-circle"
+          aria-label="새로고침"
+          title="새로고침"
+          start={<Icon name="refresh" size={16} />}
           loading={isFetching}
           onClick={() =>
             void (logTab === "security" ? securityQuery.refetch() : mcpQuery.refetch())
           }
         >
-          새로고침
+          <span className="den-desktop-only">새로고침</span>
         </Button>
       }
     >

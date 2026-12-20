@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Divider,
-  SegmentedControl,
   Select,
   Spinner,
   TextField,
@@ -145,29 +144,34 @@ function NotificationsPage() {
       data-dragging={listDragging ? "" : undefined}
       style={{ "--den-inbox-list-width": `${listWidth}px` } as CSSProperties}
     >
-      {/* 모바일 전용 플로팅 글래스 헤더 */}
+      {/* 모바일 전용 iOS 26 리퀴드 글래스 헤더 */}
       <header className="den-inbox-mobile-bar den-mobile-only">
-        {mobileView === "detail" ? (
-          <button
-            type="button"
-            className="den-mobile-title-row den-inbox-mobile-back"
-            onClick={() => setMobileDetailOpen(false)}
-          >
-            <Icon name="chevron-left" size={18} />
+        <div className="den-mobile-title-row">
+          {mobileView === "detail" ? (
+            <Button
+              type="button"
+              variant="plain"
+              size="s"
+              className="den-header-icon-btn den-inbox-glass-btn"
+              aria-label="알림 목록으로 돌아가기"
+              onClick={() => setMobileDetailOpen(false)}
+            >
+              <Icon name="chevron-left" size={18} />
+            </Button>
+          ) : null}
+          {mobileView === "detail" ? (
             <span className="den-mobile-title">알림함</span>
-          </button>
-        ) : (
-          <div className="den-mobile-title-row">
+          ) : (
             <h1 className="den-mobile-title">알림함</h1>
-          </div>
-        )}
+          )}
+        </div>
 
-        <div className="den-inbox-mobile-actions">
+        <div className="den-page-bar-glass-group den-inbox-mobile-actions">
           {mobileView === "list" ? (
             <Button
               variant="plain"
               size="s"
-              className="den-header-icon-btn den-inbox-glass-btn"
+              className="den-header-icon-btn"
               aria-label="모든 알림 읽음 처리"
               disabled={unreadCount === 0}
               loading={markAllMutation.isPending}
@@ -179,7 +183,7 @@ function NotificationsPage() {
           <Button
             variant="plain"
             size="s"
-            className="den-header-icon-btn den-inbox-glass-btn"
+            className="den-header-icon-btn"
             aria-label="알림 새로고침"
             loading={listQuery.isFetching}
             onClick={() => void listQuery.refetch()}
@@ -204,17 +208,6 @@ function NotificationsPage() {
         </div>
 
         <div className="den-inbox-list-controls">
-          <SegmentedControl
-            size="s"
-            fit="equal"
-            label="읽음 상태 필터"
-            value={readFilter}
-            onValueChange={(next) => setReadFilter(next as "all" | "unread")}
-            options={[
-              { value: "all", label: `전체 (${allItems.length})` },
-              { value: "unread", label: `안 읽음 (${unreadCount})` },
-            ]}
-          />
           <div
             className="den-inbox-filter-row"
             data-has-select={appOptions.length > 0 ? "" : undefined}
@@ -271,6 +264,26 @@ function NotificationsPage() {
                 </button>
               </>
             ) : null}
+          </div>
+          <div className="den-pill-filter-rail" role="tablist" aria-label="읽음 상태 필터">
+            {(
+              [
+                { value: "all", label: `전체 (${allItems.length})` },
+                { value: "unread", label: `안 읽음 (${unreadCount})` },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="tab"
+                aria-selected={readFilter === opt.value}
+                className="den-pill-filter-chip"
+                data-active={readFilter === opt.value ? "" : undefined}
+                onClick={() => setReadFilter(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
           {appFilter !== "all" ? (
             <div className="den-inbox-mobile-active-filter den-mobile-only">

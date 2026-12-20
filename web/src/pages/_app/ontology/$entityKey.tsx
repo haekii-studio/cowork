@@ -7,9 +7,11 @@ import {
   Callout,
   Card,
   Field,
-  SegmentedControl,
   Spinner,
   Table,
+  Tabs,
+  TabsList,
+  TabsTab,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
@@ -200,22 +202,22 @@ function OntologyDetailPage() {
       }
       views={
         entity ? (
-          <SegmentedControl
+          <Tabs
             label="온톨로지 상세 보기"
-            size="s"
-            fit="content"
+            variant="plain"
+            size="m"
             value={tab}
             onValueChange={setTab}
-            options={[
-              { value: "attributes", label: "속성 · 문서" },
-              {
-                value: "relations",
-                label: `연결 관계 (${entity.outgoingRelations.length + entity.incomingRelations.length})`,
-              },
-              { value: "impact", label: "영향도 분석" },
-              { value: "revisions", label: "리비전 이력" },
-            ]}
-          />
+          >
+            <TabsList>
+              <TabsTab value="attributes">속성 · 문서</TabsTab>
+              <TabsTab value="relations">
+                연결 관계 ({entity.outgoingRelations.length + entity.incomingRelations.length})
+              </TabsTab>
+              <TabsTab value="impact">영향도 분석</TabsTab>
+              <TabsTab value="revisions">리비전 이력</TabsTab>
+            </TabsList>
+          </Tabs>
         ) : null
       }
       tools={

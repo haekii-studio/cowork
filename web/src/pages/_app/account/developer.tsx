@@ -10,9 +10,11 @@ import {
   Field,
   FieldGroup,
   ModalDialog,
-  SegmentedControl,
   Spinner,
   Table,
+  Tabs,
+  TabsList,
+  TabsTab,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
@@ -196,18 +198,19 @@ function AccountDeveloperPage() {
         </Button>
       }
       views={
-        <SegmentedControl
+        <Tabs
           label="개발자 연동 보기"
-          size="s"
-          fit="content"
+          variant="plain"
+          size="m"
           value={tab}
           onValueChange={setTab}
-          options={[
-            { value: "quickstart", label: "빠른 시작 (1회 설정)" },
-            { value: "tokens", label: `액세스 토큰 (${activeTokenCount})` },
-            { value: "snippets", label: "프로젝트별 수동 설정" },
-          ]}
-        />
+        >
+          <TabsList>
+            <TabsTab value="quickstart">빠른 시작 (1회 설정)</TabsTab>
+            <TabsTab value="tokens">액세스 토큰 ({activeTokenCount})</TabsTab>
+            <TabsTab value="snippets">프로젝트별 수동 설정</TabsTab>
+          </TabsList>
+        </Tabs>
       }
     >
       {issuedRawToken ? (

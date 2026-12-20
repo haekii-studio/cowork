@@ -147,19 +147,26 @@ export function Page({
           </div>
 
           <div className="den-page-bar-right">
-            {mobileSearch ? (
-              <Button
-                type="button"
-                variant="plain"
-                size="s"
-                className="den-header-icon-btn den-mobile-only den-header-search-trigger"
-                aria-label={mobileSearch.label}
-                onClick={() => setMobileSearchOpen(true)}
+            {mobileSearch || actions ? (
+              <div
+                className="den-page-bar-glass-group"
+                data-mobile-only={!actions && mobileSearch ? "" : undefined}
               >
-                <Icon name="search" size={18} />
-              </Button>
+                {mobileSearch ? (
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="s"
+                    className="den-header-icon-btn den-mobile-only den-header-search-trigger"
+                    aria-label={mobileSearch.label}
+                    onClick={() => setMobileSearchOpen(true)}
+                  >
+                    <Icon name="search" size={18} />
+                  </Button>
+                ) : null}
+                {actions}
+              </div>
             ) : null}
-            {actions}
             {create}
           </div>
 

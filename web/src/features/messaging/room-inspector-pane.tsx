@@ -10,6 +10,9 @@ import {
   SegmentedControl,
   Select,
   Spinner,
+  Tabs,
+  TabsList,
+  TabsTab,
   Textarea,
   TextField,
   useToast,
@@ -198,18 +201,19 @@ export function RoomInspectorPane({
       </div>
 
       <div className="den-msg-inspector-tabs">
-        <SegmentedControl
+        <Tabs
           label="정보 탭"
+          variant="plain"
           size="s"
-          fit="equal"
           value={tab}
           onValueChange={(v) => setTab(v as InspectorTab)}
-          options={[
-            { value: "members", label: `참여자 (${room.members.length})` },
-            { value: "files", label: "파일" },
-            { value: "schedules", label: `일정 (${room.scheduleCount})` },
-          ]}
-        />
+        >
+          <TabsList>
+            <TabsTab value="members">참여자 ({room.members.length})</TabsTab>
+            <TabsTab value="files">파일</TabsTab>
+            <TabsTab value="schedules">일정 ({room.scheduleCount})</TabsTab>
+          </TabsList>
+        </Tabs>
       </div>
 
       <div className="den-msg-inspector-scroll">

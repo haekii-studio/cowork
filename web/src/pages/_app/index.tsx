@@ -12,7 +12,6 @@ import {
   Avatar,
   Button,
   Card,
-  SegmentedControl,
   Select,
   Skeleton,
   TextField,
@@ -192,19 +191,28 @@ function FeedHomePage() {
         </Button>
       }
       views={
-        <SegmentedControl
-          label="피드 유형 필터"
-          size="s"
-          fit="content"
-          value={kindFilter}
-          onValueChange={(value) => setKindFilter(value as KindFilter)}
-          options={[
-            { value: "all", label: "전체" },
-            { value: "agent_report", label: "에이전트 보고" },
-            { value: "post", label: "팀 소식" },
-            { value: "announcement", label: "공지" },
-          ]}
-        />
+        <div className="den-pill-filter-rail" role="tablist" aria-label="피드 유형 필터">
+          {(
+            [
+              { value: "all", label: "전체" },
+              { value: "agent_report", label: "에이전트 보고" },
+              { value: "post", label: "팀 소식" },
+              { value: "announcement", label: "공지" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              role="tab"
+              aria-selected={kindFilter === opt.value}
+              className="den-pill-filter-chip"
+              data-active={kindFilter === opt.value ? "" : undefined}
+              onClick={() => setKindFilter(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       }
       tools={
         <>

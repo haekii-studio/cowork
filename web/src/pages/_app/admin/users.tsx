@@ -9,11 +9,13 @@ import {
   Field,
   FieldGroup,
   ModalDialog,
-  SegmentedControl,
   Select,
   Spinner,
   Table,
   TableSortButton,
+  Tabs,
+  TabsList,
+  TabsTab,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
@@ -242,26 +244,29 @@ function AdminUsersPage() {
       ]}
       description="초대 링크로 팀원을 합류시키거나 계정을 직접 생성하고 활성 상태·OAuth 세션을 제어합니다."
       views={
-        <SegmentedControl
-          size="s"
-          fit="content"
+        <Tabs
           label="사용자 관리 보기"
+          variant="plain"
+          size="m"
           value={viewTab}
           onValueChange={(next) => setViewTab(next as "users" | "invitations")}
-          options={[
-            { value: "users", label: `팀원 (${users.length})` },
-            {
-              value: "invitations",
-              label: `초대장${pendingInviteCount > 0 ? ` (${pendingInviteCount})` : ""}`,
-            },
-          ]}
-        />
+        >
+          <TabsList>
+            <TabsTab value="users">팀원 ({users.length})</TabsTab>
+            <TabsTab value="invitations">
+              초대장{pendingInviteCount > 0 ? ` (${pendingInviteCount})` : ""}
+            </TabsTab>
+          </TabsList>
+        </Tabs>
       }
       actions={
         <Button
           variant="outlined"
           size="s"
-          start={<Icon name="inbox" size={15} />}
+          className="den-header-mobile-circle"
+          aria-label="초대 링크 발급"
+          title="초대 링크 발급"
+          start={<Icon name="inbox" size={16} />}
           onClick={() => {
             setCreatedInvite(null);
             setInviteError(null);
