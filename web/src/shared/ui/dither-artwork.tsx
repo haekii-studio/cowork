@@ -1,9 +1,12 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { useDenTheme, type DenArtworkDitherStyle } from "@/app/providers/theme-store";
+import { isImageKnownLoaded, markImageLoaded } from "@/shared/lib/image-cache";
 
 export interface DitherArtworkProps {
   /** 원본 아트워크 경로 */
   src: string;
+  /** 캐시 미스 로딩 중 배경으로 먼저 깔 지배적 색상(예: #3b78b8) */
+  dominantColor?: string;
   /** 디더링 1셀의 CSS 픽셀 크기 (기본 2) */
   pixelSize?: number;
   /** 가로 초점 0..1 (기본 0.5) */
@@ -577,6 +580,7 @@ function renderCanvas2DFallback(
  */
 export function DitherArtwork({
   src,
+  dominantColor,
   pixelSize = 2,
   focalX = 0.5,
   focalY = 0.5,
@@ -717,9 +721,17 @@ export function DitherArtwork({
     document.addEventListener("visibilitychange", onVisibility);
     reducedMotionMql.addEventListener("change", onReducedMotion);
 
+    const wasCached = isImageKnownLoaded(src) || imageCache.has(src);
+    if (wasCached) {
+      wrap.setAttribute("data-cached", "");
+    } else {
+      wrap.removeAttribute("data-cached");
+    }
+
     void loadArtworkImage(src)
       .then((img) => {
         if (cancelled) return;
+        markImageLoaded(src);
         loadedImg = img;
         pipeline = createWebGlPipeline(canvas, img);
         syncLoop();
@@ -746,13 +758,16 @@ export function DitherArtwork({
   }, [src, pixelSize, focalX, focalY, zoom, fadeBottom, activeStyle, shimmerEnabled]);
 
   const fallbackPos = `${Math.round(focalX * 100)}% ${Math.round(focalY * 100)}%`;
+  const mergedStyle: CSSProperties | undefined = dominantColor
+    ? ({ ...style, "--den-art-dominant": dominantColor } as CSSProperties)
+    : style;
 
   return (
     <div
       ref={wrapRef}
       className={className ? `den-dither-art ${className}` : "den-dither-art"}
       data-fade-bottom={fadeBottom ? "" : undefined}
-      style={style}
+      style={mergedStyle}
       aria-hidden="true"
     >
       <img

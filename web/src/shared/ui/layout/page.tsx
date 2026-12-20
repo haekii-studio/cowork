@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Breadcrumb, Button } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
@@ -53,6 +53,16 @@ export function Page({
   });
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  // 모바일에서는 Pull-to-Refresh를 위해 문서 스크롤(window.scrollY)을 쓰므로 함께 감지합니다.
+  useEffect(() => {
+    const onWindowScroll = () => {
+      const next = window.scrollY > 4;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    window.addEventListener("scroll", onWindowScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onWindowScroll);
+  }, []);
 
   const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Den";
   const parentCrumb = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;

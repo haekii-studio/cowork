@@ -215,10 +215,15 @@ function LoginPage() {
       <div className="den-login-backdrop" aria-hidden="true" />
       <div className="den-login-scrim" aria-hidden="true" />
 
-      <section className="den-login-stage" aria-label={`${branding.name} 로그인`}>
+      <section
+        className="den-login-stage"
+        data-mode={deviceChallenge ? "device-limit" : mfaChallenge ? "mfa" : "password"}
+        aria-label={`${branding.name} 로그인`}
+      >
         <div className="den-login-art-pane" aria-hidden="true">
           <DitherArtwork
             src="/brand/login-art.webp"
+            dominantColor="#3f86c6"
             pixelSize={2}
             focalX={0.5}
             focalY={isMobile ? 0.94 : 0.62}
@@ -228,21 +233,22 @@ function LoginPage() {
         </div>
 
         <div className="den-login-form-pane">
-          <div className="den-stack-l">
+          <div className={deviceChallenge ? "den-stack-m" : "den-stack-l"}>
             <header className="den-login-header">
               <p className="den-login-eyebrow">
                 {deviceChallenge
-                  ? `로그인 기기 한도 도달 (${deviceChallenge.activeSessions.length}/${deviceChallenge.maxDevices})`
+                  ? `기기 한도 도달 · ${deviceChallenge.activeSessions.length}/${deviceChallenge.maxDevices}대 사용 중`
                   : mfaChallenge
                     ? "2단계 이메일 인증"
                     : `${branding.name} 로그인`}
               </p>
-              <h1 className="den-login-headline">
+              <h1
+                className={
+                  deviceChallenge ? "den-login-headline den-login-headline-compact" : "den-login-headline"
+                }
+              >
                 {deviceChallenge ? (
-                  <>
-                    기존 기기 1대를 해제해야
-                    <br />이 기기에서 로그인할 수 있습니다
-                  </>
+                  "해제할 기존 기기 1대를 고르세요"
                 ) : mfaChallenge ? (
                   <>
                     이메일로 도착한
@@ -257,6 +263,12 @@ function LoginPage() {
                   </>
                 )}
               </h1>
+              {deviceChallenge ? (
+                <p className="den-login-sub-note">
+                  최대 {deviceChallenge.maxDevices}대 동시 로그인 · 현재 접속:{" "}
+                  <strong>{deviceChallenge.currentDevice.deviceName}</strong>
+                </p>
+              ) : null}
             </header>
 
             {deviceChallenge ? (
@@ -266,14 +278,6 @@ function LoginPage() {
                     <p>{errorMessage}</p>
                   </Callout>
                 ) : null}
-
-                <Callout color="warning" size="s">
-                  <p>
-                    계정당 최대 <strong>{deviceChallenge.maxDevices}대</strong>까지 동시에 로그인할
-                    수 있습니다. 현재 접속 시도:{" "}
-                    <strong>{deviceChallenge.currentDevice.deviceName}</strong>
-                  </p>
-                </Callout>
 
                 <div
                   className="den-device-pick-list"
@@ -293,18 +297,17 @@ function LoginPage() {
                         onClick={() => setSelectedRevokeId(sess.id)}
                       >
                         <span className="den-device-pick-icon" aria-hidden="true">
-                          <Icon name={deviceTypeIcon(sess.deviceType)} variant="duotone" size={20} />
+                          <Icon name={deviceTypeIcon(sess.deviceType)} variant="duotone" size={16} />
                         </span>
                         <span className="den-device-pick-meta">
                           <span className="den-device-pick-name">{sess.deviceName}</span>
                           <span className="den-device-pick-sub">
-                            {sess.os} · {sess.browser}
-                            {sess.ipAddress ? ` · ${sess.ipAddress}` : ""} · 최근 활동{" "}
+                            {sess.ipAddress ? `${sess.ipAddress} · ` : ""}
                             {formatRelativeDate(sess.lastSeenAt)}
                           </span>
                         </span>
                         <Badge color={selected ? "danger" : "neutral"} variant="outlined" size="xs">
-                          {selected ? "해제 선택" : "유지"}
+                          {selected ? "해제" : "유지"}
                         </Badge>
                       </button>
                     );
