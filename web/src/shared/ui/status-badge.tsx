@@ -44,6 +44,7 @@ export const DOMAIN_GROUP_META: Record<
 };
 
 export const CATALOG_TYPE_LABELS: Record<CatalogItemType, string> = {
+  app: "인앱",
   guide: "가이드",
   skill: "스킬",
   mcp: "MCP",
@@ -110,13 +111,15 @@ export function VisibilityBadge({
 
 export function CatalogTypeBadge({ itemType }: { itemType: CatalogItemType }) {
   const color =
-    itemType === "guide"
-      ? "neutral"
-      : itemType === "skill"
-        ? "brand"
-        : itemType === "mcp"
-          ? "success"
-          : "warning";
+    itemType === "app"
+      ? "brand"
+      : itemType === "guide"
+        ? "neutral"
+        : itemType === "skill"
+          ? "brand"
+          : itemType === "mcp"
+            ? "success"
+            : "warning";
   return (
     <Badge color={color} variant="filled" size="s" shape="rounded">
       {CATALOG_TYPE_LABELS[itemType]}

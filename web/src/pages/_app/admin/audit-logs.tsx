@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Button, Spinner, Table } from "@haekii-studio/ui-react";
+import { Badge, Button, SegmentedControl, Spinner, Table } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
@@ -53,27 +53,45 @@ function statusTone(status: McpAuditStatus): TableIconTone {
 }
 
 function AdminAuditLogsPage() {
+  const [logTab, setLogTab] = useState<"security" | "mcp">("security");
   const [queryText, setQueryText] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [limit, setLimit] = useState<LimitOption>("50");
 
   const debouncedQuery = useDebouncedValue(queryText, 200);
+  const limitNum = Number.parseInt(limit, 10) || 50;
 
-  const params = {
-    limit: Number.parseInt(limit, 10) || 50,
-  };
-
-  const logsQuery = useQuery({
-    queryKey: denQueryKeys.mcpAuditLogs(params),
-    queryFn: () => denApi.mcp.listAuditLogs(params),
+  const securityQuery = useQuery({
+    queryKey: denQueryKeys.securityAuditLogs({ limit: limitNum }),
+    queryFn: () => denApi.securityAudit.list({ limit: limitNum }),
     placeholderData: keepPreviousData,
   });
 
-  const logs = useMemo(() => logsQuery.data ?? [], [logsQuery.data]);
+  const mcpQuery = useQuery({
+    queryKey: denQueryKeys.mcpAuditLogs({ limit: limitNum }),
+    queryFn: () => denApi.mcp.listAuditLogs({ limit: limitNum }),
+    placeholderData: keepPreviousData,
+  });
 
-  const filteredLogs = useMemo(() => {
+  const securityLogs = useMemo(() => securityQuery.data ?? [], [securityQuery.data]);
+  const mcpLogs = useMemo(() => mcpQuery.data ?? [], [mcpQuery.data]);
+
+  const filteredSecurityLogs = useMemo(() => {
     const keyword = debouncedQuery.trim().toLowerCase();
-    return logs.filter((log) => {
+    if (!keyword) return securityLogs;
+    return securityLogs.filter(
+      (log) =>
+        log.action.toLowerCase().includes(keyword) ||
+        (log.appSlug ?? "").toLowerCase().includes(keyword) ||
+        (log.actorDisplayName ?? "").toLowerCase().includes(keyword) ||
+        (log.actorEmail ?? "").toLowerCase().includes(keyword) ||
+        (log.targetId ?? "").toLowerCase().includes(keyword),
+    );
+  }, [securityLogs, debouncedQuery]);
+
+  const filteredMcpLogs = useMemo(() => {
+    const keyword = debouncedQuery.trim().toLowerCase();
+    return mcpLogs.filter((log) => {
       if (statusFilter !== "all" && log.status !== statusFilter) return false;
       if (!keyword) return true;
       return (
@@ -83,34 +101,54 @@ function AdminAuditLogsPage() {
         log.traceId.toLowerCase().includes(keyword)
       );
     });
-  }, [logs, debouncedQuery, statusFilter]);
+  }, [mcpLogs, debouncedQuery, statusFilter]);
 
-  const hasActiveFilters = Boolean(queryText.trim() || statusFilter !== "all" || limit !== "50");
+  const hasActiveFilters = Boolean(
+    queryText.trim() || (logTab === "mcp" && statusFilter !== "all") || limit !== "50",
+  );
   const resetFilters = () => {
     setQueryText("");
     setStatusFilter("all");
     setLimit("50");
   };
 
+  const activeTotal = logTab === "security" ? securityLogs.length : mcpLogs.length;
+  const activeFiltered =
+    logTab === "security" ? filteredSecurityLogs.length : filteredMcpLogs.length;
   const countLabel =
-    filteredLogs.length === logs.length
-      ? `총 ${logs.length}건`
-      : `${filteredLogs.length} / ${logs.length}건`;
+    activeFiltered === activeTotal ? `총 ${activeTotal}건` : `${activeFiltered} / ${activeTotal}건`;
+
+  const isFetching = logTab === "security" ? securityQuery.isFetching : mcpQuery.isFetching;
 
   return (
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "MCP 연동 로그" },
+        { label: "감사 · MCP 로그" },
       ]}
-      description="외부 개발 도구(Claude Code · Codex · Cursor)의 MCP 호출과 보안 차단 기록을 확인합니다."
+      description="인앱 등록·OAuth 승인·계정 보안 이력과 외부 개발 도구의 MCP 호출 기록을 통합 조회합니다."
+      views={
+        <SegmentedControl
+          size="s"
+          fit="content"
+          label="감사 로그 유형"
+          value={logTab}
+          onValueChange={(next) => setLogTab(next as "security" | "mcp")}
+          options={[
+            { value: "security", label: `보안 · 인앱 (${securityLogs.length})` },
+            { value: "mcp", label: `MCP 연동 (${mcpLogs.length})` },
+          ]}
+        />
+      }
       actions={
         <Button
           variant="outlined"
           size="s"
           start={<Icon name="refresh" size={14} />}
-          loading={logsQuery.isFetching}
-          onClick={() => void logsQuery.refetch()}
+          loading={isFetching}
+          onClick={() =>
+            void (logTab === "security" ? securityQuery.refetch() : mcpQuery.refetch())
+          }
         >
           새로고침
         </Button>
@@ -119,18 +157,24 @@ function AdminAuditLogsPage() {
       <TableControlBar
         searchValue={queryText}
         onSearchChange={setQueryText}
-        searchPlaceholder="프로젝트, 메서드, 대상 검색..."
-        searchLabel="MCP 연동 로그 검색"
+        searchPlaceholder={
+          logTab === "security"
+            ? "행위(action), 앱 슬러그, 사용자 검색..."
+            : "프로젝트, 메서드, 대상 검색..."
+        }
+        searchLabel="감사 로그 검색"
         filters={
           <>
-            <TableFilterChip
-              label="상태"
-              icon="filter"
-              value={statusFilter}
-              defaultValue="all"
-              options={STATUS_FILTER_OPTIONS}
-              onChange={setStatusFilter}
-            />
+            {logTab === "mcp" ? (
+              <TableFilterChip
+                label="상태"
+                icon="filter"
+                value={statusFilter}
+                defaultValue="all"
+                options={STATUS_FILTER_OPTIONS}
+                onChange={setStatusFilter}
+              />
+            ) : null}
             <TableFilterChip
               label="범위"
               value={limit}
@@ -142,17 +186,112 @@ function AdminAuditLogsPage() {
         }
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
-        countLabel={logsQuery.isLoading ? undefined : countLabel}
+        countLabel={
+          (logTab === "security" ? securityQuery.isLoading : mcpQuery.isLoading)
+            ? undefined
+            : countLabel
+        }
       />
 
-      {logsQuery.isLoading ? (
+      {logTab === "security" ? (
+        securityQuery.isLoading ? (
+          <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+            <Spinner label="보안 감사 로그 불러오는 중" />
+          </div>
+        ) : (
+          <div
+            className="den-table-canvas"
+            data-fetching={securityQuery.isPlaceholderData ? "" : undefined}
+          >
+            <Table size="m">
+              <thead>
+                <tr>
+                  <th scope="col">이벤트 · 앱</th>
+                  <th scope="col">수행자</th>
+                  <th scope="col">대상</th>
+                  <th scope="col" data-align="end">
+                    시각
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSecurityLogs.length === 0 ? (
+                  <tr className="den-table-empty-row">
+                    <td colSpan={4} className="den-table-empty-cell">
+                      <DenEmptyState
+                        size="s"
+                        kind={hasActiveFilters ? "search" : "empty"}
+                        title={
+                          hasActiveFilters
+                            ? "조건에 맞는 보안 감사 로그가 없습니다"
+                            : "기록된 보안 감사 로그가 없습니다"
+                        }
+                        description="인앱 등록·설치·OAuth 권한 변경이나 계정 관리 이벤트가 자동으로 기록됩니다."
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  filteredSecurityLogs.map((log) => (
+                    <tr key={log.id}>
+                      <td>
+                        <div className="den-table-entity">
+                          <div
+                            className="den-table-icon den-table-icon--compact"
+                            data-tone="brand"
+                            aria-hidden="true"
+                          >
+                            <Icon name="shield" size={15} />
+                          </div>
+                          <div className="den-table-entity-text">
+                            <div className="den-table-title den-mono">{log.action}</div>
+                            <div className="den-table-sub">
+                              {log.appSlug ? (
+                                <Badge variant="outlined" size="xs">
+                                  {log.appSlug}
+                                </Badge>
+                              ) : (
+                                "시스템"
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">
+                            {log.actorDisplayName ?? "시스템"}
+                          </div>
+                          <div className="den-table-sub">{log.actorEmail ?? "-"}</div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="den-table-sub-code den-mono">
+                          {log.targetType ? `${log.targetType}:${log.targetId?.slice(0, 8) ?? ""}` : "-"}
+                        </span>
+                      </td>
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={formatFullDateTime(log.createdAt)}
+                        >
+                          {formatRelativeDate(log.createdAt)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </Table>
+          </div>
+        )
+      ) : mcpQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
-          <Spinner label="감사 로그 불러오는 중" />
+          <Spinner label="MCP 로그 불러오는 중" />
         </div>
       ) : (
         <div
           className="den-table-canvas"
-          data-fetching={logsQuery.isPlaceholderData ? "" : undefined}
+          data-fetching={mcpQuery.isPlaceholderData ? "" : undefined}
         >
           <Table size="m">
             <thead>
@@ -169,7 +308,7 @@ function AdminAuditLogsPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.length === 0 ? (
+              {filteredMcpLogs.length === 0 ? (
                 <tr className="den-table-empty-row">
                   <td colSpan={5} className="den-table-empty-cell">
                     <DenEmptyState
@@ -180,23 +319,12 @@ function AdminAuditLogsPage() {
                           ? "조건에 맞는 MCP 연동 로그가 없습니다"
                           : "기록된 MCP 연동 로그가 없습니다"
                       }
-                      description={
-                        hasActiveFilters
-                          ? "검색어나 상태 필터를 조정해 다시 확인해 보세요."
-                          : "외부 개발 도구에서 MCP를 호출하면 이력이 자동으로 기록됩니다."
-                      }
-                      actions={
-                        hasActiveFilters ? (
-                          <Button variant="filled" size="s" onClick={resetFilters}>
-                            필터 초기화
-                          </Button>
-                        ) : undefined
-                      }
+                      description="외부 개발 도구에서 MCP를 호출하면 이력이 자동으로 기록됩니다."
                     />
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => {
+                filteredMcpLogs.map((log) => {
                   const tone = statusTone(log.status);
                   const iconName =
                     log.status === "denied"

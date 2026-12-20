@@ -1,6 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { apiRequest, buildQueryString, ProblemDetailsError, type ProblemDetailsPayload } from "./http";
 import type {
+  AdminAppNavItemView,
+  AppAuthMode,
+  AppDetailView,
+  AppInstallScope,
+  AppSummaryView,
   AssistantApprovalView,
   AssistantEquipmentType,
   AssistantMemoryCategory,
@@ -22,6 +27,7 @@ import type {
   CatalogRuntime,
   CatalogSkillFileDetail,
   CatalogVisibility,
+  CreatedInvitationView,
   IncomingSkillFileInput,
   CursorSlice,
   FeedLinkPreview,
@@ -32,10 +38,17 @@ import type {
   FeedReactionSummaryView,
   FeedSourceView,
   FeedVisibility,
+  GroupView,
   ImpactReport,
   LlmProviderType,
   LlmProviderView,
   McpAuditLogView,
+  NotificationListView,
+  NotificationView,
+  OAuthAuthorizeDecidePayload,
+  OAuthAuthorizeDecideView,
+  OAuthGrantView,
+  OAuthScope,
   OntologyDomainGroup,
   OntologyEntityDetail,
   OntologyEntitySummary,
@@ -48,13 +61,19 @@ import type {
   ProjectSnippets,
   ProjectView,
   PublicBrandingView,
+  PublicInvitationView,
+  RegisteredAppView,
   RevisionView,
   RunRoutineResultView,
+  SecurityAuditLogView,
   SyncFeedResult,
+  TestMailResultView,
   UploadBrandingLogoPayload,
   UploadedMediaView,
+  UserInvitationView,
   UserRole,
   UserView,
+  WorkspaceSmtpView,
   YamlImportResult,
 } from "./types";
 
@@ -93,6 +112,15 @@ export const denQueryKeys = {
   assistantThreads: ["assistant", "threads"] as const,
   assistantThreadsByBot: (botId?: string) => ["assistant", "threads", botId ?? "all"] as const,
   assistantThread: (threadId: string) => ["assistant", "thread", threadId] as const,
+  apps: ["apps"] as const,
+  appDetail: (slug: string) => ["apps", slug] as const,
+  adminNavApps: ["admin", "apps"] as const,
+  oauthGrants: ["oauth", "grants"] as const,
+  notifications: (unreadOnly = false) => ["notifications", unreadOnly ? "unread" : "all"] as const,
+  invitations: ["admin", "invitations"] as const,
+  groups: ["groups"] as const,
+  smtpSettings: ["admin", "smtp"] as const,
+  securityAuditLogs: (params: Record<string, unknown>) => ["admin", "audit-logs", params] as const,
 };
 
 export const meQueryOptions = () =>
@@ -163,6 +191,195 @@ export const denApi = {
         method: "POST",
         body: JSON.stringify(payload),
       }),
+    updateUserStatus: (userId: string, isActive: boolean) =>
+      apiRequest<UserView>(`/api/v1/auth/users/${encodeURIComponent(userId)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive }),
+      }),
+    requestOtp: (email: string) =>
+      apiRequest<{ sent: boolean; mailDelivered: boolean; devCode?: string }>(
+        "/api/v1/auth/otp/request",
+        {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        },
+      ),
+    verifyOtp: (email: string, code: string) =>
+      apiRequest<UserView>("/api/v1/auth/otp/verify", {
+        method: "POST",
+        body: JSON.stringify({ email, code }),
+      }),
+  },
+
+  invitations: {
+    list: () => apiRequest<UserInvitationView[]>("/api/v1/admin/invitations"),
+    create: (payload: { email: string; role: UserRole; expiresInHours?: number }) =>
+      apiRequest<CreatedInvitationView>("/api/v1/admin/invitations", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    revoke: (id: string) =>
+      apiRequest<void>(`/api/v1/admin/invitations/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
+    inspect: (token: string) =>
+      apiRequest<PublicInvitationView>(`/api/v1/auth/invitations/${encodeURIComponent(token)}`),
+    accept: (token: string, payload: { displayName: string; password?: string | null }) =>
+      apiRequest<UserView>(`/api/v1/auth/invitations/${encodeURIComponent(token)}/accept`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  },
+
+  groups: {
+    list: () => apiRequest<GroupView[]>("/api/v1/groups"),
+    create: (payload: { slug: string; name: string; description?: string }) =>
+      apiRequest<GroupView>("/api/v1/admin/groups", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    update: (id: string, payload: { name?: string; description?: string }) =>
+      apiRequest<GroupView>(`/api/v1/admin/groups/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    replaceMembers: (id: string, userIds: string[]) =>
+      apiRequest<GroupView>(`/api/v1/admin/groups/${encodeURIComponent(id)}/members`, {
+        method: "PUT",
+        body: JSON.stringify({ userIds }),
+      }),
+    remove: (id: string) =>
+      apiRequest<void>(`/api/v1/admin/groups/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
+  },
+
+  oauth: {
+    authorizeDecide: (payload: OAuthAuthorizeDecidePayload) =>
+      apiRequest<OAuthAuthorizeDecideView>("/api/v1/oauth/authorize/decide", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    listGrants: () => apiRequest<OAuthGrantView[]>("/api/v1/oauth/grants"),
+    revokeGrant: (clientId: string) =>
+      apiRequest<void>(`/api/v1/oauth/grants/${encodeURIComponent(clientId)}`, {
+        method: "DELETE",
+      }),
+  },
+
+  apps: {
+    list: () => apiRequest<AppSummaryView[]>("/api/v1/apps"),
+    get: (slug: string) => apiRequest<AppDetailView>(`/api/v1/apps/${encodeURIComponent(slug)}`),
+    listAdminNav: () => apiRequest<AdminAppNavItemView[]>("/api/v1/admin/apps"),
+    register: (payload: {
+      slug: string;
+      title: string;
+      description: string;
+      visibility?: CatalogVisibility;
+      version?: string;
+      iconUrl?: string | null;
+      homepageUrl?: string | null;
+      screenshots?: string[];
+      tags?: string[];
+      launchUrl: string;
+      adminUrl?: string | null;
+      mcpUrl?: string | null;
+      allowedOrigins?: string[];
+      redirectUris?: string[];
+      authMode: AppAuthMode;
+      requestedScopes?: OAuthScope[];
+      allowedGroupIds?: string[];
+      installForOrg?: boolean;
+      pinned?: boolean;
+    }) =>
+      apiRequest<RegisteredAppView>("/api/v1/apps", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    update: (
+      slug: string,
+      payload: {
+        title?: string;
+        description?: string;
+        visibility?: CatalogVisibility;
+        version?: string;
+        iconUrl?: string | null;
+        homepageUrl?: string | null;
+        screenshots?: string[];
+        tags?: string[];
+        launchUrl?: string;
+        adminUrl?: string | null;
+        mcpUrl?: string | null;
+        allowedOrigins?: string[];
+        redirectUris?: string[];
+        authMode?: AppAuthMode;
+        requestedScopes?: OAuthScope[];
+        allowedGroupIds?: string[];
+      },
+    ) =>
+      apiRequest<RegisteredAppView>(`/api/v1/apps/${encodeURIComponent(slug)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    remove: (slug: string) =>
+      apiRequest<void>(`/api/v1/apps/${encodeURIComponent(slug)}`, { method: "DELETE" }),
+    install: (slug: string, payload: { scope: AppInstallScope; pinned?: boolean }) =>
+      apiRequest<AppDetailView>(`/api/v1/apps/${encodeURIComponent(slug)}/install`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    uninstall: (slug: string, scope: AppInstallScope) =>
+      apiRequest<void>(
+        `/api/v1/apps/${encodeURIComponent(slug)}/install${buildQueryString({ scope })}`,
+        { method: "DELETE" },
+      ),
+  },
+
+  notifications: {
+    list: (params?: { unreadOnly?: boolean; limit?: number }) =>
+      apiRequest<NotificationListView>(
+        `/api/v1/notifications${buildQueryString({
+          unreadOnly: params?.unreadOnly ? "true" : undefined,
+          limit: params?.limit,
+        })}`,
+      ),
+    markRead: (id: string) =>
+      apiRequest<NotificationView>(`/api/v1/notifications/${encodeURIComponent(id)}/read`, {
+        method: "PATCH",
+      }),
+    markAllRead: () =>
+      apiRequest<{ markedCount: number }>("/api/v1/notifications/read-all", {
+        method: "POST",
+      }),
+  },
+
+  smtp: {
+    get: () => apiRequest<WorkspaceSmtpView>("/api/v1/admin/smtp"),
+    update: (payload: {
+      enabled: boolean;
+      host?: string | null;
+      port?: number | null;
+      secure: boolean;
+      username?: string | null;
+      password?: string | null;
+      fromAddress?: string | null;
+    }) =>
+      apiRequest<WorkspaceSmtpView>("/api/v1/admin/smtp", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    sendTest: (to: string) =>
+      apiRequest<TestMailResultView>("/api/v1/admin/smtp/test", {
+        method: "POST",
+        body: JSON.stringify({ to }),
+      }),
+  },
+
+  securityAudit: {
+    list: (params?: { action?: string; appSlug?: string; limit?: number }) =>
+      apiRequest<SecurityAuditLogView[]>(
+        `/api/v1/admin/audit-logs${buildQueryString(params ?? {})}`,
+      ),
   },
 
   ontology: {

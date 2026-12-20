@@ -69,6 +69,7 @@ function pickIconForItem(item: Pick<CatalogItemSummary, "itemType" | "slug" | "t
     return "document";
   }
   const byType: Record<CatalogItemType, IconName> = {
+    app: "grid",
     skill: "wand",
     guide: "document",
     mcp: "link",
@@ -78,6 +79,7 @@ function pickIconForItem(item: Pick<CatalogItemSummary, "itemType" | "slug" | "t
 }
 
 export const CATALOG_TYPE_SHORT_LABELS: Record<CatalogItemType, string> = {
+  app: "인앱",
   skill: "스킬",
   guide: "가이드",
   mcp: "MCP 도구",
@@ -137,6 +139,7 @@ const SQUARE_LOGO_THEMES: readonly SquareLogoTheme[] = [
 ];
 
 const TYPE_MONO_LABELS: Record<CatalogItemType, string> = {
+  app: "IN-APP",
   skill: "SKILL",
   guide: "GUIDE",
   mcp: "MCP",

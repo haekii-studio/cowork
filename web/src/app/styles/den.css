@@ -7926,3 +7926,397 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* ============================================================================
+ * 인앱 플랫폼 · 통합 알림 센터 · OAuth 동의 시트 · 파운데이션 관리 UI (ADR 0007)
+ * ============================================================================ */
+
+.den-notif-header-btn {
+  position: relative;
+}
+
+.den-notif-badge-dot {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-text-on-loud);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.den-notif-dialog {
+  padding: 0;
+}
+
+.den-notif-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(74dvh, 620px);
+}
+
+.den-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-m) var(--hkui-sys-space-m) var(--hkui-sys-space-s);
+}
+
+.den-notif-toolbar {
+  padding: 0 var(--hkui-sys-space-m) var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.den-notif-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--hkui-sys-space-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-notif-loading,
+.den-notif-empty {
+  padding: var(--hkui-sys-space-l) var(--hkui-sys-space-m);
+  display: flex;
+  justify-content: center;
+}
+
+.den-notif-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: var(--hkui-sys-space-xs);
+  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-s);
+  border: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-notif-item:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-notif-item[data-unread] {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 55%, transparent);
+}
+
+.den-notif-item[data-unread]:hover {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.den-notif-dot-col {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.den-notif-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--hkui-sys-radius-circle);
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.den-notif-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.den-notif-item-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-notif-item-title {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+  line-height: 1.35;
+}
+
+.den-notif-item-time {
+  flex: none;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.den-notif-item-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.den-notif-item-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+
+.den-notif-deeplink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-link);
+}
+
+/* OAuth 2.0 1클릭 동의 시트 */
+.den-consent-shell {
+  gap: var(--hkui-sys-space-m);
+}
+
+.den-consent-bridge-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hkui-sys-space-m);
+  padding-top: var(--hkui-sys-space-xs);
+}
+
+.den-consent-node {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--hkui-sys-radius-box);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.den-consent-node-app {
+  color: var(--hkui-sys-color-brand-text-normal);
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  border-color: var(--hkui-sys-color-brand-border-quiet);
+}
+
+.den-consent-app-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.den-consent-connector {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hkui-sys-radius-circle);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  color: var(--hkui-sys-color-text-quiet);
+  display: grid;
+  place-items: center;
+}
+
+.den-consent-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.den-consent-origin {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-consent-scopes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-consent-scopes-title {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-consent-scope-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-consent-scope-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--hkui-sys-space-s);
+  align-items: start;
+  padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-s);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-consent-scope-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-brand-text-normal);
+  display: grid;
+  place-items: center;
+}
+
+.den-consent-scope-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.den-consent-scope-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+}
+
+.den-consent-scope-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.4;
+}
+
+.den-consent-footnote {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.den-consent-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: var(--hkui-sys-space-s);
+}
+
+/* 인앱 호스트 iframe 캔버스 */
+.den-app-host-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 55dvh;
+  padding: var(--hkui-sys-space-l);
+}
+
+.den-app-host-frame-wrap {
+  width: 100%;
+  height: calc(100dvh - 88px);
+  min-height: 520px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-box);
+  background-color: var(--hkui-sys-color-surface-default);
+  overflow: hidden;
+}
+
+.den-app-host-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background-color: transparent;
+}
+
+@media (max-width: 767px) {
+  .den-app-host-frame-wrap {
+    height: calc(100dvh - 156px);
+    min-height: 440px;
+    border-radius: var(--hkui-sys-radius-field);
+  }
+}
+
+/* 초대장 요약 · 평면 그룹 멤버 피커 · OAuth 스코프/자격 증명 */
+.den-invite-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-size: var(--hkui-sys-font-size-s);
+}
+
+.den-member-picker-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px;
+}
+
+.den-member-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-s);
+  border-radius: var(--hkui-sys-radius-field);
+  cursor: pointer;
+  transition: background-color var(--hkui-sys-transition-fast);
+}
+
+.den-member-picker-row:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.den-scope-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.den-scope-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-s);
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  cursor: pointer;
+}
+
+.den-oauth-creds-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-m);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-box);
+  background-color: var(--hkui-sys-color-surface-lowered);
+}

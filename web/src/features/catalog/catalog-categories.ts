@@ -25,6 +25,20 @@ function hasKeyword(item: CatalogItemSummary, pattern: RegExp): boolean {
 
 export const CATALOG_CATEGORIES: readonly CatalogCategorySpec[] = [
   {
+    slug: "apps",
+    label: "인앱",
+    description:
+      "Den 워크스페이스 안에서 바로 열어 쓰고 OAuth 2.0으로 안전하게 연결하는 업무 미니앱입니다.",
+    icon: "grid",
+    accent: "oklch(0.60 0.20 258)",
+    kicker: "IN-APPS",
+    verticalLabel: "MINI-APPS · WORKSPACE · OAUTH",
+    artPosition: "38% 48%",
+    defaultType: "app",
+    defaultTag: "",
+    matches: (item) => item.itemType === "app",
+  },
+  {
     slug: "skills",
     label: "스킬",
     description:
@@ -135,39 +149,21 @@ export const CATALOG_CATEGORIES: readonly CatalogCategorySpec[] = [
       ),
   },
   {
-    slug: "security",
-    label: "보안 · 거버넌스",
+    slug: "ops-security",
+    label: "운영 · 보안",
     description:
-      "시크릿 보호, 권한 통제, 정책 감사와 오픈소스 청결성 검사를 지원하는 안전 가이드와 도구입니다.",
+      "시크릿 보호, 권한 통제, 정책 감사와 Git 릴리스·배포 자동화를 지원하는 운영 도구입니다.",
     icon: "shield",
     accent: "oklch(0.60 0.15 190)",
-    kicker: "GOVERNANCE",
-    verticalLabel: "SECURITY · POLICY · AUDIT",
+    kicker: "OPS & SECURITY",
+    verticalLabel: "SECURITY · RELEASE · WORKFLOW",
     artPosition: "84% 62%",
     defaultType: "guide",
-    defaultTag: "security",
+    defaultTag: "ops",
     matches: (item) =>
       hasKeyword(
         item,
-        /\b(security|guard|auth|secret|audit|policy|compliance|access|permission|safe|privacy)\b|보안|정책|권한|감사|시크릿|보호/,
-      ),
-  },
-  {
-    slug: "automation",
-    label: "자동화 · 배포",
-    description:
-      "Git 브랜치 전략, RC 릴리스, 외부 피드 동기화와 에이전트 워크플로 오케스트레이션 도구입니다.",
-    icon: "refresh",
-    accent: "oklch(0.62 0.16 214)",
-    kicker: "AUTOMATION",
-    verticalLabel: "GIT · RELEASE · WORKFLOW",
-    artPosition: "14% 72%",
-    defaultType: "skill",
-    defaultTag: "workflow",
-    matches: (item) =>
-      hasKeyword(
-        item,
-        /\b(git|release|deploy|ci|cd|sync|workflow|agent|auto|automation|vibe|context|ops|infra|docker)\b|배포|릴리스|자동화|워크플로|동기화|운영/,
+        /\b(security|guard|auth|secret|audit|policy|compliance|access|permission|safe|privacy|git|release|deploy|ci|cd|sync|workflow|agent|auto|automation|vibe|context|ops|infra|docker)\b|보안|정책|권한|감사|시크릿|보호|배포|릴리스|자동화|워크플로|동기화|운영/,
       ),
   },
 ];
@@ -205,11 +201,15 @@ export function filterItemsByCategory(
  * 도메인 특화 카테고리(개발·디자인·문서·보안·자동화)를 우선 찾고, 없으면 유형별 기본 카테고리로 연결합니다.
  */
 export function getPrimaryCategoryForItem(item: CatalogItemSummary): CatalogCategorySpec {
-  const domainCats = CATALOG_CATEGORIES.slice(4);
+  if (item.itemType === "app") {
+    return findCatalogCategory("apps") ?? CATALOG_CATEGORIES[0]!;
+  }
+  const domainCats = CATALOG_CATEGORIES.slice(5);
   const matchedDomain = domainCats.find((cat) => cat.matches(item));
   if (matchedDomain) return matchedDomain;
 
   const byTypeSlug: Record<CatalogItemType, string> = {
+    app: "apps",
     skill: "skills",
     mcp: "mcp",
     guide: "guides",

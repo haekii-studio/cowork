@@ -47,7 +47,7 @@ export function Page({
   maxWidth = 1240,
   children,
 }: PageProps) {
-  const { sidebarToggle } = usePageChrome();
+  const { sidebarToggle, openNotifications, unreadNotificationCount } = usePageChrome();
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -108,12 +108,28 @@ export function Page({
           </div>
         </div>
 
-        {actions || create ? (
-          <div className="den-page-bar-right">
-            {actions}
-            {create}
-          </div>
-        ) : null}
+        <div className="den-page-bar-right">
+          {actions}
+          {create}
+          <Button
+            variant="plain"
+            size="s"
+            className="den-header-icon-btn den-mobile-only den-notif-header-btn"
+            aria-label={
+              unreadNotificationCount > 0
+                ? `알림 열기 (안 읽음 ${unreadNotificationCount}건)`
+                : "알림 열기"
+            }
+            onClick={openNotifications}
+          >
+            <Icon name="bell" variant={unreadNotificationCount > 0 ? "duotone" : "linear"} size={18} />
+            {unreadNotificationCount > 0 ? (
+              <span className="den-notif-badge-dot" aria-hidden="true">
+                {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
+              </span>
+            ) : null}
+          </Button>
+        </div>
       </header>
 
       <div

@@ -108,7 +108,14 @@ function CatalogDetailPage() {
     enabled: parsedType === "guide" || parsedType === "skill",
   });
 
+  const appDetailQuery = useQuery({
+    queryKey: denQueryKeys.appDetail(slug),
+    queryFn: () => denApi.apps.get(slug),
+    enabled: parsedType === "app",
+  });
+
   const item = detailQuery.data;
+  const appDetail = appDetailQuery.data;
   const activeFilePath = selectedFilePath ?? item?.files[0]?.relPath ?? null;
 
   const fileQuery = useQuery({
@@ -381,7 +388,29 @@ function CatalogDetailPage() {
               </div>
 
               <div className="den-detail-primary-cta">
-                {canEquipToBot ? (
+                {item.itemType === "app" ? (
+                  <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+                    {isAdmin && appDetail?.adminUrl ? (
+                      <Button
+                        variant="outlined"
+                        size="m"
+                        start={<Icon name="settings" size={15} />}
+                        render={<Link to="/admin/apps/$slug" params={{ slug: item.slug }} />}
+                      >
+                        앱 관리
+                      </Button>
+                    ) : null}
+                    <Button
+                      color="brand"
+                      variant="accent"
+                      size="m"
+                      start={<Icon name="grid" size={16} />}
+                      render={<Link to="/apps/$slug" params={{ slug: item.slug }} />}
+                    >
+                      인앱 실행하기
+                    </Button>
+                  </div>
+                ) : canEquipToBot ? (
                   isEquipped ? (
                     <Button
                       variant="filled"
@@ -478,31 +507,57 @@ function CatalogDetailPage() {
             {/* 좌측 메인 컬럼 */}
             <div className="den-detail-main">
               {/* 빠른 연결 하이라이트 스트립 카드 */}
-              <div className="den-detail-strip">
-                <div className="den-detail-strip-left">
-                  <span className="den-detail-strip-orb" aria-hidden="true">
-                    <Icon name={canEquipToBot ? "sparkles" : "code"} variant="duotone" size={17} />
-                  </span>
-                  <div className="den-detail-strip-copy">
-                    <strong>
-                      {canEquipToBot
-                        ? "AI 비서와 코딩 에이전트에서 바로 사용"
-                        : "로컬 코딩 에이전트에 바로 설치"}
-                    </strong>
-                    <span className="den-mono">
-                      {targetPathHint ?? item.canonicalKey}
+              {item.itemType === "app" && appDetail ? (
+                <div className="den-detail-strip">
+                  <div className="den-detail-strip-left">
+                    <span className="den-detail-strip-orb" aria-hidden="true">
+                      <Icon name="grid" variant="duotone" size={17} />
                     </span>
+                    <div className="den-detail-strip-copy">
+                      <strong>
+                        {appDetail.authMode === "oauth"
+                          ? "Den 계정 OAuth 2.0 1클릭 SSO 지원"
+                          : "별도 로그인 없이 바로 실행 (Tier 1)"}
+                      </strong>
+                      <span className="den-mono">{appDetail.launchUrl}</span>
+                    </div>
                   </div>
+                  <Button
+                    variant="filled"
+                    size="xs"
+                    start={<Icon name="arrow-right" size={13} />}
+                    render={<Link to="/apps/$slug" params={{ slug: item.slug }} />}
+                  >
+                    열기
+                  </Button>
                 </div>
-                <Button
-                  variant="filled"
-                  size="xs"
-                  start={<Icon name="copy" size={13} />}
-                  onClick={() => void handleCopyInstallPrompt()}
-                >
-                  설치 문구 복사
-                </Button>
-              </div>
+              ) : (
+                <div className="den-detail-strip">
+                  <div className="den-detail-strip-left">
+                    <span className="den-detail-strip-orb" aria-hidden="true">
+                      <Icon name={canEquipToBot ? "sparkles" : "code"} variant="duotone" size={17} />
+                    </span>
+                    <div className="den-detail-strip-copy">
+                      <strong>
+                        {canEquipToBot
+                          ? "AI 비서와 코딩 에이전트에서 바로 사용"
+                          : "로컬 코딩 에이전트에 바로 설치"}
+                      </strong>
+                      <span className="den-mono">
+                        {targetPathHint ?? item.canonicalKey}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="filled"
+                    size="xs"
+                    start={<Icon name="copy" size={13} />}
+                    onClick={() => void handleCopyInstallPrompt()}
+                  >
+                    설치 문구 복사
+                  </Button>
+                </div>
+              )}
 
               {/* 탭 헤더 + 보기 형식 토글 */}
               <div className="den-detail-tabs-row">

@@ -1,0 +1,192 @@
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Badge, Button, Callout, Field, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import { getRoleLabel } from "@/shared/lib/permissions";
+import { BrandMark } from "@/shared/ui/brand-mark";
+import { DitherArtwork } from "@/shared/ui/dither-artwork";
+
+const MOBILE_QUERY = "(max-width: 767px)";
+
+function subscribeMobileViewport(listener: () => void): () => void {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", listener);
+  return () => mql.removeEventListener("change", listener);
+}
+
+function getMobileViewportSnapshot(): boolean {
+  return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+export const Route = createFileRoute("/invite/$token")({
+  component: InviteAcceptPage,
+});
+
+function InviteAcceptPage() {
+  const { token } = Route.useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const branding = useWorkspaceBranding();
+  const isMobile = useSyncExternalStore(
+    subscribeMobileViewport,
+    getMobileViewportSnapshot,
+    () => false,
+  );
+
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const inspectQuery = useQuery({
+    queryKey: ["invitation", "public", token],
+    queryFn: () => denApi.invitations.inspect(token),
+    retry: false,
+  });
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const user = await denApi.invitations.accept(token, {
+        displayName: displayName.trim(),
+        password: password.trim() ? password : null,
+      });
+      queryClient.setQueryData(denQueryKeys.me, user);
+      toast.show({
+        title: `${user.displayName}님, 워크스페이스 참여가 완료되었습니다.`,
+        color: "success",
+      });
+      await navigate({ to: "/assistant" });
+    } catch (err) {
+      setSubmitError(
+        err instanceof ProblemDetailsError
+          ? err.message
+          : "초대 수락 중 오류가 발생했습니다.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="den-login-wrap">
+      <div className="den-login-backdrop" aria-hidden="true" />
+      <div className="den-login-scrim" aria-hidden="true" />
+
+      <section className="den-login-stage" aria-label="초대 수락">
+        <div className="den-login-art-pane" aria-hidden="true">
+          <DitherArtwork
+            src="/brand/login-art.webp"
+            pixelSize={2}
+            focalX={0.5}
+            focalY={isMobile ? 0.94 : 0.62}
+            fadeBottom={isMobile}
+            className="den-login-art-dither"
+          />
+        </div>
+
+        <div className="den-login-form-pane">
+          <div className="den-stack-l">
+            <header className="den-login-header">
+              <p className="den-login-eyebrow">
+                {inspectQuery.data?.workspaceName ?? branding.name} 초대장
+              </p>
+              <h1 className="den-login-headline">
+                워크스페이스 합류를
+                <br />
+                환영합니다
+              </h1>
+            </header>
+
+            {inspectQuery.isLoading ? (
+              <div className="den-row" style={{ padding: "24px 0" }}>
+                <Spinner label="초대장 확인 중" />
+              </div>
+            ) : inspectQuery.isError || !inspectQuery.data ? (
+              <div className="den-stack-m">
+                <Callout color="danger" size="s" role="alert">
+                  <p>
+                    {inspectQuery.error instanceof ProblemDetailsError
+                      ? inspectQuery.error.message
+                      : "만료되었거나 유효하지 않은 초대 링크입니다."}
+                  </p>
+                </Callout>
+                <Button variant="outlined" size="m" render={<Link to="/login" />}>
+                  로그인 화면으로 이동
+                </Button>
+              </div>
+            ) : (
+              <form className="den-login-form" onSubmit={(e) => void handleSubmit(e)}>
+                {submitError ? (
+                  <Callout color="danger" size="s" role="alert">
+                    <p>{submitError}</p>
+                  </Callout>
+                ) : null}
+
+                <div className="den-invite-summary">
+                  <span className="den-mono">{inspectQuery.data.email}</span>
+                  <Badge color="brand" variant="filled" size="xs">
+                    {getRoleLabel(inspectQuery.data.role)}
+                  </Badge>
+                </div>
+
+                <Field label="표시 이름" required>
+                  <TextField
+                    variant="filled"
+                    size="m"
+                    placeholder="팀에 표시할 이름 (예: 김하늘)"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                  />
+                </Field>
+
+                <Field
+                  label="비밀번호 (선택)"
+                  description="비워 두면 이메일 OTP 전용 계정으로 가입합니다. 설정 시 12자 이상 입력하세요."
+                >
+                  <TextField
+                    type="password"
+                    variant="filled"
+                    size="m"
+                    minLength={password.length > 0 ? 12 : undefined}
+                    placeholder="선택 사항 (12자 이상)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </Field>
+
+                <Button
+                  type="submit"
+                  color="brand"
+                  variant="accent"
+                  size="m"
+                  loading={submitting}
+                  className="den-login-submit"
+                >
+                  초대 수락하고 시작하기
+                </Button>
+              </form>
+            )}
+          </div>
+
+          <footer className="den-login-brand-foot">
+            <BrandMark branding={branding} size="m" />
+            <div>
+              <div className="den-login-brand-name">{branding.name}</div>
+              {branding.tagline ? (
+                <div className="den-login-brand-tagline">{branding.tagline}</div>
+              ) : null}
+            </div>
+          </footer>
+        </div>
+      </section>
+    </main>
+  );
+}

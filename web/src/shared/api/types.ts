@@ -17,7 +17,7 @@ export type OntologyDomainGroup =
   | "glossary"
   | "hr";
 export type OntologyStatus = "verified" | "inferred" | "needs-review";
-export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle";
+export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle" | "app";
 export type CatalogRuntime = "workspace" | "assistant" | "universal";
 export type ContextBindingMode = "tracked" | "frozen";
 export type ContextDriftStatus = "up_to_date" | "outdated" | "drifted" | "frozen";
@@ -153,7 +153,7 @@ export interface ImpactReport {
     path: string[];
   }>;
   impactedAssets: Array<{
-    assetType: "guide" | "skill" | "mcp" | "bundle" | "feed_source";
+    assetType: "guide" | "skill" | "mcp" | "bundle" | "app" | "feed_source";
     canonicalKey: string;
     title: string;
     refField: string;
@@ -612,4 +612,174 @@ export interface CatalogProposalDetailView extends CatalogProposalSummaryView {
   currentFiles: ContextRevisionFileView[];
   proposedContentBody: string | null;
   proposedFiles: ContextRevisionFileView[];
+}
+
+// ============================================================================
+// 인앱 플랫폼 · 파운데이션 타입 (ADR 0007)
+// ============================================================================
+
+export type OAuthScope =
+  | "identity:read"
+  | "notifications:write"
+  | "files:read"
+  | "files:write"
+  | "ontology:read";
+
+export type AppAuthMode = "none" | "oauth";
+export type AppInstallScope = "org" | "personal";
+
+export interface AppSummaryView {
+  id: string;
+  slug: string;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  visibility: CatalogVisibility;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  launchUrl: string;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  authMode: AppAuthMode;
+  requestedScopes: OAuthScope[];
+  allowedGroupIds: string[];
+  installedScopes: AppInstallScope[];
+  pinned: boolean;
+  updatedAt: string;
+}
+
+export interface AppDetailView extends AppSummaryView {
+  screenshots: string[];
+  allowedOrigins: string[];
+  oauthClientId: string | null;
+  createdAt: string;
+}
+
+export interface RegisteredAppView {
+  app: AppDetailView;
+  oauthCredentials: {
+    clientId: string;
+    clientSecret: string;
+  } | null;
+}
+
+export interface AdminAppNavItemView {
+  slug: string;
+  title: string;
+  iconUrl: string | null;
+  adminUrl: string;
+  allowedOrigins: string[];
+  authMode: AppAuthMode;
+  oauthClientId: string | null;
+  requestedScopes: OAuthScope[];
+}
+
+export interface OAuthAuthorizeDecidePayload {
+  clientId: string;
+  scopes: OAuthScope[];
+  codeChallenge: string;
+  codeChallengeMethod?: "S256";
+  redirectUri?: string;
+  state?: string;
+  decision: "approve" | "deny";
+}
+
+export interface OAuthAuthorizeDecideView {
+  decision: "approved" | "denied";
+  code?: string;
+  state?: string;
+  expiresIn?: number;
+}
+
+export interface OAuthGrantView {
+  id: string;
+  clientId: string;
+  appSlug: string;
+  appName: string;
+  approvedScopes: OAuthScope[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationView {
+  id: string;
+  appSlug: string | null;
+  title: string;
+  body: string;
+  deepLinkPath: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationListView {
+  unreadCount: number;
+  items: NotificationView[];
+}
+
+export interface GroupView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  memberUserIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserInvitationView {
+  id: string;
+  email: string;
+  role: UserRole;
+  invitedBy: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatedInvitationView {
+  invitation: UserInvitationView;
+  inviteUrl: string;
+  mailDelivered: boolean;
+}
+
+export interface PublicInvitationView {
+  email: string;
+  role: UserRole;
+  expiresAt: string;
+  workspaceName: string;
+}
+
+export interface WorkspaceSmtpView {
+  enabled: boolean;
+  host: string | null;
+  port: number | null;
+  secure: boolean;
+  username: string | null;
+  hasPassword: boolean;
+  passwordHint: string | null;
+  fromAddress: string | null;
+  updatedAt: string;
+}
+
+export interface TestMailResultView {
+  delivered: boolean;
+  reason?: string;
+}
+
+export interface SecurityAuditLogView {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorDisplayName: string | null;
+  appSlug: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  ipAddress: string | null;
+  createdAt: string;
 }

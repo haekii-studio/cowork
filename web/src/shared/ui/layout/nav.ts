@@ -18,6 +18,8 @@ export type DenNavPath =
   | "/admin/feeds"
   | "/admin/projects"
   | "/admin/users"
+  | "/admin/groups"
+  | "/admin/smtp"
   | "/admin/audit-logs";
 
 export interface NavItem {
@@ -155,17 +157,33 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       {
         to: "/admin/users",
-        label: "사용자 관리",
+        label: "사용자 · 초대",
         shortLabel: "사용자",
-        description: "팀원 계정 생성 · 권한 관리",
+        description: "팀원 초대장 · 계정 생성 · 활성 상태 관리",
         icon: "users",
         adminOnly: true,
       },
       {
+        to: "/admin/groups",
+        label: "평면 그룹",
+        shortLabel: "그룹",
+        description: "인앱 접근 · 통합 알림 수신 대상 그룹 관리",
+        icon: "layers",
+        adminOnly: true,
+      },
+      {
+        to: "/admin/smtp",
+        label: "SMTP 메일",
+        shortLabel: "SMTP",
+        description: "초대 메일 · 이메일 OTP 발송 서버 설정",
+        icon: "inbox",
+        adminOnly: true,
+      },
+      {
         to: "/admin/audit-logs",
-        label: "MCP 연동 로그",
-        shortLabel: "MCP로그",
-        description: "외부 개발 도구 호출 및 보안 차단 기록",
+        label: "감사 · MCP 로그",
+        shortLabel: "감사로그",
+        description: "인앱·보안 감사 이력 및 외부 MCP 호출 기록",
         icon: "history",
         adminOnly: true,
       },

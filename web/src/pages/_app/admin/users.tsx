@@ -3,11 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
+  Badge,
   Button,
   Callout,
   Field,
   FieldGroup,
   ModalDialog,
+  SegmentedControl,
   Select,
   Spinner,
   Table,
@@ -19,7 +21,12 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { UserRole, UserView } from "@/shared/api/types";
+import type {
+  CreatedInvitationView,
+  UserInvitationView,
+  UserRole,
+  UserView,
+} from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
@@ -61,17 +68,42 @@ type RoleFilter = (typeof ROLE_FILTER_OPTIONS)[number]["value"];
 type ActiveFilter = (typeof ACTIVE_FILTER_OPTIONS)[number]["value"];
 type UserSort = (typeof USER_SORT_OPTIONS)[number]["value"];
 
+function getInviteStatus(
+  inv: UserInvitationView,
+  nowMs: number,
+): {
+  label: string;
+  tone: "success" | "brand" | "neutral" | "danger";
+} {
+  if (inv.acceptedAt) return { label: "수락됨", tone: "success" };
+  if (inv.revokedAt) return { label: "취소됨", tone: "neutral" };
+  if (new Date(inv.expiresAt).getTime() <= nowMs) return { label: "만료됨", tone: "danger" };
+  return { label: "대기 중", tone: "brand" };
+}
+
 function AdminUsersPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { avatarStyle } = useDenTheme();
   const createDialogRef = useRef<HTMLDialogElement>(null);
+  const inviteDialogRef = useRef<HTMLDialogElement>(null);
 
+  const [viewTab, setViewTab] = useState<"users" | "invitations">("users");
+  const [nowMs] = useState(() => Date.now());
+
+  // 직접 생성 상태
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>("member");
   const [formError, setFormError] = useState<string | null>(null);
+
+  // 초대장 발급 상태
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<UserRole>("member");
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [createdInvite, setCreatedInvite] = useState<CreatedInvitationView | null>(null);
+
   const [queryText, setQueryText] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
@@ -80,6 +112,11 @@ function AdminUsersPage() {
   const usersQuery = useQuery({
     queryKey: denQueryKeys.users,
     queryFn: () => denApi.auth.listUsers(),
+  });
+
+  const invitationsQuery = useQuery({
+    queryKey: denQueryKeys.invitations,
+    queryFn: () => denApi.invitations.list(),
   });
 
   const createMutation = useMutation({
@@ -101,21 +138,107 @@ function AdminUsersPage() {
     },
   });
 
+  const statusMutation = useMutation({
+    mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
+      denApi.auth.updateUserStatus(userId, isActive),
+    onSuccess: (updated) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      toast.show({
+        title: updated.isActive
+          ? `'${updated.displayName}' 계정을 다시 활성화했습니다.`
+          : `'${updated.displayName}' 계정을 비활성화하고 연결된 앱 토큰을 폐기했습니다.`,
+        color: "success",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "계정 상태 변경에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
+  const createInviteMutation = useMutation({
+    mutationFn: denApi.invitations.create,
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
+      setCreatedInvite(created);
+      setInviteEmail("");
+      toast.show({
+        title: created.mailDelivered
+          ? `${created.invitation.email}로 초대 메일을 발송했습니다.`
+          : "초대 링크를 생성했습니다. 복사해 팀원에게 전달하세요.",
+        color: "success",
+      });
+    },
+    onError: (err) => {
+      setInviteError(err instanceof ProblemDetailsError ? err.message : "초대장 발급에 실패했습니다.");
+    },
+  });
+
+  const revokeInviteMutation = useMutation({
+    mutationFn: (id: string) => denApi.invitations.revoke(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
+      toast.show({ title: "초대장을 취소했습니다.", color: "success" });
+    },
+  });
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
     createMutation.mutate({ email, displayName, password, role });
   };
 
+  const handleInviteSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setInviteError(null);
+    createInviteMutation.mutate({ email: inviteEmail, role: inviteRole });
+  };
+
   const users = usersQuery.data ?? [];
+  const invitations = invitationsQuery.data ?? [];
+  const pendingInviteCount = invitations.filter(
+    (i) => !i.acceptedAt && !i.revokedAt && new Date(i.expiresAt).getTime() > nowMs,
+  ).length;
 
   return (
     <Page
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "사용자 관리" },
+        { label: "사용자 · 초대" },
       ]}
-      description="조직 팀원 계정을 발급하고 owner · admin · member 역할을 관리합니다."
+      description="초대 링크로 팀원을 합류시키거나 계정을 직접 생성하고 활성 상태·OAuth 세션을 제어합니다."
+      views={
+        <SegmentedControl
+          size="s"
+          fit="content"
+          label="사용자 관리 보기"
+          value={viewTab}
+          onValueChange={(next) => setViewTab(next as "users" | "invitations")}
+          options={[
+            { value: "users", label: `팀원 (${users.length})` },
+            {
+              value: "invitations",
+              label: `초대장${pendingInviteCount > 0 ? ` (${pendingInviteCount})` : ""}`,
+            },
+          ]}
+        />
+      }
+      actions={
+        <Button
+          variant="outlined"
+          size="s"
+          start={<Icon name="inbox" size={15} />}
+          onClick={() => {
+            setCreatedInvite(null);
+            setInviteError(null);
+            inviteDialogRef.current?.showModal();
+          }}
+        >
+          <span className="den-desktop-only">초대 링크 발급</span>
+        </Button>
+      }
       create={
         <Button
           color="brand"
@@ -127,33 +250,261 @@ function AdminUsersPage() {
           start={<Icon name="plus" size={18} />}
           onClick={() => createDialogRef.current?.showModal()}
         >
-          <span className="den-desktop-only">팀원 계정 생성</span>
+          <span className="den-desktop-only">계정 생성</span>
         </Button>
       }
     >
-      {usersQuery.isLoading ? (
-        <Spinner label="사용자 목록 불러오는 중" />
-      ) : users.length === 0 ? (
-        <DenEmptyState stage kind="empty" title="등록된 사용자가 없습니다" />
+      {viewTab === "users" ? (
+        usersQuery.isLoading ? (
+          <Spinner label="사용자 목록 불러오는 중" />
+        ) : users.length === 0 ? (
+          <DenEmptyState stage kind="empty" title="등록된 사용자가 없습니다" />
+        ) : (
+          <UsersTableSection
+            users={users}
+            avatarStyle={avatarStyle}
+            queryText={queryText}
+            onQueryChange={setQueryText}
+            roleFilter={roleFilter}
+            onRoleFilterChange={setRoleFilter}
+            activeFilter={activeFilter}
+            onActiveFilterChange={setActiveFilter}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            onToggleActive={(u) =>
+              statusMutation.mutate({ userId: u.id, isActive: !u.isActive })
+            }
+            onCopyEmail={(addr) => {
+              void navigator.clipboard.writeText(addr);
+              toast.show({ title: `'${addr}' 복사됨`, color: "success" });
+            }}
+          />
+        )
+      ) : invitationsQuery.isLoading ? (
+        <Spinner label="초대장 목록 불러오는 중" />
       ) : (
-        <UsersTableSection
-          users={users}
-          avatarStyle={avatarStyle}
-          queryText={queryText}
-          onQueryChange={setQueryText}
-          roleFilter={roleFilter}
-          onRoleFilterChange={setRoleFilter}
-          activeFilter={activeFilter}
-          onActiveFilterChange={setActiveFilter}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          onCopyEmail={(addr) => {
-            void navigator.clipboard.writeText(addr);
-            toast.show({ title: `'${addr}' 복사됨`, color: "success" });
-          }}
-        />
+        <div className="den-table-canvas">
+          <Table size="m">
+            <thead>
+              <tr>
+                <th scope="col">초대 이메일</th>
+                <th scope="col">역할</th>
+                <th scope="col">상태</th>
+                <th scope="col" data-align="end">
+                  만료
+                </th>
+                <th scope="col" className="den-table-action-col" aria-label="작업" />
+              </tr>
+            </thead>
+            <tbody>
+              {invitations.length === 0 ? (
+                <tr className="den-table-empty-row">
+                  <td colSpan={5} className="den-table-empty-cell">
+                    <DenEmptyState
+                      size="s"
+                      kind="empty"
+                      title="발급된 초대장이 없습니다"
+                      description="이메일로 초대장을 발급하면 SMTP로 메일을 보내거나 초대 링크를 복사해 전달할 수 있습니다."
+                      actions={
+                        <Button
+                          variant="accent"
+                          color="brand"
+                          size="s"
+                          onClick={() => {
+                            setCreatedInvite(null);
+                            inviteDialogRef.current?.showModal();
+                          }}
+                        >
+                          첫 초대장 발급
+                        </Button>
+                      }
+                    />
+                  </td>
+                </tr>
+              ) : (
+                invitations.map((inv) => {
+                  const status = getInviteStatus(inv, nowMs);
+                  const canRevoke = status.label === "대기 중";
+                  return (
+                    <tr key={inv.id}>
+                      <td>
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title den-mono">{inv.email}</div>
+                          <div className="den-table-sub">
+                            {formatRelativeDate(inv.createdAt)} 발급
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="den-table-cat">{getRoleLabel(inv.role)}</span>
+                      </td>
+                      <td>
+                        <StatusDotBadge color={status.tone}>{status.label}</StatusDotBadge>
+                      </td>
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={formatFullDateTime(inv.expiresAt)}
+                        >
+                          {formatRelativeDate(inv.expiresAt)}
+                        </span>
+                      </td>
+                      <td className="den-table-action-col">
+                        {canRevoke ? (
+                          <Button
+                            variant="plain"
+                            color="danger"
+                            size="xs"
+                            loading={revokeInviteMutation.isPending}
+                            onClick={() => revokeInviteMutation.mutate(inv.id)}
+                          >
+                            취소
+                          </Button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </Table>
+        </div>
       )}
 
+      {/* 초대 링크 발급 모달 */}
+      <ModalDialog
+        id="create-invite-dialog"
+        ref={inviteDialogRef}
+        size="m"
+        label="팀원 초대장 발급"
+      >
+        <form className="den-dialog-content" onSubmit={handleInviteSubmit}>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">팀원 초대 링크 발급</h2>
+            <Button
+              type="button"
+              variant="plain"
+              size="xs"
+              aria-label="닫기"
+              onClick={() => inviteDialogRef.current?.close()}
+            >
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
+          {inviteError ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{inviteError}</p>
+            </Callout>
+          ) : null}
+
+          {createdInvite ? (
+            <div className="den-stack-m">
+              <Callout color="success" size="s">
+                <p>
+                  {createdInvite.mailDelivered
+                    ? `${createdInvite.invitation.email}로 초대 메일을 발송했습니다.`
+                    : "SMTP가 비활성 상태이므로 아래 초대 링크를 복사해 팀원에게 직접 전달하세요."}
+                </p>
+              </Callout>
+              <Field label="초대 수락 링크 (72시간 유효)">
+                <div className="den-row" style={{ gap: "8px" }}>
+                  <TextField
+                    variant="filled"
+                    value={createdInvite.inviteUrl}
+                    readOnly
+                    className="den-mono"
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    type="button"
+                    variant="accent"
+                    color="brand"
+                    size="s"
+                    start={<Icon name="copy" size={14} />}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(createdInvite.inviteUrl);
+                      toast.show({ title: "초대 링크를 복사했습니다.", color: "success" });
+                    }}
+                  >
+                    복사
+                  </Button>
+                </div>
+              </Field>
+              <div className="den-linear-footer">
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="s"
+                  onClick={() => setCreatedInvite(null)}
+                >
+                  다른 팀원 초대
+                </Button>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="s"
+                  onClick={() => inviteDialogRef.current?.close()}
+                >
+                  닫기
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <FieldGroup>
+                <div className="den-form-grid-2">
+                  <Field label="초대할 이메일" required>
+                    <TextField
+                      variant="filled"
+                      type="email"
+                      placeholder="newcomer@example.com"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <Field label="초기 역할">
+                    <Select
+                      variant="filled"
+                      value={inviteRole}
+                      onChange={(e) => setInviteRole(e.target.value as UserRole)}
+                    >
+                      <option value="member">팀원</option>
+                      <option value="admin">관리자</option>
+                    </Select>
+                  </Field>
+                </div>
+              </FieldGroup>
+              <div className="den-linear-footer">
+                <Badge variant="outlined" size="xs">
+                  초대 수락 시 비밀번호 없이 OTP 전용 가입 가능
+                </Badge>
+                <div className="den-row">
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="s"
+                    onClick={() => inviteDialogRef.current?.close()}
+                  >
+                    취소
+                  </Button>
+                  <Button
+                    type="submit"
+                    color="brand"
+                    variant="accent"
+                    size="s"
+                    loading={createInviteMutation.isPending}
+                  >
+                    초대장 발급
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </form>
+      </ModalDialog>
+
+      {/* 직접 계정 생성 모달 */}
       <ModalDialog
         id="create-user-dialog"
         ref={createDialogRef}
@@ -163,7 +514,13 @@ function AdminUsersPage() {
         <form className="den-dialog-content" onSubmit={handleSubmit}>
           <div className="den-row-between">
             <h2 className="den-dialog-title">팀원 계정 생성</h2>
-            <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={() => createDialogRef.current?.close()}>
+            <Button
+              type="button"
+              variant="plain"
+              size="xs"
+              aria-label="닫기"
+              onClick={() => createDialogRef.current?.close()}
+            >
               <Icon name="close" size={16} />
             </Button>
           </div>
@@ -184,7 +541,11 @@ function AdminUsersPage() {
                 />
               </Field>
               <Field label="역할">
-                <Select variant="filled" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+                <Select
+                  variant="filled"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as UserRole)}
+                >
                   <option value="member">팀원</option>
                   <option value="admin">관리자</option>
                   <option value="owner">오너</option>
@@ -216,7 +577,12 @@ function AdminUsersPage() {
           <div className="den-linear-footer">
             <span />
             <div className="den-row">
-              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
+              <Button
+                type="button"
+                variant="plain"
+                size="s"
+                onClick={() => createDialogRef.current?.close()}
+              >
                 취소
               </Button>
               <Button
@@ -247,6 +613,7 @@ interface UsersTableSectionProps {
   onActiveFilterChange: (value: ActiveFilter) => void;
   sortBy: UserSort;
   onSortChange: (value: UserSort) => void;
+  onToggleActive: (user: UserView) => void;
   onCopyEmail: (email: string) => void;
 }
 
@@ -261,6 +628,7 @@ function UsersTableSection({
   onActiveFilterChange,
   sortBy,
   onSortChange,
+  onToggleActive,
   onCopyEmail,
 }: UsersTableSectionProps) {
   const debouncedQuery = useDebouncedValue(queryText, 200);
@@ -432,6 +800,17 @@ function UsersTableSection({
                             icon: "copy",
                             onSelect: () => onCopyEmail(u.email),
                           },
+                          ...(u.role !== "owner"
+                            ? [
+                                {
+                                  id: "toggle-active",
+                                  label: u.isActive ? "계정 비활성화 · 토큰 폐기" : "계정 재활성화",
+                                  icon: "lock" as const,
+                                  danger: u.isActive,
+                                  onSelect: () => onToggleActive(u),
+                                },
+                              ]
+                            : []),
                         ]}
                       />
                     </div>

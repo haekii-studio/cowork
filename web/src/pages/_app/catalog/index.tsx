@@ -12,6 +12,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { RegisterAppDialog } from "@/features/apps/register-app-dialog";
 import {
   CATALOG_TYPE_SHORT_LABELS,
   CatalogMediaUploader,
@@ -134,6 +135,7 @@ function CatalogPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const createItemDialogRef = useRef<HTMLDialogElement>(null);
+  const registerAppDialogRef = useRef<HTMLDialogElement>(null);
 
   const [dismissedWelcomeForUser, setDismissedWelcomeForUser] = useState<string | null>(null);
   const enteredMarket =
@@ -187,8 +189,12 @@ function CatalogPage() {
   const [itemFormError, setItemFormError] = useState<string | null>(null);
 
   const openCreateModal = (preset?: CatalogCategorySpec) => {
+    if (preset?.defaultType === "app" && isAdmin) {
+      registerAppDialogRef.current?.showModal();
+      return;
+    }
     if (preset) {
-      setNewType(preset.defaultType);
+      setNewType(preset.defaultType === "app" ? "skill" : preset.defaultType);
       setNewRuntime(
         preset.defaultType === "guide" || preset.defaultType === "bundle"
           ? "workspace"
@@ -382,17 +388,30 @@ function CatalogPage() {
   }
 
   const headerActions = isAdmin ? (
-    <Button
-      render={<Link to="/admin/feeds" />}
-      variant="outlined"
-      size="s"
-      className="den-header-mobile-circle"
-      aria-label="외부 스킬 동기화"
-      title="외부 스킬 동기화"
-      start={<Icon name="refresh" size={16} />}
-    >
-      <span className="den-desktop-only">외부 스킬 동기화</span>
-    </Button>
+    <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+      <Button
+        variant="outlined"
+        size="s"
+        className="den-header-mobile-circle"
+        aria-label="인앱 등록"
+        title="인앱 등록"
+        start={<Icon name="grid" size={16} />}
+        onClick={() => registerAppDialogRef.current?.showModal()}
+      >
+        <span className="den-desktop-only">인앱 등록</span>
+      </Button>
+      <Button
+        render={<Link to="/admin/feeds" />}
+        variant="outlined"
+        size="s"
+        className="den-header-mobile-circle"
+        aria-label="외부 스킬 동기화"
+        title="외부 스킬 동기화"
+        start={<Icon name="refresh" size={16} />}
+      >
+        <span className="den-desktop-only">외부 스킬 동기화</span>
+      </Button>
+    </div>
   ) : null;
 
   const headerCreate = (
@@ -684,6 +703,7 @@ function CatalogPage() {
         </div>
 
         {renderCreateDialog()}
+        <RegisterAppDialog dialogRef={registerAppDialogRef} />
       </Page>
     );
   }
@@ -1165,6 +1185,7 @@ function CatalogPage() {
       </div>
 
       {renderCreateDialog()}
+      <RegisterAppDialog dialogRef={registerAppDialogRef} />
     </Page>
   );
 }

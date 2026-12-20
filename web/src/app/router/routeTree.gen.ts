@@ -16,6 +16,7 @@ import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
 import { Route as AppAssistantRouteImport } from './../../pages/_app/assistant'
 import { Route as AppDeveloperRouteImport } from './../../pages/_app/developer'
 import { Route as AppProjectsRouteImport } from './../../pages/_app/projects'
+import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
 import { Route as AppAccountBotRouteImport } from './../../pages/_app/account/bot'
 import { Route as AppAccountDeveloperRouteImport } from './../../pages/_app/account/developer'
@@ -26,13 +27,17 @@ import { Route as AppAdminBotsRouteImport } from './../../pages/_app/admin/bots'
 import { Route as AppAdminBrandingRouteImport } from './../../pages/_app/admin/branding'
 import { Route as AppAdminFeedsRouteImport } from './../../pages/_app/admin/feeds'
 import { Route as AppAdminGovernanceRouteImport } from './../../pages/_app/admin/governance'
+import { Route as AppAdminGroupsRouteImport } from './../../pages/_app/admin/groups'
 import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
 import { Route as AppAdminProjectsRouteImport } from './../../pages/_app/admin/projects'
+import { Route as AppAdminSmtpRouteImport } from './../../pages/_app/admin/smtp'
 import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/users'
+import { Route as AppAppsSlugRouteImport } from './../../pages/_app/apps/$slug'
 import { Route as AppCatalogIndexRouteImport } from './../../pages/_app/catalog/index'
 import { Route as AppOntologyIndexRouteImport } from './../../pages/_app/ontology/index'
 import { Route as AppOntologyEntityKeyRouteImport } from './../../pages/_app/ontology/$entityKey'
 import { Route as AppSettingsTokensRouteImport } from './../../pages/_app/settings/tokens'
+import { Route as AppAdminAppsSlugRouteImport } from './../../pages/_app/admin/apps/$slug'
 import { Route as AppCatalogItemTypeSlugRouteImport } from './../../pages/_app/catalog/$itemType.$slug'
 
 const AppRoute = AppRouteImport.update({
@@ -68,6 +73,11 @@ const AppProjectsRoute = AppProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
   getParentRoute: () => AppRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
   id: '/account/',
@@ -119,6 +129,11 @@ const AppAdminGovernanceRoute = AppAdminGovernanceRouteImport.update({
   path: '/governance',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminGroupsRoute = AppAdminGroupsRouteImport.update({
+  id: '/groups',
+  path: '/groups',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminLlmRoute = AppAdminLlmRouteImport.update({
   id: '/llm',
   path: '/llm',
@@ -129,10 +144,20 @@ const AppAdminProjectsRoute = AppAdminProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminSmtpRoute = AppAdminSmtpRouteImport.update({
+  id: '/smtp',
+  path: '/smtp',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAppsSlugRoute = AppAppsSlugRouteImport.update({
+  id: '/apps/$slug',
+  path: '/apps/$slug',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCatalogIndexRoute = AppCatalogIndexRouteImport.update({
   id: '/catalog/',
@@ -154,6 +179,11 @@ const AppSettingsTokensRoute = AppSettingsTokensRouteImport.update({
   path: '/settings/tokens',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminAppsSlugRoute = AppAdminAppsSlugRouteImport.update({
+  id: '/apps/$slug',
+  path: '/apps/$slug',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppCatalogItemTypeSlugRoute = AppCatalogItemTypeSlugRouteImport.update({
   id: '/catalog/$itemType/$slug',
   path: '/catalog/$itemType/$slug',
@@ -167,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AppAssistantRoute
   '/developer': typeof AppDeveloperRoute
   '/projects': typeof AppProjectsRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/account/bot': typeof AppAccountBotRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
@@ -175,15 +206,19 @@ export interface FileRoutesByFullPath {
   '/admin/branding': typeof AppAdminBrandingRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
+  '/admin/groups': typeof AppAdminGroupsRoute
   '/admin/llm': typeof AppAdminLlmRoute
   '/admin/projects': typeof AppAdminProjectsRoute
+  '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/apps/$slug': typeof AppAppsSlugRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
   '/account/': typeof AppAccountIndexRoute
   '/admin/': typeof AppAdminIndexRoute
   '/catalog/': typeof AppCatalogIndexRoute
   '/ontology/': typeof AppOntologyIndexRoute
+  '/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRoutesByTo {
@@ -191,6 +226,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AppAssistantRoute
   '/developer': typeof AppDeveloperRoute
   '/projects': typeof AppProjectsRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/account/bot': typeof AppAccountBotRoute
   '/account/developer': typeof AppAccountDeveloperRoute
@@ -200,15 +236,19 @@ export interface FileRoutesByTo {
   '/admin/branding': typeof AppAdminBrandingRoute
   '/admin/feeds': typeof AppAdminFeedsRoute
   '/admin/governance': typeof AppAdminGovernanceRoute
+  '/admin/groups': typeof AppAdminGroupsRoute
   '/admin/llm': typeof AppAdminLlmRoute
   '/admin/projects': typeof AppAdminProjectsRoute
+  '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/users': typeof AppAdminUsersRoute
+  '/apps/$slug': typeof AppAppsSlugRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
   '/account': typeof AppAccountIndexRoute
   '/admin': typeof AppAdminIndexRoute
   '/catalog': typeof AppCatalogIndexRoute
   '/ontology': typeof AppOntologyIndexRoute
+  '/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRoutesById {
@@ -219,6 +259,7 @@ export interface FileRoutesById {
   '/_app/assistant': typeof AppAssistantRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/projects': typeof AppProjectsRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/account/bot': typeof AppAccountBotRoute
   '/_app/account/developer': typeof AppAccountDeveloperRoute
@@ -228,15 +269,19 @@ export interface FileRoutesById {
   '/_app/admin/branding': typeof AppAdminBrandingRoute
   '/_app/admin/feeds': typeof AppAdminFeedsRoute
   '/_app/admin/governance': typeof AppAdminGovernanceRoute
+  '/_app/admin/groups': typeof AppAdminGroupsRoute
   '/_app/admin/llm': typeof AppAdminLlmRoute
   '/_app/admin/projects': typeof AppAdminProjectsRoute
+  '/_app/admin/smtp': typeof AppAdminSmtpRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/apps/$slug': typeof AppAppsSlugRoute
   '/_app/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
   '/_app/settings/tokens': typeof AppSettingsTokensRoute
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/catalog/': typeof AppCatalogIndexRoute
   '/_app/ontology/': typeof AppOntologyIndexRoute
+  '/_app/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/_app/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRouteTypes {
@@ -248,6 +293,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/developer'
     | '/projects'
+    | '/invite/$token'
     | '/account/bot'
     | '/account/developer'
     | '/account/display'
@@ -256,15 +302,19 @@ export interface FileRouteTypes {
     | '/admin/branding'
     | '/admin/feeds'
     | '/admin/governance'
+    | '/admin/groups'
     | '/admin/llm'
     | '/admin/projects'
+    | '/admin/smtp'
     | '/admin/users'
+    | '/apps/$slug'
     | '/ontology/$entityKey'
     | '/settings/tokens'
     | '/account/'
     | '/admin/'
     | '/catalog/'
     | '/ontology/'
+    | '/admin/apps/$slug'
     | '/catalog/$itemType/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -272,6 +322,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/developer'
     | '/projects'
+    | '/invite/$token'
     | '/'
     | '/account/bot'
     | '/account/developer'
@@ -281,15 +332,19 @@ export interface FileRouteTypes {
     | '/admin/branding'
     | '/admin/feeds'
     | '/admin/governance'
+    | '/admin/groups'
     | '/admin/llm'
     | '/admin/projects'
+    | '/admin/smtp'
     | '/admin/users'
+    | '/apps/$slug'
     | '/ontology/$entityKey'
     | '/settings/tokens'
     | '/account'
     | '/admin'
     | '/catalog'
     | '/ontology'
+    | '/admin/apps/$slug'
     | '/catalog/$itemType/$slug'
   id:
     | '__root__'
@@ -299,6 +354,7 @@ export interface FileRouteTypes {
     | '/_app/assistant'
     | '/_app/developer'
     | '/_app/projects'
+    | '/invite/$token'
     | '/_app/'
     | '/_app/account/bot'
     | '/_app/account/developer'
@@ -308,21 +364,26 @@ export interface FileRouteTypes {
     | '/_app/admin/branding'
     | '/_app/admin/feeds'
     | '/_app/admin/governance'
+    | '/_app/admin/groups'
     | '/_app/admin/llm'
     | '/_app/admin/projects'
+    | '/_app/admin/smtp'
     | '/_app/admin/users'
+    | '/_app/apps/$slug'
     | '/_app/ontology/$entityKey'
     | '/_app/settings/tokens'
     | '/_app/account/'
     | '/_app/admin/'
     | '/_app/catalog/'
     | '/_app/ontology/'
+    | '/_app/admin/apps/$slug'
     | '/_app/catalog/$itemType/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -375,6 +436,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects'
       preLoaderRoute: typeof AppProjectsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/account/': {
       id: '/_app/account/'
@@ -446,6 +514,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminGovernanceRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/groups': {
+      id: '/_app/admin/groups'
+      path: '/groups'
+      fullPath: '/admin/groups'
+      preLoaderRoute: typeof AppAdminGroupsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/llm': {
       id: '/_app/admin/llm'
       path: '/llm'
@@ -460,12 +535,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminProjectsRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/smtp': {
+      id: '/_app/admin/smtp'
+      path: '/smtp'
+      fullPath: '/admin/smtp'
+      preLoaderRoute: typeof AppAdminSmtpRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/users': {
       id: '/_app/admin/users'
       path: '/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppAdminRoute
+    }
+    '/_app/apps/$slug': {
+      id: '/_app/apps/$slug'
+      path: '/apps/$slug'
+      fullPath: '/apps/$slug'
+      preLoaderRoute: typeof AppAppsSlugRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/catalog/': {
       id: '/_app/catalog/'
@@ -495,6 +584,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTokensRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/apps/$slug': {
+      id: '/_app/admin/apps/$slug'
+      path: '/apps/$slug'
+      fullPath: '/admin/apps/$slug'
+      preLoaderRoute: typeof AppAdminAppsSlugRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/catalog/$itemType/$slug': {
       id: '/_app/catalog/$itemType/$slug'
       path: '/catalog/$itemType/$slug'
@@ -511,10 +607,13 @@ interface AppAdminRouteChildren {
   AppAdminBrandingRoute: typeof AppAdminBrandingRoute
   AppAdminFeedsRoute: typeof AppAdminFeedsRoute
   AppAdminGovernanceRoute: typeof AppAdminGovernanceRoute
+  AppAdminGroupsRoute: typeof AppAdminGroupsRoute
   AppAdminLlmRoute: typeof AppAdminLlmRoute
   AppAdminProjectsRoute: typeof AppAdminProjectsRoute
+  AppAdminSmtpRoute: typeof AppAdminSmtpRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminAppsSlugRoute: typeof AppAdminAppsSlugRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
@@ -523,10 +622,13 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminBrandingRoute: AppAdminBrandingRoute,
   AppAdminFeedsRoute: AppAdminFeedsRoute,
   AppAdminGovernanceRoute: AppAdminGovernanceRoute,
+  AppAdminGroupsRoute: AppAdminGroupsRoute,
   AppAdminLlmRoute: AppAdminLlmRoute,
   AppAdminProjectsRoute: AppAdminProjectsRoute,
+  AppAdminSmtpRoute: AppAdminSmtpRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminAppsSlugRoute: AppAdminAppsSlugRoute,
 }
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
@@ -542,6 +644,7 @@ interface AppRouteChildren {
   AppAccountBotRoute: typeof AppAccountBotRoute
   AppAccountDeveloperRoute: typeof AppAccountDeveloperRoute
   AppAccountDisplayRoute: typeof AppAccountDisplayRoute
+  AppAppsSlugRoute: typeof AppAppsSlugRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
   AppSettingsTokensRoute: typeof AppSettingsTokensRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
@@ -559,6 +662,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountBotRoute: AppAccountBotRoute,
   AppAccountDeveloperRoute: AppAccountDeveloperRoute,
   AppAccountDisplayRoute: AppAccountDisplayRoute,
+  AppAppsSlugRoute: AppAppsSlugRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,
   AppSettingsTokensRoute: AppSettingsTokensRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
@@ -572,6 +676,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
