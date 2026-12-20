@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "@haekii-studio/ui-react";
 import type { EmptyStateKind } from "@haekii-studio/ui/assets/empty-state";
-import modern3dEmpty01 from "@haekii-studio/ui/assets/empty-state/modern-3d/empty-01.webp";
-import modern3dSearch01 from "@haekii-studio/ui/assets/empty-state/modern-3d/search-01.webp";
-import modern3dNotFound01 from "@haekii-studio/ui/assets/empty-state/modern-3d/not-found-01.webp";
-import modern3dError01 from "@haekii-studio/ui/assets/empty-state/modern-3d/error-01.webp";
-import modern3dUnselected01 from "@haekii-studio/ui/assets/empty-state/modern-3d/unselected-01.webp";
+import ditherEmpty01 from "@/shared/assets/empty-state/empty-01.webp";
+import ditherError01 from "@/shared/assets/empty-state/error-01.webp";
+import ditherNotFound01 from "@/shared/assets/empty-state/not-found-01.webp";
+import ditherSearch01 from "@/shared/assets/empty-state/search-01.webp";
+import ditherUnselected01 from "@/shared/assets/empty-state/unselected-01.webp";
 import { isImageKnownLoaded, markImageLoaded } from "@/shared/lib/image-cache";
 
 const EMPTY_ART_MAP: Record<EmptyStateKind, string> = {
-  empty: modern3dEmpty01,
-  search: modern3dSearch01,
-  "not-found": modern3dNotFound01,
-  error: modern3dError01,
-  unselected: modern3dUnselected01,
+  empty: ditherEmpty01,
+  search: ditherSearch01,
+  "not-found": ditherNotFound01,
+  error: ditherError01,
+  unselected: ditherUnselected01,
 };
 
 export interface DenEmptyStateProps {
@@ -27,8 +27,9 @@ export interface DenEmptyStateProps {
 }
 
 /**
- * Den 기본 테마(`soft`)에 맞춘 빈 상태 일러스트를 렌더링합니다.
- * 캐시 히트 시 즉시 표시하고, 최초 로드 시에만 부드럽게 페이드인합니다.
+ * Den 시그니처 풀컬러 베이어 디더링 화풍의 빈 상태 일러스트를 렌더링합니다.
+ * 사방 픽셀-도트 페이드로 라이트·다크 배경에 자연스럽게 녹아들며,
+ * 캐시 히트 시 즉시 표시하고 최초 로드 시에만 부드럽게 페이드인합니다.
  */
 export function DenEmptyState({
   kind = "empty",
@@ -39,14 +40,23 @@ export function DenEmptyState({
   actions,
 }: DenEmptyStateProps) {
   const src = EMPTY_ART_MAP[kind];
+  const [prevSrc, setPrevSrc] = useState(src);
   const imgRef = useRef<HTMLImageElement>(null);
-  const [cached] = useState(() => isImageKnownLoaded(src));
+  const [cached, setCached] = useState(() => isImageKnownLoaded(src));
   const [loaded, setLoaded] = useState(() => isImageKnownLoaded(src));
 
-  useEffect(() => {
+  if (src !== prevSrc) {
+    const nextCached = isImageKnownLoaded(src);
+    setPrevSrc(src);
+    setCached(nextCached);
+    setLoaded(nextCached);
+  }
+
+  useLayoutEffect(() => {
     const el = imgRef.current;
     if (el && el.complete && el.naturalWidth > 0) {
       markImageLoaded(src);
+      setCached(true);
       setLoaded(true);
     }
   }, [src]);
@@ -54,22 +64,30 @@ export function DenEmptyState({
   return (
     <EmptyState
       size={size}
-      art="modern-3d"
-      className={stage ? "den-empty-stage" : undefined}
+      art="pixel-8bit"
+      className={stage ? "den-empty-stage den-empty-dither" : "den-empty-dither"}
       illustration={
         <img
           ref={imgRef}
           src={src}
           alt=""
-          width={640}
-          height={427}
+          width={720}
+          height={480}
           decoding="async"
-          className="den-smooth-asset-img"
+          className="den-smooth-asset-img den-empty-dither-art"
           data-loaded={loaded ? "" : undefined}
           data-cached={cached ? "" : undefined}
           onLoad={() => {
-            markImageLoaded(src);
-            setLoaded(true);
+            const el = imgRef.current;
+            const finish = () => {
+              markImageLoaded(src);
+              setLoaded(true);
+            };
+            if (el && typeof el.decode === "function") {
+              void el.decode().then(finish, finish);
+            } else {
+              finish();
+            }
           }}
         />
       }

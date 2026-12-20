@@ -1043,6 +1043,32 @@
   padding-block: var(--hkui-sys-space-l) clamp(3rem, 12dvh, 7.5rem);
 }
 
+/* 풀컬러 베이어 디더링 빈 상태 일러스트 — 넓은 3:2 풍경 + 다크 모드 명도 보정 */
+.den-empty-dither.hkui-empty-state > [slot="illustration"] img.den-empty-dither-art {
+  width: clamp(210px, 56vw, 276px);
+  height: auto;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.den-empty-dither.hkui-empty-state[data-size="s"] > [slot="illustration"] img.den-empty-dither-art {
+  width: clamp(160px, 44vw, 204px);
+}
+
+.den-empty-dither.hkui-empty-state[data-size="l"] > [slot="illustration"] img.den-empty-dither-art {
+  width: clamp(244px, 64vw, 324px);
+}
+
+:root[data-hkui-color-scheme="dark"] .den-empty-dither-art {
+  filter: brightness(0.93) contrast(1.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-hkui-color-scheme="light"]) .den-empty-dither-art {
+    filter: brightness(0.93) contrast(1.04);
+  }
+}
+
 .den-page-caption {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
@@ -2139,12 +2165,22 @@
   );
 }
 
-:root[data-hkui-mode="dark"] .den-smooth-img-frame[data-has-dominant] {
+:root[data-hkui-color-scheme="dark"] .den-smooth-img-frame[data-has-dominant] {
   background-color: color-mix(
     in oklch,
     var(--den-img-dominant, var(--hkui-sys-color-surface-lowered)) 52%,
     var(--hkui-sys-color-surface-lowered)
   );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-hkui-color-scheme="light"]) .den-smooth-img-frame[data-has-dominant] {
+    background-color: color-mix(
+      in oklch,
+      var(--den-img-dominant, var(--hkui-sys-color-surface-lowered)) 52%,
+      var(--hkui-sys-color-surface-lowered)
+    );
+  }
 }
 
 .den-smooth-img-frame[data-skeleton]::before {
