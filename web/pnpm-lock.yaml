@@ -4,13 +4,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@haekii-studio/ui': file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz
+
 importers:
 
   .:
     dependencies:
       '@haekii-studio/ui':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz
+        version: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz
       '@haekii-studio/ui-react':
         specifier: ^0.6.0
         version: 0.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -648,8 +651,9 @@ packages:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@haekii-studio/ui@0.6.0':
-    resolution: {integrity: sha512-P4vzrgUjRbR35vYOw4PivQQK6cxx3n2mR3hoGH8H4bwS4h1j3ohJcuC1LXM+VP0mm0HHvhJMK6p4vBmkIL0cuA==}
+  '@haekii-studio/ui@file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz':
+    resolution: {integrity: sha512-jqSmK9jY/mZicLzurLG0xxrzWKHl3yueNlEQiw1Q+5QcSisYerUotuy+3CE1TWjCbb1UDnpevFPzl9d8w5H9fA==, tarball: file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz}
+    version: 0.6.0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3351,12 +3355,12 @@ snapshots:
 
   '@haekii-studio/ui-react@0.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@haekii-studio/ui': 0.6.0
+      '@haekii-studio/ui': file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz
       '@zag-js/react': 1.49.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@haekii-studio/ui@0.6.0':
+  '@haekii-studio/ui@file:../../rebapui/packages/ui/dist/haekii-studio-ui-0.6.0.tgz':
     dependencies:
       '@zag-js/combobox': 1.49.0
       '@zag-js/menu': 1.49.0

@@ -9,6 +9,7 @@ import {
   Select,
   Spinner,
   TextField,
+  Tooltip,
   useToast,
 } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
@@ -17,13 +18,14 @@ import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { Page } from "@/shared/ui/layout/page";
+import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
 export const Route = createFileRoute("/_app/notifications")({
   component: NotificationsPage,
 });
 
 function NotificationsPage() {
+  const { sidebarToggle } = usePageChrome();
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -105,151 +107,224 @@ function NotificationsPage() {
     }
   };
 
+  const mobileView = mobileDetailOpen && activeItem ? "detail" : "list";
+
   return (
-    <Page
-      crumbs={[{ label: "알림함" }]}
-      maxWidth="full"
-      actions={
-        <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
-          <Button
-            variant="outlined"
-            size="s"
-            disabled={unreadCount === 0}
-            loading={markAllMutation.isPending}
-            start={<Icon name="check-circle" size={14} />}
-            onClick={() => markAllMutation.mutate()}
+    <div className="den-inbox-workspace" data-mobile-view={mobileView}>
+      {/* 모바일 전용 플로팅 글래스 헤더 */}
+      <header className="den-inbox-mobile-bar den-mobile-only">
+        {mobileView === "detail" ? (
+          <button
+            type="button"
+            className="den-mobile-title-row den-inbox-mobile-back"
+            onClick={() => setMobileDetailOpen(false)}
           >
-            <span className="den-desktop-only">모두 읽음</span>
-          </Button>
+            <Icon name="chevron-left" size={18} />
+            <span className="den-mobile-title">알림함</span>
+          </button>
+        ) : (
+          <div className="den-mobile-title-row">
+            <h1 className="den-mobile-title">알림함</h1>
+          </div>
+        )}
+
+        <div className="den-inbox-mobile-actions">
+          {mobileView === "list" ? (
+            <Button
+              variant="plain"
+              size="s"
+              className="den-header-icon-btn den-inbox-glass-btn"
+              aria-label="모든 알림 읽음 처리"
+              disabled={unreadCount === 0}
+              loading={markAllMutation.isPending}
+              onClick={() => markAllMutation.mutate()}
+            >
+              <Icon name="check-circle" size={18} />
+            </Button>
+          ) : null}
           <Button
             variant="plain"
             size="s"
-            className="den-header-icon-btn"
+            className="den-header-icon-btn den-inbox-glass-btn"
             aria-label="알림 새로고침"
             loading={listQuery.isFetching}
             onClick={() => void listQuery.refetch()}
           >
-            <Icon name="refresh" size={16} />
+            <Icon name="refresh" size={18} />
           </Button>
         </div>
-      }
-    >
-      <div
-        className="den-inbox-split"
-        data-mobile-view={mobileDetailOpen && activeItem ? "detail" : "list"}
-      >
-        {/* 좌측 알림 목록 열 */}
-        <section className="den-inbox-list-pane" aria-label="알림 목록">
-          <div className="den-inbox-list-controls">
-            <SegmentedControl
+      </header>
+
+      {/* 좌측 알림 목록 열 (풀블리드 틴트 면) */}
+      <section className="den-inbox-list-pane" aria-label="알림 목록">
+        <div className="den-inbox-pane-head den-desktop-only">
+          <div className="den-inbox-pane-head-left">
+            {sidebarToggle}
+            <h1 className="den-inbox-pane-title">알림함</h1>
+            {unreadCount > 0 ? (
+              <Badge color="brand" variant="filled" size="xs">
+                {unreadCount}
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="den-inbox-list-controls">
+          <SegmentedControl
+            size="s"
+            fit="equal"
+            label="읽음 상태 필터"
+            value={readFilter}
+            onValueChange={(next) => setReadFilter(next as "all" | "unread")}
+            options={[
+              { value: "all", label: `전체 (${allItems.length})` },
+              { value: "unread", label: `안 읽음 (${unreadCount})` },
+            ]}
+          />
+          <div
+            className="den-inbox-filter-row"
+            data-has-select={appOptions.length > 0 ? "" : undefined}
+          >
+            <TextField
+              variant="filled"
               size="s"
-              fit="equal"
-              label="읽음 상태 필터"
-              value={readFilter}
-              onValueChange={(next) => setReadFilter(next as "all" | "unread")}
-              options={[
-                { value: "all", label: `전체 (${allItems.length})` },
-                { value: "unread", label: `안 읽음 (${unreadCount})` },
-              ]}
+              aria-label="알림 검색"
+              placeholder="제목 · 내용 검색..."
+              start={<Icon name="search" size={14} />}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
             />
-            <div
-              className="den-inbox-filter-row"
-              data-has-select={appOptions.length > 0 ? "" : undefined}
-            >
-              <TextField
+            {appOptions.length > 0 ? (
+              <Select
                 variant="filled"
                 size="s"
-                aria-label="알림 검색"
-                placeholder="제목 · 내용 검색..."
-                start={<Icon name="search" size={14} />}
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-              />
-              {appOptions.length > 0 ? (
-                <Select
-                  variant="filled"
-                  size="s"
-                  aria-label="발신 앱 필터"
-                  value={appFilter}
-                  onChange={(e) => setAppFilter(e.target.value)}
-                >
-                  <option value="all">모든 앱</option>
-                  <option value="__system__">Den 시스템</option>
-                  {appOptions.map((slug) => (
-                    <option key={slug} value={slug}>
-                      {slug}
-                    </option>
-                  ))}
-                </Select>
-              ) : null}
+                aria-label="발신 앱 필터"
+                value={appFilter}
+                onChange={(e) => setAppFilter(e.target.value)}
+              >
+                <option value="all">모든 앱</option>
+                <option value="__system__">Den 시스템</option>
+                {appOptions.map((slug) => (
+                  <option key={slug} value={slug}>
+                    {slug}
+                  </option>
+                ))}
+              </Select>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="den-inbox-list-scroll" role="listbox" aria-label="받은 알림">
+          {listQuery.isLoading ? (
+            <div className="den-inbox-center-state">
+              <Spinner size="s" label="알림 불러오는 중" />
             </div>
-          </div>
-
-          <div className="den-inbox-list-scroll" role="listbox" aria-label="받은 알림">
-            {listQuery.isLoading ? (
-              <div className="den-inbox-center-state">
-                <Spinner size="s" label="알림 불러오는 중" />
-              </div>
-            ) : filteredItems.length === 0 ? (
-              <div className="den-inbox-center-state">
-                <DenEmptyState
-                  size="s"
-                  kind={searchText.trim() || readFilter === "unread" ? "search" : "empty"}
-                  title={
-                    readFilter === "unread"
-                      ? "읽지 않은 알림이 없습니다"
-                      : searchText.trim()
-                        ? "검색 결과가 없습니다"
-                        : "도착한 알림이 없습니다"
-                  }
-                  description="연결된 인앱에서 알림을 보내면 여기에 모여 상세 내용을 보고 바로 이동할 수 있습니다."
-                />
-              </div>
-            ) : (
-              filteredItems.map((item) => {
-                const isSelected = activeItem?.id === item.id;
-                const isUnread = item.readAt === null;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className="den-inbox-row"
-                    data-selected={isSelected ? "" : undefined}
-                    data-unread={isUnread ? "" : undefined}
-                    onClick={() => handleSelectItem(item)}
-                  >
-                    <span className="den-inbox-row-dot-col" aria-hidden="true">
-                      {isUnread ? <span className="den-inbox-unread-dot" /> : null}
-                    </span>
-                    <div className="den-inbox-row-content">
-                      <div className="den-inbox-row-top">
-                        <span className="den-inbox-row-title">{item.title}</span>
-                        <span className="den-inbox-row-time">
-                          {formatRelativeDate(item.createdAt)}
-                        </span>
-                      </div>
-                      {item.body ? <p className="den-inbox-row-preview">{item.body}</p> : null}
-                      <div className="den-inbox-row-meta">
-                        <Badge variant="outlined" size="xs">
-                          <Icon name={item.appSlug ? "grid" : "bell"} size={11} />
-                          <span>{item.appSlug ?? "Den"}</span>
-                        </Badge>
-                        {item.deepLinkPath ? (
-                          <span className="den-inbox-row-link den-mono">{item.deepLinkPath}</span>
-                        ) : null}
-                      </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="den-inbox-center-state">
+              <DenEmptyState
+                size="s"
+                kind={searchText.trim() || readFilter === "unread" ? "search" : "empty"}
+                title={
+                  readFilter === "unread"
+                    ? "읽지 않은 알림이 없습니다"
+                    : searchText.trim()
+                      ? "검색 결과가 없습니다"
+                      : "도착한 알림이 없습니다"
+                }
+                description="연결된 인앱에서 알림을 보내면 여기에 모여 상세 내용을 보고 바로 이동할 수 있습니다."
+              />
+            </div>
+          ) : (
+            filteredItems.map((item) => {
+              const isSelected = activeItem?.id === item.id;
+              const isUnread = item.readAt === null;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className="den-inbox-row"
+                  data-selected={isSelected ? "" : undefined}
+                  data-unread={isUnread ? "" : undefined}
+                  onClick={() => handleSelectItem(item)}
+                >
+                  <span className="den-inbox-row-dot-col" aria-hidden="true">
+                    {isUnread ? <span className="den-inbox-unread-dot" /> : null}
+                  </span>
+                  <div className="den-inbox-row-content">
+                    <div className="den-inbox-row-top">
+                      <span className="den-inbox-row-title">{item.title}</span>
+                      <span className="den-inbox-row-time">
+                        {formatRelativeDate(item.createdAt)}
+                      </span>
                     </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </section>
+                    {item.body ? <p className="den-inbox-row-preview">{item.body}</p> : null}
+                    <div className="den-inbox-row-meta">
+                      <Badge variant="outlined" size="xs">
+                        <Icon name={item.appSlug ? "grid" : "bell"} size={11} />
+                        <span>{item.appSlug ?? "Den"}</span>
+                      </Badge>
+                      {item.deepLinkPath ? (
+                        <span className="den-inbox-row-link den-mono">{item.deepLinkPath}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </section>
 
-        {/* 우측 알림 상세 열 */}
-        <article className="den-inbox-detail-pane" aria-label="선택한 알림 상세">
+      {/* 우측 알림 상세 열 (풀블리드 본문 면) */}
+      <article className="den-inbox-detail-pane" aria-label="선택한 알림 상세">
+        <div className="den-inbox-pane-head den-desktop-only">
+          <div className="den-inbox-pane-head-left">
+            {activeItem ? (
+              <>
+                <Badge color="brand" variant="filled" size="s">
+                  <Icon name={activeItem.appSlug ? "grid" : "bell"} size={13} />
+                  <span>{activeItem.appSlug ?? "Den 시스템"}</span>
+                </Badge>
+                <Badge
+                  color={activeItem.readAt ? "neutral" : "success"}
+                  variant="outlined"
+                  size="xs"
+                >
+                  {activeItem.readAt ? "읽음" : "안 읽음"}
+                </Badge>
+              </>
+            ) : null}
+          </div>
+
+          <div className="den-inbox-pane-head-right">
+            <Button
+              variant="plain"
+              size="s"
+              disabled={unreadCount === 0}
+              loading={markAllMutation.isPending}
+              start={<Icon name="check-circle" size={14} />}
+              onClick={() => markAllMutation.mutate()}
+            >
+              모두 읽음
+            </Button>
+            <Tooltip content="알림 새로고침">
+              <Button
+                variant="plain"
+                size="s"
+                className="den-header-icon-btn"
+                aria-label="알림 새로고침"
+                loading={listQuery.isFetching}
+                onClick={() => void listQuery.refetch()}
+              >
+                <Icon name="refresh" size={16} />
+              </Button>
+            </Tooltip>
+          </div>
+        </div>
+
+        <div className="den-inbox-detail-scroll">
           {!activeItem ? (
             <div className="den-inbox-center-state">
               <DenEmptyState
@@ -261,20 +336,8 @@ function NotificationsPage() {
             </div>
           ) : (
             <div className="den-inbox-detail-inner">
-              <div className="den-inbox-detail-mobile-back den-mobile-only">
-                <Button
-                  type="button"
-                  variant="plain"
-                  size="s"
-                  start={<Icon name="chevron-left" size={16} />}
-                  onClick={() => setMobileDetailOpen(false)}
-                >
-                  알림 목록으로
-                </Button>
-              </div>
-
               <header className="den-inbox-detail-head">
-                <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)", flexWrap: "wrap" }}>
+                <div className="den-inbox-detail-mobile-meta den-mobile-only">
                   <Badge color="brand" variant="filled" size="s">
                     <Icon name={activeItem.appSlug ? "grid" : "bell"} size={13} />
                     <span>{activeItem.appSlug ?? "Den 시스템"}</span>
@@ -286,15 +349,15 @@ function NotificationsPage() {
                   >
                     {activeItem.readAt ? "읽음" : "안 읽음"}
                   </Badge>
-                  <span
-                    className="den-muted"
-                    style={{ fontSize: "var(--hkui-sys-font-size-xs)", marginInlineStart: "auto" }}
-                    title={formatFullDateTime(activeItem.createdAt)}
-                  >
-                    {formatFullDateTime(activeItem.createdAt)}
-                  </span>
                 </div>
 
+                <time
+                  className="den-inbox-detail-time"
+                  dateTime={activeItem.createdAt}
+                  title={formatFullDateTime(activeItem.createdAt)}
+                >
+                  {formatFullDateTime(activeItem.createdAt)}
+                </time>
                 <h2 className="den-inbox-detail-title">{activeItem.title}</h2>
               </header>
 
@@ -345,8 +408,8 @@ function NotificationsPage() {
               ) : null}
             </div>
           )}
-        </article>
-      </div>
-    </Page>
+        </div>
+      </article>
+    </div>
   );
 }

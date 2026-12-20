@@ -10,7 +10,7 @@ import type { AppDetailView, AppSummaryView, OAuthScope } from "@/shared/api/typ
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { Page } from "@/shared/ui/layout/page";
+import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
 const LAUNCHER_TAB_ID = "__launcher__";
 const OPEN_TABS_KEY = "den:explore:open-tabs:v1";
@@ -75,6 +75,7 @@ export const Route = createFileRoute("/_app/explore")({
 
 function ExploreWorkspacePage() {
   const { app: routeAppSlug, path: routeDeepLink, consent: routeConsent } = Route.useSearch();
+  const { sidebarToggle, unreadNotificationCount } = usePageChrome();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -113,7 +114,6 @@ function ExploreWorkspacePage() {
   const allApps = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
   const appBySlug = useMemo(() => new Map(allApps.map((a) => [a.slug, a])), [allApps]);
 
-  // URL의 ?app= 변경에 맞춰 탭 열기·활성화 (렌더 중 안전 파생 대신 명시적 탭 오프너 + 초기 동기화)
   const activeAppSlug = activeTabId !== LAUNCHER_TAB_ID ? activeTabId : null;
 
   const activeAppDetailQuery = useQuery({
@@ -202,7 +202,8 @@ function ExploreWorkspacePage() {
 
       const appSummary = appBySlug.get(matchedSlug);
       const appDetail = detailCacheRef.current.get(matchedSlug);
-      const allowedOrigins = appDetail?.allowedOrigins ?? (appSummary ? [new URL(appSummary.launchUrl).origin] : []);
+      const allowedOrigins =
+        appDetail?.allowedOrigins ?? (appSummary ? [new URL(appSummary.launchUrl).origin] : []);
       if (!allowedOrigins.includes(event.origin)) return;
 
       const data = event.data as Record<string, unknown> | null;
@@ -251,7 +252,8 @@ function ExploreWorkspacePage() {
           );
           return;
         }
-        const rawClientId = typeof data.clientId === "string" ? data.clientId : detail.oauthClientId;
+        const rawClientId =
+          typeof data.clientId === "string" ? data.clientId : detail.oauthClientId;
         const rawScopes = Array.isArray(data.scopes)
           ? data.scopes.filter((s): s is OAuthScope => typeof s === "string" && VALID_SCOPES.has(s))
           : detail.requestedScopes;
@@ -364,78 +366,14 @@ function ExploreWorkspacePage() {
   const activeTabObj = openTabs.find((t) => t.slug === activeAppSlug);
 
   return (
-    <Page
-      crumbs={
-        activeSummary
-          ? [{ label: "탐색", to: "/explore" }, { label: activeSummary.title }]
-          : [{ label: "탐색" }]
-      }
-      maxWidth="full"
-      actions={
-        activeSummary ? (
-          <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
-            <Badge
-              color={activeSummary.authMode === "oauth" ? "brand" : "neutral"}
-              variant="filled"
-              size="xs"
-              className="den-desktop-only"
-            >
-              {activeSummary.authMode === "oauth" ? "OAuth 2.0" : "무인증"}
-            </Badge>
-            {isAdmin && activeSummary.adminUrl ? (
-              <Button
-                variant="outlined"
-                size="s"
-                start={<Icon name="settings" size={14} />}
-                render={<Link to="/admin/apps/$slug" params={{ slug: activeSummary.slug }} />}
-              >
-                <span className="den-desktop-only">앱 관리</span>
-              </Button>
-            ) : null}
-            <Tooltip content="현재 탭 새로고침">
-              <Button
-                variant="plain"
-                size="s"
-                className="den-header-icon-btn den-desktop-only"
-                aria-label="현재 탭 새로고침"
-                onClick={reloadActiveTab}
-              >
-                <Icon name="refresh" size={16} />
-              </Button>
-            </Tooltip>
-            <Tooltip content="새 창으로 열기">
-              <Button
-                variant="plain"
-                size="s"
-                className="den-header-icon-btn den-desktop-only"
-                aria-label="새 창으로 열기"
-                render={
-                  <a
-                    href={buildIframeSrc(activeSummary.launchUrl, activeTabObj?.deepLinkPath)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                <Icon name="external-link" size={16} />
-              </Button>
-            </Tooltip>
-          </div>
-        ) : (
-          <Button
-            variant="outlined"
-            size="s"
-            start={<Icon name="shapes" size={14} />}
-            render={<Link to="/catalog" search={{ category: "apps" }} />}
-          >
-            <span className="den-desktop-only">마켓에서 더 찾기</span>
-          </Button>
-        )
-      }
-    >
-      <div className="den-explore-workbench">
-        {/* 브라우저 스타일 인앱 탭 바 */}
-        <div className="den-explore-tabbar" role="tablist" aria-label="열린 인앱 탭">
+    <div className="den-explore-workspace">
+      <h1 className="den-sr-only">탐색 — 설치된 업무 인앱 멀티탭 워크스페이스</h1>
+
+      {/* 최상단 1줄 통합 브라우저 탭 스트립 (데스크탑 풀블리드 · 모바일 가로 스크롤 풀폭) */}
+      <header className="den-explore-topbar">
+        <span className="den-desktop-only den-explore-sidebar-slot">{sidebarToggle}</span>
+
+        <div className="den-explore-tabstrip" role="tablist" aria-label="열린 인앱 탭">
           <button
             type="button"
             role="tab"
@@ -487,19 +425,112 @@ function ExploreWorkspacePage() {
           })}
         </div>
 
-        {/* 본문 영역: 런처 + 숨김 유지되는 멀티탭 iframe 캔버스 */}
-        <div className="den-explore-stage">
-          {/* 1. 앱 런처 탭 */}
-          <section
-            className="den-explore-launcher"
-            hidden={activeTabId !== LAUNCHER_TAB_ID}
-            aria-label="설치된 인앱 런처"
-          >
+        <div className="den-explore-topbar-actions">
+          {activeSummary ? (
+            <>
+              <Badge
+                color={activeSummary.authMode === "oauth" ? "brand" : "neutral"}
+                variant="filled"
+                size="xs"
+                className="den-desktop-only"
+              >
+                {activeSummary.authMode === "oauth" ? "OAuth 2.0" : "무인증"}
+              </Badge>
+              {isAdmin && activeSummary.adminUrl ? (
+                <Button
+                  variant="plain"
+                  size="xs"
+                  className="den-desktop-only"
+                  start={<Icon name="settings" size={14} />}
+                  render={<Link to="/admin/apps/$slug" params={{ slug: activeSummary.slug }} />}
+                >
+                  앱 관리
+                </Button>
+              ) : null}
+              <Tooltip content="현재 탭 새로고침">
+                <Button
+                  variant="plain"
+                  size="s"
+                  className="den-header-icon-btn"
+                  aria-label="현재 탭 새로고침"
+                  onClick={reloadActiveTab}
+                >
+                  <Icon name="refresh" size={16} />
+                </Button>
+              </Tooltip>
+              <Tooltip content="새 창으로 열기">
+                <Button
+                  variant="plain"
+                  size="s"
+                  className="den-header-icon-btn den-desktop-only"
+                  aria-label="새 창으로 열기"
+                  render={
+                    <a
+                      href={buildIframeSrc(activeSummary.launchUrl, activeTabObj?.deepLinkPath)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                >
+                  <Icon name="external-link" size={16} />
+                </Button>
+              </Tooltip>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="plain"
+                size="xs"
+                className="den-desktop-only"
+                start={<Icon name="shapes" size={14} />}
+                render={<Link to="/catalog" search={{ category: "apps" }} />}
+              >
+                마켓에서 더 찾기
+              </Button>
+              <Button
+                variant="plain"
+                size="s"
+                className="den-header-icon-btn den-mobile-only den-notif-header-btn"
+                aria-label={
+                  unreadNotificationCount > 0
+                    ? `알림함 열기 (안 읽음 ${unreadNotificationCount}건)`
+                    : "알림함 열기"
+                }
+                render={<Link to="/notifications" />}
+              >
+                <Icon
+                  name="bell"
+                  variant={unreadNotificationCount > 0 ? "duotone" : "linear"}
+                  size={18}
+                />
+                {unreadNotificationCount > 0 ? (
+                  <span className="den-notif-badge-dot" aria-hidden="true">
+                    {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
+                  </span>
+                ) : null}
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* 풀블리드 스테이지: 앱 런처 + 숨김 유지 멀티탭 iframe */}
+      <div className="den-explore-stage">
+        <section
+          className="den-explore-launcher"
+          hidden={activeTabId !== LAUNCHER_TAB_ID}
+          aria-label="설치된 인앱 런처"
+        >
+          <div className="den-explore-launcher-inner">
             <div className="den-explore-launcher-head">
               <div className="den-stack-2xs">
                 <h2 className="den-explore-launcher-title">설치된 업무 인앱</h2>
-                <p className="den-muted" style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-s)" }}>
-                  앱을 클릭하면 상단 탭으로 열립니다. 여러 앱을 동시에 띄워 두고 작업 상태를 유지한 채 전환할 수 있습니다.
+                <p
+                  className="den-muted"
+                  style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-s)" }}
+                >
+                  앱을 클릭하면 상단 탭으로 열립니다. 여러 앱을 띄워 두고 작업 상태를 유지한 채
+                  전환할 수 있습니다.
                 </p>
               </div>
               <div className="den-explore-launcher-search">
@@ -592,41 +623,36 @@ function ExploreWorkspacePage() {
                 })}
               </div>
             )}
-          </section>
+          </div>
+        </section>
 
-          {/* 2. 열린 인앱 탭들의 iframe (전환 시에도 DOM 유지해 입력 상태 보존) */}
-          {openTabs.map((tab) => {
-            const meta = appBySlug.get(tab.slug);
-            const active = activeTabId === tab.slug;
-            const src = meta ? buildIframeSrc(meta.launchUrl, tab.deepLinkPath) : null;
-            return (
-              <div
-                key={tab.slug}
-                className="den-explore-tab-panel"
-                hidden={!active}
-              >
-                {src ? (
-                  <iframe
-                    key={`${src}-${tab.reloadNonce}`}
-                    ref={(el) => {
-                      if (el) iframeMapRef.current.set(tab.slug, el);
-                      else iframeMapRef.current.delete(tab.slug);
-                    }}
-                    src={src}
-                    title={meta?.title ?? tab.slug}
-                    className="den-app-host-iframe"
-                    sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                ) : (
-                  <div className="den-app-host-state">
-                    <Spinner label="인앱 연결 중" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {openTabs.map((tab) => {
+          const meta = appBySlug.get(tab.slug);
+          const active = activeTabId === tab.slug;
+          const src = meta ? buildIframeSrc(meta.launchUrl, tab.deepLinkPath) : null;
+          return (
+            <div key={tab.slug} className="den-explore-tab-panel" hidden={!active}>
+              {src ? (
+                <iframe
+                  key={`${src}-${tab.reloadNonce}`}
+                  ref={(el) => {
+                    if (el) iframeMapRef.current.set(tab.slug, el);
+                    else iframeMapRef.current.delete(tab.slug);
+                  }}
+                  src={src}
+                  title={meta?.title ?? tab.slug}
+                  className="den-app-host-iframe"
+                  sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+              ) : (
+                <div className="den-app-host-state">
+                  <Spinner label="인앱 연결 중" />
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <OAuthConsentDialog
@@ -635,6 +661,6 @@ function ExploreWorkspacePage() {
         onApprove={() => void handleConsentDecision("approve")}
         onDeny={() => void handleConsentDecision("deny")}
       />
-    </Page>
+    </div>
   );
 }

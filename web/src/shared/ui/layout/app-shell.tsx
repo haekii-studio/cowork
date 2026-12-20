@@ -196,20 +196,11 @@ export function AppShell({ user, children }: AppShellProps) {
   const renderNavItems = (items: readonly NavItem[]) =>
     items.map((item) => {
       const active = isNavItemActive(pathname, item);
-      const showUnread =
-        item.to === "/notifications" && !collapsed && unreadNotificationCount > 0;
       return (
         <SidebarNavigationItem
           key={item.to}
           current={active}
           icon={<Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />}
-          end={
-            showUnread ? (
-              <Badge color="brand" variant="filled" size="xs">
-                {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-              </Badge>
-            ) : undefined
-          }
           render={<Link to={item.to} activeOptions={{ exact: Boolean(item.exact) }} />}
         >
           {item.label}
@@ -297,6 +288,30 @@ export function AppShell({ user, children }: AppShellProps) {
                       render={<Link to="/account/developer" />}
                     >
                       개발자 연동
+                    </SidebarNavigationItem>
+                    <SidebarNavigationItem
+                      current={pathname === "/notifications"}
+                      icon={
+                        <Icon
+                          name="bell"
+                          variant={
+                            pathname === "/notifications" || unreadNotificationCount > 0
+                              ? "duotone"
+                              : "linear"
+                          }
+                          size={18}
+                        />
+                      }
+                      end={
+                        !collapsed && unreadNotificationCount > 0 ? (
+                          <Badge color="brand" variant="filled" size="xs">
+                            {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                          </Badge>
+                        ) : undefined
+                      }
+                      render={<Link to="/notifications" />}
+                    >
+                      알림
                     </SidebarNavigationItem>
                     <SidebarNavigationItem
                       icon={<Icon name="search" size={18} />}
@@ -521,6 +536,7 @@ export function AppShell({ user, children }: AppShellProps) {
         floating={!pathname.startsWith("/assistant")}
         sheetRef={mobileSheetRef}
         adminNavApps={adminNavApps}
+        unreadNotificationCount={unreadNotificationCount}
         onOpenSearch={openSearch}
         onLogout={handleLogout}
       />

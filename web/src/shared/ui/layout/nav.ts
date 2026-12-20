@@ -50,13 +50,6 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     icon: "compass",
   },
   {
-    to: "/notifications",
-    label: "알림함",
-    shortLabel: "알림",
-    description: "인앱 알림 목록 · 상세 확인 · 바로가기",
-    icon: "bell",
-  },
-  {
     to: "/ontology",
     label: "지식 허브",
     shortLabel: "지식",
@@ -71,6 +64,15 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     icon: "shapes",
   },
 ];
+
+/** 사이드바 하단 유틸리티와 모바일 더보기·빠른 검색에서 공용으로 참조하는 알림함 항목 */
+export const NOTIFICATIONS_NAV_ITEM: NavItem = {
+  to: "/notifications",
+  label: "알림함",
+  shortLabel: "알림",
+  description: "인앱 알림 목록 · 상세 확인 · 바로가기",
+  icon: "bell",
+};
 
 export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   {
@@ -191,7 +193,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         to: "/admin/smtp",
         label: "SMTP 메일",
         shortLabel: "SMTP",
-        description: "초대 메일 · 이메일 OTP 발송 서버 설정",
+        description: "초대 메일 · 로그인 2단계 인증(2FA) 서버 설정",
         icon: "inbox",
         adminOnly: true,
       },
@@ -236,6 +238,7 @@ export function getSpaceTitle(space: NavSpace): string {
 export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
   return [
     ...WORKSPACE_NAV_ITEMS,
+    NOTIFICATIONS_NAV_ITEM,
     ...ACCOUNT_NAV_ITEMS,
     ...(isAdmin ? ADMIN_NAV_ITEMS : []),
   ];

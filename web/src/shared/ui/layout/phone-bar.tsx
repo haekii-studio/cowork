@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
   ADMIN_NAV_GROUPS,
+  NOTIFICATIONS_NAV_ITEM,
   WORKSPACE_NAV_ITEMS,
   findNavItemByPathname,
   getSearchableNavItems,
@@ -25,6 +26,7 @@ interface PhoneBarProps {
   floating?: boolean;
   sheetRef?: RefObject<HTMLDialogElement | null>;
   adminNavApps?: readonly AdminAppNavItemView[];
+  unreadNotificationCount?: number;
   onOpenSearch: () => void;
   onLogout: () => Promise<void>;
 }
@@ -195,6 +197,7 @@ export function PhoneBar({
   user,
   floating = true,
   adminNavApps = [],
+  unreadNotificationCount = 0,
   onOpenSearch,
   onLogout,
 }: PhoneBarProps) {
@@ -324,22 +327,51 @@ export function PhoneBar({
 
               <div className="den-phone-more-list">
                 {currentSpace.id === "workspace" ? (
-                  WORKSPACE_NAV_ITEMS.map((item) => {
-                    const active = isNavItemActive(pathname, item);
-                    return (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        activeOptions={{ exact: Boolean(item.exact) }}
-                        className="den-phone-more-item"
-                        aria-current={active ? "page" : undefined}
-                        onClick={closeMore}
-                      >
-                        <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={19} />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })
+                  <>
+                    {WORKSPACE_NAV_ITEMS.map((item) => {
+                      const active = isNavItemActive(pathname, item);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          activeOptions={{ exact: Boolean(item.exact) }}
+                          className="den-phone-more-item"
+                          aria-current={active ? "page" : undefined}
+                          onClick={closeMore}
+                        >
+                          <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={19} />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                    <Link
+                      to={NOTIFICATIONS_NAV_ITEM.to}
+                      className="den-phone-more-item"
+                      aria-current={pathname === "/notifications" ? "page" : undefined}
+                      onClick={closeMore}
+                    >
+                      <Icon
+                        name="bell"
+                        variant={
+                          pathname === "/notifications" || unreadNotificationCount > 0
+                            ? "duotone"
+                            : "linear"
+                        }
+                        size={19}
+                      />
+                      <span>{NOTIFICATIONS_NAV_ITEM.label}</span>
+                      {unreadNotificationCount > 0 ? (
+                        <Badge
+                          color="brand"
+                          variant="filled"
+                          size="xs"
+                          style={{ marginInlineStart: "auto" }}
+                        >
+                          {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                        </Badge>
+                      ) : null}
+                    </Link>
+                  </>
                 ) : currentSpace.id === "account" ? (
                   <>
                     <div className="den-phone-more-profile">
