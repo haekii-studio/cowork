@@ -285,6 +285,10 @@ export function PhoneBar({
         <div
           className="den-phone-more-backdrop"
           aria-hidden="true"
+          onPointerDown={(event) => {
+            event.preventDefault();
+            closeMore();
+          }}
           onClick={closeMore}
         />
       ) : null}

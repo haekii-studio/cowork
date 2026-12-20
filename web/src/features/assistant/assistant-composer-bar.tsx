@@ -104,11 +104,19 @@ export function AssistantComposerBar({
 
   useEffect(() => {
     if (!modelPopoverOpen && !commandMenuPinned) return;
-    const onPointerDown = (event: MouseEvent) => {
+    const openedAt = performance.now();
+    const onPointerDown = (event: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
         setModelPopoverOpen(false);
         setCommandMenuPinned(false);
       }
+    };
+    const onScroll = (event: Event) => {
+      if (performance.now() - openedAt < 120) return;
+      const target = event.target;
+      if (target instanceof Node && wrapRef.current?.contains(target)) return;
+      setModelPopoverOpen(false);
+      setCommandMenuPinned(false);
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -116,10 +124,12 @@ export function AssistantComposerBar({
         setCommandMenuPinned(false);
       }
     };
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("keydown", onKey);
     };
   }, [modelPopoverOpen, commandMenuPinned]);

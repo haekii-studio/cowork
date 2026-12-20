@@ -18,6 +18,17 @@
     box-sizing: border-box;
   }
 
+  /* 모달 다이얼로그·드로어·바텀시트 열림 시 배경 문서 스크롤과 백드롭 터치 체이닝을 잠근다 */
+  html:has(dialog:modal) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  dialog:modal::backdrop {
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
   a {
     color: inherit;
     text-decoration: none;
@@ -71,6 +82,19 @@
   flex-direction: column;
   overflow: hidden;
   background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+/* 모달 dialog 또는 모바일 더보기 시트가 열려 있는 동안 앱 쉘 내부 스크롤 컨테이너도 함께 잠근다 */
+.den-app-shell:has(dialog:modal, .den-phone-more-sheet)
+  :is(
+    .den-page-scroll,
+    .den-inbox-list-scroll,
+    .den-inbox-detail-scroll,
+    .den-chat-scroll,
+    .den-explore-launcher
+  ) {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .den-app-shell[data-dragging] {
@@ -2416,6 +2440,8 @@
     position: fixed;
     inset: 0;
     z-index: 29;
+    touch-action: none;
+    overscroll-behavior: none;
     background-color: light-dark(oklch(0 0 0 / 18%), oklch(0 0 0 / 42%));
   }
 

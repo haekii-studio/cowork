@@ -244,7 +244,8 @@ function AssistantPage() {
 
   useEffect(() => {
     if (!historyOpen && !botSwitcherOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
+    const openedAt = performance.now();
+    const onPointerDown = (event: PointerEvent) => {
       if (historyWrapRef.current && !historyWrapRef.current.contains(event.target as Node)) {
         setHistoryOpen(false);
       }
@@ -252,16 +253,29 @@ function AssistantPage() {
         setBotSwitcherOpen(false);
       }
     };
+    const onScroll = (event: Event) => {
+      if (performance.now() - openedAt < 120) return;
+      const target = event.target;
+      if (target instanceof Node) {
+        if (historyWrapRef.current?.contains(target) || botSwitcherRef.current?.contains(target)) {
+          return;
+        }
+      }
+      setHistoryOpen(false);
+      setBotSwitcherOpen(false);
+    };
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
         setHistoryOpen(false);
         setBotSwitcherOpen(false);
       }
     };
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("keydown", onKey);
     };
   }, [historyOpen, botSwitcherOpen]);
