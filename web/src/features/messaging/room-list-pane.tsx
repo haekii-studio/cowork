@@ -115,6 +115,18 @@ export function RoomListPane({
           aria-label="대화방 검색"
           placeholder="대화방 · 최근 메시지 검색..."
           start={<Icon name="search" size={14} />}
+          end={
+            search ? (
+              <button
+                type="button"
+                className="den-table-search-clear"
+                aria-label="검색어 지우기"
+                onClick={() => setSearch("")}
+              >
+                <Icon name="close" size={13} />
+              </button>
+            ) : undefined
+          }
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

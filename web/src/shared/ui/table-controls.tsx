@@ -1,12 +1,147 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { BottomSheet, Button, Popover, TextField } from "@haekii-studio/ui-react";
 import type { IconName } from "@/shared/config/icons";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "./icon";
+import { useRegisterPageMobileSearch } from "./layout/page-mobile-search";
 
 function closePopoverById(id: string) {
   const el = document.getElementById(id) as (HTMLElement & { hidePopover?: () => void }) | null;
   el?.hidePopover?.();
+}
+
+export interface UnifiedFilterGroup {
+  id: string;
+  label: string;
+  value: string;
+  defaultValue: string;
+  options: readonly TableFilterOption<string>[];
+  onChange: (value: string) => void;
+}
+
+export interface UnifiedSortGroup {
+  label?: string;
+  value: string;
+  defaultValue?: string;
+  options: readonly TableSortOption<string>[];
+  onChange: (value: string) => void;
+}
+
+export interface UnifiedFilterSheetProps {
+  sheetRef: RefObject<HTMLDialogElement | null>;
+  title?: string;
+  groups: readonly UnifiedFilterGroup[];
+  sortGroup?: UnifiedSortGroup;
+  resultCount?: number;
+  resultUnit?: string;
+  hasActiveFilters?: boolean;
+  onResetAll?: () => void;
+}
+
+/**
+ * 모바일 전용 통합 필터 · 정렬 바텀시트.
+ * 여러 필터와 정렬 조건을 한 시트 안에서 즉시 조합하고 하단 실시간 건수 버튼("N건 보기")으로 닫는다.
+ */
+export function UnifiedFilterSheet({
+  sheetRef,
+  title,
+  groups,
+  sortGroup,
+  resultCount,
+  resultUnit = "건",
+  hasActiveFilters = false,
+  onResetAll,
+}: UnifiedFilterSheetProps) {
+  const uid = useId().replaceAll(":", "");
+  const sheetId = `den-unified-filter-${uid}`;
+  const heading = title ?? (sortGroup ? "필터 · 정렬" : "필터");
+  const ctaLabel =
+    resultCount !== undefined ? `${resultCount.toLocaleString("ko-KR")}${resultUnit} 보기` : "결과 보기";
+
+  return (
+    <BottomSheet
+      id={sheetId}
+      ref={sheetRef}
+      label={heading}
+      className="den-action-sheet den-unified-filter-sheet"
+    >
+      <div className="den-action-sheet-head">
+        <h3 className="den-action-sheet-title">{heading}</h3>
+        {hasActiveFilters && onResetAll ? (
+          <Button type="button" variant="plain" size="xs" onClick={onResetAll}>
+            초기화
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="den-unified-sheet-body">
+        {groups.map((group) => (
+          <div key={group.id} className="den-unified-sheet-section">
+            <div className="den-unified-sheet-label">{group.label}</div>
+            <div className="den-unified-sheet-chips" role="radiogroup" aria-label={group.label}>
+              {group.options.map((opt) => {
+                const selected = opt.value === group.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className="den-unified-sheet-chip"
+                    data-selected={selected ? "" : undefined}
+                    onClick={() => group.onChange(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        {sortGroup ? (
+          <div className="den-unified-sheet-section">
+            <div className="den-unified-sheet-label">{sortGroup.label ?? "정렬"}</div>
+            <div
+              className="den-unified-sheet-chips"
+              role="radiogroup"
+              aria-label={sortGroup.label ?? "정렬"}
+            >
+              {sortGroup.options.map((opt) => {
+                const selected = opt.value === sortGroup.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className="den-unified-sheet-chip"
+                    data-selected={selected ? "" : undefined}
+                    onClick={() => sortGroup.onChange(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="den-unified-sheet-foot">
+        <Button
+          type="button"
+          variant="accent"
+          color="brand"
+          size="m"
+          className="den-unified-sheet-cta"
+          onClick={() => sheetRef.current?.close()}
+        >
+          {ctaLabel}
+        </Button>
+      </div>
+    </BottomSheet>
+  );
 }
 
 export interface TableControlBarProps {
@@ -15,6 +150,14 @@ export interface TableControlBarProps {
   searchPlaceholder?: string;
   searchLabel?: string;
   filters?: ReactNode;
+  /** 모바일 통합 필터 바텀시트에 표시할 구조화된 필터 그룹 */
+  filterGroups?: readonly UnifiedFilterGroup[];
+  /** 모바일 통합 필터 바텀시트에 포함할 정렬 그룹 */
+  sortGroup?: UnifiedSortGroup;
+  /** 모바일 통합 필터 시트 하단 CTA("N건 보기")용 실시간 건수 */
+  resultCount?: number;
+  /** 건수 단위 (기본 "건", 예: "명", "개") */
+  resultUnit?: string;
   hasActiveFilters?: boolean;
   onResetFilters?: () => void;
   countLabel?: string;
@@ -28,7 +171,8 @@ export interface TableControlBarProps {
 /**
  * Mercury 결 테이블 바로 위에 놓이는 무테두리 컨트롤 바.
  * - 데스크톱: 좌측 검색 · 필터 칩 · 초기화 / 우측 건수 · 정렬 1줄 배치
- * - 모바일: 1줄 검색창(우측 건수/선택 토글) + 1줄 가로 스크롤 필터·정렬 칩 레일(줄바꿈 없음)
+ * - 모바일(C안 관리형): 검색은 상단 <Page> 헤더 돋보기 접이식으로 위임하고,
+ *   본문 최상단에는 1줄 가로 스크롤 칩 레일(통합 필터 시트 트리거 + 활성/빠른 칩 + 정렬 + 선택)만 배치
  */
 export function TableControlBar({
   searchValue,
@@ -36,6 +180,10 @@ export function TableControlBar({
   searchPlaceholder = "검색...",
   searchLabel = "목록 검색",
   filters,
+  filterGroups,
+  sortGroup,
+  resultCount,
+  resultUnit = "건",
   hasActiveFilters = false,
   onResetFilters,
   countLabel,
@@ -44,10 +192,53 @@ export function TableControlBar({
   selectionMode = false,
   onToggleSelectionMode,
 }: TableControlBarProps) {
-  const hasChipRail = Boolean(filters || sort || (hasActiveFilters && onResetFilters) || rightExtra);
+  const unifiedSheetRef = useRef<HTMLDialogElement>(null);
+
+  const pageSearchConfig = useMemo(
+    () =>
+      onSearchChange !== undefined
+        ? {
+            value: searchValue ?? "",
+            onChange: onSearchChange,
+            placeholder: searchPlaceholder,
+            label: searchLabel,
+          }
+        : null,
+    [onSearchChange, searchValue, searchPlaceholder, searchLabel],
+  );
+  const usesPageHeaderSearch = useRegisterPageMobileSearch(pageSearchConfig);
+
+  const hasUnifiedSheet = Boolean((filterGroups && filterGroups.length > 0) || sortGroup);
+  const activeGroupCount = (filterGroups ?? []).filter((g) => g.value !== g.defaultValue).length;
+  const hasAnyResettableFilter =
+    activeGroupCount > 0 ||
+    Boolean(sortGroup?.defaultValue && sortGroup.value !== sortGroup.defaultValue) ||
+    hasActiveFilters;
+
+  const hasMobileRailContent = Boolean(
+    hasUnifiedSheet ||
+      filters ||
+      sort ||
+      (hasActiveFilters && onResetFilters) ||
+      rightExtra ||
+      onToggleSelectionMode ||
+      countLabel,
+  );
+  const hasChipRail = Boolean(
+    hasUnifiedSheet ||
+      filters ||
+      sort ||
+      (hasActiveFilters && onResetFilters) ||
+      rightExtra ||
+      onToggleSelectionMode,
+  );
 
   return (
-    <div className="den-table-ctrl-bar">
+    <div
+      className="den-table-ctrl-bar"
+      data-header-search={usesPageHeaderSearch ? "" : undefined}
+      data-mobile-rail={hasMobileRailContent ? "" : undefined}
+    >
       <div className="den-table-ctrl-top">
         {onSearchChange !== undefined ? (
           <div className="den-table-search">
@@ -75,7 +266,7 @@ export function TableControlBar({
           </div>
         ) : null}
 
-        {onToggleSelectionMode ? (
+        {!usesPageHeaderSearch && onToggleSelectionMode ? (
           <Button
             type="button"
             variant={selectionMode ? "filled" : "plain"}
@@ -88,12 +279,29 @@ export function TableControlBar({
           </Button>
         ) : null}
 
-        {countLabel ? <span className="den-table-count den-mobile-only">{countLabel}</span> : null}
+        {!usesPageHeaderSearch && countLabel ? (
+          <span className="den-table-count den-mobile-only">{countLabel}</span>
+        ) : null}
       </div>
 
       {hasChipRail ? (
         <div className="den-table-ctrl-rail">
           <div className="den-table-ctrl-left">
+            {hasUnifiedSheet ? (
+              <button
+                type="button"
+                className="den-unified-filter-chip den-mobile-only"
+                data-active={activeGroupCount > 0 ? "" : undefined}
+                aria-haspopup="dialog"
+                onClick={() => unifiedSheetRef.current?.showModal()}
+              >
+                <Icon name="sliders" size={13} />
+                <span>필터</span>
+                {activeGroupCount > 0 ? (
+                  <span className="den-unified-filter-badge">{activeGroupCount}</span>
+                ) : null}
+              </button>
+            ) : null}
             {filters}
             {hasActiveFilters && onResetFilters ? (
               <Button
@@ -108,18 +316,47 @@ export function TableControlBar({
             ) : null}
           </div>
 
-          {countLabel || sort || rightExtra ? (
+          {countLabel || sort || rightExtra || (usesPageHeaderSearch && onToggleSelectionMode) ? (
             <div className="den-table-ctrl-right">
-              {countLabel ? <span className="den-table-count den-desktop-only">{countLabel}</span> : null}
+              {countLabel ? (
+                <span className="den-table-count den-desktop-only">{countLabel}</span>
+              ) : null}
               {sort}
+              {usesPageHeaderSearch && onToggleSelectionMode ? (
+                <button
+                  type="button"
+                  className="den-mobile-rail-select den-mobile-only"
+                  data-active={selectionMode ? "" : undefined}
+                  onClick={onToggleSelectionMode}
+                >
+                  {selectionMode ? "완료" : "선택"}
+                </button>
+              ) : null}
               {rightExtra}
+              {usesPageHeaderSearch && countLabel ? (
+                <span className="den-table-count den-mobile-only den-mobile-rail-count">
+                  {countLabel}
+                </span>
+              ) : null}
             </div>
           ) : null}
         </div>
       ) : countLabel ? (
-        <div className="den-table-ctrl-right den-desktop-only">
+        <div className="den-table-ctrl-right">
           <span className="den-table-count">{countLabel}</span>
         </div>
+      ) : null}
+
+      {hasUnifiedSheet ? (
+        <UnifiedFilterSheet
+          sheetRef={unifiedSheetRef}
+          groups={filterGroups ?? []}
+          sortGroup={sortGroup}
+          resultCount={resultCount}
+          resultUnit={resultUnit}
+          hasActiveFilters={hasAnyResettableFilter}
+          onResetAll={onResetFilters}
+        />
       ) : null}
     </div>
   );

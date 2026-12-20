@@ -22,6 +22,7 @@ import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 import { SplitResizer } from "@/shared/ui/layout/split-resizer";
+import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/notifications")({
   loader: ({ context }) =>
@@ -38,6 +39,7 @@ function NotificationsPage() {
   const toast = useToast();
 
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const filterSheetRef = useRef<HTMLDialogElement>(null);
   const [readFilter, setReadFilter] = useState<"all" | "unread">("all");
   const [appFilter, setAppFilter] = useState<string>("all");
   const [searchText, setSearchText] = useState("");
@@ -223,27 +225,65 @@ function NotificationsPage() {
               aria-label="알림 검색"
               placeholder="제목 · 내용 검색..."
               start={<Icon name="search" size={14} />}
+              end={
+                searchText ? (
+                  <button
+                    type="button"
+                    className="den-table-search-clear"
+                    aria-label="검색어 지우기"
+                    onClick={() => setSearchText("")}
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                ) : undefined
+              }
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />
             {appOptions.length > 0 ? (
-              <Select
-                variant="filled"
-                size="s"
-                aria-label="발신 앱 필터"
-                value={appFilter}
-                onChange={(e) => setAppFilter(e.target.value)}
-              >
-                <option value="all">모든 앱</option>
-                <option value="__system__">Den 시스템</option>
-                {appOptions.map((slug) => (
-                  <option key={slug} value={slug}>
-                    {slug}
-                  </option>
-                ))}
-              </Select>
+              <>
+                <Select
+                  variant="filled"
+                  size="s"
+                  className="den-desktop-only"
+                  aria-label="발신 앱 필터"
+                  value={appFilter}
+                  onChange={(e) => setAppFilter(e.target.value)}
+                >
+                  <option value="all">모든 앱</option>
+                  <option value="__system__">Den 시스템</option>
+                  {appOptions.map((slug) => (
+                    <option key={slug} value={slug}>
+                      {slug}
+                    </option>
+                  ))}
+                </Select>
+                <button
+                  type="button"
+                  className="den-search-filter-circle den-mobile-only"
+                  data-active={appFilter !== "all" ? "" : undefined}
+                  aria-label="알림 필터"
+                  aria-haspopup="dialog"
+                  onClick={() => filterSheetRef.current?.showModal()}
+                >
+                  <Icon name="sliders" size={17} />
+                  {appFilter !== "all" ? <span className="den-search-filter-badge">1</span> : null}
+                </button>
+              </>
             ) : null}
           </div>
+          {appFilter !== "all" ? (
+            <div className="den-inbox-mobile-active-filter den-mobile-only">
+              <button
+                type="button"
+                className="den-filter-chip-active-pill"
+                onClick={() => setAppFilter("all")}
+              >
+                <span>{appFilter === "__system__" ? "Den 시스템" : appFilter}</span>
+                <Icon name="close" size={11} />
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="den-inbox-list-scroll" role="listbox" aria-label="받은 알림">
@@ -469,6 +509,45 @@ function NotificationsPage() {
           )}
         </div>
       </article>
+
+      {appOptions.length > 0 ? (
+        <UnifiedFilterSheet
+          sheetRef={filterSheetRef}
+          title="알림 필터"
+          groups={[
+            {
+              id: "read",
+              label: "읽음 상태",
+              value: readFilter,
+              defaultValue: "all",
+              options: [
+                { value: "all", label: `전체 (${allItems.length})` },
+                { value: "unread", label: `안 읽음 (${unreadCount})` },
+              ],
+              onChange: (next) => setReadFilter(next as "all" | "unread"),
+            },
+            {
+              id: "app",
+              label: "발신 앱",
+              value: appFilter,
+              defaultValue: "all",
+              options: [
+                { value: "all", label: "모든 앱" },
+                { value: "__system__", label: "Den 시스템" },
+                ...appOptions.map((slug) => ({ value: slug, label: slug })),
+              ],
+              onChange: (next) => setAppFilter(next),
+            },
+          ]}
+          resultCount={listQuery.isLoading ? undefined : filteredItems.length}
+          resultUnit="건"
+          hasActiveFilters={readFilter !== "all" || appFilter !== "all"}
+          onResetAll={() => {
+            setReadFilter("all");
+            setAppFilter("all");
+          }}
+        />
+      ) : null}
     </div>
   );
 }

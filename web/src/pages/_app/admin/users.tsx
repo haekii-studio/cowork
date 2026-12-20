@@ -728,6 +728,32 @@ function UsersTableSection({
             />
           </>
         }
+        filterGroups={[
+          {
+            id: "role",
+            label: "역할",
+            value: roleFilter,
+            defaultValue: "all",
+            options: ROLE_FILTER_OPTIONS,
+            onChange: (next) => onRoleFilterChange(next as RoleFilter),
+          },
+          {
+            id: "active",
+            label: "상태",
+            value: activeFilter,
+            defaultValue: "all",
+            options: ACTIVE_FILTER_OPTIONS,
+            onChange: (next) => onActiveFilterChange(next as ActiveFilter),
+          },
+        ]}
+        sortGroup={{
+          value: sortBy,
+          defaultValue: "created_desc",
+          options: USER_SORT_OPTIONS,
+          onChange: (next) => onSortChange(next as UserSort),
+        }}
+        resultCount={filtered.length}
+        resultUnit="명"
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         countLabel={countLabel}

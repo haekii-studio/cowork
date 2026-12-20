@@ -196,6 +196,36 @@ function AdminAuditLogsPage() {
             />
           </>
         }
+        filterGroups={[
+          ...(logTab === "mcp"
+            ? [
+                {
+                  id: "status",
+                  label: "상태",
+                  value: statusFilter,
+                  defaultValue: "all",
+                  options: STATUS_FILTER_OPTIONS,
+                  onChange: (next: string) => setStatusFilter(next as StatusFilter),
+                },
+              ]
+            : []),
+          {
+            id: "limit",
+            label: "조회 범위",
+            value: limit,
+            defaultValue: "50",
+            options: LIMIT_OPTIONS,
+            onChange: (next) => setLimit(next as LimitOption),
+          },
+        ]}
+        resultCount={
+          (logTab === "security" ? securityQuery.isLoading : mcpQuery.isLoading)
+            ? undefined
+            : logTab === "security"
+              ? filteredSecurityLogs.length
+              : filteredMcpLogs.length
+        }
+        resultUnit="건"
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         countLabel={

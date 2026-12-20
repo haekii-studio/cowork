@@ -49,6 +49,26 @@ import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork"
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
+import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
+
+const CATALOG_ITEM_TYPE_FILTER_OPTIONS = [
+  { value: "all", label: "전체" },
+  { value: "app", label: "업무 인앱" },
+  { value: "skill", label: "스킬" },
+  { value: "mcp", label: "MCP 도구" },
+  { value: "guide", label: "가이드" },
+  { value: "bundle", label: "번들" },
+] as const;
+
+type CatalogItemTypeFilter = (typeof CATALOG_ITEM_TYPE_FILTER_OPTIONS)[number]["value"];
+
+const CATALOG_SORT_OPTIONS = [
+  { value: "recommended", label: "추천순" },
+  { value: "updated_desc", label: "최신 업데이트" },
+  { value: "title_asc", label: "이름 가나다순" },
+] as const;
+
+type CatalogSortOption = (typeof CATALOG_SORT_OPTIONS)[number]["value"];
 
 export const Route = createFileRoute("/_app/catalog/")({
   validateSearch: (search: Record<string, unknown>): { category?: string } =>
@@ -162,9 +182,12 @@ function CatalogPage() {
     setDismissedWelcomeForUser(user.id);
   };
 
-  // 탐색 홈 검색·실행환경 필터 + 카테고리 상세 검색
+  // 탐색 홈 검색·유형·실행환경 필터 + 카테고리 상세 검색
   const [exploreQuery, setExploreQuery] = useState("");
+  const [itemTypeFilter, setItemTypeFilter] = useState<CatalogItemTypeFilter>("all");
   const [runtimeTab, setRuntimeTab] = useState<"all" | CatalogRuntime>("all");
+  const [catalogSort, setCatalogSort] = useState<CatalogSortOption>("recommended");
+  const catalogFilterSheetRef = useRef<HTMLDialogElement>(null);
   const [categorySearch, setCategorySearch] = useState<{ slug?: string; value: string }>({
     slug: categorySlug,
     value: "",
@@ -250,11 +273,31 @@ function CatalogPage() {
   }, [allItems]);
 
   const exploreFilteredItems = useMemo(() => {
-    return allItems.filter((item) => {
+    const filtered = allItems.filter((item) => {
+      if (itemTypeFilter !== "all" && item.itemType !== itemTypeFilter) return false;
       if (runtimeTab !== "all" && item.runtime !== runtimeTab) return false;
       return matchesSearchQuery(item, exploreQuery);
     });
-  }, [allItems, runtimeTab, exploreQuery]);
+    if (catalogSort === "updated_desc") {
+      return [...filtered].sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      );
+    }
+    if (catalogSort === "title_asc") {
+      return [...filtered].sort((a, b) => a.title.localeCompare(b.title, "ko"));
+    }
+    return filtered;
+  }, [allItems, itemTypeFilter, runtimeTab, exploreQuery, catalogSort]);
+
+  const activeCatalogFilterCount =
+    (itemTypeFilter !== "all" ? 1 : 0) + (runtimeTab !== "all" ? 1 : 0);
+  const hasAnyCatalogFilter =
+    activeCatalogFilterCount > 0 || catalogSort !== "recommended" || Boolean(exploreQuery.trim());
+  const resetCatalogFilters = () => {
+    setItemTypeFilter("all");
+    setRuntimeTab("all");
+    setCatalogSort("recommended");
+  };
 
   const runtimeScopedItems = useMemo(
     () =>
@@ -492,6 +535,18 @@ function CatalogPage() {
                     aria-label={`${activeCategory.label} 내 검색`}
                     placeholder={`${activeCategory.label}에서 도구 검색...`}
                     start={<Icon name="search" size={15} />}
+                    end={
+                      categoryQuery ? (
+                        <button
+                          type="button"
+                          className="den-table-search-clear"
+                          aria-label="검색어 지우기"
+                          onClick={() => setCategoryQuery("")}
+                        >
+                          <Icon name="close" size={13} />
+                        </button>
+                      ) : undefined
+                    }
                     value={categoryQuery}
                     onChange={(e) => setCategoryQuery(e.target.value)}
                   />
@@ -969,19 +1024,62 @@ function CatalogPage() {
                 aria-label="마켓스토어 검색"
                 placeholder="스킬, MCP, #태그 검색..."
                 start={<Icon name="search" size={15} />}
+                end={
+                  exploreQuery ? (
+                    <button
+                      type="button"
+                      className="den-table-search-clear"
+                      aria-label="검색어 지우기"
+                      onClick={() => setExploreQuery("")}
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  ) : undefined
+                }
                 value={exploreQuery}
                 onChange={(e) => setExploreQuery(e.target.value)}
               />
+              <button
+                type="button"
+                className="den-search-filter-circle den-search-filter-circle--glass den-mobile-only"
+                data-active={activeCatalogFilterCount > 0 || catalogSort !== "recommended" ? "" : undefined}
+                aria-label="마켓 필터 및 정렬"
+                aria-haspopup="dialog"
+                onClick={() => catalogFilterSheetRef.current?.showModal()}
+              >
+                <Icon name="sliders" size={17} />
+                {activeCatalogFilterCount > 0 ? (
+                  <span className="den-search-filter-badge">{activeCatalogFilterCount}</span>
+                ) : null}
+              </button>
             </div>
+          </div>
+
+          <div className="den-store-mobile-chips den-mobile-only" role="tablist" aria-label="항목 유형 필터">
+            {CATALOG_ITEM_TYPE_FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="tab"
+                aria-selected={itemTypeFilter === opt.value}
+                className="den-store-mobile-chip"
+                data-active={itemTypeFilter === opt.value ? "" : undefined}
+                onClick={() => setItemTypeFilter(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </header>
 
-        {/* 검색어가 입력된 경우 최상단에 즉시 결과 표시 */}
-        {isSearching ? (
-          <section className="den-store-section" aria-label="검색 결과">
+        {/* 검색어나 모바일 유형 필터가 활성화된 경우 최상단에 즉시 결과 표시 */}
+        {isSearching || itemTypeFilter !== "all" ? (
+          <section className="den-store-section" aria-label="필터링된 항목">
             <div className="den-store-section-head">
               <h3 className="den-store-section-title">
-                '{exploreQuery.trim()}' 검색 결과 ({exploreFilteredItems.length})
+                {isSearching
+                  ? `'${exploreQuery.trim()}' 검색 결과 (${exploreFilteredItems.length})`
+                  : `${CATALOG_ITEM_TYPE_FILTER_OPTIONS.find((o) => o.value === itemTypeFilter)?.label ?? ""} (${exploreFilteredItems.length})`}
               </h3>
               <Button
                 type="button"
@@ -989,10 +1087,10 @@ function CatalogPage() {
                 size="xs"
                 onClick={() => {
                   setExploreQuery("");
-                  setRuntimeTab("all");
+                  resetCatalogFilters();
                 }}
               >
-                검색 초기화
+                필터 초기화
               </Button>
             </div>
 
@@ -1198,6 +1296,41 @@ function CatalogPage() {
 
       {renderCreateDialog()}
       <RegisterAppDialog dialogRef={registerAppDialogRef} />
+      <UnifiedFilterSheet
+        sheetRef={catalogFilterSheetRef}
+        title="마켓 필터 · 정렬"
+        groups={[
+          {
+            id: "itemType",
+            label: "유형",
+            value: itemTypeFilter,
+            defaultValue: "all",
+            options: CATALOG_ITEM_TYPE_FILTER_OPTIONS,
+            onChange: (next) => setItemTypeFilter(next as CatalogItemTypeFilter),
+          },
+          {
+            id: "runtime",
+            label: "실행 환경",
+            value: runtimeTab,
+            defaultValue: "all",
+            options: RUNTIME_EXPLORER_TABS,
+            onChange: (next) => setRuntimeTab(next as "all" | CatalogRuntime),
+          },
+        ]}
+        sortGroup={{
+          value: catalogSort,
+          defaultValue: "recommended",
+          options: CATALOG_SORT_OPTIONS,
+          onChange: (next) => setCatalogSort(next as CatalogSortOption),
+        }}
+        resultCount={catalogQuery.isLoading ? undefined : exploreFilteredItems.length}
+        resultUnit="개 항목"
+        hasActiveFilters={hasAnyCatalogFilter}
+        onResetAll={() => {
+          setExploreQuery("");
+          resetCatalogFilters();
+        }}
+      />
     </Page>
   );
 }

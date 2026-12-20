@@ -470,6 +470,18 @@ function ProjectsTableSection({
             onChange={onVisibilityFilterChange}
           />
         }
+        filterGroups={[
+          {
+            id: "visibility",
+            label: "공개 범위",
+            value: visibilityFilter,
+            defaultValue: "all",
+            options: PROJECT_VISIBILITY_OPTIONS,
+            onChange: (next) => onVisibilityFilterChange(next as ProjectVisibilityFilter),
+          },
+        ]}
+        resultCount={filtered.length}
+        resultUnit="개"
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         countLabel={countLabel}

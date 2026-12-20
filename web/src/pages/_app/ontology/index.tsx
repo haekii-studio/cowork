@@ -383,6 +383,35 @@ function OntologyListPage() {
             />
           </>
         }
+        filterGroups={[
+          {
+            id: "namespace",
+            label: "분류",
+            value: namespace,
+            defaultValue: "all",
+            options: NAMESPACE_FILTER_OPTIONS,
+            onChange: (next) => {
+              setNamespace(next as NamespaceFilter);
+              setSelectedKeys(new Set());
+            },
+          },
+          {
+            id: "status",
+            label: "상태",
+            value: status,
+            defaultValue: "all",
+            options: STATUS_FILTER_OPTIONS,
+            onChange: (next) => setStatus(next as StatusFilter),
+          },
+        ]}
+        sortGroup={{
+          value: sortBy,
+          defaultValue: "updated_desc",
+          options: SORT_OPTIONS,
+          onChange: (next) => setSortBy(next as SortOption),
+        }}
+        resultCount={listQuery.isLoading ? undefined : sortedItems.length}
+        resultUnit="건"
         hasActiveFilters={hasAnyFilter}
         onResetFilters={resetFilters}
         countLabel={listQuery.isLoading ? undefined : `총 ${sortedItems.length}건`}

@@ -1037,6 +1037,86 @@
     justify-content: center;
   }
 
+  /* C안 관리형 모바일 헤더 접이식 검색: 평소 돋보기 원형 버튼 → 탭 시 알약 검색바 + 취소 */
+  .den-page-bar .den-header-search-trigger.hkui-button {
+    color: var(--hkui-sys-color-brand-on-quiet);
+  }
+
+  .den-page-bar[data-mobile-search-open] .den-page-bar-left,
+  .den-page-bar[data-mobile-search-open] .den-page-bar-right {
+    display: none;
+  }
+
+  .den-page-bar-search {
+    display: flex;
+    align-items: center;
+    gap: var(--hkui-sys-space-xs);
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .den-page-mobile-search-pill {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: var(--den-header-ctrl-h);
+    padding: 0 12px 0 14px;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    border: 1px solid var(--hkui-sys-color-brand-border-normal);
+    background-color: var(--hkui-sys-color-surface-raised);
+    box-shadow: 0 0 0 3px
+      color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 14%, transparent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--hkui-sys-color-text-quiet);
+  }
+
+  .den-page-mobile-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--hkui-sys-color-text-normal);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.3;
+    outline: none;
+  }
+
+  .den-page-mobile-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  .den-page-mobile-search-clear {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--hkui-sys-radius-circle);
+    border: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background-color: var(--hkui-sys-color-neutral-fill-quiet);
+    color: var(--hkui-sys-color-text-quiet);
+    cursor: pointer;
+  }
+
+  .den-page-mobile-search-cancel {
+    flex: none;
+    height: var(--den-header-ctrl-h);
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--hkui-sys-color-brand-on-quiet);
+    font: inherit;
+    font-size: var(--hkui-sys-font-size-s);
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
   .den-page-toolbar {
     padding: 0 var(--hkui-sys-space-s);
     gap: var(--hkui-sys-space-xs);
@@ -2253,13 +2333,157 @@
   }
 }
 
+/* 모바일 통합 필터 · 정렬 BottomSheet */
+.den-unified-filter-sheet.hkui-bottom-sheet .hkui-bottom-sheet-body {
+  gap: var(--hkui-sys-space-m);
+  padding: 0 var(--hkui-sys-space-m)
+    calc(var(--hkui-sys-space-l) + env(safe-area-inset-bottom, 0px));
+}
+
+.den-unified-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  max-height: 58dvh;
+  overflow-y: auto;
+  padding-inline: 2px;
+}
+
+.den-unified-sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-unified-sheet-label {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 650;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-unified-sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-unified-sheet-chip {
+  height: 2.25rem;
+  padding: 0 14px;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  border: 1px solid transparent;
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 560;
+  cursor: pointer;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast);
+}
+
+.den-unified-sheet-chip[data-selected] {
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-on-loud);
+  font-weight: 650;
+}
+
+.den-unified-sheet-foot {
+  padding-top: var(--hkui-sys-space-2xs);
+}
+
+.den-unified-sheet-cta.hkui-button {
+  width: 100%;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+}
+
+/* 탐색형(B안) 모바일 검색 옆 원형 통합 필터 버튼 + 배지 */
+.den-search-filter-circle {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--hkui-sys-radius-circle);
+  border: 1px solid transparent;
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    border-color var(--hkui-sys-transition-fast),
+    color var(--hkui-sys-transition-fast);
+}
+
+.den-search-filter-circle--glass {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 76%, transparent);
+  border-color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 12%, transparent);
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+}
+
+.den-search-filter-circle[data-active] {
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-on-quiet);
+  border-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 34%, transparent);
+}
+
+.den-search-filter-badge {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-on-loud);
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.den-filter-chip-active-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 1.75rem;
+  padding: 0 10px;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  border: 0;
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-on-loud);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (max-width: 767px) {
-  /* 모바일 컨트롤 바: 1줄 검색(+선택/건수) + 1줄 가로 스크롤 필터·정렬 칩 레일 */
+  /* C안 관리형 모바일 컨트롤 바: 검색은 <Page> 헤더로 위임, 본문엔 1줄 가로 스크롤 칩 레일만 노출 */
   .den-table-ctrl-bar {
     flex-direction: column;
     align-items: stretch;
     gap: var(--hkui-sys-space-xs);
     margin-bottom: var(--hkui-sys-space-xs);
+  }
+
+  .den-table-ctrl-bar[data-header-search] .den-table-ctrl-top {
+    display: none;
+  }
+
+  .den-table-ctrl-bar[data-header-search]:not([data-mobile-rail]) {
+    display: none;
   }
 
   .den-table-ctrl-top {
@@ -2294,6 +2518,76 @@
     flex: 0 0 auto;
     flex-wrap: nowrap;
     gap: var(--hkui-sys-space-2xs);
+  }
+
+  .den-unified-filter-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 2rem;
+    padding: 0 11px;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    border: 1px solid color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 26%, transparent);
+    background-color: var(--hkui-sys-color-brand-fill-quiet);
+    color: var(--hkui-sys-color-brand-on-quiet);
+    font: inherit;
+    font-size: var(--hkui-sys-font-size-xs);
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .den-unified-filter-chip:not([data-active]) {
+    border-color: transparent;
+    background-color: var(--hkui-sys-color-neutral-fill-quiet);
+    color: var(--hkui-sys-color-text-normal);
+  }
+
+  .den-unified-filter-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: var(--hkui-sys-radius-pill);
+    background-color: var(--hkui-sys-color-brand-fill-loud);
+    color: var(--hkui-sys-color-brand-on-loud);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .den-mobile-rail-select {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    padding: 0 11px;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    border: 1px solid var(--hkui-sys-color-surface-border);
+    background-color: transparent;
+    color: var(--hkui-sys-color-text-quiet);
+    font: inherit;
+    font-size: var(--hkui-sys-font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .den-mobile-rail-select[data-active] {
+    border-color: transparent;
+    background-color: var(--hkui-sys-color-brand-fill-quiet);
+    color: var(--hkui-sys-color-brand-on-quiet);
+  }
+
+  .den-mobile-rail-count {
+    flex: none;
+    padding-inline: 4px 2px;
+    white-space: nowrap;
   }
 
   .den-table-ctrl-rail .den-filter-chip,
@@ -5875,12 +6169,80 @@
 .den-store-hero-search {
   flex: 0 1 288px;
   min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-store-hero-search > .hkui-text-field {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .den-store-hero-search .hkui-text-field-control {
   background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 82%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* 마켓스토어 모바일 1줄 유형 퀵 칩 레일 (C안 탐색형 B안) */
+.den-store-mobile-chips {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .den-store-hero-search {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-top: var(--hkui-sys-space-2xs);
+  }
+
+  .den-store-hero-search .hkui-text-field-control,
+  .den-cat-search-field .hkui-text-field-control {
+    height: 2.5rem;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    padding-inline: 14px;
+  }
+
+  .den-store-mobile-chips {
+    display: flex;
+    align-items: center;
+    gap: var(--hkui-sys-space-2xs);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-inline: calc(var(--hkui-sys-space-s) * -1);
+    padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-s) 2px;
+  }
+
+  .den-store-mobile-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .den-store-mobile-chip {
+    flex: none;
+    height: 2rem;
+    padding: 0 13px;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    border: 1px solid transparent;
+    background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 76%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--hkui-sys-color-text-normal);
+    font: inherit;
+    font-size: var(--hkui-sys-font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .den-store-mobile-chip[data-active] {
+    background-color: var(--hkui-sys-color-brand-fill-loud);
+    color: var(--hkui-sys-color-brand-on-loud);
+  }
 }
 
 .den-store-section {
@@ -9559,6 +9921,24 @@
     padding: 0 var(--hkui-sys-space-m) var(--hkui-sys-space-s);
   }
 
+  .den-inbox-filter-row[data-has-select] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .den-inbox-filter-row .hkui-text-field-control {
+    height: 2.5rem;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    padding-inline: 14px;
+  }
+
+  .den-inbox-mobile-active-filter {
+    display: flex;
+    align-items: center;
+    gap: var(--hkui-sys-space-2xs);
+    flex-wrap: wrap;
+  }
+
   .den-inbox-list-scroll {
     padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
@@ -11736,6 +12116,13 @@
 
   .den-msg-list-scroll {
     padding: 6px 8px calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .den-msg-list-controls .hkui-text-field-control {
+    height: 2.5rem;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    padding-inline: 14px;
   }
 
   .den-msg-workspace[data-mobile-mode="list"] .den-msg-conv-pane,

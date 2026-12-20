@@ -1,9 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Breadcrumb, Button } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import type { DenNavPath } from "./nav";
 import { usePageChrome } from "./page-chrome";
+import {
+  PageMobileSearchContext,
+  type PageMobileSearchConfig,
+} from "./page-mobile-search";
 
 export interface PageCrumb {
   label: string;
@@ -50,6 +54,26 @@ export function Page({
   const { sidebarToggle } = usePageChrome();
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [mobileSearch, setMobileSearch] = useState<PageMobileSearchConfig | null>(null);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+
+  const mobileSearchContextValue = useMemo(
+    () => ({ setSearchConfig: setMobileSearch }),
+    [],
+  );
+
+  const isMobileSearchExpanded = Boolean(
+    mobileSearch && (mobileSearchOpen || mobileSearch.value.length > 0),
+  );
+
+  useEffect(() => {
+    if (!mobileSearchOpen || !mobileSearch) return;
+    const frameId = requestAnimationFrame(() => {
+      mobileSearchInputRef.current?.focus();
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [mobileSearchOpen, mobileSearch]);
 
   // 모바일에서는 Pull-to-Refresh를 위해 문서 스크롤(window.scrollY)을 쓰므로 함께 감지합니다.
   useEffect(() => {
@@ -66,63 +90,127 @@ export function Page({
   const hasToolbar = Boolean(views || tools);
 
   return (
-    <div
-      className="den-page-frame"
-      data-chrome={borderlessChrome ? "borderless" : undefined}
-      data-scrolled={scrolled ? "" : undefined}
-    >
-      <header className="den-page-bar">
-        <div className="den-page-bar-left">
-          <span className="den-desktop-only">{sidebarToggle}</span>
+    <PageMobileSearchContext.Provider value={mobileSearchContextValue}>
+      <div
+        className="den-page-frame"
+        data-chrome={borderlessChrome ? "borderless" : undefined}
+        data-scrolled={scrolled ? "" : undefined}
+      >
+        <header
+          className="den-page-bar"
+          data-mobile-search-open={isMobileSearchExpanded ? "" : undefined}
+        >
+          <div className="den-page-bar-left">
+            <span className="den-desktop-only">{sidebarToggle}</span>
 
-          <div className="den-desktop-only den-page-crumbs">
-            <Breadcrumb size="s">
-              {crumbs.map((crumb, index) => {
-                const isLast = index === crumbs.length - 1;
-                if (isLast) {
+            <div className="den-desktop-only den-page-crumbs">
+              <Breadcrumb size="s">
+                {crumbs.map((crumb, index) => {
+                  const isLast = index === crumbs.length - 1;
+                  if (isLast) {
+                    return (
+                      <h1
+                        key={`${crumb.label}-${index}`}
+                        aria-current="page"
+                        className="den-crumb-current"
+                      >
+                        {crumb.label}
+                      </h1>
+                    );
+                  }
+                  if (!crumb.to) {
+                    return <span key={`${crumb.label}-${index}`}>{crumb.label}</span>;
+                  }
                   return (
-                    <h1
-                      key={`${crumb.label}-${index}`}
-                      aria-current="page"
-                      className="den-crumb-current"
-                    >
+                    <Link key={`${crumb.label}-${index}`} to={crumb.to}>
                       {crumb.label}
-                    </h1>
+                    </Link>
                   );
-                }
-                if (!crumb.to) {
-                  return <span key={`${crumb.label}-${index}`}>{crumb.label}</span>;
-                }
-                return (
-                  <Link key={`${crumb.label}-${index}`} to={crumb.to}>
-                    {crumb.label}
-                  </Link>
-                );
-              })}
-            </Breadcrumb>
+                })}
+              </Breadcrumb>
+            </div>
+
+            <div className="den-mobile-only den-mobile-title-row">
+              {parentCrumb?.to ? (
+                <Button
+                  render={<Link to={parentCrumb.to} />}
+                  variant="plain"
+                  size="s"
+                  className="den-header-icon-btn"
+                  aria-label={`${parentCrumb.label}로 돌아가기`}
+                >
+                  <Icon name="chevron-left" size={18} />
+                </Button>
+              ) : null}
+              <h1 className="den-mobile-title">{currentTitle}</h1>
+            </div>
           </div>
 
-          <div className="den-mobile-only den-mobile-title-row">
-            {parentCrumb?.to ? (
+          <div className="den-page-bar-right">
+            {mobileSearch ? (
               <Button
-                render={<Link to={parentCrumb.to} />}
+                type="button"
                 variant="plain"
                 size="s"
-                className="den-header-icon-btn"
-                aria-label={`${parentCrumb.label}로 돌아가기`}
+                className="den-header-icon-btn den-mobile-only den-header-search-trigger"
+                aria-label={mobileSearch.label}
+                onClick={() => setMobileSearchOpen(true)}
               >
-                <Icon name="chevron-left" size={18} />
+                <Icon name="search" size={18} />
               </Button>
             ) : null}
-            <h1 className="den-mobile-title">{currentTitle}</h1>
+            {actions}
+            {create}
           </div>
-        </div>
 
-        <div className="den-page-bar-right">
-          {actions}
-          {create}
-        </div>
-      </header>
+          {isMobileSearchExpanded && mobileSearch ? (
+            <div className="den-page-bar-search den-mobile-only" role="search">
+              <div className="den-page-mobile-search-pill">
+                <Icon name="search" size={16} />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  className="den-page-mobile-search-input"
+                  aria-label={mobileSearch.label}
+                  placeholder={mobileSearch.placeholder}
+                  value={mobileSearch.value}
+                  onChange={(e) => mobileSearch.onChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      mobileSearch.onChange("");
+                      setMobileSearchOpen(false);
+                    }
+                  }}
+                />
+                {mobileSearch.value ? (
+                  <button
+                    type="button"
+                    className="den-page-mobile-search-clear"
+                    aria-label="검색어 지우기"
+                    onClick={() => {
+                      mobileSearch.onChange("");
+                      mobileSearchInputRef.current?.focus();
+                    }}
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="den-page-mobile-search-cancel"
+                onClick={() => {
+                  mobileSearch.onChange("");
+                  setMobileSearchOpen(false);
+                }}
+              >
+                취소
+              </button>
+            </div>
+          ) : null}
+        </header>
 
       <div
         className="den-page-scroll"
@@ -178,15 +266,16 @@ export function Page({
 
           {below ? <div className="den-page-below">{below}</div> : null}
 
-          <div
-            className="den-page-inner"
-            style={maxWidth === "full" ? { maxWidth: "none" } : { maxWidth: `${maxWidth}px` }}
-          >
-            {description ? <p className="den-page-caption">{description}</p> : null}
-            {children}
+            <div
+              className="den-page-inner"
+              style={maxWidth === "full" ? { maxWidth: "none" } : { maxWidth: `${maxWidth}px` }}
+            >
+              {description ? <p className="den-page-caption">{description}</p> : null}
+              {children}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </PageMobileSearchContext.Provider>
   );
 }
