@@ -1,0 +1,112 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { getEnv } from "../../../../shared/config/env";
+import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { MAIL_SENDER_TOKEN, type MailSenderPort } from "../../../../shared/mail/mail-sender.port";
+import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import {
+  decryptSecret,
+  encryptSecret,
+  maskSecretHint,
+} from "../../../../shared/security/secret-box";
+import type { AuthPrincipal } from "../../../identity";
+import { WorkspaceSmtpSettings } from "../../domain/smtp-settings";
+import {
+  SMTP_SETTINGS_REPOSITORY_TOKEN,
+  type SmtpSettingsRepository,
+} from "../../domain/smtp-settings.repository";
+import type { SendTestMailRequest, UpdateSmtpSettingsRequest } from "./smtp.requests";
+import type { TestMailResultView, WorkspaceSmtpView } from "./smtp.views";
+
+@Injectable()
+export class SmtpSettingsService {
+  constructor(
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Inject(SMTP_SETTINGS_REPOSITORY_TOKEN)
+    private readonly repo: SmtpSettingsRepository,
+    @Inject(MAIL_SENDER_TOKEN)
+    private readonly mailSender: MailSenderPort,
+  ) {}
+
+  async getSettings(): Promise<WorkspaceSmtpView> {
+    const now = this.clock.now();
+    const existing = await this.tx.inReadTx(() => this.repo.findSingleton());
+    const settings = existing ?? WorkspaceSmtpSettings.createDefault(now);
+    return SmtpSettingsService.toView(settings);
+  }
+
+  async updateSettings(
+    principal: AuthPrincipal,
+    body: UpdateSmtpSettingsRequest,
+  ): Promise<WorkspaceSmtpView> {
+    const now = this.clock.now();
+    const masterSecret = SmtpSettingsService.masterSecret();
+
+    let nextPasswordEncrypted: string | null | undefined = undefined;
+    if (body.password === null) {
+      nextPasswordEncrypted = null;
+    } else if (typeof body.password === "string" && body.password.length > 0) {
+      nextPasswordEncrypted = encryptSecret(body.password, masterSecret);
+    }
+
+    const updated = await this.tx.inWriteTx(async () => {
+      const existing =
+        (await this.repo.findSingleton()) ?? WorkspaceSmtpSettings.createDefault(now);
+      existing.update(
+        {
+          enabled: body.enabled,
+          host: body.host !== undefined ? body.host : existing.host,
+          port: body.port !== undefined ? body.port : existing.port,
+          secure: body.secure,
+          username: body.username !== undefined ? body.username : existing.username,
+          passwordEncrypted: nextPasswordEncrypted,
+          fromAddress: body.fromAddress !== undefined ? body.fromAddress : existing.fromAddress,
+        },
+        principal.userId,
+        now,
+      );
+      await this.repo.save(existing);
+      return existing;
+    });
+
+    return SmtpSettingsService.toView(updated);
+  }
+
+  async sendTestMail(body: SendTestMailRequest): Promise<TestMailResultView> {
+    return this.mailSender.send({
+      to: body.to,
+      subject: "[Den] SMTP 테스트 메일",
+      text: "Den 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
+    });
+  }
+
+  private static masterSecret(): string {
+    const env = getEnv();
+    return env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+  }
+
+  private static toView(settings: WorkspaceSmtpSettings): WorkspaceSmtpView {
+    let passwordHint: string | null = null;
+    if (settings.passwordEncrypted) {
+      try {
+        const plain = decryptSecret(settings.passwordEncrypted, SmtpSettingsService.masterSecret());
+        passwordHint = maskSecretHint(plain);
+      } catch {
+        passwordHint = "••••••••";
+      }
+    }
+
+    return {
+      enabled: settings.enabled,
+      host: settings.host,
+      port: settings.port,
+      secure: settings.secure,
+      username: settings.username,
+      hasPassword: settings.passwordEncrypted !== null,
+      passwordHint,
+      fromAddress: settings.fromAddress,
+      updatedAt: settings.updatedAt.toISOString(),
+    };
+  }
+}

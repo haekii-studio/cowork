@@ -3,6 +3,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { getEnv } from "../config/env";
 import { CLOCK_TOKEN, SystemClock } from "../domain/clock";
+import { MAIL_SENDER_TOKEN } from "../mail/mail-sender.port";
+import { SmtpMailSender } from "../mail/smtp-mail.sender";
 import { DRIZZLE_DB_TOKEN, PG_POOL_TOKEN, TX_MANAGER_TOKEN } from "./database.tokens";
 import { schema } from "./schema";
 import { DrizzleTxManager } from "./tx-manager";
@@ -35,8 +37,12 @@ import { DrizzleTxManager } from "./tx-manager";
       provide: TX_MANAGER_TOKEN,
       useClass: DrizzleTxManager,
     },
+    {
+      provide: MAIL_SENDER_TOKEN,
+      useClass: SmtpMailSender,
+    },
   ],
-  exports: [CLOCK_TOKEN, PG_POOL_TOKEN, DRIZZLE_DB_TOKEN, TX_MANAGER_TOKEN],
+  exports: [CLOCK_TOKEN, PG_POOL_TOKEN, DRIZZLE_DB_TOKEN, TX_MANAGER_TOKEN, MAIL_SENDER_TOKEN],
 })
 export class DatabaseModule implements OnModuleDestroy {
   constructor(@Inject(PG_POOL_TOKEN) private readonly pool: Pool) {}

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
 
-export const catalogItemTypeSchema = z.enum(["guide", "skill", "mcp", "bundle"]);
+export const catalogItemTypeSchema = z.enum(["guide", "skill", "mcp", "bundle", "app"]);
 export const catalogRuntimeSchema = z.enum(["workspace", "assistant", "universal"]);
 const visibilitySchema = z.enum(["public", "org_private"]);
 const audienceSchema = z.enum(["dev", "ops", "docs", "all"]);

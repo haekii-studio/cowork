@@ -6,7 +6,7 @@ export class User {
   readonly id!: string;
   readonly email!: string;
   readonly displayName!: string;
-  readonly passwordHash!: string;
+  readonly passwordHash!: string | null;
   readonly role!: UserRole;
   readonly isActive!: boolean;
   readonly createdAt!: Date;
@@ -21,7 +21,7 @@ export class User {
     id: string;
     email: string;
     displayName: string;
-    passwordHash: string;
+    passwordHash: string | null;
     role: UserRole;
     now: Date;
   }): User {
@@ -56,5 +56,21 @@ export class User {
 
   isAdminOrOwner(): boolean {
     return this.role === "owner" || this.role === "admin";
+  }
+
+  deactivate(now: Date): void {
+    this.assign({ isActive: false, updatedAt: now });
+  }
+
+  activate(now: Date): void {
+    this.assign({ isActive: true, updatedAt: now });
+  }
+
+  setPasswordHash(passwordHash: string, now: Date): void {
+    this.assign({ passwordHash, updatedAt: now });
+  }
+
+  private assign(patch: Partial<EntityData<User>>): void {
+    Object.assign(this, patch);
   }
 }

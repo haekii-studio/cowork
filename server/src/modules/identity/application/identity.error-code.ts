@@ -11,10 +11,60 @@ export const IdentityErrorCode = {
     httpStatus: 401,
     defaultMessage: "유효하지 않거나 만료된 토큰입니다.",
   },
+  INVALID_OTP: {
+    code: "IDENTITY_INVALID_OTP",
+    httpStatus: 401,
+    defaultMessage: "인증 코드가 올바르지 않거나 만료되었습니다.",
+  },
   INSUFFICIENT_SCOPE: {
     code: "IDENTITY_INSUFFICIENT_SCOPE",
     httpStatus: 403,
     defaultMessage: "토큰에 필요한 스코프가 없습니다.",
+  },
+  USER_NOT_FOUND: {
+    code: "IDENTITY_USER_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "사용자를 찾을 수 없습니다.",
+  },
+  USER_ALREADY_EXISTS: {
+    code: "IDENTITY_USER_ALREADY_EXISTS",
+    httpStatus: 409,
+    defaultMessage: "이미 등록된 이메일입니다.",
+  },
+  INVITATION_NOT_FOUND: {
+    code: "IDENTITY_INVITATION_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "초대장을 찾을 수 없거나 만료되었습니다.",
+  },
+  GROUP_NOT_FOUND: {
+    code: "IDENTITY_GROUP_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "그룹을 찾을 수 없습니다.",
+  },
+  GROUP_ALREADY_EXISTS: {
+    code: "IDENTITY_GROUP_ALREADY_EXISTS",
+    httpStatus: 409,
+    defaultMessage: "이미 같은 슬러그의 그룹이 존재합니다.",
+  },
+  OAUTH_CLIENT_NOT_FOUND: {
+    code: "IDENTITY_OAUTH_CLIENT_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "등록되지 않았거나 비활성화된 인앱 OAuth 클라이언트입니다.",
+  },
+  OAUTH_INVALID_REQUEST: {
+    code: "IDENTITY_OAUTH_INVALID_REQUEST",
+    httpStatus: 400,
+    defaultMessage: "OAuth 인증 요청 파라미터가 올바르지 않습니다.",
+  },
+  OAUTH_INVALID_GRANT: {
+    code: "IDENTITY_OAUTH_INVALID_GRANT",
+    httpStatus: 400,
+    defaultMessage: "유효하지 않거나 만료된 인가 코드 또는 리프레시 토큰입니다.",
+  },
+  OAUTH_ACCESS_DENIED: {
+    code: "IDENTITY_OAUTH_ACCESS_DENIED",
+    httpStatus: 403,
+    defaultMessage: "사용자가 인앱 권한 요청을 거부했습니다.",
   },
   PROJECT_NOT_FOUND: {
     code: "IDENTITY_PROJECT_NOT_FOUND",
@@ -30,10 +80,5 @@ export const IdentityErrorCode = {
     code: "IDENTITY_PROJECT_MARKER_INVALID",
     httpStatus: 403,
     defaultMessage: "프로젝트 루트 마커 토큰(.den-project.json)이 누락되었거나 일치하지 않습니다.",
-  },
-  USER_ALREADY_EXISTS: {
-    code: "IDENTITY_USER_ALREADY_EXISTS",
-    httpStatus: 409,
-    defaultMessage: "이미 등록된 이메일입니다.",
   },
 } as const satisfies Record<string, ErrorCode>;

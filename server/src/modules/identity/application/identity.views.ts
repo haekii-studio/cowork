@@ -1,4 +1,4 @@
-import type { PatScope, ProjectVisibility, UserRole } from "../identity.facade";
+import type { OAuthScope, PatScope, ProjectVisibility, UserRole } from "../identity.facade";
 
 export interface UserView {
   id: string;
@@ -7,6 +7,86 @@ export interface UserView {
   role: UserRole;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface OtpRequestResultView {
+  delivered: boolean;
+  expiresInSeconds: number;
+  devCode?: string;
+}
+
+export interface InvitationView {
+  id: string;
+  email: string;
+  role: UserRole;
+  invitedBy: string;
+  status: "pending" | "accepted" | "revoked" | "expired";
+  expiresAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatedInvitationView {
+  invitation: InvitationView;
+  inviteUrl: string;
+  delivered: boolean;
+}
+
+export interface InvitationPreviewView {
+  email: string;
+  role: UserRole;
+  expiresAt: string;
+  valid: boolean;
+}
+
+export interface GroupView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OAuthGrantView {
+  id: string;
+  clientId: string;
+  appSlug: string;
+  appName: string;
+  approvedScopes: OAuthScope[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OAuthAuthorizeDecideView {
+  status: "authorized" | "consent_required";
+  code?: string;
+  clientId: string;
+  appSlug: string;
+  appName: string;
+  requestedScopes: OAuthScope[];
+  approvedScopes: OAuthScope[];
+}
+
+export interface OAuthTokenView {
+  token_type: "Bearer";
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  scope: string;
+  iss: string;
+}
+
+export interface OAuthUserInfoView {
+  sub: string;
+  iss: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  groups: string[];
 }
 
 export interface PatView {

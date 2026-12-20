@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { FoundationOntologyController } from "./application/foundation-ontology.controller";
 import { OntologyController } from "./application/ontology.controller";
 import { OntologyFacadeImpl } from "./application/ontology.facade.impl";
 import { ONTOLOGY_QUERY_TOKEN } from "./application/ontology.query";
@@ -13,7 +14,7 @@ import {
 } from "./ontology.facade";
 
 @Module({
-  controllers: [OntologyController],
+  controllers: [OntologyController, FoundationOntologyController],
   providers: [
     { provide: EXTERNAL_IMPACT_REGISTRY_TOKEN, useClass: ExternalImpactRegistry },
     { provide: ONTOLOGY_REPOSITORY_TOKEN, useClass: DrizzleOntologyRepository },

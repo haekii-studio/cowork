@@ -367,7 +367,7 @@ export class CatalogItemService {
       for (const refKey of [...layer1Refs, ...(input.refs ?? [])]) {
         refs.push({ targetEntityKey: refKey, refField: "refs" });
       }
-    } else if (input.itemType === "bundle") {
+    } else if (input.itemType === "bundle" || input.itemType === "app") {
       for (const refKey of input.refs ?? []) {
         refs.push({ targetEntityKey: refKey, refField: "refs" });
       }

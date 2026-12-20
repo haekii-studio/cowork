@@ -24,7 +24,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey(),
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
-    passwordHash: text("password_hash").notNull(),
+    passwordHash: text("password_hash"),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -96,6 +96,143 @@ export const projectMembers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
+);
+
+export const userInvitations = pgTable(
+  "user_invitations",
+  {
+    id: uuid("id").primaryKey(),
+    email: text("email").notNull(),
+    role: text("role").notNull().$type<"owner" | "admin" | "member">(),
+    invitedBy: uuid("invited_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_user_invitations_pending_email")
+      .on(sql`lower(${t.email})`)
+      .where(sql`${t.acceptedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+    index("idx_user_invitations_created_at").on(t.createdAt),
+  ],
+);
+
+export const groups = pgTable(
+  "groups",
+  {
+    id: uuid("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_groups_slug_active")
+      .on(t.slug)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const groupMembers = pgTable(
+  "group_members",
+  {
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index("idx_group_members_user_id").on(t.userId),
+  ],
+);
+
+export const authOtps = pgTable(
+  "auth_otps",
+  {
+    id: uuid("id").primaryKey(),
+    email: text("email").notNull(),
+    codeHash: text("code_hash").notNull(),
+    purpose: text("purpose").notNull().$type<"login" | "password_reset">(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_auth_otps_email_purpose_created").on(sql`lower(${t.email})`, t.purpose, t.createdAt),
+  ],
+);
+
+export const oauthClients = pgTable(
+  "oauth_clients",
+  {
+    id: uuid("id").primaryKey(),
+    clientId: text("client_id").notNull().unique(),
+    clientSecretHash: text("client_secret_hash"),
+    appSlug: text("app_slug").notNull(),
+    name: text("name").notNull(),
+    redirectUris: text("redirect_uris").array().notNull().default(sql`'{}'::text[]`),
+    allowedOrigins: text("allowed_origins").array().notNull().default(sql`'{}'::text[]`),
+    allowedScopes: text("allowed_scopes").array().notNull().default(sql`'{}'::text[]`),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_oauth_clients_app_slug").on(t.appSlug)],
+);
+
+export const oauthGrants = pgTable(
+  "oauth_grants",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClients.clientId, { onDelete: "cascade" }),
+    approvedScopes: text("approved_scopes").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_oauth_grants_active_user_client")
+      .on(t.userId, t.clientId)
+      .where(sql`${t.revokedAt} IS NULL`),
+    index("idx_oauth_grants_user_id").on(t.userId),
+  ],
+);
+
+export const oauthTokens = pgTable(
+  "oauth_tokens",
+  {
+    id: uuid("id").primaryKey(),
+    grantId: uuid("grant_id")
+      .notNull()
+      .references(() => oauthGrants.id, { onDelete: "cascade" }),
+    tokenType: text("token_type").notNull().$type<"code" | "access" | "refresh">(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scopes: text("scopes").array().notNull().default(sql`'{}'::text[]`),
+    pkceChallenge: text("pkce_challenge"),
+    pkceMethod: text("pkce_method"),
+    redirectUri: text("redirect_uri"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_oauth_tokens_grant_id").on(t.grantId)],
 );
 
 // ============================================================================
@@ -233,7 +370,7 @@ export const catalogItems = pgTable(
   "catalog_items",
   {
     id: uuid("id").primaryKey(),
-    itemType: text("item_type").notNull().$type<"guide" | "skill" | "mcp" | "bundle">(),
+    itemType: text("item_type").notNull().$type<"guide" | "skill" | "mcp" | "bundle" | "app">(),
     slug: text("slug").notNull(),
     canonicalKey: text("canonical_key").notNull(),
     title: text("title").notNull(),
@@ -787,11 +924,133 @@ export const workspaceBranding = pgTable("workspace_branding", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const workspaceSmtpSettings = pgTable("workspace_smtp_settings", {
+  id: integer("id").primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  host: text("host"),
+  port: integer("port"),
+  secure: boolean("secure").notNull().default(true),
+  username: text("username"),
+  passwordEncrypted: text("password_encrypted"),
+  fromAddress: text("from_address"),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ============================================================================
+// 7. 인앱 플랫폼 · 파운데이션 테이블 (ADR 0007)
+// ============================================================================
+
+export const appManifests = pgTable("app_manifests", {
+  catalogItemId: uuid("catalog_item_id")
+    .primaryKey()
+    .references(() => catalogItems.id, { onDelete: "cascade" }),
+  launchUrl: text("launch_url").notNull(),
+  adminUrl: text("admin_url"),
+  mcpUrl: text("mcp_url"),
+  allowedOrigins: text("allowed_origins").array().notNull().default(sql`'{}'::text[]`),
+  authMode: text("auth_mode").notNull().default("none").$type<"none" | "oauth">(),
+  oauthClientId: text("oauth_client_id"),
+  requestedScopes: text("requested_scopes").array().notNull().default(sql`'{}'::text[]`),
+  allowedGroupIds: uuid("allowed_group_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const appInstallations = pgTable(
+  "app_installations",
+  {
+    id: uuid("id").primaryKey(),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    scope: text("scope").notNull().$type<"org" | "personal">(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    pinned: boolean("pinned").notNull().default(false),
+    installedAt: timestamp("installed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_app_installations_org")
+      .on(t.catalogItemId)
+      .where(sql`${t.scope} = 'org'`),
+    uniqueIndex("uq_app_installations_personal")
+      .on(t.catalogItemId, t.userId)
+      .where(sql`${t.scope} = 'personal'`),
+    index("idx_app_installations_user_id")
+      .on(t.userId)
+      .where(sql`${t.userId} IS NOT NULL`),
+  ],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    appSlug: text("app_slug"),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    deepLinkPath: text("deep_link_path"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_notifications_user_unread_created").on(t.userId, t.readAt, t.createdAt)],
+);
+
+export const appFiles = pgTable(
+  "app_files",
+  {
+    id: uuid("id").primaryKey(),
+    appSlug: text("app_slug").notNull(),
+    ownerUserId: uuid("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull(),
+    blobSha256: text("blob_sha256").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_app_files_app_owner_created")
+      .on(t.appSlug, t.ownerUserId, t.createdAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: uuid("id").primaryKey(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    appSlug: text("app_slug"),
+    action: text("action").notNull(),
+    targetType: text("target_type"),
+    targetId: text("target_id"),
+    metadataJson: jsonb("metadata_json").$type<Record<string, unknown>>().notNull().default({}),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_audit_logs_created_at").on(t.createdAt),
+    index("idx_audit_logs_action_created_at").on(t.action, t.createdAt),
+  ],
+);
+
 export const schema = {
   users,
   personalAccessTokens,
   projects,
   projectMembers,
+  userInvitations,
+  groups,
+  groupMembers,
+  authOtps,
+  oauthClients,
+  oauthGrants,
+  oauthTokens,
   ontologyEntities,
   ontologyRelations,
   ontologyRevisions,
@@ -803,6 +1062,8 @@ export const schema = {
   catalogItemRevisions,
   projectContextBindings,
   catalogProposals,
+  appManifests,
+  appInstallations,
   mcpAuditLogs,
   feedPosts,
   feedReactions,
@@ -814,6 +1075,10 @@ export const schema = {
   assistantMessages,
   assistantApprovals,
   workspaceBranding,
+  workspaceSmtpSettings,
+  notifications,
+  appFiles,
+  auditLogs,
 };
 
 export type DenSchema = typeof schema;

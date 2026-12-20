@@ -4,6 +4,8 @@ import {
   type ExternalImpactRegistry,
   OntologyModule,
 } from "../ontology";
+import { AppController } from "./application/app/app.controller";
+import { AppService } from "./application/app/app.service";
 import { CatalogFacadeImpl } from "./application/catalog.facade.impl";
 import { CatalogImpactContributor } from "./application/catalog-impact.contributor";
 import { CATALOG_QUERY_TOKEN } from "./application/catalog.query";
@@ -18,12 +20,14 @@ import { WellKnownSkillsController } from "./application/item/well-known-skills.
 import { CatalogMediaController } from "./application/media/catalog-media.controller";
 import { CatalogMediaService } from "./application/media/catalog-media.service";
 import { CATALOG_FACADE_TOKEN } from "./catalog.facade";
+import { APP_REPOSITORY_TOKEN } from "./domain/app/app.repository";
 import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-delivery.repository";
 import { FEED_SOURCE_REPOSITORY_TOKEN } from "./domain/feed-source/feed-source.repository";
 import { GIT_FEED_FETCHER_TOKEN } from "./domain/feed-source/git-feed.fetcher";
 import { CATALOG_ITEM_REPOSITORY_TOKEN } from "./domain/item/catalog-item.repository";
 import { ARTIFACT_BLOB_STORAGE_TOKEN } from "./domain/storage/artifact-blob-storage.port";
 import { CATALOG_MEDIA_STORAGE_TOKEN } from "./domain/storage/catalog-media-storage.port";
+import { DrizzleAppRepository } from "./infrastructure/drizzle-app.repository";
 import { DrizzleCatalogItemRepository } from "./infrastructure/drizzle-catalog-item.repository";
 import { DrizzleCatalogQuery } from "./infrastructure/drizzle-catalog.query";
 import { DrizzleContextDeliveryQuery } from "./infrastructure/drizzle-context-delivery.query";
@@ -36,6 +40,7 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
 @Module({
   imports: [OntologyModule],
   controllers: [
+    AppController,
     CatalogItemController,
     CatalogMediaController,
     ContextDeliveryController,
@@ -44,6 +49,7 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
   ],
   providers: [
     { provide: CATALOG_ITEM_REPOSITORY_TOKEN, useClass: DrizzleCatalogItemRepository },
+    { provide: APP_REPOSITORY_TOKEN, useClass: DrizzleAppRepository },
     { provide: CONTEXT_DELIVERY_REPOSITORY_TOKEN, useClass: DrizzleContextDeliveryRepository },
     { provide: FEED_SOURCE_REPOSITORY_TOKEN, useClass: DrizzleFeedSourceRepository },
     { provide: CATALOG_QUERY_TOKEN, useClass: DrizzleCatalogQuery },
@@ -51,6 +57,7 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
     { provide: GIT_FEED_FETCHER_TOKEN, useClass: GitFeedFetcherImpl },
     { provide: ARTIFACT_BLOB_STORAGE_TOKEN, useClass: LocalCasBlobStorage },
     { provide: CATALOG_MEDIA_STORAGE_TOKEN, useClass: LocalCatalogMediaStorage },
+    AppService,
     CatalogItemService,
     CatalogMediaService,
     ContextDeliveryService,

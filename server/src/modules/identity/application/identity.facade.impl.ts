@@ -4,14 +4,19 @@ import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type {
   AuthPrincipal,
   IdentityFacade,
+  OAuthAccessContext,
+  OAuthScope,
   OnboardedProjectResult,
   ProjectAccessContext,
   ProjectSummary,
   ProjectVisibility,
+  ProvisionedOAuthClient,
   UserSummary,
 } from "../identity.facade";
 import { AuthService } from "./auth/auth.service";
+import { GroupService } from "./group/group.service";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "./identity.query";
+import { OAuthService } from "./oauth/oauth.service";
 import { ProjectService } from "./project/project.service";
 import { PatService } from "./token/pat.service";
 
@@ -21,6 +26,8 @@ export class IdentityFacadeImpl implements IdentityFacade {
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(PatService) private readonly patService: PatService,
     @Inject(ProjectService) private readonly projectService: ProjectService,
+    @Inject(GroupService) private readonly groupService: GroupService,
+    @Inject(OAuthService) private readonly oauthService: OAuthService,
     @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
   ) {}
@@ -31,6 +38,43 @@ export class IdentityFacadeImpl implements IdentityFacade {
 
   authenticateSessionToken(sessionToken: string): Promise<AuthPrincipal | null> {
     return this.authService.authenticateSession(sessionToken);
+  }
+
+  verifyOAuthAccessToken(rawToken: string): Promise<OAuthAccessContext | null> {
+    return this.oauthService.verifyAccessToken(rawToken);
+  }
+
+  provisionOAuthClient(params: {
+    appSlug: string;
+    name: string;
+    redirectUris: ReadonlyArray<string>;
+    allowedOrigins: ReadonlyArray<string>;
+    allowedScopes: ReadonlyArray<OAuthScope>;
+  }): Promise<ProvisionedOAuthClient> {
+    return this.oauthService.provisionClient(params);
+  }
+
+  syncOAuthClient(params: {
+    clientId: string;
+    name: string;
+    redirectUris: ReadonlyArray<string>;
+    allowedOrigins: ReadonlyArray<string>;
+    allowedScopes: ReadonlyArray<OAuthScope>;
+    isActive: boolean;
+  }): Promise<void> {
+    return this.oauthService.syncClient(params);
+  }
+
+  listUserGroupIds(userId: string): Promise<string[]> {
+    return this.groupService.listUserGroupIds(userId);
+  }
+
+  listUserGroupSlugs(userId: string): Promise<string[]> {
+    return this.groupService.listUserGroupSlugs(userId);
+  }
+
+  listGroupMemberUserIds(groupIds: ReadonlyArray<string>): Promise<string[]> {
+    return this.groupService.listGroupMemberUserIds(groupIds);
   }
 
   resolveAuthorizedProject(params: {

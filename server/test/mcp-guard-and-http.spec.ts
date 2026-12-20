@@ -55,6 +55,18 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     const identityFacade: IdentityFacade = {
       authenticatePat: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
       authenticateSessionToken: async () => null,
+      verifyOAuthAccessToken: async () => null,
+      provisionOAuthClient: async (params) => ({
+        clientId: `den_app_${params.appSlug}`,
+        clientSecret: "den_sec_test",
+        appSlug: params.appSlug,
+        allowedOrigins: [...params.allowedOrigins],
+        allowedScopes: [...params.allowedScopes],
+      }),
+      syncOAuthClient: async () => undefined,
+      listUserGroupIds: async () => [],
+      listUserGroupSlugs: async () => [],
+      listGroupMemberUserIds: async () => [],
       resolveAuthorizedProject: async ({
         projectSlug,
         markerToken,

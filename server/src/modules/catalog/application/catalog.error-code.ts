@@ -51,4 +51,14 @@ export const CatalogErrorCode = {
     httpStatus: 404,
     defaultMessage: "요청한 카탈로그 이미지를 찾을 수 없습니다.",
   },
+  APP_NOT_FOUND: {
+    code: "CATALOG_APP_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "등록된 인앱을 찾을 수 없습니다.",
+  },
+  APP_ACCESS_DENIED: {
+    code: "CATALOG_APP_ACCESS_DENIED",
+    httpStatus: 403,
+    defaultMessage: "이 인앱에 접근할 수 있는 그룹 권한이 없습니다.",
+  },
 } as const satisfies Record<string, ErrorCode>;

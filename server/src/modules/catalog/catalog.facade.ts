@@ -2,7 +2,7 @@ import type { CursorSlice } from "../../shared/persistence/cursor";
 import type { AuthPrincipal } from "../identity";
 import type { OntologyStatus } from "../ontology";
 
-export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle";
+export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle" | "app";
 export type CatalogVisibility = "public" | "org_private";
 export type CatalogOrigin = "local" | "synced";
 export type CatalogAudience = "dev" | "ops" | "docs" | "all";

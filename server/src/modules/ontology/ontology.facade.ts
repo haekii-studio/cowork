@@ -61,7 +61,7 @@ export interface ImpactNode {
 }
 
 export interface ExternalImpactAsset {
-  assetType: "guide" | "skill" | "mcp" | "bundle" | "feed_source";
+  assetType: "guide" | "skill" | "mcp" | "bundle" | "app" | "feed_source";
   canonicalKey: string;
   title: string;
   refField: string;

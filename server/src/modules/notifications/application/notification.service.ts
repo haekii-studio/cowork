@@ -1,0 +1,150 @@
+import crypto from "node:crypto";
+import { Inject, Injectable } from "@nestjs/common";
+import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
+import { BusinessException } from "../../../shared/error/business-exception";
+import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../shared/persistence/tx-manager";
+import {
+  IDENTITY_FACADE_TOKEN,
+  type AuthPrincipal,
+  type IdentityFacade,
+  type OAuthAccessContext,
+} from "../../identity";
+import { Notification } from "../domain/notification";
+import {
+  NOTIFICATION_REPOSITORY_TOKEN,
+  type NotificationRepository,
+} from "../domain/notification.repository";
+import type { SendNotificationInput, SendNotificationResult } from "../notifications.facade";
+import { NotificationErrorCode } from "./notification.error-code";
+import type {
+  ListNotificationsQuery,
+  SendFoundationNotificationRequest,
+} from "./notification.requests";
+import type {
+  NotificationListView,
+  NotificationView,
+  SendNotificationView,
+} from "./notification.views";
+
+@Injectable()
+export class NotificationService {
+  constructor(
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Inject(NOTIFICATION_REPOSITORY_TOKEN)
+    private readonly repo: NotificationRepository,
+    @Inject(IDENTITY_FACADE_TOKEN)
+    private readonly identityFacade: IdentityFacade,
+  ) {}
+
+  async listForUser(
+    principal: AuthPrincipal,
+    query: ListNotificationsQuery,
+  ): Promise<NotificationListView> {
+    return this.tx.inReadTx(async () => {
+      const [unreadCount, items] = await Promise.all([
+        this.repo.countUnreadForUser(principal.userId),
+        this.repo.listForUser({
+          userId: principal.userId,
+          unreadOnly: query.unreadOnly,
+          limit: query.limit,
+        }),
+      ]);
+      return {
+        unreadCount,
+        items: items.map((item) => NotificationService.toView(item)),
+      };
+    });
+  }
+
+  async markRead(principal: AuthPrincipal, id: string): Promise<NotificationView> {
+    const now = this.clock.now();
+    return this.tx.inWriteTx(async () => {
+      const existing = await this.repo.findByIdForUser(id, principal.userId);
+      if (!existing) {
+        throw new BusinessException(NotificationErrorCode.NOT_FOUND);
+      }
+      if (existing.readAt === null) {
+        await this.repo.markRead(id, principal.userId, now);
+        existing.markRead(now);
+      }
+      return NotificationService.toView(existing);
+    });
+  }
+
+  async markAllRead(principal: AuthPrincipal): Promise<{ markedCount: number }> {
+    const now = this.clock.now();
+    const markedCount = await this.tx.inWriteTx(() =>
+      this.repo.markAllRead(principal.userId, now),
+    );
+    return { markedCount };
+  }
+
+  async sendFromFoundation(
+    oauth: OAuthAccessContext,
+    body: SendFoundationNotificationRequest,
+  ): Promise<SendNotificationView> {
+    return this.send({
+      userIds: body.userIds,
+      groupIds: body.groupIds,
+      appSlug: oauth.appSlug,
+      title: body.title,
+      body: body.body,
+      deepLinkPath: body.deepLinkPath ?? null,
+    });
+  }
+
+  async send(input: SendNotificationInput): Promise<SendNotificationResult> {
+    const directIds = input.userIds ?? [];
+    const groupIds = input.groupIds ?? [];
+
+    const groupMemberIds =
+      groupIds.length > 0 ? await this.identityFacade.listGroupMemberUserIds(groupIds) : [];
+
+    const uniqueUserIds = [...new Set([...directIds, ...groupMemberIds])];
+    if (uniqueUserIds.length === 0) {
+      return { recipientCount: 0, notificationIds: [] };
+    }
+
+    const existingUsers = await this.identityFacade.findUsersByIds(uniqueUserIds);
+    const validUserIds = uniqueUserIds.filter((uid) => existingUsers.has(uid));
+    if (validUserIds.length === 0) {
+      return { recipientCount: 0, notificationIds: [] };
+    }
+
+    const now = this.clock.now();
+    const entities = validUserIds.map((userId) =>
+      Notification.create({
+        id: crypto.randomUUID(),
+        userId,
+        appSlug: input.appSlug,
+        title: input.title,
+        body: input.body,
+        deepLinkPath: input.deepLinkPath ?? null,
+        now,
+      }),
+    );
+
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveMany(entities);
+    });
+
+    return {
+      recipientCount: entities.length,
+      notificationIds: entities.map((item) => item.id),
+    };
+  }
+
+  private static toView(item: Notification): NotificationView {
+    return {
+      id: item.id,
+      appSlug: item.appSlug,
+      title: item.title,
+      body: item.body,
+      deepLinkPath: item.deepLinkPath,
+      readAt: item.readAt ? item.readAt.toISOString() : null,
+      createdAt: item.createdAt.toISOString(),
+    };
+  }
+}

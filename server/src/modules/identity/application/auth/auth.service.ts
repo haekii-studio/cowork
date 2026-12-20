@@ -1,10 +1,20 @@
 import crypto from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
+import { MAIL_SENDER_TOKEN, type MailSenderPort } from "../../../../shared/mail/mail-sender.port";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { OAUTH_REPOSITORY_TOKEN, type OAuthRepository } from "../../domain/oauth/oauth.repository";
+import {
+  generateNumericOtp,
+  sha256Hex,
+  timingSafeEqualHex,
+} from "../../domain/oauth/pkce.policy";
+import { AuthOtp } from "../../domain/otp/auth-otp";
+import { AUTH_OTP_REPOSITORY_TOKEN, type AuthOtpRepository } from "../../domain/otp/auth-otp.repository";
 import { PASSWORD_HASHER_TOKEN, type PasswordHasher } from "../../domain/password-hasher";
 import { PersonalAccessToken } from "../../domain/token/personal-access-token";
 import { User } from "../../domain/user/user";
@@ -13,7 +23,7 @@ import type { AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { IdentityErrorCode } from "../identity.error-code";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
-import type { UserView } from "../identity.views";
+import type { OtpRequestResultView, UserView } from "../identity.views";
 import type { CreateUserRequest } from "./auth.requests";
 
 @Injectable()
@@ -22,8 +32,11 @@ export class AuthService {
 
   constructor(
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
+    @Inject(AUTH_OTP_REPOSITORY_TOKEN) private readonly otpRepo: AuthOtpRepository,
+    @Inject(OAUTH_REPOSITORY_TOKEN) private readonly oauthRepo: OAuthRepository,
     @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
     @Inject(PASSWORD_HASHER_TOKEN) private readonly passwordHasher: PasswordHasher,
+    @Inject(MAIL_SENDER_TOKEN) private readonly mailSender: MailSenderPort,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
     @Inject(HmacSessionSigner) private readonly sessionSigner: HmacSessionSigner,
@@ -58,11 +71,85 @@ export class AuthService {
 
   async login(email: string, password: string): Promise<{ sessionToken: string; user: UserView }> {
     const user = await this.tx.inReadTx(() => this.userRepo.findByEmail(email));
-    if (!user || !user.isActive || !this.passwordHasher.verify(password, user.passwordHash)) {
+    if (
+      !user ||
+      !user.isActive ||
+      !user.passwordHash ||
+      !this.passwordHasher.verify(password, user.passwordHash)
+    ) {
       throw new BusinessException(IdentityErrorCode.INVALID_CREDENTIALS);
     }
 
     const sessionToken = this.sessionSigner.sign(user.id, this.clock.now());
+    return { sessionToken, user: this.toView(user) };
+  }
+
+  async requestLoginOtp(email: string): Promise<OtpRequestResultView> {
+    const normalized = email.trim().toLowerCase();
+    const user = await this.tx.inReadTx(() => this.userRepo.findByEmail(normalized));
+    const ttlSeconds = Math.floor(AuthOtp.TTL_MS / 1000);
+
+    // 계정 존재 여부 열거 공격을 방지하기 위해 미등록·비활성 이메일에도 동일한 응답 형태를 유지합니다.
+    if (!user || !user.isActive) {
+      return { delivered: false, expiresInSeconds: ttlSeconds };
+    }
+
+    const rawCode = generateNumericOtp(6);
+    const otp = AuthOtp.create({
+      id: crypto.randomUUID(),
+      email: normalized,
+      codeHash: sha256Hex(`${normalized}:${rawCode}`),
+      purpose: "login",
+      now: this.clock.now(),
+    });
+    await this.tx.inWriteTx(() => this.otpRepo.save(otp));
+
+    // SMTP 네트워크 I/O는 DB 트랜잭션 바깥에서 수행합니다.
+    const delivery = await this.mailSender.send({
+      to: normalized,
+      subject: "[Den] 로그인 일회용 인증 코드",
+      text: `Den 로그인 인증 코드는 ${rawCode} 입니다.\n5분 안에 입력해 주세요.`,
+    });
+
+    const isProd = getEnv().NODE_ENV === "production";
+    return {
+      delivered: delivery.delivered,
+      expiresInSeconds: ttlSeconds,
+      devCode: !isProd && !delivery.delivered ? rawCode : undefined,
+    };
+  }
+
+  async verifyLoginOtp(
+    email: string,
+    code: string,
+  ): Promise<{ sessionToken: string; user: UserView }> {
+    const normalized = email.trim().toLowerCase();
+    const now = this.clock.now();
+
+    const user = await this.tx.inWriteTx(async () => {
+      const otp = await this.otpRepo.findLatestActive(normalized, "login");
+      if (!otp || !otp.isUsable(now)) {
+        throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+      }
+
+      const expectedHash = sha256Hex(`${normalized}:${code.trim()}`);
+      if (!timingSafeEqualHex(otp.codeHash, expectedHash)) {
+        otp.recordFailure();
+        await this.otpRepo.save(otp);
+        throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+      }
+
+      const found = await this.userRepo.findByEmail(normalized);
+      if (!found || !found.isActive) {
+        throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+      }
+
+      otp.markUsed(now);
+      await this.otpRepo.save(otp);
+      return found;
+    });
+
+    const sessionToken = this.sessionSigner.sign(user.id, now);
     return { sessionToken, user: this.toView(user) };
   }
 
@@ -98,12 +185,42 @@ export class AuthService {
         id: crypto.randomUUID(),
         email: input.email,
         displayName: input.displayName,
-        passwordHash: this.passwordHasher.hash(input.password),
+        passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
         role: input.role,
         now: this.clock.now(),
       });
       await this.userRepo.save(user);
       return this.toView(user);
+    });
+  }
+
+  async updateUserStatus(
+    actor: AuthPrincipal,
+    targetUserId: string,
+    isActive: boolean,
+  ): Promise<UserView> {
+    if (actor.userId === targetUserId && !isActive) {
+      throw new BusinessException(
+        CommonErrorCode.FORBIDDEN,
+        "본인 계정은 비활성화할 수 없습니다.",
+      );
+    }
+
+    return this.tx.inWriteTx(async () => {
+      const target = await this.userRepo.findById(targetUserId);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      const now = this.clock.now();
+      if (isActive) {
+        target.activate(now);
+      } else {
+        target.deactivate(now);
+        // 퇴사·잠금 시 외부 인앱에 발급된 모든 OAuth 동의와 토큰을 즉시 무효화합니다.
+        await this.oauthRepo.revokeAllByUserId(target.id, now);
+      }
+      await this.userRepo.save(target);
+      return this.toView(target);
     });
   }
 

@@ -118,19 +118,30 @@ describe("백엔드 아키텍처 의존 경계 검사", () => {
     expect(violations).toEqual([]);
   });
 
-  it("컨텍스트 의존 방향은 비순환 DAG를 유지한다 (ontology는 catalog/mcp를 참조하지 않는다)", () => {
+  it("컨텍스트 의존 방향은 비순환 DAG를 유지한다 (ontology·파운데이션 하위 컨텍스트는 상위 컨텍스트를 참조하지 않는다)", () => {
     const violations: string[] = [];
 
     for (const file of allFiles) {
       const rel = toPosixRel(file);
-      if (!rel.startsWith("modules/ontology/")) continue;
+      const isOntology = rel.startsWith("modules/ontology/");
+      const isFoundation =
+        rel.startsWith("modules/storage/") ||
+        rel.startsWith("modules/notifications/") ||
+        rel.startsWith("modules/audit/");
+      if (!isOntology && !isFoundation) continue;
 
       const content = fs.readFileSync(file, "utf8");
       for (const spec of extractImportSpecifiers(content)) {
         if (!spec.startsWith(".")) continue;
         const resolvedRel = toPosixRel(path.resolve(path.dirname(file), spec));
-        if (resolvedRel.startsWith("modules/catalog") || resolvedRel.startsWith("modules/mcp")) {
-          violations.push(`${rel} -> 순환 의존 위험 '${spec}'`);
+        if (
+          resolvedRel.startsWith("modules/catalog") ||
+          resolvedRel.startsWith("modules/mcp") ||
+          (isFoundation &&
+            (resolvedRel.startsWith("modules/assistant") ||
+              resolvedRel.startsWith("modules/feed")))
+        ) {
+          violations.push(`${rel} -> 순환·상위 의존 위험 '${spec}'`);
         }
       }
     }
