@@ -15,8 +15,12 @@ export class ChatAttachment {
   readonly sizeBytes!: number;
   readonly storageDriver!: ChatStorageDriver;
   readonly storageKey!: string;
+  readonly blobId!: string | null;
   readonly width!: number | null;
   readonly height!: number | null;
+  readonly dominantColor!: string | null;
+  readonly hasThumbnail!: boolean;
+  readonly hasDisplayVariant!: boolean;
   readonly createdAt!: Date;
   readonly deletedAt!: Date | null;
 
@@ -33,8 +37,12 @@ export class ChatAttachment {
     sizeBytes: number;
     storageDriver: ChatStorageDriver;
     storageKey: string;
+    blobId?: string | null;
     width?: number | null;
     height?: number | null;
+    dominantColor?: string | null;
+    hasThumbnail?: boolean;
+    hasDisplayVariant?: boolean;
     now: Date;
   }): ChatAttachment {
     const cleanName = params.fileName.replace(/[/\\]/g, "_").trim();
@@ -57,8 +65,12 @@ export class ChatAttachment {
       sizeBytes: params.sizeBytes,
       storageDriver: params.storageDriver,
       storageKey: params.storageKey,
+      blobId: params.blobId ?? null,
       width: params.width && params.width > 0 ? Math.round(params.width) : null,
       height: params.height && params.height > 0 ? Math.round(params.height) : null,
+      dominantColor: params.dominantColor ?? null,
+      hasThumbnail: Boolean(params.hasThumbnail),
+      hasDisplayVariant: Boolean(params.hasDisplayVariant),
       createdAt: params.now,
       deletedAt: null,
     });
@@ -69,8 +81,12 @@ export class ChatAttachment {
       ...row,
       messageId: row.messageId ?? null,
       uploadedByUserId: row.uploadedByUserId ?? null,
+      blobId: row.blobId ?? null,
       width: row.width ?? null,
       height: row.height ?? null,
+      dominantColor: row.dominantColor ?? null,
+      hasThumbnail: Boolean(row.hasThumbnail),
+      hasDisplayVariant: Boolean(row.hasDisplayVariant),
       deletedAt: row.deletedAt ?? null,
     });
   }

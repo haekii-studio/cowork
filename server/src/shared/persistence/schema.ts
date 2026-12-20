@@ -1034,6 +1034,84 @@ export const notifications = pgTable(
   (t) => [index("idx_notifications_user_unread_created").on(t.userId, t.readAt, t.createdAt)],
 );
 
+export const storageBlobs = pgTable(
+  "storage_blobs",
+  {
+    id: uuid("id").primaryKey(),
+    storageDriver: text("storage_driver")
+      .notNull()
+      .default("local_cas")
+      .$type<"local_cas" | "s3" | "r2">(),
+    storageKey: text("storage_key").notNull(),
+    checksumSha256: text("checksum_sha256").notNull(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    dominantColor: text("dominant_color"),
+    metadataJson: jsonb("metadata_json").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_storage_blobs_driver_checksum")
+      .on(t.storageDriver, t.checksumSha256)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const storageBlobVariants = pgTable(
+  "storage_blob_variants",
+  {
+    id: uuid("id").primaryKey(),
+    blobId: uuid("blob_id")
+      .notNull()
+      .references(() => storageBlobs.id, { onDelete: "cascade" }),
+    variationDigest: text("variation_digest").notNull(),
+    storageDriver: text("storage_driver")
+      .notNull()
+      .default("local_cas")
+      .$type<"local_cas" | "s3" | "r2">(),
+    storageKey: text("storage_key").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_storage_blob_variants_blob_variation").on(t.blobId, t.variationDigest),
+  ],
+);
+
+export const storageAttachments = pgTable(
+  "storage_attachments",
+  {
+    id: uuid("id").primaryKey(),
+    blobId: uuid("blob_id")
+      .notNull()
+      .references(() => storageBlobs.id, { onDelete: "restrict" }),
+    ownerType: text("owner_type").notNull(),
+    ownerId: uuid("owner_id").notNull(),
+    name: text("name").notNull().default("attachment"),
+    position: integer("position").notNull().default(0),
+    uploadedByUserId: uuid("uploaded_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_storage_attachments_owner")
+      .on(t.ownerType, t.ownerId, t.name, t.position)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_storage_attachments_blob")
+      .on(t.blobId)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
 export const appFiles = pgTable(
   "app_files",
   {
@@ -1044,8 +1122,13 @@ export const appFiles = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     fileName: text("file_name").notNull(),
     blobSha256: text("blob_sha256").notNull(),
+    blobId: uuid("blob_id").references(() => storageBlobs.id, { onDelete: "set null" }),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    dominantColor: text("dominant_color"),
+    hasThumbnail: boolean("has_thumbnail").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -1213,8 +1296,12 @@ export const chatAttachments = pgTable(
       .default("local_cas")
       .$type<"local_cas" | "s3" | "r2">(),
     storageKey: text("storage_key").notNull(),
+    blobId: uuid("blob_id").references(() => storageBlobs.id, { onDelete: "set null" }),
     width: integer("width"),
     height: integer("height"),
+    dominantColor: text("dominant_color"),
+    hasThumbnail: boolean("has_thumbnail").notNull().default(false),
+    hasDisplayVariant: boolean("has_display_variant").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -1392,6 +1479,9 @@ export const schema = {
   workspaceBranding,
   workspaceSmtpSettings,
   notifications,
+  storageBlobs,
+  storageBlobVariants,
+  storageAttachments,
   appFiles,
   auditLogs,
   chatRooms,

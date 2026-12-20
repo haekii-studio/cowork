@@ -931,7 +931,10 @@ export interface ChatAttachmentView {
   sizeBytes: number;
   width: number | null;
   height: number | null;
+  dominantColor?: string | null;
   url: string;
+  thumbnailUrl?: string | null;
+  displayUrl?: string | null;
   isImage: boolean;
   createdAt: string;
 }

@@ -9,8 +9,13 @@ export class AppFile {
   readonly ownerUserId!: string;
   readonly fileName!: string;
   readonly blobSha256!: string;
+  readonly blobId!: string | null;
   readonly mimeType!: string;
   readonly sizeBytes!: number;
+  readonly width!: number | null;
+  readonly height!: number | null;
+  readonly dominantColor!: string | null;
+  readonly hasThumbnail!: boolean;
   readonly createdAt!: Date;
   readonly deletedAt!: Date | null;
 
@@ -24,8 +29,13 @@ export class AppFile {
     ownerUserId: string;
     fileName: string;
     blobSha256: string;
+    blobId?: string | null;
     mimeType: string;
     sizeBytes: number;
+    width?: number | null;
+    height?: number | null;
+    dominantColor?: string | null;
+    hasThumbnail?: boolean;
     now: Date;
   }): AppFile {
     const appSlug = params.appSlug.trim().toLowerCase();
@@ -45,15 +55,28 @@ export class AppFile {
       ownerUserId: params.ownerUserId,
       fileName,
       blobSha256: params.blobSha256,
+      blobId: params.blobId ?? null,
       mimeType: params.mimeType.trim() || "application/octet-stream",
       sizeBytes: params.sizeBytes,
+      width: params.width && params.width > 0 ? Math.round(params.width) : null,
+      height: params.height && params.height > 0 ? Math.round(params.height) : null,
+      dominantColor: params.dominantColor ?? null,
+      hasThumbnail: Boolean(params.hasThumbnail),
       createdAt: params.now,
       deletedAt: null,
     });
   }
 
   static reconstitute(row: EntityData<AppFile>): AppFile {
-    return new AppFile(row);
+    return new AppFile({
+      ...row,
+      blobId: row.blobId ?? null,
+      width: row.width ?? null,
+      height: row.height ?? null,
+      dominantColor: row.dominantColor ?? null,
+      hasThumbnail: Boolean(row.hasThumbnail),
+      deletedAt: row.deletedAt ?? null,
+    });
   }
 
   softDelete(now: Date): void {

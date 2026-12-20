@@ -7,7 +7,8 @@ import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { OAuthAccessContext } from "../../identity";
 import { AppFile } from "../domain/app-file";
 import { APP_FILE_REPOSITORY_TOKEN, type AppFileRepository } from "../domain/app-file.repository";
-import { BLOB_STORAGE_TOKEN, type BlobStoragePort } from "../domain/blob-storage.port";
+import type { ImageVariantDigest } from "../domain/image-processor.port";
+import { MediaBlobIngestor } from "./media-blob-ingestor";
 import { StorageErrorCode } from "./storage.error-code";
 import type { UploadAppFileRequest } from "./storage.requests";
 import type { AppFileView } from "./storage.views";
@@ -16,7 +17,7 @@ import type { AppFileView } from "./storage.views";
 export class AppFileService {
   constructor(
     @Inject(APP_FILE_REPOSITORY_TOKEN) private readonly fileRepo: AppFileRepository,
-    @Inject(BLOB_STORAGE_TOKEN) private readonly blobStorage: BlobStoragePort,
+    @Inject(MediaBlobIngestor) private readonly mediaIngestor: MediaBlobIngestor,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
   ) {}
@@ -27,16 +28,33 @@ export class AppFileService {
       throw new BusinessException(StorageErrorCode.FILE_TOO_LARGE);
     }
 
-    // CAS 파일 디스크 기록은 DB 트랜잭션 바깥에서 수행합니다.
-    const stored = await this.blobStorage.putBlob(buffer);
+    const fileId = crypto.randomUUID();
+    // Active Storage 3계층(storage_blobs · variants · attachments)에 중복 제거 + 이미지 메타/썸네일 저장
+    const ingested = await this.mediaIngestor.ingest({
+      buffer,
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      owner: {
+        ownerType: "app_file",
+        ownerId: fileId,
+        name: "file",
+        uploadedByUserId: oauth.userId,
+      },
+    });
+
     const file = AppFile.create({
-      id: crypto.randomUUID(),
+      id: fileId,
       appSlug: oauth.appSlug,
       ownerUserId: oauth.userId,
       fileName: input.fileName,
-      blobSha256: stored.sha256,
-      mimeType: input.mimeType,
-      sizeBytes: stored.sizeBytes,
+      blobSha256: ingested.checksumSha256,
+      blobId: ingested.blobId,
+      mimeType: ingested.mimeType,
+      sizeBytes: ingested.sizeBytes,
+      width: ingested.width,
+      height: ingested.height,
+      dominantColor: ingested.dominantColor,
+      hasThumbnail: ingested.variants.includes("thumb_400.webp"),
       now: this.clock.now(),
     });
 
@@ -57,14 +75,19 @@ export class AppFileService {
   async downloadFile(
     oauth: OAuthAccessContext,
     fileId: string,
-  ): Promise<{ file: AppFile; buffer: Buffer }> {
+    variant?: ImageVariantDigest,
+  ): Promise<{ file: AppFile; buffer: Buffer; mimeType: string; etag: string }> {
     const file = await this.findAuthorizedFile(oauth, fileId);
-    // CAS 디스크 읽기는 트랜잭션 바깥에서 수행합니다.
-    const buffer = await this.blobStorage.getBlob(file.blobSha256);
-    if (!buffer) {
+    const content = await this.mediaIngestor.readContent({
+      blobId: file.blobId,
+      fallbackStorageKey: file.blobSha256,
+      fallbackMimeType: file.mimeType,
+      variant: variant ?? null,
+    });
+    if (!content) {
       throw new BusinessException(StorageErrorCode.FILE_NOT_FOUND);
     }
-    return { file, buffer };
+    return { file, buffer: content.buffer, mimeType: content.mimeType, etag: content.etag };
   }
 
   async deleteFile(oauth: OAuthAccessContext, fileId: string): Promise<void> {
@@ -80,6 +103,7 @@ export class AppFileService {
       file.softDelete(now);
       await this.fileRepo.save(file);
     });
+    await this.mediaIngestor.detachOwner("app_file", fileId);
   }
 
   private async findAuthorizedFile(oauth: OAuthAccessContext, fileId: string): Promise<AppFile> {
@@ -94,6 +118,7 @@ export class AppFileService {
   }
 
   private toView(file: AppFile): AppFileView {
+    const baseUrl = `/api/v1/foundation/files/${encodeURIComponent(file.id)}/raw`;
     return {
       id: file.id,
       appSlug: file.appSlug,
@@ -102,7 +127,11 @@ export class AppFileService {
       mimeType: file.mimeType,
       sizeBytes: file.sizeBytes,
       sha256: file.blobSha256,
-      downloadUrl: `/api/v1/foundation/files/${encodeURIComponent(file.id)}/raw`,
+      width: file.width,
+      height: file.height,
+      dominantColor: file.dominantColor,
+      downloadUrl: baseUrl,
+      thumbnailUrl: file.hasThumbnail ? `${baseUrl}?variant=thumb_400.webp` : null,
       createdAt: file.createdAt.toISOString(),
     };
   }

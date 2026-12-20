@@ -20,7 +20,6 @@ import { SchedulesController } from "./application/schedules/schedules.controlle
 import { SchedulesService } from "./application/schedules/schedules.service";
 import { CHAT_APPROVAL_REPOSITORY } from "./domain/approval/chat-approval.repository";
 import { CHAT_MESSAGE_REPOSITORY } from "./domain/message/chat-message.repository";
-import { CHAT_BLOB_STORAGE_PORT } from "./domain/ports/blob-storage.port";
 import { REALTIME_BROKER_PORT } from "./domain/ports/realtime-broker.port";
 import { CHAT_ROOM_REPOSITORY } from "./domain/room/chat-room.repository";
 import { BOT_SCHEDULE_REPOSITORY } from "./domain/schedule/bot-schedule.repository";
@@ -31,7 +30,6 @@ import { DrizzleChatMessageRepository } from "./infrastructure/drizzle-chat-mess
 import { DrizzleChatRoomRepository } from "./infrastructure/drizzle-chat-room.repository";
 import { DrizzleMessagingQuery } from "./infrastructure/drizzle-messaging.query";
 import { InMemoryRealtimeBroker } from "./infrastructure/in-memory-realtime.broker";
-import { LocalCasBlobStorage } from "./infrastructure/local-cas-blob.storage";
 import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
 
 @Module({
@@ -50,7 +48,6 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
     { provide: CHAT_APPROVAL_REPOSITORY, useClass: DrizzleChatApprovalRepository },
     { provide: BOT_SCHEDULE_REPOSITORY, useClass: DrizzleBotScheduleRepository },
     { provide: MESSAGING_QUERY, useClass: DrizzleMessagingQuery },
-    { provide: CHAT_BLOB_STORAGE_PORT, useClass: LocalCasBlobStorage },
     { provide: REALTIME_BROKER_PORT, useClass: InMemoryRealtimeBroker },
     MessagingPresenter,
     BotTurnOrchestrator,

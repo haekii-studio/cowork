@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Button, Spinner } from "@haekii-studio/ui-react";
 import type { ChatAttachmentView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
+import { SmoothImage } from "@/shared/ui/smooth-image";
 import { formatFileSize } from "./editor-utils";
 
 export interface StagedUploadItem {
@@ -77,23 +78,23 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
       {images.length > 0 ? (
         <div className="den-attach-img-grid" data-count={Math.min(images.length, 3)}>
           {images.map((img) => {
-            const aspectRatio =
-              img.width && img.height ? `${img.width} / ${img.height}` : undefined;
+            const thumbSrc = img.thumbnailUrl ?? img.url;
             return (
               <button
                 key={img.id}
                 type="button"
                 className="den-attach-img-btn"
-                style={aspectRatio ? { aspectRatio } : undefined}
                 onClick={() => onPreviewImage?.(img)}
                 aria-label={`${img.fileName} 크게 보기`}
               >
-                <img
-                  src={img.url}
+                <SmoothImage
+                  src={thumbSrc}
+                  fallbackSrc={img.thumbnailUrl ? img.url : undefined}
                   alt={img.fileName}
-                  width={img.width ?? undefined}
-                  height={img.height ?? undefined}
-                  loading="lazy"
+                  width={img.width}
+                  height={img.height}
+                  dominantColor={img.dominantColor}
+                  className="den-attach-img-frame"
                 />
               </button>
             );
@@ -173,7 +174,18 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
         </div>
       </div>
       <div className="den-lightbox-stage" onClick={(e) => e.stopPropagation()}>
-        <img src={attachment.url} alt={attachment.fileName} className="den-lightbox-img" />
+        <SmoothImage
+          src={attachment.displayUrl ?? attachment.url}
+          fallbackSrc={attachment.displayUrl ? attachment.url : undefined}
+          alt={attachment.fileName}
+          width={attachment.width}
+          height={attachment.height}
+          dominantColor={attachment.dominantColor}
+          fit="contain"
+          loading="eager"
+          className="den-lightbox-img-frame"
+          imgClassName="den-lightbox-img"
+        />
       </div>
     </div>
   );

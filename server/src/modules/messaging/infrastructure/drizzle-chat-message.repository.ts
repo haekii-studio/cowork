@@ -141,8 +141,12 @@ export class DrizzleChatMessageRepository implements ChatMessageRepository {
         sizeBytes: attachment.sizeBytes,
         storageDriver: attachment.storageDriver,
         storageKey: attachment.storageKey,
+        blobId: attachment.blobId,
         width: attachment.width,
         height: attachment.height,
+        dominantColor: attachment.dominantColor,
+        hasThumbnail: attachment.hasThumbnail,
+        hasDisplayVariant: attachment.hasDisplayVariant,
         createdAt: attachment.createdAt,
         deletedAt: attachment.deletedAt,
       })

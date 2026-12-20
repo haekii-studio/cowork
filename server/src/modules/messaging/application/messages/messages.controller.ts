@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Inject,
   Param,
@@ -14,6 +15,7 @@ import type { FastifyReply } from "fastify";
 import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../../identity";
 import {
+  DownloadAttachmentQuery,
   ListMessagesQuery,
   ListRoomAttachmentsQuery,
   SendMessageRequest,
@@ -110,24 +112,32 @@ export class MessagesController {
   }
 
   @Get("attachments/:attachmentId/raw")
-  @ApiOperation({ summary: "대화방 멤버십 검증 후 첨부 파일 바이너리 다운로드" })
+  @ApiOperation({ summary: "대화방 멤버십 검증 후 첨부 파일(또는 WebP 파생 변형) 다운로드" })
   async downloadAttachment(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("attachmentId") attachmentId: string,
+    @ValidatedQuery(DownloadAttachmentQuery) query: DownloadAttachmentQuery,
+    @Headers("if-none-match") ifNoneMatch: string | undefined,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { attachment, buffer } = await this.messagesService.downloadAttachment(
+    const { attachment, buffer, mimeType, etag } = await this.messagesService.downloadAttachment(
       principal,
       attachmentId,
+      query.variant,
     );
-    const normalizedMime = attachment.mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+    if (ifNoneMatch && ifNoneMatch.trim() === etag) {
+      reply.code(304).header("ETag", etag).send();
+      return;
+    }
+    const normalizedMime = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
     const isSafeInlineImage = MessagesController.SAFE_INLINE_IMAGE_MIMES.has(normalizedMime);
     const disposition = isSafeInlineImage ? "inline" : "attachment";
     reply
       .header("Content-Type", isSafeInlineImage ? normalizedMime : "application/octet-stream")
       .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "sandbox; default-src 'none'")
-      .header("Cache-Control", "private, max-age=3600")
+      .header("ETag", etag)
+      .header("Cache-Control", "private, max-age=31536000, immutable")
       .header(
         "Content-Disposition",
         `${disposition}; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`,

@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Inject,
   Param,
@@ -19,19 +20,32 @@ import {
   type OAuthAccessContext,
 } from "../../identity";
 import { AppFileService } from "./app-file.service";
-import { ListAppFilesQuery, UploadAppFileRequest } from "./storage.requests";
+import {
+  DownloadAppFileQuery,
+  ListAppFilesQuery,
+  UploadAppFileRequest,
+} from "./storage.requests";
 import type { AppFileView } from "./storage.views";
 
 @ApiTags("foundation-files")
 @Controller("api/v1/foundation/files")
 @UseGuards(OAuthScopeGuard)
 export class FoundationFilesController {
+  private static readonly SAFE_INLINE_IMAGE_MIMES = new Set([
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ]);
+
   constructor(@Inject(AppFileService) private readonly appFileService: AppFileService) {}
 
   @Post()
   @HttpCode(201)
   @RequireOAuthScopes("files:write")
-  @ApiOperation({ summary: "인앱 격리 파일 업로드 (CAS 중복 제거, Bearer files:write)" })
+  @ApiOperation({ summary: "인앱 격리 파일 업로드 (Active Storage CAS · 이미지 메타/WebP 변형)" })
   upload(
     @CurrentOAuthContext() oauth: OAuthAccessContext,
     @ValidatedBody(UploadAppFileRequest) body: UploadAppFileRequest,
@@ -61,17 +75,36 @@ export class FoundationFilesController {
 
   @Get(":id/raw")
   @RequireOAuthScopes("files:read")
-  @ApiOperation({ summary: "인앱 파일 원본 바이너리 다운로드 (Bearer files:read)" })
+  @ApiOperation({ summary: "인앱 파일 바이너리/파생 변형 다운로드 (Bearer files:read)" })
   async download(
     @CurrentOAuthContext() oauth: OAuthAccessContext,
     @Param("id") id: string,
+    @ValidatedQuery(DownloadAppFileQuery) query: DownloadAppFileQuery,
+    @Headers("if-none-match") ifNoneMatch: string | undefined,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const { file, buffer } = await this.appFileService.downloadFile(oauth, id);
+    const { file, buffer, mimeType, etag } = await this.appFileService.downloadFile(
+      oauth,
+      id,
+      query.variant,
+    );
+    if (ifNoneMatch && ifNoneMatch.trim() === etag) {
+      reply.code(304).header("ETag", etag).send();
+      return;
+    }
+    const normalizedMime = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+    const isSafeInlineImage = FoundationFilesController.SAFE_INLINE_IMAGE_MIMES.has(normalizedMime);
+    const disposition = isSafeInlineImage ? "inline" : "attachment";
     reply
-      .header("Content-Type", file.mimeType)
+      .header("Content-Type", isSafeInlineImage ? normalizedMime : "application/octet-stream")
       .header("X-Content-Type-Options", "nosniff")
-      .header("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`)
+      .header("Content-Security-Policy", "sandbox; default-src 'none'")
+      .header("ETag", etag)
+      .header("Cache-Control", "private, max-age=31536000, immutable")
+      .header(
+        "Content-Disposition",
+        `${disposition}; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+      )
       .send(buffer);
   }
 

@@ -86,6 +86,12 @@ export class ListRoomAttachmentsQuery extends createZodDto(
   }),
 ) {}
 
+export class DownloadAttachmentQuery extends createZodDto(
+  z.object({
+    variant: z.enum(["thumb_400.webp", "display_1280.webp"]).optional(),
+  }),
+) {}
+
 export class DecideChatApprovalRequest extends createZodDto(
   z.object({
     decision: z.enum(["approve", "reject"]),

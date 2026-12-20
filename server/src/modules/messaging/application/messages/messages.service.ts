@@ -9,6 +9,11 @@ import {
   NOTIFICATIONS_FACADE_TOKEN,
   type NotificationsFacade,
 } from "../../../notifications";
+import {
+  STORAGE_FACADE_TOKEN,
+  type ImageVariantDigest,
+  type StorageFacade,
+} from "../../../storage";
 import type { ChatApproval } from "../../domain/approval/chat-approval";
 import {
   CHAT_APPROVAL_REPOSITORY,
@@ -20,10 +25,6 @@ import {
   CHAT_MESSAGE_REPOSITORY,
   type ChatMessageRepository,
 } from "../../domain/message/chat-message.repository";
-import {
-  CHAT_BLOB_STORAGE_PORT,
-  type ChatBlobStoragePort,
-} from "../../domain/ports/blob-storage.port";
 import {
   REALTIME_BROKER_PORT,
   type RealtimeBrokerPort,
@@ -58,7 +59,7 @@ export class MessagesService {
     @Inject(CHAT_MESSAGE_REPOSITORY) private readonly messageRepo: ChatMessageRepository,
     @Inject(CHAT_APPROVAL_REPOSITORY) private readonly approvalRepo: ChatApprovalRepository,
     @Inject(MESSAGING_QUERY) private readonly query: MessagingQuery,
-    @Inject(CHAT_BLOB_STORAGE_PORT) private readonly blobStorage: ChatBlobStoragePort,
+    @Inject(STORAGE_FACADE_TOKEN) private readonly storage: StorageFacade,
     @Inject(REALTIME_BROKER_PORT) private readonly broker: RealtimeBrokerPort,
     @Inject(NOTIFICATIONS_FACADE_TOKEN) private readonly notifications: NotificationsFacade,
     @Inject(BotTurnOrchestrator) private readonly botOrchestrator: BotTurnOrchestrator,
@@ -456,23 +457,37 @@ export class MessagesService {
       );
     }
 
-    // 바이너리 파일 I/O는 트랜잭션 밖에서 수행합니다.
-    const stored = await this.blobStorage.put(buffer, {
-      mimeType: body.mimeType,
+    const attachmentId = crypto.randomUUID();
+    // Active Storage 3계층(storage_blobs · variants · attachments)에 바이너리·지배적 색상·WebP 변형을 저장합니다.
+    const ingested = await this.storage.ingestMedia({
+      buffer,
       fileName: body.fileName,
+      mimeType: body.mimeType,
+      fallbackWidth: body.width ?? null,
+      fallbackHeight: body.height ?? null,
+      owner: {
+        ownerType: "chat_attachment",
+        ownerId: attachmentId,
+        name: "attachment",
+        uploadedByUserId: principal.userId,
+      },
     });
 
     const attachment = ChatAttachment.createStaged({
-      id: crypto.randomUUID(),
+      id: attachmentId,
       roomId,
       uploadedByUserId: principal.userId,
       fileName: body.fileName,
-      mimeType: body.mimeType,
-      sizeBytes: stored.sizeBytes,
-      storageDriver: stored.storageDriver,
-      storageKey: stored.storageKey,
-      width: body.width ?? null,
-      height: body.height ?? null,
+      mimeType: ingested.mimeType,
+      sizeBytes: ingested.sizeBytes,
+      storageDriver: ingested.storageDriver,
+      storageKey: ingested.storageKey,
+      blobId: ingested.blobId,
+      width: ingested.width,
+      height: ingested.height,
+      dominantColor: ingested.dominantColor,
+      hasThumbnail: ingested.variants.includes("thumb_400.webp"),
+      hasDisplayVariant: ingested.variants.includes("display_1280.webp"),
       now: this.clock.now(),
     });
 
@@ -483,7 +498,8 @@ export class MessagesService {
   async downloadAttachment(
     principal: AuthPrincipal,
     attachmentId: string,
-  ): Promise<{ attachment: ChatAttachment; buffer: Buffer }> {
+    variant?: ImageVariantDigest,
+  ): Promise<{ attachment: ChatAttachment; buffer: Buffer; mimeType: string; etag: string }> {
     const attachment = await this.tx.inReadTx(() =>
       this.messageRepo.findAttachmentById(attachmentId),
     );
@@ -492,11 +508,21 @@ export class MessagesService {
     }
     await this.assertRoomMember(attachment.roomId, principal.userId);
 
-    const buffer = await this.blobStorage.get(attachment.storageDriver, attachment.storageKey);
-    if (!buffer) {
+    const content = await this.storage.readMediaContent({
+      blobId: attachment.blobId,
+      fallbackStorageKey: attachment.storageKey,
+      fallbackMimeType: attachment.mimeType,
+      variant: variant ?? null,
+    });
+    if (!content) {
       throw new BusinessException(MessagingErrorCode.ATTACHMENT_NOT_FOUND);
     }
-    return { attachment, buffer };
+    return {
+      attachment,
+      buffer: content.buffer,
+      mimeType: content.mimeType,
+      etag: content.etag,
+    };
   }
 
   private async assertRoomMember(roomId: string, userId: string): Promise<void> {

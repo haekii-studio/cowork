@@ -39,6 +39,7 @@ export class MessagingPresenter {
   }
 
   toAttachmentView(att: ChatAttachment): ChatAttachmentView {
+    const baseUrl = `/api/v1/messages/attachments/${att.id}/raw`;
     return {
       id: att.id,
       roomId: att.roomId,
@@ -48,7 +49,10 @@ export class MessagingPresenter {
       sizeBytes: att.sizeBytes,
       width: att.width,
       height: att.height,
-      url: `/api/v1/messages/attachments/${att.id}/raw`,
+      dominantColor: att.dominantColor,
+      url: baseUrl,
+      thumbnailUrl: att.hasThumbnail ? `${baseUrl}?variant=thumb_400.webp` : null,
+      displayUrl: att.hasDisplayVariant ? `${baseUrl}?variant=display_1280.webp` : null,
       isImage: att.mimeType.toLowerCase().startsWith("image/"),
       createdAt: att.createdAt.toISOString(),
     };

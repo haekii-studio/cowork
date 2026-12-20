@@ -42,8 +42,13 @@ export class DrizzleAppFileRepository implements AppFileRepository {
         ownerUserId: file.ownerUserId,
         fileName: file.fileName,
         blobSha256: file.blobSha256,
+        blobId: file.blobId,
         mimeType: file.mimeType,
         sizeBytes: file.sizeBytes,
+        width: file.width,
+        height: file.height,
+        dominantColor: file.dominantColor,
+        hasThumbnail: file.hasThumbnail,
         createdAt: file.createdAt,
         deletedAt: file.deletedAt,
       })

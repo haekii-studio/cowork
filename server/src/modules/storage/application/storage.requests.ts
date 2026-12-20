@@ -14,3 +14,9 @@ export class ListAppFilesQuery extends createZodDto(
     limit: z.coerce.number().int().min(1).max(100).default(50),
   }),
 ) {}
+
+export class DownloadAppFileQuery extends createZodDto(
+  z.object({
+    variant: z.enum(["thumb_400.webp", "display_1280.webp"]).optional(),
+  }),
+) {}
