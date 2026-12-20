@@ -191,6 +191,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
           heading: false,
           horizontalRule: false,
           codeBlock: false,
+          link: false,
         }),
         CodeBlockLowlight.configure({
           lowlight: denLowlight,

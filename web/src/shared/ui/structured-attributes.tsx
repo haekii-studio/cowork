@@ -106,8 +106,15 @@ function renderValue(value: unknown) {
  * 온톨로지 속성(JSONB)을 비개발자도 읽기 쉬운 항목 목록으로 렌더링하고,
  * 필요 시 하단에서 원본 JSON을 접어 볼 수 있습니다.
  */
-export function StructuredAttributesView({ attributes }: { attributes: Record<string, unknown> }) {
-  const entries = Object.entries(attributes);
+export function StructuredAttributesView({
+  attributes,
+  excludeKeys = [],
+}: {
+  attributes: Record<string, unknown>;
+  excludeKeys?: readonly string[];
+}) {
+  const excluded = new Set(excludeKeys);
+  const entries = Object.entries(attributes).filter(([key]) => !excluded.has(key));
 
   return (
     <div className="den-stack-m">

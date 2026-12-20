@@ -85,6 +85,8 @@ import type {
   UploadedMediaView,
   UserInvitationView,
   UserRole,
+  UserSessionsListView,
+  UserSessionView,
   UserView,
   WorkspaceSmtpView,
   YamlImportResult,
@@ -92,6 +94,7 @@ import type {
 
 export const denQueryKeys = {
   me: ["auth", "me"] as const,
+  mySessions: ["auth", "sessions"] as const,
   branding: ["workspace", "branding"] as const,
   users: ["auth", "users"] as const,
   ontologyStats: ["ontology", "stats"] as const,
@@ -198,7 +201,7 @@ export const denApi = {
         body: JSON.stringify({ email, password }),
       }),
     verifyMfa: (mfaToken: string, code: string) =>
-      apiRequest<UserView>("/api/v1/auth/login/mfa", {
+      apiRequest<LoginResponseView>("/api/v1/auth/login/mfa", {
         method: "POST",
         body: JSON.stringify({ mfaToken, code }),
       }),
@@ -210,8 +213,27 @@ export const denApi = {
           body: JSON.stringify({ mfaToken }),
         },
       ),
+    resolveDeviceLimit: (challengeToken: string, revokeSessionId: string) =>
+      apiRequest<UserView>("/api/v1/auth/login/resolve-device-limit", {
+        method: "POST",
+        body: JSON.stringify({ challengeToken, revokeSessionId }),
+      }),
     logout: () => apiRequest<void>("/api/v1/auth/logout", { method: "POST" }),
     me: () => apiRequest<UserView>("/api/v1/auth/me"),
+    listMySessions: () => apiRequest<UserSessionsListView>("/api/v1/auth/sessions"),
+    renameMySession: (sessionId: string, deviceName: string) =>
+      apiRequest<UserSessionView>(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ deviceName }),
+      }),
+    revokeMySession: (sessionId: string) =>
+      apiRequest<void>(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
+        method: "DELETE",
+      }),
+    revokeOtherSessions: () =>
+      apiRequest<{ revokedCount: number }>("/api/v1/auth/sessions", {
+        method: "DELETE",
+      }),
     listUsers: () => apiRequest<UserView[]>("/api/v1/auth/users"),
     createUser: (payload: {
       email: string;
@@ -228,6 +250,15 @@ export const denApi = {
         method: "PATCH",
         body: JSON.stringify({ isActive }),
       }),
+    listUserSessions: (userId: string) =>
+      apiRequest<UserSessionsListView>(
+        `/api/v1/auth/users/${encodeURIComponent(userId)}/sessions`,
+      ),
+    revokeUserSessions: (userId: string) =>
+      apiRequest<{ revokedCount: number }>(
+        `/api/v1/auth/users/${encodeURIComponent(userId)}/sessions`,
+        { method: "DELETE" },
+      ),
   },
 
   invitations: {

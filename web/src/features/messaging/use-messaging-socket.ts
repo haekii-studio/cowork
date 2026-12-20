@@ -7,26 +7,30 @@ interface UseMessagingSocketOptions {
   enabled?: boolean;
   onEvent: (event: MessagingWsEvent) => void;
   onReconnect?: () => void;
+  onSessionRevoked?: () => void;
 }
 
 /**
  * 탭당 단일 WebSocket(/ws/messages) 연결을 유지하고
- * 지수 백오프 재연결 · 25초 핑 · 재연결 콜백을 처리합니다.
+ * 지수 백오프 재연결 · 25초 핑 · 재연결 콜백 · 원격 세션 폐기(4002)를 처리합니다.
  */
 export function useMessagingSocket({
   enabled = true,
   onEvent,
   onReconnect,
+  onSessionRevoked,
 }: UseMessagingSocketOptions) {
   const [status, setStatus] = useState<MessagingSocketStatus>("connecting");
   const wsRef = useRef<WebSocket | null>(null);
   const onEventRef = useRef(onEvent);
   const onReconnectRef = useRef(onReconnect);
+  const onSessionRevokedRef = useRef(onSessionRevoked);
 
   useEffect(() => {
     onEventRef.current = onEvent;
     onReconnectRef.current = onReconnect;
-  }, [onEvent, onReconnect]);
+    onSessionRevokedRef.current = onSessionRevoked;
+  }, [onEvent, onReconnect, onSessionRevoked]);
 
   useEffect(() => {
     if (!enabled || typeof window === "undefined") return;
@@ -100,6 +104,10 @@ export function useMessagingSocket({
           wsRef.current = null;
         }
         if (disposed || ev.code === 4001) return;
+        if (ev.code === 4002) {
+          onSessionRevokedRef.current?.();
+          return;
+        }
         scheduleReconnect();
       });
 

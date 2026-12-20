@@ -31,6 +31,7 @@ export function DenRichDocument({
     extensions: [
       StarterKit.configure({
         codeBlock: false,
+        link: false,
       }),
       CodeBlockLowlight.configure({
         lowlight: denLowlight,

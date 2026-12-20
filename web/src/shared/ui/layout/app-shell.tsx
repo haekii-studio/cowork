@@ -116,8 +116,8 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const space = spaceOf(pathname);
   const avatarSrc = useMemo(
-    () => avatarPresetDataUri({ style: avatarStyle, seed: user.email }),
-    [avatarStyle, user.email],
+    () => avatarPresetDataUri({ style: avatarStyle, seed: user.id }),
+    [avatarStyle, user.id],
   );
 
   const toggleCollapsed = useCallback(() => {

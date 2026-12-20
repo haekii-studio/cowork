@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Avatar, Badge, Button } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
@@ -40,6 +41,8 @@ interface MessageItemRowProps {
   dateDividerLabel: string | null;
   showUnreadDivider: boolean;
   optimistic?: boolean;
+  touchActionsOpen?: boolean;
+  onToggleTouchActions?: () => void;
   approvalBusyId?: string | null;
   onReply: (message: ChatMessageView) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
@@ -55,6 +58,8 @@ export function MessageItemRow({
   dateDividerLabel,
   showUnreadDivider,
   optimistic = false,
+  touchActionsOpen = false,
+  onToggleTouchActions,
   approvalBusyId,
   onReply,
   onToggleReaction,
@@ -63,6 +68,14 @@ export function MessageItemRow({
   onPreviewImage,
 }: MessageItemRowProps) {
   const { avatarStyle } = useDenTheme();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingDelete) return;
+    const timer = window.setTimeout(() => setConfirmingDelete(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmingDelete]);
+
   const isMine = message.senderType === "user" && message.senderUserId === currentUserId;
   const isSystem =
     message.senderType === "system" ||
@@ -101,6 +114,13 @@ export function MessageItemRow({
           data-mine={isMine ? "" : undefined}
           data-bot={message.senderType === "bot" ? "" : undefined}
           data-optimistic={optimistic ? "" : undefined}
+          data-actions-open={touchActionsOpen ? "" : undefined}
+          onClick={(e) => {
+            if (message.deleted || optimistic || !onToggleTouchActions) return;
+            const target = e.target as HTMLElement | null;
+            if (target?.closest("button, a, input, summary, .den-msg-hover-bar")) return;
+            onToggleTouchActions();
+          }}
         >
           <div className="den-msg-gutter">
             {grouped ? (
@@ -309,15 +329,29 @@ export function MessageItemRow({
                 <Icon name="reply" size={14} />
               </button>
               {isMine ? (
-                <button
-                  type="button"
-                  className="den-msg-hover-btn den-msg-hover-danger"
-                  aria-label="삭제"
-                  title="삭제"
-                  onClick={() => onDelete(message.id)}
-                >
-                  <Icon name="trash" size={14} />
-                </button>
+                confirmingDelete ? (
+                  <button
+                    type="button"
+                    className="den-msg-hover-confirm"
+                    aria-label="삭제 확인"
+                    onClick={() => {
+                      setConfirmingDelete(false);
+                      onDelete(message.id);
+                    }}
+                  >
+                    삭제 확인
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="den-msg-hover-btn den-msg-hover-danger"
+                    aria-label="삭제"
+                    title="삭제"
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    <Icon name="trash" size={14} />
+                  </button>
+                )
               ) : null}
             </div>
           ) : null}

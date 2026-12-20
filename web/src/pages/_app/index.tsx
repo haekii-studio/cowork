@@ -91,8 +91,8 @@ function FeedHomePage() {
   });
 
   const myAvatarSrc = useMemo(
-    () => avatarPresetDataUri({ style: avatarStyle, seed: user.email }),
-    [avatarStyle, user.email],
+    () => avatarPresetDataUri({ style: avatarStyle, seed: user.id }),
+    [avatarStyle, user.id],
   );
 
   const reactionMutation = useMutation({

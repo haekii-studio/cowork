@@ -1,27 +1,41 @@
+import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Avatar, Badge, Button, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Avatar, Badge, Button, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
-import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { prefetchQuiet } from "@/shared/api/prefetch";
+import type { DeviceType, UserSessionView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
-import { Icon } from "@/shared/ui/icon";
+import { Icon, type IconName } from "@/shared/ui/icon";
 import {
   SettingsPage,
   SettingsRow,
   SettingsSection,
 } from "@/shared/ui/layout/settings-page";
 
+function deviceIcon(type: DeviceType): IconName {
+  if (type === "mobile") return "smartphone";
+  if (type === "tablet") return "tablet";
+  return "monitor";
+}
+
 export const Route = createFileRoute("/_app/account/")({
   loader: ({ context }) =>
-    prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.oauthGrants,
-      queryFn: () => denApi.oauth.listGrants(),
-    }),
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.oauthGrants,
+        queryFn: () => denApi.oauth.listGrants(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.mySessions,
+        queryFn: () => denApi.auth.listMySessions(),
+      }),
+    ]),
   component: AccountProfilePage,
 });
 
@@ -32,12 +46,20 @@ function AccountProfilePage() {
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+
   const isAdmin = isAdminRole(user.role);
-  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.email });
+  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
 
   const grantsQuery = useQuery({
     queryKey: denQueryKeys.oauthGrants,
     queryFn: () => denApi.oauth.listGrants(),
+  });
+
+  const sessionsQuery = useQuery({
+    queryKey: denQueryKeys.mySessions,
+    queryFn: () => denApi.auth.listMySessions(),
   });
 
   const revokeMutation = useMutation({
@@ -54,19 +76,75 @@ function AccountProfilePage() {
     },
   });
 
+  const renameSessionMutation = useMutation({
+    mutationFn: ({ sessionId, deviceName }: { sessionId: string; deviceName: string }) =>
+      denApi.auth.renameMySession(sessionId, deviceName),
+    onSuccess: () => {
+      setEditingSessionId(null);
+      setEditingName("");
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      toast.show({ title: "기기 이름을 저장했습니다.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "기기 이름 변경에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
+  const revokeSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => denApi.auth.revokeMySession(sessionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      toast.show({ title: "선택한 기기를 로그아웃했습니다.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "기기 로그아웃에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
+  const revokeOthersMutation = useMutation({
+    mutationFn: () => denApi.auth.revokeOtherSessions(),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      toast.show({
+        title:
+          res.revokedCount > 0
+            ? `다른 기기 ${res.revokedCount}대를 모두 로그아웃했습니다.`
+            : "로그아웃할 다른 기기가 없습니다.",
+        color: "success",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "일괄 로그아웃에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
   const handleLogout = async () => {
     await denApi.auth.logout();
     queryClient.removeQueries({ queryKey: denQueryKeys.me });
+    queryClient.removeQueries({ queryKey: denQueryKeys.mySessions });
     toast.show({ title: "로그아웃했습니다.", color: "neutral" });
     await navigate({ to: "/login" });
   };
 
   const grants = grantsQuery.data ?? [];
+  const sessionsData = sessionsQuery.data;
+  const sessions: UserSessionView[] = sessionsData?.items ?? [];
+  const maxDevices = sessionsData?.maxDevices ?? 5;
+  const otherSessionCount = sessions.filter((s) => !s.isCurrent).length;
 
   return (
     <SettingsPage
       crumbs={[{ label: "내 계정" }, { label: "내 정보" }]}
-      description="현재 로그인한 계정 정보, 권한 범위 및 연결된 인앱을 관리합니다."
+      description="현재 로그인한 계정 정보, 등록된 멀티 디바이스(최대 5대) 및 연결된 인앱을 관리합니다."
     >
       <SettingsSection title="프로필">
         <SettingsRow
@@ -106,6 +184,142 @@ function AccountProfilePage() {
       </SettingsSection>
 
       <SettingsSection
+        title={`로그인된 기기 (${sessions.length} / ${maxDevices})`}
+        description="개인당 최대 5대까지 동시에 로그인할 수 있습니다. 6번째 기기에서 로그인할 때는 기존 기기 1대를 직접 선택해 해제해야 합니다."
+      >
+        {sessionsQuery.isLoading ? (
+          <div style={{ padding: "16px 0" }}>
+            <Spinner size="s" label="로그인된 기기 불러오는 중" />
+          </div>
+        ) : sessions.length === 0 ? (
+          <SettingsRow
+            label="활성 기기 세션이 없습니다"
+            description="현재 세션 정보를 불러오지 못했습니다."
+            control={null}
+          />
+        ) : (
+          <>
+            {sessions.map((sess) => {
+              const isEditing = editingSessionId === sess.id;
+              return (
+                <SettingsRow
+                  key={sess.id}
+                  label={
+                    <span className="den-row" style={{ gap: "8px", flexWrap: "wrap" }}>
+                      <Icon name={deviceIcon(sess.deviceType)} variant="duotone" size={18} />
+                      <span>{sess.deviceName}</span>
+                      {sess.isCurrent ? (
+                        <Badge color="brand" variant="filled" size="xs">
+                          현재 이 기기
+                        </Badge>
+                      ) : null}
+                    </span>
+                  }
+                  description={
+                    isEditing ? (
+                      <form
+                        className="den-row"
+                        style={{ gap: "6px", marginTop: "6px", flexWrap: "wrap" }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!editingName.trim()) return;
+                          renameSessionMutation.mutate({
+                            sessionId: sess.id,
+                            deviceName: editingName.trim(),
+                          });
+                        }}
+                      >
+                        <TextField
+                          variant="filled"
+                          size="s"
+                          aria-label="기기 별칭"
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          placeholder="예: 회사 맥북 프로"
+                          style={{ minWidth: "180px" }}
+                        />
+                        <Button
+                          type="submit"
+                          color="brand"
+                          variant="accent"
+                          size="xs"
+                          loading={renameSessionMutation.isPending}
+                        >
+                          저장
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="plain"
+                          size="xs"
+                          onClick={() => {
+                            setEditingSessionId(null);
+                            setEditingName("");
+                          }}
+                        >
+                          취소
+                        </Button>
+                      </form>
+                    ) : (
+                      <span>
+                        {sess.os} · {sess.browser}
+                        {sess.ipAddress ? ` · ${sess.ipAddress}` : ""} · 최근 활동{" "}
+                        {formatRelativeDate(sess.lastSeenAt)} · 최초 로그인{" "}
+                        {formatRelativeDate(sess.createdAt)}
+                      </span>
+                    )
+                  }
+                  control={
+                    <div className="den-row" style={{ gap: "6px" }}>
+                      {!isEditing ? (
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          onClick={() => {
+                            setEditingSessionId(sess.id);
+                            setEditingName(sess.deviceName);
+                          }}
+                        >
+                          이름 변경
+                        </Button>
+                      ) : null}
+                      {!sess.isCurrent ? (
+                        <Button
+                          variant="outlined"
+                          color="danger"
+                          size="xs"
+                          loading={revokeSessionMutation.isPending}
+                          onClick={() => revokeSessionMutation.mutate(sess.id)}
+                        >
+                          로그아웃
+                        </Button>
+                      ) : null}
+                    </div>
+                  }
+                />
+              );
+            })}
+            {otherSessionCount > 0 ? (
+              <SettingsRow
+                label="다른 모든 기기 로그아웃"
+                description={`현재 기기를 제외한 ${otherSessionCount}대의 활성 세션과 실시간 연결을 즉시 종료합니다.`}
+                control={
+                  <Button
+                    variant="outlined"
+                    color="danger"
+                    size="s"
+                    loading={revokeOthersMutation.isPending}
+                    onClick={() => revokeOthersMutation.mutate()}
+                  >
+                    다른 기기 모두 해제
+                  </Button>
+                }
+              />
+            ) : null}
+          </>
+        )}
+      </SettingsSection>
+
+      <SettingsSection
         title="연결된 인앱 (OAuth 2.0)"
         description="내 Den 계정과 연결을 승인한 미니앱 목록입니다. 연결을 해제하면 발급된 액세스 토큰이 즉시 폐기됩니다."
       >
@@ -118,7 +332,11 @@ function AccountProfilePage() {
             label="연결된 인앱이 없습니다"
             description="OAuth 인증을 사용하는 인앱을 열고 연결을 허용하면 여기에 표시됩니다."
             control={
-              <Button variant="outlined" size="s" render={<Link to="/catalog" search={{ category: "apps" }} />}>
+              <Button
+                variant="outlined"
+                size="s"
+                render={<Link to="/catalog" search={{ category: "apps" }} />}
+              >
                 인앱 보기
               </Button>
             }

@@ -203,7 +203,7 @@ export function PhoneBar({
 }: PhoneBarProps) {
   const { avatarStyle } = useDenTheme();
   const isAdmin = isAdminRole(user.role);
-  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.email });
+  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
 
   const allowedMap = useMemo(() => {
     const map = new Map<DenNavPath, NavItem>();
@@ -306,7 +306,7 @@ export function PhoneBar({
                 <button
                   type="button"
                   className="den-phone-space-switcher"
-                  aria-label={`${currentSpace.label} 메뉴, ${nextSpace.label}로 전환`}
+                  aria-label={`${currentSpace.label} 메뉴, ${nextSpace.label}(으)로 전환`}
                   onClick={cycleSpace}
                 >
                   <Icon name={currentSpace.icon} variant="duotone" size={18} />
@@ -314,17 +314,27 @@ export function PhoneBar({
                   <DualChevron size={11} />
                 </button>
 
-                <button
-                  type="button"
-                  className="den-phone-more-avatar-btn"
-                  data-active={currentSpace.id === "account" ? "" : undefined}
-                  aria-label="내 계정 및 로그아웃 보기"
-                  onClick={() =>
-                    setShownSpaceId((prev) => (prev === "account" ? spaceOf(pathname) : "account"))
-                  }
-                >
-                  <Avatar src={avatarSrc} name={user.displayName} size="s" color="brand" />
-                </button>
+                <div className="den-row" style={{ gap: "4px" }}>
+                  <button
+                    type="button"
+                    className="den-phone-more-avatar-btn"
+                    data-active={currentSpace.id === "account" ? "" : undefined}
+                    aria-label="내 계정 및 로그아웃 보기"
+                    onClick={() =>
+                      setShownSpaceId((prev) => (prev === "account" ? spaceOf(pathname) : "account"))
+                    }
+                  >
+                    <Avatar src={avatarSrc} name={user.displayName} size="s" color="brand" />
+                  </button>
+                  <button
+                    type="button"
+                    className="den-phone-more-close-btn"
+                    aria-label="더보기 메뉴 닫기"
+                    onClick={closeMore}
+                  >
+                    <Icon name="close" size={17} />
+                  </button>
+                </div>
               </div>
 
               <Divider decorative />

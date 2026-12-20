@@ -83,6 +83,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const [loadingMoreBefore, setLoadingMoreBefore] = useState(false);
   const [optimisticIds, setOptimisticIds] = useState<Set<string>>(() => new Set());
   const [entryReadSeqByRoom, setEntryReadSeqByRoom] = useState<Record<string, number>>({});
+  const optimisticSeqRef = useRef(0);
 
   // 실시간 봇 스트리밍 및 입력 중 표시
   const [botStreamsByRoom, setBotStreamsByRoom] = useState<
@@ -353,7 +354,10 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
     const rid = activeRoomIdRef.current;
     if (!rid) return;
-    const maxSeq = activeMessagesRef.current.reduce((acc, m) => Math.max(acc, m.seq), 0);
+    const maxSeq = activeMessagesRef.current.reduce(
+      (acc, m) => (optimisticIds.has(m.id) ? acc : Math.max(acc, m.seq)),
+      0,
+    );
     if (maxSeq > 0) {
       void denApi.messaging.listMessages(rid, { afterSeq: maxSeq, limit: 100 }).then((page) => {
         if (page.items.length > 0) {
@@ -361,16 +365,33 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             ...prev,
             [rid]: mergeMessagesBySeq(prev[rid] ?? [], page.items),
           }));
+          const latestSyncedSeq = page.items[page.items.length - 1]!.seq;
+          if (activeRoomIdRef.current === rid && latestSyncedSeq > 0) {
+            void denApi.messaging.markRead(rid, latestSyncedSeq).then(() => {
+              void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+            });
+          }
         }
       });
     } else {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(rid) });
     }
-  }, [queryClient]);
+  }, [optimisticIds, queryClient]);
+
+  const handleSessionRevoked = useCallback(() => {
+    queryClient.removeQueries({ queryKey: denQueryKeys.me });
+    toast.show({
+      title: "다른 기기에서 현재 기기가 로그아웃되었습니다.",
+      description: "다시 로그인해 주세요.",
+      color: "warning",
+    });
+    void navigate({ to: "/login" });
+  }, [navigate, queryClient, toast]);
 
   const { status: socketStatus, sendTyping, sendRead } = useMessagingSocket({
     onEvent: handleWsEvent,
     onReconnect: handleWsReconnect,
+    onSessionRevoked: handleSessionRevoked,
   });
 
   // 활성 방 진입 시 읽음 커서 자동 전송
@@ -444,7 +465,14 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       if (!activeRoomId) return;
       const clientMsgId = crypto.randomUUID();
       const currentList = activeMessagesRef.current;
-      const tempSeq = (currentList[currentList.length - 1]?.seq ?? 0) + 0.001;
+      // 미확정 낙관적 메시지가 상대방의 동시 수신 메시지와 앞뒤 재정렬되어 가상 스크롤 높이가 겹치지 않도록
+      // 항상 확정 seq 뒤쪽의 단조 증가 임시 seq를 부여합니다.
+      const maxConfirmedSeq = currentList.reduce(
+        (acc, m) => (m.seq < 1_000_000 ? Math.max(acc, m.seq) : acc),
+        0,
+      );
+      optimisticSeqRef.current += 1;
+      const tempSeq = maxConfirmedSeq + 1_000_000 + optimisticSeqRef.current;
 
       const optimisticMsg: ChatMessageView = {
         id: clientMsgId,

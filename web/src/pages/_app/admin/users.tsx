@@ -196,6 +196,26 @@ function AdminUsersPage() {
     },
   });
 
+  const revokeUserSessionsMutation = useMutation({
+    mutationFn: (userId: string) => denApi.auth.revokeUserSessions(userId),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      toast.show({
+        title:
+          res.revokedCount > 0
+            ? `활성 기기 ${res.revokedCount}대의 세션을 모두 종료했습니다.`
+            : "활성 기기 세션이 없습니다.",
+        color: "success",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "세션 종료에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -286,6 +306,7 @@ function AdminUsersPage() {
             onToggleActive={(u) =>
               statusMutation.mutate({ userId: u.id, isActive: !u.isActive })
             }
+            onRevokeAllSessions={(u) => revokeUserSessionsMutation.mutate(u.id)}
             onCopyEmail={(addr) => {
               void navigator.clipboard.writeText(addr);
               toast.show({ title: `'${addr}' 복사됨`, color: "success" });
@@ -418,7 +439,7 @@ function AdminUsersPage() {
                     : "SMTP가 비활성 상태이므로 아래 초대 링크를 복사해 팀원에게 직접 전달하세요."}
                 </p>
               </Callout>
-              <Field label="초대 수락 링크 (72시간 유효)">
+              <Field label="초대 수락 링크 (7일 유효)">
                 <div className="den-row" style={{ gap: "8px" }}>
                   <TextField
                     variant="filled"
@@ -626,6 +647,7 @@ interface UsersTableSectionProps {
   sortBy: UserSort;
   onSortChange: (value: UserSort) => void;
   onToggleActive: (user: UserView) => void;
+  onRevokeAllSessions: (user: UserView) => void;
   onCopyEmail: (email: string) => void;
 }
 
@@ -641,6 +663,7 @@ function UsersTableSection({
   sortBy,
   onSortChange,
   onToggleActive,
+  onRevokeAllSessions,
   onCopyEmail,
 }: UsersTableSectionProps) {
   const debouncedQuery = useDebouncedValue(queryText, 200);
@@ -773,7 +796,7 @@ function UsersTableSection({
                   <td>
                     <div className="den-table-entity">
                       <Avatar
-                        src={avatarPresetDataUri({ style: avatarStyle, seed: u.email })}
+                        src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
                         name={u.displayName}
                         size="m"
                         shape="rounded"
@@ -781,7 +804,12 @@ function UsersTableSection({
                       />
                       <div className="den-table-entity-text">
                         <div className="den-table-title">{u.displayName}</div>
-                        <div className="den-table-sub">{u.email}</div>
+                        <div className="den-table-sub">
+                          {u.email}
+                          {typeof u.activeSessionCount === "number"
+                            ? ` · 기기 ${u.activeSessionCount}/5`
+                            : ""}
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -812,6 +840,17 @@ function UsersTableSection({
                             icon: "copy",
                             onSelect: () => onCopyEmail(u.email),
                           },
+                          ...(u.activeSessionCount && u.activeSessionCount > 0
+                            ? [
+                                {
+                                  id: "revoke-sessions",
+                                  label: `모든 기기 로그아웃 (${u.activeSessionCount}대)`,
+                                  icon: "logout" as const,
+                                  danger: true,
+                                  onSelect: () => onRevokeAllSessions(u),
+                                },
+                              ]
+                            : []),
                           ...(u.role !== "owner"
                             ? [
                                 {

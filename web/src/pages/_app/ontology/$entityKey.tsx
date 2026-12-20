@@ -353,7 +353,10 @@ function OntologyDetailPage() {
                         {isAdmin ? "속성 편집" : "변경 초안 제안"}
                       </Button>
                     </div>
-                    <StructuredAttributesView attributes={entity.attributes} />
+                    <StructuredAttributesView
+                      attributes={entity.attributes}
+                      excludeKeys={["documentation"]}
+                    />
                   </div>
                 ) : (
                   <form className="den-stack-m" onSubmit={handleSave}>

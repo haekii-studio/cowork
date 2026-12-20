@@ -105,7 +105,7 @@ const DEFAULT_ATTRS_BY_GROUP: Record<OntologyDomainGroup, string> = {
       name: "Sample App",
       repo: "org/sample-app",
       visibility: "private",
-      owner: "role.platform-owner",
+      owner: "",
       policies: [],
     },
     null,

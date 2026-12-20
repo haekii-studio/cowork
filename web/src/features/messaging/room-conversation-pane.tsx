@@ -82,12 +82,13 @@ interface RoomConversationPaneProps {
 function formatKoreanDateHeader(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("ko-KR", {
+  const ymd = new Intl.DateTimeFormat("ko-KR", {
     year: "numeric",
     month: "long",
     day: "numeric",
-    weekday: "short",
   }).format(date);
+  const weekday = new Intl.DateTimeFormat("ko-KR", { weekday: "short" }).format(date);
+  return `${ymd} (${weekday})`;
 }
 
 function isSameCalendarDay(aIso: string, bIso: string): boolean {
@@ -152,6 +153,7 @@ export function RoomConversationPane({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [activeTouchMsgId, setActiveTouchMsgId] = useState<string | null>(null);
 
   // #온톨로지 자동완성 후보 로드 (캐시 재사용)
   const ontologySuggestQuery = useQuery({
@@ -210,9 +212,19 @@ export function RoomConversationPane({
     return found?.id ?? null;
   }, [visibleMessages, initialLastReadSeq, user.id]);
 
+  const getItemKey = useCallback(
+    (index: number) => {
+      const m = visibleMessages[index];
+      // 낙관적 전송 -> 서버 확정 전환 시에도 키가 유지되어 DOM 언마운트·높이 오차를 막습니다.
+      return m ? (m.clientMsgId ?? m.id) : index;
+    },
+    [visibleMessages],
+  );
+
   const virtualizer = useVirtualizer({
     count: visibleMessages.length,
     getScrollElement: () => scrollRef.current,
+    getItemKey,
     estimateSize: () => 84,
     overscan: 8,
   });
@@ -648,7 +660,7 @@ export function RoomConversationPane({
 
                 return (
                   <div
-                    key={msg.id}
+                    key={virtualRow.key}
                     data-index={virtualRow.index}
                     ref={virtualizer.measureElement}
                     style={{
@@ -666,13 +678,24 @@ export function RoomConversationPane({
                       dateDividerLabel={dateDividerLabel}
                       showUnreadDivider={msg.id === firstUnreadId}
                       optimistic={optimisticIds.has(msg.id)}
+                      touchActionsOpen={activeTouchMsgId === msg.id}
+                      onToggleTouchActions={() =>
+                        setActiveTouchMsgId((prev) => (prev === msg.id ? null : msg.id))
+                      }
                       approvalBusyId={approvalBusyId}
                       onReply={(target) => {
+                        setActiveTouchMsgId(null);
                         setReplyTo(target);
                         composerRef.current?.focus();
                       }}
-                      onToggleReaction={onToggleReaction}
-                      onDelete={onDeleteMessage}
+                      onToggleReaction={(id, emoji) => {
+                        setActiveTouchMsgId(null);
+                        onToggleReaction(id, emoji);
+                      }}
+                      onDelete={(id) => {
+                        setActiveTouchMsgId(null);
+                        onDeleteMessage(id);
+                      }}
                       onDecideApproval={onDecideApproval}
                       onPreviewImage={onPreviewImage}
                     />
@@ -769,9 +792,11 @@ export function RoomConversationPane({
             placeholder={
               room.kind === "bot_dm"
                 ? `${room.title}에게 질문하거나 일정을 예약해 보세요...`
-                : room.botCount > 0
-                  ? `${room.title}에 메시지 보내기... (@봇이름으로 AI 호출)`
-                  : `${room.title}에 메시지 보내기...`
+                : room.kind === "dm"
+                  ? `${room.title}에게 메시지 보내기...`
+                  : room.botCount > 0
+                    ? `${room.title}에 메시지 보내기... (@봇이름으로 AI 호출)`
+                    : `${room.title}에 메시지 보내기...`
             }
             onSubmit={(payload) => void handleSubmitPayload(payload)}
             onPasteFiles={(files) => void enqueueFiles(files)}

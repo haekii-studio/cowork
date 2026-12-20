@@ -129,6 +129,19 @@ export function NewRoomDialog({
       onClose={resetAndClose}
     >
       <div className="den-stack-m">
+        <div className="den-row-between">
+          <h2 className="den-dialog-title">새 대화 시작</h2>
+          <Button
+            type="button"
+            variant="plain"
+            size="xs"
+            aria-label="닫기"
+            onClick={resetAndClose}
+          >
+            <Icon name="close" size={16} />
+          </Button>
+        </div>
+
         <SegmentedControl
           label="대화 유형"
           size="s"
@@ -170,7 +183,7 @@ export function NewRoomDialog({
                     }}
                   >
                     <Avatar
-                      src={avatarPresetDataUri({ style: avatarStyle, seed: u.email })}
+                      src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
                       name={u.displayName}
                       size="s"
                       color="brand"
@@ -269,7 +282,7 @@ export function NewRoomDialog({
                           onChange={() => toggleId(selectedUserIds, u.id, setSelectedUserIds)}
                         />
                         <Avatar
-                          src={avatarPresetDataUri({ style: avatarStyle, seed: u.email })}
+                          src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
                           name={u.displayName}
                           size="xs"
                           color="brand"

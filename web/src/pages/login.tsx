@@ -1,14 +1,21 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Badge, Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { LoginMfaChallengeView, UserView } from "@/shared/api/types";
+import type {
+  DeviceType,
+  LoginDeviceLimitChallengeView,
+  LoginMfaChallengeView,
+  LoginResponseView,
+  UserView,
+} from "@/shared/api/types";
+import { formatRelativeDate } from "@/shared/lib/format-date";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
-import { Icon } from "@/shared/ui/icon";
+import { Icon, type IconName } from "@/shared/ui/icon";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 
@@ -20,6 +27,12 @@ function subscribeMobileViewport(listener: () => void): () => void {
 
 function getMobileViewportSnapshot(): boolean {
   return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function deviceTypeIcon(type: DeviceType): IconName {
+  if (type === "mobile") return "smartphone";
+  if (type === "tablet") return "tablet";
+  return "monitor";
 }
 
 export const Route = createFileRoute("/login")({
@@ -73,6 +86,10 @@ function LoginPage() {
         }
       : null,
   );
+  const [deviceChallenge, setDeviceChallenge] = useState<LoginDeviceLimitChallengeView | null>(
+    null,
+  );
+  const [selectedRevokeId, setSelectedRevokeId] = useState<string>("");
   const [mfaCode, setMfaCode] = useState("");
   const [mfaNotice, setMfaNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -88,6 +105,31 @@ function LoginPage() {
     await navigate({ to: "/assistant" });
   };
 
+  const handleLoginOutcome = async (result: LoginResponseView) => {
+    if ("mfaRequired" in result && result.mfaRequired) {
+      setMfaChallenge(result);
+      setDeviceChallenge(null);
+      setMfaCode("");
+      if (result.devCode) {
+        setMfaNotice(`개발 환경 2단계 인증 코드: ${result.devCode}`);
+      } else {
+        setMfaNotice(
+          `${result.email}로 6자리 2단계 인증 코드를 보냈습니다. 5분 안에 입력해 주세요.`,
+        );
+      }
+      return;
+    }
+    if ("deviceLimitExceeded" in result && result.deviceLimitExceeded) {
+      setMfaChallenge(null);
+      setDeviceChallenge(result);
+      // 가장 오래 활동이 없었던 기기를 기본 선택으로 제안합니다.
+      const oldest = result.activeSessions[result.activeSessions.length - 1];
+      setSelectedRevokeId(oldest?.id ?? "");
+      return;
+    }
+    await finishLogin(result);
+  };
+
   const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -95,17 +137,7 @@ function LoginPage() {
     setSubmitting(true);
     try {
       const result = await denApi.auth.login(email, password);
-      if (result.mfaRequired) {
-        setMfaChallenge(result);
-        setMfaCode("");
-        if (result.devCode) {
-          setMfaNotice(`개발 환경 2단계 인증 코드: ${result.devCode}`);
-        } else {
-          setMfaNotice(`${result.email}로 6자리 2단계 인증 코드를 보냈습니다. 5분 안에 입력해 주세요.`);
-        }
-        return;
-      }
-      await finishLogin(result);
+      await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
         err instanceof ProblemDetailsError
@@ -123,13 +155,35 @@ function LoginPage() {
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      const user = await denApi.auth.verifyMfa(mfaChallenge.mfaToken, mfaCode.trim());
-      await finishLogin(user);
+      const result = await denApi.auth.verifyMfa(mfaChallenge.mfaToken, mfaCode.trim());
+      await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
         err instanceof ProblemDetailsError
           ? err.message
           : "2단계 인증 코드가 올바르지 않거나 만료되었습니다.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResolveDeviceLimit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!deviceChallenge || !selectedRevokeId) return;
+    setErrorMessage(null);
+    setSubmitting(true);
+    try {
+      const user = await denApi.auth.resolveDeviceLimit(
+        deviceChallenge.challengeToken,
+        selectedRevokeId,
+      );
+      await finishLogin(user);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ProblemDetailsError
+          ? err.message
+          : "기기 해제 및 로그인 처리에 실패했습니다.",
       );
     } finally {
       setSubmitting(false);
@@ -177,10 +231,19 @@ function LoginPage() {
           <div className="den-stack-l">
             <header className="den-login-header">
               <p className="den-login-eyebrow">
-                {mfaChallenge ? "2단계 이메일 인증" : `${branding.name} 로그인`}
+                {deviceChallenge
+                  ? `로그인 기기 한도 도달 (${deviceChallenge.activeSessions.length}/${deviceChallenge.maxDevices})`
+                  : mfaChallenge
+                    ? "2단계 이메일 인증"
+                    : `${branding.name} 로그인`}
               </p>
               <h1 className="den-login-headline">
-                {mfaChallenge ? (
+                {deviceChallenge ? (
+                  <>
+                    기존 기기 1대를 해제해야
+                    <br />이 기기에서 로그인할 수 있습니다
+                  </>
+                ) : mfaChallenge ? (
                   <>
                     이메일로 도착한
                     <br />
@@ -196,7 +259,85 @@ function LoginPage() {
               </h1>
             </header>
 
-            {mfaChallenge ? (
+            {deviceChallenge ? (
+              <form className="den-login-form" onSubmit={(e) => void handleResolveDeviceLimit(e)}>
+                {errorMessage ? (
+                  <Callout color="danger" size="s" role="alert">
+                    <p>{errorMessage}</p>
+                  </Callout>
+                ) : null}
+
+                <Callout color="warning" size="s">
+                  <p>
+                    계정당 최대 <strong>{deviceChallenge.maxDevices}대</strong>까지 동시에 로그인할
+                    수 있습니다. 현재 접속 시도:{" "}
+                    <strong>{deviceChallenge.currentDevice.deviceName}</strong>
+                  </p>
+                </Callout>
+
+                <div
+                  className="den-device-pick-list"
+                  role="radiogroup"
+                  aria-label="해제할 기존 로그인 기기 선택"
+                >
+                  {deviceChallenge.activeSessions.map((sess) => {
+                    const selected = selectedRevokeId === sess.id;
+                    return (
+                      <button
+                        key={sess.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className="den-device-pick-row"
+                        data-selected={selected ? "" : undefined}
+                        onClick={() => setSelectedRevokeId(sess.id)}
+                      >
+                        <span className="den-device-pick-icon" aria-hidden="true">
+                          <Icon name={deviceTypeIcon(sess.deviceType)} variant="duotone" size={20} />
+                        </span>
+                        <span className="den-device-pick-meta">
+                          <span className="den-device-pick-name">{sess.deviceName}</span>
+                          <span className="den-device-pick-sub">
+                            {sess.os} · {sess.browser}
+                            {sess.ipAddress ? ` · ${sess.ipAddress}` : ""} · 최근 활동{" "}
+                            {formatRelativeDate(sess.lastSeenAt)}
+                          </span>
+                        </span>
+                        <Badge color={selected ? "danger" : "neutral"} variant="outlined" size="xs">
+                          {selected ? "해제 선택" : "유지"}
+                        </Badge>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  type="submit"
+                  color="brand"
+                  variant="accent"
+                  size="m"
+                  disabled={!selectedRevokeId}
+                  loading={submitting}
+                  className="den-login-submit"
+                >
+                  선택한 기기 해제하고 로그인
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  start={<Icon name="arrow-left" size={14} />}
+                  onClick={() => {
+                    setDeviceChallenge(null);
+                    setSelectedRevokeId("");
+                    setErrorMessage(null);
+                  }}
+                >
+                  로그인 화면으로 돌아가기
+                </Button>
+              </form>
+            ) : mfaChallenge ? (
               <form className="den-login-form" onSubmit={(e) => void handleVerifyMfa(e)}>
                 {errorMessage ? (
                   <Callout color="danger" size="s" role="alert">

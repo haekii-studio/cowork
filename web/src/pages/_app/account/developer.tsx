@@ -226,9 +226,10 @@ function AccountDeveloperPage() {
         <div className="den-stack-m">
           <Callout color="brand" size="s">
             <p>
-              <strong>1회 설정만으로 모든 프로젝트를 온보딩할 수 있습니다.</strong> 전역 MCP로
-              연결해도 미등록·개인 프로젝트에서는 회사 지식 도구가 자동 차단되므로 안심하고
-              연결하세요.
+              <strong>1회 설정만으로 모든 프로젝트를 온보딩할 수 있습니다.</strong> 회사 지식
+              검색·변경 제안은 액세스 토큰만으로 전역 MCP에서 바로 사용할 수 있고, 프로젝트 동기화·배포
+              문맥 도구는 등록된 프로젝트 마커(<code className="den-mono">.den-project.json</code>)가
+              확인될 때만 열립니다.
             </p>
           </Callout>
 

@@ -475,7 +475,7 @@ function AdminGroupsPage() {
                       onChange={(e) => toggleMember(u.id, e.target.checked)}
                     />
                     <Avatar
-                      src={avatarPresetDataUri({ style: avatarStyle, seed: u.email })}
+                      src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
                       name={u.displayName}
                       size="s"
                       shape="rounded"

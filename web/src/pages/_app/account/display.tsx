@@ -37,7 +37,7 @@ function AccountDisplayPage() {
     setArtworkShimmer,
   } = useDenTheme();
 
-  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.email });
+  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
 
   return (
     <SettingsPage
