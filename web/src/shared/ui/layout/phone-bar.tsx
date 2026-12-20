@@ -471,7 +471,11 @@ export function PhoneBar({
             </div>
           ) : null}
 
-          <div className="den-phone-pill" data-hidden={moreOpen ? "" : undefined}>
+          <div
+            className="den-phone-pill"
+            data-hkui-transition-pin="bar"
+            data-hidden={moreOpen ? "" : undefined}
+          >
             {slotItems.map((item) => {
               const active = isNavItemActive(pathname, item);
               return (
@@ -504,6 +508,7 @@ export function PhoneBar({
         <button
           type="button"
           className="den-phone-search-btn"
+          data-hkui-transition-pin="action"
           aria-label="빠른 검색 열기"
           onClick={() => {
             closeMore();

@@ -1,11 +1,19 @@
 import path from "node:path";
+import { createBootCoverMarkup, createBootInitScript } from "@haekii-studio/ui/core/boot-cover";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { BOOT_COVER_HTML, BOOT_COVER_STYLE } from "./src/app/boot/boot-cover-markup.ts";
 
 function bootCoverPlugin(): Plugin {
+  const cover = createBootCoverMarkup();
+  const initScript = createBootInitScript({
+    theme: "soft",
+    schemeStorageKey: "den:hkui:color-scheme",
+    scaleStorageKey: "den:hkui:scale",
+    brandStorageKey: "den:boot-brand:v1",
+  });
+
   return {
     name: "den-boot-cover",
     transformIndexHtml: {
@@ -13,11 +21,11 @@ function bootCoverPlugin(): Plugin {
       handler(html) {
         const withHead = html.replace(
           "</head>",
-          `    <script src="/boot.js"></script>\n    <style id="den-boot-style">${BOOT_COVER_STYLE}</style>\n  </head>`,
+          `    <script>${initScript}</script>\n    <style id="${cover.styleId}">${cover.style}</style>\n  </head>`,
         );
         return withHead.replace(
           '<div id="root"></div>',
-          `<div id="root"></div>\n    ${BOOT_COVER_HTML}`,
+          `<div id="root"></div>\n    ${cover.html}`,
         );
       },
     },
@@ -38,7 +46,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       // /manifest.webmanifest는 NestJS 서버가 워크스페이스 브랜딩에 맞춰 동적으로 생성합니다.
       manifest: false,
-      includeAssets: ["boot.js", "den-icon.svg", "brand/*"],
+      includeAssets: ["den-icon.svg", "brand/*"],
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

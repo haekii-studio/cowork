@@ -465,7 +465,9 @@ export function AppShell({ user, children }: AppShellProps) {
         <div className="den-surface-wrap">
           <main id="den-main-content" tabIndex={-1} className="den-surface">
             <PageChromeProvider value={chromeValue}>
-              <div className="den-route-content">{children}</div>
+              <div className="den-route-content" data-hkui-transition-content="">
+                {children}
+              </div>
             </PageChromeProvider>
           </main>
         </div>

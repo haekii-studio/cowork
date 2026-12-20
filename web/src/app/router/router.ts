@@ -1,4 +1,5 @@
 import { createRouter } from "@tanstack/react-router";
+import { DEFAULT_BOOT_COVER_ID } from "@haekii-studio/ui/core/page-transition";
 import { queryClient } from "@/app/providers/query-client";
 import { routeTree } from "./routeTree.gen";
 
@@ -14,7 +15,7 @@ function supportsViewTransitionTypes(): boolean {
   return (
     typeof CSS !== "undefined" &&
     typeof CSS.supports === "function" &&
-    CSS.supports("selector(:active-view-transition-type(den-content))")
+    CSS.supports("selector(:active-view-transition-type(hkui-content))")
   );
 }
 
@@ -24,7 +25,7 @@ function isStandaloneAuthRoute(pathname: string): boolean {
 
 function hasBlockingOverlay(): boolean {
   if (typeof document === "undefined") return true;
-  if (document.getElementById("den-boot-cover")) return true;
+  if (document.getElementById(DEFAULT_BOOT_COVER_ID)) return true;
   if (document.querySelector("dialog[open], .den-phone-more-sheet")) return true;
   return false;
 }
@@ -36,7 +37,7 @@ export const router = createRouter({
   },
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
-  // 페이지 전환 중 현재 화면을 유지해 스켈레톤 깜박임을 없애고, 느린 전환은 최상단 프로그레스 바로 안내합니다.
+  // 페이지 전환 중 현재 화면을 유지해 스켈레톤 깜박임을 없애고, 느린 전환은 최상단 PageProgress로 안내합니다.
   defaultPendingMs: Number.POSITIVE_INFINITY,
   // 데이터 캐시의 단일 진실 원천은 TanStack Query에 위임합니다.
   defaultGcTime: 0,
@@ -58,7 +59,7 @@ export const router = createRouter({
       ) {
         return false;
       }
-      return ["den-content"];
+      return ["hkui-content"];
     },
   },
 });

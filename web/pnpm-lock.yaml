@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@haekii-studio/ui':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: ^0.7.1
+        version: 0.7.1
       '@haekii-studio/ui-react':
-        specifier: ^0.6.2
-        version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.7.1
+        version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -642,14 +642,14 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@haekii-studio/ui-react@0.6.2':
-    resolution: {integrity: sha512-RxHOA8AWs+C+DDroaib0aWGCkSOYgB1o+gLLmD0EAmkBjqmjITIZCy9g6R7UNUVG6SPi6EavLqBz6ZwgftrDFg==}
+  '@haekii-studio/ui-react@0.7.1':
+    resolution: {integrity: sha512-baLQxyLzYfAMt/AbmdQHx3HAJXbQMYv7M635Y9wwHNgVyztr8UAlVpbhqMkBazjHS7o7Q1mN+VUD2SeDjOxiCA==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@haekii-studio/ui@0.6.2':
-    resolution: {integrity: sha512-5SsiQfwwLgyEo/IFMKvMPNPjq0Gs0dUJsgZNO/WrplqlBQjxQBmwZPIKDTx72nsFTG2DwFuVDos9emW6iWOwRw==}
+  '@haekii-studio/ui@0.7.1':
+    resolution: {integrity: sha512-CfcZY6aIBEyfrco6maOIrduNSHCFU6sNhtMn0P3MksKK9mIHSspmTDXagCh6X/XvbnYhmvn7FTHX637+c/BxgQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3349,14 +3349,14 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@haekii-studio/ui-react@0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@haekii-studio/ui-react@0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@haekii-studio/ui': 0.6.2
+      '@haekii-studio/ui': 0.7.1
       '@zag-js/react': 1.49.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@haekii-studio/ui@0.6.2':
+  '@haekii-studio/ui@0.7.1':
     dependencies:
       '@zag-js/combobox': 1.49.0
       '@zag-js/menu': 1.49.0
