@@ -1042,6 +1042,12 @@
     color: var(--hkui-sys-color-brand-on-quiet);
   }
 
+  .den-page-bar[data-mobile-search-open] {
+    pointer-events: auto;
+    background-color: var(--hkui-sys-color-surface-default);
+    border-bottom-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 72%, transparent);
+  }
+
   .den-page-bar[data-mobile-search-open] .den-page-bar-left,
   .den-page-bar[data-mobile-search-open] .den-page-bar-right {
     display: none;
@@ -1054,6 +1060,11 @@
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
+    pointer-events: auto;
+  }
+
+  .den-page-bar-search > * {
+    pointer-events: auto;
   }
 
   .den-page-mobile-search-pill {
@@ -1171,6 +1182,8 @@
 .den-page-scroll-body {
   position: relative;
   z-index: 1;
+  min-width: 0;
+  max-width: 100%;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -1179,6 +1192,8 @@
 
 .den-page-inner {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   flex: 1 1 auto;
   margin: 0 auto;
   padding: var(--hkui-sys-space-m) var(--hkui-sys-space-l) var(--hkui-sys-space-2xl);
@@ -1848,11 +1863,14 @@
 
 /* Mercury 표 바로 위 무테두리 컨트롤 바 (검색 · 필터 칩 · 건수 · 정렬) */
 .den-table-ctrl-bar {
+  --den-ctrl-chip-h: calc(2rem * var(--hkui-sys-scale-field));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--hkui-sys-space-xs);
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   margin-bottom: var(--hkui-sys-space-s);
 }
 
@@ -2401,12 +2419,13 @@
   corner-shape: round;
 }
 
-/* 탐색형(B안) 모바일 검색 옆 원형 통합 필터 버튼 + 배지 */
+/* 탐색형(B안) 모바일 검색 옆 원형 통합 필터 버튼 + 배지 (알약 검색창과 높이·배수 완전 일치) */
 .den-search-filter-circle {
+  --den-pill-search-h: calc(2.25rem * var(--hkui-sys-scale-field));
   position: relative;
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--den-pill-search-h);
+  height: var(--den-pill-search-h);
   border-radius: var(--hkui-sys-radius-circle);
   border: 1px solid transparent;
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
@@ -2456,8 +2475,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 1.75rem;
-  padding: 0 10px;
+  height: calc(2rem * var(--hkui-sys-scale-field));
+  padding: 0 12px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
   border: 0;
@@ -2475,6 +2494,8 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--hkui-sys-space-xs);
+    min-width: 0;
+    max-width: 100%;
     margin-bottom: var(--hkui-sys-space-xs);
   }
 
@@ -2488,19 +2509,28 @@
 
   .den-table-ctrl-top {
     width: 100%;
+    min-width: 0;
     flex: none;
   }
 
   .den-table-search {
     flex: 1 1 auto;
     width: auto;
+    min-width: 0;
   }
 
   .den-table-ctrl-rail {
     flex: none;
     justify-content: flex-start;
+    align-items: center;
     flex-wrap: nowrap;
+    width: calc(100% + var(--hkui-sys-space-s) * 2);
+    max-width: calc(100% + var(--hkui-sys-space-s) * 2);
+    min-width: 0;
+    box-sizing: border-box;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     gap: var(--hkui-sys-space-2xs);
@@ -2516,6 +2546,7 @@
   .den-table-ctrl-left,
   .den-table-ctrl-right {
     flex: 0 0 auto;
+    align-items: center;
     flex-wrap: nowrap;
     gap: var(--hkui-sys-space-2xs);
   }
@@ -2525,8 +2556,9 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 2rem;
-    padding: 0 11px;
+    height: var(--den-ctrl-chip-h);
+    box-sizing: border-box;
+    padding: 0 12px;
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
     border: 1px solid color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 26%, transparent);
@@ -2535,6 +2567,7 @@
     font: inherit;
     font-size: var(--hkui-sys-font-size-xs);
     font-weight: 650;
+    line-height: 1;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -2564,8 +2597,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 2rem;
-    padding: 0 11px;
+    height: var(--den-ctrl-chip-h);
+    box-sizing: border-box;
+    padding: 0 12px;
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
     border: 1px solid var(--hkui-sys-color-surface-border);
@@ -2574,6 +2608,7 @@
     font: inherit;
     font-size: var(--hkui-sys-font-size-xs);
     font-weight: 600;
+    line-height: 1;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -2594,6 +2629,8 @@
   .den-table-ctrl-rail .den-sort-trigger,
   .den-table-ctrl-rail .den-table-reset-btn {
     flex: none;
+    height: var(--den-ctrl-chip-h);
+    box-sizing: border-box;
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
   }
@@ -3386,12 +3423,19 @@
 }
 
 @media (max-width: 767px) {
-  /* 모바일 일반 페이지는 네이티브 당겨서 새로고침(Pull-to-Refresh)을 위해 문서 스크롤을 허용하고,
-     고정 컴포저가 필요한 개별 채팅방(/messages/$roomId)만 100dvh 내부 스크롤을 유지합니다. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* 모바일 일반 페이지는 네이티브 당겨서 새로고침(Pull-to-Refresh)을 위해 세로 문서 스크롤은 유지하되,
+     가로 오버플로우는 clip으로 차단해 칩 레일 드래그 시 페이지 전체가 좌우로 밀리지 않게 한다. */
   .den-app-shell:not(:has(.den-msg-workspace[data-mobile-mode="room"])) {
     height: auto;
     min-height: 100dvh;
-    overflow: visible;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   .den-app-shell:not(:has(.den-msg-workspace[data-mobile-mode="room"]))
@@ -3407,7 +3451,10 @@
       .den-msg-list-scroll
     ) {
     height: auto;
-    overflow: visible;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: visible;
     overscroll-behavior-y: auto;
   }
 
@@ -6174,7 +6221,7 @@
   gap: var(--hkui-sys-space-xs);
 }
 
-.den-store-hero-search > .hkui-text-field {
+.den-store-hero-search > :is(.hkui-text-field, .hkui-text-field-control) {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -6199,7 +6246,7 @@
 
   .den-store-hero-search .hkui-text-field-control,
   .den-cat-search-field .hkui-text-field-control {
-    height: 2.5rem;
+    height: calc(2.25rem * var(--hkui-sys-scale-field));
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
     padding-inline: 14px;
@@ -6210,7 +6257,13 @@
     align-items: center;
     gap: var(--hkui-sys-space-2xs);
     flex-wrap: nowrap;
+    width: calc(100% + var(--hkui-sys-space-s) * 2);
+    max-width: calc(100% + var(--hkui-sys-space-s) * 2);
+    min-width: 0;
+    box-sizing: border-box;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     margin-inline: calc(var(--hkui-sys-space-s) * -1);
@@ -6223,7 +6276,8 @@
 
   .den-store-mobile-chip {
     flex: none;
-    height: 2rem;
+    height: calc(2rem * var(--hkui-sys-scale-field));
+    box-sizing: border-box;
     padding: 0 13px;
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
@@ -6235,6 +6289,7 @@
     font: inherit;
     font-size: var(--hkui-sys-font-size-xs);
     font-weight: 600;
+    line-height: 1;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -9926,7 +9981,7 @@
   }
 
   .den-inbox-filter-row .hkui-text-field-control {
-    height: 2.5rem;
+    height: calc(2.25rem * var(--hkui-sys-scale-field));
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
     padding-inline: 14px;
@@ -12119,7 +12174,7 @@
   }
 
   .den-msg-list-controls .hkui-text-field-control {
-    height: 2.5rem;
+    height: calc(2.25rem * var(--hkui-sys-scale-field));
     border-radius: var(--hkui-sys-radius-pill);
     corner-shape: round;
     padding-inline: 14px;
