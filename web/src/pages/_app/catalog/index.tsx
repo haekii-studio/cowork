@@ -2,9 +2,11 @@ import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from "r
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
+  Badge,
   Button,
   Callout,
   Field,
+  FieldGroup,
   ModalDialog,
   Select,
   Spinner,
@@ -46,10 +48,19 @@ import type {
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork";
+import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
+
+const CATALOG_WIZARD_STEPS = [
+  { id: "basic", label: "유형 · 기본 정보" },
+  { id: "content", label: "콘텐츠 · 자산" },
+  { id: "publish", label: "공개 · 게시" },
+] as const;
+
+const CATALOG_TAG_PRESETS = ["design", "code", "review", "docs", "security", "ops"] as const;
 
 const CATALOG_ITEM_TYPE_FILTER_OPTIONS = [
   { value: "all", label: "전체" },
@@ -196,7 +207,8 @@ function CatalogPage() {
   const setCategoryQuery = (value: string) =>
     setCategorySearch({ slug: categorySlug, value });
 
-  // 등록 모달 상태
+  // 등록 모달 상태 (F1 3단계 위자드)
+  const [createStep, setCreateStep] = useState(0);
   const [newType, setNewType] = useState<CatalogItemType>("skill");
   const [newRuntime, setNewRuntime] = useState<CatalogRuntime>("universal");
   const [newSlug, setNewSlug] = useState("");
@@ -237,6 +249,7 @@ function CatalogPage() {
       );
       setNewTags(preset.defaultTag);
     }
+    setCreateStep(0);
     setItemFormError(null);
     createItemDialogRef.current?.showModal();
   };
@@ -369,8 +382,31 @@ function CatalogPage() {
     },
   });
 
+  const canProceedCreateStep0 = Boolean(newTitle.trim() && newSlug.trim() && newDesc.trim());
+
+  const handleNextCreateStep = () => {
+    setItemFormError(null);
+    if (createStep === 0 && !canProceedCreateStep0) {
+      setItemFormError("표시 이름, 슬러그, 한 줄 소개를 모두 입력해 주세요.");
+      return;
+    }
+    if (createStep === 1 && newType === "mcp") {
+      try {
+        JSON.parse(newMcpSpec);
+      } catch {
+        setItemFormError("MCP 명세 JSON 구문이 올바르지 않습니다.");
+        return;
+      }
+    }
+    setCreateStep((prev) => Math.min(prev + 1, CATALOG_WIZARD_STEPS.length - 1));
+  };
+
   const handleCreateItem = (e: FormEvent) => {
     e.preventDefault();
+    if (createStep < CATALOG_WIZARD_STEPS.length - 1) {
+      handleNextCreateStep();
+      return;
+    }
     setItemFormError(null);
     let spec: Record<string, unknown> = {};
     if (newType === "mcp") {
@@ -790,9 +826,14 @@ function CatalogPage() {
       >
         <form className="den-dialog-content" onSubmit={handleCreateItem}>
           <div className="den-row-between">
-            <h2 className="den-dialog-title">
-              {isAdmin ? "새 스킬 · 도구 등록" : "스킬 · 도구 등록 요청"}
-            </h2>
+            <div className="den-row" style={{ gap: "8px" }}>
+              <h2 className="den-dialog-title">
+                {isAdmin ? "새 스킬 · 도구 등록" : "스킬 · 도구 등록 요청"}
+              </h2>
+              <Badge color="neutral" variant="filled" size="xs">
+                {createStep + 1} / {CATALOG_WIZARD_STEPS.length}
+              </Badge>
+            </div>
             <Button
               type="button"
               variant="plain"
@@ -804,7 +845,13 @@ function CatalogPage() {
             </Button>
           </div>
 
-          {!isAdmin ? (
+          <FormStepper
+            steps={CATALOG_WIZARD_STEPS}
+            current={createStep}
+            onStepChange={setCreateStep}
+          />
+
+          {!isAdmin && createStep === 0 ? (
             <Callout color="brand" size="s">
               <p>
                 요청한 항목은 <strong>검토 필요</strong> 상태로 접수되며, 관리자 승인 후
@@ -818,169 +865,226 @@ function CatalogPage() {
             </Callout>
           ) : null}
 
-          <div className="den-linear-prop-strip">
-            <Select
-              variant="filled"
-              size="s"
-              aria-label="항목 유형"
-              value={newType}
-              onChange={(e) => handleTypeChange(e.target.value as CatalogItemType)}
-            >
-              <option value="skill">스킬</option>
-              <option value="mcp">MCP 도구</option>
-              <option value="guide">가이드</option>
-              <option value="bundle">번들</option>
-            </Select>
-            <Select
-              variant="filled"
-              size="s"
-              aria-label="실행 환경"
-              value={newRuntime}
-              onChange={(e) => setNewRuntime(e.target.value as CatalogRuntime)}
-            >
-              <option value="universal">AI 비서 · 코딩 공통</option>
-              <option value="assistant">AI 비서용</option>
-              <option value="workspace">코딩 에이전트용</option>
-            </Select>
-            <Select
-              variant="filled"
-              size="s"
-              aria-label="공개 범위"
-              value={newVis}
-              onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
-            >
-              <option value="org_private">사내 전용</option>
-              <option value="public">외부 공개</option>
-            </Select>
-            {isAdmin ? (
-              <Select
-                variant="filled"
-                size="s"
-                aria-label="초기 상태"
-                value={newStatus}
-                onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
-              >
-                <option value="verified">바로 게시 (승인됨)</option>
-                <option value="needs-review">검토 필요</option>
-              </Select>
-            ) : null}
-          </div>
+          {createStep === 0 ? (
+            <FieldGroup>
+              <div className="den-form-grid-2">
+                <Field label="항목 유형" required>
+                  <Select
+                    variant="filled"
+                    aria-label="항목 유형"
+                    value={newType}
+                    onChange={(e) => handleTypeChange(e.target.value as CatalogItemType)}
+                  >
+                    <option value="skill">스킬</option>
+                    <option value="mcp">MCP 도구</option>
+                    <option value="guide">가이드</option>
+                    <option value="bundle">번들</option>
+                  </Select>
+                </Field>
+                <Field label="실행 환경" required>
+                  <Select
+                    variant="filled"
+                    aria-label="실행 환경"
+                    value={newRuntime}
+                    onChange={(e) => setNewRuntime(e.target.value as CatalogRuntime)}
+                  >
+                    <option value="universal">AI 비서 · 코딩 공통</option>
+                    <option value="assistant">AI 비서용</option>
+                    <option value="workspace">코딩 에이전트용</option>
+                  </Select>
+                </Field>
+              </div>
 
-          <TextField
-            variant="plain"
-            size="l"
-            className="den-linear-title-field"
-            aria-label="표시 이름"
-            placeholder="스킬 또는 도구 이름"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            required
-          />
+              <div className="den-form-grid-2">
+                <Field label="표시 이름" required>
+                  <TextField
+                    variant="filled"
+                    placeholder="예: UI 전수 점검 스킬"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="슬러그 (영문 소문자·하이픈)" required>
+                  <TextField
+                    variant="filled"
+                    placeholder="예: ui-craft"
+                    value={newSlug}
+                    onChange={(e) => setNewSlug(e.target.value)}
+                    required
+                  />
+                </Field>
+              </div>
 
-          <TextField
-            variant="filled"
-            size="m"
-            aria-label="한 줄 소개"
-            placeholder="어떤 일을 도와주는지 한 줄로 소개해 주세요"
-            value={newDesc}
-            onChange={(e) => setNewDesc(e.target.value)}
-            required
-          />
-
-          <div className="den-form-grid-2">
-            <Field label="슬러그 (영문 소문자·하이픈)" required>
-              <TextField
-                variant="filled"
-                size="s"
-                placeholder="예: ui-craft"
-                value={newSlug}
-                onChange={(e) => setNewSlug(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="태그 (쉼표 구분)">
-              <TextField
-                variant="filled"
-                size="s"
-                placeholder="예: design, review, docs"
-                value={newTags}
-                onChange={(e) => setNewTags(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          <CatalogMediaUploader
-            iconUrl={newIconUrl}
-            screenshots={newScreenshots}
-            onIconChange={setNewIconUrl}
-            onScreenshotsChange={setNewScreenshots}
-          />
-
-          {newType === "skill" ? (
-            <Field
-              label="스킬 폴더 · 하위 첨부 파일 (선택)"
-              description="폴더를 통째로 올리면 SKILL.md 본문과 하위 파일(이미지·참고 문서·스크립트)이 자동 분류됩니다."
-            >
-              <SkillFolderPicker
-                files={newFiles}
-                onChange={setNewFiles}
-                onSkillMdDetected={handleDetectedSkillMd}
-                hint="첨부 파일은 CAS 파일 스토리지에 중복 제거 보관됩니다 (파일당 최대 10MB)."
-              />
-            </Field>
+              <Field label="한 줄 소개" required>
+                <TextField
+                  variant="filled"
+                  placeholder="어떤 일을 도와주는지 한 줄로 소개해 주세요"
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  required
+                />
+              </Field>
+            </FieldGroup>
           ) : null}
 
-          {newType === "skill" || newType === "guide" ? (
-            <Field label={newType === "guide" ? "가이드 본문 (Markdown)" : "SKILL.md 본문"}>
-              <Textarea
-                variant="filled"
-                rows={7}
-                value={newBody}
-                onChange={(e) => setNewBody(e.target.value)}
-                className="den-mono"
+          {createStep === 1 ? (
+            <FieldGroup>
+              {newType === "skill" ? (
+                <Field
+                  label="스킬 폴더 · 하위 첨부 파일 (선택)"
+                  description="폴더를 통째로 올리면 SKILL.md 본문과 하위 파일(이미지·참고 문서·스크립트)이 자동 분류됩니다."
+                >
+                  <SkillFolderPicker
+                    files={newFiles}
+                    onChange={setNewFiles}
+                    onSkillMdDetected={handleDetectedSkillMd}
+                    hint="첨부 파일은 CAS 파일 스토리지에 중복 제거 보관됩니다 (파일당 최대 10MB)."
+                  />
+                </Field>
+              ) : null}
+
+              {newType === "skill" || newType === "guide" ? (
+                <Field label={newType === "guide" ? "가이드 본문 (Markdown)" : "SKILL.md 본문"}>
+                  <Textarea
+                    variant="filled"
+                    rows={7}
+                    value={newBody}
+                    onChange={(e) => setNewBody(e.target.value)}
+                    className="den-mono"
+                  />
+                </Field>
+              ) : null}
+
+              {newType === "mcp" ? (
+                <Field
+                  label="MCP 연결 명세 (JSON)"
+                  description="실제 시크릿 값 없이 env_refs(secret.*) 이름표만 기록합니다."
+                >
+                  <Textarea
+                    variant="filled"
+                    rows={7}
+                    value={newMcpSpec}
+                    onChange={(e) => setNewMcpSpec(e.target.value)}
+                    className="den-mono"
+                  />
+                </Field>
+              ) : null}
+
+              <CatalogMediaUploader
+                iconUrl={newIconUrl}
+                screenshots={newScreenshots}
+                onIconChange={setNewIconUrl}
+                onScreenshotsChange={setNewScreenshots}
               />
-            </Field>
+            </FieldGroup>
           ) : null}
 
-          {newType === "mcp" ? (
-            <Field
-              label="MCP 연결 명세 (JSON)"
-              description="실제 시크릿 값 없이 env_refs(secret.*) 이름표만 기록합니다."
-            >
-              <Textarea
-                variant="filled"
-                rows={7}
-                value={newMcpSpec}
-                onChange={(e) => setNewMcpSpec(e.target.value)}
-                className="den-mono"
-              />
-            </Field>
+          {createStep === 2 ? (
+            <FieldGroup>
+              <div className="den-form-grid-2">
+                <Field label="공개 범위">
+                  <Select
+                    variant="filled"
+                    aria-label="공개 범위"
+                    value={newVis}
+                    onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
+                  >
+                    <option value="org_private">사내 전용</option>
+                    <option value="public">외부 공개</option>
+                  </Select>
+                </Field>
+                {isAdmin ? (
+                  <Field label="초기 상태">
+                    <Select
+                      variant="filled"
+                      aria-label="초기 상태"
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
+                    >
+                      <option value="verified">바로 게시 (승인됨)</option>
+                      <option value="needs-review">검토 필요</option>
+                    </Select>
+                  </Field>
+                ) : null}
+              </div>
+
+              <Field label="태그 (프리셋 탭 또는 직접 입력)">
+                <div className="den-stack-xs">
+                  <div className="den-preset-chips">
+                    {CATALOG_TAG_PRESETS.map((preset) => {
+                      const currentList = newTags
+                        .split(",")
+                        .map((t) => t.trim().toLowerCase())
+                        .filter(Boolean);
+                      const active = currentList.includes(preset);
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          className="den-preset-chip"
+                          data-active={active ? "" : undefined}
+                          onClick={() => {
+                            const next = active
+                              ? currentList.filter((t) => t !== preset)
+                              : [...currentList, preset];
+                            setNewTags(next.join(", "));
+                          }}
+                        >
+                          #{preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <TextField
+                    variant="filled"
+                    size="s"
+                    placeholder="예: design, review, docs"
+                    value={newTags}
+                    onChange={(e) => setNewTags(e.target.value)}
+                  />
+                </div>
+              </Field>
+
+              <div className="den-wizard-summary">
+                <div className="den-wizard-summary-row">
+                  <span>항목</span>
+                  <strong>
+                    {newTitle || "-"} ({CATALOG_TYPE_SHORT_LABELS[newType]})
+                  </strong>
+                </div>
+                <div className="den-wizard-summary-row">
+                  <span>식별자</span>
+                  <strong className="den-mono">
+                    {newType}:{newSlug || "-"}
+                  </strong>
+                </div>
+                <div className="den-wizard-summary-row">
+                  <span>실행 환경 · 공개</span>
+                  <strong>
+                    {RUNTIME_SHORT_LABELS[newRuntime]} ·{" "}
+                    {newVis === "public" ? "외부 공개" : "사내 전용"}
+                  </strong>
+                </div>
+              </div>
+            </FieldGroup>
           ) : null}
 
-          <div className="den-linear-footer">
-            <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-              등록 시 시크릿 및 프롬프트 인젝션 안전 검사를 자동 실행합니다.
-            </span>
-            <div className="den-row">
-              <Button
-                type="button"
-                variant="plain"
-                size="s"
-                onClick={() => createItemDialogRef.current?.close()}
-              >
-                취소
-              </Button>
-              <Button
-                type="submit"
-                color="brand"
-                variant="accent"
-                size="s"
-                loading={createItemMutation.isPending}
-              >
-                {isAdmin ? "게시하기" : "등록 요청"}
-              </Button>
-            </div>
-          </div>
+          <FormStepFooter
+            step={createStep}
+            totalSteps={CATALOG_WIZARD_STEPS.length}
+            canProceed={createStep === 0 ? canProceedCreateStep0 : true}
+            submitting={createItemMutation.isPending}
+            submitLabel={isAdmin ? "게시하기" : "등록 요청"}
+            hint={
+              createStep === 2
+                ? "등록 시 시크릿 및 프롬프트 인젝션 안전 검사를 자동 실행합니다."
+                : undefined
+            }
+            onCancel={() => createItemDialogRef.current?.close()}
+            onBack={() => setCreateStep((prev) => Math.max(prev - 1, 0))}
+            onNext={handleNextCreateStep}
+          />
         </form>
       </ModalDialog>
     );

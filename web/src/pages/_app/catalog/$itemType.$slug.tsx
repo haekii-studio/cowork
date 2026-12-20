@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -19,6 +18,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { FlatSection } from "@/shared/ui/layout/settings-page";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
   CATALOG_TYPE_SHORT_LABELS,
@@ -642,15 +642,11 @@ function CatalogDetailPage() {
                   ) : null}
 
                   {item.itemType === "skill" || item.itemType === "guide" ? (
-                    <Card
-                      variant="outlined"
-                      size="m"
-                      header={
-                        <strong>
-                          {item.itemType === "guide"
-                            ? "가이드 문서"
-                            : "스킬 안내서 (SKILL.md)"}
-                        </strong>
+                    <FlatSection
+                      title={
+                        item.itemType === "guide"
+                          ? "가이드 문서"
+                          : "스킬 안내서 (SKILL.md)"
                       }
                     >
                       {!item.contentBody ? (
@@ -662,21 +658,17 @@ function CatalogDetailPage() {
                       ) : (
                         <pre className="den-code">{item.contentBody}</pre>
                       )}
-                    </Card>
+                    </FlatSection>
                   ) : null}
 
                   {item.itemType === "mcp" ? (
-                    <Card
-                      variant="outlined"
-                      size="m"
-                      header={<strong>MCP 연결 명세 (실물 시크릿 제외)</strong>}
-                    >
+                    <FlatSection title="MCP 연결 명세 (실물 시크릿 제외)">
                       <pre className="den-code">{JSON.stringify(item.spec, null, 2)}</pre>
-                    </Card>
+                    </FlatSection>
                   ) : null}
 
                   {item.itemType === "bundle" ? (
-                    <Card variant="outlined" size="m" header={<strong>번들 구성 항목</strong>}>
+                    <FlatSection title="번들 구성 항목">
                       {item.bundleMembers.length === 0 ? (
                         <div className="den-muted">연결된 하위 가이드·스킬·MCP가 없습니다.</div>
                       ) : (
@@ -697,11 +689,11 @@ function CatalogDetailPage() {
                           ))}
                         </div>
                       )}
-                    </Card>
+                    </FlatSection>
                   ) : null}
 
                   {item.refs.length > 0 ? (
-                    <Card variant="outlined" size="m" header={<strong>연결된 회사 지식</strong>}>
+                    <FlatSection title="연결된 회사 지식">
                       <div className="den-row" style={{ flexWrap: "wrap" }}>
                         {item.refs.map((ref) => (
                           <Link
@@ -715,7 +707,7 @@ function CatalogDetailPage() {
                           </Link>
                         ))}
                       </div>
-                    </Card>
+                    </FlatSection>
                   ) : null}
                 </div>
               ) : null}
@@ -807,18 +799,11 @@ function CatalogDetailPage() {
 
               {/* 탭 3: 설치 · 사용법 */}
               {activeTab === "install" ? (
-                <div className="den-stack-m">
+                <div className="den-flat-stack">
                   {canEquipToBot ? (
-                    <Card
-                      variant="outlined"
-                      size="m"
-                      header={<strong>웹 AI 비서 · 봇에서 바로 쓰기</strong>}
-                    >
-                      <div className="den-row-between">
-                        <p className="den-muted" style={{ margin: 0 }}>
-                          상단의 <strong>내 봇에 장착</strong> 버튼을 누르거나 내 봇 설정에서
-                          장착하면 채팅 중 바로 이 능력을 활용할 수 있습니다.
-                        </p>
+                    <FlatSection
+                      title="웹 AI 비서 · 봇에서 바로 쓰기"
+                      actions={
                         <Button
                           render={<Link to="/assistant" />}
                           variant="outlined"
@@ -827,8 +812,13 @@ function CatalogDetailPage() {
                         >
                           AI 비서로 이동
                         </Button>
-                      </div>
-                    </Card>
+                      }
+                    >
+                      <p className="den-muted" style={{ margin: 0 }}>
+                        상단의 <strong>내 봇에 장착</strong> 버튼을 누르거나 내 봇 설정에서
+                        장착하면 채팅 중 바로 이 능력을 활용할 수 있습니다.
+                      </p>
+                    </FlatSection>
                   ) : null}
 
                   <CodeSnippet
@@ -845,7 +835,7 @@ function CatalogDetailPage() {
 
               {/* 탭 4: 버전 이력 */}
               {activeTab === "revisions" ? (
-                <Card variant="outlined" size="m">
+                <FlatSection title="버전 스냅샷 이력">
                   {revisions.length === 0 ? (
                     <div className="den-muted">
                       아직 기록된 버전 스냅샷이 없습니다. 새 버전을 발행하면 이곳에 이력이 남습니다.
@@ -881,7 +871,7 @@ function CatalogDetailPage() {
                       ))}
                     </div>
                   )}
-                </Card>
+                </FlatSection>
               ) : null}
             </div>
 

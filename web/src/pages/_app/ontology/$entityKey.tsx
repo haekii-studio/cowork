@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   Spinner,
   Table,
@@ -24,6 +23,7 @@ import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import { FlatSection } from "@/shared/ui/layout/settings-page";
 import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 import {
@@ -257,110 +257,110 @@ function OntologyDetailPage() {
           {entity.summary ? <p className="den-page-caption">{entity.summary}</p> : null}
 
           {tab === "attributes" ? (
-            <div className="den-stack-m">
-              <Card variant="outlined" size="m">
-                <div className="den-stack-m">
-                  <div className="den-row-between">
-                    <strong>상세 문서</strong>
-                    {!docEditing ? (
-                      <Button
-                        variant="outlined"
-                        size="s"
-                        start={<Icon name="edit" size={14} />}
-                        onClick={() => {
-                          const rawDoc =
-                            typeof entity.attributes.documentation === "string"
-                              ? entity.attributes.documentation
-                              : typeof entity.attributes.notes === "string"
-                                ? entity.attributes.notes
-                                : "";
-                          setDocDraftHtml(rawDoc);
-                          setDocEditing(true);
-                        }}
-                      >
-                        {isAdmin ? "문서 편집" : "문서 수정 제안"}
-                      </Button>
-                    ) : null}
-                  </div>
-                  {docEditing ? (
-                    <div className="den-stack-s">
-                      <DenRichDocument
-                        editable
-                        value={docDraftHtml}
-                        onChangeHtml={setDocDraftHtml}
-                        minHeight={180}
+            <div className="den-flat-stack">
+              <FlatSection
+                title="상세 문서"
+                actions={
+                  !docEditing ? (
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      start={<Icon name="edit" size={14} />}
+                      onClick={() => {
+                        const rawDoc =
+                          typeof entity.attributes.documentation === "string"
+                            ? entity.attributes.documentation
+                            : typeof entity.attributes.notes === "string"
+                              ? entity.attributes.notes
+                              : "";
+                        setDocDraftHtml(rawDoc);
+                        setDocEditing(true);
+                      }}
+                    >
+                      {isAdmin ? "문서 편집" : "문서 수정 제안"}
+                    </Button>
+                  ) : null
+                }
+              >
+                {docEditing ? (
+                  <div className="den-stack-s">
+                    <DenRichDocument
+                      editable
+                      value={docDraftHtml}
+                      onChangeHtml={setDocDraftHtml}
+                      minHeight={180}
+                    />
+                    <Field label="변경 사유">
+                      <TextField
+                        variant="filled"
+                        placeholder="문서 수정 이유를 간단히 기록하세요"
+                        value={docReason}
+                        onChange={(e) => setDocReason(e.target.value)}
                       />
-                      <Field label="변경 사유">
-                        <TextField
-                          variant="filled"
-                          placeholder="문서 수정 이유를 간단히 기록하세요"
-                          value={docReason}
-                          onChange={(e) => setDocReason(e.target.value)}
-                        />
-                      </Field>
-                      <div className="den-linear-footer">
-                        <span />
-                        <div className="den-row">
-                          <Button
-                            type="button"
-                            variant="plain"
-                            size="s"
-                            onClick={() => setDocEditing(false)}
-                          >
-                            취소
-                          </Button>
-                          <Button
-                            type="button"
-                            color="brand"
-                            variant="accent"
-                            size="s"
-                            loading={updateMutation.isPending}
-                            onClick={() => {
-                              updateMutation.mutate({
-                                attributes: {
-                                  ...entity.attributes,
-                                  documentation: docDraftHtml,
-                                },
-                                reason: docReason || "상세 문서 업데이트",
-                              });
-                            }}
-                          >
-                            {isAdmin ? "문서 저장" : "초안 제출"}
-                          </Button>
-                        </div>
+                    </Field>
+                    <div className="den-linear-footer">
+                      <span />
+                      <div className="den-row">
+                        <Button
+                          type="button"
+                          variant="plain"
+                          size="s"
+                          onClick={() => setDocEditing(false)}
+                        >
+                          취소
+                        </Button>
+                        <Button
+                          type="button"
+                          color="brand"
+                          variant="accent"
+                          size="s"
+                          loading={updateMutation.isPending}
+                          onClick={() => {
+                            updateMutation.mutate({
+                              attributes: {
+                                ...entity.attributes,
+                                documentation: docDraftHtml,
+                              },
+                              reason: docReason || "상세 문서 업데이트",
+                            });
+                          }}
+                        >
+                          {isAdmin ? "문서 저장" : "초안 제출"}
+                        </Button>
                       </div>
                     </div>
-                  ) : typeof entity.attributes.documentation === "string" &&
-                    entity.attributes.documentation.trim() ? (
-                    <DenRichDocument value={entity.attributes.documentation} editable={false} />
-                  ) : (
-                    <p className="den-muted" style={{ margin: 0 }}>
-                      아직 작성된 상세 문서가 없습니다. 위 편집 버튼으로 배경·아키텍처·운영 가이드를
-                      리치 텍스트로 기록할 수 있습니다.
-                    </p>
-                  )}
-                </div>
-              </Card>
-
-              <Card variant="outlined" size="m">
-                {editJson === null ? (
-                  <div className="den-stack-m">
-                    <div className="den-row-between">
-                      <strong>구조화 속성</strong>
-                      <Button
-                        variant="outlined"
-                        size="s"
-                        start={<Icon name="edit" size={14} />}
-                        onClick={() => setEditJson(JSON.stringify(entity.attributes, null, 2))}
-                      >
-                        {isAdmin ? "속성 편집" : "변경 초안 제안"}
-                      </Button>
-                    </div>
-                    <StructuredAttributesView
-                      attributes={entity.attributes}
-                      excludeKeys={["documentation"]}
-                    />
                   </div>
+                ) : typeof entity.attributes.documentation === "string" &&
+                  entity.attributes.documentation.trim() ? (
+                  <DenRichDocument value={entity.attributes.documentation} editable={false} />
+                ) : (
+                  <p className="den-muted" style={{ margin: 0 }}>
+                    아직 작성된 상세 문서가 없습니다. 위 편집 버튼으로 배경·아키텍처·운영 가이드를
+                    리치 텍스트로 기록할 수 있습니다.
+                  </p>
+                )}
+              </FlatSection>
+
+              <FlatSection
+                title="구조화 속성"
+                actions={
+                  editJson === null ? (
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      start={<Icon name="edit" size={14} />}
+                      onClick={() => setEditJson(JSON.stringify(entity.attributes, null, 2))}
+                    >
+                      {isAdmin ? "속성 편집" : "변경 초안 제안"}
+                    </Button>
+                  ) : null
+                }
+              >
+                {editJson === null ? (
+                  <StructuredAttributesView
+                    attributes={entity.attributes}
+                    excludeKeys={["documentation"]}
+                  />
                 ) : (
                   <form className="den-stack-m" onSubmit={handleSave}>
                     {!isAdmin ? (
@@ -408,13 +408,13 @@ function OntologyDetailPage() {
                     </div>
                   </form>
                 )}
-              </Card>
+              </FlatSection>
             </div>
           ) : null}
 
           {tab === "relations" ? (
-            <div className="den-grid-two">
-              <Card variant="outlined" size="m" header={<strong>참조하는 대상 (Outgoing)</strong>}>
+            <div className="den-flat-stack">
+              <FlatSection title="참조하는 대상 (Outgoing)">
                 {entity.outgoingRelations.length === 0 ? (
                   <div className="den-muted">참조하는 레이어 1 엔티티가 없습니다.</div>
                 ) : (
@@ -439,9 +439,9 @@ function OntologyDetailPage() {
                     ))}
                   </div>
                 )}
-              </Card>
+              </FlatSection>
 
-              <Card variant="outlined" size="m" header={<strong>이 항목을 참조함 (Incoming)</strong>}>
+              <FlatSection title="이 항목을 참조함 (Incoming)">
                 {entity.incomingRelations.length === 0 ? (
                   <div className="den-muted">이 항목을 참조하는 엔티티가 없습니다.</div>
                 ) : (
@@ -466,7 +466,7 @@ function OntologyDetailPage() {
                     ))}
                   </div>
                 )}
-              </Card>
+              </FlatSection>
             </div>
           ) : null}
 
@@ -474,7 +474,7 @@ function OntologyDetailPage() {
             impactQuery.isLoading ? (
               <Spinner label="영향도 분석 중" />
             ) : impactQuery.data ? (
-              <div className="den-stack-m">
+              <div className="den-flat-stack">
                 <Callout color="brand" size="s">
                   <p>
                     직접 영향 레이어 1: <strong>{impactQuery.data.directEntities.length}</strong>건
@@ -484,77 +484,77 @@ function OntologyDetailPage() {
                   </p>
                 </Callout>
 
-                <Card variant="outlined" size="m" header={<strong>영향받는 레이어 1 엔티티</strong>}>
+                <FlatSection title="영향받는 레이어 1 엔티티">
                   {impactQuery.data.directEntities.length === 0 &&
                   impactQuery.data.transitiveEntities.length === 0 ? (
                     <div className="den-muted">연쇄 영향받는 상위 레이어 1 엔티티가 없습니다.</div>
                   ) : (
-                    <Table size="s">
-                      <thead>
-                        <tr>
-                          <th scope="col">깊이</th>
-                          <th scope="col">엔티티 ID</th>
-                          <th scope="col">관계</th>
-                          <th scope="col">경로</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          ...impactQuery.data.directEntities,
-                          ...impactQuery.data.transitiveEntities,
-                        ].map((node) => (
-                          <tr key={node.entityKey}>
-                            <td>
-                              <Badge color={node.depth === 1 ? "warning" : "neutral"} size="xs">
-                                D{node.depth}
-                              </Badge>
-                            </td>
-                            <td className="den-mono">{node.entityKey}</td>
-                            <td>{node.viaRelationType}</td>
-                            <td className="den-mono">{node.path.join(" → ")}</td>
+                    <div className="den-table-canvas">
+                      <Table size="s">
+                        <thead>
+                          <tr>
+                            <th scope="col">깊이</th>
+                            <th scope="col">엔티티 ID</th>
+                            <th scope="col">관계</th>
+                            <th scope="col">경로</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </Table>
+                        </thead>
+                        <tbody>
+                          {[
+                            ...impactQuery.data.directEntities,
+                            ...impactQuery.data.transitiveEntities,
+                          ].map((node) => (
+                            <tr key={node.entityKey}>
+                              <td>
+                                <Badge color={node.depth === 1 ? "warning" : "neutral"} size="xs">
+                                  D{node.depth}
+                                </Badge>
+                              </td>
+                              <td className="den-mono">{node.entityKey}</td>
+                              <td>{node.viaRelationType}</td>
+                              <td className="den-mono">{node.path.join(" → ")}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
                   )}
-                </Card>
+                </FlatSection>
 
-                <Card
-                  variant="outlined"
-                  size="m"
-                  header={<strong>영향받는 레이어 2 자산 (스킬 · MCP · 번들)</strong>}
-                >
+                <FlatSection title="영향받는 레이어 2 자산 (스킬 · MCP · 번들)">
                   {impactQuery.data.impactedAssets.length === 0 ? (
                     <div className="den-muted">영향받는 레이어 2 자산이 없습니다.</div>
                   ) : (
-                    <Table size="s">
-                      <thead>
-                        <tr>
-                          <th scope="col">구분</th>
-                          <th scope="col">자산 ID</th>
-                          <th scope="col">제목</th>
-                          <th scope="col">참조 경로</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {impactQuery.data.impactedAssets.map((asset) => (
-                          <tr key={`${asset.canonicalKey}-${asset.viaEntityKey}`}>
-                            <td>
-                              <Badge size="xs">
-                                {ASSET_TYPE_LABELS[asset.assetType] ?? asset.assetType}
-                              </Badge>
-                            </td>
-                            <td className="den-mono">{asset.canonicalKey}</td>
-                            <td>{asset.title}</td>
-                            <td className="den-mono">
-                              {asset.viaEntityKey} ({asset.refField})
-                            </td>
+                    <div className="den-table-canvas">
+                      <Table size="s">
+                        <thead>
+                          <tr>
+                            <th scope="col">구분</th>
+                            <th scope="col">자산 ID</th>
+                            <th scope="col">제목</th>
+                            <th scope="col">참조 경로</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </Table>
+                        </thead>
+                        <tbody>
+                          {impactQuery.data.impactedAssets.map((asset) => (
+                            <tr key={`${asset.canonicalKey}-${asset.viaEntityKey}`}>
+                              <td>
+                                <Badge size="xs">
+                                  {ASSET_TYPE_LABELS[asset.assetType] ?? asset.assetType}
+                                </Badge>
+                              </td>
+                              <td className="den-mono">{asset.canonicalKey}</td>
+                              <td>{asset.title}</td>
+                              <td className="den-mono">
+                                {asset.viaEntityKey} ({asset.refField})
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
                   )}
-                </Card>
+                </FlatSection>
               </div>
             ) : null
           ) : null}

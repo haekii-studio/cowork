@@ -1385,14 +1385,21 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--hkui-sys-space-s);
-  padding: 0 var(--hkui-sys-space-2xs);
+  padding: 0 var(--hkui-sys-space-xs);
+}
+
+.den-settings-section-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
 }
 
 .den-settings-section-title {
   margin: 0;
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   color: var(--hkui-sys-color-text-quiet);
 }
 
@@ -1400,6 +1407,23 @@
   margin: var(--hkui-sys-space-3xs) 0 0;
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
+}
+
+/* C2: 좁은 설정 페이지 전용 무테두리 틴트 면 그룹 (iOS 설정 스타일 · 데스크톱/모바일 공통) */
+.den-settings-group {
+  border: 0;
+  border-radius: calc(var(--hkui-sys-radius-box) + 2px);
+  corner-shape: squircle;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  padding: 2px var(--hkui-sys-space-m);
+}
+
+.den-settings-group[data-padded] {
+  padding: var(--hkui-sys-space-m);
+}
+
+.den-settings-group :is(.hkui-text-field-control, .hkui-select, .hkui-combobox-control, .hkui-textarea-control) {
+  background-color: var(--hkui-sys-color-surface-default);
 }
 
 .den-settings-list {
@@ -1412,11 +1436,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--hkui-sys-space-m);
-  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-xs);
+  padding: var(--hkui-sys-space-s) 0;
 }
 
 .den-settings-row + .den-settings-row {
-  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  border-top: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 68%, transparent);
 }
 
 .den-settings-row-meta {
@@ -1441,6 +1465,272 @@
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-xs);
+}
+
+/* C1: 넓은 콘텐츠·워크벤치 페이지용 플랫 섹션 + 1px 얇은 가로 구분선 (이중 카드 제거) */
+.den-flat-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-l);
+}
+
+.den-flat-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+}
+
+.den-flat-section + .den-flat-section {
+  padding-top: var(--hkui-sys-space-l);
+  border-top: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 72%, transparent);
+}
+
+.den-flat-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  flex-wrap: wrap;
+}
+
+.den-flat-section-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.den-flat-section-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-flat-section-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-flat-section-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.den-flat-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+  min-width: 0;
+}
+
+/* 봇 통계 KPI 등 무테두리 틴트 지표 타일 */
+.den-stat-tile {
+  padding: var(--hkui-sys-space-m);
+  border: 0;
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: squircle;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* F1: 2~3단계 등록 양식 위자드 진행 막대 · Combobox 다중 칩 */
+.den-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.den-stepper-bars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.den-stepper-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  transition: background-color var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing);
+}
+
+.den-stepper-bar[data-state="done"] {
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.den-stepper-bar[data-state="current"] {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 68%, transparent);
+}
+
+.den-stepper-labels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.den-stepper-label-item {
+  min-width: 0;
+}
+
+.den-stepper-label-item[data-state="current"] {
+  color: var(--hkui-sys-color-brand-on-quiet);
+  font-weight: 700;
+}
+
+.den-stepper-label-item[data-state="done"] {
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-stepper-label-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.den-stepper-label-btn:hover {
+  color: var(--hkui-sys-color-brand-on-quiet);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.den-stepper-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.den-stepper-footer-hint {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+}
+
+.den-stepper-footer-actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.den-combo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.den-combo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: calc(1.75rem * var(--hkui-sys-scale-field));
+  padding: 0 8px 0 11px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-on-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+}
+
+.den-combo-chip-remove {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-circle);
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.den-combo-chip-remove:hover {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 18%, transparent);
+}
+
+.den-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.den-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(1.875rem * var(--hkui-sys-scale-field));
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--hkui-sys-radius-pill);
+  corner-shape: round;
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--hkui-sys-transition-fast),
+    color var(--hkui-sys-transition-fast);
+}
+
+.den-preset-chip:hover {
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.den-preset-chip[data-active] {
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-on-loud);
+}
+
+.den-wizard-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-box);
+  corner-shape: squircle;
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.den-wizard-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--hkui-sys-font-size-xs);
+}
+
+.den-wizard-summary-row span:first-child {
+  color: var(--hkui-sys-color-text-quiet);
+  flex: none;
+}
+
+.den-wizard-summary-row strong {
+  text-align: end;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ==========================================================================
@@ -3574,12 +3864,154 @@
       calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
-  .den-settings-card.hkui-card {
-    margin-inline: calc(var(--hkui-sys-space-s) * -1);
-    border-inline: 0;
+  .den-settings-group {
+    padding: 2px var(--hkui-sys-space-s);
+  }
+
+  .den-settings-group[data-padded] {
+    padding: var(--hkui-sys-space-s);
+  }
+
+  /* 모바일(<=767px) 폼·생성·편집 모달 → 진짜 100dvh 전체 화면 페이지로 자동 승격
+     (AlertDialog 삭제 확인창은 컴팩트 확인창 유지, 데스크톱은 기존 ModalDialog 유지) */
+  .hkui-modal-dialog:not(.den-cmd-dialog) {
+    --den-glass-bg: light-dark(
+      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 56%, transparent),
+      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 44%, transparent)
+    );
+    --den-glass-sheen: linear-gradient(
+      155deg,
+      light-dark(oklch(1 0 0 / 54%), oklch(1 0 0 / 18%)) 0%,
+      transparent 52%,
+      light-dark(oklch(1 0 0 / 16%), oklch(1 0 0 / 6%)) 100%
+    );
+    --den-glass-border: light-dark(
+      color-mix(in oklch, var(--hkui-sys-color-text-normal) 14%, transparent),
+      oklch(1 0 0 / 24%)
+    );
+    --den-glass-shadow:
+      inset 0 1px 0 0 light-dark(oklch(1 0 0 / 92%), oklch(1 0 0 / 34%)),
+      0 6px 18px -6px light-dark(oklch(0 0 0 / 14%), oklch(0 0 0 / 48%));
+
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
     border-radius: 0;
     corner-shape: round;
-    padding-inline: var(--hkui-sys-space-s);
+    background-color: var(--hkui-sys-color-surface-default);
+    box-shadow: none;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior: contain;
+    scale: 1;
+    translate: 0 24px;
+    transition:
+      opacity var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
+      translate var(--hkui-sys-transition-normal) var(--hkui-sys-transition-easing),
+      overlay var(--hkui-sys-transition-normal) allow-discrete,
+      display var(--hkui-sys-transition-normal) allow-discrete;
+  }
+
+  .hkui-modal-dialog:not(.den-cmd-dialog)[open] {
+    display: block;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .hkui-modal-dialog:not(.den-cmd-dialog)[open] {
+      opacity: 0;
+      translate: 0 24px;
+    }
+  }
+
+  .hkui-modal-dialog:not(.den-cmd-dialog)::backdrop {
+    background: var(--hkui-sys-color-surface-default);
+  }
+
+  .hkui-modal-dialog:not(.den-cmd-dialog) > .den-dialog-content {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: 0 var(--hkui-sys-space-m);
+    gap: var(--hkui-sys-space-m);
+  }
+
+  /* 모바일 전체 화면 폼 페이지 상단 고정 헤더 (iOS 26 프로그레시브 페이드 + 원형 글래스 닫기) */
+  .hkui-modal-dialog:not(.den-cmd-dialog) > .den-dialog-content > .den-row-between:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    min-height: 56px;
+    margin-inline: calc(var(--hkui-sys-space-m) * -1);
+    padding: calc(var(--hkui-sys-space-xs) + env(safe-area-inset-top, 0px))
+      var(--hkui-sys-space-m) var(--hkui-sys-space-xs);
+    background: linear-gradient(
+      to bottom,
+      var(--hkui-sys-color-surface-default) 0%,
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 95%, transparent) 66%,
+      transparent 100%
+    );
+  }
+
+  .hkui-modal-dialog:not(.den-cmd-dialog)
+    > .den-dialog-content
+    > .den-row-between:first-child
+    > .hkui-button[aria-label="닫기"] {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: var(--hkui-sys-radius-pill);
+    corner-shape: round;
+    border: 1px solid var(--den-glass-border);
+    background-color: var(--den-glass-bg);
+    background-image: var(--den-glass-sheen);
+    box-shadow: var(--den-glass-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+  }
+
+  /* 모바일 전체 화면 폼 페이지 하단 고정 액션 바 (엄지 도달 · 스크롤 밀림 방지) */
+  .hkui-modal-dialog:not(.den-cmd-dialog) > .den-dialog-content > .den-linear-footer,
+  .hkui-modal-dialog:not(.den-cmd-dialog) > .den-dialog-content > .den-row-end:last-child {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    margin-inline: calc(var(--hkui-sys-space-m) * -1);
+    padding: var(--hkui-sys-space-s) var(--hkui-sys-space-m)
+      calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 68%, transparent);
+    background-color: light-dark(
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 90%, transparent),
+      color-mix(in oklch, var(--hkui-sys-color-surface-default) 86%, transparent)
+    );
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+  }
+
+  .den-stepper-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--hkui-sys-space-xs);
+  }
+
+  .den-stepper-footer-hint {
+    flex: 0 0 auto;
+  }
+
+  .den-stepper-footer-hint:empty {
+    display: none;
+  }
+
+  .den-stepper-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 
   .den-table-wrap {

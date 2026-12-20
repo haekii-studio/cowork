@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Callout,
+  Select,
   Spinner,
   Switch,
   TextField,
@@ -16,6 +17,15 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPage, SettingsRow, SettingsSection } from "@/shared/ui/layout/settings-page";
+
+const SMTP_PROVIDER_PRESETS = [
+  { id: "custom", label: "직접 입력", host: "", port: "", secure: false },
+  { id: "resend", label: "Resend (권장)", host: "smtp.resend.com", port: "465", secure: true },
+  { id: "gmail", label: "Google Workspace · Gmail", host: "smtp.gmail.com", port: "587", secure: false },
+  { id: "ses", label: "AWS SES (서울 ap-northeast-2)", host: "email-smtp.ap-northeast-2.amazonaws.com", port: "587", secure: false },
+  { id: "naverworks", label: "Naver Works", host: "smtp.worksmobile.com", port: "465", secure: true },
+  { id: "mailgun", label: "Mailgun", host: "smtp.mailgun.org", port: "587", secure: false },
+] as const;
 
 export const Route = createFileRoute("/_app/admin/smtp")({
   loader: ({ context }) =>
@@ -60,6 +70,10 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
 
   const [enabled, setEnabled] = useState(initial.enabled);
   const [requireEmailMfa, setRequireEmailMfa] = useState(initial.requireEmailMfa);
+  const [presetId, setPresetId] = useState<string>(() => {
+    const matched = SMTP_PROVIDER_PRESETS.find((p) => p.host && p.host === (initial.host ?? ""));
+    return matched?.id ?? "custom";
+  });
   const [host, setHost] = useState(initial.host ?? "");
   const [port, setPort] = useState(initial.port ? String(initial.port) : "587");
   const [secure, setSecure] = useState(initial.secure);
@@ -165,6 +179,35 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                 onChange={(e) => setRequireEmailMfa(e.target.checked)}
                 aria-label="로그인 시 이메일 2단계 인증 필수"
               />
+            }
+          />
+          <SettingsRow
+            label="메일 공급자 빠른 선택"
+            description="주요 메일 서비스를 고르면 호스트 · 포트 · TLS 설정이 자동으로 채워집니다."
+            control={
+              <Select
+                variant="filled"
+                size="s"
+                aria-label="메일 공급자 프리셋"
+                value={presetId}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setPresetId(next);
+                  const found = SMTP_PROVIDER_PRESETS.find((p) => p.id === next);
+                  if (found && found.host) {
+                    setHost(found.host);
+                    setPort(found.port);
+                    setSecure(found.secure);
+                  }
+                }}
+                style={{ width: "min(280px, 100%)" }}
+              >
+                {SMTP_PROVIDER_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </Select>
             }
           />
           <SettingsRow

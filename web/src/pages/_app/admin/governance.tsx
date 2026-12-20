@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -52,6 +51,9 @@ function AdminGovernancePage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState("reviews");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "ontology" | "catalog" | "proposal">(
+    "all",
+  );
 
   const [yamlFilename, setYamlFilename] = useState("map/infra.yaml");
   const [yamlContent, setYamlContent] = useState("");
@@ -206,6 +208,51 @@ function AdminGovernancePage() {
     proposalDialogRef.current?.showModal();
   };
 
+  const totalPendingCount =
+    pendingOntology.length + pendingCatalog.length + pendingProposals.length;
+  const reviewsLoading =
+    pendingOntologyQuery.isLoading ||
+    pendingCatalogQuery.isLoading ||
+    pendingProposalsQuery.isLoading;
+
+  type UnifiedReviewRow =
+    | { kind: "ontology"; id: string; updatedAt: string; item: (typeof pendingOntology)[number] }
+    | { kind: "catalog"; id: string; updatedAt: string; item: (typeof pendingCatalog)[number] }
+    | { kind: "proposal"; id: string; updatedAt: string; item: (typeof pendingProposals)[number] };
+
+  const unifiedReviews: UnifiedReviewRow[] = [
+    ...(reviewFilter === "all" || reviewFilter === "ontology"
+      ? pendingOntology.map(
+          (item): UnifiedReviewRow => ({
+            kind: "ontology",
+            id: `onto:${item.id}`,
+            updatedAt: item.updatedAt,
+            item,
+          }),
+        )
+      : []),
+    ...(reviewFilter === "all" || reviewFilter === "catalog"
+      ? pendingCatalog.map(
+          (item): UnifiedReviewRow => ({
+            kind: "catalog",
+            id: `cat:${item.id}`,
+            updatedAt: item.updatedAt,
+            item,
+          }),
+        )
+      : []),
+    ...(reviewFilter === "all" || reviewFilter === "proposal"
+      ? pendingProposals.map(
+          (item): UnifiedReviewRow => ({
+            kind: "proposal",
+            id: `prop:${item.id}`,
+            updatedAt: item.createdAt,
+            item,
+          }),
+        )
+      : []),
+  ].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
   return (
     <Page
       crumbs={[{ label: "운영 · 관리" }, { label: "검토 · 일괄 가져오기" }]}
@@ -219,9 +266,7 @@ function AdminGovernancePage() {
           onValueChange={setTab}
         >
           <TabsList>
-            <TabsTab value="reviews">
-              검토 대기 ({pendingOntology.length + pendingCatalog.length + pendingProposals.length})
-            </TabsTab>
+            <TabsTab value="reviews">검토 대기 ({totalPendingCount})</TabsTab>
             <TabsTab value="yaml-import">YAML 일괄 등록</TabsTab>
           </TabsList>
         </Tabs>
@@ -229,35 +274,55 @@ function AdminGovernancePage() {
     >
       {tab === "reviews" ? (
         <div className="den-stack-m">
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <strong>회사 지식 검토 대기 ({pendingOntology.length})</strong>
-                <Badge color={pendingOntology.length > 0 ? "danger" : "neutral"} size="xs">
-                  검토 필요
-                </Badge>
-              </div>
-            }
-          >
-            {pendingOntologyQuery.isLoading ? (
+          {/* 통합 1줄 알약 필터 칩 (빈 카드 3개 중첩 제거) */}
+          <div className="den-pill-filter-rail" role="tablist" aria-label="검토 항목 분류">
+            {(
+              [
+                { value: "all", label: `전체 (${totalPendingCount})` },
+                { value: "ontology", label: `회사 지식 (${pendingOntology.length})` },
+                { value: "catalog", label: `마켓스토어 (${pendingCatalog.length})` },
+                { value: "proposal", label: `역기여 제안 (${pendingProposals.length})` },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="tab"
+                aria-selected={reviewFilter === opt.value}
+                className="den-pill-filter-chip"
+                data-active={reviewFilter === opt.value ? "" : undefined}
+                onClick={() => setReviewFilter(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {reviewsLoading ? (
+            <div style={{ padding: "32px 0", display: "flex", justifyContent: "center" }}>
               <Spinner label="검토 대기 목록 불러오는 중" />
-            ) : pendingOntology.length === 0 ? (
-              <DenEmptyState
-                kind="empty"
-                size="s"
-                title="검토 대기 중인 회사 지식 요청이 없습니다"
-                description="팀원이나 에이전트가 지식 변경을 요청하면 여기에 표시됩니다."
-              />
-            ) : (
+            </div>
+          ) : unifiedReviews.length === 0 ? (
+            <DenEmptyState
+              stage
+              kind="empty"
+              title="검토 대기 중인 요청이 없습니다"
+              description={
+                reviewFilter === "all"
+                  ? "팀원이나 에이전트가 지식 변경·마켓 등록·역기여 개선을 요청하면 여기에 한눈에 모입니다."
+                  : "선택한 분류에는 현재 검토 대기 중인 항목이 없습니다."
+              }
+            />
+          ) : (
+            <div className="den-table-canvas">
               <Table size="m">
                 <thead>
                   <tr>
                     <th scope="col">항목</th>
+                    <th scope="col">분류</th>
                     <th scope="col">상태</th>
                     <th scope="col" data-align="end">
-                      수정
+                      요청 시각
                     </th>
                     <th scope="col" data-align="end">
                       작업
@@ -265,219 +330,183 @@ function AdminGovernancePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingOntology.map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title">
-                            <Link
-                              to="/ontology/$entityKey"
-                              params={{ entityKey: item.entityKey }}
-                              className="den-table-title-link"
+                  {unifiedReviews.map((row) => {
+                    if (row.kind === "ontology") {
+                      const item = row.item;
+                      return (
+                        <tr key={row.id}>
+                          <td>
+                            <div className="den-table-entity">
+                              <div className="den-table-icon" data-tone="brand" aria-hidden="true">
+                                <Icon name="layers" size={18} />
+                              </div>
+                              <div className="den-table-entity-text">
+                                <div className="den-table-title">
+                                  <Link
+                                    to="/ontology/$entityKey"
+                                    params={{ entityKey: item.entityKey }}
+                                    className="den-table-title-link"
+                                  >
+                                    {item.title}
+                                  </Link>
+                                </div>
+                                <div className="den-table-sub">
+                                  {item.summary ? `${item.summary} · ` : ""}
+                                  <span className="den-table-sub-code">{item.entityKey}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <Badge color="neutral" variant="outlined" size="xs">
+                              회사 지식
+                            </Badge>
+                          </td>
+                          <td>
+                            <OntologyStatusBadge status={item.status} />
+                          </td>
+                          <td data-align="end">
+                            <span
+                              className="den-table-meta-rest"
+                              title={formatFullDateTime(item.updatedAt)}
                             >
-                              {item.title}
-                            </Link>
-                          </div>
-                          <div className="den-table-sub">
-                            {item.summary ? `${item.summary} · ` : ""}
-                            <span className="den-table-sub-code">{item.entityKey}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <OntologyStatusBadge status={item.status} />
-                      </td>
-                      <td data-align="end">
-                        <span
-                          className="den-table-meta-rest"
-                          title={formatFullDateTime(item.updatedAt)}
-                        >
-                          {formatRelativeDate(item.updatedAt)}
-                        </span>
-                      </td>
-                      <td data-align="end">
-                        <Button
-                          size="xs"
-                          color="success"
-                          variant="filled"
-                          start={<Icon name="check" size={13} />}
-                          loading={
-                            approveOntologyMutation.isPending &&
-                            approveOntologyMutation.variables === item.entityKey
-                          }
-                          onClick={() => approveOntologyMutation.mutate(item.entityKey)}
-                        >
-                          승인
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card>
-
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <strong>마켓스토어 검토 대기 ({pendingCatalog.length})</strong>
-                <Badge color={pendingCatalog.length > 0 ? "danger" : "neutral"} size="xs">
-                  검토 필요
-                </Badge>
-              </div>
-            }
-          >
-            {pendingCatalogQuery.isLoading ? (
-              <Spinner label="마켓스토어 검토 대기 불러오는 중" />
-            ) : pendingCatalog.length === 0 ? (
-              <DenEmptyState
-                kind="empty"
-                size="s"
-                title="검토 대기 중인 스킬 · 도구 요청이 없습니다"
-                description="새 사내 스킬이나 MCP 도구가 요청되면 여기에서 승인할 수 있습니다."
-              />
-            ) : (
-              <Table size="m">
-                <thead>
-                  <tr>
-                    <th scope="col">항목</th>
-                    <th scope="col">유형</th>
-                    <th scope="col">상태</th>
-                    <th scope="col" data-align="end">
-                      수정
-                    </th>
-                    <th scope="col" data-align="end">
-                      작업
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pendingCatalog.map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title">
-                            <Link
-                              to="/catalog/$itemType/$slug"
-                              params={{ itemType: item.itemType, slug: item.slug }}
-                              className="den-table-title-link"
+                              {formatRelativeDate(item.updatedAt)}
+                            </span>
+                          </td>
+                          <td data-align="end">
+                            <Button
+                              size="xs"
+                              color="success"
+                              variant="filled"
+                              start={<Icon name="check" size={13} />}
+                              loading={
+                                approveOntologyMutation.isPending &&
+                                approveOntologyMutation.variables === item.entityKey
+                              }
+                              onClick={() => approveOntologyMutation.mutate(item.entityKey)}
                             >
-                              {item.title}
-                            </Link>
-                          </div>
-                          <div className="den-table-sub">
-                            <span className="den-table-sub-code">{item.canonicalKey}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <CatalogTypeBadge itemType={item.itemType} />
-                      </td>
-                      <td>
-                        <OntologyStatusBadge status={item.status} />
-                      </td>
-                      <td data-align="end">
-                        <span
-                          className="den-table-meta-rest"
-                          title={formatFullDateTime(item.updatedAt)}
-                        >
-                          {formatRelativeDate(item.updatedAt)}
-                        </span>
-                      </td>
-                      <td data-align="end">
-                        <Button
-                          size="xs"
-                          color="success"
-                          variant="filled"
-                          start={<Icon name="check" size={13} />}
-                          loading={
-                            approveCatalogMutation.isPending &&
-                            approveCatalogMutation.variables?.slug === item.slug
-                          }
-                          onClick={() =>
-                            approveCatalogMutation.mutate({
-                              itemType: item.itemType,
-                              slug: item.slug,
-                            })
-                          }
-                        >
-                          승인
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card>
+                              승인
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    }
 
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <strong>프로젝트 역기여 개선 제안 ({pendingProposals.length})</strong>
-                <Badge color={pendingProposals.length > 0 ? "brand" : "neutral"} size="xs">
-                  Upstream
-                </Badge>
-              </div>
-            }
-          >
-            {pendingProposalsQuery.isLoading ? (
-              <Spinner label="역기여 제안 목록 불러오는 중" />
-            ) : pendingProposals.length === 0 ? (
-              <DenEmptyState
-                kind="empty"
-                size="s"
-                title="검토 대기 중인 역기여 개선 제안이 없습니다"
-                description="프로젝트에서 로컬 수정한 규칙·스킬을 den_propose_upstream으로 올리면 여기서 Diff를 검토하고 새 버전으로 발행할 수 있습니다."
-              />
-            ) : (
-              <Table size="m">
-                <thead>
-                  <tr>
-                    <th scope="col">대상 규칙 · 스킬</th>
-                    <th scope="col">출처 프로젝트</th>
-                    <th scope="col">개선 요약</th>
-                    <th scope="col">기준 버전</th>
-                    <th scope="col" data-align="end">
-                      작업
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pendingProposals.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <div className="den-row">
+                    if (row.kind === "catalog") {
+                      const item = row.item;
+                      return (
+                        <tr key={row.id}>
+                          <td>
+                            <div className="den-table-entity">
+                              <div className="den-table-icon" data-tone="success" aria-hidden="true">
+                                <Icon name="grid" size={18} />
+                              </div>
+                              <div className="den-table-entity-text">
+                                <div className="den-table-title">
+                                  <Link
+                                    to="/catalog/$itemType/$slug"
+                                    params={{ itemType: item.itemType, slug: item.slug }}
+                                    className="den-table-title-link"
+                                  >
+                                    {item.title}
+                                  </Link>
+                                </div>
+                                <div className="den-table-sub">
+                                  <span className="den-table-sub-code">{item.canonicalKey}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <CatalogTypeBadge itemType={item.itemType} />
+                          </td>
+                          <td>
+                            <OntologyStatusBadge status={item.status} />
+                          </td>
+                          <td data-align="end">
+                            <span
+                              className="den-table-meta-rest"
+                              title={formatFullDateTime(item.updatedAt)}
+                            >
+                              {formatRelativeDate(item.updatedAt)}
+                            </span>
+                          </td>
+                          <td data-align="end">
+                            <Button
+                              size="xs"
+                              color="success"
+                              variant="filled"
+                              start={<Icon name="check" size={13} />}
+                              loading={
+                                approveCatalogMutation.isPending &&
+                                approveCatalogMutation.variables?.slug === item.slug
+                              }
+                              onClick={() =>
+                                approveCatalogMutation.mutate({
+                                  itemType: item.itemType,
+                                  slug: item.slug,
+                                })
+                              }
+                            >
+                              승인
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    const p = row.item;
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <div className="den-table-entity">
+                            <div className="den-table-icon" data-tone="warning" aria-hidden="true">
+                              <Icon name="upload" size={18} />
+                            </div>
+                            <div className="den-table-entity-text">
+                              <div className="den-table-title">{p.itemTitle}</div>
+                              <div className="den-table-sub">
+                                {p.summary} ·{" "}
+                                <span className="den-table-sub-code">
+                                  {p.sourceProjectSlug ?? p.canonicalKey}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <Badge color="brand" variant="filled-outlined" size="xs">
+                            역기여 · v{p.baseVersion}→v{p.currentVersion}
+                          </Badge>
+                        </td>
+                        <td>
                           <CatalogTypeBadge itemType={p.itemType} />
-                          <span style={{ fontWeight: 600 }}>{p.itemTitle}</span>
-                        </div>
-                        <div className="den-mono den-muted">{p.canonicalKey}</div>
-                      </td>
-                      <td className="den-mono">{p.sourceProjectSlug ?? "-"}</td>
-                      <td>{p.summary}</td>
-                      <td className="den-mono den-tabular">
-                        v{p.baseVersion} (현재 v{p.currentVersion})
-                      </td>
-                      <td data-align="end">
-                        <Button
-                          size="xs"
-                          color="brand"
-                          variant="outlined"
-                          onClick={() => openProposalDialog(p.id, p.currentVersion)}
-                        >
-                          변경 비교
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td data-align="end">
+                          <span
+                            className="den-table-meta-rest"
+                            title={formatFullDateTime(p.createdAt)}
+                          >
+                            {formatRelativeDate(p.createdAt)}
+                          </span>
+                        </td>
+                        <td data-align="end">
+                          <Button
+                            size="xs"
+                            color="brand"
+                            variant="outlined"
+                            onClick={() => openProposalDialog(p.id, p.currentVersion)}
+                          >
+                            변경 비교
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </Table>
-            )}
-          </Card>
+            </div>
+          )}
 
           <ModalDialog
             id="review-proposal-dialog"
@@ -486,7 +515,18 @@ function AdminGovernancePage() {
             label="역기여 개선 제안 검토"
           >
             <div className="den-dialog-content">
-              <h2 className="den-dialog-title">역기여 개선 제안 검토</h2>
+              <div className="den-row-between">
+                <h2 className="den-dialog-title">역기여 개선 제안 검토</h2>
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  aria-label="닫기"
+                  onClick={() => proposalDialogRef.current?.close()}
+                >
+                  <Icon name="close" size={16} />
+                </Button>
+              </div>
               {proposalDetailQuery.isLoading || !proposalDetail ? (
                 <Spinner label="제안 상세 불러오는 중" />
               ) : (
@@ -578,54 +618,54 @@ function AdminGovernancePage() {
           </ModalDialog>
         </div>
       ) : (
-        <Card variant="outlined" size="m">
-          <form className="den-stack-m" onSubmit={handleYamlSubmit}>
-            <Callout color="brand" size="s">
-              <p>
-                YAML 지식 문서를 붙여넣으면 회사 지식 항목과 관계를 한 번에 생성·갱신합니다.
-                실제 API 키나 비밀번호가 포함된 항목은 보안을 위해 자동으로 차단됩니다.
-              </p>
+        <form className="den-stack-m" style={{ maxWidth: "780px" }} onSubmit={handleYamlSubmit}>
+          <Callout color="brand" size="s">
+            <p>
+              YAML 지식 문서를 붙여넣으면 회사 지식 항목과 관계를 한 번에 생성·갱신합니다.
+              실제 API 키나 비밀번호가 포함된 항목은 보안을 위해 자동으로 차단됩니다.
+            </p>
+          </Callout>
+
+          {yamlError ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{yamlError}</p>
             </Callout>
+          ) : null}
 
-            {yamlError ? (
-              <Callout color="danger" size="s" role="alert">
-                <p>{yamlError}</p>
-              </Callout>
-            ) : null}
+          <FieldGroup>
+            <Field label="파일명" description="map/infra.yaml, map/products.yaml 등">
+              <TextField
+                variant="filled"
+                value={yamlFilename}
+                onChange={(e) => setYamlFilename(e.target.value)}
+              />
+            </Field>
+            <Field label="YAML 원문" required>
+              <Textarea
+                variant="filled"
+                rows={12}
+                resize="vertical"
+                placeholder="domains:\n  - id: infra.domain.example\n    domain: example.org\n    provider: Cloudflare\n    status: verified"
+                value={yamlContent}
+                onChange={(e) => setYamlContent(e.target.value)}
+                className="den-mono"
+              />
+            </Field>
+          </FieldGroup>
 
-            <FieldGroup>
-              <Field label="파일명" description="map/infra.yaml, map/products.yaml 등">
-                <TextField
-                  value={yamlFilename}
-                  onChange={(e) => setYamlFilename(e.target.value)}
-                />
-              </Field>
-              <Field label="YAML 원문" required>
-                <Textarea
-                  rows={12}
-                  resize="vertical"
-                  placeholder="domains:\n  - id: infra.domain.example\n    domain: example.org\n    provider: Cloudflare\n    status: verified"
-                  value={yamlContent}
-                  onChange={(e) => setYamlContent(e.target.value)}
-                  className="den-mono"
-                />
-              </Field>
-            </FieldGroup>
-
-            <div className="den-row" style={{ justifyContent: "flex-end" }}>
-              <Button
-                type="submit"
-                color="brand"
-                variant="accent"
-                size="s"
-                start={<Icon name="upload" size={14} />}
-                loading={importYamlMutation.isPending}
-              >
-                일괄 등록
-              </Button>
-            </div>
-          </form>
-        </Card>
+          <div className="den-row" style={{ justifyContent: "flex-end" }}>
+            <Button
+              type="submit"
+              color="brand"
+              variant="accent"
+              size="s"
+              start={<Icon name="upload" size={14} />}
+              loading={importYamlMutation.isPending}
+            >
+              일괄 등록
+            </Button>
+          </div>
+        </form>
       )}
     </Page>
   );

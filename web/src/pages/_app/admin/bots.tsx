@@ -2,9 +2,12 @@ import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Badge,
   Button,
   Field,
+  FieldGroup,
   ModalDialog,
+  Select,
   Spinner,
   Textarea,
   TextField,
@@ -20,8 +23,40 @@ import {
   BotAvatar,
 } from "@/shared/ui/bot-avatar";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+
+const BOT_WIZARD_STEPS = [
+  { id: "identity", label: "캐릭터 · 이름" },
+  { id: "role", label: "역할 · 지침" },
+] as const;
+
+const BOT_ROLE_PRESETS: ReadonlyArray<{
+  id: string;
+  label: string;
+  instructions: string;
+}> = [
+  { id: "custom", label: "직접 작성", instructions: "" },
+  {
+    id: "onboarding",
+    label: "신규 입사자 온보딩 안내",
+    instructions:
+      "회사 온톨로지와 사내 가이드를 참고해 신규 팀원의 질문에 친절하고 구조화된 체크리스트로 답합니다. 모르는 내용은 추측하지 말고 담당자를 안내합니다.",
+  },
+  {
+    id: "security",
+    label: "보안 · 정책 검토 도우미",
+    instructions:
+      "사내 보안 정책과 시크릿 관리 규칙을 기준으로 코드·문서·요청의 위반 가능성을 먼저 짚고 안전한 대안을 3줄 이내로 제안합니다.",
+  },
+  {
+    id: "briefing",
+    label: "주간 브리핑 · 요약 봇",
+    instructions:
+      "핵심 변경 사항을 '완료 / 진행 중 / 의사결정 필요' 3단락으로 간결하게 정리하고 관련 회사 지식 ID를 함께 표기합니다.",
+  },
+];
 
 export const Route = createFileRoute("/_app/admin/bots")({
   validateSearch: (search: Record<string, unknown>): { botId?: string } =>
@@ -41,11 +76,19 @@ function AdminOrgBotsPage() {
   const createDialogRef = useRef<HTMLDialogElement>(null);
 
   const [selectedBotId, setSelectedBotId] = useState<string | null>(searchBotId ?? null);
+  const [createStep, setCreateStep] = useState(0);
+  const [rolePreset, setRolePreset] = useState("custom");
   const [createName, setCreateName] = useState("");
   const [createDesc, setCreateDesc] = useState("");
   const [createShape, setCreateShape] = useState("shield");
   const [createColor, setCreateColor] = useState("cobalt");
   const [createInstructions, setCreateInstructions] = useState("");
+
+  const openCreateDialog = () => {
+    setCreateStep(0);
+    setRolePreset("custom");
+    createDialogRef.current?.showModal();
+  };
 
   const botsQuery = useQuery({
     queryKey: denQueryKeys.assistantBots,
@@ -114,7 +157,7 @@ function AdminOrgBotsPage() {
           aria-label="조직 봇 만들기"
           title="조직 봇 만들기"
           start={<Icon name="plus" size={18} />}
-          onClick={() => createDialogRef.current?.showModal()}
+          onClick={openCreateDialog}
         >
           <span className="den-desktop-only">조직 봇 만들기</span>
         </Button>
@@ -195,11 +238,20 @@ function AdminOrgBotsPage() {
           className="den-dialog-content"
           onSubmit={(e) => {
             e.preventDefault();
+            if (createStep < BOT_WIZARD_STEPS.length - 1) {
+              if (createName.trim()) setCreateStep(1);
+              return;
+            }
             createOrgBotMutation.mutate();
           }}
         >
           <div className="den-row-between">
-            <h2 className="den-dialog-title">새 조직 공용 봇 만들기</h2>
+            <div className="den-row" style={{ gap: "8px" }}>
+              <h2 className="den-dialog-title">새 조직 공용 봇 만들기</h2>
+              <Badge color="neutral" variant="filled" size="xs">
+                {createStep + 1} / {BOT_WIZARD_STEPS.length}
+              </Badge>
+            </div>
             <Button
               type="button"
               variant="plain"
@@ -211,94 +263,123 @@ function AdminOrgBotsPage() {
             </Button>
           </div>
 
-          <div className="den-studio-create-preview">
-            <BotAvatar shape={createShape} color={createColor} size="l" mood="happy" />
-            <div className="den-stack-xs" style={{ flex: 1, minWidth: 0 }}>
-              <div className="den-studio-color-grid">
-                {BOT_AVATAR_COLORS.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="den-studio-color-swatch"
-                    data-active={createColor === c.id ? "" : undefined}
-                    aria-label={c.label}
-                    onClick={() => setCreateColor(c.id)}
-                  >
-                    <span style={{ backgroundColor: c.fill }} />
-                  </button>
-                ))}
-              </div>
-              <div className="den-studio-shape-mini-row">
-                {BOT_AVATAR_SHAPES.slice(0, 10).map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className="den-studio-shape-mini"
-                    data-active={createShape === s.id ? "" : undefined}
-                    title={s.label}
-                    onClick={() => setCreateShape(s.id)}
-                  >
-                    <BotAvatar shape={s.id} color={createColor} size="xs" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <TextField
-            variant="plain"
-            size="l"
-            className="den-linear-title-field"
-            aria-label="조직 봇 이름"
-            placeholder="예: 온보딩 안내 봇, 보안 검토 봇"
-            value={createName}
-            onChange={(e) => setCreateName(e.target.value)}
-            required
+          <FormStepper
+            steps={BOT_WIZARD_STEPS}
+            current={createStep}
+            onStepChange={setCreateStep}
           />
 
-          <TextField
-            variant="filled"
-            size="m"
-            aria-label="한 줄 소개"
-            placeholder="이 조직 봇이 팀원들을 어떻게 돕는지 한 줄로 소개해 주세요"
-            value={createDesc}
-            onChange={(e) => setCreateDesc(e.target.value)}
+          {createStep === 0 ? (
+            <FieldGroup>
+              <div className="den-studio-create-preview">
+                <BotAvatar shape={createShape} color={createColor} size="l" mood="happy" />
+                <div className="den-stack-xs" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="den-studio-color-grid">
+                    {BOT_AVATAR_COLORS.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="den-studio-color-swatch"
+                        data-active={createColor === c.id ? "" : undefined}
+                        aria-label={c.label}
+                        onClick={() => setCreateColor(c.id)}
+                      >
+                        <span style={{ backgroundColor: c.fill }} />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="den-studio-shape-mini-row">
+                    {BOT_AVATAR_SHAPES.slice(0, 10).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="den-studio-shape-mini"
+                        data-active={createShape === s.id ? "" : undefined}
+                        title={s.label}
+                        onClick={() => setCreateShape(s.id)}
+                      >
+                        <BotAvatar shape={s.id} color={createColor} size="xs" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <Field label="조직 봇 이름" required>
+                <TextField
+                  variant="filled"
+                  placeholder="예: 온보딩 안내 봇, 보안 검토 봇"
+                  value={createName}
+                  onChange={(e) => setCreateName(e.target.value)}
+                  required
+                />
+              </Field>
+
+              <Field label="한 줄 소개">
+                <TextField
+                  variant="filled"
+                  placeholder="이 조직 봇이 팀원들을 어떻게 돕는지 한 줄로 소개해 주세요"
+                  value={createDesc}
+                  onChange={(e) => setCreateDesc(e.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+          ) : null}
+
+          {createStep === 1 ? (
+            <FieldGroup>
+              <Field
+                label="역할 템플릿 (선택)"
+                description="자주 쓰는 사내 봇 지침을 바로 불러온 뒤 자유롭게 다듬을 수 있습니다."
+              >
+                <Select
+                  variant="filled"
+                  aria-label="봇 역할 템플릿"
+                  value={rolePreset}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setRolePreset(nextId);
+                    const found = BOT_ROLE_PRESETS.find((p) => p.id === nextId);
+                    if (found && found.instructions) {
+                      setCreateInstructions(found.instructions);
+                    }
+                  }}
+                >
+                  {BOT_ROLE_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Field label="응답 지침 (선택)">
+                <Textarea
+                  variant="filled"
+                  rows={5}
+                  placeholder="조직 봇의 역할, 참고할 지식 범위, 답변 형식을 적어 두세요."
+                  value={createInstructions}
+                  onChange={(e) => setCreateInstructions(e.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+          ) : null}
+
+          <FormStepFooter
+            step={createStep}
+            totalSteps={BOT_WIZARD_STEPS.length}
+            canProceed={Boolean(createName.trim())}
+            submitting={createOrgBotMutation.isPending}
+            submitLabel="조직 봇 생성"
+            hint={
+              createStep === 1
+                ? "생성 후 모든 팀원이 메시지 화면에서 이 조직 봇과 바로 대화할 수 있습니다."
+                : undefined
+            }
+            onCancel={() => createDialogRef.current?.close()}
+            onBack={() => setCreateStep(0)}
+            onNext={() => setCreateStep(1)}
           />
-
-          <Field label="응답 지침 (선택)">
-            <Textarea
-              variant="filled"
-              rows={4}
-              placeholder="조직 봇의 역할, 참고할 지식 범위, 답변 형식을 적어 두세요."
-              value={createInstructions}
-              onChange={(e) => setCreateInstructions(e.target.value)}
-            />
-          </Field>
-
-          <div className="den-linear-footer">
-            <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-              생성 후 모든 팀원이 AI 비서 화면에서 이 조직 봇을 선택해 대화할 수 있습니다.
-            </span>
-            <div className="den-row">
-              <Button
-                type="button"
-                variant="plain"
-                size="s"
-                onClick={() => createDialogRef.current?.close()}
-              >
-                취소
-              </Button>
-              <Button
-                type="submit"
-                color="brand"
-                variant="accent"
-                size="s"
-                loading={createOrgBotMutation.isPending}
-              >
-                조직 봇 생성
-              </Button>
-            </div>
-          </div>
         </form>
       </ModalDialog>
     </Page>

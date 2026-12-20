@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
   Callout,
-  Card,
   Field,
   FieldGroup,
   ModalDialog,
@@ -25,6 +24,7 @@ import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import { FlatSection } from "@/shared/ui/layout/settings-page";
 import {
   CatalogTypeBadge,
   DriftStatusBadge,
@@ -207,17 +207,9 @@ function AdminProjectsPage() {
       )}
 
       {selectedProject ? (
-        <Card
-          variant="outlined"
-          size="m"
-          header={
-            <div className="den-row-between">
-              <strong>
-                채택된 규칙 · 스킬 현황 ({selectedProject.name} · {bindings.length}건)
-              </strong>
-              <span className="den-mono den-muted">.agents/context.lock.json</span>
-            </div>
-          }
+        <FlatSection
+          title={`채택된 규칙 · 스킬 현황 (${selectedProject.name} · ${bindings.length}건)`}
+          actions={<span className="den-mono den-muted">.agents/context.lock.json</span>}
         >
           {bindingsQuery.isLoading ? (
             <Spinner size="s" label="채택 규칙 현황 불러오는 중" />
@@ -228,56 +220,58 @@ function AdminProjectsPage() {
               <code className="den-mono">den_pull_context</code>를 호출하면 자동으로 추적됩니다.
             </div>
           ) : (
-            <Table size="m">
-              <thead>
-                <tr>
-                  <th scope="col">항목 · 배치 경로</th>
-                  <th scope="col">유형</th>
-                  <th scope="col">버전</th>
-                  <th scope="col">상태</th>
-                  <th scope="col" data-align="end">
-                    최근 검진
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {bindings.map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      <div className="den-table-entity-text">
-                        <div className="den-table-title">{b.title}</div>
-                        <div className="den-table-sub">
-                          <span className="den-table-sub-code">{b.targetPath}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <CatalogTypeBadge itemType={b.itemType} />
-                    </td>
-                    <td className="den-mono">
-                      v{b.lockedVersion}
-                      {b.lockedVersion !== b.latestVersion ? (
-                        <span className="den-muted"> → v{b.latestVersion}</span>
-                      ) : null}
-                    </td>
-                    <td>
-                      <DriftStatusBadge status={b.driftStatus} />
-                    </td>
-                    <td data-align="end">
-                      <span
-                        className="den-table-meta-rest"
-                        title={b.lastCheckedAt ? formatFullDateTime(b.lastCheckedAt) : undefined}
-                      >
-                        {b.frozenReason ??
-                          (b.lastCheckedAt ? formatRelativeDate(b.lastCheckedAt) : "-")}
-                      </span>
-                    </td>
+            <div className="den-table-canvas">
+              <Table size="m">
+                <thead>
+                  <tr>
+                    <th scope="col">항목 · 배치 경로</th>
+                    <th scope="col">유형</th>
+                    <th scope="col">버전</th>
+                    <th scope="col">상태</th>
+                    <th scope="col" data-align="end">
+                      최근 검진
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </Table>
+                </thead>
+                <tbody>
+                  {bindings.map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        <div className="den-table-entity-text">
+                          <div className="den-table-title">{b.title}</div>
+                          <div className="den-table-sub">
+                            <span className="den-table-sub-code">{b.targetPath}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <CatalogTypeBadge itemType={b.itemType} />
+                      </td>
+                      <td className="den-mono">
+                        v{b.lockedVersion}
+                        {b.lockedVersion !== b.latestVersion ? (
+                          <span className="den-muted"> → v{b.latestVersion}</span>
+                        ) : null}
+                      </td>
+                      <td>
+                        <DriftStatusBadge status={b.driftStatus} />
+                      </td>
+                      <td data-align="end">
+                        <span
+                          className="den-table-meta-rest"
+                          title={b.lastCheckedAt ? formatFullDateTime(b.lastCheckedAt) : undefined}
+                        >
+                          {b.frozenReason ??
+                            (b.lastCheckedAt ? formatRelativeDate(b.lastCheckedAt) : "-")}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
           )}
-        </Card>
+        </FlatSection>
       ) : null}
 
       {selectedSlug && snippetsQuery.data ? (

@@ -128,7 +128,7 @@ export function NewRoomDialog({
       size="m"
       onClose={resetAndClose}
     >
-      <div className="den-stack-m">
+      <div className="den-dialog-content">
         <div className="den-row-between">
           <h2 className="den-dialog-title">새 대화 시작</h2>
           <Button

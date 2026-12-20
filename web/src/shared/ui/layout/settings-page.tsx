@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Card } from "@haekii-studio/ui-react";
 import { Page, type PageCrumb } from "./page";
 
 export interface SettingsPageProps {
@@ -13,7 +12,7 @@ export interface SettingsPageProps {
 }
 
 /**
- * 720px 단일 열 설정 페이지 표준 레이아웃.
+ * 720px 단일 열 설정 페이지 표준 레이아웃 (C2 무테두리 틴트 면 그룹 적용).
  */
 export function SettingsPage({
   crumbs,
@@ -43,13 +42,20 @@ export interface SettingsSectionProps {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** 행 리스트 대신 자유 양식(패딩 포함)을 담을 때 true */
+  padded?: boolean;
   children: ReactNode;
 }
 
+/**
+ * 좁은 단일 열 설정 페이지용 무테두리 틴트 면 그룹(C2 — iOS 설정 스타일).
+ * 데스크톱과 모바일 모두 외곽선 중첩 없이 부드러운 면 색 차이만으로 영역을 구분합니다.
+ */
 export function SettingsSection({
   title,
   description,
   actions,
+  padded = false,
   children,
 }: SettingsSectionProps) {
   return (
@@ -59,11 +65,11 @@ export function SettingsSection({
           <h2 className="den-settings-section-title">{title}</h2>
           {description ? <p className="den-settings-section-desc">{description}</p> : null}
         </div>
-        {actions ? <div>{actions}</div> : null}
+        {actions ? <div className="den-settings-section-actions">{actions}</div> : null}
       </div>
-      <Card variant="outlined" size="s" className="den-settings-card">
-        <div className="den-settings-list">{children}</div>
-      </Card>
+      <div className="den-settings-group" data-padded={padded ? "" : undefined}>
+        {padded ? children : <div className="den-settings-list">{children}</div>}
+      </div>
     </section>
   );
 }
@@ -83,5 +89,31 @@ export function SettingsRow({ label, description, control }: SettingsRowProps) {
       </div>
       <div className="den-settings-row-control">{control}</div>
     </div>
+  );
+}
+
+export interface FlatSectionProps {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * 넓은 콘텐츠·워크벤치 페이지용 플랫 섹션(C1 — Linear · Apple macOS 스타일).
+ * 테두리 카드 없이 여백과 1px 얇은 가로 구분선만으로 시원하게 구획합니다.
+ */
+export function FlatSection({ title, description, actions, children }: FlatSectionProps) {
+  return (
+    <section className="den-flat-section">
+      <div className="den-flat-section-head">
+        <div className="den-flat-section-meta">
+          <h2 className="den-flat-section-title">{title}</h2>
+          {description ? <p className="den-flat-section-desc">{description}</p> : null}
+        </div>
+        {actions ? <div className="den-flat-section-actions">{actions}</div> : null}
+      </div>
+      <div className="den-flat-section-body">{children}</div>
+    </section>
   );
 }

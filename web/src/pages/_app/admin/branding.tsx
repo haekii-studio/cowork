@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Divider,
   Field,
   FieldGroup,
@@ -22,7 +21,7 @@ import {
 } from "@/features/branding/icon-pack-generator";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import { Page } from "@/shared/ui/layout/page";
+import { SettingsPage, SettingsSection } from "@/shared/ui/layout/settings-page";
 
 export const Route = createFileRoute("/_app/admin/branding")({
   component: AdminBrandingPage,
@@ -213,31 +212,24 @@ function AdminBrandingPage() {
     themeColor.trim().toLowerCase() !== branding.themeColor.toLowerCase();
 
   return (
-    <Page
+    <SettingsPage
       crumbs={[
         { label: "운영 · 관리", to: "/admin/governance" },
         { label: "워크스페이스 브랜딩" },
       ]}
       description="회사 이름, 로고, 브라우저 파비콘과 모바일 앱(PWA) 아이콘을 한 번에 관리합니다."
     >
-      <div className="den-stack-l">
-        <Card
-          variant="outlined"
-          header={
-            <div className="den-row-between">
-              <div>
-                <h2 className="den-section-title">이름 및 표시 정보</h2>
-                <p className="den-muted">
-                  사이드바, 로그인 화면, 브라우저 탭 제목, 모바일 홈 화면 앱 이름에 바로 반영됩니다.
-                </p>
-              </div>
-              <Badge color="neutral" variant="filled-outlined" size="s">
-                실시간 반영
-              </Badge>
-            </div>
-          }
-        >
-          <form className="den-stack-m" onSubmit={handleSaveIdentity}>
+      <SettingsSection
+        title="이름 및 표시 정보"
+        description="사이드바, 로그인 화면, 브라우저 탭 제목, 모바일 홈 화면 앱 이름에 바로 반영됩니다."
+        actions={
+          <Badge color="neutral" variant="filled-outlined" size="xs">
+            실시간 반영
+          </Badge>
+        }
+        padded
+      >
+        <form className="den-stack-m" onSubmit={handleSaveIdentity}>
             {identityError ? (
               <Callout color="danger" size="s" role="alert">
                 <p>{identityError}</p>
@@ -327,30 +319,23 @@ function AdminBrandingPage() {
               </Button>
             </div>
           </form>
-        </Card>
+      </SettingsSection>
 
-        <Card
-          variant="outlined"
-          header={
-            <div className="den-row-between">
-              <div>
-                <h2 className="den-section-title">로고 · 파비콘 · 앱 아이콘</h2>
-                <p className="den-muted">
-                  로고 1장을 올리면 브라우저 파비콘(64px)과 iOS·Android 앱 아이콘(180px · 192px ·
-                  512px)을 자동 생성합니다.
-                </p>
-              </div>
-              <Badge
-                color={branding.hasCustomLogo ? "brand" : "neutral"}
-                variant="filled-outlined"
-                size="s"
-              >
-                {branding.hasCustomLogo ? "사용자 로고 적용 중" : "해키스튜디오 기본 로고"}
-              </Badge>
-            </div>
-          }
-        >
-          <div className="den-stack-m">
+      <SettingsSection
+        title="로고 · 파비콘 · 앱 아이콘"
+        description="로고 1장을 올리면 브라우저 파비콘(64px)과 iOS·Android 앱 아이콘(180px · 192px · 512px)을 자동 생성합니다."
+        actions={
+          <Badge
+            color={branding.hasCustomLogo ? "brand" : "neutral"}
+            variant="filled-outlined"
+            size="xs"
+          >
+            {branding.hasCustomLogo ? "사용자 로고 적용 중" : "해키스튜디오 기본 로고"}
+          </Badge>
+        }
+        padded
+      >
+        <div className="den-stack-m">
             {logoError ? (
               <Callout color="danger" size="s" role="alert">
                 <p>{logoError}</p>
@@ -552,8 +537,7 @@ function AdminBrandingPage() {
               </p>
             </Callout>
           </div>
-        </Card>
-      </div>
-    </Page>
+      </SettingsSection>
+    </SettingsPage>
   );
 }

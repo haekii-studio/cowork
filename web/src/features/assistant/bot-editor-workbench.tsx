@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Field,
   ProgressBar,
   Select,
@@ -18,6 +17,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { FlatSection } from "@/shared/ui/layout/settings-page";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
@@ -533,27 +533,23 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
       {/* 탭 1: 외형 꾸미기 */}
       {studioTab === "appearance" ? (
         <div className="den-studio-panel-grid">
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <strong>캐릭터 모양</strong>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    className="den-ghost-link"
-                    onClick={() => {
-                      setShapeDraft(bot.scope === "org" ? "shield" : "cat");
-                      setColorDraft(bot.scope === "org" ? "cobalt" : "emerald");
-                      setAvatarUrlDraft(null);
-                      setDirty(true);
-                    }}
-                  >
-                    기본값으로 초기화
-                  </button>
-                ) : null}
-              </div>
+          <FlatSection
+            title="캐릭터 모양"
+            actions={
+              canEdit ? (
+                <button
+                  type="button"
+                  className="den-ghost-link"
+                  onClick={() => {
+                    setShapeDraft(bot.scope === "org" ? "shield" : "cat");
+                    setColorDraft(bot.scope === "org" ? "cobalt" : "emerald");
+                    setAvatarUrlDraft(null);
+                    setDirty(true);
+                  }}
+                >
+                  기본값으로 초기화
+                </button>
+              ) : null
             }
           >
             <div className="den-studio-shape-grid">
@@ -579,10 +575,10 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 );
               })}
             </div>
-          </Card>
+          </FlatSection>
 
-          <div className="den-stack-m">
-            <Card variant="outlined" size="m" header={<strong>캐릭터 색상</strong>}>
+          <div className="den-flat-stack">
+            <FlatSection title="캐릭터 색상">
               <div className="den-studio-color-grid">
                 {BOT_AVATAR_COLORS.map((c) => {
                   const active = !avatarUrlDraft && colorDraft === c.id;
@@ -606,47 +602,45 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                   );
                 })}
               </div>
-            </Card>
+            </FlatSection>
 
-            <Card variant="outlined" size="m" header={<strong>커스텀 사진 아바타 (선택)</strong>}>
-              <div className="den-stack-s">
-                <p className="den-muted" style={{ margin: 0 }}>
-                  직접 그린 마스코트나 이미지를 올려 봇 아바타로 사용할 수 있습니다.
-                </p>
-                <input
-                  ref={avatarFileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  style={{ display: "none" }}
-                  onChange={(e) => void handleAvatarFileChange(e)}
-                />
-                <div className="den-row">
+            <FlatSection
+              title="커스텀 사진 아바타 (선택)"
+              description="직접 그린 마스코트나 이미지를 올려 봇 아바타로 사용할 수 있습니다."
+            >
+              <input
+                ref={avatarFileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                style={{ display: "none" }}
+                onChange={(e) => void handleAvatarFileChange(e)}
+              />
+              <div className="den-row">
+                <Button
+                  type="button"
+                  variant="filled"
+                  size="s"
+                  disabled={!canEdit || uploadAvatarMutation.isPending}
+                  start={<Icon name="upload" size={14} />}
+                  onClick={() => avatarFileInputRef.current?.click()}
+                >
+                  이미지 업로드
+                </Button>
+                {avatarUrlDraft && canEdit ? (
                   <Button
                     type="button"
-                    variant="filled"
+                    variant="plain"
                     size="s"
-                    disabled={!canEdit || uploadAvatarMutation.isPending}
-                    start={<Icon name="upload" size={14} />}
-                    onClick={() => avatarFileInputRef.current?.click()}
+                    onClick={() => {
+                      setAvatarUrlDraft(null);
+                      setDirty(true);
+                    }}
                   >
-                    이미지 업로드
+                    벡터 캐릭터로 돌아가기
                   </Button>
-                  {avatarUrlDraft && canEdit ? (
-                    <Button
-                      type="button"
-                      variant="plain"
-                      size="s"
-                      onClick={() => {
-                        setAvatarUrlDraft(null);
-                        setDirty(true);
-                      }}
-                    >
-                      벡터 캐릭터로 돌아가기
-                    </Button>
-                  ) : null}
-                </div>
+                ) : null}
               </div>
-            </Card>
+            </FlatSection>
 
             {dirty && canEdit ? (
               <div className="den-row-end">
@@ -668,8 +662,8 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
 
       {/* 탭 2: 지침 · 모델 · 루틴 */}
       {studioTab === "instructions" ? (
-        <div className="den-stack-m">
-          <Card variant="outlined" size="m" header={<strong>시스템 지침 · AI 모델</strong>}>
+        <div className="den-flat-stack">
+          <FlatSection title="시스템 지침 · AI 모델">
             <div className="den-stack-m">
               <Field
                 label="응답 지침 (Instructions)"
@@ -735,25 +729,21 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 </div>
               ) : null}
             </div>
-          </Card>
+          </FlatSection>
 
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <strong>루틴 ({routinesDraft.length})</strong>
-                {canEdit && !addingRoutine ? (
-                  <Button
-                    variant="filled"
-                    size="xs"
-                    start={<Icon name="plus" size={13} />}
-                    onClick={() => setAddingRoutine(true)}
-                  >
-                    루틴 추가
-                  </Button>
-                ) : null}
-              </div>
+          <FlatSection
+            title={`루틴 (${routinesDraft.length})`}
+            actions={
+              canEdit && !addingRoutine ? (
+                <Button
+                  variant="filled"
+                  size="xs"
+                  start={<Icon name="plus" size={13} />}
+                  onClick={() => setAddingRoutine(true)}
+                >
+                  루틴 추가
+                </Button>
+              ) : null
             }
           >
             <div className="den-stack-m">
@@ -921,27 +911,23 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 </Callout>
               ) : null}
             </div>
-          </Card>
+          </FlatSection>
         </div>
       ) : null}
 
       {/* 탭 3: 도구 · 스킬 */}
       {studioTab === "tools" ? (
-        <Card
-          variant="outlined"
-          size="m"
-          header={
-            <div className="den-row-between">
-              <strong>장착된 스킬 · 원격 MCP 도구</strong>
-              <Button
-                render={<Link to="/catalog" />}
-                variant="plain"
-                size="xs"
-                end={<Icon name="arrow-right" size={13} />}
-              >
-                마켓스토어 둘러보기
-              </Button>
-            </div>
+        <FlatSection
+          title="장착된 스킬 · 원격 MCP 도구"
+          actions={
+            <Button
+              render={<Link to="/catalog" />}
+              variant="plain"
+              size="xs"
+              end={<Icon name="arrow-right" size={13} />}
+            >
+              마켓스토어 둘러보기
+            </Button>
           }
         >
           <div className="den-stack-m">
@@ -1021,14 +1007,14 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
               </div>
             )}
           </div>
-        </Card>
+        </FlatSection>
       ) : null}
 
       {/* 탭 4: 메모리 · 용량 · API 비용 통계 */}
       {studioTab === "telemetry" ? (
-        <div className="den-stack-m">
+        <div className="den-flat-stack">
           <div className="den-grid-stats">
-            <Card variant="outlined" size="m">
+            <div className="den-stat-tile">
               <div className="den-muted">누적 대화 · 메시지</div>
               <div className="den-stat-value">
                 {stats?.threadCount ?? 0}
@@ -1036,23 +1022,23 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                   ({stats?.messageCount ?? 0}건)
                 </span>
               </div>
-            </Card>
-            <Card variant="outlined" size="m">
+            </div>
+            <div className="den-stat-tile">
               <div className="den-muted">누적 입력 토큰</div>
               <div className="den-stat-value">{formatTokens(stats?.totalInputTokens ?? 0)}</div>
-            </Card>
-            <Card variant="outlined" size="m">
+            </div>
+            <div className="den-stat-tile">
               <div className="den-muted">누적 출력 토큰</div>
               <div className="den-stat-value">{formatTokens(stats?.totalOutputTokens ?? 0)}</div>
-            </Card>
-            <Card variant="outlined" size="m">
+            </div>
+            <div className="den-stat-tile">
               <div className="den-muted">추정 API 비용 (USD)</div>
               <div className="den-stat-value">{formatUsd(stats?.totalEstimatedCostUsd ?? 0)}</div>
-            </Card>
+            </div>
           </div>
 
           <div className="den-grid-two">
-            <Card variant="outlined" size="m" header={<strong>최근 30일 일별 토큰 사용량</strong>}>
+            <FlatSection title="최근 30일 일별 토큰 사용량">
               {!stats || stats.last30Days.length === 0 ? (
                 <p className="den-muted" style={{ margin: 0 }}>
                   아직 대화가 없습니다. 대화를 시작하면 일별 토큰 및 추정 API 비용이 자동 집계됩니다.
@@ -1077,9 +1063,9 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                   })}
                 </div>
               )}
-            </Card>
+            </FlatSection>
 
-            <Card variant="outlined" size="m" header={<strong>모델별 API 사용 통계</strong>}>
+            <FlatSection title="모델별 API 사용 통계">
               {!stats || stats.byModel.length === 0 ? (
                 <p className="den-muted" style={{ margin: 0 }}>
                   집계된 모델 호출 이력이 없습니다.
@@ -1118,23 +1104,19 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                   </tbody>
                 </Table>
               )}
-            </Card>
+            </FlatSection>
           </div>
 
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <strong>
-                  {bot.scope === "org" ? "조직 봇 공용 기억" : "내 봇 장기 기억"} 및 용량
-                </strong>
-                <span className="den-muted den-tabular" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                  {stats?.memoryCount ?? memories.length} / {stats?.memoryCapacityMax ?? 50}개 ·{" "}
-                  {(stats?.memoryCharsUsed ?? 0).toLocaleString()} /{" "}
-                  {(stats?.memoryCharsMax ?? 24000).toLocaleString()}자
-                </span>
-              </div>
+          <FlatSection
+            title={
+              bot.scope === "org" ? "조직 봇 공용 기억 및 용량" : "내 봇 장기 기억 및 용량"
+            }
+            actions={
+              <span className="den-muted den-tabular" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                {stats?.memoryCount ?? memories.length} / {stats?.memoryCapacityMax ?? 50}개 ·{" "}
+                {(stats?.memoryCharsUsed ?? 0).toLocaleString()} /{" "}
+                {(stats?.memoryCharsMax ?? 24000).toLocaleString()}자
+              </span>
             }
           >
             <div className="den-stack-m">
@@ -1243,7 +1225,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 </div>
               )}
             </div>
-          </Card>
+          </FlatSection>
         </div>
       ) : null}
 

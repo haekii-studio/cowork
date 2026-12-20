@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Checkbox,
   Field,
   FieldGroup,
@@ -29,6 +28,7 @@ import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Page } from "@/shared/ui/layout/page";
+import { FlatSection } from "@/shared/ui/layout/settings-page";
 import { StatusDotBadge } from "@/shared/ui/status-badge";
 import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
 
@@ -226,7 +226,7 @@ function AccountDeveloperPage() {
       ) : null}
 
       {tab === "quickstart" ? (
-        <div className="den-stack-m">
+        <div className="den-flat-stack">
           <Callout color="brand" size="s">
             <p>
               <strong>1회 설정만으로 모든 프로젝트를 온보딩할 수 있습니다.</strong> 회사 지식
@@ -236,114 +236,103 @@ function AccountDeveloperPage() {
             </p>
           </Callout>
 
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row-between">
-                <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-                  <Badge color="brand" variant="filled" size="s">
-                    1단계
-                  </Badge>
-                  <strong>액세스 토큰 발급 및 환경변수 등록 (최초 1회)</strong>
-                </div>
-                {activeTokenCount > 0 ? (
-                  <Badge color="success" variant="filled-outlined" size="xs">
-                    활성 토큰 {activeTokenCount}개 보유 중
-                  </Badge>
-                ) : (
-                  <Button
-                    size="xs"
-                    color="brand"
-                    variant="accent"
-                    start={<Icon name="plus" size={14} />}
-                    onClick={() => createDialogRef.current?.showModal()}
-                  >
-                    토큰 발급하기
-                  </Button>
-                )}
-              </div>
+          <FlatSection
+            title={
+              <>
+                <Badge color="brand" variant="filled" size="xs">
+                  1단계
+                </Badge>
+                <span>액세스 토큰 발급 및 환경변수 등록 (최초 1회)</span>
+              </>
             }
-          >
-            <div className="den-stack-s">
-              <p className="den-muted" style={{ margin: 0 }}>
+            description={
+              <>
                 <code className="den-mono">projects:write</code> 스코프가 포함된 토큰을 1개 발급해
                 내 PC 환경변수 <code className="den-mono">DEN_PAT</code>에 저장합니다.
-              </p>
-              <CodeSnippet title="DEN_PAT 환경변수 등록" code={envSetCommands} />
-            </div>
-          </Card>
+              </>
+            }
+            actions={
+              activeTokenCount > 0 ? (
+                <Badge color="success" variant="filled-outlined" size="xs">
+                  활성 토큰 {activeTokenCount}개 보유 중
+                </Badge>
+              ) : (
+                <Button
+                  size="xs"
+                  color="brand"
+                  variant="accent"
+                  start={<Icon name="plus" size={14} />}
+                  onClick={() => createDialogRef.current?.showModal()}
+                >
+                  토큰 발급하기
+                </Button>
+              )
+            }
+          >
+            <CodeSnippet title="DEN_PAT 환경변수 등록" code={envSetCommands} />
+          </FlatSection>
 
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-                <Badge color="brand" variant="filled" size="s">
+          <FlatSection
+            title={
+              <>
+                <Badge color="brand" variant="filled" size="xs">
                   2단계
                 </Badge>
-                <strong>내 코딩 에이전트에 전역 Den MCP 등록 (최초 1회)</strong>
-              </div>
+                <span>내 코딩 에이전트에 전역 Den MCP 등록 (최초 1회)</span>
+              </>
             }
+            description="사용 중인 에이전트 도구에 아래 전역 MCP 주소를 한 번만 등록해 두면 프로젝트마다 설정 파일을 직접 복사할 필요가 없습니다."
           >
-            <div className="den-stack-s">
-              <p className="den-muted" style={{ margin: 0 }}>
-                사용 중인 에이전트 도구에 아래 전역 MCP 주소를 한 번만 등록해 두면 프로젝트마다
-                설정 파일을 직접 복사할 필요가 없습니다.
-              </p>
-              <div className="den-grid-two">
-                <CodeSnippet
-                  title="Claude Code (터미널 1줄 등록)"
-                  description="사용자 전역 범위(--scope user)로 즉시 등록"
-                  code={claudeCliCommand}
-                />
-                <CodeSnippet
-                  title="Cursor · Antigravity · Codex · T3 Code (JSON)"
-                  description="에이전트 MCP 설정에 추가"
-                  code={globalMcpJson}
-                />
-              </div>
+            <div className="den-grid-two">
+              <CodeSnippet
+                title="Claude Code (터미널 1줄 등록)"
+                description="사용자 전역 범위(--scope user)로 즉시 등록"
+                code={claudeCliCommand}
+              />
+              <CodeSnippet
+                title="Cursor · Antigravity · Codex · T3 Code (JSON)"
+                description="에이전트 MCP 설정에 추가"
+                code={globalMcpJson}
+              />
             </div>
-          </Card>
+          </FlatSection>
 
-          <Card
-            variant="outlined"
-            size="m"
-            header={
-              <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-                <Badge color="success" variant="filled" size="s">
+          <FlatSection
+            title={
+              <>
+                <Badge color="success" variant="filled" size="xs">
                   3단계
                 </Badge>
-                <strong>아무 프로젝트에서나 에이전트에게 한 마디로 온보딩</strong>
-              </div>
+                <span>아무 프로젝트에서나 에이전트에게 한 마디로 온보딩</span>
+              </>
             }
-          >
-            <div className="den-stack-s">
-              <p className="den-muted" style={{ margin: 0 }}>
+            description={
+              <>
                 새 프로젝트든 기존 프로젝트든 에이전트 채팅창에 아래처럼 말하면 프로젝트 자동
                 등록, <code className="den-mono">.mcp.json</code> 생성, 스택 맞춤 가이드·스킬 추천과
                 설치(<code className="den-mono">.agents/context.lock.json</code> ·{" "}
                 <code className="den-mono">AGENTS.md</code>), 동기화 검증까지 자동으로 진행됩니다.
-              </p>
-              <div className="den-grid-two">
-                <CodeSnippet
-                  title="프로젝트 온보딩 (새/기존 저장소)"
-                  description="또는 MCP 슬래시 프롬프트 den_onboard 사용"
-                  code="이 프로젝트 Den으로 온보딩해 줘"
-                />
-                <CodeSnippet
-                  title="규칙·스킬 버전 검진 및 업데이트"
-                  description="또는 MCP 슬래시 프롬프트 den_doctor 사용"
-                  code="이 프로젝트 Den 규칙 검진해 줘"
-                />
-              </div>
+              </>
+            }
+          >
+            <div className="den-grid-two">
               <CodeSnippet
-                title="로컬에서 개선한 스킬을 조직 표준으로 역기여"
-                description="운영자 검토 큐(/admin/governance)에 Diff 제안 자동 제출"
-                code="방금 고친 스킬을 Den 조직 표준으로 역기여 제안해 줘"
+                title="프로젝트 온보딩 (새/기존 저장소)"
+                description="또는 MCP 슬래시 프롬프트 den_onboard 사용"
+                code="이 프로젝트 Den으로 온보딩해 줘"
+              />
+              <CodeSnippet
+                title="규칙·스킬 버전 검진 및 업데이트"
+                description="또는 MCP 슬래시 프롬프트 den_doctor 사용"
+                code="이 프로젝트 Den 규칙 검진해 줘"
               />
             </div>
-          </Card>
+            <CodeSnippet
+              title="로컬에서 개선한 스킬을 조직 표준으로 역기여"
+              description="운영자 검토 큐(/admin/governance)에 Diff 제안 자동 제출"
+              code="방금 고친 스킬을 Den 조직 표준으로 역기여 제안해 줘"
+            />
+          </FlatSection>
         </div>
       ) : tab === "tokens" ? (
         <div className="den-stack-m">

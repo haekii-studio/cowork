@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
   Callout,
+  Combobox,
   Field,
   FieldGroup,
   ModalDialog,
@@ -33,10 +34,35 @@ export const Route = createFileRoute("/_app/admin/llm")({
   component: AdminLlmProvidersPage,
 });
 
+const MODEL_PRESETS: Record<LlmProviderType, ReadonlyArray<{ value: string; label: string }>> = {
+  openai: [
+    { value: "gpt-4.1-mini", label: "gpt-4.1-mini (빠름 · 권장)" },
+    { value: "gpt-4.1", label: "gpt-4.1 (고성능 범용)" },
+    { value: "o4-mini", label: "o4-mini (추론 특화)" },
+    { value: "__custom__", label: "직접 모델 ID 입력..." },
+  ],
+  anthropic: [
+    { value: "claude-sonnet-4-5", label: "claude-sonnet-4-5 (권장)" },
+    { value: "claude-haiku-4-5", label: "claude-haiku-4-5 (빠름 · 경량)" },
+    { value: "claude-opus-4-1", label: "claude-opus-4-1 (최고 추론)" },
+    { value: "__custom__", label: "직접 모델 ID 입력..." },
+  ],
+  google: [
+    { value: "gemini-2.5-flash", label: "gemini-2.5-flash (빠름 · 권장)" },
+    { value: "gemini-2.5-pro", label: "gemini-2.5-pro (고성능)" },
+    { value: "__custom__", label: "직접 모델 ID 입력..." },
+  ],
+  openai_compatible: [
+    { value: "qwen2.5:14b", label: "qwen2.5:14b (Ollama 로컬)" },
+    { value: "llama3.3:70b", label: "llama3.3:70b (Ollama 로컬)" },
+    { value: "__custom__", label: "직접 모델 ID 입력..." },
+  ],
+};
+
 const MODEL_PLACEHOLDERS: Record<LlmProviderType, string> = {
   openai: "gpt-4.1-mini",
   anthropic: "claude-sonnet-4-5",
-  google: "gemini-3.5-flash",
+  google: "gemini-2.5-flash",
   openai_compatible: "qwen2.5:14b 또는 openrouter/model-id",
 };
 
@@ -55,6 +81,8 @@ function AdminLlmProvidersPage() {
   const [name, setName] = useState("");
   const [providerType, setProviderType] = useState<LlmProviderType>("openai");
   const [defaultModel, setDefaultModel] = useState("gpt-4.1-mini");
+  const [customModelMode, setCustomModelMode] = useState(false);
+  const [showCustomBaseUrl, setShowCustomBaseUrl] = useState(false);
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isDefault, setIsDefault] = useState(true);
@@ -332,7 +360,9 @@ function AdminLlmProvidersPage() {
                   onChange={(e) => {
                     const next = e.target.value as LlmProviderType;
                     setProviderType(next);
-                    setDefaultModel(MODEL_PLACEHOLDERS[next].split(" ")[0] ?? "");
+                    const firstPreset = MODEL_PRESETS[next][0]?.value ?? "";
+                    setCustomModelMode(false);
+                    setDefaultModel(firstPreset === "__custom__" ? "" : firstPreset);
                   }}
                 >
                   <option value="openai">OpenAI</option>
@@ -343,34 +373,70 @@ function AdminLlmProvidersPage() {
               </Field>
             </div>
 
-            <Field label="기본 모델 ID" required>
-              <TextField
-                variant="filled"
-                size="m"
-                required
-                placeholder={MODEL_PLACEHOLDERS[providerType]}
-                value={defaultModel}
-                onChange={(e) => setDefaultModel(e.target.value)}
-              />
+            <Field
+              label="기본 모델"
+              description="추천 모델을 검색해 고르거나 '직접 모델 ID 입력'으로 원하는 모델을 지정할 수 있습니다."
+              required
+            >
+              <div className="den-stack-xs">
+                <Combobox
+                  variant="filled"
+                  size="m"
+                  label="기본 모델 선택"
+                  placeholder="모델 검색 또는 선택..."
+                  value={customModelMode ? "__custom__" : defaultModel}
+                  options={[...MODEL_PRESETS[providerType]]}
+                  onValueChange={(picked) => {
+                    if (picked === "__custom__") {
+                      setCustomModelMode(true);
+                      setDefaultModel("");
+                    } else if (picked) {
+                      setCustomModelMode(false);
+                      setDefaultModel(picked);
+                    }
+                  }}
+                />
+                {customModelMode ? (
+                  <TextField
+                    variant="filled"
+                    size="s"
+                    required
+                    placeholder={MODEL_PLACEHOLDERS[providerType]}
+                    value={defaultModel}
+                    onChange={(e) => setDefaultModel(e.target.value)}
+                  />
+                ) : null}
+              </div>
             </Field>
 
-            <Field
-              label={
-                providerType === "openai_compatible"
-                  ? "베이스 URL"
-                  : "커스텀 베이스 URL (선택)"
-              }
-              required={providerType === "openai_compatible"}
-            >
-              <TextField
-                variant="filled"
-                size="m"
+            {providerType === "openai_compatible" || showCustomBaseUrl ? (
+              <Field
+                label={
+                  providerType === "openai_compatible"
+                    ? "베이스 URL"
+                    : "커스텀 베이스 URL (프록시 · 게이트웨이)"
+                }
                 required={providerType === "openai_compatible"}
-                placeholder="https://openrouter.ai/api/v1 또는 http://host:11434/v1"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-              />
-            </Field>
+              >
+                <TextField
+                  variant="filled"
+                  size="m"
+                  required={providerType === "openai_compatible"}
+                  placeholder="https://openrouter.ai/api/v1 또는 http://host:11434/v1"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                />
+              </Field>
+            ) : (
+              <button
+                type="button"
+                className="den-ghost-link"
+                style={{ alignSelf: "flex-start" }}
+                onClick={() => setShowCustomBaseUrl(true)}
+              >
+                + 커스텀 베이스 URL(프록시·게이트웨이) 지정
+              </button>
+            )}
 
             <Field label="API 키" description="암호화되어 저장되며, 저장 후에는 원문이 다시 표시되지 않습니다." required>
               <TextField
