@@ -129,11 +129,16 @@ export class SmtpMailSender implements MailSenderPort {
         socket.once("error", onErr);
       });
 
-    const command = async (line: string, expectedPrefix: string): Promise<string> => {
+    const command = async (
+      line: string,
+      expectedPrefix: string,
+      label?: string,
+    ): Promise<string> => {
       socket.write(`${line}\r\n`);
       const reply = await readReply();
       if (!reply.startsWith(expectedPrefix)) {
-        throw new Error(`SMTP 오류(${line.split(" ")[0]}): ${reply.trim()}`);
+        const safeLabel = label ?? line.split(" ")[0];
+        throw new Error(`SMTP 오류(${safeLabel}): ${reply.trim()}`);
       }
       return reply;
     };
@@ -155,8 +160,12 @@ export class SmtpMailSender implements MailSenderPort {
       }
       if (config.username && config.password) {
         await command("AUTH LOGIN", "334");
-        await command(Buffer.from(config.username, "utf8").toString("base64"), "334");
-        await command(Buffer.from(config.password, "utf8").toString("base64"), "235");
+        await command(Buffer.from(config.username, "utf8").toString("base64"), "334", "AUTH USER");
+        await command(
+          Buffer.from(config.password, "utf8").toString("base64"),
+          "235",
+          "AUTH PASSWORD",
+        );
       }
       await command(`MAIL FROM:<${config.fromAddress}>`, "250");
       await command(`RCPT TO:<${message.to}>`, "250");
