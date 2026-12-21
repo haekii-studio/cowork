@@ -14,6 +14,8 @@ import {
 } from "../../domain/invitation/user-invitation.repository";
 import { generateOpaqueToken, sha256Hex } from "../../domain/oauth/pkce.policy";
 import { PASSWORD_HASHER_TOKEN, type PasswordHasher } from "../../domain/password-hasher";
+import { derivePrimarySystemRole, SYSTEM_ROLE_IDS } from "../../domain/role/permission-key";
+import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
 import {
   parseDeviceAgent,
   type ClientDeviceContext,
@@ -42,6 +44,7 @@ export class InvitationService {
     @Inject(USER_INVITATION_REPOSITORY_TOKEN)
     private readonly invitationRepo: UserInvitationRepository,
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
+    @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
     @Inject(USER_SESSION_REPOSITORY_TOKEN) private readonly sessionRepo: UserSessionRepository,
     @Inject(PASSWORD_HASHER_TOKEN) private readonly passwordHasher: PasswordHasher,
     @Inject(MAIL_SENDER_TOKEN) private readonly mailSender: MailSenderPort,
@@ -79,10 +82,31 @@ export class InvitationService {
         await this.invitationRepo.save(prior);
       }
 
+      let resolvedRoleIds: string[] = [];
+      let derivedRole: "owner" | "admin" | "member" = input.role;
+      if (input.roleIds && input.roleIds.length > 0) {
+        const roles = await this.roleRepo.findByIds(input.roleIds);
+        // 초대장으로 owner 권한은 발급하지 않습니다.
+        const filtered = roles.filter((r) => !r.isOwnerSystemRole());
+        resolvedRoleIds = filtered.map((r) => r.id);
+        derivedRole = derivePrimarySystemRole(
+          filtered.filter((r) => r.isSystem).map((r) => r.slug),
+        );
+      }
+      if (resolvedRoleIds.length === 0) {
+        const fallbackRole =
+          (await this.roleRepo.findBySlug(input.role)) ??
+          (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
+        if (fallbackRole) {
+          resolvedRoleIds = [fallbackRole.id];
+        }
+      }
+
       const created = UserInvitation.create({
         id: crypto.randomUUID(),
         email: input.email,
-        role: input.role,
+        role: derivedRole,
+        roleIds: resolvedRoleIds,
         invitedBy: actor.userId,
         tokenHash: sha256Hex(rawToken),
         expiresAt,
@@ -108,7 +132,12 @@ export class InvitationService {
       targetType: "user_invitation",
       targetId: invitation.id,
       ipAddress,
-      metadata: { email: invitation.email, role: invitation.role, delivered: delivery.delivered },
+      metadata: {
+        email: invitation.email,
+        role: invitation.role,
+        roleIds: [...invitation.roleIds],
+        delivered: delivery.delivered,
+      },
     });
 
     return {
@@ -146,18 +175,21 @@ export class InvitationService {
 
   async previewInvitation(rawToken: string): Promise<InvitationPreviewView> {
     const now = this.clock.now();
-    const invitation = await this.tx.inReadTx(() =>
-      this.invitationRepo.findByTokenHash(sha256Hex(rawToken)),
-    );
-    if (!invitation || !invitation.isPending(now)) {
-      throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
-    }
-    return {
-      email: invitation.email,
-      role: invitation.role,
-      expiresAt: invitation.expiresAt.toISOString(),
-      valid: true,
-    };
+    return this.tx.inReadTx(async () => {
+      const invitation = await this.invitationRepo.findByTokenHash(sha256Hex(rawToken));
+      if (!invitation || !invitation.isPending(now)) {
+        throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
+      }
+      const roles =
+        invitation.roleIds.length > 0 ? await this.roleRepo.findByIds(invitation.roleIds) : [];
+      return {
+        email: invitation.email,
+        role: invitation.role,
+        roleNames: roles.map((r) => r.name),
+        expiresAt: invitation.expiresAt.toISOString(),
+        valid: true,
+      };
+    });
   }
 
   async acceptInvitation(
@@ -169,7 +201,7 @@ export class InvitationService {
     const parsed = parseDeviceAgent(device.userAgent);
     const expiresAt = new Date(now.getTime() + getEnv().SESSION_TTL_HOURS * 3600 * 1000);
 
-    const { user, session } = await this.tx.inWriteTx(async () => {
+    const { user, session, assignedRoleIds } = await this.tx.inWriteTx(async () => {
       const invitation = await this.invitationRepo.findByTokenHash(sha256Hex(rawToken));
       if (!invitation || !invitation.isPending(now)) {
         throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
@@ -178,16 +210,37 @@ export class InvitationService {
       if (existing) {
         throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
       }
+
+      let roleIdsToAssign = [...invitation.roleIds];
+      if (roleIdsToAssign.length === 0) {
+        const fallbackRole =
+          (await this.roleRepo.findBySlug(invitation.role)) ??
+          (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
+        if (fallbackRole) {
+          roleIdsToAssign = [fallbackRole.id];
+        }
+      }
+
+      const validRoles = await this.roleRepo.findByIds(roleIdsToAssign);
+      const effectiveRoleIds = validRoles.map((r) => r.id);
+      const derivedPrimaryRole =
+        validRoles.length > 0
+          ? derivePrimarySystemRole(validRoles.filter((r) => r.isSystem).map((r) => r.slug))
+          : invitation.role;
+
       const createdUser = User.create({
         id: crypto.randomUUID(),
         email: invitation.email,
         displayName: input.displayName,
         passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
-        role: invitation.role,
+        role: derivedPrimaryRole,
         now,
       });
       invitation.accept(now);
       await this.userRepo.save(createdUser);
+      if (effectiveRoleIds.length > 0) {
+        await this.roleRepo.replaceUserRoles(createdUser.id, effectiveRoleIds);
+      }
       await this.invitationRepo.save(invitation);
 
       const createdSession = UserSession.create({
@@ -204,7 +257,7 @@ export class InvitationService {
         now,
       });
       await this.sessionRepo.save(createdSession);
-      return { user: createdUser, session: createdSession };
+      return { user: createdUser, session: createdSession, assignedRoleIds: effectiveRoleIds };
     });
 
     await this.safeAudit({
@@ -213,7 +266,12 @@ export class InvitationService {
       targetType: "user",
       targetId: user.id,
       ipAddress: device.ipAddress,
-      metadata: { email: user.email, role: user.role, deviceName: session.deviceName },
+      metadata: {
+        email: user.email,
+        role: user.role,
+        roleIds: assignedRoleIds,
+        deviceName: session.deviceName,
+      },
     });
 
     const sessionToken = this.sessionSigner.sign(user.id, session.id, now);
@@ -223,7 +281,9 @@ export class InvitationService {
         id: user.id,
         email: user.email,
         displayName: user.displayName,
+        title: user.title,
         role: user.role,
+        roleIds: assignedRoleIds,
         isActive: user.isActive,
         createdAt: user.createdAt.toISOString(),
       },
@@ -256,6 +316,7 @@ export class InvitationService {
       id: invitation.id,
       email: invitation.email,
       role: invitation.role,
+      roleIds: [...invitation.roleIds],
       invitedBy: invitation.invitedBy,
       status,
       expiresAt: invitation.expiresAt.toISOString(),

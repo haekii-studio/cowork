@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { apiRequest, buildQueryString, ProblemDetailsError, type ProblemDetailsPayload } from "./http";
 import type {
+  AiUsageSummaryView,
   AdminAppNavItemView,
   AppAuthMode,
   AppCapability,
@@ -63,6 +64,7 @@ import type {
   LlmProviderView,
   LoginResponseView,
   McpAuditLogView,
+  MemberDetailView,
   MessagingDirectoryView,
   NotificationListView,
   NotificationView,
@@ -78,6 +80,8 @@ import type {
   OntologyStatus,
   PatScope,
   PatView,
+  PermissionCatalogView,
+  PermissionKey,
   ProjectContextBindingView,
   ProjectSnippets,
   ProjectView,
@@ -85,11 +89,14 @@ import type {
   PublicInvitationView,
   RegisteredAppView,
   RevisionView,
+  RoleView,
   RotatedWebhookSecretView,
   RunRoutineResultView,
   SecurityAuditLogView,
   SyncFeedResult,
   SyncGitRepoResultView,
+  TeamsListView,
+  TeamView,
   TestMailResultView,
   UploadBrandingLogoPayload,
   UploadedMediaView,
@@ -108,6 +115,11 @@ export const denQueryKeys = {
   mySessions: ["auth", "sessions"] as const,
   branding: ["workspace", "branding"] as const,
   users: ["auth", "users"] as const,
+  memberDetail: (userId: string) => ["auth", "users", userId] as const,
+  myAiUsage: ["auth", "me", "ai-usage"] as const,
+  roles: ["roles"] as const,
+  permissionCatalog: ["roles", "permissions"] as const,
+  teams: ["teams"] as const,
   ontologyStats: ["ontology", "stats"] as const,
   ontologyList: (params: Record<string, unknown>) => ["ontology", "entities", params] as const,
   ontologyDetail: (entityKey: string) => ["ontology", "entity", entityKey] as const,
@@ -238,6 +250,12 @@ export const denApi = {
         body: JSON.stringify(payload),
       }),
     me: () => apiRequest<UserView>("/api/v1/auth/me"),
+    updateMe: (payload: { displayName?: string; title?: string }) =>
+      apiRequest<UserView>("/api/v1/auth/me", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    getMyAiUsage: () => apiRequest<AiUsageSummaryView>("/api/v1/auth/me/ai-usage"),
     listMySessions: () => apiRequest<UserSessionsListView>("/api/v1/auth/sessions"),
     renameMySession: (sessionId: string, deviceName: string) =>
       apiRequest<UserSessionView>(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
@@ -253,15 +271,44 @@ export const denApi = {
         method: "DELETE",
       }),
     listUsers: () => apiRequest<UserView[]>("/api/v1/auth/users"),
+    getMemberDetail: (userId: string) =>
+      apiRequest<MemberDetailView>(`/api/v1/auth/users/${encodeURIComponent(userId)}`),
     createUser: (payload: {
       email: string;
       displayName: string;
+      title?: string;
       password: string;
       role: UserRole;
+      roleIds?: string[];
+      monthlyTokenLimit?: number | null;
+      quotaEnforceHardBlock?: boolean;
     }) =>
       apiRequest<UserView>("/api/v1/auth/users", {
         method: "POST",
         body: JSON.stringify(payload),
+      }),
+    updateMember: (
+      userId: string,
+      payload: {
+        displayName?: string;
+        title?: string;
+        monthlyTokenLimit?: number | null;
+        quotaEnforceHardBlock?: boolean;
+      },
+    ) =>
+      apiRequest<MemberDetailView>(`/api/v1/auth/users/${encodeURIComponent(userId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    replaceUserRoles: (userId: string, roleIds: string[]) =>
+      apiRequest<MemberDetailView>(`/api/v1/auth/users/${encodeURIComponent(userId)}/roles`, {
+        method: "PUT",
+        body: JSON.stringify({ roleIds }),
+      }),
+    replaceUserTeams: (userId: string, teamIds: string[], primaryTeamId: string | null) =>
+      apiRequest<MemberDetailView>(`/api/v1/auth/users/${encodeURIComponent(userId)}/teams`, {
+        method: "PUT",
+        body: JSON.stringify({ teamIds, primaryTeamId }),
       }),
     updateUserStatus: (userId: string, isActive: boolean) =>
       apiRequest<UserView>(`/api/v1/auth/users/${encodeURIComponent(userId)}/status`, {
@@ -272,6 +319,11 @@ export const denApi = {
       apiRequest<UserSessionsListView>(
         `/api/v1/auth/users/${encodeURIComponent(userId)}/sessions`,
       ),
+    revokeUserSession: (userId: string, sessionId: string) =>
+      apiRequest<void>(
+        `/api/v1/auth/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}`,
+        { method: "DELETE" },
+      ),
     revokeUserSessions: (userId: string) =>
       apiRequest<{ revokedCount: number }>(
         `/api/v1/auth/users/${encodeURIComponent(userId)}/sessions`,
@@ -281,7 +333,12 @@ export const denApi = {
 
   invitations: {
     list: () => apiRequest<UserInvitationView[]>("/api/v1/admin/invitations"),
-    create: (payload: { email: string; role: UserRole; expiresInDays?: number }) =>
+    create: (payload: {
+      email: string;
+      role: UserRole;
+      roleIds?: string[];
+      expiresInDays?: number;
+    }) =>
       apiRequest<CreatedInvitationView>("/api/v1/admin/invitations", {
         method: "POST",
         body: JSON.stringify(payload),
@@ -299,8 +356,97 @@ export const denApi = {
       }),
   },
 
+  roles: {
+    list: () => apiRequest<RoleView[]>("/api/v1/roles"),
+    permissions: () => apiRequest<PermissionCatalogView>("/api/v1/roles/permissions"),
+    create: (payload: {
+      slug: string;
+      name: string;
+      description?: string;
+      position?: number;
+      permissions?: PermissionKey[];
+    }) =>
+      apiRequest<RoleView>("/api/v1/admin/roles", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    update: (
+      id: string,
+      payload: {
+        name?: string;
+        description?: string;
+        position?: number;
+        permissions?: PermissionKey[];
+      },
+    ) =>
+      apiRequest<RoleView>(`/api/v1/admin/roles/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    replaceMembers: (id: string, userIds: string[]) =>
+      apiRequest<RoleView>(`/api/v1/admin/roles/${encodeURIComponent(id)}/members`, {
+        method: "PUT",
+        body: JSON.stringify({ userIds }),
+      }),
+    remove: (id: string) =>
+      apiRequest<void>(`/api/v1/admin/roles/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
+  },
+
+  teams: {
+    list: () => apiRequest<TeamsListView>("/api/v1/teams"),
+    create: (payload: {
+      slug: string;
+      name: string;
+      description?: string;
+      parentId?: string | null;
+      leadUserId?: string | null;
+      position?: number;
+    }) =>
+      apiRequest<TeamView>("/api/v1/admin/teams", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    update: (
+      id: string,
+      payload: {
+        name?: string;
+        description?: string;
+        parentId?: string | null;
+        leadUserId?: string | null;
+        position?: number;
+      },
+    ) =>
+      apiRequest<TeamView>(`/api/v1/admin/teams/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    replaceMembers: (id: string, members: Array<{ userId: string; isPrimary: boolean }>) =>
+      apiRequest<TeamView>(`/api/v1/admin/teams/${encodeURIComponent(id)}/members`, {
+        method: "PUT",
+        body: JSON.stringify({ members }),
+      }),
+    remove: (id: string) =>
+      apiRequest<void>(`/api/v1/admin/teams/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
+  },
+
   groups: {
-    list: () => apiRequest<GroupView[]>("/api/v1/groups"),
+    list: () =>
+      apiRequest<RoleView[]>("/api/v1/roles").then((list): GroupView[] =>
+        list.map((r) => ({
+          id: r.id,
+          slug: r.slug,
+          name: r.name,
+          description: r.description,
+          memberIds: r.memberIds,
+          memberCount: r.memberCount,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+        })),
+      ),
     create: (payload: { slug: string; name: string; description?: string }) =>
       apiRequest<GroupView>("/api/v1/admin/groups", {
         method: "POST",
@@ -371,6 +517,7 @@ export const denApi = {
       authMode: AppAuthMode;
       capabilities?: AppCapability[];
       requestedScopes?: OAuthScope[];
+      allowedRoleIds?: string[];
       allowedGroupIds?: string[];
       installForOrg?: boolean;
       pinned?: boolean;
@@ -381,7 +528,7 @@ export const denApi = {
       }),
     approve: (
       slug: string,
-      payload?: { allowedGroupIds?: string[]; installForOrg?: boolean },
+      payload?: { allowedRoleIds?: string[]; allowedGroupIds?: string[]; installForOrg?: boolean },
     ) =>
       apiRequest<RegisteredAppView>(`/api/v1/apps/${encodeURIComponent(slug)}/approve`, {
         method: "POST",
@@ -409,6 +556,7 @@ export const denApi = {
         redirectUris?: string[];
         authMode?: AppAuthMode;
         requestedScopes?: OAuthScope[];
+        allowedRoleIds?: string[];
         allowedGroupIds?: string[];
       },
     ) =>

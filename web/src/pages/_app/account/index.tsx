@@ -60,6 +60,8 @@ function AccountProfilePage() {
 
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [editingTitle, setEditingTitle] = useState(user.title ?? "");
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
   const passwordDialogRef = useRef<HTMLDialogElement>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -77,6 +79,26 @@ function AccountProfilePage() {
   const sessionsQuery = useQuery({
     queryKey: denQueryKeys.mySessions,
     queryFn: () => denApi.auth.listMySessions(),
+  });
+
+  const aiUsageQuery = useQuery({
+    queryKey: denQueryKeys.myAiUsage,
+    queryFn: () => denApi.auth.getMyAiUsage(),
+  });
+
+  const updateTitleMutation = useMutation({
+    mutationFn: (title: string) => denApi.auth.updateMe({ title }),
+    onSuccess: () => {
+      setIsEditingTitle(false);
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      toast.show({ title: "타이틀을 저장했습니다.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "타이틀 저장에 실패했습니다.",
+        color: "danger",
+      });
+    },
   });
 
   const revokeMutation = useMutation({
@@ -212,24 +234,177 @@ function AccountProfilePage() {
           control={<span className="den-mono">{user.email}</span>}
         />
         <SettingsRow
-          label="역할 · 권한"
-          description={
-            isAdmin
-              ? "Git 연동·익스텐션·인앱 승인, 초대장, 그룹, SMTP 및 사용자 관리를 수행할 수 있습니다."
-              : "허용된 인앱을 사용하고 회사 지식과 익스텐션을 탐색할 수 있습니다."
-          }
+          label="타이틀"
+          description="직함 또는 담당 업무를 자유롭게 표시합니다."
           control={
-            <Badge color={isAdmin ? "brand" : "neutral"} size="s">
-              {getRoleLabel(user.role)}
-            </Badge>
+            isEditingTitle ? (
+              <form
+                className="den-row"
+                style={{ gap: "6px" }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateTitleMutation.mutate(editingTitle);
+                }}
+              >
+                <TextField
+                  variant="filled"
+                  size="s"
+                  aria-label="타이틀"
+                  placeholder="예: 프로덕트 엔지니어"
+                  value={editingTitle}
+                  onChange={(e) => setEditingTitle(e.target.value)}
+                  style={{ minWidth: "150px" }}
+                />
+                <Button
+                  type="submit"
+                  color="brand"
+                  variant="accent"
+                  size="xs"
+                  loading={updateTitleMutation.isPending}
+                >
+                  저장
+                </Button>
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  onClick={() => {
+                    setIsEditingTitle(false);
+                    setEditingTitle(user.title ?? "");
+                  }}
+                >
+                  취소
+                </Button>
+              </form>
+            ) : (
+              <div className="den-row" style={{ gap: "8px" }}>
+                <span className={user.title ? undefined : "den-muted"}>
+                  {user.title || "미입력"}
+                </span>
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  onClick={() => {
+                    setEditingTitle(user.title ?? "");
+                    setIsEditingTitle(true);
+                  }}
+                >
+                  편집
+                </Button>
+              </div>
+            )
           }
         />
+        <SettingsRow
+          label="보유 역할"
+          description="관리자가 부여한 다중 역할이며 기능 스위치 권한이 합집합으로 적용됩니다."
+          control={
+            <div className="den-row" style={{ gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+              {(user.roles && user.roles.length > 0 ? user.roles : null)?.map((r) => (
+                <Badge key={r.id} color={r.isSystem && r.slug !== "member" ? "brand" : "neutral"} size="s">
+                  {r.name}
+                </Badge>
+              )) ?? (
+                <Badge color={isAdmin ? "brand" : "neutral"} size="s">
+                  {getRoleLabel(user.role)}
+                </Badge>
+              )}
+            </div>
+          }
+        />
+        {user.teamsEnabled && user.teams && user.teams.length > 0 ? (
+          <SettingsRow
+            label="소속 팀"
+            description="결재선과 인앱 HR에 공유되는 소속 팀입니다."
+            control={
+              <div className="den-row" style={{ gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                {user.teams.map((t) => (
+                  <Badge key={t.id} color={t.isPrimary ? "brand" : "neutral"} variant={t.isPrimary ? "filled" : "outlined"} size="s">
+                    {t.name}
+                    {t.isPrimary ? " (대표)" : ""}
+                  </Badge>
+                ))}
+              </div>
+            }
+          />
+        ) : null}
         <SettingsRow
           label="계정 생성 시각"
           control={
             <span className="den-muted">{new Date(user.createdAt).toLocaleString("ko-KR")}</span>
           }
         />
+      </SettingsSection>
+
+      <SettingsSection
+        title="당월 AI 사용량 · 한도"
+        description="회사 공용 키(org)와 추후 데스크탑 앱 개인 키(personal)를 분리해 집계합니다."
+      >
+        {(() => {
+          const usage = aiUsageQuery.data ?? user.aiUsage;
+          if (!usage) {
+            return (
+              <SettingsRow
+                label="사용량 불러오는 중"
+                control={<Spinner size="s" label="AI 사용량 로딩 중" />}
+              />
+            );
+          }
+          const percentClamped = Math.min(100, Math.max(0, usage.usagePercent));
+          return (
+            <>
+              <SettingsRow
+                label={`회사 공용 키 (${usage.monthKey})`}
+                description={
+                  usage.monthlyTokenLimit
+                    ? `한도 ${usage.monthlyTokenLimit.toLocaleString("ko-KR")} 토큰 중 ${usage.usagePercent}% 사용${usage.quotaEnforceHardBlock ? " · 초과 시 차단" : " · 경고 알림"}`
+                    : "월간 한도 무제한"
+                }
+                control={
+                  <div className="coop-usage-right">
+                    <strong className="den-tabular">
+                      {usage.orgTotalTokens.toLocaleString("ko-KR")} 토큰
+                    </strong>
+                    {usage.status === "blocked" ? (
+                      <Badge color="danger" size="xs">
+                        차단됨
+                      </Badge>
+                    ) : usage.status === "warn_100" ? (
+                      <Badge color="danger" size="xs">
+                        한도 초과
+                      </Badge>
+                    ) : usage.status === "warn_80" ? (
+                      <Badge color="warning" size="xs">
+                        80%+
+                      </Badge>
+                    ) : null}
+                  </div>
+                }
+              />
+              {usage.monthlyTokenLimit ? (
+                <div className="coop-quota-bar-wrap">
+                  <div className="coop-quota-bar-track">
+                    <div
+                      className="coop-quota-bar-fill"
+                      data-status={usage.status}
+                      style={{ width: `${percentClamped}%` }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+              <SettingsRow
+                label="개인 BYOK 키"
+                description="개인 LLM 키 사용량은 회사 한도와 분리 집계되며 차단되지 않습니다."
+                control={
+                  <span className="den-tabular den-muted">
+                    {usage.personalTotalTokens.toLocaleString("ko-KR")} 토큰
+                  </span>
+                }
+              />
+            </>
+          );
+        })()}
       </SettingsSection>
 
       <SettingsSection

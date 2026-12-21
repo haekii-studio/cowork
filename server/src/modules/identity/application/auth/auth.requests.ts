@@ -25,8 +25,41 @@ export class CreateUserRequest extends createZodDto(
   z.object({
     email: z.string().trim().email(),
     displayName: z.string().trim().min(1).max(80),
+    title: z.string().trim().max(80).optional(),
     password: z.string().min(12).max(128),
-    role: z.enum(["admin", "member"]).default("member"),
+    role: z.enum(["owner", "admin", "member"]).default("member"),
+    roleIds: z.array(z.string().uuid()).max(30).optional(),
+    monthlyTokenLimit: z.coerce.number().int().min(0).max(10_000_000_000).nullable().optional(),
+    quotaEnforceHardBlock: z.boolean().optional(),
+  }),
+) {}
+
+export class UpdateMyProfileRequest extends createZodDto(
+  z.object({
+    displayName: z.string().trim().min(1).max(80).optional(),
+    title: z.string().trim().max(80).optional(),
+  }),
+) {}
+
+export class UpdateMemberRequest extends createZodDto(
+  z.object({
+    displayName: z.string().trim().min(1).max(80).optional(),
+    title: z.string().trim().max(80).optional(),
+    monthlyTokenLimit: z.coerce.number().int().min(0).max(10_000_000_000).nullable().optional(),
+    quotaEnforceHardBlock: z.boolean().optional(),
+  }),
+) {}
+
+export class ReplaceUserRolesRequest extends createZodDto(
+  z.object({
+    roleIds: z.array(z.string().uuid()).max(50),
+  }),
+) {}
+
+export class ReplaceUserTeamsRequest extends createZodDto(
+  z.object({
+    teamIds: z.array(z.string().uuid()).max(50),
+    primaryTeamId: z.string().uuid().nullable().optional(),
   }),
 ) {}
 

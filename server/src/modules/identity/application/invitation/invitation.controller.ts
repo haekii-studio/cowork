@@ -18,7 +18,7 @@ import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import type { ClientDeviceContext } from "../../domain/session/device-agent.policy";
 import type { AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
-import { CurrentPrincipal, RequireRoles } from "../auth.decorators";
+import { CurrentPrincipal, RequirePermissions } from "../auth.decorators";
 import type {
   CreatedInvitationView,
   InvitationPreviewView,
@@ -38,8 +38,8 @@ export class InvitationController {
 
   @Get("admin/invitations")
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "조직원 초대장 목록 조회 (관리자 전용)" })
+  @RequirePermissions("org.members")
+  @ApiOperation({ summary: "조직원 초대장 목록 조회 (org.members 권한)" })
   listInvitations(): Promise<InvitationView[]> {
     return this.invitationService.listInvitations();
   }
@@ -47,8 +47,8 @@ export class InvitationController {
   @Post("admin/invitations")
   @HttpCode(201)
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "조직원 초대장 발급 및 이메일 발송 (관리자 전용)" })
+  @RequirePermissions("org.members")
+  @ApiOperation({ summary: "조직원 초대장 발급 및 이메일 발송 (org.members 권한)" })
   createInvitation(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateInvitationRequest) body: CreateInvitationRequest,
@@ -60,8 +60,8 @@ export class InvitationController {
   @Delete("admin/invitations/:id")
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "대기 중인 초대장 취소 (관리자 전용)" })
+  @RequirePermissions("org.members")
+  @ApiOperation({ summary: "대기 중인 초대장 취소 (org.members 권한)" })
   revokeInvitation(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("id") id: string,

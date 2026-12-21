@@ -15,7 +15,7 @@ import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-valida
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   type AuthPrincipal,
 } from "../../../identity";
 import {
@@ -74,8 +74,8 @@ export class AppController {
 
   @Post("apps")
   @HttpCode(201)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "인앱 수동 등록 및 OAuth 클라이언트 자동 발급 (관리자 전용)" })
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "인앱 수동 등록 및 OAuth 클라이언트 자동 발급 (apps.approve 권한)" })
   register(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(RegisterAppRequest) body: RegisterAppRequest,
@@ -85,8 +85,8 @@ export class AppController {
 
   @Patch("apps/:slug")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "등록된 인앱 매니페스트·메타데이터 수정 (관리자 전용)" })
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "등록된 인앱 매니페스트·메타데이터 수정 (apps.approve 권한)" })
   update(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,
@@ -97,8 +97,8 @@ export class AppController {
 
   @Post("apps/:slug/approve")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "Git 감지 인앱 설치·SSO 활성화 또는 스코프/Origin 변경 재승인 (관리자 전용)" })
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "Git 감지 인앱 설치·SSO 활성화 또는 스코프/Origin 변경 재승인 (apps.approve 권한)" })
   approve(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,
@@ -109,8 +109,8 @@ export class AppController {
 
   @Post("apps/:slug/reject-update")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "재승인 대기 중인 인앱 변경을 거절하고 기존 승인 설정 유지 (관리자 전용)" })
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "재승인 대기 중인 인앱 변경을 거절하고 기존 승인 설정 유지 (apps.approve 권한)" })
   rejectUpdate(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,
@@ -120,8 +120,8 @@ export class AppController {
 
   @Delete("apps/:slug")
   @HttpCode(204)
-  @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "인앱 소프트 삭제 및 연결 OAuth 클라이언트 비활성화 (관리자 전용)" })
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "인앱 소프트 삭제 및 연결 OAuth 클라이언트 비활성화 (apps.approve 권한)" })
   remove(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,
@@ -172,7 +172,7 @@ export class AppController {
   }
 
   @Get("admin/apps")
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("apps.approve")
   @ApiOperation({ summary: "관리 화면(adminUrl)을 보유한 조직 설치 인앱 목록 (관리자 사이드바용)" })
   listAdminNavApps(): Promise<AdminAppNavItemView[]> {
     return this.service.listAdminNavApps();

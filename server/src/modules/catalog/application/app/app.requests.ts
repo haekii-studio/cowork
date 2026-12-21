@@ -5,6 +5,7 @@ const appAuthModeSchema = z.enum(["none", "oauth"]);
 const appCapabilitySchema = z.enum(["ui", "mcp", "a2ui"]);
 const oauthScopeSchema = z.enum([
   "identity:read",
+  "org:read",
   "notifications:write",
   "files:read",
   "files:write",
@@ -43,6 +44,8 @@ const registerAppSchema = z.object({
   authMode: appAuthModeSchema.default("none"),
   capabilities: z.array(appCapabilitySchema).max(3).optional(),
   requestedScopes: z.array(oauthScopeSchema).max(20).optional(),
+  allowedRoleIds: z.array(z.string().uuid()).max(50).optional(),
+  /** @deprecated allowedRoleIds 별칭입니다. */
   allowedGroupIds: z.array(z.string().uuid()).max(50).optional(),
   installForOrg: z.boolean().default(true),
   pinned: z.boolean().default(false),
@@ -69,6 +72,8 @@ export class UninstallAppQuery extends createZodDto(
 
 export class ApproveAppRequest extends createZodDto(
   z.object({
+    allowedRoleIds: z.array(z.string().uuid()).max(50).optional(),
+    /** @deprecated allowedRoleIds 별칭입니다. */
     allowedGroupIds: z.array(z.string().uuid()).max(50).optional(),
     installForOrg: z.boolean().default(true),
   }),

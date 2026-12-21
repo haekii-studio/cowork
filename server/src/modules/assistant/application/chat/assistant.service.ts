@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -12,7 +12,15 @@ import {
   type CatalogItemDetail,
 } from "../../../catalog";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
-import type { AuthPrincipal } from "../../../identity";
+import {
+  IDENTITY_FACADE_TOKEN,
+  type AuthPrincipal,
+  type IdentityFacade,
+} from "../../../identity";
+import {
+  NOTIFICATIONS_FACADE_TOKEN,
+  type NotificationsFacade,
+} from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type {
   AssistantToolCallRecord,
@@ -81,6 +89,10 @@ export class AssistantService {
     @Inject(FEED_FACADE_TOKEN) private readonly feed: FeedFacade,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(IDENTITY_FACADE_TOKEN) private readonly identity?: IdentityFacade,
+    @Optional()
+    @Inject(NOTIFICATIONS_FACADE_TOKEN)
+    private readonly notifications?: NotificationsFacade,
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
@@ -557,6 +569,15 @@ export class AssistantService {
         : await this.ensurePersonalProfile(principal);
 
     const llm = await this.resolveLlmConfigOrThrow(profile);
+    if (this.identity) {
+      const quota = await this.identity.checkAiQuota(principal.userId, "org");
+      if (quota.shouldBlock) {
+        throw new BusinessException(
+          AssistantErrorCode.QUOTA_EXCEEDED,
+          `이번 달 회사 공용 AI 토큰 한도(${quota.monthlyTokenLimit?.toLocaleString("ko-KR")} 토큰)를 초과했습니다. 관리자에게 한도 조정을 요청하세요.`,
+        );
+      }
+    }
     return { profile, thread, llm };
   }
 
@@ -748,6 +769,8 @@ export class AssistantService {
         return record;
       });
 
+      await this.dispatchAiQuotaAlertsIfNeeded(principal.userId, principal.displayName);
+
       options.onEvent("done", {
         threadTitle: thread.title,
         message: AssistantService.toMessageView(savedAssistant),
@@ -812,6 +835,15 @@ export class AssistantService {
     }
 
     const llm = await this.resolveLlmConfigOrThrow(profile);
+    if (this.identity) {
+      const quota = await this.identity.checkAiQuota(principal.userId, "org");
+      if (quota.shouldBlock) {
+        throw new BusinessException(
+          AssistantErrorCode.QUOTA_EXCEEDED,
+          `이번 달 회사 공용 AI 토큰 한도(${quota.monthlyTokenLimit?.toLocaleString("ko-KR")} 토큰)를 초과했습니다. 관리자에게 한도 조정을 요청하세요.`,
+        );
+      }
+    }
     const lastUserMessage =
       [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
@@ -938,6 +970,8 @@ export class AssistantService {
         inputTokens,
         outputTokens,
       });
+
+      await this.dispatchAiQuotaAlertsIfNeeded(principal.userId, principal.displayName);
 
       return {
         text: contentToSave,
@@ -1419,6 +1453,26 @@ export class AssistantService {
       avatarUrl: profile.avatarUrl,
       isDefault: profile.isDefault,
     };
+  }
+
+  private async dispatchAiQuotaAlertsIfNeeded(userId: string, displayName: string): Promise<void> {
+    if (!this.identity || !this.notifications) return;
+    try {
+      const alert = await this.identity.consumeAiQuotaAlert(userId);
+      if (!alert || !alert.crossedWarningThreshold) return;
+      const adminIds = await this.identity.listAdminUserIds();
+      const recipients = Array.from(new Set([userId, ...adminIds]));
+      const percentLabel = `${alert.crossedWarningThreshold}%`;
+      await this.notifications.send({
+        userIds: recipients,
+        appSlug: null,
+        title: `월간 AI 토큰 사용량 ${percentLabel} 도달 (${displayName})`,
+        body: `${alert.monthKey} 기준 ${alert.usedOrgTokens.toLocaleString("ko-KR")} / ${(alert.monthlyTokenLimit ?? 0).toLocaleString("ko-KR")} 토큰(${alert.usagePercent}%)을 사용했습니다.${alert.enforceHardBlock ? " 100% 도달 시 회사 공용 키 호출이 차단됩니다." : ""}`,
+        deepLinkPath: "/account",
+      });
+    } catch {
+      // 알림 발송 실패가 AI 응답 흐름을 중단시키지 않도록 보호합니다.
+    }
   }
 
   private static toApprovalView(approval: AssistantApproval): AssistantApprovalView {

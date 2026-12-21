@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   doublePrecision,
   index,
@@ -24,9 +25,14 @@ export const users = pgTable(
     id: uuid("id").primaryKey(),
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
+    title: text("title").notNull().default(""),
     passwordHash: text("password_hash"),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
     isActive: boolean("is_active").notNull().default(true),
+    monthlyTokenLimit: bigint("monthly_token_limit", { mode: "number" }),
+    quotaEnforceHardBlock: boolean("quota_enforce_hard_block").notNull().default(false),
+    quotaWarn80Month: text("quota_warn_80_month"),
+    quotaWarn100Month: text("quota_warn_100_month"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -137,6 +143,7 @@ export const userInvitations = pgTable(
     id: uuid("id").primaryKey(),
     email: text("email").notNull(),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
+    roleIds: uuid("role_ids").array().notNull().default(sql`'{}'::uuid[]`),
     invitedBy: uuid("invited_by")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -154,38 +161,86 @@ export const userInvitations = pgTable(
   ],
 );
 
-export const groups = pgTable(
-  "groups",
+export const roles = pgTable(
+  "roles",
   {
     id: uuid("id").primaryKey(),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    position: integer("position").notNull().default(0),
+    isSystem: boolean("is_system").notNull().default(false),
+    permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("uq_groups_slug_active")
+    uniqueIndex("uq_roles_slug_active")
       .on(t.slug)
       .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 
-export const groupMembers = pgTable(
-  "group_members",
+export const userRoles = pgTable(
+  "user_roles",
   {
-    groupId: uuid("group_id")
-      .notNull()
-      .references(() => groups.id, { onDelete: "cascade" }),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.groupId, t.userId] }),
-    index("idx_group_members_user_id").on(t.userId),
+    primaryKey({ columns: [t.userId, t.roleId] }),
+    index("idx_user_roles_role_id").on(t.roleId),
+  ],
+);
+
+export const teams = pgTable(
+  "teams",
+  {
+    id: uuid("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    parentId: uuid("parent_id"),
+    leadUserId: uuid("lead_user_id").references(() => users.id, { onDelete: "set null" }),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_teams_slug_active")
+      .on(t.slug)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_teams_parent_position")
+      .on(t.parentId, t.position)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.teamId, t.userId] }),
+    uniqueIndex("uq_team_members_primary_user")
+      .on(t.userId)
+      .where(sql`${t.isPrimary} = true`),
+    index("idx_team_members_user_id").on(t.userId),
   ],
 );
 
@@ -980,6 +1035,10 @@ export const assistantMessages = pgTable(
       .notNull()
       .default([]),
     modelUsed: text("model_used"),
+    billingSource: text("billing_source")
+      .notNull()
+      .default("org")
+      .$type<"org" | "personal">(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
     estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
@@ -1066,6 +1125,7 @@ export const appManifests = pgTable("app_manifests", {
   oauthClientId: text("oauth_client_id"),
   requestedScopes: text("requested_scopes").array().notNull().default(sql`'{}'::text[]`),
   allowedGroupIds: uuid("allowed_group_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  allowedRoleIds: uuid("allowed_role_ids").array().notNull().default(sql`'{}'::uuid[]`),
   capabilities: text("capabilities")
     .array()
     .notNull()
@@ -1466,6 +1526,10 @@ export const chatBotRuns = pgTable(
       .default("running")
       .$type<"running" | "completed" | "failed" | "cancelled">(),
     modelUsed: text("model_used"),
+    billingSource: text("billing_source")
+      .notNull()
+      .default("org")
+      .$type<"org" | "personal">(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
     estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
@@ -1557,8 +1621,10 @@ export const schema = {
   projects,
   projectMembers,
   userInvitations,
-  groups,
-  groupMembers,
+  roles,
+  userRoles,
+  teams,
+  teamMembers,
   authOtps,
   oauthClients,
   oauthGrants,

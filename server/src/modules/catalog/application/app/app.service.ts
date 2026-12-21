@@ -111,7 +111,7 @@ export class AppService {
         authMode: body.authMode,
         capabilities: body.capabilities,
         requestedScopes: body.requestedScopes ?? [],
-        allowedGroupIds: body.allowedGroupIds ?? [],
+        allowedGroupIds: body.allowedRoleIds ?? body.allowedGroupIds ?? [],
         approvalStatus: "approved",
         now,
       });
@@ -196,7 +196,7 @@ export class AppService {
           authMode: body.authMode,
           capabilities: body.capabilities,
           requestedScopes: body.requestedScopes,
-          allowedGroupIds: body.allowedGroupIds,
+          allowedGroupIds: body.allowedRoleIds ?? body.allowedGroupIds,
         },
         now,
       );
@@ -346,8 +346,9 @@ export class AppService {
           ? record.item.spec.redirectUris.filter((u): u is string => typeof u === "string")
           : [];
         redirectUris = specRedirect;
-        if (body.allowedGroupIds !== undefined) {
-          record.manifest.update({ allowedGroupIds: body.allowedGroupIds }, now);
+        const nextAllowedRoles = body.allowedRoleIds ?? body.allowedGroupIds;
+        if (nextAllowedRoles !== undefined) {
+          record.manifest.update({ allowedGroupIds: nextAllowedRoles }, now);
         }
         record.manifest.approveInstallation(now);
         record.item.update({ status: "verified" }, principal.userId, now);
@@ -497,7 +498,7 @@ export class AppService {
   }
 
   async listAccessibleApps(principal: AuthPrincipal): Promise<AppSummaryView[]> {
-    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const [records, installations, favorites] = await this.tx.inReadTx(async () =>
       Promise.all([
         this.appRepo.listAllApps(),
@@ -531,7 +532,7 @@ export class AppService {
    * 삭제·비활성화되거나 그룹 권한이 회수된 앱은 자동 필터링되어 사이드바에 깨진 항목이 남지 않습니다.
    */
   async listFavoriteApps(principal: AuthPrincipal): Promise<FavoriteAppItemView[]> {
-    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const [records, favorites] = await this.tx.inReadTx(async () =>
       Promise.all([
         this.appRepo.listAllApps(),
@@ -567,7 +568,7 @@ export class AppService {
   }
 
   async addFavoriteApp(principal: AuthPrincipal, slug: string): Promise<FavoriteAppItemView[]> {
-    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const now = this.clock.now();
 
     await this.tx.inWriteTx(async () => {
@@ -614,7 +615,7 @@ export class AppService {
   }
 
   async getAppLaunchContext(principal: AuthPrincipal, slug: string): Promise<AppDetailView> {
-    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const { record, installations, favorite } = await this.tx.inReadTx(async () => {
       const found = await this.appRepo.findAppBySlug(slug);
       if (!found) {
@@ -676,7 +677,7 @@ export class AppService {
       );
     }
 
-    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const now = this.clock.now();
 
     const detail = await this.tx.inWriteTx(async () => {
@@ -802,6 +803,7 @@ export class AppService {
       sourceDisconnected: record.manifest.sourceDisconnected,
       sourceDisconnectedReason: record.manifest.sourceDisconnectedReason,
       requestedScopes: [...record.manifest.requestedScopes],
+      allowedRoleIds: [...record.manifest.allowedGroupIds],
       allowedGroupIds: [...record.manifest.allowedGroupIds],
       installedScopes,
       pinned,

@@ -143,9 +143,9 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       {
         to: "/admin/users",
-        label: "멤버 · 그룹",
+        label: "멤버 · 역할 · 팀",
         shortLabel: "멤버",
-        description: "팀원 계정 · 초대 링크 · 인앱 권한 평면 그룹 관리",
+        description: "멤버 프로필·AI 한도, 역할 권한 스위치 16종, 선택적 팀 트리 관리",
         icon: "users",
         adminOnly: true,
       },

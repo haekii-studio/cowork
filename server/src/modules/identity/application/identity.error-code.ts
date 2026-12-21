@@ -51,6 +51,41 @@ export const IdentityErrorCode = {
     httpStatus: 404,
     defaultMessage: "초대장을 찾을 수 없거나 만료되었습니다.",
   },
+  LAST_OWNER_REQUIRED: {
+    code: "IDENTITY_LAST_OWNER_REQUIRED",
+    httpStatus: 409,
+    defaultMessage: "최소 1명의 활성 오너(owner) 계정이 필요합니다.",
+  },
+  AI_QUOTA_EXCEEDED: {
+    code: "IDENTITY_AI_QUOTA_EXCEEDED",
+    httpStatus: 429,
+    defaultMessage: "이번 달 회사 공용 AI 토큰 한도를 초과했습니다. 관리자에게 한도 조정을 요청하세요.",
+  },
+  ROLE_NOT_FOUND: {
+    code: "IDENTITY_ROLE_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "역할을 찾을 수 없습니다.",
+  },
+  ROLE_ALREADY_EXISTS: {
+    code: "IDENTITY_ROLE_ALREADY_EXISTS",
+    httpStatus: 409,
+    defaultMessage: "이미 같은 슬러그의 역할이 존재합니다.",
+  },
+  SYSTEM_ROLE_PROTECTED: {
+    code: "IDENTITY_SYSTEM_ROLE_PROTECTED",
+    httpStatus: 409,
+    defaultMessage: "기본 시스템 역할은 삭제하거나 핵심 권한을 축소할 수 없습니다.",
+  },
+  TEAM_NOT_FOUND: {
+    code: "IDENTITY_TEAM_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "팀을 찾을 수 없습니다.",
+  },
+  TEAM_ALREADY_EXISTS: {
+    code: "IDENTITY_TEAM_ALREADY_EXISTS",
+    httpStatus: 409,
+    defaultMessage: "이미 같은 슬러그의 팀이 존재합니다.",
+  },
   GROUP_NOT_FOUND: {
     code: "IDENTITY_GROUP_NOT_FOUND",
     httpStatus: 404,

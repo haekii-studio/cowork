@@ -32,6 +32,8 @@ export interface AppSummaryView {
   sourceDisconnected: boolean;
   sourceDisconnectedReason: string | null;
   requestedScopes: OAuthScope[];
+  allowedRoleIds: string[];
+  /** @deprecated allowedRoleIds 별칭입니다. */
   allowedGroupIds: string[];
   installedScopes: AppInstallScope[];
   pinned: boolean;

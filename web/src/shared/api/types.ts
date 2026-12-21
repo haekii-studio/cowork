@@ -1,4 +1,72 @@
 export type UserRole = "owner" | "admin" | "member";
+export type PermissionKey =
+  | "org.settings"
+  | "org.members"
+  | "org.audit"
+  | "apps.personal"
+  | "apps.team.publish"
+  | "apps.approve"
+  | "mcp.token"
+  | "skills.read"
+  | "skills.propose"
+  | "git.manage"
+  | "ontology.read"
+  | "ontology.propose"
+  | "ontology.write"
+  | "chat.use"
+  | "bots.personal"
+  | "bots.org.manage";
+
+export type PermissionGroupId = "org" | "collab" | "apps" | "ontology";
+export type AiQuotaStatus = "ok" | "warn_80" | "warn_100" | "blocked";
+
+export interface PermissionDefinition {
+  key: PermissionKey;
+  group: PermissionGroupId;
+  title: string;
+  description: string;
+}
+
+export interface PermissionGroupMeta {
+  id: PermissionGroupId;
+  label: string;
+  description: string;
+}
+
+export interface PermissionCatalogView {
+  groups: PermissionGroupMeta[];
+  permissions: PermissionDefinition[];
+}
+
+export interface MemberRoleBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isSystem: boolean;
+}
+
+export interface MemberTeamBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isPrimary: boolean;
+}
+
+export interface AiUsageSummaryView {
+  monthKey: string;
+  orgInputTokens: number;
+  orgOutputTokens: number;
+  orgTotalTokens: number;
+  orgEstimatedCostUsd: number;
+  personalInputTokens: number;
+  personalOutputTokens: number;
+  personalTotalTokens: number;
+  personalEstimatedCostUsd: number;
+  monthlyTokenLimit: number | null;
+  quotaEnforceHardBlock: boolean;
+  usagePercent: number;
+  status: AiQuotaStatus;
+}
 export type OntologyNamespace =
   | "infra"
   | "secret"
@@ -45,10 +113,79 @@ export interface UserView {
   id: string;
   email: string;
   displayName: string;
+  title?: string;
   role: UserRole;
+  roleIds?: string[];
+  roles?: MemberRoleBadgeView[];
+  permissions?: PermissionKey[];
+  teams?: MemberTeamBadgeView[];
+  primaryTeamId?: string | null;
+  teamsEnabled?: boolean;
   isActive: boolean;
   activeSessionCount?: number;
+  monthlyTokenLimit?: number | null;
+  quotaEnforceHardBlock?: boolean;
+  aiUsage?: AiUsageSummaryView;
   createdAt: string;
+}
+
+export interface MemberDetailView extends UserView {
+  sessions: UserSessionsListView;
+  aiUsage: AiUsageSummaryView;
+  emailMfaEnabledByOrg: boolean;
+}
+
+export interface RoleView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  position: number;
+  isSystem: boolean;
+  permissions: PermissionKey[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamLeadView {
+  id: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+}
+
+export interface TeamMemberView {
+  userId: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+  isPrimary: boolean;
+}
+
+export interface TeamView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  parentId: string | null;
+  leadUserId: string | null;
+  leadUser: TeamLeadView | null;
+  position: number;
+  depth: number;
+  members: TeamMemberView[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamsListView {
+  teamsEnabled: boolean;
+  items: TeamView[];
 }
 
 export interface UserSessionView {
@@ -677,6 +814,10 @@ export type OAuthScope =
   | "identity:read"
   | "notifications:write"
   | "files:read"
+  | "identity:read"
+  | "org:read"
+  | "notifications:write"
+  | "files:read"
   | "files:write"
   | "ontology:read";
 
@@ -729,6 +870,7 @@ export interface AppSummaryView {
   sourceDisconnected?: boolean;
   sourceDisconnectedReason?: string | null;
   requestedScopes: OAuthScope[];
+  allowedRoleIds?: string[];
   allowedGroupIds: string[];
   installedScopes: AppInstallScope[];
   pinned: boolean;
@@ -832,6 +974,7 @@ export interface UserInvitationView {
   id: string;
   email: string;
   role: UserRole;
+  roleIds?: string[];
   invitedBy: string;
   status?: "pending" | "accepted" | "revoked" | "expired";
   expiresAt: string;
@@ -849,6 +992,7 @@ export interface CreatedInvitationView {
 export interface PublicInvitationView {
   email: string;
   role: UserRole;
+  roleNames?: string[];
   expiresAt: string;
   valid: boolean;
 }

@@ -1,7 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
+import type { BillingSource } from "../domain/role/permission-key";
 import type {
+  AiQuotaCheckResult,
   AuthPrincipal,
   IdentityFacade,
   OAuthAccessContext,
@@ -14,10 +16,11 @@ import type {
   UserSummary,
 } from "../identity.facade";
 import { AuthService } from "./auth/auth.service";
-import { GroupService } from "./group/group.service";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "./identity.query";
 import { OAuthService } from "./oauth/oauth.service";
 import { ProjectService } from "./project/project.service";
+import { RoleService } from "./role/role.service";
+import { TeamService } from "./team/team.service";
 import { PatService } from "./token/pat.service";
 
 @Injectable()
@@ -26,7 +29,8 @@ export class IdentityFacadeImpl implements IdentityFacade {
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(PatService) private readonly patService: PatService,
     @Inject(ProjectService) private readonly projectService: ProjectService,
-    @Inject(GroupService) private readonly groupService: GroupService,
+    @Inject(RoleService) private readonly roleService: RoleService,
+    @Inject(TeamService) private readonly teamService: TeamService,
     @Inject(OAuthService) private readonly oauthService: OAuthService,
     @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
@@ -68,16 +72,44 @@ export class IdentityFacadeImpl implements IdentityFacade {
     return this.oauthService.syncClient(params);
   }
 
+  listUserRoleIds(userId: string): Promise<string[]> {
+    return this.roleService.listUserRoleIds(userId);
+  }
+
+  listUserRoleSlugs(userId: string): Promise<string[]> {
+    return this.roleService.listUserRoleSlugs(userId);
+  }
+
+  listRoleMemberUserIds(roleIds: ReadonlyArray<string>): Promise<string[]> {
+    return this.roleService.listRoleMemberUserIds(roleIds);
+  }
+
+  listTeamMemberUserIds(teamIds: ReadonlyArray<string>): Promise<string[]> {
+    return this.teamService.listTeamMemberUserIds(teamIds);
+  }
+
   listUserGroupIds(userId: string): Promise<string[]> {
-    return this.groupService.listUserGroupIds(userId);
+    return this.roleService.listUserRoleIds(userId);
   }
 
   listUserGroupSlugs(userId: string): Promise<string[]> {
-    return this.groupService.listUserGroupSlugs(userId);
+    return this.roleService.listUserRoleSlugs(userId);
   }
 
   listGroupMemberUserIds(groupIds: ReadonlyArray<string>): Promise<string[]> {
-    return this.groupService.listGroupMemberUserIds(groupIds);
+    return this.roleService.listRoleMemberUserIds(groupIds);
+  }
+
+  checkAiQuota(userId: string, billingSource: BillingSource): Promise<AiQuotaCheckResult> {
+    return this.authService.checkAiQuota(userId, billingSource);
+  }
+
+  consumeAiQuotaAlert(userId: string): Promise<AiQuotaCheckResult | null> {
+    return this.authService.consumeAiQuotaAlert(userId);
+  }
+
+  listAdminUserIds(): Promise<string[]> {
+    return this.authService.listAdminUserIds();
   }
 
   resolveAuthorizedProject(params: {
@@ -111,7 +143,9 @@ export class IdentityFacadeImpl implements IdentityFacade {
         id: u.id,
         email: u.email,
         displayName: u.displayName,
+        title: u.title,
         role: u.role,
+        isActive: u.isActive,
       }));
   }
 

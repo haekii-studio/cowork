@@ -63,4 +63,9 @@ export const AssistantErrorCode = {
     httpStatus: 404,
     defaultMessage: "실행할 봇 루틴을 찾을 수 없습니다.",
   },
+  QUOTA_EXCEEDED: {
+    code: "ASSISTANT_QUOTA_EXCEEDED",
+    httpStatus: 429,
+    defaultMessage: "이번 달 회사 공용 AI 토큰 한도를 초과했습니다. 관리자에게 한도 조정을 요청하세요.",
+  },
 } as const satisfies Record<string, ErrorCode>;

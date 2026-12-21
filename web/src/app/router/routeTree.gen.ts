@@ -37,6 +37,9 @@ import { Route as AppMessagesRoomIdRouteImport } from './../../pages/_app/messag
 import { Route as AppOntologyIndexRouteImport } from './../../pages/_app/ontology/index'
 import { Route as AppOntologyEntityKeyRouteImport } from './../../pages/_app/ontology/$entityKey'
 import { Route as AppAdminAppsSlugRouteImport } from './../../pages/_app/admin/apps/$slug'
+import { Route as AppAdminRolesRoleIdRouteImport } from './../../pages/_app/admin/roles.$roleId'
+import { Route as AppAdminTeamsTeamIdRouteImport } from './../../pages/_app/admin/teams.$teamId'
+import { Route as AppAdminUsersUserIdRouteImport } from './../../pages/_app/admin/users_.$userId'
 import { Route as AppCatalogItemTypeSlugRouteImport } from './../../pages/_app/catalog/$itemType.$slug'
 
 const AppRoute = AppRouteImport.update({
@@ -178,6 +181,21 @@ const AppAdminAppsSlugRoute = AppAdminAppsSlugRouteImport.update({
   path: '/apps/$slug',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminRolesRoleIdRoute = AppAdminRolesRoleIdRouteImport.update({
+  id: '/roles/$roleId',
+  path: '/roles/$roleId',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminTeamsTeamIdRoute = AppAdminTeamsTeamIdRouteImport.update({
+  id: '/teams/$teamId',
+  path: '/teams/$teamId',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
+  id: '/users_/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppCatalogItemTypeSlugRoute = AppCatalogItemTypeSlugRouteImport.update({
   id: '/catalog/$itemType/$slug',
   path: '/catalog/$itemType/$slug',
@@ -212,6 +230,9 @@ export interface FileRoutesByFullPath {
   '/messages/': typeof AppMessagesIndexRoute
   '/ontology/': typeof AppOntologyIndexRoute
   '/admin/apps/$slug': typeof AppAdminAppsSlugRoute
+  '/admin/roles/$roleId': typeof AppAdminRolesRoleIdRoute
+  '/admin/teams/$teamId': typeof AppAdminTeamsTeamIdRoute
+  '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRoutesByTo {
@@ -241,6 +262,9 @@ export interface FileRoutesByTo {
   '/messages': typeof AppMessagesIndexRoute
   '/ontology': typeof AppOntologyIndexRoute
   '/admin/apps/$slug': typeof AppAdminAppsSlugRoute
+  '/admin/roles/$roleId': typeof AppAdminRolesRoleIdRoute
+  '/admin/teams/$teamId': typeof AppAdminTeamsTeamIdRoute
+  '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRoutesById {
@@ -273,6 +297,9 @@ export interface FileRoutesById {
   '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/ontology/': typeof AppOntologyIndexRoute
   '/_app/admin/apps/$slug': typeof AppAdminAppsSlugRoute
+  '/_app/admin/roles/$roleId': typeof AppAdminRolesRoleIdRoute
+  '/_app/admin/teams/$teamId': typeof AppAdminTeamsTeamIdRoute
+  '/_app/admin/users_/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRouteTypes {
@@ -305,6 +332,9 @@ export interface FileRouteTypes {
     | '/messages/'
     | '/ontology/'
     | '/admin/apps/$slug'
+    | '/admin/roles/$roleId'
+    | '/admin/teams/$teamId'
+    | '/admin/users/$userId'
     | '/catalog/$itemType/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -334,6 +364,9 @@ export interface FileRouteTypes {
     | '/messages'
     | '/ontology'
     | '/admin/apps/$slug'
+    | '/admin/roles/$roleId'
+    | '/admin/teams/$teamId'
+    | '/admin/users/$userId'
     | '/catalog/$itemType/$slug'
   id:
     | '__root__'
@@ -365,6 +398,9 @@ export interface FileRouteTypes {
     | '/_app/messages/'
     | '/_app/ontology/'
     | '/_app/admin/apps/$slug'
+    | '/_app/admin/roles/$roleId'
+    | '/_app/admin/teams/$teamId'
+    | '/_app/admin/users_/$userId'
     | '/_app/catalog/$itemType/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -572,6 +608,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAppsSlugRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/roles/$roleId': {
+      id: '/_app/admin/roles/$roleId'
+      path: '/roles/$roleId'
+      fullPath: '/admin/roles/$roleId'
+      preLoaderRoute: typeof AppAdminRolesRoleIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/teams/$teamId': {
+      id: '/_app/admin/teams/$teamId'
+      path: '/teams/$teamId'
+      fullPath: '/admin/teams/$teamId'
+      preLoaderRoute: typeof AppAdminTeamsTeamIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/users_/$userId': {
+      id: '/_app/admin/users_/$userId'
+      path: '/users/$userId'
+      fullPath: '/admin/users/$userId'
+      preLoaderRoute: typeof AppAdminUsersUserIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/catalog/$itemType/$slug': {
       id: '/_app/catalog/$itemType/$slug'
       path: '/catalog/$itemType/$slug'
@@ -593,6 +650,9 @@ interface AppAdminRouteChildren {
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppAdminAppsSlugRoute: typeof AppAdminAppsSlugRoute
+  AppAdminRolesRoleIdRoute: typeof AppAdminRolesRoleIdRoute
+  AppAdminTeamsTeamIdRoute: typeof AppAdminTeamsTeamIdRoute
+  AppAdminUsersUserIdRoute: typeof AppAdminUsersUserIdRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
@@ -606,6 +666,9 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppAdminAppsSlugRoute: AppAdminAppsSlugRoute,
+  AppAdminRolesRoleIdRoute: AppAdminRolesRoleIdRoute,
+  AppAdminTeamsTeamIdRoute: AppAdminTeamsTeamIdRoute,
+  AppAdminUsersUserIdRoute: AppAdminUsersUserIdRoute,
 }
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(

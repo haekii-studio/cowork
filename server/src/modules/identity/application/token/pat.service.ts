@@ -5,6 +5,12 @@ import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import {
+  ALL_PERMISSION_KEYS,
+  derivePrimarySystemRole,
+  type PermissionKey,
+} from "../../domain/role/permission-key";
+import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
 import { PAT_REPOSITORY_TOKEN, type PatRepository } from "../../domain/token/pat.repository";
 import { PersonalAccessToken } from "../../domain/token/personal-access-token";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
@@ -18,6 +24,7 @@ export class PatService {
   constructor(
     @Inject(PAT_REPOSITORY_TOKEN) private readonly patRepo: PatRepository,
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
+    @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
     @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
@@ -103,7 +110,8 @@ export class PatService {
       if (!user || !user.isActive) {
         return null;
       }
-      return { token, user };
+      const roles = await this.roleRepo.listRolesByUserId(user.id);
+      return { token, user, roles };
     });
 
     if (!matched) {
@@ -112,11 +120,28 @@ export class PatService {
 
     await this.tx.inWriteTx(() => this.patRepo.touchLastUsedAt(matched.token.id, now));
 
+    const primaryRole =
+      matched.roles.length > 0
+        ? derivePrimarySystemRole(matched.roles.filter((r) => r.isSystem).map((r) => r.slug))
+        : matched.user.role;
+    const permSet = new Set<PermissionKey>();
+    if (primaryRole === "owner") {
+      for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+    } else {
+      for (const role of matched.roles) {
+        for (const key of role.permissions) permSet.add(key);
+      }
+    }
+
     return {
       userId: matched.user.id,
       email: matched.user.email,
       displayName: matched.user.displayName,
-      role: matched.user.role,
+      title: matched.user.title,
+      role: primaryRole,
+      roleIds: matched.roles.map((r) => r.id),
+      roleSlugs: matched.roles.map((r) => r.slug),
+      permissions: Array.from(permSet),
       authType: "pat",
       patId: matched.token.id,
       scopes: [...matched.token.scopes],

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { CatalogModule } from "../catalog";
 import { FeedModule } from "../feed";
 import { IdentityModule } from "../identity";
+import { NotificationsModule } from "../notifications";
 import { OntologyModule } from "../ontology";
 import { AssistantFacadeImpl } from "./application/assistant.facade.impl";
 import { ASSISTANT_QUERY } from "./application/assistant.query";
@@ -22,7 +23,7 @@ import { DrizzleLlmProviderRepository } from "./infrastructure/drizzle-llm-provi
 import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
 
 @Module({
-  imports: [IdentityModule, OntologyModule, CatalogModule, FeedModule],
+  imports: [IdentityModule, NotificationsModule, OntologyModule, CatalogModule, FeedModule],
   controllers: [AssistantController, LlmProviderController],
   providers: [
     { provide: LLM_PROVIDER_REPOSITORY, useClass: DrizzleLlmProviderRepository },
