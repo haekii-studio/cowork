@@ -539,7 +539,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
               step === 2
                 ? authMode === "oauth"
                   ? "등록 시 OAuth 2.0 Client ID · Secret이 자동 발급됩니다."
-                  : "외부 URL을 Den 탐색 탭에서 바로 실행할 수 있습니다."
+                  : "외부 URL을 Co-op 탐색 탭에서 바로 실행할 수 있습니다."
                 : undefined
             }
             onCancel={handleClose}

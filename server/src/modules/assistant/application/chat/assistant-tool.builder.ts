@@ -331,7 +331,7 @@ export class AssistantToolBuilder {
       {
         name: "feed_publish_post",
         description:
-          "Den 팀 피드 홈에 에이전트 보고서 또는 요약 소식을 게시합니다. 즉시 게시되지 않고 사용자 승인 카드가 생성됩니다.",
+          "Co-op 팀 피드 홈에 에이전트 보고서 또는 요약 소식을 게시합니다. 즉시 게시되지 않고 사용자 승인 카드가 생성됩니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",

@@ -5,7 +5,7 @@ export const AssistantErrorCode = {
     code: "ASSISTANT_LLM_NOT_CONFIGURED",
     httpStatus: 400,
     defaultMessage:
-      "활성 AI 모델이 설정되지 않았습니다. 운영자 메뉴의 'AI 모델 설정'에서 API 키와 모델을 등록하거나 환경변수(DEN_LLM_*)를 설정해 주세요.",
+      "활성 AI 모델이 설정되지 않았습니다. 운영자 메뉴의 'AI 모델 설정'에서 API 키와 모델을 등록하거나 환경변수(COOP_LLM_* 또는 DEN_LLM_*)를 설정해 주세요.",
   },
   PROVIDER_NOT_FOUND: {
     code: "ASSISTANT_PROVIDER_NOT_FOUND",

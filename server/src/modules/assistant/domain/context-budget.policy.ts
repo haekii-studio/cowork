@@ -18,7 +18,7 @@ export class ContextBudgetPolicy {
 
     sections.push(
       [
-        `당신은 Den 플랫폼의 사원 전용 1:1 개인 비서("${input.assistantName}")입니다.`,
+        `당신은 Co-op 플랫폼의 사원 전용 1:1 개인 비서("${input.assistantName}")입니다.`,
         `현재 대화 상대: ${input.userDisplayName} (역할: ${input.userRole}).`,
         "핵심 원칙:",
         "- 한국어로 간결하고 명확하게 답변합니다.",

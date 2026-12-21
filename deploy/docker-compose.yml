@@ -1,4 +1,4 @@
-# Den 프로덕션 셀프호스팅 구성 (2컨테이너: den-app + postgres)
+# Co-op 프로덕션 셀프호스팅 구성 (2컨테이너: den-app + postgres)
 # 사전 빌드된 이미지(GHCR) 또는 소스 빌드(--build) 모두 지원합니다.
 services:
   postgres:
@@ -30,19 +30,28 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      COOP_PUBLIC_URL: ${COOP_PUBLIC_URL:-}
       DEN_PUBLIC_URL: ${DEN_PUBLIC_URL:-http://localhost:3000}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-den}:${POSTGRES_PASSWORD:-den_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-den}
       SESSION_SECRET: ${SESSION_SECRET:-change-me-at-least-32-characters-long}
       SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      COOP_BOOTSTRAP_ADMIN_EMAIL: ${COOP_BOOTSTRAP_ADMIN_EMAIL:-}
+      COOP_BOOTSTRAP_ADMIN_PASSWORD: ${COOP_BOOTSTRAP_ADMIN_PASSWORD:-}
+      COOP_BOOTSTRAP_ADMIN_NAME: ${COOP_BOOTSTRAP_ADMIN_NAME:-}
       DEN_BOOTSTRAP_ADMIN_EMAIL: ${DEN_BOOTSTRAP_ADMIN_EMAIL:-admin@example.com}
       DEN_BOOTSTRAP_ADMIN_PASSWORD: ${DEN_BOOTSTRAP_ADMIN_PASSWORD:-change-me-immediately-1234!}
-      DEN_BOOTSTRAP_ADMIN_NAME: ${DEN_BOOTSTRAP_ADMIN_NAME:-Den Admin}
+      DEN_BOOTSTRAP_ADMIN_NAME: ${DEN_BOOTSTRAP_ADMIN_NAME:-Co-op Admin}
       DEN_STATIC_DIR: /app/public
       DEN_SYNC_WORKDIR: /app/data/sync-cache
       DEN_UPLOAD_DIR: /app/data/uploads
       DEN_BLOB_DIR: /app/data/blobs
+      COOP_SECRET_KEY: ${COOP_SECRET_KEY:-}
+      COOP_LLM_PROVIDER: ${COOP_LLM_PROVIDER:-}
+      COOP_LLM_MODEL: ${COOP_LLM_MODEL:-}
+      COOP_LLM_API_KEY: ${COOP_LLM_API_KEY:-}
+      COOP_LLM_BASE_URL: ${COOP_LLM_BASE_URL:-}
       DEN_SECRET_KEY: ${DEN_SECRET_KEY:-}
       DEN_LLM_PROVIDER: ${DEN_LLM_PROVIDER:-}
       DEN_LLM_MODEL: ${DEN_LLM_MODEL:-}

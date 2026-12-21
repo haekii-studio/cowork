@@ -310,7 +310,7 @@ function AdminProjectsPage() {
           <FieldGroup>
             <div className="den-form-grid-2">
               <Field label="프로젝트 이름" required>
-                <TextField variant="filled" placeholder="예: Den 플랫폼" value={name} onChange={(e) => setName(e.target.value)} required />
+                <TextField variant="filled" placeholder="예: Co-op 플랫폼" value={name} onChange={(e) => setName(e.target.value)} required />
               </Field>
               <Field label="슬러그" required>
                 <TextField variant="filled" placeholder="예: den" value={slug} onChange={(e) => setSlug(e.target.value)} required />

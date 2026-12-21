@@ -208,13 +208,13 @@ async function main(): Promise<void> {
 
       await feedFacade.publishSystemPost({
         authorType: "system",
-        authorName: "Den 본부",
-        authorHandle: "@den-hq",
+        authorName: "Co-op 본부",
+        authorHandle: "@coop-hq",
         authorAvatarStyle: "aura",
         authorBadge: "공지",
         postKind: "announcement",
         visibility: "org",
-        title: "Den 피드 홈에 오신 것을 환영합니다",
+        title: "Co-op 피드 홈에 오신 것을 환영합니다",
         body: "스케줄러 에이전트의 정기 보고와 팀 소식, 온톨로지 변경 알림을 이 피드에서 한눈에 확인할 수 있습니다. 상단 글쓰기 버튼으로 팀원에게 소식을 공유하거나 이미지·링크 프리뷰·온톨로지 엔티티 참조를 첨부해 보세요.",
         entityRefs: ["glossary.layer-1"],
         tags: ["welcome", "feed"],

@@ -182,7 +182,7 @@ function AccountDeveloperPage() {
         { label: "내 계정", to: "/account" },
         { label: "개발자 연동" },
       ]}
-      description="내 코딩 에이전트(Claude Code · Codex · Antigravity · Cursor)에 Den MCP를 1회만 연결해 두면, 어느 프로젝트에서나 말 한 마디로 온보딩·규칙 검진을 실행할 수 있습니다."
+      description="내 코딩 에이전트(Claude Code · Codex · Antigravity · Cursor)에 Co-op MCP를 1회만 연결해 두면, 어느 프로젝트에서나 말 한 마디로 온보딩·규칙 검진을 실행할 수 있습니다."
       create={
         <Button
           color="brand"
@@ -278,7 +278,7 @@ function AccountDeveloperPage() {
                 <Badge color="brand" variant="filled" size="xs">
                   2단계
                 </Badge>
-                <span>내 코딩 에이전트에 전역 Den MCP 등록 (최초 1회)</span>
+                <span>내 코딩 에이전트에 전역 Co-op MCP 등록 (최초 1회)</span>
               </>
             }
             description="사용 중인 에이전트 도구에 아래 전역 MCP 주소를 한 번만 등록해 두면 프로젝트마다 설정 파일을 직접 복사할 필요가 없습니다."
@@ -319,18 +319,18 @@ function AccountDeveloperPage() {
               <CodeSnippet
                 title="프로젝트 온보딩 (새/기존 저장소)"
                 description="또는 MCP 슬래시 프롬프트 den_onboard 사용"
-                code="이 프로젝트 Den으로 온보딩해 줘"
+                code="이 프로젝트 Co-op으로 온보딩해 줘"
               />
               <CodeSnippet
                 title="규칙·스킬 버전 검진 및 업데이트"
                 description="또는 MCP 슬래시 프롬프트 den_doctor 사용"
-                code="이 프로젝트 Den 규칙 검진해 줘"
+                code="이 프로젝트 Co-op 규칙 검진해 줘"
               />
             </div>
             <CodeSnippet
               title="로컬에서 개선한 스킬을 조직 표준으로 역기여"
               description="운영자 검토 큐(/admin/governance)에 Diff 제안 자동 제출"
-              code="방금 고친 스킬을 Den 조직 표준으로 역기여 제안해 줘"
+              code="방금 고친 스킬을 Co-op 조직 표준으로 역기여 제안해 줘"
             />
           </FlatSection>
         </div>
@@ -343,7 +343,7 @@ function AccountDeveloperPage() {
               stage
               kind="empty"
               title="발급된 액세스 토큰이 없습니다"
-              description="로컬 코딩 에이전트에서 Den MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
+              description="로컬 코딩 에이전트에서 Co-op MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
               actions={
                 <Button
                   color="brand"
@@ -471,7 +471,7 @@ function AccountDeveloperPage() {
               stage
               kind="empty"
               title="연결 가능한 프로젝트가 없습니다"
-              description="빠른 시작 탭에서 전역 MCP를 연결하고 에이전트에게 'Den으로 온보딩해 줘'라고 요청하거나, 관리자에게 프로젝트 등록을 요청하세요."
+              description="빠른 시작 탭에서 전역 MCP를 연결하고 에이전트에게 'Co-op으로 온보딩해 줘'라고 요청하거나, 관리자에게 프로젝트 등록을 요청하세요."
             />
           ) : (
             <div className="den-table-canvas">

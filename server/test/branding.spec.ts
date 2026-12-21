@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Clock } from "../src/shared/domain/clock";
 import { DomainRuleViolation } from "../src/shared/domain/domain-rule-violation";
-import { resetEnvCacheForTest } from "../src/shared/config/env";
+import { getEnv, resetEnvCacheForTest } from "../src/shared/config/env";
 import { BusinessException } from "../src/shared/error/business-exception";
 import type { DbExecutor, DrizzleDb } from "../src/shared/persistence/database.tokens";
 import { DrizzleTxManager, type TxManager } from "../src/shared/persistence/tx-manager";
@@ -137,6 +137,11 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
 
   afterEach(async () => {
     delete process.env.DEN_UPLOAD_DIR;
+    delete process.env.COOP_UPLOAD_DIR;
+    delete process.env.DEN_PUBLIC_URL;
+    delete process.env.COOP_PUBLIC_URL;
+    delete process.env.DEN_LLM_MODEL;
+    delete process.env.COOP_LLM_MODEL;
     resetEnvCacheForTest();
     while (tempDirs.length > 0) {
       const dir = tempDirs.pop();
@@ -149,7 +154,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
   it("기본값 생성과 이름·테마 색상 검증 규칙을 지킨다", () => {
     const now = new Date("2026-12-18T00:00:00.000Z");
     const branding = WorkspaceBranding.defaults(now);
-    expect(branding.name).toBe("Den");
+    expect(branding.name).toBe("Co-op");
     expect(branding.hasCustomLogo()).toBe(false);
 
     branding.updateIdentity({
@@ -223,10 +228,10 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
 
     const template = `<!doctype html><html><head>
       <meta name="theme-color" content="#111318" />
-      <meta name="apple-mobile-web-app-title" content="Den" />
+      <meta name="apple-mobile-web-app-title" content="Co-op" />
       <link rel="icon" type="image/svg+xml" href="/brand/default-favicon.svg" />
       <link rel="apple-touch-icon" sizes="180x180" href="/brand/default-apple-touch-icon.png" />
-      <title>Den</title>
+      <title>Co-op</title>
     </head></html>`;
     const rendered = await service.renderSpaHtml(template);
     expect(rendered).toContain("<title>Haekii &lt;HQ&gt; — 우리 팀 AI 본부</title>");
@@ -288,5 +293,25 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     const loadedPng = await storage.readAsset(savedPng);
     expect(loadedPng?.isSvg).toBe(false);
     expect(loadedPng?.mimeType).toBe("image/png");
+  });
+
+  it("환경변수는 COOP_*를 우선 적용하고 미설정 시 기존 DEN_*로 폴백한다", () => {
+    process.env.DEN_PUBLIC_URL = "https://legacy.example.org";
+    process.env.DEN_LLM_MODEL = "gpt-4o-mini";
+    delete process.env.COOP_PUBLIC_URL;
+    delete process.env.COOP_LLM_MODEL;
+    resetEnvCacheForTest();
+
+    const legacyEnv = getEnv();
+    expect(legacyEnv.DEN_PUBLIC_URL).toBe("https://legacy.example.org");
+    expect(legacyEnv.DEN_LLM_MODEL).toBe("gpt-4o-mini");
+
+    process.env.COOP_PUBLIC_URL = "https://coop.example.org";
+    process.env.COOP_LLM_MODEL = "gpt-4.1";
+    resetEnvCacheForTest();
+
+    const coopEnv = getEnv();
+    expect(coopEnv.DEN_PUBLIC_URL).toBe("https://coop.example.org");
+    expect(coopEnv.DEN_LLM_MODEL).toBe("gpt-4.1");
   });
 });

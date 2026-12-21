@@ -77,8 +77,8 @@ export class SmtpSettingsService {
   async sendTestMail(body: SendTestMailRequest): Promise<TestMailResultView> {
     return this.mailSender.send({
       to: body.to,
-      subject: "[Den] SMTP 테스트 메일",
-      text: "Den 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
+      subject: "[Co-op] SMTP 테스트 메일",
+      text: "Co-op 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
     });
   }
 

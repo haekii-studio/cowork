@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Den 셀프호스트 원커맨드 Docker 설치 스크립트
+# Co-op 셀프호스트 원커맨드 Docker 설치 스크립트
 # 사용법:
 #   ./deploy/install.sh
-#   DEN_PUBLIC_URL=https://den.example.org DEN_ADMIN_EMAIL=admin@example.org ./deploy/install.sh
+#   COOP_PUBLIC_URL=https://coop.example.org COOP_ADMIN_EMAIL=admin@example.org ./deploy/install.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -83,19 +83,23 @@ prompt_secret() {
   fi
 }
 
-log "Den 셀프호스트 설치를 시작합니다 (${ROOT_DIR})"
+log "Co-op 셀프호스트 설치를 시작합니다 (${ROOT_DIR})"
 
 CREATED_ADMIN_PASS=""
-if [ -f "${ENV_FILE}" ] && [ "${DEN_FORCE_ENV:-0}" != "1" ]; then
+if [ -f "${ENV_FILE}" ] && [ "${COOP_FORCE_ENV:-${DEN_FORCE_ENV:-0}}" != "1" ]; then
   log "기존 .env 파일을 발견했습니다. 기존 비밀키와 설정을 유지합니다."
 else
-  PUBLIC_URL="$(prompt_val DEN_PUBLIC_URL "접속 URL (예: https://den.example.org)" "http://localhost:3000")"
+  COOP_PUBLIC_URL="${COOP_PUBLIC_URL:-${DEN_PUBLIC_URL:-}}"
+  COOP_ADMIN_EMAIL="${COOP_ADMIN_EMAIL:-${DEN_ADMIN_EMAIL:-}}"
+  COOP_ADMIN_NAME="${COOP_ADMIN_NAME:-${DEN_ADMIN_NAME:-}}"
+  COOP_ADMIN_PASSWORD="${COOP_ADMIN_PASSWORD:-${DEN_ADMIN_PASSWORD:-}}"
+  PUBLIC_URL="$(prompt_val COOP_PUBLIC_URL "접속 URL (예: https://coop.example.org)" "http://localhost:3000")"
   PUBLIC_URL="${PUBLIC_URL%/}"
   PORT="$(prompt_val DEN_PORT "호스트 포트" "3000")"
   BIND_HOST="$(prompt_val DEN_BIND_HOST "바인드 호스트 (리버스 프록시 뒤면 127.0.0.1 권장)" "0.0.0.0")"
-  ADMIN_EMAIL="$(prompt_val DEN_ADMIN_EMAIL "초기 관리자 이메일" "admin@example.com")"
-  ADMIN_NAME="$(prompt_val DEN_ADMIN_NAME "초기 관리자 이름" "Den Admin")"
-  ADMIN_PASS="$(prompt_secret DEN_ADMIN_PASSWORD "초기 관리자 비밀번호")"
+  ADMIN_EMAIL="$(prompt_val COOP_ADMIN_EMAIL "초기 관리자 이메일" "admin@example.com")"
+  ADMIN_NAME="$(prompt_val COOP_ADMIN_NAME "초기 관리자 이름" "Co-op Admin")"
+  ADMIN_PASS="$(prompt_secret COOP_ADMIN_PASSWORD "초기 관리자 비밀번호")"
   CREATED_ADMIN_PASS="${ADMIN_PASS}"
 
   PG_PASS="$(gen_secret | cut -c1-24)"
@@ -108,32 +112,32 @@ else
   fi
 
   cat > "${ENV_FILE}" <<EOF
-# Den 셀프호스트 환경 설정 (install.sh 자동 생성)
+# Co-op 셀프호스트 환경 설정 (install.sh 자동 생성)
 POSTGRES_DB=den
 POSTGRES_USER=den
 POSTGRES_PASSWORD=${PG_PASS}
 
 PORT=${PORT}
 DEN_BIND_HOST=${BIND_HOST}
-DEN_PUBLIC_URL=${PUBLIC_URL}
+COOP_PUBLIC_URL=${PUBLIC_URL}
 WEB_ORIGIN=${PUBLIC_URL}
 
 SESSION_SECRET=${SESSION_SECRET}
 SESSION_TTL_HOURS=168
 SESSION_COOKIE_SECURE=${COOKIE_SECURE}
 
-DEN_BOOTSTRAP_ADMIN_EMAIL=${ADMIN_EMAIL}
-DEN_BOOTSTRAP_ADMIN_PASSWORD=${ADMIN_PASS}
-DEN_BOOTSTRAP_ADMIN_NAME=${ADMIN_NAME}
+COOP_BOOTSTRAP_ADMIN_EMAIL=${ADMIN_EMAIL}
+COOP_BOOTSTRAP_ADMIN_PASSWORD=${ADMIN_PASS}
+COOP_BOOTSTRAP_ADMIN_NAME=${ADMIN_NAME}
 
 # 조직 AI API 키 암호화 키 (AES-256-GCM)
-DEN_SECRET_KEY=${SECRET_KEY}
+COOP_SECRET_KEY=${SECRET_KEY}
 
 # 선택: 웹 UI(운영·관리 > AI 모델 설정)에서도 등록할 수 있습니다.
-DEN_LLM_PROVIDER=${DEN_LLM_PROVIDER:-}
-DEN_LLM_MODEL=${DEN_LLM_MODEL:-}
-DEN_LLM_API_KEY=${DEN_LLM_API_KEY:-}
-DEN_LLM_BASE_URL=${DEN_LLM_BASE_URL:-}
+COOP_LLM_PROVIDER=${COOP_LLM_PROVIDER:-${DEN_LLM_PROVIDER:-}}
+COOP_LLM_MODEL=${COOP_LLM_MODEL:-${DEN_LLM_MODEL:-}}
+COOP_LLM_API_KEY=${COOP_LLM_API_KEY:-${DEN_LLM_API_KEY:-}}
+COOP_LLM_BASE_URL=${COOP_LLM_BASE_URL:-${DEN_LLM_BASE_URL:-}}
 EOF
   chmod 600 "${ENV_FILE}"
   log ".env 파일을 생성했습니다 (권한 600)."
@@ -154,10 +158,10 @@ else
   "${DOCKER_CMD[@]}" compose "${COMPOSE_ARGS[@]}" up -d --build
 fi
 
-# .env에서 PORT / DEN_PUBLIC_URL / DEN_BOOTSTRAP_ADMIN_EMAIL 읽기
+# .env에서 PORT / COOP_PUBLIC_URL(또는 DEN_PUBLIC_URL) / 관리자 이메일 읽기
 APP_PORT="$(grep -E '^PORT=' "${ENV_FILE}" | tail -n1 | cut -d= -f2- || echo 3000)"
-APP_URL="$(grep -E '^DEN_PUBLIC_URL=' "${ENV_FILE}" | tail -n1 | cut -d= -f2- || echo "http://localhost:${APP_PORT}")"
-APP_ADMIN="$(grep -E '^DEN_BOOTSTRAP_ADMIN_EMAIL=' "${ENV_FILE}" | tail -n1 | cut -d= -f2- || echo "admin@example.com")"
+APP_URL="$(grep -E '^(COOP|DEN)_PUBLIC_URL=' "${ENV_FILE}" | tail -n1 | cut -d= -f2- || echo "http://localhost:${APP_PORT}")"
+APP_ADMIN="$(grep -E '^(COOP|DEN)_BOOTSTRAP_ADMIN_EMAIL=' "${ENV_FILE}" | tail -n1 | cut -d= -f2- || echo "admin@example.com")"
 
 log "헬스체크 대기 중 (http://127.0.0.1:${APP_PORT}/api/v1/health)..."
 READY=0
@@ -183,7 +187,7 @@ fi
 cat <<EOF
 
 ============================================================
-Den 설치 및 기동이 완료되었습니다!
+Co-op 설치 및 기동이 완료되었습니다!
 - 접속 주소: ${APP_URL}
 - 내부 포트: 127.0.0.1:${APP_PORT}
 - 관리자 이메일: ${APP_ADMIN}

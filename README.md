@@ -1,6 +1,6 @@
-# Den
+# Co-op
 
-오픈소스 셀프호스트 **AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP 플랫폼**입니다.  
+오픈소스 셀프호스트 **AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP 플랫폼**입니다. *(이전 코드명: Den)*  
 누구나 `docker compose up`으로 자체 서버에 배포해 조직의 온톨로지(레이어 1), 에이전트 스킬·MCP 마켓스토어(레이어 2), Remote MCP(`/mcp`)와 웹/PWA 비서(레이어 3)를 운영할 수 있게 설계합니다.
 
 > 현재는 초기 구축 단계로 비공개(Private) 저장소에서 개발하며, 제품 형태가 갖춰지면 오픈소스(Public)로 전환할 예정입니다. 모든 커밋에 사내 민감 정보·실제 키·토큰을 남기지 않습니다.
@@ -51,13 +51,13 @@ chmod +x deploy/install.sh
 ./deploy/install.sh
 ```
 
-접속 URL(`https://den.example.org`), 포트, 관리자 이메일·비밀번호만 입력하면 `SESSION_SECRET`·`DEN_SECRET_KEY`·DB 비밀번호가 자동 생성되고 `den-app` + `postgres` 2컨테이너가 빌드·기동됩니다.
+접속 URL(`https://coop.example.org`), 포트, 관리자 이메일·비밀번호만 입력하면 `SESSION_SECRET`·`COOP_SECRET_KEY`(구 `DEN_SECRET_KEY` 호환)·DB 비밀번호가 자동 생성되고 `den-app` + `postgres` 2컨테이너가 빌드·기동됩니다.
 
 수동 실행이 필요할 때:
 
 ```bash
 cp .env.example .env
-# .env에서 POSTGRES_PASSWORD, SESSION_SECRET, DEN_SECRET_KEY, DEN_BOOTSTRAP_ADMIN_PASSWORD 수정
+# .env에서 POSTGRES_PASSWORD, SESSION_SECRET, COOP_SECRET_KEY, COOP_BOOTSTRAP_ADMIN_PASSWORD 수정 (기존 DEN_* 키도 계속 호환)
 docker compose -f deploy/docker-compose.yml up -d --build
 ```
 

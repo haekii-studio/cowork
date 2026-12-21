@@ -17,7 +17,7 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   },
   {
     scope: "notifications:write",
-    label: "Den 통합 알림 발송",
+    label: "Co-op 통합 알림 발송",
     description: "구성원이나 그룹에게 알림과 딥링크를 보냅니다.",
     icon: "bell",
   },

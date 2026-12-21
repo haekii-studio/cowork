@@ -231,7 +231,7 @@ export function getSpaceTitle(space: NavSpace): string {
     case "account":
       return "내 계정";
     case "workspace":
-      return "Den";
+      return "Co-op";
   }
 }
 

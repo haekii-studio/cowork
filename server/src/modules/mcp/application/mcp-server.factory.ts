@@ -40,10 +40,10 @@ export class McpServerFactory {
   private async buildInstructions(ctx: McpRequestContext): Promise<string> {
     if (!ctx.boundProject) {
       return [
-        "Den Remote MCP 서버에 전역 모드로 연결되었습니다.",
+        "Co-op Remote MCP 서버에 전역 모드로 연결되었습니다.",
         "1. 회사 공통 온톨로지·마켓스토어 조회 및 초안 제안(`ontology_search`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT만으로 즉시 호출할 수 있습니다.",
         "2. 프로젝트 파일 동기화(`den_project_context`, `den_recommend_context`, `den_pull_context`, `den_check_drift`, `den_freeze_context`, `den_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.den-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
-        "3. 사용자가 명시적으로 'Den으로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `den_init_project`를 호출하세요.",
+        "3. 사용자가 명시적으로 'Co-op으로 온보딩해 줘'(또는 'Den으로 온보딩해 줘')라고 요청한 경우 현재 저장소를 파악한 뒤 `den_init_project`를 호출하세요.",
       ].join("\n");
     }
 
@@ -55,7 +55,7 @@ export class McpServerFactory {
       .join("\n");
 
     return [
-      `Den Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
+      `Co-op Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
       project.ontologyProductKey ? `연결 제품 온톨로지: ${project.ontologyProductKey}` : "",
       policyLines ? `적용 정책 요약:\n${policyLines}` : "",
       "규칙: `.agents/context.lock.json`으로 프로젝트에 채택된 규칙(`docs/guides/*`)과 스킬(`.agents/skills/*`)을 관리합니다. 온보딩·버전 검진·업데이트·프리징·역기여가 필요하면 `den_*_context` / `den_propose_upstream` 도구를 호출하세요.",
@@ -148,9 +148,9 @@ export class McpServerFactory {
     server.registerTool(
       "den_init_project",
       {
-        title: "새·기존 저장소를 Den에 원클릭 온보딩 (자동 등록 + 추천)",
+        title: "새·기존 저장소를 Co-op에 원클릭 온보딩 (자동 등록 + 추천)",
         description:
-          "사용자가 명시적으로 현재 저장소를 Den 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 2차 가드 project_context(markerToken), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
+          "사용자가 명시적으로 현재 저장소를 Co-op 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 2차 가드 project_context(markerToken), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
         inputSchema: mcpToolSchemas.denInitProject,
       },
       async ({ slug, name, repo_slug, visibility, stacks, files, keywords }) => {
@@ -449,7 +449,7 @@ export class McpServerFactory {
       {
         title: "프로젝트 로컬 규칙·스킬 개선안을 조직 표준으로 역기여 제안",
         description:
-          "프로젝트에서 검증된 가이드·스킬 수정본을 Den 운영자 검토 큐에 제안합니다. 승인 시 새 버전이 발행되어 다른 프로젝트에도 업데이트가 제안됩니다.",
+          "프로젝트에서 검증된 가이드·스킬 수정본을 Co-op 운영자 검토 큐에 제안합니다. 승인 시 새 버전이 발행되어 다른 프로젝트에도 업데이트가 제안됩니다.",
         inputSchema: mcpToolSchemas.denProposeUpstream,
       },
       async ({ canonical_key, base_version, content_body, files, summary, project_context }) =>
@@ -653,9 +653,9 @@ export class McpServerFactory {
     server.registerPrompt(
       "den_onboard",
       {
-        title: "Den 프로젝트 원클릭 온보딩",
+        title: "Co-op 프로젝트 원클릭 온보딩",
         description:
-          "현재 저장소를 Den에 등록하고 스택에 맞는 조직 가이드·스킬을 추천·설치·검증합니다.",
+          "현재 저장소를 Co-op에 등록하고 스택에 맞는 조직 가이드·스킬을 추천·설치·검증합니다.",
       },
       () => ({
         messages: [
@@ -664,7 +664,7 @@ export class McpServerFactory {
             content: {
               type: "text",
               text: [
-                "현재 저장소를 Den 조직에 온보딩해 주세요.",
+                "현재 저장소를 Co-op 조직에 온보딩해 주세요.",
                 "1. 현재 폴더명, git remote, package.json / 주요 설정 파일을 조사해 프로젝트 슬러그·이름·스택·파일 신호를 파악하세요.",
                 "2. `den_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
                 "3. 승인받으면 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` 포함) → `den_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` 배치 → `AGENTS.md` 관리 블록에는 가이드만 반영(스킬 목록·경로 중복 기재 금지) → `.claude/skills/<slug>` → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `den_check_drift`로 검증까지 완료해 주세요.",
@@ -678,7 +678,7 @@ export class McpServerFactory {
     server.registerPrompt(
       "den_doctor",
       {
-        title: "Den 규칙·스킬 검진 및 업데이트",
+        title: "Co-op 규칙·스킬 검진 및 업데이트",
         description:
           ".agents/context.lock.json과 로컬 파일 해시를 서버 최신판과 비교해 업데이트·프리징·역기여를 안내합니다.",
       },

@@ -132,7 +132,7 @@ export class MessagingPresenter {
         role: m.role,
         userId: null,
         botId: m.botId,
-        displayName: bot?.name ?? "Den 봇",
+        displayName: bot?.name ?? "Co-op 봇",
         email: null,
         botScope: bot?.scope ?? null,
         avatarShape: bot?.avatarShape ?? "cat",
@@ -308,7 +308,7 @@ export class MessagingPresenter {
     if (msg.senderType === "bot" && msg.senderBotId) {
       const bot = bots.get(msg.senderBotId);
       return {
-        name: bot?.name ?? "Den 봇",
+        name: bot?.name ?? "Co-op 봇",
         avatarShape: bot?.avatarShape ?? "cat",
         avatarColor: bot?.avatarColor ?? "emerald",
         avatarUrl: bot?.avatarUrl ?? null,

@@ -141,7 +141,7 @@ function AdminFeedsPage() {
     >
       <Callout color="brand" size="s">
         <p>
-          공개 저장소에서 Den으로 <strong>단방향</strong>으로만 가져옵니다. 사내 전용 스킬이나 회사
+          공개 저장소에서 Co-op으로 <strong>단방향</strong>으로만 가져옵니다. 사내 전용 스킬이나 회사
           지식은 외부 저장소로 절대 내보내지 않습니다.
         </p>
       </Callout>

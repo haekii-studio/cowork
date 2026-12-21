@@ -98,8 +98,8 @@ export class InvitationService {
     // SMTP 발송은 DB 트랜잭션 바깥에서 수행합니다.
     const delivery = await this.mailSender.send({
       to: invitation.email,
-      subject: "[Den] 워크스페이스 초대장이 도착했습니다",
-      text: `${actor.displayName}님이 Den 워크스페이스에 초대했습니다.\n아래 링크에서 계정을 활성화하세요:\n${inviteUrl}`,
+      subject: "[Co-op] 워크스페이스 초대장이 도착했습니다",
+      text: `${actor.displayName}님이 Co-op 워크스페이스에 초대했습니다.\n아래 링크에서 계정을 활성화하세요:\n${inviteUrl}`,
     });
 
     await this.safeAudit({

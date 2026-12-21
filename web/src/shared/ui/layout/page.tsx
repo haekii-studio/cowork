@@ -85,7 +85,7 @@ export function Page({
     return () => window.removeEventListener("scroll", onWindowScroll);
   }, []);
 
-  const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Den";
+  const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Co-op";
   const parentCrumb = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
   const hasToolbar = Boolean(views || tools);
 

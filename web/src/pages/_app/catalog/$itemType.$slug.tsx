@@ -349,7 +349,7 @@ function CatalogDetailPage() {
 
   const handleCopyInstallPrompt = async () => {
     if (!item) return;
-    const text = `Den 마켓스토어에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`;
+    const text = `Co-op 마켓스토어에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`;
     try {
       await navigator.clipboard.writeText(text);
       toast.show({ title: "설치 요청 문구를 복사했습니다.", color: "success" });
@@ -541,7 +541,7 @@ function CatalogDetailPage() {
                     <div className="den-detail-strip-copy">
                       <strong>
                         {appDetail.authMode === "oauth"
-                          ? "Den 계정 OAuth 2.0 1클릭 SSO 지원"
+                          ? "Co-op 계정 OAuth 2.0 1클릭 SSO 지원"
                           : "별도 로그인 없이 바로 실행 (Tier 1)"}
                       </strong>
                       <span className="den-mono">{appDetail.launchUrl}</span>
@@ -826,9 +826,9 @@ function CatalogDetailPage() {
                     description={
                       targetPathHint && item.itemType !== "mcp"
                         ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치되고 .agents/context.lock.json으로 자동 추적됩니다.`
-                        : "Den MCP가 연결된 프로젝트 채팅창에 아래 문장을 입력하면 자동으로 적용됩니다."
+                        : "Co-op MCP가 연결된 프로젝트 채팅창에 아래 문장을 입력하면 자동으로 적용됩니다."
                     }
-                    code={`Den 마켓스토어에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                    code={`Co-op 마켓스토어에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                   />
                 </div>
               ) : null}

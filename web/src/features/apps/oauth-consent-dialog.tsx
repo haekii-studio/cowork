@@ -89,7 +89,9 @@ export function OAuthConsentDialog({
       </div>
 
       <div className="den-consent-head">
-        <h2 className="den-dialog-title">{request.appTitle}에 Den 계정 연결</h2>
+        <h2 className="den-dialog-title">
+          {request.appTitle}에 {branding.name} 계정 연결
+        </h2>
         <p className="den-consent-origin den-mono">{request.origin}</p>
       </div>
 

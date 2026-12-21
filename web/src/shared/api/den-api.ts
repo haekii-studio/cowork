@@ -154,7 +154,7 @@ export const meQueryOptions = () =>
   });
 
 export const DEFAULT_BRANDING: PublicBrandingView = {
-  name: "Den",
+  name: "Co-op",
   tagline: "AI 회사 본부 · 온톨로지 · 마켓스토어",
   themeColor: "#111318",
   hasCustomLogo: false,

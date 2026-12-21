@@ -244,7 +244,7 @@ function NotificationsPage() {
                   onChange={(e) => setAppFilter(e.target.value)}
                 >
                   <option value="all">모든 앱</option>
-                  <option value="__system__">Den 시스템</option>
+                  <option value="__system__">Co-op 시스템</option>
                   {appOptions.map((slug) => (
                     <option key={slug} value={slug}>
                       {slug}
@@ -292,7 +292,7 @@ function NotificationsPage() {
                 className="den-filter-chip-active-pill"
                 onClick={() => setAppFilter("all")}
               >
-                <span>{appFilter === "__system__" ? "Den 시스템" : appFilter}</span>
+                <span>{appFilter === "__system__" ? "Co-op 시스템" : appFilter}</span>
                 <Icon name="close" size={11} />
               </button>
             </div>
@@ -349,7 +349,7 @@ function NotificationsPage() {
                     <div className="den-inbox-row-meta">
                       <Badge variant="outlined" size="xs">
                         <Icon name={item.appSlug ? "grid" : "bell"} size={11} />
-                        <span>{item.appSlug ?? "Den"}</span>
+                        <span>{item.appSlug ?? "Co-op"}</span>
                       </Badge>
                       {item.deepLinkPath ? (
                         <span className="den-inbox-row-link den-mono">{item.deepLinkPath}</span>
@@ -384,7 +384,7 @@ function NotificationsPage() {
               <>
                 <Badge color="brand" variant="filled" size="s">
                   <Icon name={activeItem.appSlug ? "grid" : "bell"} size={13} />
-                  <span>{activeItem.appSlug ?? "Den 시스템"}</span>
+                  <span>{activeItem.appSlug ?? "Co-op 시스템"}</span>
                 </Badge>
                 <Badge
                   color={activeItem.readAt ? "neutral" : "success"}
@@ -458,7 +458,7 @@ function NotificationsPage() {
                 <div className="den-inbox-detail-mobile-meta den-mobile-only">
                   <Badge color="brand" variant="filled" size="s">
                     <Icon name={activeItem.appSlug ? "grid" : "bell"} size={13} />
-                    <span>{activeItem.appSlug ?? "Den 시스템"}</span>
+                    <span>{activeItem.appSlug ?? "Co-op 시스템"}</span>
                   </Badge>
                   <Badge
                     color={activeItem.readAt ? "neutral" : "success"}
@@ -552,7 +552,7 @@ function NotificationsPage() {
               defaultValue: "all",
               options: [
                 { value: "all", label: "모든 앱" },
-                { value: "__system__", label: "Den 시스템" },
+                { value: "__system__", label: "Co-op 시스템" },
                 ...appOptions.map((slug) => ({ value: slug, label: slug })),
               ],
               onChange: (next) => setAppFilter(next),

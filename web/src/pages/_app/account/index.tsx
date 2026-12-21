@@ -378,7 +378,7 @@ function AccountProfilePage() {
 
       <SettingsSection
         title="연결된 인앱 (OAuth 2.0)"
-        description="내 Den 계정과 연결을 승인한 미니앱 목록입니다. 연결을 해제하면 발급된 액세스 토큰이 즉시 폐기됩니다."
+        description="내 Co-op 계정과 연결을 승인한 미니앱 목록입니다. 연결을 해제하면 발급된 액세스 토큰이 즉시 폐기됩니다."
       >
         {grantsQuery.isLoading ? (
           <div style={{ padding: "16px 0" }}>

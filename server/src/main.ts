@@ -63,7 +63,7 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   );
 
   const openApiConfig = new DocumentBuilder()
-    .setTitle("Den API")
+    .setTitle("Co-op API")
     .setDescription("셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP API")
     .setVersion("0.1.0")
     .addBearerAuth()
@@ -87,7 +87,7 @@ async function bootstrap(): Promise<void> {
   const app = await createDenApp();
   await app.listen(env.PORT, "0.0.0.0");
   Logger.log(
-    `Den 서버가 http://0.0.0.0:${env.PORT} 에서 기동되었습니다 (NestJS 12 + Fastify 5).`,
+    `Co-op 서버가 http://0.0.0.0:${env.PORT} 에서 기동되었습니다 (NestJS 12 + Fastify 5).`,
     "Bootstrap",
   );
 }

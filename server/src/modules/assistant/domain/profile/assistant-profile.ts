@@ -37,7 +37,7 @@ export class AssistantProfile {
   }): AssistantProfile {
     const baseName = params.displayName?.trim()
       ? `${params.displayName.trim()}의 개인 비서`
-      : "Den 개인 비서";
+      : "Co-op 개인 비서";
     return new AssistantProfile({
       id: params.id,
       scope: "personal",
