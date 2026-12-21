@@ -703,6 +703,39 @@ export class AuthService {
     };
   }
 
+  async changePassword(
+    principal: AuthPrincipal,
+    currentPassword: string,
+    newPassword: string,
+    ipAddress: string | null,
+  ): Promise<void> {
+    const now = this.clock.now();
+    await this.tx.inWriteTx(async () => {
+      const user = await this.userRepo.findById(principal.userId);
+      if (
+        !user ||
+        !user.isActive ||
+        !user.passwordHash ||
+        !this.passwordHasher.verify(currentPassword, user.passwordHash)
+      ) {
+        throw new BusinessException(
+          IdentityErrorCode.INVALID_CREDENTIALS,
+          "현재 비밀번호가 올바르지 않습니다.",
+        );
+      }
+      user.setPasswordHash(this.passwordHasher.hash(newPassword), now);
+      await this.userRepo.save(user);
+    });
+
+    await this.safeAudit({
+      actorUserId: principal.userId,
+      action: "auth.password.changed",
+      targetType: "user",
+      targetId: principal.userId,
+      ipAddress,
+    });
+  }
+
   private async issueAndSendMfaOtp(email: string, now: Date): Promise<OtpRequestResultView> {
     const normalized = email.trim().toLowerCase();
     const ttlSeconds = Math.floor(AuthOtp.TTL_MS / 1000);

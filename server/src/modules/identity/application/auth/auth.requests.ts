@@ -48,3 +48,10 @@ export class RenameSessionRequest extends createZodDto(
     deviceName: z.string().trim().min(1, "기기 이름을 입력하세요.").max(80),
   }),
 ) {}
+
+export class ChangePasswordRequest extends createZodDto(
+  z.object({
+    currentPassword: z.string().min(1, "현재 비밀번호를 입력하세요."),
+    newPassword: z.string().min(12, "새 비밀번호는 12자 이상이어야 합니다.").max(128),
+  }),
+) {}

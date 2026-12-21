@@ -29,6 +29,7 @@ import type {
 } from "../identity.views";
 import { AuthGuard } from "../session.guard";
 import {
+  ChangePasswordRequest,
   CreateUserRequest,
   LoginRequest,
   RenameSessionRequest,
@@ -135,6 +136,23 @@ export class AuthController {
   @ApiOperation({ summary: "현재 인증된 사용자 정보 조회" })
   me(@CurrentPrincipal() principal: AuthPrincipal): Promise<UserView> {
     return this.authService.getMe(principal);
+  }
+
+  @Post("change-password")
+  @HttpCode(204)
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: "현재 로그인한 사용자의 비밀번호 변경" })
+  changePassword(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(ChangePasswordRequest) body: ChangePasswordRequest,
+    @Req() req: FastifyRequest,
+  ): Promise<void> {
+    return this.authService.changePassword(
+      principal,
+      body.currentPassword,
+      body.newPassword,
+      req.ip ?? null,
+    );
   }
 
   @Get("sessions")

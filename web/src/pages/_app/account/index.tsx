@@ -1,7 +1,18 @@
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Avatar, Badge, Button, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Callout,
+  Field,
+  FieldGroup,
+  ModalDialog,
+  Spinner,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
@@ -49,6 +60,11 @@ function AccountProfilePage() {
 
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const passwordDialogRef = useRef<HTMLDialogElement>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const isAdmin = isAdminRole(user.role);
   const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
@@ -127,6 +143,38 @@ function AccountProfilePage() {
       });
     },
   });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (payload: { currentPassword: string; newPassword: string }) =>
+      denApi.auth.changePassword(payload),
+    onSuccess: () => {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordError(null);
+      passwordDialogRef.current?.close();
+      toast.show({ title: "비밀번호를 변경했습니다.", color: "success" });
+    },
+    onError: (err) => {
+      setPasswordError(
+        err instanceof ProblemDetailsError ? err.message : "비밀번호 변경에 실패했습니다.",
+      );
+    },
+  });
+
+  const handleChangePasswordSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    if (newPassword.length < 12) {
+      setPasswordError("새 비밀번호는 12자 이상으로 입력해 주세요.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("새 비밀번호 확인이 일치하지 않습니다.");
+      return;
+    }
+    changePasswordMutation.mutate({ currentPassword, newPassword });
+  };
 
   const handleLogout = async () => {
     await denApi.auth.logout();
@@ -432,6 +480,23 @@ function AccountProfilePage() {
 
       <SettingsSection title="로그인">
         <SettingsRow
+          label="비밀번호 변경"
+          description="초기 비밀번호를 받았거나 보안을 위해 새 비밀번호(12자 이상)로 바꿉니다."
+          control={
+            <Button
+              variant="filled"
+              size="s"
+              start={<Icon name="lock" size={15} />}
+              onClick={() => {
+                setPasswordError(null);
+                passwordDialogRef.current?.showModal();
+              }}
+            >
+              변경
+            </Button>
+          }
+        />
+        <SettingsRow
           label="로그아웃"
           description="이 브라우저에서 로그아웃하고 로그인 화면으로 돌아갑니다."
           control={
@@ -447,6 +512,92 @@ function AccountProfilePage() {
           }
         />
       </SettingsSection>
+
+      <ModalDialog
+        id="den-change-password-dialog"
+        ref={passwordDialogRef}
+        size="s"
+        label="비밀번호 변경"
+      >
+        <form className="den-dialog-content" onSubmit={handleChangePasswordSubmit}>
+          <div className="den-row-between">
+            <h2 className="den-dialog-title">비밀번호 변경</h2>
+            <Button
+              type="button"
+              variant="plain"
+              size="xs"
+              aria-label="닫기"
+              onClick={() => passwordDialogRef.current?.close()}
+            >
+              <Icon name="close" size={16} />
+            </Button>
+          </div>
+
+          {passwordError ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{passwordError}</p>
+            </Callout>
+          ) : null}
+
+          <FieldGroup>
+            <Field label="현재 비밀번호" required>
+              <TextField
+                variant="filled"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="새 비밀번호 (12자 이상)" required>
+              <TextField
+                variant="filled"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="새 비밀번호 확인" required>
+              <TextField
+                variant="filled"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </Field>
+          </FieldGroup>
+
+          <div className="den-linear-footer">
+            <span />
+            <div className="den-row">
+              <Button
+                type="button"
+                variant="plain"
+                size="s"
+                onClick={() => passwordDialogRef.current?.close()}
+              >
+                취소
+              </Button>
+              <Button
+                type="submit"
+                color="brand"
+                variant="accent"
+                size="s"
+                loading={changePasswordMutation.isPending}
+              >
+                비밀번호 저장
+              </Button>
+            </div>
+          </div>
+        </form>
+      </ModalDialog>
     </SettingsPage>
   );
 }

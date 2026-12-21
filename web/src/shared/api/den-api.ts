@@ -219,6 +219,11 @@ export const denApi = {
         body: JSON.stringify({ challengeToken, revokeSessionId }),
       }),
     logout: () => apiRequest<void>("/api/v1/auth/logout", { method: "POST" }),
+    changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+      apiRequest<void>("/api/v1/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
     me: () => apiRequest<UserView>("/api/v1/auth/me"),
     listMySessions: () => apiRequest<UserSessionsListView>("/api/v1/auth/sessions"),
     renameMySession: (sessionId: string, deviceName: string) =>
