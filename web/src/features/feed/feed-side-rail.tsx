@@ -50,7 +50,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         footer={
           isAdmin && pendingReviewCount > 0 ? (
             <Button
-              render={<Link to="/admin/governance" />}
+              render={<Link to="/admin/git" />}
               variant="plain"
               size="xs"
               end={<Icon name="arrow-right" size={13} />}

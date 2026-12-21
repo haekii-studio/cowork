@@ -1,94 +1,89 @@
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Badge,
   Button,
   Callout,
-  Field,
-  FieldGroup,
-  ModalDialog,
-  Select,
+  SegmentedControl,
   Spinner,
-  Textarea,
+  Tabs,
+  TabsList,
+  TabsTab,
   TextField,
+  Tooltip,
   useToast,
 } from "@haekii-studio/ui-react";
 import { RegisterAppDialog } from "@/features/apps/register-app-dialog";
-import {
-  CATALOG_TYPE_SHORT_LABELS,
-  CatalogMediaUploader,
-  CatalogSquareTile,
-} from "@/features/catalog/catalog-artwork";
-import {
-  CATALOG_CATEGORIES,
-  extractTopTags,
-  filterItemsByCategory,
-  findCatalogCategory,
-  RUNTIME_EXPLORER_TABS,
-  RUNTIME_SHORT_LABELS,
-  type CatalogCategorySpec,
-} from "@/features/catalog/catalog-categories";
-import { CatalogWelcomeSplash } from "@/features/catalog/catalog-welcome-splash";
-import {
-  SkillFolderPicker,
-  type DetectedSkillFrontmatter,
-  type SelectedSkillUploadFile,
-} from "@/features/catalog/skill-folder-picker";
+import { CatalogSquareTile } from "@/features/catalog/catalog-artwork";
+import { RUNTIME_EXPLORER_TABS, RUNTIME_SHORT_LABELS } from "@/features/catalog/catalog-categories";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
-import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
+  AppCapability,
+  AppSummaryView,
   CatalogItemSummary,
-  CatalogItemType,
   CatalogRuntime,
-  CatalogVisibility,
-  OntologyStatus,
+  CatalogSourceOrigin,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork";
-import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
+import { DitherArtwork } from "@/shared/ui/dither-artwork";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
-import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
-import { OntologyStatusBadge } from "@/shared/ui/status-badge";
-import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
+import { FlatSection } from "@/shared/ui/layout/settings-page";
 
-const CATALOG_WIZARD_STEPS = [
-  { id: "basic", label: "유형 · 기본 정보" },
-  { id: "content", label: "콘텐츠 · 자산" },
-  { id: "publish", label: "공개 · 게시" },
-] as const;
+type ExtensionTab = "apps" | "skills";
+type SourceFilter = "all" | "official" | "org";
+type CapabilityFilter = "all" | AppCapability;
 
-const CATALOG_TAG_PRESETS = ["design", "code", "review", "docs", "security", "ops"] as const;
+const APP_CAPABILITY_LABELS: Record<AppCapability, string> = {
+  ui: "화면 UI",
+  mcp: "MCP",
+  a2ui: "A2UI",
+};
 
-const CATALOG_ITEM_TYPE_FILTER_OPTIONS = [
-  { value: "all", label: "전체" },
-  { value: "app", label: "업무 인앱" },
-  { value: "skill", label: "스킬" },
-  { value: "mcp", label: "MCP 도구" },
-  { value: "guide", label: "가이드" },
-  { value: "bundle", label: "번들" },
-] as const;
+const SKILL_KIND_LABELS: Record<string, string> = {
+  skill: "절차 스킬",
+  guide: "상시 규칙",
+  mcp: "MCP 커넥터",
+  bundle: "추천 팩",
+};
 
-type CatalogItemTypeFilter = (typeof CATALOG_ITEM_TYPE_FILTER_OPTIONS)[number]["value"];
-
-const CATALOG_SORT_OPTIONS = [
-  { value: "recommended", label: "추천순" },
-  { value: "updated_desc", label: "최신 업데이트" },
-  { value: "title_asc", label: "이름 가나다순" },
-] as const;
-
-type CatalogSortOption = (typeof CATALOG_SORT_OPTIONS)[number]["value"];
+const SOURCE_LABELS: Record<CatalogSourceOrigin, string> = {
+  official: "Haekii 공식",
+  org: "우리 조직",
+  external: "외부 피드",
+};
 
 export const Route = createFileRoute("/_app/catalog/")({
-  validateSearch: (search: Record<string, unknown>): { category?: string } =>
-    typeof search.category === "string" && search.category.trim().length > 0
-      ? { category: search.category.trim() }
-      : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: ExtensionTab; source?: SourceFilter; category?: string } => {
+    const rawTab = search.tab;
+    const rawCat = typeof search.category === "string" ? search.category.trim() : undefined;
+    const tab: ExtensionTab | undefined =
+      rawTab === "apps" || rawTab === "skills"
+        ? rawTab
+        : rawCat === "apps"
+          ? "apps"
+          : rawCat
+            ? "skills"
+            : undefined;
+    const source: SourceFilter | undefined =
+      search.source === "official" || search.source === "org" || search.source === "all"
+        ? search.source
+        : undefined;
+    return { tab, source, category: rawCat };
+  },
   loader: ({ context }) =>
     Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.apps,
+        queryFn: () => denApi.apps.list(),
+      }),
       prefetchQuiet(context.queryClient, {
         queryKey: denQueryKeys.catalogList({ size: 100 }),
         queryFn: () => denApi.catalog.list({ size: 100 }),
@@ -98,170 +93,41 @@ export const Route = createFileRoute("/_app/catalog/")({
         queryFn: () => denApi.assistant.getProfile(),
       }),
     ]),
-  component: CatalogPage,
+  component: ExtensionsPage,
 });
 
-function welcomeStorageKey(userId: string): string {
-  return `den:catalog:welcome-seen:${userId}`;
+function resolveSourceOrigin(item: Pick<CatalogItemSummary, "sourceOrigin" | "origin" | "tags">): CatalogSourceOrigin {
+  if (item.sourceOrigin) return item.sourceOrigin;
+  if (item.tags.includes("haekii-official")) return "official";
+  if (item.origin === "synced") return "external";
+  return "org";
 }
 
-function readWelcomeSeen(userId: string): boolean {
-  try {
-    return localStorage.getItem(welcomeStorageKey(userId)) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function matchesSearchQuery(item: CatalogItemSummary, rawQuery: string): boolean {
-  const q = rawQuery.trim().toLowerCase();
-  if (!q) return true;
-  const normalized = q.startsWith("#") ? q.slice(1) : q;
-  return (
-    item.title.toLowerCase().includes(normalized) ||
-    item.slug.toLowerCase().includes(normalized) ||
-    item.description.toLowerCase().includes(normalized) ||
-    item.tags.some((t) => t.toLowerCase().includes(normalized))
-  );
-}
-
-/** 3단 추천 도구 카드 — 불투명 라운드 프레임 정사각형 로고 + 우측 상태/유형 필 + 제목·2줄 설명 */
-function CatalogFeaturedCard({
-  item,
-  equipped,
-}: {
-  item: CatalogItemSummary;
-  equipped: boolean;
-}) {
-  return (
-    <Link
-      to="/catalog/$itemType/$slug"
-      params={{ itemType: item.itemType, slug: item.slug }}
-      className="den-store-featured-card"
-    >
-      <div className="den-store-featured-top">
-        <CatalogSquareTile item={item} size="compact" />
-        <span
-          className="den-store-featured-pill"
-          data-equipped={equipped ? "" : undefined}
-        >
-          {equipped ? "장착됨" : CATALOG_TYPE_SHORT_LABELS[item.itemType]}
-        </span>
-      </div>
-
-      <div className="den-store-featured-body">
-        <div className="den-store-tile-title-row">
-          <span className="den-store-featured-title">{item.title}</span>
-          {item.status !== "verified" ? (
-            <OntologyStatusBadge status={item.status} />
-          ) : null}
-        </div>
-        <p className="den-store-featured-desc">{item.description}</p>
-      </div>
-
-      <div className="den-store-featured-foot">
-        <span>{RUNTIME_SHORT_LABELS[item.runtime]}</span>
-        <span className="den-mono den-tabular">v{item.version}</span>
-      </div>
-    </Link>
-  );
-}
-
-function CatalogPage() {
-  const { category: categorySlug } = Route.useSearch();
-  const activeCategory = useMemo(
-    () => findCatalogCategory(categorySlug),
-    [categorySlug],
-  );
-
+function ExtensionsPage() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = isAdminRole(user.role);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const createItemDialogRef = useRef<HTMLDialogElement>(null);
   const registerAppDialogRef = useRef<HTMLDialogElement>(null);
 
-  const [dismissedWelcomeForUser, setDismissedWelcomeForUser] = useState<string | null>(null);
-  const enteredMarket =
-    dismissedWelcomeForUser === user.id || readWelcomeSeen(user.id);
+  const activeTab: ExtensionTab = search.tab ?? "apps";
+  const [queryText, setQueryText] = useState("");
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>(search.source ?? "all");
+  const [capabilityFilter, setCapabilityFilter] = useState<CapabilityFilter>("all");
+  const [runtimeFilter, setRuntimeFilter] = useState<"all" | CatalogRuntime>("all");
+  const [issuedOAuth, setIssuedOAuth] = useState<{
+    appTitle: string;
+    clientId: string;
+    clientSecret: string;
+  } | null>(null);
 
-  const markEnteredMarket = () => {
-    try {
-      localStorage.setItem(welcomeStorageKey(user.id), "1");
-    } catch {
-      // storage 접근 불가 환경에서는 메모리 상태만 갱신합니다.
-    }
-    setDismissedWelcomeForUser(user.id);
-  };
-
-  // 탐색 홈 검색·유형·실행환경 필터 + 카테고리 상세 검색
-  const [exploreQuery, setExploreQuery] = useState("");
-  const [itemTypeFilter, setItemTypeFilter] = useState<CatalogItemTypeFilter>("all");
-  const [runtimeTab, setRuntimeTab] = useState<"all" | CatalogRuntime>("all");
-  const [catalogSort, setCatalogSort] = useState<CatalogSortOption>("recommended");
-  const catalogFilterSheetRef = useRef<HTMLDialogElement>(null);
-  const [categorySearch, setCategorySearch] = useState<{ slug?: string; value: string }>({
-    slug: categorySlug,
-    value: "",
+  const appsQuery = useQuery({
+    queryKey: denQueryKeys.apps,
+    queryFn: () => denApi.apps.list(),
   });
-  const categoryQuery = categorySearch.slug === categorySlug ? categorySearch.value : "";
-  const setCategoryQuery = (value: string) =>
-    setCategorySearch({ slug: categorySlug, value });
 
-  // 등록 모달 상태 (F1 3단계 위자드)
-  const [createStep, setCreateStep] = useState(0);
-  const [newType, setNewType] = useState<CatalogItemType>("skill");
-  const [newRuntime, setNewRuntime] = useState<CatalogRuntime>("universal");
-  const [newSlug, setNewSlug] = useState("");
-  const [newTitle, setNewTitle] = useState("");
-  const [newDesc, setNewDesc] = useState("");
-  const [newTags, setNewTags] = useState("");
-  const [newIconUrl, setNewIconUrl] = useState<string | null>(null);
-  const [newScreenshots, setNewScreenshots] = useState<string[]>([]);
-  const [newVis, setNewVis] = useState<CatalogVisibility>("org_private");
-  const [newStatus, setNewStatus] = useState<OntologyStatus>("needs-review");
-  const [newBody, setNewBody] = useState("## 절차\n\n1. 작업을 확인합니다.\n");
-  const [guideEditorMode, setGuideEditorMode] = useState<"rich" | "markdown">("rich");
-  const [newFiles, setNewFiles] = useState<SelectedSkillUploadFile[]>([]);
-  const [newMcpSpec, setNewMcpSpec] = useState(
-    JSON.stringify(
-      {
-        transport: "stdio",
-        command: "npx",
-        args: ["-y", "@modelcontextprotocol/server-github"],
-        env_refs: [],
-      },
-      null,
-      2,
-    ),
-  );
-  const [itemFormError, setItemFormError] = useState<string | null>(null);
-
-  const openCreateModal = (preset?: CatalogCategorySpec) => {
-    if (preset?.defaultType === "app" && isAdmin) {
-      registerAppDialogRef.current?.showModal();
-      return;
-    }
-    if (preset) {
-      setNewType(preset.defaultType === "app" ? "skill" : preset.defaultType);
-      setNewRuntime(
-        preset.defaultType === "guide" || preset.defaultType === "bundle"
-          ? "workspace"
-          : "universal",
-      );
-      setNewTags(preset.defaultTag);
-    }
-    setCreateStep(0);
-    setItemFormError(null);
-    createItemDialogRef.current?.showModal();
-  };
-
-  const handleEnterAndCreate = () => {
-    markEnteredMarket();
-    requestAnimationFrame(() => openCreateModal());
-  };
-
-  // 전체 마켓스토어 카탈로그 조회 (카테고리 카운트·실행환경 필터·검색 즉시 반영)
   const catalogQuery = useQuery({
     queryKey: denQueryKeys.catalogList({ size: 100 }),
     queryFn: () => denApi.catalog.list({ size: 100 }),
@@ -272,882 +138,145 @@ function CatalogPage() {
     queryFn: () => denApi.assistant.getProfile(),
   });
 
+  const allApps = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
+  const allCatalogItems = useMemo(() => catalogQuery.data?.items ?? [], [catalogQuery.data]);
   const equippedKeys = useMemo(
     () => new Set((profileQuery.data?.equipments ?? []).map((eq) => eq.canonicalKey)),
     [profileQuery.data],
   );
 
-  const allItems = useMemo(() => catalogQuery.data?.items ?? [], [catalogQuery.data]);
-
-  const categoryCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const cat of CATALOG_CATEGORIES) {
-      map.set(cat.slug, filterItemsByCategory(allItems, cat).length);
-    }
-    return map;
-  }, [allItems]);
-
-  const exploreFilteredItems = useMemo(() => {
-    const filtered = allItems.filter((item) => {
-      if (itemTypeFilter !== "all" && item.itemType !== itemTypeFilter) return false;
-      if (runtimeTab !== "all" && item.runtime !== runtimeTab) return false;
-      return matchesSearchQuery(item, exploreQuery);
-    });
-    if (catalogSort === "updated_desc") {
-      return [...filtered].sort(
-        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      );
-    }
-    if (catalogSort === "title_asc") {
-      return [...filtered].sort((a, b) => a.title.localeCompare(b.title, "ko"));
-    }
-    return filtered;
-  }, [allItems, itemTypeFilter, runtimeTab, exploreQuery, catalogSort]);
-
-  const activeCatalogFilterCount =
-    (itemTypeFilter !== "all" ? 1 : 0) + (runtimeTab !== "all" ? 1 : 0);
-  const hasAnyCatalogFilter =
-    activeCatalogFilterCount > 0 || catalogSort !== "recommended" || Boolean(exploreQuery.trim());
-  const resetCatalogFilters = () => {
-    setItemTypeFilter("all");
-    setRuntimeTab("all");
-    setCatalogSort("recommended");
-  };
-
-  const runtimeScopedItems = useMemo(
+  // 앱 축: 승인 대기(미설치 · 재승인) 분리 + 필터
+  const pendingApprovalApps = useMemo(
     () =>
-      runtimeTab === "all"
-        ? allItems
-        : allItems.filter((item) => item.runtime === runtimeTab),
-    [allItems, runtimeTab],
+      allApps.filter(
+        (a) =>
+          a.approvalStatus === "pending_install" || a.approvalStatus === "pending_reapproval",
+      ),
+    [allApps],
   );
 
-  const explorerTags = useMemo(
-    () => extractTopTags(runtimeScopedItems, 8),
-    [runtimeScopedItems],
+  const filteredApps = useMemo(() => {
+    const q = queryText.trim().toLowerCase();
+    return allApps.filter((app) => {
+      const origin = app.sourceOrigin ?? "org";
+      if (sourceFilter === "official" && origin !== "official") return false;
+      if (sourceFilter === "org" && origin !== "org") return false;
+      const caps = app.capabilities && app.capabilities.length > 0 ? app.capabilities : (["ui"] as AppCapability[]);
+      if (capabilityFilter !== "all" && !caps.includes(capabilityFilter)) return false;
+      if (!q) return true;
+      return (
+        app.title.toLowerCase().includes(q) ||
+        app.slug.toLowerCase().includes(q) ||
+        app.description.toLowerCase().includes(q) ||
+        app.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [allApps, queryText, sourceFilter, capabilityFilter]);
+
+  // 스킬 축: skill + guide + mcp (번들은 상단 추천 팩으로 분리)
+  const bundleItems = useMemo(
+    () => allCatalogItems.filter((item) => item.itemType === "bundle"),
+    [allCatalogItems],
   );
 
-  const activeCategoryItems = useMemo(() => {
-    if (!activeCategory) return [];
-    return filterItemsByCategory(allItems, activeCategory);
-  }, [allItems, activeCategory]);
+  const skillItems = useMemo(
+    () =>
+      allCatalogItems.filter(
+        (item) =>
+          item.itemType === "skill" || item.itemType === "guide" || item.itemType === "mcp",
+      ),
+    [allCatalogItems],
+  );
 
-  const activeCategoryFiltered = useMemo(() => {
-    return activeCategoryItems.filter((item) =>
-      matchesSearchQuery(item, categoryQuery),
-    );
-  }, [activeCategoryItems, categoryQuery]);
+  const filteredSkills = useMemo(() => {
+    const q = queryText.trim().toLowerCase();
+    return skillItems.filter((item) => {
+      const origin = resolveSourceOrigin(item);
+      if (sourceFilter === "official" && origin !== "official") return false;
+      if (sourceFilter === "org" && origin !== "org") return false;
+      if (runtimeFilter !== "all" && item.runtime !== runtimeFilter) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.slug.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [skillItems, queryText, sourceFilter, runtimeFilter]);
 
-  const activeCategorySpotlight = useMemo(() => {
-    const verified = activeCategoryItems.filter((i) => i.status === "verified");
-    const source = verified.length > 0 ? verified : activeCategoryItems;
-    return source.slice(0, 6);
-  }, [activeCategoryItems]);
-
-  const activeCategoryCircleImage = useMemo(() => {
-    for (const item of activeCategoryItems) {
-      if (item.screenshots[0]) return item.screenshots[0];
-      if (item.iconUrl) return item.iconUrl;
-    }
-    return null;
-  }, [activeCategoryItems]);
-
-  const createItemMutation = useMutation({
-    mutationFn: denApi.catalog.create,
+  const approveAppMutation = useMutation({
+    mutationFn: (slug: string) => denApi.apps.approve(slug, { installForOrg: true }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.adminNavApps }),
+        queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+      ]);
+      if (res.oauthCredentials) {
+        setIssuedOAuth({
+          appTitle: res.app.title,
+          clientId: res.oauthCredentials.clientId,
+          clientSecret: res.oauthCredentials.clientSecret,
+        });
+      }
       toast.show({
-        title: isAdmin
-          ? `'${res.item.title}' 항목을 마켓스토어에 게시했습니다.`
-          : `'${res.item.title}' 등록을 요청했습니다.`,
-        description:
-          res.warnings.length > 0
-            ? `확인 필요 ${res.warnings.length}건`
-            : isAdmin
-              ? undefined
-              : "관리자 승인 후 마켓스토어에 게시됩니다.",
-        color: res.warnings.length > 0 ? "warning" : "success",
+        title: `'${res.app.title}' 앱을 승인·활성화했습니다.`,
+        color: "success",
       });
-      setNewSlug("");
-      setNewTitle("");
-      setNewDesc("");
-      setNewTags("");
-      setNewIconUrl(null);
-      setNewScreenshots([]);
-      setNewFiles([]);
-      createItemDialogRef.current?.close();
     },
     onError: (err) => {
-      setItemFormError(
-        err instanceof ProblemDetailsError ? err.message : "등록에 실패했습니다.",
-      );
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "앱 승인에 실패했습니다.",
+        color: "danger",
+      });
     },
   });
 
-  const canProceedCreateStep0 = Boolean(newTitle.trim() && newSlug.trim() && newDesc.trim());
+  const rejectUpdateMutation = useMutation({
+    mutationFn: (slug: string) => denApi.apps.rejectUpdate(slug),
+    onSuccess: (app) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.apps });
+      toast.show({
+        title: `'${app.title}' 변경 요청을 거절하고 기존 설정을 유지했습니다.`,
+        color: "neutral",
+      });
+    },
+  });
 
-  const handleNextCreateStep = () => {
-    setItemFormError(null);
-    if (createStep === 0 && !canProceedCreateStep0) {
-      setItemFormError("표시 이름, 슬러그, 한 줄 소개를 모두 입력해 주세요.");
-      return;
-    }
-    if (createStep === 1 && newType === "mcp") {
-      try {
-        JSON.parse(newMcpSpec);
-      } catch {
-        setItemFormError("MCP 명세 JSON 구문이 올바르지 않습니다.");
-        return;
+  const favoriteMutation = useMutation({
+    mutationFn: async ({ slug, favorited }: { slug: string; favorited: boolean }) => {
+      if (favorited) {
+        await denApi.apps.removeFavorite(slug);
+      } else {
+        await denApi.apps.addFavorite(slug);
       }
-    }
-    setCreateStep((prev) => Math.min(prev + 1, CATALOG_WIZARD_STEPS.length - 1));
-  };
+      return !favorited;
+    },
+    onSuccess: (next) => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.appFavorites }),
+      ]);
+      toast.show({
+        title: next ? "앱 즐겨찾기에 고정했습니다." : "즐겨찾기에서 해제했습니다.",
+        color: next ? "success" : "neutral",
+      });
+    },
+  });
 
-  const handleCreateItem = (e: FormEvent) => {
-    e.preventDefault();
-    if (createStep < CATALOG_WIZARD_STEPS.length - 1) {
-      handleNextCreateStep();
-      return;
-    }
-    setItemFormError(null);
-    let spec: Record<string, unknown> = {};
-    if (newType === "mcp") {
-      try {
-        spec = JSON.parse(newMcpSpec) as Record<string, unknown>;
-      } catch {
-        setItemFormError("MCP 명세 JSON 구문이 올바르지 않습니다.");
-        return;
-      }
-    }
-    const parsedTags = newTags
-      .split(",")
-      .map((t) => t.trim().replace(/^#/, "").toLowerCase())
-      .filter(Boolean)
-      .slice(0, 10);
-
-    createItemMutation.mutate({
-      itemType: newType,
-      slug: newSlug,
-      title: newTitle,
-      description: newDesc,
-      visibility: newVis,
-      runtime: newRuntime,
-      status: isAdmin ? newStatus : "needs-review",
-      iconUrl: newIconUrl,
-      screenshots: newScreenshots,
-      tags: parsedTags.length > 0 ? parsedTags : undefined,
-      contentBody: newType === "skill" || newType === "guide" ? newBody : null,
-      files:
-        newType === "skill" && newFiles.length > 0
-          ? newFiles.map((f) => ({
-              relPath: f.relPath,
-              content: f.content,
-              contentBase64: f.contentBase64,
-              mimeType: f.mimeType,
-              isBinary: f.isBinary,
-              executable: f.executable,
-            }))
-          : undefined,
-      spec,
+  const setTab = (next: ExtensionTab) => {
+    void navigate({
+      to: "/catalog",
+      search: { tab: next, source: sourceFilter !== "all" ? sourceFilter : undefined },
+      replace: true,
     });
   };
 
-  const handleTypeChange = (next: CatalogItemType) => {
-    setNewType(next);
-    if (next === "guide" || next === "bundle") {
-      setNewRuntime("workspace");
-    } else if (newRuntime === "workspace" && next === "mcp") {
-      setNewRuntime("universal");
-    }
-  };
-
-  const handleDetectedSkillMd = (content: string, meta: DetectedSkillFrontmatter) => {
-    setNewBody(content);
-    if (!newSlug.trim() && meta.slug) setNewSlug(meta.slug);
-    if (!newTitle.trim() && meta.title) setNewTitle(meta.title);
-    if (!newDesc.trim() && meta.description) setNewDesc(meta.description);
-  };
-
-  // 사용자별 최초 진입 시(카테고리 직접 링크가 아닐 때) 오비탈 웰컴 화면 표시
-  if (!enteredMarket && !activeCategory) {
-    return (
-      <CatalogWelcomeSplash
-        items={allItems}
-        isAdmin={isAdmin}
-        onExplore={markEnteredMarket}
-        onCreate={handleEnterAndCreate}
-      />
-    );
-  }
-
-  const headerActions = isAdmin ? (
-    <>
-      <Button
-        variant="outlined"
-        size="s"
-        className="den-header-mobile-circle"
-        aria-label="인앱 등록"
-        title="인앱 등록"
-        start={<Icon name="grid" size={16} />}
-        onClick={() => registerAppDialogRef.current?.showModal()}
-      >
-        <span className="den-desktop-only">인앱 등록</span>
-      </Button>
-      <Button
-        render={<Link to="/admin/feeds" />}
-        variant="outlined"
-        size="s"
-        className="den-header-mobile-circle"
-        aria-label="외부 스킬 동기화"
-        title="외부 스킬 동기화"
-        start={<Icon name="refresh" size={16} />}
-      >
-        <span className="den-desktop-only">외부 스킬 동기화</span>
-      </Button>
-    </>
-  ) : null;
-
-  const headerCreate = (
-    <Button
-      color="brand"
-      variant="accent"
-      size="s"
-      className="den-header-mobile-circle"
-      aria-label={isAdmin ? "스킬 · 도구 등록" : "등록 요청"}
-      title={isAdmin ? "스킬 · 도구 등록" : "등록 요청"}
-      start={<Icon name="plus" size={18} />}
-      onClick={() => openCreateModal(activeCategory)}
-    >
-      <span className="den-desktop-only">{isAdmin ? "스킬 · 도구 등록" : "등록 요청"}</span>
-    </Button>
-  );
-
-  // =========================================================================
-  // 화면 3 — 카테고리 상세 뷰 (/catalog?category=<slug>)
-  // =========================================================================
-  if (activeCategory) {
-    const verifiedCount = activeCategoryItems.filter((i) => i.status === "verified").length;
-    const assistantReadyCount = activeCategoryItems.filter(
-      (i) => i.runtime === "assistant" || i.runtime === "universal",
-    ).length;
-
-    return (
-      <Page
-        crumbs={[
-          { label: "마켓스토어", to: "/catalog" },
-          { label: activeCategory.label },
-        ]}
-        maxWidth={980}
-        actions={headerActions}
-        create={headerCreate}
-      >
-        <div
-          className="den-cat-shell"
-          style={{ "--den-cat-accent": activeCategory.accent } as CSSProperties}
-        >
-          {/* 2단 에디토리얼 카테고리 히어로 */}
-          <section className="den-cat-hero">
-            <div className="den-cat-hero-copy">
-              <h2 className="den-cat-hero-title">{activeCategory.label}</h2>
-              <div className="den-cat-hero-stats">
-                <span>
-                  <Icon name="layers" size={14} />
-                  {activeCategoryItems.length}개 항목
-                </span>
-                <span>
-                  <Icon name="check-circle" size={14} />
-                  승인됨 {verifiedCount}개
-                </span>
-                <span>
-                  <Icon name="sparkles" size={14} />
-                  AI 비서 호환 {assistantReadyCount}개
-                </span>
-              </div>
-              <p className="den-cat-hero-desc">{activeCategory.description}</p>
-
-              <div className="den-cat-hero-controls">
-                <div className="den-cat-search-field">
-                  <TextField
-                    variant="filled"
-                    size="s"
-                    aria-label={`${activeCategory.label} 내 검색`}
-                    placeholder={`${activeCategory.label}에서 도구 검색...`}
-                    start={<Icon name="search" size={15} />}
-                    end={
-                      categoryQuery ? (
-                        <button
-                          type="button"
-                          className="den-table-search-clear"
-                          aria-label="검색어 지우기"
-                          onClick={() => setCategoryQuery("")}
-                        >
-                          <Icon name="close" size={13} />
-                        </button>
-                      ) : undefined
-                    }
-                    value={categoryQuery}
-                    onChange={(e) => setCategoryQuery(e.target.value)}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="den-cat-hero-cta"
-                  onClick={() => openCreateModal(activeCategory)}
-                >
-                  {isAdmin ? "도구 등록" : "등록 요청"}
-                </button>
-              </div>
-            </div>
-
-            {/* 우측 정사각형 에디토리얼 원형 아트워크 카드 */}
-            <div className="den-cat-art-card" aria-hidden="true">
-              <span className="den-cat-art-badge">
-                <Icon name={activeCategory.icon} variant="duotone" size={20} />
-              </span>
-
-              <div className="den-cat-art-disc">
-                {activeCategoryCircleImage ? (
-                  <img
-                    src={activeCategoryCircleImage}
-                    alt=""
-                    className="den-cat-art-disc-img"
-                  />
-                ) : (
-                  <DitherArtwork
-                    src="/brand/market-banner.webp"
-                    pixelSize={2}
-                    {...parseArtworkPosition(activeCategory.artPosition)}
-                    zoom={1.18}
-                    className="den-cat-art-disc-dither"
-                  />
-                )}
-                <span className="den-cat-art-disc-tint" />
-              </div>
-
-              <span className="den-cat-art-vertical">{activeCategory.verticalLabel}</span>
-              <span className="den-cat-art-corner-left">DISCOVER</span>
-              <span className="den-cat-art-corner-right">
-                <strong>{activeCategory.kicker}</strong> CATALOG
-              </span>
-            </div>
-          </section>
-
-          <hr className="den-store-divider" />
-
-          {catalogQuery.isLoading ? (
-            <div className="den-row" style={{ justifyContent: "center", padding: "56px 0" }}>
-              <Spinner label="카테고리 항목 불러오는 중" />
-            </div>
-          ) : (
-            <>
-              {/* 섹션 1: 인기 · 추천 도구 */}
-              {activeCategorySpotlight.length > 0 && !categoryQuery.trim() ? (
-                <section className="den-store-section" aria-label="추천 도구">
-                  <div className="den-store-section-head">
-                    <h3 className="den-store-section-title">인기 · 추천 도구</h3>
-                    <span className="den-store-section-count">
-                      {activeCategorySpotlight.length}개
-                    </span>
-                  </div>
-                  <div className="den-store-featured-grid">
-                    {activeCategorySpotlight.map((item) => (
-                      <CatalogFeaturedCard
-                        key={item.id}
-                        item={item}
-                        equipped={equippedKeys.has(item.canonicalKey)}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {/* 섹션 2: 하단 2단 구성 — 좌측 전체 항목 목록 + 우측 카테고리 안내 카드 */}
-              <section className="den-cat-bottom-split" aria-label="카테고리 전체 항목">
-                <div className="den-stack-m" style={{ minWidth: 0 }}>
-                  <div className="den-store-section-head">
-                    <h3 className="den-store-section-title">
-                      {categoryQuery.trim()
-                        ? `'${categoryQuery.trim()}' 검색 결과`
-                        : `모든 ${activeCategory.label}`}
-                    </h3>
-                    {categoryQuery.trim() ? (
-                      <Button
-                        type="button"
-                        variant="plain"
-                        size="xs"
-                        onClick={() => setCategoryQuery("")}
-                      >
-                        검색 초기화
-                      </Button>
-                    ) : (
-                      <span className="den-store-section-count">
-                        {activeCategoryFiltered.length}개
-                      </span>
-                    )}
-                  </div>
-
-                  {activeCategoryFiltered.length === 0 ? (
-                    <DenEmptyState
-                      kind={categoryQuery.trim() ? "search" : "empty"}
-                      title={
-                        categoryQuery.trim()
-                          ? "일치하는 도구가 없습니다"
-                          : `아직 등록된 ${activeCategory.label} 항목이 없습니다`
-                      }
-                      description={
-                        categoryQuery.trim()
-                          ? "다른 키워드로 검색하거나 검색어를 지워 전체 항목을 확인해 보세요."
-                          : "이 카테고리에 어울리는 첫 스킬·도구를 등록해 팀과 공유해 보세요."
-                      }
-                      actions={
-                        categoryQuery.trim() ? (
-                          <Button
-                            type="button"
-                            variant="outlined"
-                            size="s"
-                            onClick={() => setCategoryQuery("")}
-                          >
-                            검색 초기화
-                          </Button>
-                        ) : (
-                          <Button
-                            color="brand"
-                            variant="accent"
-                            size="s"
-                            start={<Icon name="plus" size={15} />}
-                            onClick={() => openCreateModal(activeCategory)}
-                          >
-                            {isAdmin ? "첫 항목 등록" : "등록 요청"}
-                          </Button>
-                        )
-                      }
-                    />
-                  ) : (
-                    <div className="den-cat-item-list">
-                      {activeCategoryFiltered.map((item) => (
-                        <Link
-                          key={item.id}
-                          to="/catalog/$itemType/$slug"
-                          params={{ itemType: item.itemType, slug: item.slug }}
-                          className="den-cat-item-row"
-                        >
-                          <CatalogSquareTile item={item} size="compact" />
-                          <div className="den-cat-item-row-body">
-                            <div className="den-store-tile-title-row">
-                              <span className="den-store-featured-title">{item.title}</span>
-                              {item.status !== "verified" ? (
-                                <OntologyStatusBadge status={item.status} />
-                              ) : null}
-                            </div>
-                            <p className="den-cat-item-row-desc">{item.description}</p>
-                            <div className="den-cat-item-row-meta">
-                              <span>{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
-                              <span>{RUNTIME_SHORT_LABELS[item.runtime]}</span>
-                              <span className="den-mono den-tabular">v{item.version}</span>
-                              <span>
-                                {new Date(item.updatedAt).toLocaleDateString("ko-KR")}
-                              </span>
-                            </div>
-                          </div>
-                          <span className="den-cat-item-row-arrow" aria-hidden="true">
-                            <Icon name="chevron-right" size={16} />
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* 우측 카테고리 안내 & 다른 카테고리 빠른 전환 */}
-                <aside className="den-cat-side-stack">
-                  <div className="den-cat-side-card">
-                    <span className="den-cat-side-icon">
-                      <Icon name={activeCategory.icon} variant="duotone" size={22} />
-                    </span>
-                    <strong className="den-cat-side-title">{activeCategory.label}</strong>
-                    <p className="den-cat-side-desc">
-                      팀에서 자주 쓰는 {activeCategory.label} 자산을 등록하면 모든 AI 비서와
-                      코딩 에이전트에서 즉시 검색·설치할 수 있습니다.
-                    </p>
-                    <button
-                      type="button"
-                      className="den-cat-side-cta"
-                      onClick={() => openCreateModal(activeCategory)}
-                    >
-                      {isAdmin
-                        ? `새 ${activeCategory.label} 등록`
-                        : `${activeCategory.label} 등록 요청`}
-                    </button>
-                  </div>
-
-                  <div className="den-cat-side-nav">
-                    <span className="den-cat-side-nav-label">다른 카테고리</span>
-                    <div className="den-cat-side-pills">
-                      {CATALOG_CATEGORIES.filter((c) => c.slug !== activeCategory.slug).map(
-                        (cat) => (
-                          <Link
-                            key={cat.slug}
-                            to="/catalog"
-                            search={{ category: cat.slug }}
-                            className="den-cat-side-pill"
-                          >
-                            <Icon name={cat.icon} size={13} />
-                            <span>{cat.label}</span>
-                            <span className="den-cat-side-pill-count">
-                              {categoryCounts.get(cat.slug) ?? 0}
-                            </span>
-                          </Link>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </aside>
-              </section>
-            </>
-          )}
-        </div>
-
-        {renderCreateDialog()}
-        <RegisterAppDialog dialogRef={registerAppDialogRef} />
-      </Page>
-    );
-  }
-
-  // =========================================================================
-  // 화면 2 — 마켓스토어 탐색 홈 (/catalog)
-  // =========================================================================
-  const isSearching = Boolean(exploreQuery.trim());
-
-  function renderCreateDialog() {
-    return (
-      <ModalDialog
-        id="create-catalog-item-dialog"
-        ref={createItemDialogRef}
-        size="l"
-        label={isAdmin ? "스킬 · 도구 등록" : "스킬 · 도구 등록 요청"}
-      >
-        <form className="den-dialog-content" onSubmit={handleCreateItem}>
-          <div className="den-row-between">
-            <div className="den-row" style={{ gap: "8px" }}>
-              <h2 className="den-dialog-title">
-                {isAdmin ? "새 스킬 · 도구 등록" : "스킬 · 도구 등록 요청"}
-              </h2>
-              <Badge color="neutral" variant="filled" size="xs">
-                {createStep + 1} / {CATALOG_WIZARD_STEPS.length}
-              </Badge>
-            </div>
-            <Button
-              type="button"
-              variant="plain"
-              size="xs"
-              aria-label="닫기"
-              onClick={() => createItemDialogRef.current?.close()}
-            >
-              <Icon name="close" size={16} />
-            </Button>
-          </div>
-
-          <FormStepper
-            steps={CATALOG_WIZARD_STEPS}
-            current={createStep}
-            onStepChange={setCreateStep}
-          />
-
-          {!isAdmin && createStep === 0 ? (
-            <Callout color="brand" size="s">
-              <p>
-                요청한 항목은 <strong>검토 필요</strong> 상태로 접수되며, 관리자 승인 후
-                마켓스토어에 게시됩니다.
-              </p>
-            </Callout>
-          ) : null}
-          {itemFormError ? (
-            <Callout color="danger" size="s" role="alert">
-              <p>{itemFormError}</p>
-            </Callout>
-          ) : null}
-
-          {createStep === 0 ? (
-            <FieldGroup>
-              <div className="den-form-grid-2">
-                <Field label="항목 유형" required>
-                  <Select
-                    variant="filled"
-                    aria-label="항목 유형"
-                    value={newType}
-                    onChange={(e) => handleTypeChange(e.target.value as CatalogItemType)}
-                  >
-                    <option value="skill">스킬</option>
-                    <option value="mcp">MCP 도구</option>
-                    <option value="guide">가이드</option>
-                    <option value="bundle">번들</option>
-                  </Select>
-                </Field>
-                <Field label="실행 환경" required>
-                  <Select
-                    variant="filled"
-                    aria-label="실행 환경"
-                    value={newRuntime}
-                    onChange={(e) => setNewRuntime(e.target.value as CatalogRuntime)}
-                  >
-                    <option value="universal">AI 비서 · 코딩 공통</option>
-                    <option value="assistant">AI 비서용</option>
-                    <option value="workspace">코딩 에이전트용</option>
-                  </Select>
-                </Field>
-              </div>
-
-              <div className="den-form-grid-2">
-                <Field label="표시 이름" required>
-                  <TextField
-                    variant="filled"
-                    placeholder="예: UI 전수 점검 스킬"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    required
-                  />
-                </Field>
-                <Field label="슬러그 (영문 소문자·하이픈)" required>
-                  <TextField
-                    variant="filled"
-                    placeholder="예: ui-craft"
-                    value={newSlug}
-                    onChange={(e) => setNewSlug(e.target.value)}
-                    required
-                  />
-                </Field>
-              </div>
-
-              <Field label="한 줄 소개" required>
-                <TextField
-                  variant="filled"
-                  placeholder="어떤 일을 도와주는지 한 줄로 소개해 주세요"
-                  value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
-                  required
-                />
-              </Field>
-            </FieldGroup>
-          ) : null}
-
-          {createStep === 1 ? (
-            <FieldGroup>
-              {newType === "skill" ? (
-                <Field
-                  label="스킬 폴더 · 하위 첨부 파일 (선택)"
-                  description="폴더를 통째로 올리면 SKILL.md 본문과 하위 파일(이미지·참고 문서·스크립트)이 자동 분류됩니다."
-                >
-                  <SkillFolderPicker
-                    files={newFiles}
-                    onChange={setNewFiles}
-                    onSkillMdDetected={handleDetectedSkillMd}
-                    hint="첨부 파일은 CAS 파일 스토리지에 중복 제거 보관됩니다 (파일당 최대 10MB)."
-                  />
-                </Field>
-              ) : null}
-
-              {newType === "guide" ? (
-                <div className="den-stack-xs">
-                  <div className="den-row-between">
-                    <span className="den-field-inline-label">가이드 본문</span>
-                    <div
-                      className="den-rich-mode-switch"
-                      role="tablist"
-                      aria-label="가이드 편집 방식"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={guideEditorMode === "rich"}
-                        className="den-rich-mode-btn"
-                        data-active={guideEditorMode === "rich" ? "" : undefined}
-                        onClick={() => setGuideEditorMode("rich")}
-                      >
-                        리치 편집
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={guideEditorMode === "markdown"}
-                        className="den-rich-mode-btn"
-                        data-active={guideEditorMode === "markdown" ? "" : undefined}
-                        onClick={() => setGuideEditorMode("markdown")}
-                      >
-                        Markdown 원문
-                      </button>
-                    </div>
-                  </div>
-                  {guideEditorMode === "rich" ? (
-                    <DenRichDocument
-                      editable
-                      value={newBody}
-                      onChangeMarkdown={setNewBody}
-                      minHeight={180}
-                      placeholder="팀 가이드 내용을 작성하세요. '/'를 입력해 제목, 체크리스트, 표, 코드 블록을 바로 삽입할 수 있습니다..."
-                    />
-                  ) : (
-                    <Textarea
-                      variant="filled"
-                      rows={8}
-                      aria-label="가이드 Markdown 원문"
-                      value={newBody}
-                      onChange={(e) => setNewBody(e.target.value)}
-                      className="den-mono"
-                    />
-                  )}
-                </div>
-              ) : null}
-
-              {newType === "skill" ? (
-                <Field label="SKILL.md 본문">
-                  <Textarea
-                    variant="filled"
-                    rows={7}
-                    value={newBody}
-                    onChange={(e) => setNewBody(e.target.value)}
-                    className="den-mono"
-                  />
-                </Field>
-              ) : null}
-
-              {newType === "mcp" ? (
-                <Field
-                  label="MCP 연결 명세 (JSON)"
-                  description="실제 시크릿 값 없이 env_refs(secret.*) 이름표만 기록합니다."
-                >
-                  <Textarea
-                    variant="filled"
-                    rows={7}
-                    value={newMcpSpec}
-                    onChange={(e) => setNewMcpSpec(e.target.value)}
-                    className="den-mono"
-                  />
-                </Field>
-              ) : null}
-
-              <CatalogMediaUploader
-                iconUrl={newIconUrl}
-                screenshots={newScreenshots}
-                onIconChange={setNewIconUrl}
-                onScreenshotsChange={setNewScreenshots}
-              />
-            </FieldGroup>
-          ) : null}
-
-          {createStep === 2 ? (
-            <FieldGroup>
-              <div className="den-form-grid-2">
-                <Field label="공개 범위">
-                  <Select
-                    variant="filled"
-                    aria-label="공개 범위"
-                    value={newVis}
-                    onChange={(e) => setNewVis(e.target.value as CatalogVisibility)}
-                  >
-                    <option value="org_private">사내 전용</option>
-                    <option value="public">외부 공개</option>
-                  </Select>
-                </Field>
-                {isAdmin ? (
-                  <Field label="초기 상태">
-                    <Select
-                      variant="filled"
-                      aria-label="초기 상태"
-                      value={newStatus}
-                      onChange={(e) => setNewStatus(e.target.value as OntologyStatus)}
-                    >
-                      <option value="verified">바로 게시 (승인됨)</option>
-                      <option value="needs-review">검토 필요</option>
-                    </Select>
-                  </Field>
-                ) : null}
-              </div>
-
-              <Field label="태그 (프리셋 탭 또는 직접 입력)">
-                <div className="den-stack-xs">
-                  <div className="den-preset-chips">
-                    {CATALOG_TAG_PRESETS.map((preset) => {
-                      const currentList = newTags
-                        .split(",")
-                        .map((t) => t.trim().toLowerCase())
-                        .filter(Boolean);
-                      const active = currentList.includes(preset);
-                      return (
-                        <button
-                          key={preset}
-                          type="button"
-                          className="den-preset-chip"
-                          data-active={active ? "" : undefined}
-                          onClick={() => {
-                            const next = active
-                              ? currentList.filter((t) => t !== preset)
-                              : [...currentList, preset];
-                            setNewTags(next.join(", "));
-                          }}
-                        >
-                          #{preset}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <TextField
-                    variant="filled"
-                    size="s"
-                    placeholder="예: design, review, docs"
-                    value={newTags}
-                    onChange={(e) => setNewTags(e.target.value)}
-                  />
-                </div>
-              </Field>
-
-              <div className="den-wizard-summary">
-                <div className="den-wizard-summary-row">
-                  <span>항목</span>
-                  <strong>
-                    {newTitle || "-"} ({CATALOG_TYPE_SHORT_LABELS[newType]})
-                  </strong>
-                </div>
-                <div className="den-wizard-summary-row">
-                  <span>식별자</span>
-                  <strong className="den-mono">
-                    {newType}:{newSlug || "-"}
-                  </strong>
-                </div>
-                <div className="den-wizard-summary-row">
-                  <span>실행 환경 · 공개</span>
-                  <strong>
-                    {RUNTIME_SHORT_LABELS[newRuntime]} ·{" "}
-                    {newVis === "public" ? "외부 공개" : "사내 전용"}
-                  </strong>
-                </div>
-              </div>
-            </FieldGroup>
-          ) : null}
-
-          <FormStepFooter
-            step={createStep}
-            totalSteps={CATALOG_WIZARD_STEPS.length}
-            canProceed={createStep === 0 ? canProceedCreateStep0 : true}
-            submitting={createItemMutation.isPending}
-            submitLabel={isAdmin ? "게시하기" : "등록 요청"}
-            hint={
-              createStep === 2
-                ? "등록 시 시크릿 및 프롬프트 인젝션 안전 검사를 자동 실행합니다."
-                : undefined
-            }
-            onCancel={() => createItemDialogRef.current?.close()}
-            onBack={() => setCreateStep((prev) => Math.max(prev - 1, 0))}
-            onNext={handleNextCreateStep}
-          />
-        </form>
-      </ModalDialog>
-    );
-  }
-
   return (
     <Page
-      crumbs={[{ label: "마켓스토어" }]}
-      maxWidth={980}
+      crumbs={[{ label: "익스텐션" }]}
+      maxWidth={1000}
       borderlessChrome
       backdrop={
         <div className="den-store-banner-art">
@@ -1161,17 +290,47 @@ function CatalogPage() {
           />
         </div>
       }
-      actions={headerActions}
-      create={headerCreate}
+      actions={
+        isAdmin ? (
+          <Button
+            variant="outlined"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="인앱 수동 등록"
+            title="인앱 수동 등록"
+            start={<Icon name="plus" size={16} />}
+            onClick={() => registerAppDialogRef.current?.showModal()}
+          >
+            <span className="den-desktop-only">인앱 수동 등록</span>
+          </Button>
+        ) : null
+      }
+      create={
+        isAdmin ? (
+          <Button
+            render={<Link to="/admin/git" />}
+            color="brand"
+            variant="accent"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="Git 저장소 연동"
+            title="Git 저장소 연동"
+            start={<Icon name="git-branch" size={16} />}
+          >
+            <span className="den-desktop-only">Git 연동</span>
+          </Button>
+        ) : null
+      }
     >
       <div className="den-store-shell">
-        {/* 에디토리얼 헤더 + 인라인 검색 */}
+        {/* 에디토리얼 헤더 + 통합 검색 */}
         <header className="den-store-hero">
           <div className="den-store-hero-row">
             <div className="den-stack-2xs" style={{ minWidth: 0 }}>
-              <h2 className="den-store-hero-title">마켓스토어 탐색</h2>
+              <h2 className="den-store-hero-title">익스텐션</h2>
               <p className="den-store-hero-sub">
-                팀과 에이전트가 함께 쓰는 스킬, MCP 도구, 운영 가이드를 카테고리별로 찾아보세요.
+                연결된 Git 저장소와 Haekii 공식 피드에서 자동 동기화되는 사내 앱과 AI 스킬을
+                탐색하고 장착합니다.
               </p>
             </div>
 
@@ -1179,99 +338,325 @@ function CatalogPage() {
               <TextField
                 variant="filled"
                 size="s"
-                aria-label="마켓스토어 검색"
-                placeholder="스킬, MCP, #태그 검색..."
+                aria-label="익스텐션 검색"
+                placeholder={
+                  activeTab === "apps"
+                    ? "앱 이름, 슬러그, #태그 검색..."
+                    : "스킬, 가이드, #태그 검색..."
+                }
                 start={<Icon name="search" size={15} />}
                 end={
-                  exploreQuery ? (
+                  queryText ? (
                     <button
                       type="button"
                       className="den-table-search-clear"
                       aria-label="검색어 지우기"
-                      onClick={() => setExploreQuery("")}
+                      onClick={() => setQueryText("")}
                     >
                       <Icon name="close" size={13} />
                     </button>
                   ) : undefined
                 }
-                value={exploreQuery}
-                onChange={(e) => setExploreQuery(e.target.value)}
+                value={queryText}
+                onChange={(e) => setQueryText(e.target.value)}
               />
-              <button
-                type="button"
-                className="den-search-filter-circle den-search-filter-circle--glass den-mobile-only"
-                data-active={activeCatalogFilterCount > 0 || catalogSort !== "recommended" ? "" : undefined}
-                aria-label="마켓 필터 및 정렬"
-                aria-haspopup="dialog"
-                onClick={() => catalogFilterSheetRef.current?.showModal()}
-              >
-                <Icon name="sliders" size={17} />
-                {activeCatalogFilterCount > 0 ? (
-                  <span className="den-search-filter-badge">{activeCatalogFilterCount}</span>
-                ) : null}
-              </button>
             </div>
           </div>
 
-          <div className="den-store-mobile-chips den-mobile-only" role="tablist" aria-label="항목 유형 필터">
-            {CATALOG_ITEM_TYPE_FILTER_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                role="tab"
-                aria-selected={itemTypeFilter === opt.value}
-                className="den-store-mobile-chip"
-                data-active={itemTypeFilter === opt.value ? "" : undefined}
-                onClick={() => setItemTypeFilter(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
+          {/* 2축 메인 탭 (앱 · 스킬) + 출처 필터 */}
+          <div className="coop-ext-toolbar">
+            <Tabs
+              label="익스텐션 분류"
+              variant="plain"
+              size="m"
+              value={activeTab}
+              onValueChange={(next) => setTab(next as ExtensionTab)}
+            >
+              <TabsList>
+                <TabsTab value="apps">
+                  앱 ({allApps.length})
+                  {isAdmin && pendingApprovalApps.length > 0 ? (
+                    <Badge color="warning" variant="filled" size="xs" style={{ marginInlineStart: 6 }}>
+                      {pendingApprovalApps.length}
+                    </Badge>
+                  ) : null}
+                </TabsTab>
+                <TabsTab value="skills">스킬 ({skillItems.length})</TabsTab>
+              </TabsList>
+            </Tabs>
+
+            <div className="coop-ext-source-chips" role="group" aria-label="출처 필터">
+              {(
+                [
+                  { value: "all", label: "전체 출처" },
+                  { value: "official", label: "Haekii 공식" },
+                  { value: "org", label: "우리 조직" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="coop-source-chip"
+                  data-active={sourceFilter === opt.value ? "" : undefined}
+                  onClick={() => setSourceFilter(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </header>
 
-        {/* 검색어나 모바일 유형 필터가 활성화된 경우 최상단에 즉시 결과 표시 */}
-        {isSearching || itemTypeFilter !== "all" ? (
-          <section className="den-store-section" aria-label="필터링된 항목">
-            <div className="den-store-section-head">
-              <h3 className="den-store-section-title">
-                {isSearching
-                  ? `'${exploreQuery.trim()}' 검색 결과 (${exploreFilteredItems.length})`
-                  : `${CATALOG_ITEM_TYPE_FILTER_OPTIONS.find((o) => o.value === itemTypeFilter)?.label ?? ""} (${exploreFilteredItems.length})`}
-              </h3>
-              <Button
-                type="button"
-                variant="plain"
+        {/* OAuth 클라이언트 최초 발급 자격증명 1회 표시 */}
+        {issuedOAuth ? (
+          <div className="den-stack-xs">
+            <Callout color="success" size="s">
+              <div className="den-row-between">
+                <strong>
+                  &lsquo;{issuedOAuth.appTitle}&rsquo; OAuth 2.0 SSO 클라이언트가 발급되었습니다
+                </strong>
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  onClick={() => setIssuedOAuth(null)}
+                >
+                  닫기
+                </Button>
+              </div>
+              <p>Client Secret은 보안을 위해 지금 1회만 표시됩니다. 앱 서버 환경변수에 저장하세요.</p>
+            </Callout>
+            <CodeSnippet
+              title="발급된 OAuth 자격증명"
+              code={`COOP_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOOP_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+            />
+          </div>
+        ) : null}
+
+        {/* =============================================================== */}
+        {/* 축 1: 앱 (Apps)                                                  */}
+        {/* =============================================================== */}
+        {activeTab === "apps" ? (
+          <div className="den-stack-l">
+            {/* 관리자용 보안 승인 게이트 배너 (최초 미설치 · 스코프/Origin 변경 재승인) */}
+            {isAdmin && pendingApprovalApps.length > 0 ? (
+              <section className="coop-pending-banner" aria-label="앱 설치 및 보안 재승인 대기">
+                <div className="den-row-between">
+                  <div className="den-row" style={{ gap: "8px" }}>
+                    <Icon name="shield" variant="duotone" size={18} />
+                    <strong>관리자 승인이 필요한 앱 ({pendingApprovalApps.length})</strong>
+                  </div>
+                  <Badge color="warning" variant="filled-outlined" size="xs">
+                    SSO 보안 경계
+                  </Badge>
+                </div>
+
+                {pendingApprovalApps.map((app) => {
+                  const isReapproval = app.approvalStatus === "pending_reapproval";
+                  return (
+                    <div key={app.id} className="coop-pending-row">
+                      <div className="den-stack-2xs" style={{ minWidth: 0, flex: "1 1 280px" }}>
+                        <div className="den-row" style={{ gap: "6px", flexWrap: "wrap" }}>
+                          <strong>{app.title}</strong>
+                          <span className="den-mono den-muted">/{app.slug}</span>
+                          <Badge
+                            color={isReapproval ? "danger" : "warning"}
+                            variant="filled"
+                            size="xs"
+                          >
+                            {isReapproval ? "스코프·Origin 변경 재승인 대기" : "Git 감지 · 미설치"}
+                          </Badge>
+                        </div>
+                        {isReapproval && app.pendingManifest?.reasons?.length ? (
+                          <div className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                            {app.pendingManifest.reasons.join(" · ")}
+                          </div>
+                        ) : (
+                          <div className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                            {app.launchUrl} ·{" "}
+                            {app.authMode === "oauth"
+                              ? `OAuth 스코프: ${app.requestedScopes.join(", ")}`
+                              : "무인증 (Tier 1)"}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="den-row" style={{ gap: "6px" }}>
+                        {isReapproval ? (
+                          <Button
+                            type="button"
+                            variant="outlined"
+                            size="xs"
+                            loading={
+                              rejectUpdateMutation.isPending &&
+                              rejectUpdateMutation.variables === app.slug
+                            }
+                            onClick={() => rejectUpdateMutation.mutate(app.slug)}
+                          >
+                            변경 거절
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          color="brand"
+                          variant="accent"
+                          size="xs"
+                          loading={
+                            approveAppMutation.isPending &&
+                            approveAppMutation.variables === app.slug
+                          }
+                          onClick={() => approveAppMutation.mutate(app.slug)}
+                        >
+                          {isReapproval ? "변경 재승인" : "설치 · SSO 활성화"}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            ) : null}
+
+            {/* 능력 배지 필터 */}
+            <div className="den-row-between" style={{ flexWrap: "wrap", gap: "8px" }}>
+              <SegmentedControl
+                label="앱 능력 필터"
                 size="xs"
-                onClick={() => {
-                  setExploreQuery("");
-                  resetCatalogFilters();
-                }}
-              >
-                필터 초기화
-              </Button>
+                fit="content"
+                value={capabilityFilter}
+                onValueChange={(v) => setCapabilityFilter(v as CapabilityFilter)}
+                options={[
+                  { value: "all", label: "전체 능력" },
+                  { value: "ui", label: "화면 UI" },
+                  { value: "mcp", label: "MCP" },
+                  { value: "a2ui", label: "A2UI" },
+                ]}
+              />
+              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                {filteredApps.length}개 앱
+              </span>
             </div>
 
-            {exploreFilteredItems.length === 0 ? (
+            {appsQuery.isLoading ? (
+              <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+                <Spinner label="앱 목록 불러오는 중" />
+              </div>
+            ) : filteredApps.length === 0 ? (
               <DenEmptyState
-                kind="search"
-                title="일치하는 스킬이나 도구가 없습니다"
-                description="다른 키워드나 태그로 다시 검색해 보세요."
+                kind={queryText.trim() || capabilityFilter !== "all" ? "search" : "empty"}
+                title={
+                  queryText.trim() || capabilityFilter !== "all"
+                    ? "조건에 맞는 앱이 없습니다"
+                    : "연결된 업무 앱이 없습니다"
+                }
+                description="사내 Git 저장소 루트에 coop-app.json을 푸시하거나 Git 연동에서 저장소를 연결하면 자동으로 감지됩니다."
                 actions={
-                  <Button
-                    type="button"
-                    variant="outlined"
-                    size="s"
-                    onClick={() => setExploreQuery("")}
-                  >
-                    전체 보기
-                  </Button>
+                  isAdmin ? (
+                    <div className="den-row" style={{ gap: "8px" }}>
+                      <Button
+                        render={<Link to="/admin/git" />}
+                        color="brand"
+                        variant="accent"
+                        size="s"
+                        start={<Icon name="git-branch" size={14} />}
+                      >
+                        Git 저장소 연결
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        onClick={() => registerAppDialogRef.current?.showModal()}
+                      >
+                        수동 등록
+                      </Button>
+                    </div>
+                  ) : null
                 }
               />
             ) : (
               <div className="den-store-featured-grid">
-                {exploreFilteredItems.map((item) => (
-                  <CatalogFeaturedCard
+                {filteredApps.map((app) => (
+                  <AppExtensionCard
+                    key={app.id}
+                    app={app}
+                    onToggleFavorite={() =>
+                      favoriteMutation.mutate({
+                        slug: app.slug,
+                        favorited: Boolean(app.favorited),
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          /* =============================================================== */
+          /* 축 2: 스킬 (Skills + Guides + 추천 팩)                           */
+          /* =============================================================== */
+          <div className="den-stack-l">
+            {bundleItems.length > 0 && !queryText.trim() && sourceFilter === "all" ? (
+              <FlatSection title={`추천 팩 (${bundleItems.length})`}>
+                <div className="den-store-featured-grid">
+                  {bundleItems.map((bundle) => (
+                    <SkillExtensionCard
+                      key={bundle.id}
+                      item={bundle}
+                      equipped={equippedKeys.has(bundle.canonicalKey)}
+                    />
+                  ))}
+                </div>
+              </FlatSection>
+            ) : null}
+
+            <div className="den-row-between" style={{ flexWrap: "wrap", gap: "8px" }}>
+              <SegmentedControl
+                label="실행 환경 필터"
+                size="xs"
+                fit="content"
+                value={runtimeFilter}
+                onValueChange={(v) => setRuntimeFilter(v as "all" | CatalogRuntime)}
+                options={[...RUNTIME_EXPLORER_TABS]}
+              />
+              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                {filteredSkills.length}개 스킬 · 규칙
+              </span>
+            </div>
+
+            {catalogQuery.isLoading ? (
+              <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+                <Spinner label="스킬 목록 불러오는 중" />
+              </div>
+            ) : filteredSkills.length === 0 ? (
+              <DenEmptyState
+                kind={
+                  queryText.trim() || sourceFilter !== "all" || runtimeFilter !== "all"
+                    ? "search"
+                    : "empty"
+                }
+                title={
+                  queryText.trim() || sourceFilter !== "all" || runtimeFilter !== "all"
+                    ? "조건에 맞는 스킬이 없습니다"
+                    : "동기화된 스킬이 없습니다"
+                }
+                description="Git 연동에서 사내 저장소를 연결하거나 Haekii 공식 스킬 피드를 동기화하면 자동으로 채워집니다."
+                actions={
+                  isAdmin ? (
+                    <Button
+                      render={<Link to="/admin/git" />}
+                      color="brand"
+                      variant="accent"
+                      size="s"
+                      start={<Icon name="git-branch" size={14} />}
+                    >
+                      Git 연동 · 공식 피드 보기
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : (
+              <div className="den-store-featured-grid">
+                {filteredSkills.map((item) => (
+                  <SkillExtensionCard
                     key={item.id}
                     item={item}
                     equipped={equippedKeys.has(item.canonicalKey)}
@@ -1279,216 +664,154 @@ function CatalogPage() {
                 ))}
               </div>
             )}
-          </section>
-        ) : null}
-
-        {/* 섹션 1: 카테고리별 탐색 (3단 그리드) */}
-        <section className="den-store-section" aria-label="카테고리별 탐색">
-          <div className="den-store-section-head">
-            <h3 className="den-store-section-title">카테고리별 탐색</h3>
           </div>
-          <div className="den-store-cat-grid">
-            {CATALOG_CATEGORIES.map((cat) => {
-              const count = categoryCounts.get(cat.slug) ?? 0;
-              return (
-                <Link
-                  key={cat.slug}
-                  to="/catalog"
-                  search={{ category: cat.slug }}
-                  className="den-store-cat-card"
-                  style={{ "--den-cat-accent": cat.accent } as CSSProperties}
-                >
-                  <span className="den-store-cat-icon" aria-hidden="true">
-                    <Icon name={cat.icon} variant="duotone" size={20} />
-                  </span>
-                  <span className="den-store-cat-text">
-                    <span className="den-store-cat-name">{cat.label}</span>
-                    <span className="den-store-cat-count">{count}개 항목</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 섹션 2: 추천 · 등록된 도구 (3단 불투명 스퀘어 로고 카드) */}
-        <section className="den-store-section" aria-label="추천 도구">
-          <div className="den-store-section-head">
-            <h3 className="den-store-section-title">
-              {runtimeTab === "all"
-                ? "추천 · 등록된 도구"
-                : `${RUNTIME_EXPLORER_TABS.find((t) => t.value === runtimeTab)?.label ?? ""} 도구`}
-            </h3>
-            {runtimeTab !== "all" ? (
-              <Button
-                type="button"
-                variant="plain"
-                size="xs"
-                onClick={() => setRuntimeTab("all")}
-              >
-                전체 보기
-              </Button>
-            ) : (
-              <span className="den-store-section-count">{allItems.length}개</span>
-            )}
-          </div>
-
-          {catalogQuery.isLoading ? (
-            <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
-              <Spinner label="마켓스토어 불러오는 중" />
-            </div>
-          ) : exploreFilteredItems.length === 0 ? (
-            <DenEmptyState
-              kind={runtimeTab !== "all" ? "search" : "empty"}
-              title={
-                runtimeTab !== "all"
-                  ? "선택한 실행 환경의 도구가 없습니다"
-                  : "등록된 스킬이나 도구가 없습니다"
-              }
-              description={
-                isAdmin
-                  ? "사내 스킬을 등록하거나 외부 스킬 동기화에서 공개 저장소를 연결해 마켓스토어를 채워 보세요."
-                  : "조건을 변경하거나 새 스킬·도구 등록을 요청해 보세요."
-              }
-              actions={
-                runtimeTab !== "all" ? (
-                  <Button
-                    type="button"
-                    variant="outlined"
-                    size="s"
-                    onClick={() => setRuntimeTab("all")}
-                  >
-                    전체 도구 보기
-                  </Button>
-                ) : (
-                  <Button
-                    color="brand"
-                    variant="accent"
-                    size="s"
-                    start={<Icon name="plus" size={15} />}
-                    onClick={() => openCreateModal()}
-                  >
-                    {isAdmin ? "첫 항목 등록" : "등록 요청"}
-                  </Button>
-                )
-              }
-            />
-          ) : (
-            <div className="den-store-featured-grid">
-              {exploreFilteredItems.map((item) => (
-                <CatalogFeaturedCard
-                  key={item.id}
-                  item={item}
-                  equipped={equippedKeys.has(item.canonicalKey)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 섹션 3: 실행 환경 · 태그별 탐색 */}
-        <section className="den-store-section" aria-label="실행 환경별 탐색">
-          <div className="den-store-section-head">
-            <h3 className="den-store-section-title">실행 환경별 탐색</h3>
-          </div>
-
-          <div className="den-store-runtime-tabs" role="tablist" aria-label="실행 환경 필터">
-            {RUNTIME_EXPLORER_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                role="tab"
-                aria-selected={runtimeTab === tab.value}
-                className="den-store-runtime-tab"
-                data-active={runtimeTab === tab.value ? "" : undefined}
-                onClick={() => setRuntimeTab(tab.value)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="den-store-tag-grid">
-            {explorerTags.length > 0 ? (
-              explorerTags.map((entry) => (
-                <button
-                  key={entry.tag}
-                  type="button"
-                  className="den-store-tag-chip"
-                  style={{ "--den-tag-accent": entry.accent } as CSSProperties}
-                  onClick={() => setExploreQuery(`#${entry.tag}`)}
-                >
-                  <span className="den-store-tag-orb" aria-hidden="true">
-                    <Icon name={entry.icon} variant="duotone" size={16} />
-                  </span>
-                  <span className="den-store-tag-text">
-                    <span className="den-store-tag-name">#{entry.tag}</span>
-                    <span className="den-store-tag-count">{entry.count}개 항목</span>
-                  </span>
-                </button>
-              ))
-            ) : (
-              CATALOG_CATEGORIES.slice(0, 4).map((cat) => (
-                <Link
-                  key={cat.slug}
-                  to="/catalog"
-                  search={{ category: cat.slug }}
-                  className="den-store-tag-chip"
-                  style={{ "--den-tag-accent": cat.accent } as CSSProperties}
-                >
-                  <span className="den-store-tag-orb" aria-hidden="true">
-                    <Icon name={cat.icon} variant="duotone" size={16} />
-                  </span>
-                  <span className="den-store-tag-text">
-                    <span className="den-store-tag-name">{cat.label}</span>
-                    <span className="den-store-tag-count">
-                      {categoryCounts.get(cat.slug) ?? 0}개 항목
-                    </span>
-                  </span>
-                </Link>
-              ))
-            )}
-          </div>
-        </section>
+        )}
       </div>
 
-      {renderCreateDialog()}
       <RegisterAppDialog dialogRef={registerAppDialogRef} />
-      <UnifiedFilterSheet
-        sheetRef={catalogFilterSheetRef}
-        title="마켓 필터 · 정렬"
-        groups={[
-          {
-            id: "itemType",
-            label: "유형",
-            value: itemTypeFilter,
-            defaultValue: "all",
-            options: CATALOG_ITEM_TYPE_FILTER_OPTIONS,
-            onChange: (next) => setItemTypeFilter(next as CatalogItemTypeFilter),
-          },
-          {
-            id: "runtime",
-            label: "실행 환경",
-            value: runtimeTab,
-            defaultValue: "all",
-            options: RUNTIME_EXPLORER_TABS,
-            onChange: (next) => setRuntimeTab(next as "all" | CatalogRuntime),
-          },
-        ]}
-        sortGroup={{
-          value: catalogSort,
-          defaultValue: "recommended",
-          options: CATALOG_SORT_OPTIONS,
-          onChange: (next) => setCatalogSort(next as CatalogSortOption),
-        }}
-        resultCount={catalogQuery.isLoading ? undefined : exploreFilteredItems.length}
-        resultUnit="개 항목"
-        hasActiveFilters={hasAnyCatalogFilter}
-        onResetAll={() => {
-          setExploreQuery("");
-          resetCatalogFilters();
-        }}
-      />
     </Page>
+  );
+}
+
+function AppExtensionCard({
+  app,
+  onToggleFavorite,
+}: {
+  app: AppSummaryView;
+  onToggleFavorite: () => void;
+}) {
+  const caps =
+    app.capabilities && app.capabilities.length > 0 ? app.capabilities : (["ui"] as AppCapability[]);
+  const isPendingInstall = app.approvalStatus === "pending_install";
+  const isPendingReapproval = app.approvalStatus === "pending_reapproval";
+
+  return (
+    <Link
+      to="/catalog/$itemType/$slug"
+      params={{ itemType: "app", slug: app.slug }}
+      className="coop-ext-card"
+    >
+      <div className="coop-ext-card-top">
+        <CatalogSquareTile
+          item={{
+            canonicalKey: app.canonicalKey,
+            itemType: "app",
+            slug: app.slug,
+            title: app.title,
+            iconUrl: app.iconUrl,
+            screenshots: [],
+            tags: app.tags,
+            version: app.version,
+          }}
+          size="compact"
+        />
+
+        <div className="den-row" style={{ gap: "4px", alignItems: "center" }}>
+          {isPendingInstall ? (
+            <Badge color="warning" variant="filled" size="xs">
+              미설치
+            </Badge>
+          ) : isPendingReapproval ? (
+            <Badge color="danger" variant="filled" size="xs">
+              재승인 필요
+            </Badge>
+          ) : app.sourceDisconnected ? (
+            <Badge color="warning" variant="outlined" size="xs">
+              원본 끊김
+            </Badge>
+          ) : null}
+
+          {!isPendingInstall ? (
+            <Tooltip content={app.favorited ? "즐겨찾기 해제" : "사이드바 즐겨찾기"}>
+              <button
+                type="button"
+                className="coop-app-fav-btn"
+                data-favorited={app.favorited ? "" : undefined}
+                aria-label={app.favorited ? `${app.title} 즐겨찾기 해제` : `${app.title} 즐겨찾기 추가`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onToggleFavorite();
+                }}
+              >
+                <Icon name="star" variant={app.favorited ? "solid" : "linear"} size={15} />
+              </button>
+            </Tooltip>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="coop-ext-card-body">
+        <div className="coop-ext-card-title">{app.title}</div>
+        <p className="coop-ext-card-desc">{app.description}</p>
+      </div>
+
+      <div className="coop-ext-card-foot">
+        <div className="coop-cap-badges">
+          {caps.map((cap) => (
+            <Badge
+              key={cap}
+              color={cap === "mcp" ? "brand" : cap === "a2ui" ? "success" : "neutral"}
+              variant="outlined"
+              size="xs"
+            >
+              {APP_CAPABILITY_LABELS[cap]}
+            </Badge>
+          ))}
+        </div>
+        <span className="den-mono den-tabular">v{app.version}</span>
+      </div>
+    </Link>
+  );
+}
+
+function SkillExtensionCard({
+  item,
+  equipped,
+}: {
+  item: CatalogItemSummary;
+  equipped: boolean;
+}) {
+  const sourceOrigin = resolveSourceOrigin(item);
+
+  return (
+    <Link
+      to="/catalog/$itemType/$slug"
+      params={{ itemType: item.itemType, slug: item.slug }}
+      className="coop-ext-card"
+    >
+      <div className="coop-ext-card-top">
+        <CatalogSquareTile item={item} size="compact" />
+        <div className="den-row" style={{ gap: "4px" }}>
+          <Badge
+            color={sourceOrigin === "official" ? "brand" : "neutral"}
+            variant="filled-outlined"
+            size="xs"
+          >
+            {SOURCE_LABELS[sourceOrigin]}
+          </Badge>
+          {equipped ? (
+            <Badge color="success" variant="filled" size="xs">
+              장착됨
+            </Badge>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="coop-ext-card-body">
+        <div className="coop-ext-card-title">{item.title}</div>
+        <p className="coop-ext-card-desc">{item.description}</p>
+      </div>
+
+      <div className="coop-ext-card-foot">
+        <div className="coop-cap-badges">
+          <Badge variant="outlined" size="xs">
+            {SKILL_KIND_LABELS[item.itemType] ?? item.itemType}
+          </Badge>
+          <span>{RUNTIME_SHORT_LABELS[item.runtime]}</span>
+        </div>
+        <span className="den-mono den-tabular">v{item.version}</span>
+      </div>
+    </Link>
   );
 }

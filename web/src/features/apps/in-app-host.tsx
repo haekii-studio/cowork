@@ -290,11 +290,11 @@ export function InAppHost({
   const crumbs =
     mode === "admin"
       ? [
-          { label: "운영 · 관리", to: "/admin/governance" as const },
+          { label: "운영 · 관리", to: "/admin/git" as const },
           { label: app ? `${app.title} 관리` : slug },
         ]
       : [
-          { label: "마켓스토어", to: "/catalog" as const },
+          { label: "익스텐션", to: "/catalog" as const },
           { label: app?.title ?? slug },
         ];
 

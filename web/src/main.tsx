@@ -10,6 +10,7 @@ import { BootCoverController } from "@/app/router/boot-cover-controller";
 import { router } from "@/app/router/router";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "@/app/styles/den.css";
+import "@/app/styles/coop.css";
 
 configureIcons(solarCoreIcons("duotone"));
 initThemeOnBoot();

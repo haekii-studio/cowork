@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "@/features/apps/oauth-consent-dialog";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { AppDetailView, AppSummaryView, OAuthScope } from "@/shared/api/types";
+import type {
+  AppCapability,
+  AppDetailView,
+  AppSummaryView,
+  OAuthScope,
+} from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
@@ -24,6 +29,12 @@ const VALID_SCOPES = new Set<string>([
   "ontology:read",
 ]);
 
+const CAPABILITY_LABELS: Record<AppCapability, string> = {
+  ui: "화면 UI",
+  mcp: "MCP",
+  a2ui: "A2UI",
+};
+
 interface OpenAppTab {
   slug: string;
   deepLinkPath?: string;
@@ -38,7 +49,9 @@ function readStoredTabs(): OpenAppTab[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((item): item is { slug: string; deepLinkPath?: string } =>
-        Boolean(item && typeof item === "object" && typeof (item as { slug?: unknown }).slug === "string"),
+        Boolean(
+          item && typeof item === "object" && typeof (item as { slug?: unknown }).slug === "string",
+        ),
       )
       .map((item) => ({
         slug: item.slug,
@@ -86,10 +99,10 @@ export const Route = createFileRoute("/_app/explore")({
         : Promise.resolve(),
     ]);
   },
-  component: ExploreWorkspacePage,
+  component: AppsWorkspacePage,
 });
 
-function ExploreWorkspacePage() {
+function AppsWorkspacePage() {
   const { app: routeAppSlug, path: routeDeepLink, consent: routeConsent } = Route.useSearch();
   const { sidebarToggle } = usePageChrome();
   const navigate = useNavigate();
@@ -114,7 +127,10 @@ function ExploreWorkspacePage() {
     }
     return stored;
   });
-  const [activeTabId, setActiveTabId] = useState<string>(() => routeAppSlug ?? LAUNCHER_TAB_ID);
+  const [trackedRouteKey, setTrackedRouteKey] = useState<string>(
+    `${routeAppSlug ?? ""}|${routeDeepLink ?? ""}`,
+  );
+  const activeTabId = routeAppSlug ?? LAUNCHER_TAB_ID;
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
   const [previewDismissed, setPreviewDismissed] = useState(false);
   const [consentSubmitting, setConsentSubmitting] = useState(false);
@@ -123,13 +139,64 @@ function ExploreWorkspacePage() {
   const connectedOriginsRef = useRef<Map<string, string>>(new Map());
   const detailCacheRef = useRef<Map<string, AppDetailView>>(new Map());
 
+  // URL search(?app=<slug>)가 사이드바 즐겨찾기 클릭 등으로 변경되면 해당 탭을 즉시 목록에 반영합니다.
+  const currentRouteKey = `${routeAppSlug ?? ""}|${routeDeepLink ?? ""}`;
+  if (currentRouteKey !== trackedRouteKey) {
+    setTrackedRouteKey(currentRouteKey);
+    if (routeAppSlug) {
+      const exists = openTabs.find((t) => t.slug === routeAppSlug);
+      if (!exists) {
+        setOpenTabs([...openTabs, { slug: routeAppSlug, deepLinkPath: routeDeepLink, reloadNonce: 0 }]);
+      } else if (routeDeepLink && exists.deepLinkPath !== routeDeepLink) {
+        setOpenTabs(
+          openTabs.map((t) =>
+            t.slug === routeAppSlug ? { ...t, deepLinkPath: routeDeepLink } : t,
+          ),
+        );
+      }
+    }
+  }
+
   const appsQuery = useQuery({
     queryKey: denQueryKeys.apps,
     queryFn: () => denApi.apps.list(),
   });
 
-  const allApps = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
+  // 미설치 대기(pending_install) 상태의 앱은 익스텐션에서 관리자 승인 후 런처에 노출합니다.
+  const allApps = useMemo(
+    () => (appsQuery.data ?? []).filter((a) => a.approvalStatus !== "pending_install"),
+    [appsQuery.data],
+  );
   const appBySlug = useMemo(() => new Map(allApps.map((a) => [a.slug, a])), [allApps]);
+
+  const favoriteMutation = useMutation({
+    mutationFn: async ({ slug, favorited }: { slug: string; favorited: boolean }) => {
+      if (favorited) {
+        await denApi.apps.removeFavorite(slug);
+      } else {
+        await denApi.apps.addFavorite(slug);
+      }
+      return { slug, nextFavorited: !favorited };
+    },
+    onSuccess: ({ nextFavorited }) => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: denQueryKeys.appFavorites }),
+      ]);
+      toast.show({
+        title: nextFavorited
+          ? "즐겨찾기에 추가했습니다. 데스크탑 사이드바에서도 바로 열 수 있습니다."
+          : "즐겨찾기에서 해제했습니다.",
+        color: nextFavorited ? "success" : "neutral",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "즐겨찾기 변경에 실패했습니다.",
+        color: "danger",
+      });
+    },
+  });
 
   const activeAppSlug = activeTabId !== LAUNCHER_TAB_ID ? activeTabId : null;
 
@@ -168,7 +235,6 @@ function ExploreWorkspacePage() {
         }
         return [...prev, { slug, deepLinkPath, reloadNonce: 0 }];
       });
-      setActiveTabId(slug);
       void navigate({
         to: "/explore",
         search: { app: slug, path: deepLinkPath },
@@ -184,7 +250,6 @@ function ExploreWorkspacePage() {
         const next = prev.filter((t) => t.slug !== slug);
         if (activeTabId === slug) {
           const fallback = next[next.length - 1]?.slug ?? LAUNCHER_TAB_ID;
-          setActiveTabId(fallback);
           void navigate({
             to: "/explore",
             search: fallback === LAUNCHER_TAB_ID ? {} : { app: fallback },
@@ -297,7 +362,6 @@ function ExploreWorkspacePage() {
     return () => window.removeEventListener("message", onMessage);
   }, [appBySlug, openTabs, resolvedMode, toast, user.displayName, user.id, user.role]);
 
-  // Den 테마(라이트/다크)가 변경되면 브리지 연결된 모든 인앱 탭에 실시간 동기화
   useEffect(() => {
     for (const [slug, origin] of connectedOriginsRef.current.entries()) {
       const win = iframeMapRef.current.get(slug)?.contentWindow;
@@ -389,16 +453,103 @@ function ExploreWorkspacePage() {
     );
   }, [allApps, launcherSearch]);
 
+  const favoriteLauncherApps = useMemo(
+    () =>
+      filteredLauncherApps
+        .filter((a) => a.favorited)
+        .sort((a, b) => (a.favoritePosition ?? 999) - (b.favoritePosition ?? 999)),
+    [filteredLauncherApps],
+  );
+
+  const nonFavoriteLauncherApps = useMemo(
+    () => filteredLauncherApps.filter((a) => !a.favorited),
+    [filteredLauncherApps],
+  );
+
   const activeSummary: AppSummaryView | undefined = activeAppSlug
     ? appBySlug.get(activeAppSlug)
     : undefined;
   const activeTabObj = openTabs.find((t) => t.slug === activeAppSlug);
 
+  const renderAppCard = (app: AppSummaryView) => {
+    const isOpen = openTabs.some((t) => t.slug === app.slug);
+    const caps = app.capabilities && app.capabilities.length > 0 ? app.capabilities : (["ui"] as AppCapability[]);
+    return (
+      <div
+        key={app.id}
+        role="button"
+        tabIndex={0}
+        className="den-explore-app-card"
+        data-open={isOpen ? "" : undefined}
+        onClick={() => openOrFocusApp(app.slug)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openOrFocusApp(app.slug);
+          }
+        }}
+      >
+        <div className="den-explore-app-card-top">
+          <span className="den-explore-app-icon" aria-hidden="true">
+            {app.iconUrl ? (
+              <img src={app.iconUrl} alt="" />
+            ) : (
+              <Icon name="grid" variant="duotone" size={22} />
+            )}
+          </span>
+          <div className="den-row" style={{ gap: "4px", alignItems: "center" }}>
+            {isOpen ? (
+              <Badge color="success" variant="filled" size="xs">
+                열림
+              </Badge>
+            ) : null}
+            {app.sourceDisconnected ? (
+              <Badge color="warning" variant="filled" size="xs">
+                원본 끊김
+              </Badge>
+            ) : null}
+            <Tooltip content={app.favorited ? "즐겨찾기 해제" : "사이드바 즐겨찾기에 고정"}>
+              <button
+                type="button"
+                className="coop-app-fav-btn"
+                data-favorited={app.favorited ? "" : undefined}
+                aria-label={app.favorited ? `${app.title} 즐겨찾기 해제` : `${app.title} 즐겨찾기 추가`}
+                aria-pressed={Boolean(app.favorited)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  favoriteMutation.mutate({ slug: app.slug, favorited: Boolean(app.favorited) });
+                }}
+              >
+                <Icon name="star" variant={app.favorited ? "solid" : "linear"} size={16} />
+              </button>
+            </Tooltip>
+          </div>
+        </div>
+        <div className="den-explore-app-card-body">
+          <strong className="den-explore-app-title">{app.title}</strong>
+          <p className="den-explore-app-desc">{app.description}</p>
+        </div>
+        <div className="den-explore-app-card-foot">
+          <div className="coop-cap-badges">
+            {caps.map((cap) => (
+              <Badge key={cap} color={cap === "mcp" ? "brand" : "neutral"} variant="outlined" size="xs">
+                {CAPABILITY_LABELS[cap]}
+              </Badge>
+            ))}
+          </div>
+          <span className="den-explore-app-open-label">
+            {isOpen ? "탭으로 이동" : "열기"}
+            <Icon name="arrow-right" size={12} />
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="den-explore-workspace">
-      <h1 className="den-sr-only">탐색 — 설치된 업무 인앱 멀티탭 워크스페이스</h1>
+      <h1 className="den-sr-only">앱 — 설치된 사내 인앱 및 즐겨찾기 멀티탭 워크스페이스</h1>
 
-      {/* 최상단 1줄 통합 브라우저 탭 스트립 (데스크탑 풀블리드 · 모바일 가로 스크롤 풀폭) */}
       <header className="den-explore-topbar">
         <span className="den-desktop-only den-explore-sidebar-slot">{sidebarToggle}</span>
 
@@ -410,16 +561,15 @@ function ExploreWorkspacePage() {
             className="den-explore-tab"
             data-active={activeTabId === LAUNCHER_TAB_ID ? "" : undefined}
             onClick={() => {
-              setActiveTabId(LAUNCHER_TAB_ID);
               void navigate({ to: "/explore", search: {}, replace: true });
             }}
           >
             <Icon
-              name="compass"
+              name="grid"
               variant={activeTabId === LAUNCHER_TAB_ID ? "duotone" : "linear"}
               size={15}
             />
-            <span>앱 런처</span>
+            <span>전체 앱</span>
           </button>
 
           {openTabs.map((tab) => {
@@ -457,13 +607,29 @@ function ExploreWorkspacePage() {
         <div className="den-explore-topbar-actions">
           {activeSummary ? (
             <>
+              <Tooltip content={activeSummary.favorited ? "즐겨찾기 해제" : "즐겨찾기에 추가"}>
+                <button
+                  type="button"
+                  className="coop-app-fav-btn"
+                  data-favorited={activeSummary.favorited ? "" : undefined}
+                  aria-label={activeSummary.favorited ? "즐겨찾기 해제" : "즐겨찾기 추가"}
+                  onClick={() =>
+                    favoriteMutation.mutate({
+                      slug: activeSummary.slug,
+                      favorited: Boolean(activeSummary.favorited),
+                    })
+                  }
+                >
+                  <Icon name="star" variant={activeSummary.favorited ? "solid" : "linear"} size={16} />
+                </button>
+              </Tooltip>
               <Badge
                 color={activeSummary.authMode === "oauth" ? "brand" : "neutral"}
                 variant="filled"
                 size="xs"
                 className="den-desktop-only"
               >
-                {activeSummary.authMode === "oauth" ? "OAuth 2.0" : "무인증"}
+                {activeSummary.authMode === "oauth" ? "SSO" : "무인증"}
               </Badge>
               {isAdmin && activeSummary.adminUrl ? (
                 <Button
@@ -511,15 +677,14 @@ function ExploreWorkspacePage() {
               size="xs"
               className="den-desktop-only"
               start={<Icon name="shapes" size={14} />}
-              render={<Link to="/catalog" search={{ category: "apps" }} />}
+              render={<Link to="/catalog" search={{ tab: "apps" }} />}
             >
-              마켓에서 더 찾기
+              익스텐션에서 앱 찾기
             </Button>
           )}
         </div>
       </header>
 
-      {/* 풀블리드 스테이지: 앱 런처 + 숨김 유지 멀티탭 iframe */}
       <div className="den-explore-stage">
         <section
           className="den-explore-launcher"
@@ -529,13 +694,13 @@ function ExploreWorkspacePage() {
           <div className="den-explore-launcher-inner">
             <div className="den-explore-launcher-head">
               <div className="den-stack-2xs">
-                <h2 className="den-explore-launcher-title">설치된 업무 인앱</h2>
+                <h2 className="den-explore-launcher-title">앱</h2>
                 <p
                   className="den-muted"
                   style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-s)" }}
                 >
-                  앱을 클릭하면 상단 탭으로 열립니다. 여러 앱을 띄워 두고 작업 상태를 유지한 채
-                  전환할 수 있습니다.
+                  별표를 눌러 즐겨찾기하면 데스크탑 사이드바와 모바일 상단에서 1클릭으로 열 수
+                  있습니다.
                 </p>
               </div>
               <div className="den-explore-launcher-search">
@@ -561,72 +726,57 @@ function ExploreWorkspacePage() {
                 kind={launcherSearch.trim() ? "search" : "empty"}
                 title={
                   launcherSearch.trim()
-                    ? "검색어와 일치하는 인앱이 없습니다"
-                    : "아직 설치된 인앱이 없습니다"
+                    ? "검색어와 일치하는 앱이 없습니다"
+                    : "아직 설치된 사내 앱이 없습니다"
                 }
-                description="마켓스토어에서 팀에 필요한 인앱을 등록하거나 설치해 바로 사용해 보세요."
+                description="Git 저장소에 coop-app.json을 추가하거나 익스텐션에서 승인된 업무 앱을 설치해 보세요."
                 actions={
                   <Button
                     color="brand"
                     variant="accent"
                     size="s"
                     start={<Icon name="shapes" size={14} />}
-                    render={<Link to="/catalog" search={{ category: "apps" }} />}
+                    render={<Link to="/catalog" search={{ tab: "apps" }} />}
                   >
-                    마켓스토어 인앱 보기
+                    익스텐션 앱 보기
                   </Button>
                 }
               />
             ) : (
-              <div className="den-explore-app-grid">
-                {filteredLauncherApps.map((app) => {
-                  const isOpen = openTabs.some((t) => t.slug === app.slug);
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      className="den-explore-app-card"
-                      data-open={isOpen ? "" : undefined}
-                      onClick={() => openOrFocusApp(app.slug)}
-                    >
-                      <div className="den-explore-app-card-top">
-                        <span className="den-explore-app-icon" aria-hidden="true">
-                          {app.iconUrl ? (
-                            <img src={app.iconUrl} alt="" />
-                          ) : (
-                            <Icon name="grid" variant="duotone" size={22} />
-                          )}
+              <>
+                {favoriteLauncherApps.length > 0 ? (
+                  <div className="coop-app-section">
+                    <div className="coop-app-section-head">
+                      <h3 className="coop-app-section-title">
+                        <Icon name="star" variant="solid" size={14} />
+                        <span>즐겨찾기 ({favoriteLauncherApps.length})</span>
+                      </h3>
+                    </div>
+                    <div className="den-explore-app-grid">
+                      {favoriteLauncherApps.map((app) => renderAppCard(app))}
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="coop-app-section">
+                  {favoriteLauncherApps.length > 0 ? (
+                    <div className="coop-app-section-head">
+                      <h3 className="coop-app-section-title">
+                        <span>
+                          {nonFavoriteLauncherApps.length > 0
+                            ? `전체 앱 (${nonFavoriteLauncherApps.length})`
+                            : "모든 앱이 즐겨찾기에 등록되어 있습니다"}
                         </span>
-                        <div className="den-row" style={{ gap: "6px" }}>
-                          {isOpen ? (
-                            <Badge color="success" variant="filled" size="xs">
-                              열림
-                            </Badge>
-                          ) : null}
-                          <Badge
-                            color={app.authMode === "oauth" ? "brand" : "neutral"}
-                            variant="outlined"
-                            size="xs"
-                          >
-                            {app.authMode === "oauth" ? "OAuth 2.0" : "무인증"}
-                          </Badge>
-                        </div>
-                      </div>
-                      <div className="den-explore-app-card-body">
-                        <strong className="den-explore-app-title">{app.title}</strong>
-                        <p className="den-explore-app-desc">{app.description}</p>
-                      </div>
-                      <div className="den-explore-app-card-foot">
-                        <span className="den-mono">/{app.slug}</span>
-                        <span className="den-explore-app-open-label">
-                          {isOpen ? "탭으로 이동" : "새 탭으로 열기"}
-                          <Icon name="arrow-right" size={12} />
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                      </h3>
+                    </div>
+                  ) : null}
+                  {nonFavoriteLauncherApps.length > 0 ? (
+                    <div className="den-explore-app-grid">
+                      {nonFavoriteLauncherApps.map((app) => renderAppCard(app))}
+                    </div>
+                  ) : null}
+                </div>
+              </>
             )}
           </div>
         </section>

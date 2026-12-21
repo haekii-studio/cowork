@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Badge,
@@ -9,11 +9,15 @@ import {
   Field,
   FieldGroup,
   Switch,
+  Tabs,
+  TabsList,
+  TabsTab,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { AdminSmtpPanel } from "@/features/admin/admin-smtp-panel";
 import {
   generateBrandingIconPack,
   validateLogoFile,
@@ -21,9 +25,17 @@ import {
 } from "@/features/branding/icon-pack-generator";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { SettingsPage, SettingsSection } from "@/shared/ui/layout/settings-page";
 
 export const Route = createFileRoute("/_app/admin/branding")({
+  validateSearch: (search: Record<string, unknown>): { tab?: "branding" | "smtp" } =>
+    search.tab === "branding" || search.tab === "smtp" ? { tab: search.tab } : {},
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.smtpSettings,
+      queryFn: () => denApi.smtp.get(),
+    }),
   component: AdminBrandingPage,
 });
 
@@ -49,10 +61,21 @@ const PADDING_PRESETS = [
 ] as const;
 
 function AdminBrandingPage() {
+  const { tab: searchTab } = Route.useSearch();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const activeTab: "branding" | "smtp" = searchTab ?? "branding";
+  const setActiveTab = (next: "branding" | "smtp") => {
+    void navigate({
+      to: "/admin/branding",
+      search: next === "branding" ? {} : { tab: "smtp" },
+      replace: true,
+    });
+  };
 
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [taglineDraft, setTaglineDraft] = useState<string | null>(null);
@@ -214,11 +237,29 @@ function AdminBrandingPage() {
   return (
     <SettingsPage
       crumbs={[
-        { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "워크스페이스 브랜딩" },
+        { label: "운영 · 관리", to: "/admin/git" },
+        { label: "워크스페이스" },
       ]}
-      description="회사 이름, 로고, 브라우저 파비콘과 모바일 앱(PWA) 아이콘을 한 번에 관리합니다."
+      description="회사 이름·로고·아이콘 브랜딩과 초대 메일·로그인 2FA용 SMTP 서버를 한곳에서 설정합니다."
+      views={
+        <Tabs
+          label="워크스페이스 설정 보기"
+          variant="plain"
+          size="m"
+          value={activeTab}
+          onValueChange={(next) => setActiveTab(next as "branding" | "smtp")}
+        >
+          <TabsList>
+            <TabsTab value="branding">브랜딩 · 로고</TabsTab>
+            <TabsTab value="smtp">SMTP 메일 · 2FA</TabsTab>
+          </TabsList>
+        </Tabs>
+      }
     >
+      {activeTab === "smtp" ? (
+        <AdminSmtpPanel />
+      ) : (
+        <>
       <SettingsSection
         title="이름 및 표시 정보"
         description="사이드바, 로그인 화면, 브라우저 탭 제목, 모바일 홈 화면 앱 이름에 바로 반영됩니다."
@@ -538,6 +579,8 @@ function AdminBrandingPage() {
             </Callout>
           </div>
       </SettingsSection>
+        </>
+      )}
     </SettingsPage>
   );
 }

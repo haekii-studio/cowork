@@ -62,7 +62,7 @@ function InviteAcceptPage() {
         title: `${user.displayName}님, 워크스페이스 참여가 완료되었습니다.`,
         color: "success",
       });
-      await navigate({ to: "/assistant" });
+      await navigate({ to: "/messages" });
     } catch (err) {
       setSubmitError(
         err instanceof ProblemDetailsError

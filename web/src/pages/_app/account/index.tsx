@@ -466,7 +466,7 @@ function AccountProfilePage() {
             description="인앱 · 그룹 · 초대장 · SMTP · 보안 감사 로그를 관리합니다."
             control={
               <Button
-                render={<Link to="/admin/governance" />}
+                render={<Link to="/admin/git" />}
                 variant="plain"
                 size="s"
                 end={<Icon name="arrow-right" size={14} />}

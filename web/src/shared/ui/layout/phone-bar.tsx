@@ -9,7 +9,6 @@ import { Icon, type IconName } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
   ADMIN_NAV_GROUPS,
-  NOTIFICATIONS_NAV_ITEM,
   WORKSPACE_NAV_ITEMS,
   findNavItemByPathname,
   getSearchableNavItems,
@@ -344,6 +343,7 @@ export function PhoneBar({
                   <>
                     {WORKSPACE_NAV_ITEMS.map((item) => {
                       const active = isNavItemActive(pathname, item);
+                      const isNotif = item.to === "/notifications";
                       return (
                         <Link
                           key={item.to}
@@ -353,38 +353,29 @@ export function PhoneBar({
                           aria-current={active ? "page" : undefined}
                           onClick={closeMore}
                         >
-                          <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={19} />
+                          <Icon
+                            name={item.icon}
+                            variant={
+                              active || (isNotif && unreadNotificationCount > 0)
+                                ? "duotone"
+                                : "linear"
+                            }
+                            size={19}
+                          />
                           <span>{item.label}</span>
+                          {isNotif && unreadNotificationCount > 0 ? (
+                            <Badge
+                              color="brand"
+                              variant="filled"
+                              size="xs"
+                              style={{ marginInlineStart: "auto" }}
+                            >
+                              {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                            </Badge>
+                          ) : null}
                         </Link>
                       );
                     })}
-                    <Link
-                      to={NOTIFICATIONS_NAV_ITEM.to}
-                      className="den-phone-more-item"
-                      aria-current={pathname === "/notifications" ? "page" : undefined}
-                      onClick={closeMore}
-                    >
-                      <Icon
-                        name="bell"
-                        variant={
-                          pathname === "/notifications" || unreadNotificationCount > 0
-                            ? "duotone"
-                            : "linear"
-                        }
-                        size={19}
-                      />
-                      <span>{NOTIFICATIONS_NAV_ITEM.label}</span>
-                      {unreadNotificationCount > 0 ? (
-                        <Badge
-                          color="brand"
-                          variant="filled"
-                          size="xs"
-                          style={{ marginInlineStart: "auto" }}
-                        >
-                          {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-                        </Badge>
-                      ) : null}
-                    </Link>
                   </>
                 ) : currentSpace.id === "account" ? (
                   <>

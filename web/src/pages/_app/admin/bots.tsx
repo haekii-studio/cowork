@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Badge,
@@ -9,10 +9,14 @@ import {
   ModalDialog,
   Select,
   Spinner,
+  Tabs,
+  TabsList,
+  TabsTab,
   Textarea,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { AdminLlmPanel, type AdminLlmPanelHandle } from "@/features/admin/admin-llm-panel";
 import { BotEditorWorkbench } from "@/features/assistant/bot-editor-workbench";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -59,21 +63,42 @@ const BOT_ROLE_PRESETS: ReadonlyArray<{
 ];
 
 export const Route = createFileRoute("/_app/admin/bots")({
-  validateSearch: (search: Record<string, unknown>): { botId?: string } =>
-    typeof search.botId === "string" ? { botId: search.botId } : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: "bots" | "llm"; botId?: string } => ({
+    tab: search.tab === "bots" || search.tab === "llm" ? search.tab : undefined,
+    botId: typeof search.botId === "string" ? search.botId : undefined,
+  }),
   loader: ({ context }) =>
-    prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.assistantBots,
-      queryFn: () => denApi.assistant.listBots(),
-    }),
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.assistantBots,
+        queryFn: () => denApi.assistant.listBots(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.llmProviders,
+        queryFn: () => denApi.llmProviders.list(),
+      }),
+    ]),
   component: AdminOrgBotsPage,
 });
 
 function AdminOrgBotsPage() {
-  const { botId: searchBotId } = Route.useSearch();
+  const { tab: searchTab, botId: searchBotId } = Route.useSearch();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const createDialogRef = useRef<HTMLDialogElement>(null);
+  const llmPanelRef = useRef<AdminLlmPanelHandle | null>(null);
+
+  const activeTab: "bots" | "llm" = searchTab ?? "bots";
+  const setActiveTab = (next: "bots" | "llm") => {
+    void navigate({
+      to: "/admin/bots",
+      search: next === "bots" ? (searchBotId ? { botId: searchBotId } : {}) : { tab: "llm" },
+      replace: true,
+    });
+  };
 
   const [selectedBotId, setSelectedBotId] = useState<string | null>(searchBotId ?? null);
   const [createStep, setCreateStep] = useState(0);
@@ -93,6 +118,11 @@ function AdminOrgBotsPage() {
   const botsQuery = useQuery({
     queryKey: denQueryKeys.assistantBots,
     queryFn: () => denApi.assistant.listBots(),
+  });
+
+  const providersQuery = useQuery({
+    queryKey: denQueryKeys.llmProviders,
+    queryFn: () => denApi.llmProviders.list(),
   });
 
   const orgBots = useMemo(
@@ -143,27 +173,58 @@ function AdminOrgBotsPage() {
   return (
     <Page
       crumbs={[
-        { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "조직 봇 관리" },
+        { label: "운영 · 관리", to: "/admin/git" },
+        { label: "AI · 봇" },
       ]}
       maxWidth={1320}
-      description="전 직원이 함께 사용하는 조직 공용 봇(온보딩·보안 검토·릴리스 브리핑 등)과 피드 보고 루틴을 관리합니다."
-      create={
-        <Button
-          color="brand"
-          variant="accent"
-          size="s"
-          className="den-header-mobile-circle"
-          aria-label="조직 봇 만들기"
-          title="조직 봇 만들기"
-          start={<Icon name="plus" size={18} />}
-          onClick={openCreateDialog}
+      description="전 직원이 함께 사용하는 조직 공용 봇과 AI 모델(LLM 프로바이더) API 키를 한곳에서 관리합니다."
+      views={
+        <Tabs
+          label="AI 및 봇 관리 보기"
+          variant="plain"
+          size="m"
+          value={activeTab}
+          onValueChange={(next) => setActiveTab(next as "bots" | "llm")}
         >
-          <span className="den-desktop-only">조직 봇 만들기</span>
-        </Button>
+          <TabsList>
+            <TabsTab value="bots">조직 봇 ({orgBots.length})</TabsTab>
+            <TabsTab value="llm">AI 모델 ({providersQuery.data?.length ?? 0})</TabsTab>
+          </TabsList>
+        </Tabs>
+      }
+      create={
+        activeTab === "llm" ? (
+          <Button
+            color="brand"
+            variant="accent"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="AI 서비스 추가"
+            title="AI 서비스 추가"
+            start={<Icon name="plus" size={18} />}
+            onClick={() => llmPanelRef.current?.openCreate()}
+          >
+            <span className="den-desktop-only">AI 서비스 추가</span>
+          </Button>
+        ) : (
+          <Button
+            color="brand"
+            variant="accent"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="조직 봇 만들기"
+            title="조직 봇 만들기"
+            start={<Icon name="plus" size={18} />}
+            onClick={openCreateDialog}
+          >
+            <span className="den-desktop-only">조직 봇 만들기</span>
+          </Button>
+        )
       }
     >
-      {botsQuery.isLoading ? (
+      {activeTab === "llm" ? (
+        <AdminLlmPanel actionRef={llmPanelRef} />
+      ) : botsQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
           <Spinner label="조직 봇 목록 불러오는 중" />
         </div>

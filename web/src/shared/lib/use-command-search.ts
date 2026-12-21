@@ -13,8 +13,8 @@ export const SEARCH_SCOPE_OPTIONS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "all", label: "전체" },
-  { value: "ontology", label: "지식" },
-  { value: "catalog", label: "마켓" },
+  { value: "ontology", label: "온톨로지" },
+  { value: "catalog", label: "익스텐션" },
   { value: "messages", label: "대화" },
   { value: "nav", label: "메뉴" },
 ];
@@ -22,7 +22,7 @@ export const SEARCH_SCOPE_OPTIONS: ReadonlyArray<{
 export interface SearchResultItem {
   id: string;
   scope: Exclude<SearchScope, "all">;
-  group: "메뉴" | "대화" | "지식 허브" | "마켓스토어";
+  group: "메뉴" | "대화" | "온톨로지" | "익스텐션";
   title: string;
   subtitle?: string;
   badge?: string;
@@ -148,7 +148,7 @@ export function useCommandSearch({
         list.push({
           id: `ont:${entity.id}`,
           scope: "ontology",
-          group: "지식 허브",
+          group: "온톨로지",
           title: entity.title,
           subtitle: entity.entityKey,
           badge: ONTOLOGY_STATUS_LABELS[entity.status],
@@ -168,7 +168,7 @@ export function useCommandSearch({
         list.push({
           id: `cat:${asset.id}`,
           scope: "catalog",
-          group: "마켓스토어",
+          group: "익스텐션",
           title: asset.title,
           subtitle: asset.canonicalKey,
           badge: CATALOG_TYPE_LABELS[asset.itemType],

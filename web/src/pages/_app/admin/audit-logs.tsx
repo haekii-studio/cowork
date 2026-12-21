@@ -135,8 +135,8 @@ function AdminAuditLogsPage() {
   return (
     <Page
       crumbs={[
-        { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "감사 · MCP 로그" },
+        { label: "운영 · 관리", to: "/admin/git" },
+        { label: "감사 로그" },
       ]}
       description="인앱 등록·OAuth 승인·계정 보안 이력과 외부 개발 도구의 MCP 호출 기록을 통합 조회합니다."
       views={

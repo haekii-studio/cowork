@@ -427,9 +427,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                 variant="accent"
                 size="s"
                 start={<Icon name="sparkles" size={14} />}
-                onClick={() =>
-                  void navigate({ to: "/assistant", search: { botId: bot.id } })
-                }
+                onClick={() => void navigate({ to: "/messages" })}
               >
                 이 봇과 대화하기
               </Button>

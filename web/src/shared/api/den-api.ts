@@ -3,6 +3,7 @@ import { apiRequest, buildQueryString, ProblemDetailsError, type ProblemDetailsP
 import type {
   AdminAppNavItemView,
   AppAuthMode,
+  AppCapability,
   AppDetailView,
   AppInstallScope,
   AppSummaryView,
@@ -19,6 +20,7 @@ import type {
   BotScheduleKind,
   BotScheduleView,
   BotStatsView,
+  BrowseGitReposView,
   CatalogItemDetail,
   CatalogItemSummary,
   CatalogItemType,
@@ -38,7 +40,9 @@ import type {
   ChatRoomDetailView,
   ChatRoomKind,
   ChatRoomSummaryView,
+  CreatedGitConnectionView,
   CreatedInvitationView,
+  FavoriteAppItemView,
   IncomingSkillFileInput,
   CursorSlice,
   FeedLinkPreview,
@@ -49,6 +53,10 @@ import type {
   FeedReactionSummaryView,
   FeedSourceView,
   FeedVisibility,
+  GitAuthMethod,
+  GitConnectionRepoView,
+  GitConnectionView,
+  GitProvider,
   GroupView,
   ImpactReport,
   LlmProviderType,
@@ -77,9 +85,11 @@ import type {
   PublicInvitationView,
   RegisteredAppView,
   RevisionView,
+  RotatedWebhookSecretView,
   RunRoutineResultView,
   SecurityAuditLogView,
   SyncFeedResult,
+  SyncGitRepoResultView,
   TestMailResultView,
   UploadBrandingLogoPayload,
   UploadedMediaView,
@@ -88,6 +98,7 @@ import type {
   UserSessionsListView,
   UserSessionView,
   UserView,
+  VerifyGitConnectionResultView,
   WorkspaceSmtpView,
   YamlImportResult,
 } from "./types";
@@ -129,8 +140,10 @@ export const denQueryKeys = {
   assistantThreadsByBot: (botId?: string) => ["assistant", "threads", botId ?? "all"] as const,
   assistantThread: (threadId: string) => ["assistant", "thread", threadId] as const,
   apps: ["apps"] as const,
+  appFavorites: ["apps", "favorites"] as const,
   appDetail: (slug: string) => ["apps", slug] as const,
   adminNavApps: ["admin", "apps"] as const,
+  gitConnections: ["admin", "git", "connections"] as const,
   oauthGrants: ["oauth", "grants"] as const,
   notifications: (unreadOnly = false) => ["notifications", unreadOnly ? "unread" : "all"] as const,
   messagingDirectory: ["messaging", "directory"] as const,
@@ -324,6 +337,20 @@ export const denApi = {
 
   apps: {
     list: () => apiRequest<AppSummaryView[]>("/api/v1/apps"),
+    listFavorites: () => apiRequest<FavoriteAppItemView[]>("/api/v1/apps/favorites"),
+    addFavorite: (slug: string) =>
+      apiRequest<FavoriteAppItemView[]>(`/api/v1/apps/${encodeURIComponent(slug)}/favorite`, {
+        method: "POST",
+      }),
+    removeFavorite: (slug: string) =>
+      apiRequest<void>(`/api/v1/apps/${encodeURIComponent(slug)}/favorite`, {
+        method: "DELETE",
+      }),
+    reorderFavorites: (slugs: string[]) =>
+      apiRequest<FavoriteAppItemView[]>("/api/v1/apps/favorites/order", {
+        method: "PUT",
+        body: JSON.stringify({ slugs }),
+      }),
     get: (slug: string) => apiRequest<AppDetailView>(`/api/v1/apps/${encodeURIComponent(slug)}`),
     listAdminNav: () => apiRequest<AdminAppNavItemView[]>("/api/v1/admin/apps"),
     register: (payload: {
@@ -342,6 +369,7 @@ export const denApi = {
       allowedOrigins?: string[];
       redirectUris?: string[];
       authMode: AppAuthMode;
+      capabilities?: AppCapability[];
       requestedScopes?: OAuthScope[];
       allowedGroupIds?: string[];
       installForOrg?: boolean;
@@ -350,6 +378,18 @@ export const denApi = {
       apiRequest<RegisteredAppView>("/api/v1/apps", {
         method: "POST",
         body: JSON.stringify(payload),
+      }),
+    approve: (
+      slug: string,
+      payload?: { allowedGroupIds?: string[]; installForOrg?: boolean },
+    ) =>
+      apiRequest<RegisteredAppView>(`/api/v1/apps/${encodeURIComponent(slug)}/approve`, {
+        method: "POST",
+        body: JSON.stringify(payload ?? { installForOrg: true }),
+      }),
+    rejectUpdate: (slug: string) =>
+      apiRequest<AppDetailView>(`/api/v1/apps/${encodeURIComponent(slug)}/reject-update`, {
+        method: "POST",
       }),
     update: (
       slug: string,
@@ -666,10 +706,120 @@ export const denApi = {
       apiRequest<SyncFeedResult>(`/api/v1/catalog/feed-sources/${encodeURIComponent(slug)}/sync`, {
         method: "POST",
       }),
+    toggleFeed: (slug: string, enabled: boolean) =>
+      apiRequest<FeedSourceView>(`/api/v1/catalog/feed-sources/${encodeURIComponent(slug)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ enabled }),
+      }),
     deleteFeed: (slug: string) =>
       apiRequest<void>(`/api/v1/catalog/feed-sources/${encodeURIComponent(slug)}`, {
         method: "DELETE",
       }),
+  },
+
+  git: {
+    listConnections: () => apiRequest<GitConnectionView[]>("/api/v1/admin/git/connections"),
+    verifyConnection: (payload: {
+      provider: GitProvider;
+      authMethod?: GitAuthMethod;
+      baseUrl?: string;
+      token: string;
+      allowPrivateNetwork?: boolean;
+    }) =>
+      apiRequest<VerifyGitConnectionResultView>("/api/v1/admin/git/connections/verify", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    createConnection: (payload: {
+      name: string;
+      provider: GitProvider;
+      authMethod?: GitAuthMethod;
+      baseUrl?: string;
+      token: string;
+      allowPrivateNetwork?: boolean;
+      appId?: string | null;
+      installationId?: string | null;
+      pollIntervalSeconds?: number;
+      enabled?: boolean;
+    }) =>
+      apiRequest<CreatedGitConnectionView>("/api/v1/admin/git/connections", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    updateConnection: (
+      id: string,
+      payload: {
+        name?: string;
+        authMethod?: GitAuthMethod;
+        baseUrl?: string;
+        token?: string;
+        allowPrivateNetwork?: boolean;
+        appId?: string | null;
+        installationId?: string | null;
+        pollIntervalSeconds?: number;
+        enabled?: boolean;
+      },
+    ) =>
+      apiRequest<GitConnectionView>(`/api/v1/admin/git/connections/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    deleteConnection: (id: string) =>
+      apiRequest<void>(`/api/v1/admin/git/connections/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
+    rotateWebhookSecret: (id: string) =>
+      apiRequest<RotatedWebhookSecretView>(
+        `/api/v1/admin/git/connections/${encodeURIComponent(id)}/rotate-webhook-secret`,
+        { method: "POST" },
+      ),
+    browseRemoteRepos: (
+      id: string,
+      params?: { q?: string; page?: number; perPage?: number },
+    ) =>
+      apiRequest<BrowseGitReposView>(
+        `/api/v1/admin/git/connections/${encodeURIComponent(id)}/remote-repos${buildQueryString(params ?? {})}`,
+      ),
+    addRepo: (
+      connectionId: string,
+      payload: {
+        repoFullName: string;
+        cloneUrl: string;
+        webUrl?: string;
+        defaultBranch?: string;
+        isPrivate?: boolean;
+        syncImmediately?: boolean;
+      },
+    ) =>
+      apiRequest<GitConnectionRepoView>(
+        `/api/v1/admin/git/connections/${encodeURIComponent(connectionId)}/repos`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    updateRepo: (
+      connectionId: string,
+      repoId: string,
+      payload: { defaultBranch?: string; enabled?: boolean },
+    ) =>
+      apiRequest<GitConnectionRepoView>(
+        `/api/v1/admin/git/connections/${encodeURIComponent(connectionId)}/repos/${encodeURIComponent(repoId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        },
+      ),
+    removeRepo: (connectionId: string, repoId: string) =>
+      apiRequest<void>(
+        `/api/v1/admin/git/connections/${encodeURIComponent(connectionId)}/repos/${encodeURIComponent(repoId)}`,
+        { method: "DELETE" },
+      ),
+    syncRepo: (repoId: string) =>
+      apiRequest<SyncGitRepoResultView>(
+        `/api/v1/admin/git/repos/${encodeURIComponent(repoId)}/sync`,
+        { method: "POST" },
+      ),
   },
 
   projects: {

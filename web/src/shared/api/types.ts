@@ -23,6 +23,7 @@ export type ContextBindingMode = "tracked" | "frozen";
 export type ContextDriftStatus = "up_to_date" | "outdated" | "drifted" | "frozen";
 export type CatalogProposalStatus = "pending" | "approved" | "rejected";
 export type CatalogVisibility = "public" | "org_private";
+export type CatalogSourceOrigin = "official" | "org" | "external";
 export type CatalogAudience = "dev" | "ops" | "docs" | "all";
 export type PatScope =
   | "mcp:read"
@@ -229,6 +230,9 @@ export interface CatalogItemSummary {
   description: string;
   visibility: CatalogVisibility;
   origin: "local" | "synced";
+  sourceOrigin?: CatalogSourceOrigin;
+  sourceRepoId?: string | null;
+  sourcePath?: string | null;
   audience: CatalogAudience;
   runtime: CatalogRuntime;
   autonomy: "advisory" | "draft" | "execute" | null;
@@ -678,6 +682,28 @@ export type OAuthScope =
 
 export type AppAuthMode = "none" | "oauth";
 export type AppInstallScope = "org" | "personal";
+export type AppCapability = "ui" | "mcp" | "a2ui";
+export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
+
+export interface PendingAppManifestUpdate {
+  title: string;
+  description: string;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  launchUrl: string;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  allowedOrigins: string[];
+  redirectUris: string[];
+  authMode: AppAuthMode;
+  requestedScopes: OAuthScope[];
+  capabilities: AppCapability[];
+  reasons: string[];
+  detectedCommit: string | null;
+  detectedAt: string;
+}
 
 export interface AppSummaryView {
   id: string;
@@ -686,6 +712,7 @@ export interface AppSummaryView {
   title: string;
   description: string;
   visibility: CatalogVisibility;
+  sourceOrigin?: CatalogSourceOrigin;
   version: string;
   iconUrl: string | null;
   homepageUrl: string | null;
@@ -694,11 +721,30 @@ export interface AppSummaryView {
   adminUrl: string | null;
   mcpUrl: string | null;
   authMode: AppAuthMode;
+  capabilities?: AppCapability[];
+  approvalStatus?: AppApprovalStatus;
+  pendingManifest?: PendingAppManifestUpdate | null;
+  sourceRepoId?: string | null;
+  sourcePath?: string | null;
+  sourceDisconnected?: boolean;
+  sourceDisconnectedReason?: string | null;
   requestedScopes: OAuthScope[];
   allowedGroupIds: string[];
   installedScopes: AppInstallScope[];
   pinned: boolean;
+  favorited?: boolean;
+  favoritePosition?: number | null;
   updatedAt: string;
+}
+
+export interface FavoriteAppItemView {
+  slug: string;
+  title: string;
+  iconUrl: string | null;
+  launchUrl: string;
+  authMode: AppAuthMode;
+  capabilities: AppCapability[];
+  position: number;
 }
 
 export interface AppDetailView extends AppSummaryView {
@@ -1076,3 +1122,111 @@ export type MessagingWsEvent =
   | { type: "approval.updated"; roomId: string; approval: ChatApprovalView }
   | { type: "schedule.updated"; roomId: string; schedule: BotScheduleView }
   | { type: "schedule.deleted"; roomId: string; scheduleId: string };
+
+// ============================================================================
+// Co-op 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)
+// ============================================================================
+
+export type GitProvider = "github" | "gitlab" | "gitea";
+export type GitAuthMethod = "pat" | "github_app";
+export type GitRepoSyncStatus = "idle" | "syncing" | "success" | "failed";
+
+export interface GitRepoSyncSummary {
+  skills: number;
+  guides: number;
+  apps: number;
+  appsPendingInstall: number;
+  appsPendingReapproval: number;
+  ontology: number;
+}
+
+export interface GitConnectionRepoView {
+  id: string;
+  connectionId: string;
+  repoFullName: string;
+  cloneUrl: string;
+  webUrl: string;
+  defaultBranch: string;
+  isPrivate: boolean;
+  enabled: boolean;
+  lastSyncedCommit: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: GitRepoSyncStatus;
+  lastSyncError: string | null;
+  lastSyncSummary: GitRepoSyncSummary;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GitConnectionView {
+  id: string;
+  name: string;
+  provider: GitProvider;
+  authMethod: GitAuthMethod;
+  baseUrl: string;
+  allowPrivateNetwork: boolean;
+  tokenHint: string;
+  appId: string | null;
+  installationId: string | null;
+  webhookUrl: string;
+  webhookSecretHint: string;
+  enabled: boolean;
+  pollIntervalSeconds: number;
+  verifiedAccount: string | null;
+  verifiedAt: string | null;
+  lastError: string | null;
+  repos: GitConnectionRepoView[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatedGitConnectionView {
+  connection: GitConnectionView;
+  webhookSecret: string;
+}
+
+export interface RotatedWebhookSecretView {
+  connectionId: string;
+  webhookUrl: string;
+  webhookSecret: string;
+  webhookSecretHint: string;
+}
+
+export interface VerifyGitConnectionResultView {
+  ok: boolean;
+  account: string | null;
+  apiHint: string | null;
+  errorCode?:
+    | "SSRF_BLOCKED"
+    | "REDIRECT_DETECTED"
+    | "NON_JSON_RESPONSE"
+    | "UNAUTHORIZED"
+    | "FORBIDDEN"
+    | "NOT_FOUND"
+    | "NETWORK_ERROR";
+  errorMessage?: string;
+}
+
+export interface RemoteGitRepositoryItem {
+  repoFullName: string;
+  cloneUrl: string;
+  webUrl: string;
+  defaultBranch: string;
+  isPrivate: boolean;
+  description: string | null;
+  updatedAt: string | null;
+  alreadyTracked: boolean;
+}
+
+export interface BrowseGitReposView {
+  items: RemoteGitRepositoryItem[];
+  hasMore: boolean;
+}
+
+export interface SyncGitRepoResultView {
+  repoId: string;
+  repoFullName: string;
+  commitSha: string;
+  summary: GitRepoSyncSummary;
+  warnings: string[];
+}

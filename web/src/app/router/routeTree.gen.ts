@@ -13,11 +13,8 @@ import { Route as AppRouteImport } from './../../pages/_app'
 import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
-import { Route as AppAssistantRouteImport } from './../../pages/_app/assistant'
-import { Route as AppDeveloperRouteImport } from './../../pages/_app/developer'
 import { Route as AppExploreRouteImport } from './../../pages/_app/explore'
 import { Route as AppNotificationsRouteImport } from './../../pages/_app/notifications'
-import { Route as AppProjectsRouteImport } from './../../pages/_app/projects'
 import { Route as AppSearchRouteImport } from './../../pages/_app/search'
 import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
@@ -28,11 +25,9 @@ import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/inde
 import { Route as AppAdminAuditLogsRouteImport } from './../../pages/_app/admin/audit-logs'
 import { Route as AppAdminBotsRouteImport } from './../../pages/_app/admin/bots'
 import { Route as AppAdminBrandingRouteImport } from './../../pages/_app/admin/branding'
-import { Route as AppAdminFeedsRouteImport } from './../../pages/_app/admin/feeds'
-import { Route as AppAdminGovernanceRouteImport } from './../../pages/_app/admin/governance'
+import { Route as AppAdminGitRouteImport } from './../../pages/_app/admin/git'
 import { Route as AppAdminGroupsRouteImport } from './../../pages/_app/admin/groups'
 import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
-import { Route as AppAdminProjectsRouteImport } from './../../pages/_app/admin/projects'
 import { Route as AppAdminSmtpRouteImport } from './../../pages/_app/admin/smtp'
 import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/users'
 import { Route as AppAppsSlugRouteImport } from './../../pages/_app/apps/$slug'
@@ -41,7 +36,6 @@ import { Route as AppMessagesIndexRouteImport } from './../../pages/_app/message
 import { Route as AppMessagesRoomIdRouteImport } from './../../pages/_app/messages/$roomId'
 import { Route as AppOntologyIndexRouteImport } from './../../pages/_app/ontology/index'
 import { Route as AppOntologyEntityKeyRouteImport } from './../../pages/_app/ontology/$entityKey'
-import { Route as AppSettingsTokensRouteImport } from './../../pages/_app/settings/tokens'
 import { Route as AppAdminAppsSlugRouteImport } from './../../pages/_app/admin/apps/$slug'
 import { Route as AppCatalogItemTypeSlugRouteImport } from './../../pages/_app/catalog/$itemType.$slug'
 
@@ -64,16 +58,6 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAssistantRoute = AppAssistantRouteImport.update({
-  id: '/assistant',
-  path: '/assistant',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDeveloperRoute = AppDeveloperRouteImport.update({
-  id: '/developer',
-  path: '/developer',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppExploreRoute = AppExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
@@ -82,11 +66,6 @@ const AppExploreRoute = AppExploreRouteImport.update({
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppProjectsRoute = AppProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSearchRoute = AppSearchRouteImport.update({
@@ -139,14 +118,9 @@ const AppAdminBrandingRoute = AppAdminBrandingRouteImport.update({
   path: '/branding',
   getParentRoute: () => AppAdminRoute,
 } as any)
-const AppAdminFeedsRoute = AppAdminFeedsRouteImport.update({
-  id: '/feeds',
-  path: '/feeds',
-  getParentRoute: () => AppAdminRoute,
-} as any)
-const AppAdminGovernanceRoute = AppAdminGovernanceRouteImport.update({
-  id: '/governance',
-  path: '/governance',
+const AppAdminGitRoute = AppAdminGitRouteImport.update({
+  id: '/git',
+  path: '/git',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminGroupsRoute = AppAdminGroupsRouteImport.update({
@@ -157,11 +131,6 @@ const AppAdminGroupsRoute = AppAdminGroupsRouteImport.update({
 const AppAdminLlmRoute = AppAdminLlmRouteImport.update({
   id: '/llm',
   path: '/llm',
-  getParentRoute: () => AppAdminRoute,
-} as any)
-const AppAdminProjectsRoute = AppAdminProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminSmtpRoute = AppAdminSmtpRouteImport.update({
@@ -204,11 +173,6 @@ const AppOntologyEntityKeyRoute = AppOntologyEntityKeyRouteImport.update({
   path: '/ontology/$entityKey',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsTokensRoute = AppSettingsTokensRouteImport.update({
-  id: '/settings/tokens',
-  path: '/settings/tokens',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppAdminAppsSlugRoute = AppAdminAppsSlugRouteImport.update({
   id: '/apps/$slug',
   path: '/apps/$slug',
@@ -224,11 +188,8 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/admin': typeof AppAdminRouteWithChildren
-  '/assistant': typeof AppAssistantRoute
-  '/developer': typeof AppDeveloperRoute
   '/explore': typeof AppExploreRoute
   '/notifications': typeof AppNotificationsRoute
-  '/projects': typeof AppProjectsRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/account/bot': typeof AppAccountBotRoute
@@ -237,17 +198,14 @@ export interface FileRoutesByFullPath {
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/bots': typeof AppAdminBotsRoute
   '/admin/branding': typeof AppAdminBrandingRoute
-  '/admin/feeds': typeof AppAdminFeedsRoute
-  '/admin/governance': typeof AppAdminGovernanceRoute
+  '/admin/git': typeof AppAdminGitRoute
   '/admin/groups': typeof AppAdminGroupsRoute
   '/admin/llm': typeof AppAdminLlmRoute
-  '/admin/projects': typeof AppAdminProjectsRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
   '/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
-  '/settings/tokens': typeof AppSettingsTokensRoute
   '/account/': typeof AppAccountIndexRoute
   '/admin/': typeof AppAdminIndexRoute
   '/catalog/': typeof AppCatalogIndexRoute
@@ -258,11 +216,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/assistant': typeof AppAssistantRoute
-  '/developer': typeof AppDeveloperRoute
   '/explore': typeof AppExploreRoute
   '/notifications': typeof AppNotificationsRoute
-  '/projects': typeof AppProjectsRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
@@ -272,17 +227,14 @@ export interface FileRoutesByTo {
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/bots': typeof AppAdminBotsRoute
   '/admin/branding': typeof AppAdminBrandingRoute
-  '/admin/feeds': typeof AppAdminFeedsRoute
-  '/admin/governance': typeof AppAdminGovernanceRoute
+  '/admin/git': typeof AppAdminGitRoute
   '/admin/groups': typeof AppAdminGroupsRoute
   '/admin/llm': typeof AppAdminLlmRoute
-  '/admin/projects': typeof AppAdminProjectsRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
   '/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
-  '/settings/tokens': typeof AppSettingsTokensRoute
   '/account': typeof AppAccountIndexRoute
   '/admin': typeof AppAdminIndexRoute
   '/catalog': typeof AppCatalogIndexRoute
@@ -296,11 +248,8 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
-  '/_app/assistant': typeof AppAssistantRoute
-  '/_app/developer': typeof AppDeveloperRoute
   '/_app/explore': typeof AppExploreRoute
   '/_app/notifications': typeof AppNotificationsRoute
-  '/_app/projects': typeof AppProjectsRoute
   '/_app/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
@@ -310,17 +259,14 @@ export interface FileRoutesById {
   '/_app/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/_app/admin/bots': typeof AppAdminBotsRoute
   '/_app/admin/branding': typeof AppAdminBrandingRoute
-  '/_app/admin/feeds': typeof AppAdminFeedsRoute
-  '/_app/admin/governance': typeof AppAdminGovernanceRoute
+  '/_app/admin/git': typeof AppAdminGitRoute
   '/_app/admin/groups': typeof AppAdminGroupsRoute
   '/_app/admin/llm': typeof AppAdminLlmRoute
-  '/_app/admin/projects': typeof AppAdminProjectsRoute
   '/_app/admin/smtp': typeof AppAdminSmtpRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/apps/$slug': typeof AppAppsSlugRoute
   '/_app/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/_app/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
-  '/_app/settings/tokens': typeof AppSettingsTokensRoute
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/catalog/': typeof AppCatalogIndexRoute
@@ -335,11 +281,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/admin'
-    | '/assistant'
-    | '/developer'
     | '/explore'
     | '/notifications'
-    | '/projects'
     | '/search'
     | '/invite/$token'
     | '/account/bot'
@@ -348,17 +291,14 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/bots'
     | '/admin/branding'
-    | '/admin/feeds'
-    | '/admin/governance'
+    | '/admin/git'
     | '/admin/groups'
     | '/admin/llm'
-    | '/admin/projects'
     | '/admin/smtp'
     | '/admin/users'
     | '/apps/$slug'
     | '/messages/$roomId'
     | '/ontology/$entityKey'
-    | '/settings/tokens'
     | '/account/'
     | '/admin/'
     | '/catalog/'
@@ -369,11 +309,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/assistant'
-    | '/developer'
     | '/explore'
     | '/notifications'
-    | '/projects'
     | '/search'
     | '/invite/$token'
     | '/'
@@ -383,17 +320,14 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/bots'
     | '/admin/branding'
-    | '/admin/feeds'
-    | '/admin/governance'
+    | '/admin/git'
     | '/admin/groups'
     | '/admin/llm'
-    | '/admin/projects'
     | '/admin/smtp'
     | '/admin/users'
     | '/apps/$slug'
     | '/messages/$roomId'
     | '/ontology/$entityKey'
-    | '/settings/tokens'
     | '/account'
     | '/admin'
     | '/catalog'
@@ -406,11 +340,8 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/_app/admin'
-    | '/_app/assistant'
-    | '/_app/developer'
     | '/_app/explore'
     | '/_app/notifications'
-    | '/_app/projects'
     | '/_app/search'
     | '/invite/$token'
     | '/_app/'
@@ -420,17 +351,14 @@ export interface FileRouteTypes {
     | '/_app/admin/audit-logs'
     | '/_app/admin/bots'
     | '/_app/admin/branding'
-    | '/_app/admin/feeds'
-    | '/_app/admin/governance'
+    | '/_app/admin/git'
     | '/_app/admin/groups'
     | '/_app/admin/llm'
-    | '/_app/admin/projects'
     | '/_app/admin/smtp'
     | '/_app/admin/users'
     | '/_app/apps/$slug'
     | '/_app/messages/$roomId'
     | '/_app/ontology/$entityKey'
-    | '/_app/settings/tokens'
     | '/_app/account/'
     | '/_app/admin/'
     | '/_app/catalog/'
@@ -476,20 +404,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/assistant': {
-      id: '/_app/assistant'
-      path: '/assistant'
-      fullPath: '/assistant'
-      preLoaderRoute: typeof AppAssistantRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/developer': {
-      id: '/_app/developer'
-      path: '/developer'
-      fullPath: '/developer'
-      preLoaderRoute: typeof AppDeveloperRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/explore': {
       id: '/_app/explore'
       path: '/explore'
@@ -502,13 +416,6 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AppNotificationsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/projects': {
-      id: '/_app/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof AppProjectsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/search': {
@@ -581,18 +488,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminBrandingRouteImport
       parentRoute: typeof AppAdminRoute
     }
-    '/_app/admin/feeds': {
-      id: '/_app/admin/feeds'
-      path: '/feeds'
-      fullPath: '/admin/feeds'
-      preLoaderRoute: typeof AppAdminFeedsRouteImport
-      parentRoute: typeof AppAdminRoute
-    }
-    '/_app/admin/governance': {
-      id: '/_app/admin/governance'
-      path: '/governance'
-      fullPath: '/admin/governance'
-      preLoaderRoute: typeof AppAdminGovernanceRouteImport
+    '/_app/admin/git': {
+      id: '/_app/admin/git'
+      path: '/git'
+      fullPath: '/admin/git'
+      preLoaderRoute: typeof AppAdminGitRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/groups': {
@@ -607,13 +507,6 @@ declare module '@tanstack/react-router' {
       path: '/llm'
       fullPath: '/admin/llm'
       preLoaderRoute: typeof AppAdminLlmRouteImport
-      parentRoute: typeof AppAdminRoute
-    }
-    '/_app/admin/projects': {
-      id: '/_app/admin/projects'
-      path: '/projects'
-      fullPath: '/admin/projects'
-      preLoaderRoute: typeof AppAdminProjectsRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/smtp': {
@@ -672,13 +565,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOntologyEntityKeyRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings/tokens': {
-      id: '/_app/settings/tokens'
-      path: '/settings/tokens'
-      fullPath: '/settings/tokens'
-      preLoaderRoute: typeof AppSettingsTokensRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/admin/apps/$slug': {
       id: '/_app/admin/apps/$slug'
       path: '/apps/$slug'
@@ -700,11 +586,9 @@ interface AppAdminRouteChildren {
   AppAdminAuditLogsRoute: typeof AppAdminAuditLogsRoute
   AppAdminBotsRoute: typeof AppAdminBotsRoute
   AppAdminBrandingRoute: typeof AppAdminBrandingRoute
-  AppAdminFeedsRoute: typeof AppAdminFeedsRoute
-  AppAdminGovernanceRoute: typeof AppAdminGovernanceRoute
+  AppAdminGitRoute: typeof AppAdminGitRoute
   AppAdminGroupsRoute: typeof AppAdminGroupsRoute
   AppAdminLlmRoute: typeof AppAdminLlmRoute
-  AppAdminProjectsRoute: typeof AppAdminProjectsRoute
   AppAdminSmtpRoute: typeof AppAdminSmtpRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
@@ -715,11 +599,9 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminAuditLogsRoute: AppAdminAuditLogsRoute,
   AppAdminBotsRoute: AppAdminBotsRoute,
   AppAdminBrandingRoute: AppAdminBrandingRoute,
-  AppAdminFeedsRoute: AppAdminFeedsRoute,
-  AppAdminGovernanceRoute: AppAdminGovernanceRoute,
+  AppAdminGitRoute: AppAdminGitRoute,
   AppAdminGroupsRoute: AppAdminGroupsRoute,
   AppAdminLlmRoute: AppAdminLlmRoute,
-  AppAdminProjectsRoute: AppAdminProjectsRoute,
   AppAdminSmtpRoute: AppAdminSmtpRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
@@ -732,11 +614,8 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
-  AppAssistantRoute: typeof AppAssistantRoute
-  AppDeveloperRoute: typeof AppDeveloperRoute
   AppExploreRoute: typeof AppExploreRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
-  AppProjectsRoute: typeof AppProjectsRoute
   AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAccountBotRoute: typeof AppAccountBotRoute
@@ -745,7 +624,6 @@ interface AppRouteChildren {
   AppAppsSlugRoute: typeof AppAppsSlugRoute
   AppMessagesRoomIdRoute: typeof AppMessagesRoomIdRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
-  AppSettingsTokensRoute: typeof AppSettingsTokensRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppCatalogIndexRoute: typeof AppCatalogIndexRoute
   AppMessagesIndexRoute: typeof AppMessagesIndexRoute
@@ -755,11 +633,8 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
-  AppAssistantRoute: AppAssistantRoute,
-  AppDeveloperRoute: AppDeveloperRoute,
   AppExploreRoute: AppExploreRoute,
   AppNotificationsRoute: AppNotificationsRoute,
-  AppProjectsRoute: AppProjectsRoute,
   AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
   AppAccountBotRoute: AppAccountBotRoute,
@@ -768,7 +643,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppAppsSlugRoute: AppAppsSlugRoute,
   AppMessagesRoomIdRoute: AppMessagesRoomIdRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,
-  AppSettingsTokensRoute: AppSettingsTokensRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
   AppCatalogIndexRoute: AppCatalogIndexRoute,
   AppMessagesIndexRoute: AppMessagesIndexRoute,

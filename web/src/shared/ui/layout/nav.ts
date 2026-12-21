@@ -13,15 +13,10 @@ export type DenNavPath =
   | "/account/bot"
   | "/account/display"
   | "/account/developer"
-  | "/admin/governance"
-  | "/admin/branding"
-  | "/admin/bots"
-  | "/admin/llm"
-  | "/admin/feeds"
-  | "/admin/projects"
+  | "/admin/git"
   | "/admin/users"
-  | "/admin/groups"
-  | "/admin/smtp"
+  | "/admin/bots"
+  | "/admin/branding"
   | "/admin/audit-logs";
 
 export interface NavItem {
@@ -34,6 +29,10 @@ export interface NavItem {
   adminOnly?: boolean;
 }
 
+/**
+ * Co-op 워크스페이스 주 네비게이션 4축 (ADR-0009):
+ * 메시지 · 앱(+ 개인 DB 즐겨찾기 하위 트리) · 익스텐션 · 알림함
+ */
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
     to: "/messages",
@@ -44,42 +43,44 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   },
   {
     to: "/explore",
-    label: "탐색",
-    shortLabel: "탐색",
-    description: "설치된 업무 인앱 런처 · 멀티탭 워크스페이스",
-    icon: "compass",
-  },
-  {
-    to: "/ontology",
-    label: "지식 허브",
-    shortLabel: "지식",
-    description: "회사 제품 · 정책 · 인프라 · 용어",
-    icon: "layers",
+    label: "앱",
+    shortLabel: "앱",
+    description: "설치된 사내 인앱 · 즐겨찾기 · 멀티탭 워크스페이스",
+    icon: "grid",
   },
   {
     to: "/catalog",
-    label: "마켓스토어",
-    shortLabel: "마켓",
-    description: "업무 인앱 · 에이전트 스킬 · 승인 MCP · 번들",
+    label: "익스텐션",
+    shortLabel: "익스텐션",
+    description: "업무 앱 · Haekii 공식 및 우리 조직 스킬",
     icon: "shapes",
+  },
+  {
+    to: "/notifications",
+    label: "알림함",
+    shortLabel: "알림",
+    description: "인앱 알림 · 채팅 멘션 · 딥링크 바로가기",
+    icon: "bell",
   },
 ];
 
-/** 사이드바 하단 유틸리티와 모바일 더보기·빠른 검색에서 공용으로 참조하는 알림함 항목 */
-export const NOTIFICATIONS_NAV_ITEM: NavItem = {
-  to: "/notifications",
-  label: "알림함",
-  shortLabel: "알림",
-  description: "인앱 알림 목록 · 상세 확인 · 바로가기",
-  icon: "bell",
+/** 주 사이드바에서 분리되어 통합 검색(Ctrl+K)과 직접 경로로 접근하는 Git 기반 읽기 전용 온톨로지 */
+export const ONTOLOGY_SEARCH_NAV_ITEM: NavItem = {
+  to: "/ontology",
+  label: "온톨로지 (읽기 전용)",
+  shortLabel: "온톨로지",
+  description: "Git 동기화 회사 제품 · 정책 · 인프라 관계 및 영향도 분석",
+  icon: "layers",
 };
+
+export const NOTIFICATIONS_NAV_ITEM: NavItem = WORKSPACE_NAV_ITEMS[3]!;
 
 export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   {
     to: "/account",
     label: "내 정보",
     shortLabel: "내 정보",
-    description: "프로필 · 권한 · 로그인 정보",
+    description: "프로필 · 권한 · 로그인 기기",
     icon: "user",
     exact: true,
   },
@@ -101,7 +102,7 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     to: "/account/developer",
     label: "개발자 연동",
     shortLabel: "개발자",
-    description: "액세스 토큰 · 프로젝트 MCP 설정 코드",
+    description: "액세스 토큰 · 로컬 에이전트 MCP 연결",
     icon: "code",
   },
 ];
@@ -111,97 +112,56 @@ export interface NavGroup {
   items: readonly NavItem[];
 }
 
+/**
+ * Co-op 운영 · 관리 5개 통합 메뉴 (ADR-0009):
+ * Git 연동 · 멤버 · 그룹 · AI · 봇 · 워크스페이스 · 감사 로그
+ */
 export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
-    label: "워크스페이스 · 지식",
+    label: "플랫폼 · 연동",
     items: [
       {
-        to: "/admin/branding",
-        label: "워크스페이스 브랜딩",
-        shortLabel: "브랜딩",
-        description: "회사 이름 · 로고 · 파비콘 · 앱 아이콘",
-        icon: "palette",
+        to: "/admin/git",
+        label: "Git 연동",
+        shortLabel: "Git 연동",
+        description: "다중 Git 호스팅(GitHub·GitLab·Gitea) · 저장소 자동 발견 · 공개 스킬 피드",
+        icon: "git-branch",
         adminOnly: true,
       },
-      {
-        to: "/admin/governance",
-        label: "검토 · 일괄 가져오기",
-        shortLabel: "검토",
-        description: "등록 요청 승인 · YAML 일괄 등록",
-        icon: "check-circle",
-        adminOnly: true,
-      },
-    ],
-  },
-  {
-    label: "AI · 외부 연동",
-    items: [
       {
         to: "/admin/bots",
-        label: "조직 봇 관리",
-        shortLabel: "조직 봇",
-        description: "전사 공용 봇 제작 · 외형 · 루틴 · 비용 통계",
+        label: "AI · 봇",
+        shortLabel: "AI · 봇",
+        description: "조직 공용 봇 스튜디오 · AI 모델(LLM) API 키 설정",
         icon: "sparkles",
         adminOnly: true,
       },
-      {
-        to: "/admin/llm",
-        label: "AI 모델 설정",
-        shortLabel: "AI 모델",
-        description: "OpenAI · Anthropic · Gemini 등 API 키 관리",
-        icon: "wand",
-        adminOnly: true,
-      },
-      {
-        to: "/admin/feeds",
-        label: "외부 스킬 동기화",
-        shortLabel: "동기화",
-        description: "공개 Git 저장소에서 스킬 자동 가져오기",
-        icon: "refresh",
-        adminOnly: true,
-      },
-      {
-        to: "/admin/projects",
-        label: "허용된 프로젝트",
-        shortLabel: "프로젝트",
-        description: "MCP 연결 허용 프로젝트 · 연결 파일 관리",
-        icon: "folder",
-        adminOnly: true,
-      },
     ],
   },
   {
-    label: "팀 · 보안",
+    label: "조직 · 보안",
     items: [
       {
         to: "/admin/users",
-        label: "사용자 · 초대",
-        shortLabel: "사용자",
-        description: "팀원 초대장 · 계정 생성 · 활성 상태 관리",
+        label: "멤버 · 그룹",
+        shortLabel: "멤버",
+        description: "팀원 계정 · 초대 링크 · 인앱 권한 평면 그룹 관리",
         icon: "users",
         adminOnly: true,
       },
       {
-        to: "/admin/groups",
-        label: "그룹",
-        shortLabel: "그룹",
-        description: "인앱 접근 · 통합 알림 수신 대상 그룹 관리",
-        icon: "layers",
-        adminOnly: true,
-      },
-      {
-        to: "/admin/smtp",
-        label: "SMTP 메일",
-        shortLabel: "SMTP",
-        description: "초대 메일 · 로그인 2단계 인증(2FA) 서버 설정",
-        icon: "inbox",
+        to: "/admin/branding",
+        label: "워크스페이스",
+        shortLabel: "워크스페이스",
+        description: "회사 이름 · 로고 · 아이콘 · SMTP 메일 · 로그인 2FA",
+        icon: "palette",
         adminOnly: true,
       },
       {
         to: "/admin/audit-logs",
-        label: "감사 · MCP 로그",
+        label: "감사 로그",
         shortLabel: "감사로그",
-        description: "인앱·보안 감사 이력 및 외부 MCP 호출 기록",
+        description: "보안 · 인앱 OAuth 이벤트 및 외부 MCP 호출 기록",
         icon: "history",
         adminOnly: true,
       },
@@ -238,7 +198,7 @@ export function getSpaceTitle(space: NavSpace): string {
 export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
   return [
     ...WORKSPACE_NAV_ITEMS,
-    NOTIFICATIONS_NAV_ITEM,
+    ONTOLOGY_SEARCH_NAV_ITEM,
     ...ACCOUNT_NAV_ITEMS,
     ...(isAdmin ? ADMIN_NAV_ITEMS : []),
   ];

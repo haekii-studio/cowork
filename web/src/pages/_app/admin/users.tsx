@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
@@ -21,6 +21,7 @@ import {
 } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
+import { AdminGroupsPanel, type AdminGroupsPanelHandle } from "@/features/admin/admin-groups-panel";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -45,6 +46,12 @@ import {
 } from "@/shared/ui/table-controls";
 
 export const Route = createFileRoute("/_app/admin/users")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: "users" | "invitations" | "groups" } =>
+    search.tab === "users" || search.tab === "invitations" || search.tab === "groups"
+      ? { tab: search.tab }
+      : {},
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
@@ -54,6 +61,10 @@ export const Route = createFileRoute("/_app/admin/users")({
       prefetchQuiet(context.queryClient, {
         queryKey: denQueryKeys.invitations,
         queryFn: () => denApi.invitations.list(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.groups,
+        queryFn: () => denApi.groups.list(),
       }),
     ]),
   component: AdminUsersPage,
@@ -96,13 +107,23 @@ function getInviteStatus(
 }
 
 function AdminUsersPage() {
+  const { tab: searchTab } = Route.useSearch();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { avatarStyle } = useDenTheme();
   const createDialogRef = useRef<HTMLDialogElement>(null);
   const inviteDialogRef = useRef<HTMLDialogElement>(null);
+  const groupsPanelRef = useRef<AdminGroupsPanelHandle | null>(null);
 
-  const [viewTab, setViewTab] = useState<"users" | "invitations">("users");
+  const viewTab: "users" | "invitations" | "groups" = searchTab ?? "users";
+  const setViewTab = (next: "users" | "invitations" | "groups") => {
+    void navigate({
+      to: "/admin/users",
+      search: next === "users" ? {} : { tab: next },
+      replace: true,
+    });
+  };
   const [nowMs] = useState(() => Date.now());
 
   // 직접 생성 상태
@@ -131,6 +152,11 @@ function AdminUsersPage() {
   const invitationsQuery = useQuery({
     queryKey: denQueryKeys.invitations,
     queryFn: () => denApi.invitations.list(),
+  });
+
+  const groupsQuery = useQuery({
+    queryKey: denQueryKeys.groups,
+    queryFn: () => denApi.groups.list(),
   });
 
   const createMutation = useMutation({
@@ -232,6 +258,7 @@ function AdminUsersPage() {
 
   const users = usersQuery.data ?? [];
   const invitations = invitationsQuery.data ?? [];
+  const groupsCount = groupsQuery.data?.length ?? 0;
   const pendingInviteCount = invitations.filter(
     (i) => !i.acceptedAt && !i.revokedAt && new Date(i.expiresAt).getTime() > nowMs,
   ).length;
@@ -239,59 +266,79 @@ function AdminUsersPage() {
   return (
     <Page
       crumbs={[
-        { label: "운영 · 관리", to: "/admin/governance" },
-        { label: "사용자 · 초대" },
+        { label: "운영 · 관리", to: "/admin/git" },
+        { label: "멤버 · 그룹" },
       ]}
-      description="초대 링크로 팀원을 합류시키거나 계정을 직접 생성하고 활성 상태·OAuth 세션을 제어합니다."
+      description="팀원 계정, 초대 링크, 그리고 인앱 권한·알림 대상 지정을 위한 평면 그룹을 한곳에서 관리합니다."
       views={
         <Tabs
-          label="사용자 관리 보기"
+          label="멤버 및 그룹 보기"
           variant="plain"
           size="m"
           value={viewTab}
-          onValueChange={(next) => setViewTab(next as "users" | "invitations")}
+          onValueChange={(next) => setViewTab(next as "users" | "invitations" | "groups")}
         >
           <TabsList>
             <TabsTab value="users">팀원 ({users.length})</TabsTab>
             <TabsTab value="invitations">
               초대장{pendingInviteCount > 0 ? ` (${pendingInviteCount})` : ""}
             </TabsTab>
+            <TabsTab value="groups">그룹 ({groupsCount})</TabsTab>
           </TabsList>
         </Tabs>
       }
       actions={
-        <Button
-          variant="outlined"
-          size="s"
-          className="den-header-mobile-circle"
-          aria-label="초대 링크 발급"
-          title="초대 링크 발급"
-          start={<Icon name="inbox" size={16} />}
-          onClick={() => {
-            setCreatedInvite(null);
-            setInviteError(null);
-            inviteDialogRef.current?.showModal();
-          }}
-        >
-          <span className="den-desktop-only">초대 링크 발급</span>
-        </Button>
+        viewTab === "groups" ? null : (
+          <Button
+            variant="outlined"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="초대 링크 발급"
+            title="초대 링크 발급"
+            start={<Icon name="inbox" size={16} />}
+            onClick={() => {
+              setCreatedInvite(null);
+              setInviteError(null);
+              inviteDialogRef.current?.showModal();
+            }}
+          >
+            <span className="den-desktop-only">초대 링크 발급</span>
+          </Button>
+        )
       }
       create={
-        <Button
-          color="brand"
-          variant="accent"
-          size="s"
-          className="den-header-mobile-circle"
-          aria-label="팀원 계정 생성"
-          title="팀원 계정 생성"
-          start={<Icon name="plus" size={18} />}
-          onClick={() => createDialogRef.current?.showModal()}
-        >
-          <span className="den-desktop-only">계정 생성</span>
-        </Button>
+        viewTab === "groups" ? (
+          <Button
+            color="brand"
+            variant="accent"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="새 그룹 만들기"
+            title="새 그룹 만들기"
+            start={<Icon name="plus" size={18} />}
+            onClick={() => groupsPanelRef.current?.openCreate()}
+          >
+            <span className="den-desktop-only">새 그룹 만들기</span>
+          </Button>
+        ) : (
+          <Button
+            color="brand"
+            variant="accent"
+            size="s"
+            className="den-header-mobile-circle"
+            aria-label="팀원 계정 생성"
+            title="팀원 계정 생성"
+            start={<Icon name="plus" size={18} />}
+            onClick={() => createDialogRef.current?.showModal()}
+          >
+            <span className="den-desktop-only">계정 생성</span>
+          </Button>
+        )
       }
     >
-      {viewTab === "users" ? (
+      {viewTab === "groups" ? (
+        <AdminGroupsPanel actionRef={groupsPanelRef} />
+      ) : viewTab === "users" ? (
         usersQuery.isLoading ? (
           <Spinner label="사용자 목록 불러오는 중" />
         ) : users.length === 0 ? (

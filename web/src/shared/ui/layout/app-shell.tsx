@@ -50,6 +50,7 @@ interface AppShellProps {
 
 const SIDEBAR_WIDTH_KEY = "den:shell:sidebar-width";
 const SIDEBAR_COLLAPSED_KEY = "den:shell:sidebar-collapsed";
+const FAV_APPS_EXPANDED_KEY = "coop:shell:fav-apps-expanded";
 const DEFAULT_SIDEBAR_WIDTH = 248;
 const MIN_SIDEBAR_WIDTH = 212;
 const MAX_SIDEBAR_WIDTH = 340;
@@ -59,6 +60,10 @@ function readSidebarCollapsed(): boolean {
   return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
 }
 
+function readFavAppsExpanded(): boolean {
+  return localStorage.getItem(FAV_APPS_EXPANDED_KEY) !== "0";
+}
+
 function closePopover(id: string): void {
   const el = document.getElementById(id) as (HTMLElement & { hidePopover?: () => void }) | null;
   el?.hidePopover?.();
@@ -66,6 +71,7 @@ function closePopover(id: string): void {
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -73,6 +79,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const branding = useWorkspaceBranding();
 
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
+  const [favAppsExpanded, setFavAppsExpanded] = useState<boolean>(readFavAppsExpanded);
   const {
     width: sidebarWidth,
     dragging,
@@ -92,6 +99,18 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const isAdmin = isAdminRole(user.role);
 
+  const activeExploreAppSlug = useMemo(() => {
+    if (pathname !== "/explore") return null;
+    const params = new URLSearchParams(searchStr);
+    return params.get("app");
+  }, [pathname, searchStr]);
+
+  const favoriteAppsQuery = useQuery({
+    queryKey: denQueryKeys.appFavorites,
+    queryFn: () => denApi.apps.listFavorites(),
+    staleTime: 30_000,
+  });
+
   const adminNavAppsQuery = useQuery({
     queryKey: denQueryKeys.adminNavApps,
     queryFn: () => denApi.apps.listAdminNav(),
@@ -105,6 +124,7 @@ export function AppShell({ user, children }: AppShellProps) {
     staleTime: 20_000,
   });
 
+  const favoriteApps = favoriteAppsQuery.data ?? [];
   const adminNavApps = adminNavAppsQuery.data ?? [];
   const unreadNotificationCount = notifSummaryQuery.data?.unreadCount ?? 0;
 
@@ -129,6 +149,14 @@ export function AppShell({ user, children }: AppShellProps) {
     setCollapsed((prev) => {
       const next = !prev;
       localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      return next;
+    });
+  }, []);
+
+  const toggleFavAppsExpanded = useCallback(() => {
+    setFavAppsExpanded((prev) => {
+      const next = !prev;
+      localStorage.setItem(FAV_APPS_EXPANDED_KEY, next ? "1" : "0");
       return next;
     });
   }, []);
@@ -173,6 +201,120 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const renderNavItems = (items: readonly NavItem[]) =>
     items.map((item) => {
+      const active = isNavItemActive(pathname, item);
+      return (
+        <SidebarNavigationItem
+          key={item.to}
+          current={active}
+          icon={<Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />}
+          render={<Link to={item.to} activeOptions={{ exact: Boolean(item.exact) }} />}
+        >
+          {item.label}
+        </SidebarNavigationItem>
+      );
+    });
+
+  const renderWorkspaceNav = () =>
+    WORKSPACE_NAV_ITEMS.map((item) => {
+      if (item.to === "/explore") {
+        const active = pathname === "/explore" && !activeExploreAppSlug;
+        const hasFavorites = favoriteApps.length > 0;
+        return (
+          <div key={item.to} className="coop-nav-apps-group">
+            <div className="coop-nav-apps-head">
+              <SidebarNavigationItem
+                current={active}
+                icon={
+                  <Icon
+                    name={item.icon}
+                    variant={pathname === "/explore" ? "duotone" : "linear"}
+                    size={18}
+                  />
+                }
+                render={<Link to="/explore" />}
+              >
+                {item.label}
+              </SidebarNavigationItem>
+              {!collapsed && hasFavorites ? (
+                <button
+                  type="button"
+                  className="coop-nav-apps-toggle"
+                  aria-expanded={favAppsExpanded}
+                  aria-label={favAppsExpanded ? "즐겨찾기 앱 접기" : "즐겨찾기 앱 펼치기"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavAppsExpanded();
+                  }}
+                >
+                  <Icon
+                    name={favAppsExpanded ? "chevron-down" : "chevron-right"}
+                    size={13}
+                  />
+                </button>
+              ) : null}
+            </div>
+
+            {!collapsed && hasFavorites && favAppsExpanded ? (
+              <div className="coop-nav-fav-tree" role="group" aria-label="즐겨찾기 앱">
+                {favoriteApps.map((fav) => {
+                  const favActive = pathname === "/explore" && activeExploreAppSlug === fav.slug;
+                  return (
+                    <Link
+                      key={fav.slug}
+                      to="/explore"
+                      search={{ app: fav.slug }}
+                      className="coop-nav-fav-item"
+                      aria-current={favActive ? "page" : undefined}
+                      title={fav.title}
+                    >
+                      <span className="coop-nav-fav-icon" aria-hidden="true">
+                        {fav.iconUrl ? (
+                          <img src={fav.iconUrl} alt="" />
+                        ) : (
+                          <Icon
+                            name="grid"
+                            variant={favActive ? "duotone" : "linear"}
+                            size={12}
+                          />
+                        )}
+                      </span>
+                      <span className="coop-nav-fav-label">{fav.title}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        );
+      }
+
+      if (item.to === "/notifications") {
+        const active = pathname === "/notifications";
+        return (
+          <SidebarNavigationItem
+            key={item.to}
+            current={active}
+            icon={
+              <Icon
+                name="bell"
+                variant={active || unreadNotificationCount > 0 ? "duotone" : "linear"}
+                size={18}
+              />
+            }
+            end={
+              !collapsed && unreadNotificationCount > 0 ? (
+                <Badge color="brand" variant="filled" size="xs">
+                  {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                </Badge>
+              ) : undefined
+            }
+            render={<Link to="/notifications" />}
+          >
+            {item.label}
+          </SidebarNavigationItem>
+        );
+      }
+
       const active = isNavItemActive(pathname, item);
       return (
         <SidebarNavigationItem
@@ -256,7 +398,7 @@ export function AppShell({ user, children }: AppShellProps) {
                     {isAdmin ? (
                       <SidebarNavigationItem
                         icon={<Icon name="settings" size={18} />}
-                        render={<Link to="/admin/governance" />}
+                        render={<Link to="/admin/git" />}
                       >
                         운영 · 관리
                       </SidebarNavigationItem>
@@ -266,30 +408,6 @@ export function AppShell({ user, children }: AppShellProps) {
                       render={<Link to="/account/developer" />}
                     >
                       개발자 연동
-                    </SidebarNavigationItem>
-                    <SidebarNavigationItem
-                      current={pathname === "/notifications"}
-                      icon={
-                        <Icon
-                          name="bell"
-                          variant={
-                            pathname === "/notifications" || unreadNotificationCount > 0
-                              ? "duotone"
-                              : "linear"
-                          }
-                          size={18}
-                        />
-                      }
-                      end={
-                        !collapsed && unreadNotificationCount > 0 ? (
-                          <Badge color="brand" variant="filled" size="xs">
-                            {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-                          </Badge>
-                        ) : undefined
-                      }
-                      render={<Link to="/notifications" />}
-                    >
-                      알림
                     </SidebarNavigationItem>
                     <SidebarNavigationItem
                       icon={<Icon name="search" size={18} />}
@@ -387,7 +505,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 {renderNavItems(ACCOUNT_NAV_ITEMS)}
               </SidebarNavigationGroup>
             ) : (
-              <SidebarNavigationGroup>{renderNavItems(WORKSPACE_NAV_ITEMS)}</SidebarNavigationGroup>
+              <SidebarNavigationGroup>{renderWorkspaceNav()}</SidebarNavigationGroup>
             )}
           </SidebarNavigation>
         </aside>
@@ -455,7 +573,7 @@ export function AppShell({ user, children }: AppShellProps) {
             ))}
             {isAdmin ? (
               <Link
-                to="/admin/governance"
+                to="/admin/git"
                 className="den-me-item"
                 onClick={() => closePopover(ME_POPOVER_ID)}
               >
