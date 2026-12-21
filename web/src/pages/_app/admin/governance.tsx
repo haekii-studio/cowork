@@ -494,7 +494,7 @@ function AdminGovernancePage() {
                           <Button
                             size="xs"
                             color="brand"
-                            variant="outlined"
+                            variant="filled"
                             onClick={() => openProposalDialog(p.id, p.currentVersion)}
                           >
                             변경 비교
@@ -572,7 +572,7 @@ function AdminGovernancePage() {
                   <div className="den-row-end">
                     <Button
                       type="button"
-                      variant="outlined"
+                      variant="plain"
                       size="s"
                       onClick={() => proposalDialogRef.current?.close()}
                     >
@@ -581,7 +581,7 @@ function AdminGovernancePage() {
                     <Button
                       type="button"
                       color="danger"
-                      variant="outlined"
+                      variant="filled"
                       size="s"
                       loading={rejectProposalMutation.isPending}
                       disabled={reviewNote.trim().length < 2}

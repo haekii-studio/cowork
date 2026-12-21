@@ -1426,6 +1426,36 @@
   background-color: var(--hkui-sys-color-surface-default);
 }
 
+.den-settings-group .hkui-button[data-variant="filled"][data-color="danger"] {
+  background-color: var(--hkui-sys-color-danger-fill-quiet);
+  color: var(--hkui-sys-color-danger-on-quiet);
+}
+
+.den-danger-text {
+  color: var(--hkui-sys-color-danger-on-quiet);
+}
+
+/* Haekii UI 세그먼트 컨트롤 무테두리 반투명 트랙 동기화 (rebapui segmented-control.css 반영 완료) */
+.hkui-segmented-control {
+  background: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-overlay-modal) 18%, transparent),
+    color-mix(in oklch, var(--hkui-sys-color-overlay-modal) 56%, transparent)
+  );
+  box-shadow: none;
+}
+
+.hkui-segmented-control > label:has(:checked) {
+  background-color: var(--hkui-sys-color-surface-raised);
+  border-color: transparent;
+  box-shadow:
+    var(--hkui-sys-shadow-s),
+    inset 0 1px 0
+      light-dark(
+        transparent,
+        color-mix(in oklch, var(--hkui-sys-color-text-normal) 8%, transparent)
+      );
+}
+
 .den-settings-list {
   display: flex;
   flex-direction: column;

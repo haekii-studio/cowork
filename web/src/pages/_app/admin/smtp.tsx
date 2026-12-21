@@ -356,7 +356,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               />
               <Button
                 type="submit"
-                variant="outlined"
+                variant="filled"
                 size="s"
                 loading={testMutation.isPending}
                 start={<Icon name="inbox" size={14} />}

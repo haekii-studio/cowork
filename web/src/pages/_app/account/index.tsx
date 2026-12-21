@@ -17,6 +17,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/shared/ui/layout/settings-page";
+import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
 
 function deviceIcon(type: DeviceType): IconName {
   if (type === "mobile") return "smartphone";
@@ -201,6 +202,38 @@ function AccountProfilePage() {
           <>
             {sessions.map((sess) => {
               const isEditing = editingSessionId === sess.id;
+              const defaultDeviceLabel = `${sess.os} · ${sess.browser}`;
+              const hasCustomAlias = sess.deviceName.trim() !== defaultDeviceLabel;
+              const metaParts = [
+                ...(hasCustomAlias ? [defaultDeviceLabel] : []),
+                ...(sess.ipAddress ? [sess.ipAddress] : []),
+                `최근 활동 ${formatRelativeDate(sess.lastSeenAt)}`,
+                `최초 로그인 ${formatRelativeDate(sess.createdAt)}`,
+              ];
+              const menuItems: Array<TableRowMenuItem | "separator"> = [
+                {
+                  id: "rename",
+                  label: "이름 변경",
+                  icon: "edit",
+                  onSelect: () => {
+                    setEditingSessionId(sess.id);
+                    setEditingName(sess.deviceName);
+                  },
+                },
+                ...(!sess.isCurrent
+                  ? ([
+                      "separator",
+                      {
+                        id: "revoke",
+                        label: "이 기기 로그아웃",
+                        icon: "logout",
+                        danger: true,
+                        disabled: revokeSessionMutation.isPending,
+                        onSelect: () => revokeSessionMutation.mutate(sess.id),
+                      },
+                    ] as Array<TableRowMenuItem | "separator">)
+                  : []),
+              ];
               return (
                 <SettingsRow
                   key={sess.id}
@@ -260,57 +293,33 @@ function AccountProfilePage() {
                         </Button>
                       </form>
                     ) : (
-                      <span>
-                        {sess.os} · {sess.browser}
-                        {sess.ipAddress ? ` · ${sess.ipAddress}` : ""} · 최근 활동{" "}
-                        {formatRelativeDate(sess.lastSeenAt)} · 최초 로그인{" "}
-                        {formatRelativeDate(sess.createdAt)}
-                      </span>
+                      <span>{metaParts.join(" · ")}</span>
                     )
                   }
                   control={
-                    <div className="den-row" style={{ gap: "6px" }}>
-                      {!isEditing ? (
-                        <Button
-                          variant="plain"
-                          size="xs"
-                          onClick={() => {
-                            setEditingSessionId(sess.id);
-                            setEditingName(sess.deviceName);
-                          }}
-                        >
-                          이름 변경
-                        </Button>
-                      ) : null}
-                      {!sess.isCurrent ? (
-                        <Button
-                          variant="outlined"
-                          color="danger"
-                          size="xs"
-                          loading={revokeSessionMutation.isPending}
-                          onClick={() => revokeSessionMutation.mutate(sess.id)}
-                        >
-                          로그아웃
-                        </Button>
-                      ) : null}
-                    </div>
+                    !isEditing ? (
+                      <TableRowMenu
+                        label={`${sess.deviceName} 작업 메뉴`}
+                        items={menuItems}
+                      />
+                    ) : null
                   }
                 />
               );
             })}
             {otherSessionCount > 0 ? (
               <SettingsRow
-                label="다른 모든 기기 로그아웃"
+                label={<span className="den-danger-text">다른 모든 기기 로그아웃</span>}
                 description={`현재 기기를 제외한 ${otherSessionCount}대의 활성 세션과 실시간 연결을 즉시 종료합니다.`}
                 control={
                   <Button
-                    variant="outlined"
+                    variant="filled"
                     color="danger"
                     size="s"
                     loading={revokeOthersMutation.isPending}
                     onClick={() => revokeOthersMutation.mutate()}
                   >
-                    다른 기기 모두 해제
+                    모두 해제
                   </Button>
                 }
               />
@@ -333,7 +342,7 @@ function AccountProfilePage() {
             description="OAuth 인증을 사용하는 인앱을 열고 연결을 허용하면 여기에 표시됩니다."
             control={
               <Button
-                variant="outlined"
+                variant="filled"
                 size="s"
                 render={<Link to="/catalog" search={{ category: "apps" }} />}
               >
@@ -349,7 +358,7 @@ function AccountProfilePage() {
               description={
                 <span className="den-row" style={{ gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
                   {grant.approvedScopes.map((scope) => (
-                    <Badge key={scope} variant="outlined" size="xs">
+                    <Badge key={scope} variant="filled" size="xs">
                       {OAUTH_SCOPE_MAP[scope]?.label ?? scope}
                     </Badge>
                   ))}
@@ -360,7 +369,7 @@ function AccountProfilePage() {
               }
               control={
                 <Button
-                  variant="outlined"
+                  variant="filled"
                   color="danger"
                   size="xs"
                   loading={revokeMutation.isPending}
@@ -381,7 +390,7 @@ function AccountProfilePage() {
           control={
             <Button
               render={<Link to="/account/display" />}
-              variant="outlined"
+              variant="plain"
               size="s"
               end={<Icon name="chevron-right" size={14} />}
             >
@@ -395,7 +404,7 @@ function AccountProfilePage() {
           control={
             <Button
               render={<Link to="/account/developer" />}
-              variant="outlined"
+              variant="plain"
               size="s"
               end={<Icon name="chevron-right" size={14} />}
             >
@@ -410,7 +419,7 @@ function AccountProfilePage() {
             control={
               <Button
                 render={<Link to="/admin/governance" />}
-                variant="outlined"
+                variant="plain"
                 size="s"
                 end={<Icon name="arrow-right" size={14} />}
               >
@@ -427,10 +436,10 @@ function AccountProfilePage() {
           description="이 브라우저에서 로그아웃하고 로그인 화면으로 돌아갑니다."
           control={
             <Button
-              variant="outlined"
+              variant="filled"
               color="danger"
               size="s"
-              start={<Icon name="lock" size={15} />}
+              start={<Icon name="logout" size={15} />}
               onClick={() => void handleLogout()}
             >
               로그아웃

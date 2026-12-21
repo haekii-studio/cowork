@@ -354,7 +354,7 @@ function AdminBrandingPage() {
               />
               <Button
                 type="button"
-                variant="outlined"
+                variant="filled"
                 size="s"
                 start={<Icon name="upload" size={16} />}
                 onClick={() => fileInputRef.current?.click()}

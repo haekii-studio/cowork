@@ -479,7 +479,7 @@ function AdminUsersPage() {
                 </Button>
                 <Button
                   type="button"
-                  variant="outlined"
+                  variant="filled"
                   size="s"
                   onClick={() => inviteDialogRef.current?.close()}
                 >

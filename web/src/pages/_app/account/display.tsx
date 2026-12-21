@@ -55,6 +55,7 @@ function AccountDisplayPage() {
             <SegmentedControl
               label="화면 모드"
               size="s"
+              fit="content"
               value={scheme}
               onValueChange={(value) => setScheme(value as DenColorScheme)}
               options={[
@@ -75,6 +76,7 @@ function AccountDisplayPage() {
             <SegmentedControl
               label="레이아웃"
               size="s"
+              fit="content"
               value={layout}
               onValueChange={(value) => setLayout(value as DenShellLayout)}
               options={[
@@ -91,6 +93,7 @@ function AccountDisplayPage() {
             <SegmentedControl
               label="화면 크기"
               size="s"
+              fit="content"
               value={scale}
               onValueChange={(value) => setScale(value as DenScale)}
               options={[
@@ -111,6 +114,7 @@ function AccountDisplayPage() {
             <SegmentedControl
               label="아트워크 디더링 스타일"
               size="s"
+              fit="content"
               value={artworkDitherStyle}
               onValueChange={(value) => setArtworkDitherStyle(value as DenArtworkDitherStyle)}
               options={[
@@ -145,6 +149,7 @@ function AccountDisplayPage() {
               <SegmentedControl
                 label="캐릭터 스타일"
                 size="s"
+                fit="content"
                 value={avatarStyle}
                 onValueChange={(value) => setAvatarStyle(value as AvatarPresetStyle)}
                 options={[
