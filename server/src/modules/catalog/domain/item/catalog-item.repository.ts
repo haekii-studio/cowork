@@ -21,6 +21,7 @@ export interface CatalogItemRepository {
   findByCanonicalKey(canonicalKey: string): Promise<CatalogItem | null>;
   findById(id: string): Promise<CatalogItem | null>;
   findIdMapByCanonicalKeys(keys: ReadonlyArray<string>): Promise<Map<string, string>>;
+  listBySourceRepoId(sourceRepoId: string): Promise<CatalogItem[]>;
   save(item: CatalogItem): Promise<void>;
   replaceSkillFiles(
     catalogItemId: string,

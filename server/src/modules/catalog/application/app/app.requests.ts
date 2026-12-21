@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
 
 const appAuthModeSchema = z.enum(["none", "oauth"]);
+const appCapabilitySchema = z.enum(["ui", "mcp", "a2ui"]);
 const oauthScopeSchema = z.enum([
   "identity:read",
   "notifications:write",
@@ -40,6 +41,7 @@ const registerAppSchema = z.object({
   allowedOrigins: z.array(z.string().trim().url().max(500)).max(20).optional(),
   redirectUris: z.array(z.string().trim().url().max(2048)).max(20).optional(),
   authMode: appAuthModeSchema.default("none"),
+  capabilities: z.array(appCapabilitySchema).max(3).optional(),
   requestedScopes: z.array(oauthScopeSchema).max(20).optional(),
   allowedGroupIds: z.array(z.string().uuid()).max(50).optional(),
   installForOrg: z.boolean().default(true),
@@ -49,9 +51,7 @@ const registerAppSchema = z.object({
 export class RegisterAppRequest extends createZodDto(registerAppSchema) {}
 
 export class UpdateAppRequest extends createZodDto(
-  registerAppSchema
-    .omit({ slug: true, installForOrg: true, pinned: true })
-    .partial(),
+  registerAppSchema.omit({ slug: true, installForOrg: true, pinned: true }).partial(),
 ) {}
 
 export class InstallAppRequest extends createZodDto(
@@ -64,5 +64,18 @@ export class InstallAppRequest extends createZodDto(
 export class UninstallAppQuery extends createZodDto(
   z.object({
     scope: appInstallScopeSchema.default("personal"),
+  }),
+) {}
+
+export class ApproveAppRequest extends createZodDto(
+  z.object({
+    allowedGroupIds: z.array(z.string().uuid()).max(50).optional(),
+    installForOrg: z.boolean().default(true),
+  }),
+) {}
+
+export class ReorderFavoritesRequest extends createZodDto(
+  z.object({
+    slugs: z.array(z.string().trim().min(1).max(64)).max(100),
   }),
 ) {}

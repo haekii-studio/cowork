@@ -3,6 +3,8 @@ import type { EntityData } from "../../../../shared/domain/entity-data";
 import { ALL_OAUTH_SCOPES, type OAuthScope, type UserRole } from "../../../identity";
 
 export class AppManifest {
+  private static readonly VALID_CAPABILITIES = new Set<AppCapability>(["ui", "mcp", "a2ui"]);
+
   readonly catalogItemId!: string;
   readonly launchUrl!: string;
   readonly adminUrl!: string | null;
@@ -12,6 +14,13 @@ export class AppManifest {
   readonly oauthClientId!: string | null;
   readonly requestedScopes!: readonly OAuthScope[];
   readonly allowedGroupIds!: readonly string[];
+  readonly capabilities!: readonly AppCapability[];
+  readonly approvalStatus!: AppApprovalStatus;
+  readonly pendingManifestJson!: PendingAppManifestUpdate | null;
+  readonly sourceRepoId!: string | null;
+  readonly sourcePath!: string | null;
+  readonly sourceDisconnected!: boolean;
+  readonly sourceDisconnectedReason!: string | null;
   readonly updatedAt!: Date;
 
   private constructor(data: EntityData<AppManifest>) {
@@ -20,6 +29,10 @@ export class AppManifest {
       allowedOrigins: Object.freeze([...data.allowedOrigins]),
       requestedScopes: Object.freeze([...data.requestedScopes]),
       allowedGroupIds: Object.freeze([...data.allowedGroupIds]),
+      capabilities: Object.freeze([...data.capabilities]),
+      pendingManifestJson: data.pendingManifestJson
+        ? Object.freeze(structuredClone(data.pendingManifestJson))
+        : null,
     });
   }
 
@@ -33,6 +46,13 @@ export class AppManifest {
     oauthClientId?: string | null;
     requestedScopes?: ReadonlyArray<OAuthScope>;
     allowedGroupIds?: ReadonlyArray<string>;
+    capabilities?: ReadonlyArray<AppCapability>;
+    approvalStatus?: AppApprovalStatus;
+    pendingManifestJson?: PendingAppManifestUpdate | null;
+    sourceRepoId?: string | null;
+    sourcePath?: string | null;
+    sourceDisconnected?: boolean;
+    sourceDisconnectedReason?: string | null;
     now: Date;
   }): AppManifest {
     const normalized = AppManifest.validateAndNormalize({
@@ -43,6 +63,7 @@ export class AppManifest {
       authMode: params.authMode,
       requestedScopes: params.requestedScopes ?? [],
       allowedGroupIds: params.allowedGroupIds ?? [],
+      capabilities: params.capabilities,
     });
 
     return new AppManifest({
@@ -55,6 +76,13 @@ export class AppManifest {
       oauthClientId: params.authMode === "oauth" ? (params.oauthClientId ?? null) : null,
       requestedScopes: normalized.requestedScopes,
       allowedGroupIds: normalized.allowedGroupIds,
+      capabilities: normalized.capabilities,
+      approvalStatus: params.approvalStatus ?? "approved",
+      pendingManifestJson: params.pendingManifestJson ?? null,
+      sourceRepoId: params.sourceRepoId ?? null,
+      sourcePath: params.sourcePath ?? null,
+      sourceDisconnected: Boolean(params.sourceDisconnected),
+      sourceDisconnectedReason: params.sourceDisconnectedReason ?? null,
       updatedAt: params.now,
     });
   }
@@ -72,6 +100,9 @@ export class AppManifest {
       authMode?: AppAuthMode;
       requestedScopes?: ReadonlyArray<OAuthScope>;
       allowedGroupIds?: ReadonlyArray<string>;
+      capabilities?: ReadonlyArray<AppCapability>;
+      sourceRepoId?: string | null;
+      sourcePath?: string | null;
     },
     now: Date,
   ): void {
@@ -84,6 +115,7 @@ export class AppManifest {
       authMode: nextAuthMode,
       requestedScopes: patch.requestedScopes ?? this.requestedScopes,
       allowedGroupIds: patch.allowedGroupIds ?? this.allowedGroupIds,
+      capabilities: patch.capabilities ?? this.capabilities,
     });
 
     this.assign({
@@ -95,13 +127,18 @@ export class AppManifest {
       oauthClientId: nextAuthMode === "oauth" ? this.oauthClientId : null,
       requestedScopes: Object.freeze(normalized.requestedScopes),
       allowedGroupIds: Object.freeze(normalized.allowedGroupIds),
+      capabilities: Object.freeze(normalized.capabilities),
+      sourceRepoId: patch.sourceRepoId !== undefined ? patch.sourceRepoId : this.sourceRepoId,
+      sourcePath: patch.sourcePath !== undefined ? patch.sourcePath : this.sourcePath,
       updatedAt: now,
     });
   }
 
   bindOAuthClient(clientId: string, now: Date): void {
     if (this.authMode !== "oauth") {
-      throw new DomainRuleViolation("인증 모드가 oauth가 아닌 인앱에는 OAuth 클라이언트를 연결할 수 없습니다.");
+      throw new DomainRuleViolation(
+        "인증 모드가 oauth가 아닌 인앱에는 OAuth 클라이언트를 연결할 수 없습니다.",
+      );
     }
     this.assign({
       oauthClientId: clientId.trim(),
@@ -110,12 +147,98 @@ export class AppManifest {
   }
 
   /**
+   * Git 자동 감지로 등록된 미설치 앱을 관리자가 설치·SSO 활성화할 때 승인 상태로 전환합니다.
+   */
+  approveInstallation(now: Date): void {
+    this.assign({
+      approvalStatus: "approved",
+      pendingManifestJson: null,
+      sourceDisconnected: false,
+      sourceDisconnectedReason: null,
+      updatedAt: now,
+    });
+  }
+
+  /**
+   * 이미 설치된 앱의 스코프 증가 또는 Origin 변경이 감지되면 실행 중인 설정을 유지한 채 재승인 대기열에 보관합니다.
+   */
+  queueReapproval(pending: PendingAppManifestUpdate, now: Date): void {
+    this.assign({
+      approvalStatus: "pending_reapproval",
+      pendingManifestJson: Object.freeze(structuredClone(pending)),
+      sourceDisconnected: false,
+      sourceDisconnectedReason: null,
+      updatedAt: now,
+    });
+  }
+
+  /**
+   * 재승인 대기 중인 매니페스트 변경을 실제 실행 설정으로 반영합니다.
+   */
+  approvePendingUpdate(now: Date): void {
+    if (this.approvalStatus !== "pending_reapproval" || !this.pendingManifestJson) {
+      throw new DomainRuleViolation("재승인 대기 중인 매니페스트 변경 사항이 없습니다.");
+    }
+    const p = this.pendingManifestJson;
+    this.update(
+      {
+        launchUrl: p.launchUrl,
+        adminUrl: p.adminUrl,
+        mcpUrl: p.mcpUrl,
+        allowedOrigins: p.allowedOrigins,
+        authMode: p.authMode,
+        requestedScopes: p.requestedScopes,
+        capabilities: p.capabilities,
+      },
+      now,
+    );
+    this.assign({
+      approvalStatus: "approved",
+      pendingManifestJson: null,
+      sourceDisconnected: false,
+      sourceDisconnectedReason: null,
+      updatedAt: now,
+    });
+  }
+
+  rejectPendingUpdate(now: Date): void {
+    this.assign({
+      approvalStatus: "approved",
+      pendingManifestJson: null,
+      updatedAt: now,
+    });
+  }
+
+  /**
+   * 원본 Git 파일이 사라지거나 토큰이 만료되어도 운영 중단을 막기 위해 OAuth를 유지한 채 경고 상태만 기록합니다.
+   */
+  markSourceDisconnected(reason: string, now: Date): void {
+    this.assign({
+      sourceDisconnected: true,
+      sourceDisconnectedReason: reason.trim().slice(0, 500) || "원본 저장소 연결이 끊겼습니다.",
+      updatedAt: now,
+    });
+  }
+
+  clearSourceDisconnected(now: Date): void {
+    if (!this.sourceDisconnected && this.sourceDisconnectedReason === null) return;
+    this.assign({
+      sourceDisconnected: false,
+      sourceDisconnectedReason: null,
+      updatedAt: now,
+    });
+  }
+
+  /**
    * 평면 그룹 기반 접근 가능 여부를 판정합니다.
-   * owner·admin은 항상 접근할 수 있으며, allowedGroupIds가 비어 있으면 모든 구성원에게 공개됩니다.
+   * owner·admin은 항상 접근할 수 있으며, 미설치 상태(pending_install)의 앱은 일반 구성원에게 숨깁니다.
    */
   isAccessibleTo(role: UserRole, userGroupIds: ReadonlyArray<string>): boolean {
     if (role === "owner" || role === "admin") {
       return true;
+    }
+    if (this.approvalStatus === "pending_install") {
+      return false;
     }
     if (this.allowedGroupIds.length === 0) {
       return true;
@@ -136,6 +259,7 @@ export class AppManifest {
     authMode: AppAuthMode;
     requestedScopes: ReadonlyArray<OAuthScope>;
     allowedGroupIds: ReadonlyArray<string>;
+    capabilities?: ReadonlyArray<AppCapability>;
   }): {
     launchUrl: string;
     adminUrl: string | null;
@@ -143,6 +267,7 @@ export class AppManifest {
     allowedOrigins: string[];
     requestedScopes: OAuthScope[];
     allowedGroupIds: string[];
+    capabilities: AppCapability[];
   } {
     const launchParsed = AppManifest.parseHttpUrl(input.launchUrl, "launchUrl");
     const adminParsed = input.adminUrl ? AppManifest.parseHttpUrl(input.adminUrl, "adminUrl") : null;
@@ -171,6 +296,14 @@ export class AppManifest {
       new Set(input.allowedGroupIds.map((id) => id.trim()).filter(Boolean)),
     );
 
+    const rawCaps = (input.capabilities ?? []).filter((c) =>
+      AppManifest.VALID_CAPABILITIES.has(c),
+    );
+    const capSet = new Set<AppCapability>(rawCaps.length > 0 ? rawCaps : ["ui"]);
+    if (mcpParsed) {
+      capSet.add("mcp");
+    }
+
     return {
       launchUrl: launchParsed.toString(),
       adminUrl: adminParsed ? adminParsed.toString() : null,
@@ -178,6 +311,7 @@ export class AppManifest {
       allowedOrigins: Array.from(originSet),
       requestedScopes,
       allowedGroupIds,
+      capabilities: Array.from(capSet),
     };
   }
 
@@ -201,3 +335,25 @@ export class AppManifest {
 }
 
 export type AppAuthMode = "none" | "oauth";
+export type AppCapability = "ui" | "mcp" | "a2ui";
+export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
+
+export interface PendingAppManifestUpdate {
+  title: string;
+  description: string;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  launchUrl: string;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  allowedOrigins: string[];
+  redirectUris: string[];
+  authMode: AppAuthMode;
+  requestedScopes: OAuthScope[];
+  capabilities: AppCapability[];
+  reasons: string[];
+  detectedCommit: string | null;
+  detectedAt: string;
+}

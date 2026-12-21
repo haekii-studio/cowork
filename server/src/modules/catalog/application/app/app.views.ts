@@ -1,7 +1,12 @@
 import type { OAuthScope } from "../../../identity";
-import type { CatalogVisibility } from "../../catalog.facade";
+import type { CatalogSourceOrigin, CatalogVisibility } from "../../catalog.facade";
 import type { AppInstallScope } from "../../domain/app/app-installation";
-import type { AppAuthMode } from "../../domain/app/app-manifest";
+import type {
+  AppApprovalStatus,
+  AppAuthMode,
+  AppCapability,
+  PendingAppManifestUpdate,
+} from "../../domain/app/app-manifest";
 
 export interface AppSummaryView {
   id: string;
@@ -10,6 +15,7 @@ export interface AppSummaryView {
   title: string;
   description: string;
   visibility: CatalogVisibility;
+  sourceOrigin: CatalogSourceOrigin;
   version: string;
   iconUrl: string | null;
   homepageUrl: string | null;
@@ -18,10 +24,19 @@ export interface AppSummaryView {
   adminUrl: string | null;
   mcpUrl: string | null;
   authMode: AppAuthMode;
+  capabilities: AppCapability[];
+  approvalStatus: AppApprovalStatus;
+  pendingManifest: PendingAppManifestUpdate | null;
+  sourceRepoId: string | null;
+  sourcePath: string | null;
+  sourceDisconnected: boolean;
+  sourceDisconnectedReason: string | null;
   requestedScopes: OAuthScope[];
   allowedGroupIds: string[];
   installedScopes: AppInstallScope[];
   pinned: boolean;
+  favorited: boolean;
+  favoritePosition: number | null;
   updatedAt: string;
 }
 
@@ -49,4 +64,14 @@ export interface AdminAppNavItemView {
   authMode: AppAuthMode;
   oauthClientId: string | null;
   requestedScopes: OAuthScope[];
+}
+
+export interface FavoriteAppItemView {
+  slug: string;
+  title: string;
+  iconUrl: string | null;
+  launchUrl: string;
+  authMode: AppAuthMode;
+  capabilities: AppCapability[];
+  position: number;
 }

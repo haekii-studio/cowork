@@ -369,6 +369,75 @@ export const ontologyRevisions = pgTable(
 // 3. catalog 컨텍스트 테이블 (레이어 2)
 // ============================================================================
 
+export const gitConnections = pgTable(
+  "git_connections",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    provider: text("provider").notNull().$type<"github" | "gitlab" | "gitea">(),
+    authMethod: text("auth_method").notNull().default("pat").$type<"pat" | "github_app">(),
+    baseUrl: text("base_url").notNull(),
+    allowPrivateNetwork: boolean("allow_private_network").notNull().default(false),
+    tokenEncrypted: text("token_encrypted").notNull(),
+    tokenHint: text("token_hint").notNull(),
+    appId: text("app_id"),
+    installationId: text("installation_id"),
+    webhookSecretEncrypted: text("webhook_secret_encrypted").notNull(),
+    webhookSecretHint: text("webhook_secret_hint").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    pollIntervalSeconds: integer("poll_interval_seconds").notNull().default(300),
+    verifiedAccount: text("verified_account"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_git_connections_active")
+      .on(t.provider, t.createdAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const gitConnectionRepos = pgTable(
+  "git_connection_repos",
+  {
+    id: uuid("id").primaryKey(),
+    connectionId: uuid("connection_id")
+      .notNull()
+      .references(() => gitConnections.id, { onDelete: "cascade" }),
+    repoFullName: text("repo_full_name").notNull(),
+    cloneUrl: text("clone_url").notNull(),
+    webUrl: text("web_url").notNull(),
+    defaultBranch: text("default_branch").notNull().default("main"),
+    isPrivate: boolean("is_private").notNull().default(true),
+    enabled: boolean("enabled").notNull().default(true),
+    lastEtag: text("last_etag"),
+    lastSyncedCommit: text("last_synced_commit"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    lastSyncStatus: text("last_sync_status")
+      .notNull()
+      .default("idle")
+      .$type<"idle" | "syncing" | "success" | "failed">(),
+    lastSyncError: text("last_sync_error"),
+    lastSyncSummary: jsonb("last_sync_summary")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_git_connection_repos_conn_repo").on(
+      t.connectionId,
+      sql`lower(${t.repoFullName})`,
+    ),
+    index("idx_git_connection_repos_enabled").on(t.connectionId, t.enabled),
+  ],
+);
+
 export const feedSources = pgTable(
   "feed_sources",
   {
@@ -416,6 +485,14 @@ export const catalogItems = pgTable(
     feedSourceId: uuid("feed_source_id").references(() => feedSources.id, {
       onDelete: "set null",
     }),
+    sourceRepoId: uuid("source_repo_id").references(() => gitConnectionRepos.id, {
+      onDelete: "set null",
+    }),
+    sourcePath: text("source_path"),
+    sourceOrigin: text("source_origin")
+      .notNull()
+      .default("org")
+      .$type<"official" | "org" | "external">(),
     audience: text("audience").notNull().default("all").$type<"dev" | "ops" | "docs" | "all">(),
     runtime: text("runtime")
       .notNull()
@@ -989,8 +1066,41 @@ export const appManifests = pgTable("app_manifests", {
   oauthClientId: text("oauth_client_id"),
   requestedScopes: text("requested_scopes").array().notNull().default(sql`'{}'::text[]`),
   allowedGroupIds: uuid("allowed_group_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  capabilities: text("capabilities")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['ui']::text[]`),
+  approvalStatus: text("approval_status")
+    .notNull()
+    .default("approved")
+    .$type<"pending_install" | "approved" | "pending_reapproval">(),
+  pendingManifestJson: jsonb("pending_manifest_json").$type<Record<string, unknown> | null>(),
+  sourceRepoId: uuid("source_repo_id").references(() => gitConnectionRepos.id, {
+    onDelete: "set null",
+  }),
+  sourcePath: text("source_path"),
+  sourceDisconnected: boolean("source_disconnected").notNull().default(false),
+  sourceDisconnectedReason: text("source_disconnected_reason"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const userAppFavorites = pgTable(
+  "user_app_favorites",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.catalogItemId] }),
+    index("idx_user_app_favorites_user_pos").on(t.userId, t.position, t.createdAt),
+  ],
+);
 
 export const appInstallations = pgTable(
   "app_installations",
@@ -1456,6 +1566,8 @@ export const schema = {
   ontologyEntities,
   ontologyRelations,
   ontologyRevisions,
+  gitConnections,
+  gitConnectionRepos,
   feedSources,
   catalogItems,
   catalogSkillFiles,
@@ -1466,6 +1578,7 @@ export const schema = {
   catalogProposals,
   appManifests,
   appInstallations,
+  userAppFavorites,
   mcpAuditLogs,
   feedPosts,
   feedReactions,

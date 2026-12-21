@@ -13,3 +13,9 @@ export class CreateFeedSourceRequest extends createZodDto(
     enabled: z.boolean().default(true),
   }),
 ) {}
+
+export class UpdateFeedSourceRequest extends createZodDto(
+  z.object({
+    enabled: z.boolean(),
+  }),
+) {}

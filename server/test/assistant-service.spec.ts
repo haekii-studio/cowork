@@ -325,6 +325,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         relatedSecrets: [],
       }),
       proposeChange: proposeChangeSpy,
+      syncFromGitYaml: async () => ({ created: 0, updated: 0, warnings: [], entityKeys: [] }),
     };
 
     const catalog: CatalogFacade = {
@@ -340,6 +341,9 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
             description: "로컬 파일·셸 필요",
             visibility: "org_private",
             origin: "local",
+            sourceOrigin: "org",
+            sourceRepoId: null,
+            sourcePath: null,
             audience: "dev",
             runtime: "workspace",
             autonomy: null,
@@ -375,6 +379,9 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
             description: "로컬 프로세스",
             visibility: "org_private",
             origin: "local",
+            sourceOrigin: "org",
+            sourceRepoId: null,
+            sourcePath: null,
             audience: "dev",
             runtime: "workspace",
             autonomy: null,

@@ -61,4 +61,44 @@ export const CatalogErrorCode = {
     httpStatus: 403,
     defaultMessage: "이 인앱에 접근할 수 있는 그룹 권한이 없습니다.",
   },
+  APP_NOT_APPROVED: {
+    code: "CATALOG_APP_NOT_APPROVED",
+    httpStatus: 403,
+    defaultMessage: "아직 관리자가 설치 승인하지 않은 인앱입니다.",
+  },
+  APP_REAPPROVAL_NOT_PENDING: {
+    code: "CATALOG_APP_REAPPROVAL_NOT_PENDING",
+    httpStatus: 409,
+    defaultMessage: "승인 또는 재승인 대기 중인 변경 사항이 없습니다.",
+  },
+  GIT_CONNECTION_NOT_FOUND: {
+    code: "CATALOG_GIT_CONNECTION_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "Git 호스팅 연결을 찾을 수 없습니다.",
+  },
+  GIT_REPO_NOT_FOUND: {
+    code: "CATALOG_GIT_REPO_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "연결된 Git 저장소를 찾을 수 없습니다.",
+  },
+  GIT_BASE_URL_TOKEN_REQUIRED: {
+    code: "CATALOG_GIT_BASE_URL_TOKEN_REQUIRED",
+    httpStatus: 400,
+    defaultMessage: "서버 Base URL을 변경할 때는 보안을 위해 새 인증 토큰을 함께 입력해야 합니다.",
+  },
+  GIT_VERIFY_FAILED: {
+    code: "CATALOG_GIT_VERIFY_FAILED",
+    httpStatus: 422,
+    defaultMessage: "Git 호스팅 연결 검증에 실패했습니다.",
+  },
+  GIT_SYNC_FAILED: {
+    code: "CATALOG_GIT_SYNC_FAILED",
+    httpStatus: 502,
+    defaultMessage: "Git 저장소 동기화에 실패했습니다.",
+  },
+  GIT_WEBHOOK_INVALID_SIGNATURE: {
+    code: "CATALOG_GIT_WEBHOOK_INVALID_SIGNATURE",
+    httpStatus: 401,
+    defaultMessage: "Git 웹훅 서명이 올바르지 않습니다.",
+  },
 } as const satisfies Record<string, ErrorCode>;

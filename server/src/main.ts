@@ -17,8 +17,9 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   const env = getEnv();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    // 다중 파일·바이너리 스킬 폴더 업로드를 수용하기 위해 본문 상한을 24MB로 설정한다.
+    // 다중 파일·바이너리 스킬 폴더 업로드를 수용하기 위해 본문 상한을 24MB로 설정하고, 웹훅 HMAC 서명 검증을 위해 rawBody를 활성화한다.
     new FastifyAdapter({ logger: false, bodyLimit: 24 * 1024 * 1024, trustProxy: true }),
+    { rawBody: true },
   );
 
   const fastify = app.getHttpAdapter().getInstance();

@@ -106,6 +106,15 @@ export interface OntologyFacade {
     reason: string;
     actorId: string;
   }): Promise<{ entityKey: string; revisionNo: number; status: OntologyStatus }>;
+  syncFromGitYaml(
+    files: ReadonlyArray<{ filename: string; content: string }>,
+    actorId: string | null,
+  ): Promise<{
+    created: number;
+    updated: number;
+    warnings: string[];
+    entityKeys: string[];
+  }>;
 }
 
 /**

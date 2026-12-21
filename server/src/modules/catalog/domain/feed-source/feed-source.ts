@@ -111,6 +111,13 @@ export class FeedSource {
     });
   }
 
+  setEnabled(enabled: boolean, now: Date): void {
+    this.assign({
+      enabled,
+      updatedAt: now,
+    });
+  }
+
   softDelete(now: Date): void {
     this.assign({
       enabled: false,

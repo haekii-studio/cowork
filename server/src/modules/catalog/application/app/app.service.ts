@@ -18,6 +18,7 @@ import {
   APP_REPOSITORY_TOKEN,
   type AppCatalogRecord,
   type AppRepository,
+  type UserAppFavoriteRecord,
 } from "../../domain/app/app.repository";
 import { CatalogItem } from "../../domain/item/catalog-item";
 import {
@@ -26,6 +27,7 @@ import {
 } from "../../domain/item/catalog-item.repository";
 import { CatalogErrorCode } from "../catalog.error-code";
 import type {
+  ApproveAppRequest,
   InstallAppRequest,
   RegisterAppRequest,
   UpdateAppRequest,
@@ -34,6 +36,7 @@ import type {
   AdminAppNavItemView,
   AppDetailView,
   AppSummaryView,
+  FavoriteAppItemView,
   RegisteredAppView,
 } from "./app.views";
 
@@ -75,6 +78,7 @@ export class AppService {
         visibility: body.visibility,
         origin: "local",
         feedSourceId: null,
+        sourceOrigin: "org",
         audience: "all",
         runtime: "universal",
         autonomy: null,
@@ -91,6 +95,7 @@ export class AppService {
           adminUrl: body.adminUrl ?? null,
           mcpUrl: body.mcpUrl ?? null,
           authMode: body.authMode,
+          capabilities: body.capabilities ?? ["ui"],
         },
         contentBody: null,
         actorId: principal.userId,
@@ -104,8 +109,10 @@ export class AppService {
         mcpUrl: body.mcpUrl ?? null,
         allowedOrigins: body.allowedOrigins ?? [],
         authMode: body.authMode,
+        capabilities: body.capabilities,
         requestedScopes: body.requestedScopes ?? [],
         allowedGroupIds: body.allowedGroupIds ?? [],
+        approvalStatus: "approved",
         now,
       });
 
@@ -139,7 +146,7 @@ export class AppService {
       }
 
       return {
-        app: AppService.toDetailView({ item, manifest }, installations),
+        app: AppService.toDetailView({ item, manifest }, installations, null),
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -187,6 +194,7 @@ export class AppService {
           mcpUrl: body.mcpUrl,
           allowedOrigins: body.allowedOrigins,
           authMode: body.authMode,
+          capabilities: body.capabilities,
           requestedScopes: body.requestedScopes,
           allowedGroupIds: body.allowedGroupIds,
         },
@@ -204,10 +212,12 @@ export class AppService {
           screenshots: body.screenshots,
           tags: body.tags,
           spec: {
+            ...record.item.spec,
             launchUrl: record.manifest.launchUrl,
             adminUrl: record.manifest.adminUrl,
             mcpUrl: record.manifest.mcpUrl,
             authMode: record.manifest.authMode,
+            capabilities: [...record.manifest.capabilities],
           },
         },
         principal.userId,
@@ -249,11 +259,15 @@ export class AppService {
       await this.itemRepo.save(record.item);
       await this.appRepo.saveManifest(record.manifest);
 
-      const installations = await this.appRepo.listInstallationsForUser(principal.userId);
+      const [installations, favorites] = await Promise.all([
+        this.appRepo.listInstallationsForUser(principal.userId),
+        this.appRepo.listFavoritesForUser(principal.userId),
+      ]);
       const itemInstalls = installations.filter((i) => i.catalogItemId === record.item.id);
+      const fav = favorites.find((f) => f.catalogItemId === record.item.id) ?? null;
 
       return {
-        app: AppService.toDetailView(record, itemInstalls),
+        app: AppService.toDetailView(record, itemInstalls, fav),
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -276,6 +290,178 @@ export class AppService {
     });
 
     return result;
+  }
+
+  /**
+   * Git에서 자동 감지된 미설치 앱(pending_install)을 설치·SSO 활성화하거나,
+   * 스코프/Origin 변경으로 멈춘 재승인 대기 앱(pending_reapproval)을 승인·반영합니다.
+   */
+  async approveApp(
+    principal: AuthPrincipal,
+    slug: string,
+    body: ApproveAppRequest,
+  ): Promise<RegisteredAppView> {
+    const now = this.clock.now();
+
+    const result = await this.tx.inWriteTx(async () => {
+      const record = await this.appRepo.findAppBySlug(slug);
+      if (!record) {
+        throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
+      }
+
+      const prevStatus = record.manifest.approvalStatus;
+      if (prevStatus === "approved") {
+        throw new BusinessException(CatalogErrorCode.APP_REAPPROVAL_NOT_PENDING);
+      }
+
+      let redirectUris: string[];
+      if (prevStatus === "pending_reapproval" && record.manifest.pendingManifestJson) {
+        const pending = record.manifest.pendingManifestJson;
+        redirectUris = pending.redirectUris ?? [];
+        record.manifest.approvePendingUpdate(now);
+        record.item.update(
+          {
+            title: pending.title,
+            description: pending.description,
+            version: pending.version,
+            iconUrl: pending.iconUrl,
+            homepageUrl: pending.homepageUrl,
+            tags: pending.tags,
+            status: "verified",
+            spec: {
+              ...record.item.spec,
+              launchUrl: record.manifest.launchUrl,
+              adminUrl: record.manifest.adminUrl,
+              mcpUrl: record.manifest.mcpUrl,
+              authMode: record.manifest.authMode,
+              capabilities: [...record.manifest.capabilities],
+              redirectUris,
+            },
+          },
+          principal.userId,
+          now,
+        );
+      } else {
+        const specRedirect = Array.isArray(record.item.spec.redirectUris)
+          ? record.item.spec.redirectUris.filter((u): u is string => typeof u === "string")
+          : [];
+        redirectUris = specRedirect;
+        if (body.allowedGroupIds !== undefined) {
+          record.manifest.update({ allowedGroupIds: body.allowedGroupIds }, now);
+        }
+        record.manifest.approveInstallation(now);
+        record.item.update({ status: "verified" }, principal.userId, now);
+      }
+
+      let provisioned: ProvisionedOAuthClient | null = null;
+      if (record.manifest.authMode === "oauth") {
+        if (!record.manifest.oauthClientId) {
+          provisioned = await this.identityFacade.provisionOAuthClient({
+            appSlug: record.item.slug,
+            name: record.item.title,
+            redirectUris,
+            allowedOrigins: record.manifest.allowedOrigins,
+            allowedScopes: record.manifest.requestedScopes,
+          });
+          record.manifest.bindOAuthClient(provisioned.clientId, now);
+        } else {
+          await this.identityFacade.syncOAuthClient({
+            clientId: record.manifest.oauthClientId,
+            name: record.item.title,
+            redirectUris,
+            allowedOrigins: record.manifest.allowedOrigins,
+            allowedScopes: record.manifest.requestedScopes,
+            isActive: true,
+          });
+        }
+      }
+
+      await this.itemRepo.save(record.item);
+      await this.appRepo.saveManifest(record.manifest);
+
+      if (prevStatus === "pending_install" && body.installForOrg) {
+        const existingInstall = await this.appRepo.findInstallation({
+          catalogItemId: record.item.id,
+          scope: "org",
+          userId: null,
+        });
+        if (!existingInstall) {
+          const orgInstall = AppInstallation.create({
+            id: crypto.randomUUID(),
+            catalogItemId: record.item.id,
+            scope: "org",
+            userId: null,
+            pinned: false,
+            now,
+          });
+          await this.appRepo.saveInstallation(orgInstall);
+        }
+      }
+
+      const [installations, favorites] = await Promise.all([
+        this.appRepo.listInstallationsForUser(principal.userId),
+        this.appRepo.listFavoritesForUser(principal.userId),
+      ]);
+      const itemInstalls = installations.filter((i) => i.catalogItemId === record.item.id);
+      const fav = favorites.find((f) => f.catalogItemId === record.item.id) ?? null;
+
+      return {
+        app: AppService.toDetailView(record, itemInstalls, fav),
+        oauthCredentials: provisioned
+          ? {
+              clientId: provisioned.clientId,
+              clientSecret: provisioned.clientSecret,
+            }
+          : null,
+      };
+    });
+
+    await this.auditFacade.record({
+      actorUserId: principal.userId,
+      appSlug: result.app.slug,
+      action: "app.approved",
+      targetType: "app",
+      targetId: result.app.id,
+      metadata: {
+        authMode: result.app.authMode,
+        requestedScopes: result.app.requestedScopes,
+      },
+    });
+
+    return result;
+  }
+
+  async rejectPendingAppUpdate(principal: AuthPrincipal, slug: string): Promise<AppDetailView> {
+    const now = this.clock.now();
+    const detail = await this.tx.inWriteTx(async () => {
+      const record = await this.appRepo.findAppBySlug(slug);
+      if (!record) {
+        throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
+      }
+      if (record.manifest.approvalStatus !== "pending_reapproval") {
+        throw new BusinessException(CatalogErrorCode.APP_REAPPROVAL_NOT_PENDING);
+      }
+      record.manifest.rejectPendingUpdate(now);
+      await this.appRepo.saveManifest(record.manifest);
+
+      const [installations, favorites] = await Promise.all([
+        this.appRepo.listInstallationsForUser(principal.userId),
+        this.appRepo.listFavoritesForUser(principal.userId),
+      ]);
+      const itemInstalls = installations.filter((i) => i.catalogItemId === record.item.id);
+      const fav = favorites.find((f) => f.catalogItemId === record.item.id) ?? null;
+      return AppService.toDetailView(record, itemInstalls, fav);
+    });
+
+    await this.auditFacade.record({
+      actorUserId: principal.userId,
+      appSlug: detail.slug,
+      action: "app.reapproval_rejected",
+      targetType: "app",
+      targetId: detail.id,
+    });
+
+    return detail;
   }
 
   async deleteApp(principal: AuthPrincipal, slug: string): Promise<void> {
@@ -312,10 +498,11 @@ export class AppService {
 
   async listAccessibleApps(principal: AuthPrincipal): Promise<AppSummaryView[]> {
     const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
-    const [records, installations] = await this.tx.inReadTx(async () =>
+    const [records, installations, favorites] = await this.tx.inReadTx(async () =>
       Promise.all([
         this.appRepo.listAllApps(),
         this.appRepo.listInstallationsForUser(principal.userId),
+        this.appRepo.listFavoritesForUser(principal.userId),
       ]),
     );
 
@@ -326,24 +513,121 @@ export class AppService {
       installsByItemId.set(inst.catalogItemId, list);
     }
 
+    const favByItemId = new Map(favorites.map((f) => [f.catalogItemId, f]));
+
     return records
       .filter((record) => record.manifest.isAccessibleTo(principal.role, userGroupIds))
       .map((record) =>
-        AppService.toSummaryView(record, installsByItemId.get(record.item.id) ?? []),
+        AppService.toSummaryView(
+          record,
+          installsByItemId.get(record.item.id) ?? [],
+          favByItemId.get(record.item.id) ?? null,
+        ),
       );
+  }
+
+  /**
+   * 현재 사용자가 접근 권한을 보유한 즐겨찾기 인앱만 정렬 순서대로 반환합니다.
+   * 삭제·비활성화되거나 그룹 권한이 회수된 앱은 자동 필터링되어 사이드바에 깨진 항목이 남지 않습니다.
+   */
+  async listFavoriteApps(principal: AuthPrincipal): Promise<FavoriteAppItemView[]> {
+    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const [records, favorites] = await this.tx.inReadTx(async () =>
+      Promise.all([
+        this.appRepo.listAllApps(),
+        this.appRepo.listFavoritesForUser(principal.userId),
+      ]),
+    );
+
+    const accessibleById = new Map<string, AppCatalogRecord>();
+    for (const record of records) {
+      if (
+        record.manifest.approvalStatus !== "pending_install" &&
+        record.manifest.isAccessibleTo(principal.role, userGroupIds)
+      ) {
+        accessibleById.set(record.item.id, record);
+      }
+    }
+
+    const items: FavoriteAppItemView[] = [];
+    for (const fav of favorites) {
+      const record = accessibleById.get(fav.catalogItemId);
+      if (!record) continue;
+      items.push({
+        slug: record.item.slug,
+        title: record.item.title,
+        iconUrl: record.item.iconUrl,
+        launchUrl: record.manifest.launchUrl,
+        authMode: record.manifest.authMode,
+        capabilities: [...record.manifest.capabilities],
+        position: fav.position,
+      });
+    }
+    return items;
+  }
+
+  async addFavoriteApp(principal: AuthPrincipal, slug: string): Promise<FavoriteAppItemView[]> {
+    const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
+    const now = this.clock.now();
+
+    await this.tx.inWriteTx(async () => {
+      const record = await this.appRepo.findAppBySlug(slug);
+      if (!record) {
+        throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
+      }
+      if (record.manifest.approvalStatus === "pending_install") {
+        throw new BusinessException(CatalogErrorCode.APP_NOT_APPROVED);
+      }
+      if (!record.manifest.isAccessibleTo(principal.role, userGroupIds)) {
+        throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
+      }
+      await this.appRepo.addFavorite(principal.userId, record.item.id, now);
+    });
+
+    return this.listFavoriteApps(principal);
+  }
+
+  async removeFavoriteApp(principal: AuthPrincipal, slug: string): Promise<void> {
+    await this.tx.inWriteTx(async () => {
+      const record = await this.appRepo.findAppBySlug(slug);
+      if (!record) {
+        throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
+      }
+      await this.appRepo.removeFavorite(principal.userId, record.item.id);
+    });
+  }
+
+  async reorderFavoriteApps(
+    principal: AuthPrincipal,
+    slugs: ReadonlyArray<string>,
+  ): Promise<FavoriteAppItemView[]> {
+    await this.tx.inWriteTx(async () => {
+      const allApps = await this.appRepo.listAllApps();
+      const idBySlug = new Map(allApps.map((r) => [r.item.slug, r.item.id]));
+      const orderedIds = slugs
+        .map((s) => idBySlug.get(s.trim().toLowerCase()))
+        .filter((id): id is string => Boolean(id));
+      await this.appRepo.reorderFavorites(principal.userId, orderedIds);
+    });
+
+    return this.listFavoriteApps(principal);
   }
 
   async getAppLaunchContext(principal: AuthPrincipal, slug: string): Promise<AppDetailView> {
     const userGroupIds = await this.identityFacade.listUserGroupIds(principal.userId);
-    const { record, installations } = await this.tx.inReadTx(async () => {
+    const { record, installations, favorite } = await this.tx.inReadTx(async () => {
       const found = await this.appRepo.findAppBySlug(slug);
       if (!found) {
         throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
       }
-      const userInstalls = await this.appRepo.listInstallationsForUser(principal.userId);
+      const [userInstalls, favorites] = await Promise.all([
+        this.appRepo.listInstallationsForUser(principal.userId),
+        this.appRepo.listFavoritesForUser(principal.userId),
+      ]);
       return {
         record: found,
         installations: userInstalls.filter((i) => i.catalogItemId === found.item.id),
+        favorite: favorites.find((f) => f.catalogItemId === found.item.id) ?? null,
       };
     });
 
@@ -351,7 +635,7 @@ export class AppService {
       throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
     }
 
-    return AppService.toDetailView(record, installations);
+    return AppService.toDetailView(record, installations, favorite);
   }
 
   async listAdminNavApps(): Promise<AdminAppNavItemView[]> {
@@ -364,7 +648,9 @@ export class AppService {
     return records
       .filter(
         (record) =>
-          Boolean(record.manifest.adminUrl) && orgInstalledIds.has(record.item.id),
+          Boolean(record.manifest.adminUrl) &&
+          record.manifest.approvalStatus !== "pending_install" &&
+          orgInstalledIds.has(record.item.id),
       )
       .map((record) => ({
         slug: record.item.slug,
@@ -424,10 +710,14 @@ export class AppService {
         await this.appRepo.saveInstallation(created);
       }
 
-      const installs = await this.appRepo.listInstallationsForUser(principal.userId);
+      const [installs, favorites] = await Promise.all([
+        this.appRepo.listInstallationsForUser(principal.userId),
+        this.appRepo.listFavoritesForUser(principal.userId),
+      ]);
       return AppService.toDetailView(
         record,
         installs.filter((i) => i.catalogItemId === record.item.id),
+        favorites.find((f) => f.catalogItemId === record.item.id) ?? null,
       );
     });
 
@@ -481,6 +771,7 @@ export class AppService {
   private static toSummaryView(
     record: AppCatalogRecord,
     installations: ReadonlyArray<AppInstallation>,
+    favorite: UserAppFavoriteRecord | null,
   ): AppSummaryView {
     const installedScopes = Array.from(new Set(installations.map((i) => i.scope)));
     const pinned = installations.some((i) => i.pinned);
@@ -492,6 +783,7 @@ export class AppService {
       title: record.item.title,
       description: record.item.description,
       visibility: record.item.visibility,
+      sourceOrigin: record.item.sourceOrigin,
       version: record.item.version,
       iconUrl: record.item.iconUrl,
       homepageUrl: record.item.homepageUrl,
@@ -500,10 +792,21 @@ export class AppService {
       adminUrl: record.manifest.adminUrl,
       mcpUrl: record.manifest.mcpUrl,
       authMode: record.manifest.authMode,
+      capabilities: [...record.manifest.capabilities],
+      approvalStatus: record.manifest.approvalStatus,
+      pendingManifest: record.manifest.pendingManifestJson
+        ? structuredClone(record.manifest.pendingManifestJson)
+        : null,
+      sourceRepoId: record.manifest.sourceRepoId,
+      sourcePath: record.manifest.sourcePath,
+      sourceDisconnected: record.manifest.sourceDisconnected,
+      sourceDisconnectedReason: record.manifest.sourceDisconnectedReason,
       requestedScopes: [...record.manifest.requestedScopes],
       allowedGroupIds: [...record.manifest.allowedGroupIds],
       installedScopes,
       pinned,
+      favorited: favorite !== null,
+      favoritePosition: favorite ? favorite.position : null,
       updatedAt: record.item.updatedAt.toISOString(),
     };
   }
@@ -511,9 +814,10 @@ export class AppService {
   private static toDetailView(
     record: AppCatalogRecord,
     installations: ReadonlyArray<AppInstallation>,
+    favorite: UserAppFavoriteRecord | null,
   ): AppDetailView {
     return {
-      ...AppService.toSummaryView(record, installations),
+      ...AppService.toSummaryView(record, installations, favorite),
       screenshots: [...record.item.screenshots],
       allowedOrigins: [...record.manifest.allowedOrigins],
       oauthClientId: record.manifest.oauthClientId,

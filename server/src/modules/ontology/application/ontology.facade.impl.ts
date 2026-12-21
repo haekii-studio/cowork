@@ -47,4 +47,19 @@ export class OntologyFacadeImpl implements OntologyFacade {
   }): Promise<{ entityKey: string; revisionNo: number; status: OntologyStatus }> {
     return this.service.proposeChange(input);
   }
+
+  syncFromGitYaml(
+    files: ReadonlyArray<{ filename: string; content: string }>,
+    actorId: string | null,
+  ): Promise<{
+    created: number;
+    updated: number;
+    warnings: string[];
+    entityKeys: string[];
+  }> {
+    return this.service.importSeedYaml(
+      files.map((f) => ({ filename: f.filename, content: f.content })),
+      actorId,
+    );
+  }
 }

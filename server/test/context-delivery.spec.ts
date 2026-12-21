@@ -116,6 +116,11 @@ class InMemoryCatalogItemRepository implements CatalogItemRepository {
     }
     return map;
   }
+  async listBySourceRepoId(sourceRepoId: string): Promise<CatalogItem[]> {
+    return [...this.items.values()].filter(
+      (item) => item.sourceRepoId === sourceRepoId && !item.deletedAt,
+    );
+  }
   async save(item: CatalogItem): Promise<void> {
     this.items.set(item.id, item);
   }

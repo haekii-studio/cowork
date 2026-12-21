@@ -1,16 +1,25 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   appInstallations,
   appManifests,
   catalogItems,
+  userAppFavorites,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { OAuthScope } from "../../identity";
 import { AppInstallation, type AppInstallScope } from "../domain/app/app-installation";
-import { AppManifest } from "../domain/app/app-manifest";
-import type { AppCatalogRecord, AppRepository } from "../domain/app/app.repository";
+import {
+  AppManifest,
+  type AppCapability,
+  type PendingAppManifestUpdate,
+} from "../domain/app/app-manifest";
+import type {
+  AppCatalogRecord,
+  AppRepository,
+  UserAppFavoriteRecord,
+} from "../domain/app/app.repository";
 import { CatalogItem } from "../domain/item/catalog-item";
 
 @Injectable()
@@ -63,7 +72,34 @@ export class DrizzleAppRepository implements AppRepository {
     }));
   }
 
+  async listAppsBySourceRepoId(sourceRepoId: string): Promise<AppCatalogRecord[]> {
+    const rows = await this.tx
+      .current()
+      .select({
+        item: catalogItems,
+        manifest: appManifests,
+      })
+      .from(catalogItems)
+      .innerJoin(appManifests, eq(appManifests.catalogItemId, catalogItems.id))
+      .where(
+        and(
+          eq(catalogItems.itemType, "app"),
+          eq(appManifests.sourceRepoId, sourceRepoId),
+          isNull(catalogItems.deletedAt),
+        ),
+      );
+
+    return rows.map((row) => ({
+      item: CatalogItem.reconstitute(row.item),
+      manifest: DrizzleAppRepository.toManifest(row.manifest),
+    }));
+  }
+
   async saveManifest(manifest: AppManifest): Promise<void> {
+    const pendingJson = manifest.pendingManifestJson
+      ? (structuredClone(manifest.pendingManifestJson) as unknown as Record<string, unknown>)
+      : null;
+
     await this.tx
       .current()
       .insert(appManifests)
@@ -77,6 +113,13 @@ export class DrizzleAppRepository implements AppRepository {
         oauthClientId: manifest.oauthClientId,
         requestedScopes: [...manifest.requestedScopes],
         allowedGroupIds: [...manifest.allowedGroupIds],
+        capabilities: [...manifest.capabilities],
+        approvalStatus: manifest.approvalStatus,
+        pendingManifestJson: pendingJson,
+        sourceRepoId: manifest.sourceRepoId,
+        sourcePath: manifest.sourcePath,
+        sourceDisconnected: manifest.sourceDisconnected,
+        sourceDisconnectedReason: manifest.sourceDisconnectedReason,
         updatedAt: manifest.updatedAt,
       })
       .onConflictDoUpdate({
@@ -90,6 +133,13 @@ export class DrizzleAppRepository implements AppRepository {
           oauthClientId: manifest.oauthClientId,
           requestedScopes: [...manifest.requestedScopes],
           allowedGroupIds: [...manifest.allowedGroupIds],
+          capabilities: [...manifest.capabilities],
+          approvalStatus: manifest.approvalStatus,
+          pendingManifestJson: pendingJson,
+          sourceRepoId: manifest.sourceRepoId,
+          sourcePath: manifest.sourcePath,
+          sourceDisconnected: manifest.sourceDisconnected,
+          sourceDisconnectedReason: manifest.sourceDisconnectedReason,
           updatedAt: manifest.updatedAt,
         },
       });
@@ -196,6 +246,74 @@ export class DrizzleAppRepository implements AppRepository {
     return deleted.length > 0;
   }
 
+  async listFavoritesForUser(userId: string): Promise<UserAppFavoriteRecord[]> {
+    const rows = await this.tx
+      .current()
+      .select({
+        catalogItemId: userAppFavorites.catalogItemId,
+        position: userAppFavorites.position,
+      })
+      .from(userAppFavorites)
+      .where(eq(userAppFavorites.userId, userId))
+      .orderBy(asc(userAppFavorites.position), asc(userAppFavorites.createdAt));
+
+    return rows;
+  }
+
+  async addFavorite(userId: string, catalogItemId: string, now: Date): Promise<void> {
+    const maxRow = await this.tx
+      .current()
+      .select({
+        maxPos: sql<number>`COALESCE(MAX(${userAppFavorites.position}), -1)`,
+      })
+      .from(userAppFavorites)
+      .where(eq(userAppFavorites.userId, userId));
+
+    const nextPosition = Number(maxRow[0]?.maxPos ?? -1) + 1;
+
+    await this.tx
+      .current()
+      .insert(userAppFavorites)
+      .values({
+        userId,
+        catalogItemId,
+        position: nextPosition,
+        createdAt: now,
+      })
+      .onConflictDoNothing();
+  }
+
+  async removeFavorite(userId: string, catalogItemId: string): Promise<boolean> {
+    const deleted = await this.tx
+      .current()
+      .delete(userAppFavorites)
+      .where(
+        and(
+          eq(userAppFavorites.userId, userId),
+          eq(userAppFavorites.catalogItemId, catalogItemId),
+        ),
+      )
+      .returning({ catalogItemId: userAppFavorites.catalogItemId });
+
+    return deleted.length > 0;
+  }
+
+  async reorderFavorites(userId: string, catalogItemIds: ReadonlyArray<string>): Promise<void> {
+    for (let index = 0; index < catalogItemIds.length; index++) {
+      const catalogItemId = catalogItemIds[index]!;
+      await this.tx
+        .current()
+        .update(userAppFavorites)
+        .set({ position: index })
+        .where(
+          and(
+            eq(userAppFavorites.userId, userId),
+            eq(userAppFavorites.catalogItemId, catalogItemId),
+          ),
+        );
+    }
+  }
+
   private static toManifest(row: typeof appManifests.$inferSelect): AppManifest {
     return AppManifest.reconstitute({
       catalogItemId: row.catalogItemId,
@@ -207,6 +325,14 @@ export class DrizzleAppRepository implements AppRepository {
       oauthClientId: row.oauthClientId,
       requestedScopes: (row.requestedScopes ?? []) as OAuthScope[],
       allowedGroupIds: row.allowedGroupIds ?? [],
+      capabilities: ((row.capabilities ?? ["ui"]) as AppCapability[]),
+      approvalStatus: row.approvalStatus ?? "approved",
+      pendingManifestJson:
+        (row.pendingManifestJson as unknown as PendingAppManifestUpdate | null) ?? null,
+      sourceRepoId: row.sourceRepoId ?? null,
+      sourcePath: row.sourcePath ?? null,
+      sourceDisconnected: Boolean(row.sourceDisconnected),
+      sourceDisconnectedReason: row.sourceDisconnectedReason ?? null,
       updatedAt: row.updatedAt,
     });
   }

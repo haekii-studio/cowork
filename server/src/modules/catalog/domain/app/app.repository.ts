@@ -7,9 +7,15 @@ export interface AppCatalogRecord {
   manifest: AppManifest;
 }
 
+export interface UserAppFavoriteRecord {
+  catalogItemId: string;
+  position: number;
+}
+
 export interface AppRepository {
   findAppBySlug(slug: string): Promise<AppCatalogRecord | null>;
   listAllApps(): Promise<AppCatalogRecord[]>;
+  listAppsBySourceRepoId(sourceRepoId: string): Promise<AppCatalogRecord[]>;
   saveManifest(manifest: AppManifest): Promise<void>;
   listInstallationsForUser(userId: string): Promise<AppInstallation[]>;
   listOrgInstallations(): Promise<AppInstallation[]>;
@@ -24,6 +30,10 @@ export interface AppRepository {
     scope: AppInstallScope;
     userId: string | null;
   }): Promise<boolean>;
+  listFavoritesForUser(userId: string): Promise<UserAppFavoriteRecord[]>;
+  addFavorite(userId: string, catalogItemId: string, now: Date): Promise<void>;
+  removeFavorite(userId: string, catalogItemId: string): Promise<boolean>;
+  reorderFavorites(userId: string, catalogItemIds: ReadonlyArray<string>): Promise<void>;
 }
 
 export const APP_REPOSITORY_TOKEN = Symbol("APP_REPOSITORY");

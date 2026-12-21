@@ -59,6 +59,15 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
     return map;
   }
 
+  async listBySourceRepoId(sourceRepoId: string): Promise<CatalogItem[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(catalogItems)
+      .where(and(eq(catalogItems.sourceRepoId, sourceRepoId), isNull(catalogItems.deletedAt)));
+    return rows.map((row) => CatalogItem.reconstitute(row));
+  }
+
   async save(item: CatalogItem): Promise<void> {
     const screenshots = [...item.screenshots];
     const tags = [...item.tags];
@@ -78,6 +87,9 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
         visibility: item.visibility,
         origin: item.origin,
         feedSourceId: item.feedSourceId,
+        sourceRepoId: item.sourceRepoId,
+        sourcePath: item.sourcePath,
+        sourceOrigin: item.sourceOrigin,
         audience: item.audience,
         runtime: item.runtime,
         autonomy: item.autonomy,
@@ -105,6 +117,11 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
           title: item.title,
           description: item.description,
           visibility: item.visibility,
+          origin: item.origin,
+          feedSourceId: item.feedSourceId,
+          sourceRepoId: item.sourceRepoId,
+          sourcePath: item.sourcePath,
+          sourceOrigin: item.sourceOrigin,
           audience: item.audience,
           runtime: item.runtime,
           autonomy: item.autonomy,

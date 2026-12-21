@@ -6,6 +6,7 @@ import type {
   CatalogItemType,
   CatalogOrigin,
   CatalogRuntime,
+  CatalogSourceOrigin,
   CatalogVisibility,
   SkillAutonomy,
   SkillTier,
@@ -25,6 +26,9 @@ export class CatalogItem {
   readonly visibility!: CatalogVisibility;
   readonly origin!: CatalogOrigin;
   readonly feedSourceId!: string | null;
+  readonly sourceRepoId!: string | null;
+  readonly sourcePath!: string | null;
+  readonly sourceOrigin!: CatalogSourceOrigin;
   readonly audience!: CatalogAudience;
   readonly runtime!: CatalogRuntime;
   readonly autonomy!: SkillAutonomy | null;
@@ -69,6 +73,9 @@ export class CatalogItem {
     visibility: CatalogVisibility;
     origin: CatalogOrigin;
     feedSourceId: string | null;
+    sourceRepoId?: string | null;
+    sourcePath?: string | null;
+    sourceOrigin?: CatalogSourceOrigin;
     audience: CatalogAudience;
     runtime?: CatalogRuntime;
     autonomy: SkillAutonomy | null;
@@ -97,6 +104,9 @@ export class CatalogItem {
 
     return new CatalogItem({
       ...params,
+      sourceRepoId: params.sourceRepoId ?? null,
+      sourcePath: params.sourcePath ?? null,
+      sourceOrigin: params.sourceOrigin ?? "org",
       runtime: params.runtime ?? inferDefaultRuntime(params.itemType),
       ...normalized,
       createdBy: params.actorId,
@@ -116,6 +126,11 @@ export class CatalogItem {
       title?: string;
       description?: string;
       visibility?: CatalogVisibility;
+      origin?: CatalogOrigin;
+      feedSourceId?: string | null;
+      sourceRepoId?: string | null;
+      sourcePath?: string | null;
+      sourceOrigin?: CatalogSourceOrigin;
       audience?: CatalogAudience;
       runtime?: CatalogRuntime;
       autonomy?: SkillAutonomy | null;
@@ -149,6 +164,11 @@ export class CatalogItem {
       title: normalized.title,
       description: normalized.description,
       visibility: patch.visibility ?? this.visibility,
+      origin: patch.origin ?? this.origin,
+      feedSourceId: patch.feedSourceId !== undefined ? patch.feedSourceId : this.feedSourceId,
+      sourceRepoId: patch.sourceRepoId !== undefined ? patch.sourceRepoId : this.sourceRepoId,
+      sourcePath: patch.sourcePath !== undefined ? patch.sourcePath : this.sourcePath,
+      sourceOrigin: patch.sourceOrigin ?? this.sourceOrigin,
       audience: patch.audience ?? this.audience,
       runtime: patch.runtime ?? this.runtime,
       autonomy: patch.autonomy !== undefined ? patch.autonomy : this.autonomy,

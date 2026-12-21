@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -18,8 +19,10 @@ import {
   type AuthPrincipal,
 } from "../../../identity";
 import {
+  ApproveAppRequest,
   InstallAppRequest,
   RegisterAppRequest,
+  ReorderFavoritesRequest,
   UninstallAppQuery,
   UpdateAppRequest,
 } from "./app.requests";
@@ -28,6 +31,7 @@ import type {
   AdminAppNavItemView,
   AppDetailView,
   AppSummaryView,
+  FavoriteAppItemView,
   RegisteredAppView,
 } from "./app.views";
 
@@ -38,9 +42,25 @@ export class AppController {
   constructor(@Inject(AppService) private readonly service: AppService) {}
 
   @Get("apps")
-  @ApiOperation({ summary: "현재 사용자가 접근 가능한 인앱 목록 및 설치 상태 조회" })
+  @ApiOperation({ summary: "현재 사용자가 접근 가능한 인앱 목록 및 설치·즐겨찾기 상태 조회" })
   list(@CurrentPrincipal() principal: AuthPrincipal): Promise<AppSummaryView[]> {
     return this.service.listAccessibleApps(principal);
+  }
+
+  @Get("apps/favorites")
+  @ApiOperation({ summary: "현재 사용자의 DB 저장 즐겨찾기 인앱 목록 (사이드바·모바일 우선 노출)" })
+  listFavorites(@CurrentPrincipal() principal: AuthPrincipal): Promise<FavoriteAppItemView[]> {
+    return this.service.listFavoriteApps(principal);
+  }
+
+  @Put("apps/favorites/order")
+  @HttpCode(200)
+  @ApiOperation({ summary: "즐겨찾기 인앱 정렬 순서 저장" })
+  reorderFavorites(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(ReorderFavoritesRequest) body: ReorderFavoritesRequest,
+  ): Promise<FavoriteAppItemView[]> {
+    return this.service.reorderFavoriteApps(principal, body.slugs);
   }
 
   @Get("apps/:slug")
@@ -55,7 +75,7 @@ export class AppController {
   @Post("apps")
   @HttpCode(201)
   @RequireRoles("owner", "admin")
-  @ApiOperation({ summary: "인앱 등록 및 OAuth 클라이언트 자동 발급 (관리자 전용)" })
+  @ApiOperation({ summary: "인앱 수동 등록 및 OAuth 클라이언트 자동 발급 (관리자 전용)" })
   register(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(RegisterAppRequest) body: RegisterAppRequest,
@@ -75,6 +95,29 @@ export class AppController {
     return this.service.updateApp(principal, slug, body);
   }
 
+  @Post("apps/:slug/approve")
+  @HttpCode(200)
+  @RequireRoles("owner", "admin")
+  @ApiOperation({ summary: "Git 감지 인앱 설치·SSO 활성화 또는 스코프/Origin 변경 재승인 (관리자 전용)" })
+  approve(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(ApproveAppRequest) body: ApproveAppRequest,
+  ): Promise<RegisteredAppView> {
+    return this.service.approveApp(principal, slug, body);
+  }
+
+  @Post("apps/:slug/reject-update")
+  @HttpCode(200)
+  @RequireRoles("owner", "admin")
+  @ApiOperation({ summary: "재승인 대기 중인 인앱 변경을 거절하고 기존 승인 설정 유지 (관리자 전용)" })
+  rejectUpdate(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+  ): Promise<AppDetailView> {
+    return this.service.rejectPendingAppUpdate(principal, slug);
+  }
+
   @Delete("apps/:slug")
   @HttpCode(204)
   @RequireRoles("owner", "admin")
@@ -84,6 +127,26 @@ export class AppController {
     @Param("slug") slug: string,
   ): Promise<void> {
     return this.service.deleteApp(principal, slug);
+  }
+
+  @Post("apps/:slug/favorite")
+  @HttpCode(200)
+  @ApiOperation({ summary: "인앱을 개인 DB 즐겨찾기에 추가" })
+  addFavorite(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+  ): Promise<FavoriteAppItemView[]> {
+    return this.service.addFavoriteApp(principal, slug);
+  }
+
+  @Delete("apps/:slug/favorite")
+  @HttpCode(204)
+  @ApiOperation({ summary: "인앱을 개인 DB 즐겨찾기에서 제거" })
+  removeFavorite(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+  ): Promise<void> {
+    return this.service.removeFavoriteApp(principal, slug);
   }
 
   @Post("apps/:slug/install")

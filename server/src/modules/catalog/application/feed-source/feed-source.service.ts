@@ -39,7 +39,10 @@ import { prepareSkillFilePayloads } from "../../domain/storage/skill-file-payloa
 import { CatalogErrorCode } from "../catalog.error-code";
 import { CATALOG_QUERY_TOKEN, type CatalogQuery } from "../catalog.query";
 import type { FeedSourceView, SyncFeedResultView } from "../catalog.views";
-import type { CreateFeedSourceRequest } from "./feed-source.requests";
+import type {
+  CreateFeedSourceRequest,
+  UpdateFeedSourceRequest,
+} from "./feed-source.requests";
 
 @Injectable()
 export class FeedSourceService {
@@ -109,6 +112,26 @@ export class FeedSourceService {
       source.softDelete(this.clock.now());
       await this.feedRepo.save(source);
     });
+  }
+
+  async updateFeedSource(
+    slug: string,
+    input: UpdateFeedSourceRequest,
+  ): Promise<FeedSourceView> {
+    await this.tx.inWriteTx(async () => {
+      const source = await this.feedRepo.findBySlug(slug);
+      if (!source) {
+        throw new BusinessException(CatalogErrorCode.FEED_SOURCE_NOT_FOUND);
+      }
+      source.setEnabled(input.enabled, this.clock.now());
+      await this.feedRepo.save(source);
+    });
+
+    const view = await this.tx.inReadTx(() => this.query.findFeedSourceBySlug(slug));
+    if (!view) {
+      throw new BusinessException(CatalogErrorCode.FEED_SOURCE_NOT_FOUND);
+    }
+    return view;
   }
 
   /**
@@ -195,6 +218,13 @@ export class FeedSourceService {
 
         const canonicalKey = CatalogItem.buildCanonicalKey("skill", skill.slug);
         const existing = await this.itemRepo.findByCanonicalKey(canonicalKey);
+        const sourceOrigin = source.slug === "haekii-official" ? "official" : "external";
+        // 사내 Git 저장소에서 관리하는 동일 슬러그 스킬은 외부/공식 피드가 덮어쓰지 않는다(사내 우선 Override).
+        if (existing && existing.sourceOrigin === "org" && existing.sourceRepoId !== null) {
+          skippedCount++;
+          warnings.push(`[사내우선:${skill.slug}] 우리 조직 저장소 스킬이 우선 적용 중입니다.`);
+          continue;
+        }
         const rawRefs = Array.isArray(fm.refs)
           ? fm.refs.filter((r): r is string => typeof r === "string")
           : [];
@@ -215,6 +245,7 @@ export class FeedSourceService {
               title,
               description,
               visibility: source.visibility,
+              sourceOrigin,
               audience: coerceAudience(fm.audience),
               runtime: coerceRuntime(fm.runtime),
               autonomy: coerceAutonomy(fm.autonomy),
@@ -238,6 +269,7 @@ export class FeedSourceService {
             visibility: source.visibility,
             origin: "synced",
             feedSourceId: source.id,
+            sourceOrigin,
             audience: coerceAudience(fm.audience),
             runtime: coerceRuntime(fm.runtime),
             autonomy: coerceAutonomy(fm.autonomy),

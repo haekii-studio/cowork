@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Inject, Param, Post, UseGuards } from "@nestjs/common";
+import { Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import {
@@ -9,7 +9,10 @@ import {
   type AuthPrincipal,
 } from "../../../identity";
 import type { FeedSourceView, SyncFeedResultView } from "../catalog.views";
-import { CreateFeedSourceRequest } from "./feed-source.requests";
+import {
+  CreateFeedSourceRequest,
+  UpdateFeedSourceRequest,
+} from "./feed-source.requests";
 import { FeedSourceService } from "./feed-source.service";
 
 @ApiTags("catalog")
@@ -45,6 +48,18 @@ export class FeedSourceController {
     @Param("slug") slug: string,
   ): Promise<SyncFeedResultView> {
     return this.feedService.syncFeedSource(slug, principal.userId);
+  }
+
+  @Patch(":slug")
+  @HttpCode(200)
+  @RequireRoles("owner", "admin")
+  @RequireScope("catalog:write")
+  @ApiOperation({ summary: "공개 피드 소스 활성/비활성 전환" })
+  update(
+    @Param("slug") slug: string,
+    @ValidatedBody(UpdateFeedSourceRequest) body: UpdateFeedSourceRequest,
+  ): Promise<FeedSourceView> {
+    return this.feedService.updateFeedSource(slug, body);
   }
 
   @Delete(":slug")

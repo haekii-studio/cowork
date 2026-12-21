@@ -5,6 +5,7 @@ import type { OntologyStatus } from "../ontology";
 export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle" | "app";
 export type CatalogVisibility = "public" | "org_private";
 export type CatalogOrigin = "local" | "synced";
+export type CatalogSourceOrigin = "official" | "org" | "external";
 export type CatalogAudience = "dev" | "ops" | "docs" | "all";
 export type CatalogRuntime = "workspace" | "assistant" | "universal";
 export type SkillAutonomy = "advisory" | "draft" | "execute";
@@ -22,6 +23,9 @@ export interface CatalogItemSummary {
   description: string;
   visibility: CatalogVisibility;
   origin: CatalogOrigin;
+  sourceOrigin: CatalogSourceOrigin;
+  sourceRepoId: string | null;
+  sourcePath: string | null;
   audience: CatalogAudience;
   runtime: CatalogRuntime;
   autonomy: SkillAutonomy | null;
