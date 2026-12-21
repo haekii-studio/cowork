@@ -17,7 +17,7 @@ services:
       retries: 10
 
   den-app:
-    image: ${DEN_IMAGE:-ghcr.io/haekii-studio/den:latest}
+    image: ${COOP_IMAGE:-${DEN_IMAGE:-ghcr.io/haekii-studio/co-op:latest}}
     build:
       context: ..
       dockerfile: deploy/Dockerfile

@@ -29,7 +29,7 @@ export class HttpLinkPreviewFetcher implements LinkPreviewFetcher {
           redirect: "manual",
           signal: AbortSignal.timeout(HttpLinkPreviewFetcher.REQUEST_TIMEOUT_MS),
           headers: {
-            "User-Agent": "DenLinkPreviewBot/0.1 (+https://github.com/haekii-studio/den)",
+            "User-Agent": "CoopLinkPreviewBot/0.1 (+https://github.com/haekii-studio/co-op)",
             Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
           },
         });

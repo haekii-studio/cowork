@@ -1,18 +1,18 @@
 # 이슈 트래커: GitHub
 
-이 저장소(`haekii-studio/den`)의 이슈는 GitHub Issues에서 관리합니다. 모든 이슈 작업은 `gh` CLI로 수행하며, 대상 저장소를 명시할 때는 `-R haekii-studio/den`을 사용합니다.
+이 저장소(`haekii-studio/co-op`)의 이슈는 GitHub Issues에서 관리합니다. 모든 이슈 작업은 `gh` CLI로 수행하며, 대상 저장소를 명시할 때는 `-R haekii-studio/co-op`을 사용합니다.
 
 ## 사용법
 
-- **이슈 만들기**: `gh issue create -R haekii-studio/den --title "..." --body "..." --label "..."` (긴 본문은 `--body-file <경로>`)
-- **이슈 읽기**: `gh issue view <번호> -R haekii-studio/den --json number,title,body,labels,comments`
-- **이슈 목록**: `gh issue list -R haekii-studio/den --state open --json number,title,labels` (`--state closed`, `--label` 필터도 사용)
-- **댓글 달기**: `gh issue comment <번호> -R haekii-studio/den --body "..."`
-- **라벨 변경**: `gh issue edit <번호> -R haekii-studio/den --add-label "..." --remove-label "..."`
-- **이슈 닫기**: `gh issue comment <번호> -R haekii-studio/den --body "..."` 후 `gh issue close <번호> -R haekii-studio/den` (PR 머지 시 본문에 `Closes #<번호>`를 적어 자동 종료)
-- **라벨 초기 설정(승인 시)**: `gh label list -R haekii-studio/den --limit 1000`으로 기존 라벨을 확인하고, 누락 라벨만 `gh label create <이름> -R haekii-studio/den --color <6자리 HEX> --description "..."`로 생성합니다. 기존 라벨 덮어쓰기 옵션(`--force`)은 사용하지 않습니다.
+- **이슈 만들기**: `gh issue create -R haekii-studio/co-op --title "..." --body "..." --label "..."` (긴 본문은 `--body-file <경로>`)
+- **이슈 읽기**: `gh issue view <번호> -R haekii-studio/co-op --json number,title,body,labels,comments`
+- **이슈 목록**: `gh issue list -R haekii-studio/co-op --state open --json number,title,labels` (`--state closed`, `--label` 필터도 사용)
+- **댓글 달기**: `gh issue comment <번호> -R haekii-studio/co-op --body "..."`
+- **라벨 변경**: `gh issue edit <번호> -R haekii-studio/co-op --add-label "..." --remove-label "..."`
+- **이슈 닫기**: `gh issue comment <번호> -R haekii-studio/co-op --body "..."` 후 `gh issue close <번호> -R haekii-studio/co-op` (PR 머지 시 본문에 `Closes #<번호>`를 적어 자동 종료)
+- **라벨 초기 설정(승인 시)**: `gh label list -R haekii-studio/co-op --limit 1000`으로 기존 라벨을 확인하고, 누락 라벨만 `gh label create <이름> -R haekii-studio/co-op --color <6자리 HEX> --description "..."`로 생성합니다. 기존 라벨 덮어쓰기 옵션(`--force`)은 사용하지 않습니다.
 
-첫 이슈 생성 전 `gh repo view --json nameWithOwner`로 대상 저장소가 `haekii-studio/den`인지 확인합니다.
+첫 이슈 생성 전 `gh repo view --json nameWithOwner`로 대상 저장소가 `haekii-studio/co-op`인지 확인합니다.
 
 ## 검증 증거 첨부
 
