@@ -42,7 +42,7 @@ Co-op의 핵심 타깃을 **개발 회사**로 명확히 하고, 스킬·가이�
    - 연결별 `webhook_secret`을 발급해 `POST /api/v1/webhooks/git/:connectionId`에서 서명 검증(GitHub `X-Hub-Signature-256`, Gitea `X-Gitea-Signature`, GitLab `X-Gitlab-Token`) 후 즉시 대상 저장소를 재동기화한다.
    - 인바운드 웹훅이 차단된 방화벽 내부 환경을 위해 `ETag`/원격 최신 커밋 SHA 비교 기반 경량 주기 폴링과 수동 `지금 동기화`를 함께 제공한다.
 4. **공개 스킬 기본 피드 구독**:
-   - `Haekii 공식 스킬`(`haekii-official`, `https://github.com/haekii-studio/skills`)을 기본 공개 피드로 자동 등록·제공하며 관리자가 원할 때 켜거나 끌 수 있다. 추가 외부 공개 저장소도 `/admin/git` 하단의 `공개 스킬 피드` 영역에서 통합 관리한다.
+   - `Haekii 공식 스킬`(`haekii-official`, `https://github.com/haekii-studio/agents`)을 기본 공개 피드로 자동 등록·제공하며 관리자가 원할 때 켜거나 끌 수 있다. 추가 외부 공개 저장소도 `/admin/git` 하단의 `공개 스킬 피드` 영역에서 통합 관리한다.
 5. **Kaneo식 2단계 설정 UX**:
    - `/admin/git`은 호스팅별 아코디언 행으로 구성하고, 펼쳤을 때 **Step 1(서버 URL · 인증 토큰 입력 → 실시간 연결 검증)** → **Step 2(`Browse` 피커로 대상 저장소·브랜치 선택)** → **`Webhook URL / Secret` 원클릭 복사** 흐름을 제공한다.
 

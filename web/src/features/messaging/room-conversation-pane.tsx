@@ -452,10 +452,18 @@ export function RoomConversationPane({
 
       {isDragActive ? (
         <div className="den-msg-drop-overlay" aria-hidden="true">
-          <div className="den-msg-drop-card">
-            <Icon name="upload" variant="duotone" size={28} />
-            <strong>파일을 놓아 바로 첨부하세요</strong>
-            <span>이미지 · PDF · 문서 파일 (최대 15MB)</span>
+          <div className="coop-dropzone-bezel" data-dragging="">
+            <div className="coop-dropzone-inner">
+              <span className="coop-dropzone-icon">
+                <Icon name="upload" variant="duotone" size={26} />
+              </span>
+              <div className="coop-dropzone-copy">
+                <strong className="coop-dropzone-title">파일을 놓아 바로 첨부하세요</strong>
+                <span className="coop-dropzone-desc">
+                  이미지 · 오디오 · PDF · 문서 파일 (최대 15MB)
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       ) : null}
@@ -793,7 +801,11 @@ export function RoomConversationPane({
             </div>
           ) : null}
 
-          <AttachmentUploadQueue items={stagedUploads} onRemove={removeStagedUpload} />
+          <AttachmentUploadQueue
+            items={stagedUploads}
+            onRemove={removeStagedUpload}
+            onAddMore={openFilePicker}
+          />
 
           <DenChatComposerEditor
             ref={composerRef}

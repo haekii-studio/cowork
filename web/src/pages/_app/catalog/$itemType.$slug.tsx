@@ -12,7 +12,6 @@ import {
   TabsTab,
   useToast,
 } from "@haekii-studio/ui-react";
-import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
   CatalogDetailBanner,
   CatalogSquareTile,
@@ -30,6 +29,13 @@ import { isAdminRole } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import {
+  DocumentReader,
+  type DocumentReaderFileEntry,
+  type DocumentReaderRelatedLink,
+} from "@/shared/ui/document-reader/document-reader";
+import { buildSkillGraph } from "@/shared/ui/document-reader/skill-graph";
+import { SkillGraphView } from "@/shared/ui/document-reader/skill-graph-view";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { FlatSection } from "@/shared/ui/layout/settings-page";
@@ -54,6 +60,30 @@ const ITEM_KIND_LABELS: Record<CatalogItemType, string> = {
   mcp: "MCP 커넥터",
   bundle: "추천 팩",
 };
+
+const SKILL_ENTRY_PATH = "SKILL.md";
+
+function classifyReaderRole(relPath: string, isBinary: boolean, executable?: boolean): DocumentReaderFileEntry["role"] {
+  const lower = relPath.toLowerCase();
+  if (lower === "skill.md") return "entry";
+  if (executable || lower.startsWith("scripts/") || /\.(sh|bash|zsh|ps1|mjs|cjs|js|ts|py)$/.test(lower)) {
+    return "script";
+  }
+  if (!isBinary && /\.(md|mdx|txt)$/.test(lower)) return "reference";
+  return "asset";
+}
+
+function roleLabelForPath(path: string, isGuide: boolean): string {
+  if (isGuide) return "상시 규칙";
+  const lower = path.toLowerCase();
+  if (lower === "skill.md") return "진입점 문서";
+  if (lower.startsWith("playbooks/")) return "플레이북";
+  if (lower.startsWith("glossary/")) return "용어집";
+  if (lower.startsWith("scripts/")) return "스크립트";
+  if (lower.startsWith("templates/")) return "템플릿";
+  if (lower.endsWith(".md")) return "참조 지침";
+  return "포함 파일";
+}
 
 export const Route = createFileRoute("/_app/catalog/$itemType/$slug")({
   loader: ({ context, params }) => {
@@ -80,16 +110,38 @@ export const Route = createFileRoute("/_app/catalog/$itemType/$slug")({
 
 function ExtensionDetailPage() {
   const { itemType, slug } = Route.useParams();
-  const parsedType = itemType as CatalogItemType;
+  return (
+    <ExtensionDetailContent
+      key={`${itemType}:${slug}`}
+      parsedType={itemType as CatalogItemType}
+      slug={slug}
+    />
+  );
+}
+
+function ExtensionDetailContent({
+  parsedType,
+  slug,
+}: {
+  parsedType: CatalogItemType;
+  slug: string;
+}) {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = isAdminRole(user.role);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  const isDocExtension = parsedType === "skill" || parsedType === "guide";
+
+  // 스킬·가이드는 집중 문서 리더를 기본으로 열고, 상단에서 관계 맵 / 적용·정보로 전환합니다.
+  const [docSection, setDocSection] = useState<"read" | "graph" | "info">("read");
+  const [activeDocPath, setActiveDocPath] = useState<string>(SKILL_ENTRY_PATH);
+  const [selectedGraphNodeId, setSelectedGraphNodeId] = useState<string>(SKILL_ENTRY_PATH);
+  const [loadedFileCache, setLoadedFileCache] = useState<Record<string, string>>({});
+
+  // 앱·MCP·추천팩 상세 탭 상태
   const [activeTab, setActiveTab] = useState("overview");
-  const [docViewMode, setDocViewMode] = useState<"rendered" | "raw">("rendered");
-  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [issuedOAuth, setIssuedOAuth] = useState<{
     clientId: string;
@@ -114,18 +166,94 @@ function ExtensionDetailPage() {
 
   const item = detailQuery.data;
   const appDetail = appDetailQuery.data;
-  const itemFiles = item?.files ?? [];
-  const itemTags = item?.tags ?? [];
-  const itemScreenshots = item?.screenshots ?? [];
-  const itemBundleMembers = item?.bundleMembers ?? [];
-  const itemRefs = item?.refs ?? [];
-  const activeFilePath = selectedFilePath ?? itemFiles[0]?.relPath ?? null;
+  const itemFiles = useMemo(() => item?.files ?? [], [item?.files]);
+  const itemTags = useMemo(() => item?.tags ?? [], [item?.tags]);
+  const itemScreenshots = useMemo(() => item?.screenshots ?? [], [item?.screenshots]);
+  const itemBundleMembers = useMemo(() => item?.bundleMembers ?? [], [item?.bundleMembers]);
+  const itemRefs = useMemo(() => item?.refs ?? [], [item?.refs]);
+
+  const entryPath = parsedType === "guide" ? `${slug}.md` : SKILL_ENTRY_PATH;
+  const resolvedDocPath =
+    parsedType === "guide"
+      ? entryPath
+      : activeDocPath === SKILL_ENTRY_PATH || itemFiles.some((f) => f.relPath === activeDocPath)
+        ? activeDocPath
+        : SKILL_ENTRY_PATH;
+
+  const isReadingSubFile = parsedType === "skill" && resolvedDocPath !== SKILL_ENTRY_PATH;
 
   const fileQuery = useQuery({
-    queryKey: denQueryKeys.catalogSkillFile(slug, activeFilePath ?? ""),
-    queryFn: () => denApi.catalog.getSkillFile(slug, activeFilePath!),
-    enabled: parsedType === "skill" && activeFilePath !== null && activeTab === "files",
+    queryKey: denQueryKeys.catalogSkillFile(slug, resolvedDocPath),
+    queryFn: async () => {
+      const res = await denApi.catalog.getSkillFile(slug, resolvedDocPath);
+      if (!res.isBinary && typeof res.content === "string") {
+        setLoadedFileCache((prev) =>
+          prev[res.relPath] === res.content ? prev : { ...prev, [res.relPath]: res.content ?? "" },
+        );
+      }
+      return res;
+    },
+    enabled: isReadingSubFile,
   });
+
+  const skillGraph = useMemo(() => {
+    if (!item || !isDocExtension) return null;
+    return buildSkillGraph({
+      entryPath,
+      entryTitle: item.title,
+      entryDescription: item.description,
+      entryMarkdown: item.contentBody ?? "",
+      files: itemFiles,
+      loadedContents: loadedFileCache,
+      ontologyRefs: itemRefs,
+    });
+  }, [entryPath, isDocExtension, item, itemFiles, itemRefs, loadedFileCache]);
+
+  const readerFiles = useMemo<DocumentReaderFileEntry[]>(() => {
+    if (!item || parsedType !== "skill") return [];
+    const entryLines = item.contentBody ? item.contentBody.split("\n").length : 0;
+    const entries: DocumentReaderFileEntry[] = [
+      {
+        path: SKILL_ENTRY_PATH,
+        label: SKILL_ENTRY_PATH,
+        role: "entry",
+        meta: entryLines > 0 ? `${entryLines}줄` : undefined,
+      },
+    ];
+    for (const f of itemFiles) {
+      entries.push({
+        path: f.relPath,
+        label: f.relPath.split("/").pop() ?? f.relPath,
+        role: classifyReaderRole(f.relPath, f.isBinary, f.executable),
+        meta: f.isBinary ? `${Math.max(1, Math.round(f.sizeBytes / 1024))}KB` : `${f.lineCount}줄`,
+        isBinary: f.isBinary,
+      });
+    }
+    return entries;
+  }, [item, itemFiles, parsedType]);
+
+  const relatedDocLinks = useMemo<DocumentReaderRelatedLink[]>(() => {
+    if (!skillGraph) return [];
+    const nodeMap = new Map(skillGraph.nodes.map((n) => [n.id, n]));
+    const links: DocumentReaderRelatedLink[] = [];
+    const seen = new Set<string>();
+    for (const edge of skillGraph.edges) {
+      if (edge.from === resolvedDocPath) {
+        const target = nodeMap.get(edge.to);
+        if (target?.filePath && !seen.has(target.filePath)) {
+          seen.add(target.filePath);
+          links.push({ path: target.filePath, label: target.label, hint: edge.label });
+        }
+      } else if (edge.to === resolvedDocPath) {
+        const source = nodeMap.get(edge.from);
+        if (source?.filePath && !seen.has(source.filePath)) {
+          seen.add(source.filePath);
+          links.push({ path: source.filePath, label: source.label, hint: "상위 참조" });
+        }
+      }
+    }
+    return links;
+  }, [resolvedDocPath, skillGraph]);
 
   const isEquipped = useMemo(() => {
     if (!item || !profileQuery.data) return false;
@@ -268,13 +396,61 @@ function ExtensionDetailPage() {
       ? appDetail.capabilities
       : ["ui"];
 
+  const activeDocContent = isReadingSubFile
+    ? (fileQuery.data?.content ?? "")
+    : (item?.contentBody ?? "");
+
+  const activeDocFormat: "markdown" | "code" | "binary" = isReadingSubFile
+    ? fileQuery.data?.isBinary
+      ? "binary"
+      : resolvedDocPath.toLowerCase().endsWith(".md") || resolvedDocPath.toLowerCase().endsWith(".mdx")
+        ? "markdown"
+        : "code"
+    : "markdown";
+
+  const primaryDocAction = canEquipToBot ? (
+    isEquipped ? (
+      <Button
+        variant="filled"
+        color="neutral"
+        size="s"
+        start={<Icon name="check-circle" size={15} />}
+        loading={unequipMutation.isPending}
+        onClick={() => unequipMutation.mutate()}
+      >
+        내 봇에 장착됨
+      </Button>
+    ) : (
+      <Button
+        color="brand"
+        variant="accent"
+        size="s"
+        start={<Icon name="sparkles" size={15} />}
+        loading={equipMutation.isPending}
+        onClick={() => equipMutation.mutate()}
+      >
+        내 봇에 장착
+      </Button>
+    )
+  ) : (
+    <Button
+      color="brand"
+      variant="accent"
+      size="s"
+      start={<Icon name="copy" size={14} />}
+      onClick={() => void handleCopyInstallPrompt()}
+    >
+      설치 안내 복사
+    </Button>
+  );
+
   return (
     <Page
       crumbs={[
         { label: "익스텐션", to: "/catalog" },
         { label: item?.title ?? slug },
       ]}
-      maxWidth={980}
+      maxWidth={isDocExtension ? 1360 : 980}
     >
       {detailQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
@@ -296,6 +472,279 @@ function ExtensionDetailPage() {
             </Button>
           }
         />
+      ) : isDocExtension ? (
+        <div className="coop-doc-detail-shell">
+          {/* 컴팩트 문서 헤더: 스토어 장식을 덜어내고 문서 읽기·관계 맵에 즉시 집중 */}
+          <header className="coop-doc-detail-head">
+            <div className="coop-doc-detail-identity">
+              <CatalogSquareTile item={item} size="compact" />
+              <div className="coop-doc-detail-meta">
+                <div className="coop-doc-detail-title-row">
+                  <h2 className="coop-doc-detail-title">{item.title}</h2>
+                  <Badge
+                    color={sourceOrigin === "official" ? "brand" : "neutral"}
+                    variant="filled-outlined"
+                    size="xs"
+                  >
+                    {SOURCE_LABELS[sourceOrigin]}
+                  </Badge>
+                  <Badge variant="outlined" size="xs">
+                    {ITEM_KIND_LABELS[item.itemType]}
+                  </Badge>
+                  <span className="den-mono den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                    v{item.version}
+                  </span>
+                </div>
+                <p className="coop-doc-detail-desc">{item.description}</p>
+              </div>
+            </div>
+
+            <div className="coop-doc-detail-actions">
+              <SegmentedControl
+                label="스킬 문서 보기 모드"
+                size="s"
+                fit="content"
+                value={docSection}
+                onValueChange={(next) => {
+                  const val = next as "read" | "graph" | "info";
+                  setDocSection(val);
+                  if (val === "graph") {
+                    setSelectedGraphNodeId(resolvedDocPath);
+                  }
+                }}
+                options={[
+                  { value: "read", label: "문서 읽기" },
+                  ...(parsedType === "skill" || itemRefs.length > 0
+                    ? [{ value: "graph", label: `관계 맵${itemFiles.length > 0 ? ` (${itemFiles.length + 1})` : ""}` }]
+                    : []),
+                  { value: "info", label: "적용 · 정보" },
+                ]}
+              />
+              {primaryDocAction}
+            </div>
+          </header>
+
+          {docSection === "read" ? (
+            <DocumentReader
+              collectionTitle={item.slug}
+              activePath={resolvedDocPath}
+              activeRoleLabel={roleLabelForPath(resolvedDocPath, parsedType === "guide")}
+              content={activeDocContent}
+              contentFormat={activeDocFormat}
+              loading={isReadingSubFile && fileQuery.isLoading}
+              binaryMeta={
+                isReadingSubFile && fileQuery.data?.isBinary
+                  ? {
+                      mimeType: fileQuery.data.mimeType,
+                      sizeBytes: fileQuery.data.sizeBytes,
+                      downloadUrl: fileQuery.data.downloadUrl,
+                    }
+                  : null
+              }
+              downloadUrl={isReadingSubFile ? fileQuery.data?.downloadUrl ?? null : null}
+              files={readerFiles}
+              onSelectFile={(nextPath) => {
+                setActiveDocPath(nextPath);
+                setSelectedGraphNodeId(nextPath);
+              }}
+              relatedFiles={relatedDocLinks}
+              ontologyRefs={itemRefs}
+              extraToolbarActions={
+                parsedType === "skill" || itemRefs.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="xs"
+                    start={<Icon name="git-branch" size={14} />}
+                    onClick={() => {
+                      setSelectedGraphNodeId(resolvedDocPath);
+                      setDocSection("graph");
+                    }}
+                  >
+                    관계 맵
+                  </Button>
+                ) : null
+              }
+              inspectorFooter={
+                <div className="den-stack-xs">
+                  {primaryDocAction}
+                  {canEquipToBot ? (
+                    <Button
+                      type="button"
+                      variant="filled"
+                      size="s"
+                      start={<Icon name="copy" size={14} />}
+                      onClick={() => void handleCopyInstallPrompt()}
+                    >
+                      설치 안내 복사
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : docSection === "graph" && skillGraph ? (
+            <SkillGraphView
+              graph={skillGraph}
+              selectedNodeId={selectedGraphNodeId}
+              onSelectNode={setSelectedGraphNodeId}
+              onOpenFileInReader={(filePath) => {
+                setActiveDocPath(filePath);
+                setSelectedGraphNodeId(filePath);
+                setDocSection("read");
+              }}
+            />
+          ) : (
+            <div className="coop-doc-info-grid">
+              <div className="den-flat-stack">
+                {canEquipToBot ? (
+                  <FlatSection
+                    title="메시지 AI 봇에서 바로 쓰기"
+                    actions={
+                      <Button
+                        render={<Link to="/messages" />}
+                        variant="outlined"
+                        size="s"
+                        end={<Icon name="arrow-right" size={14} />}
+                      >
+                        메시지로 이동
+                      </Button>
+                    }
+                  >
+                    <p className="den-muted" style={{ margin: 0 }}>
+                      상단의 <strong>내 봇에 장착</strong> 버튼을 누르면 채팅 중 AI 봇이 이
+                      스킬을 즉시 활용합니다.
+                    </p>
+                  </FlatSection>
+                ) : null}
+
+                <CodeSnippet
+                  title="로컬 코딩 에이전트(Claude Code · Codex · Cursor)에서 적용"
+                  description={
+                    targetPathHint
+                      ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치됩니다. 수정은 원본 Git 저장소의 PR로 관리하세요.`
+                      : "Co-op MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
+                  }
+                  code={`Co-op 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                />
+
+                {itemRefs.length > 0 ? (
+                  <FlatSection title="연결된 온톨로지 엔티티">
+                    <div className="den-row" style={{ flexWrap: "wrap", gap: "8px" }}>
+                      {itemRefs.map((ref) => (
+                        <Link
+                          key={`${ref.targetEntityKey}-${ref.refField}`}
+                          to="/ontology/$entityKey"
+                          params={{ entityKey: ref.targetEntityKey }}
+                          className="den-feed-entity-chip"
+                        >
+                          <Icon name="layers" variant="duotone" size={12} />
+                          <span className="den-mono">{ref.targetEntityKey}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </FlatSection>
+                ) : null}
+              </div>
+
+              <aside className="den-detail-aside">
+                <div className="den-detail-aside-card">
+                  <div className="den-detail-aside-card-head">
+                    <strong>익스텐션 정보</strong>
+                    <span className="den-mono den-tabular den-detail-version-chip">
+                      v{item.version}
+                    </span>
+                  </div>
+
+                  <dl className="den-detail-spec-list">
+                    <div className="den-detail-spec-row">
+                      <dt>출처</dt>
+                      <dd>{SOURCE_LABELS[sourceOrigin]}</dd>
+                    </div>
+                    <div className="den-detail-spec-row">
+                      <dt>구분</dt>
+                      <dd>{ITEM_KIND_LABELS[item.itemType]}</dd>
+                    </div>
+                    <div className="den-detail-spec-row">
+                      <dt>실행 환경</dt>
+                      <dd>{RUNTIME_SHORT_LABELS[item.runtime]}</dd>
+                    </div>
+                    <div className="den-detail-spec-row">
+                      <dt>공개 범위</dt>
+                      <dd>
+                        <VisibilityBadge visibility={item.visibility} />
+                      </dd>
+                    </div>
+                    {itemFiles.length > 0 ? (
+                      <div className="den-detail-spec-row">
+                        <dt>포함 파일</dt>
+                        <dd className="den-tabular">{itemFiles.length + 1}개</dd>
+                      </div>
+                    ) : null}
+                    {item.sourcePath ? (
+                      <div className="den-detail-spec-row">
+                        <dt>원본 경로</dt>
+                        <dd className="den-mono">{item.sourcePath}</dd>
+                      </div>
+                    ) : null}
+                    <div className="den-detail-spec-row">
+                      <dt>갱신일</dt>
+                      <dd>{new Date(item.updatedAt).toLocaleDateString("ko-KR")}</dd>
+                    </div>
+                  </dl>
+
+                  {item.homepageUrl ? (
+                    <a
+                      href={item.homepageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="den-detail-ext-link"
+                      style={{ marginTop: "var(--hkui-sys-space-xs)" }}
+                    >
+                      <Icon name="git-branch" size={14} />
+                      <span>Git 원본 보기</span>
+                    </a>
+                  ) : null}
+
+                  {isAdmin ? (
+                    <div className="den-stack-xs" style={{ marginTop: "var(--hkui-sys-space-s)" }}>
+                      <Button
+                        render={<Link to="/admin/git" />}
+                        variant="outlined"
+                        size="xs"
+                        start={<Icon name="git-branch" size={13} />}
+                      >
+                        Git 동기화 관리
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="plain"
+                        color="danger"
+                        size="xs"
+                        start={<Icon name="trash" size={13} />}
+                        onClick={() => setDeleteDialogOpen(true)}
+                      >
+                        익스텐션 삭제
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              </aside>
+            </div>
+          )}
+
+          {isAdmin ? (
+            <ConfirmAlertDialog
+              id="delete-extension-dialog"
+              open={deleteDialogOpen}
+              title={`'${item.title}' 항목을 삭제할까요?`}
+              description="목록에서 제거되며, 원본 Git 저장소에 파일이 남아 있으면 다음 동기화 때 다시 반영될 수 있습니다."
+              confirmLabel="삭제"
+              loading={deleteMutation.isPending}
+              onCancel={() => setDeleteDialogOpen(false)}
+              onConfirm={() => deleteMutation.mutate()}
+            />
+          ) : null}
+        </div>
       ) : (
         <div className="den-detail-shell">
           <section className="den-detail-hero">
@@ -364,40 +813,8 @@ function ExtensionDetailPage() {
                       </>
                     )}
                   </div>
-                ) : canEquipToBot ? (
-                  isEquipped ? (
-                    <Button
-                      variant="filled"
-                      color="neutral"
-                      size="m"
-                      start={<Icon name="check-circle" size={16} />}
-                      loading={unequipMutation.isPending}
-                      onClick={() => unequipMutation.mutate()}
-                    >
-                      내 봇에 장착됨
-                    </Button>
-                  ) : (
-                    <Button
-                      color="brand"
-                      variant="accent"
-                      size="m"
-                      start={<Icon name="sparkles" size={16} />}
-                      loading={equipMutation.isPending}
-                      onClick={() => equipMutation.mutate()}
-                    >
-                      내 봇에 장착
-                    </Button>
-                  )
                 ) : (
-                  <Button
-                    color="brand"
-                    variant="accent"
-                    size="m"
-                    start={<Icon name="copy" size={15} />}
-                    onClick={() => void handleCopyInstallPrompt()}
-                  >
-                    설치 안내 복사
-                  </Button>
+                  primaryDocAction
                 )}
               </div>
             </div>
@@ -436,9 +853,7 @@ function ExtensionDetailPage() {
                   {ITEM_KIND_LABELS[item.itemType]} · {RUNTIME_SHORT_LABELS[item.runtime]}
                 </span>
                 <span className="den-mono den-tabular">v{item.version}</span>
-                {item.sourcePath ? (
-                  <span className="den-mono">{item.sourcePath}</span>
-                ) : null}
+                {item.sourcePath ? <span className="den-mono">{item.sourcePath}</span> : null}
               </div>
 
               <p className="den-detail-pitch">{item.description}</p>
@@ -466,7 +881,6 @@ function ExtensionDetailPage() {
             </div>
           </section>
 
-          {/* 인앱 보안 상태 Callouts */}
           {issuedOAuth ? (
             <div className="den-stack-xs">
               <Callout color="success" size="s">
@@ -534,27 +948,9 @@ function ExtensionDetailPage() {
                 >
                   <TabsList>
                     <TabsTab value="overview">소개</TabsTab>
-                    {item.itemType === "skill" && itemFiles.length > 0 ? (
-                      <TabsTab value="files">포함 파일 ({itemFiles.length})</TabsTab>
-                    ) : null}
                     <TabsTab value="install">적용 · 사용법</TabsTab>
                   </TabsList>
                 </Tabs>
-
-                {activeTab === "overview" &&
-                (item.itemType === "skill" || item.itemType === "guide") ? (
-                  <SegmentedControl
-                    label="문서 보기 형식"
-                    size="xs"
-                    fit="content"
-                    value={docViewMode}
-                    onValueChange={(next) => setDocViewMode(next as "rendered" | "raw")}
-                    options={[
-                      { value: "rendered", label: "읽기 보기" },
-                      { value: "raw", label: "원문" },
-                    ]}
-                  />
-                ) : null}
               </div>
 
               {activeTab === "overview" ? (
@@ -589,26 +985,6 @@ function ExtensionDetailPage() {
                           </div>
                         ) : null}
                       </dl>
-                    </FlatSection>
-                  ) : null}
-
-                  {item.itemType === "skill" || item.itemType === "guide" ? (
-                    <FlatSection
-                      title={
-                        item.itemType === "guide"
-                          ? "상시 규칙 가이드"
-                          : "스킬 지침서 (SKILL.md)"
-                      }
-                    >
-                      {!item.contentBody ? (
-                        <div className="den-muted">(본문 없음)</div>
-                      ) : docViewMode === "rendered" ? (
-                        <div className="den-doc-markdown">
-                          <ChatMarkdown content={item.contentBody} />
-                        </div>
-                      ) : (
-                        <pre className="den-code">{item.contentBody}</pre>
-                      )}
                     </FlatSection>
                   ) : null}
 
@@ -661,96 +1037,8 @@ function ExtensionDetailPage() {
                     </FlatSection>
                   ) : null}
                 </div>
-              ) : null}
-
-              {activeTab === "files" && item.itemType === "skill" ? (
-                <div className="den-store-file-browser">
-                  <div className="den-store-file-list">
-                    {itemFiles.map((f) => (
-                      <button
-                        key={f.relPath}
-                        type="button"
-                        className="den-store-file-row"
-                        data-active={activeFilePath === f.relPath ? "" : undefined}
-                        onClick={() => setSelectedFilePath(f.relPath)}
-                      >
-                        <Icon name={f.isBinary ? "image" : "document"} size={15} />
-                        <span className="den-store-file-name">{f.relPath}</span>
-                        <span className="den-store-file-meta">
-                          {f.isBinary
-                            ? `${Math.max(1, Math.round(f.sizeBytes / 1024))}KB`
-                            : `${f.lineCount}줄`}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="den-store-file-preview">
-                    {fileQuery.isLoading ? (
-                      <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
-                        <Spinner size="s" label="파일 불러오는 중" />
-                      </div>
-                    ) : fileQuery.data ? (
-                      <div className="den-stack-s">
-                        <div className="den-row-between">
-                          <span className="den-mono" style={{ fontWeight: 600 }}>
-                            {fileQuery.data.relPath}
-                          </span>
-                          <Button
-                            href={fileQuery.data.downloadUrl}
-                            linkProps={{ download: true }}
-                            size="xs"
-                            variant="filled"
-                            start={<Icon name="download" size={13} />}
-                          >
-                            다운로드
-                          </Button>
-                        </div>
-                        {fileQuery.data.isBinary ? (
-                          <Callout color="neutral" size="s">
-                            <p>
-                              바이너리 파일({fileQuery.data.mimeType} ·{" "}
-                              {fileQuery.data.sizeBytes.toLocaleString()} bytes)입니다.
-                            </p>
-                          </Callout>
-                        ) : fileQuery.data.relPath.endsWith(".md") ? (
-                          <div className="den-doc-markdown">
-                            <ChatMarkdown content={fileQuery.data.content ?? ""} />
-                          </div>
-                        ) : (
-                          <pre className="den-code">{fileQuery.data.content ?? ""}</pre>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="den-muted">왼쪽에서 미리 볼 파일을 선택하세요.</div>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-
-              {activeTab === "install" ? (
+              ) : (
                 <div className="den-flat-stack">
-                  {canEquipToBot ? (
-                    <FlatSection
-                      title="메시지 AI 봇에서 바로 쓰기"
-                      actions={
-                        <Button
-                          render={<Link to="/messages" />}
-                          variant="outlined"
-                          size="s"
-                          end={<Icon name="arrow-right" size={14} />}
-                        >
-                          메시지로 이동
-                        </Button>
-                      }
-                    >
-                      <p className="den-muted" style={{ margin: 0 }}>
-                        상단의 <strong>내 봇에 장착</strong> 버튼을 누르면 채팅 중 AI 봇이 이
-                        스킬을 즉시 활용합니다.
-                      </p>
-                    </FlatSection>
-                  ) : null}
-
                   <CodeSnippet
                     title="로컬 코딩 에이전트(Claude Code · Codex · Cursor)에서 적용"
                     description={
@@ -761,7 +1049,7 @@ function ExtensionDetailPage() {
                     code={`Co-op 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                   />
                 </div>
-              ) : null}
+              )}
             </div>
 
             <aside className="den-detail-aside">

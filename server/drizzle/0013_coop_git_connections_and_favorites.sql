@@ -102,7 +102,7 @@ SELECT
   '00000000-0000-4000-8000-00000000f001'::uuid,
   'haekii-official',
   'Haekii 공식 스킬',
-  'https://github.com/haekii-studio/skills',
+  'https://github.com/haekii-studio/agents',
   'main',
   ARRAY['skills', '.agents/skills']::text[],
   'public',

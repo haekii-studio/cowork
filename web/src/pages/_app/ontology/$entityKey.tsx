@@ -14,10 +14,10 @@ import {
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { DocumentReader } from "@/shared/ui/document-reader/document-reader";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { FlatSection } from "@/shared/ui/layout/settings-page";
-import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
 import { OntologyStatusBadge } from "@/shared/ui/status-badge";
 import { StructuredAttributesView } from "@/shared/ui/structured-attributes";
 
@@ -62,6 +62,7 @@ function OntologyReadOnlyDetailPage() {
         { label: "온톨로지", to: "/ontology" },
         { label: entity?.title ?? entityKey },
       ]}
+      maxWidth={1280}
       views={
         entity ? (
           <Tabs
@@ -121,14 +122,31 @@ function OntologyReadOnlyDetailPage() {
             <div className="den-flat-stack">
               {typeof entity.attributes.documentation === "string" &&
               entity.attributes.documentation.trim() ? (
-                <FlatSection title="상세 문서">
-                  <DenRichDocument value={entity.attributes.documentation} editable={false} />
-                </FlatSection>
+                <DocumentReader
+                  key={entity.entityKey}
+                  collectionTitle="ontology"
+                  activePath={`${entity.entityKey}.md`}
+                  activeRoleLabel="온톨로지 문서"
+                  content={entity.attributes.documentation}
+                  contentFormat={
+                    /<[a-z][\s\S]*>/i.test(entity.attributes.documentation) ? "html" : "markdown"
+                  }
+                  ontologyRefs={[
+                    ...entity.outgoingRelations.map((r) => ({
+                      targetEntityKey: r.toEntityKey,
+                      refField: r.relationType,
+                    })),
+                    ...entity.incomingRelations.map((r) => ({
+                      targetEntityKey: r.fromEntityKey,
+                      refField: `참조됨 · ${r.relationType}`,
+                    })),
+                  ]}
+                />
               ) : null}
 
               <FlatSection
                 title="구조화 속성"
-                description="이 데이터는 사내 Git 저장소(ontology/)에서 동기화됩니다. 수정은 원본 Git 저장소의 PR로 진행하세요."
+                description="이 데이터는 사내 Git 저장소(ontology/ · map/)에서 동기화됩니다. 수정은 원본 Git 저장소의 PR로 진행하세요."
               >
                 <StructuredAttributesView
                   attributes={entity.attributes}

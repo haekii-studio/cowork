@@ -3,6 +3,9 @@ import { Icon } from "@/shared/ui/icon";
 
 interface ChatMarkdownProps {
   content: string;
+  headingIdPrefix?: string;
+  stripFrontmatter?: boolean;
+  onRelativeLinkClick?: (href: string) => void;
 }
 
 type Block =
@@ -15,6 +18,28 @@ type Block =
   | { kind: "table"; headers: string[]; rows: string[][] }
   | { kind: "hr" }
   | { kind: "paragraph"; lines: string[] };
+
+function slugifyHeading(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[`*_~[\]()]/g, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function stripLeadingFrontmatter(markdown: string): string {
+  const normalized = markdown.replace(/\r\n/g, "\n");
+  return normalized.replace(/^---\n[\s\S]*?\n---\n*/, "");
+}
+
+function isRelativeDocHref(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("/")) return false;
+  return !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
+}
 
 function isSafeHref(raw: string): boolean {
   const trimmed = raw.trim();
@@ -189,7 +214,10 @@ function parseBlocks(markdown: string): Block[] {
 const INLINE_PATTERN =
   /(`[^`\n]+`)|(\[([^\]\n]+)\]\(([^)\s]+)\))|(\*\*([^*\n]+)\*\*)|(__([^_\n]+)__)|(~~([^~\n]+)~~)|(==([^=\n]+)==)|(<u>([^<\n]+)<\/u>)|(\*([^*\n]+)\*)/g;
 
-function renderInline(text: string): ReactNode[] {
+function renderInline(
+  text: string,
+  onRelativeLinkClick?: (href: string) => void,
+): ReactNode[] {
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -206,7 +234,19 @@ function renderInline(text: string): ReactNode[] {
     } else if (match[2] && match[3] !== undefined && match[4] !== undefined) {
       const label = match[3];
       const href = match[4];
-      if (isSafeHref(href)) {
+      if (onRelativeLinkClick && isRelativeDocHref(href)) {
+        nodes.push(
+          <button
+            key={key}
+            type="button"
+            className="coop-doc-inline-ref"
+            onClick={() => onRelativeLinkClick(href)}
+          >
+            <span>{label}</span>
+            <Icon name="arrow-right" size={11} />
+          </button>,
+        );
+      } else if (isSafeHref(href)) {
         const external = /^https?:\/\//i.test(href);
         nodes.push(
           <a
@@ -276,8 +316,23 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-export function ChatMarkdown({ content }: ChatMarkdownProps) {
-  const blocks = parseBlocks(content);
+export function ChatMarkdown({
+  content,
+  headingIdPrefix,
+  stripFrontmatter = false,
+  onRelativeLinkClick,
+}: ChatMarkdownProps) {
+  const source = stripFrontmatter ? stripLeadingFrontmatter(content) : content;
+  const blocks = parseBlocks(source);
+  const headingSeen = new Map<string, number>();
+
+  const nextHeadingId = (text: string): string | undefined => {
+    if (!headingIdPrefix) return undefined;
+    const base = slugifyHeading(text) || "section";
+    const count = headingSeen.get(base) ?? 0;
+    headingSeen.set(base, count + 1);
+    return `${headingIdPrefix}-${count === 0 ? base : `${base}-${count + 1}`}`;
+  };
 
   return (
     <>
@@ -285,11 +340,12 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
         const key = `${block.kind}-${index}`;
         switch (block.kind) {
           case "heading": {
-            const inner = renderInline(block.text);
-            if (block.level === 1) return <h1 key={key}>{inner}</h1>;
-            if (block.level === 2) return <h2 key={key}>{inner}</h2>;
-            if (block.level === 3) return <h3 key={key}>{inner}</h3>;
-            return <h4 key={key}>{inner}</h4>;
+            const inner = renderInline(block.text, onRelativeLinkClick);
+            const id = nextHeadingId(block.text);
+            if (block.level === 1) return <h1 key={key} id={id}>{inner}</h1>;
+            if (block.level === 2) return <h2 key={key} id={id}>{inner}</h2>;
+            if (block.level === 3) return <h3 key={key} id={id}>{inner}</h3>;
+            return <h4 key={key} id={id}>{inner}</h4>;
           }
           case "code":
             return <CodeBlock key={key} lang={block.lang} code={block.code} />;
@@ -299,7 +355,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
             return (
               <blockquote key={key}>
                 {block.lines.map((line, i) => (
-                  <p key={i}>{renderInline(line)}</p>
+                  <p key={i}>{renderInline(line, onRelativeLinkClick)}</p>
                 ))}
               </blockquote>
             );
@@ -316,7 +372,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
                     <span className="den-task-check" aria-hidden="true">
                       {item.checked ? <Icon name="check" size={11} /> : null}
                     </span>
-                    <div className="den-task-body">{renderInline(item.text)}</div>
+                    <div className="den-task-body">{renderInline(item.text, onRelativeLinkClick)}</div>
                   </li>
                 ))}
               </ul>
@@ -325,7 +381,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
             return (
               <ul key={key}>
                 {block.items.map((item, i) => (
-                  <li key={i}>{renderInline(item)}</li>
+                  <li key={i}>{renderInline(item, onRelativeLinkClick)}</li>
                 ))}
               </ul>
             );
@@ -333,7 +389,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
             return (
               <ol key={key}>
                 {block.items.map((item, i) => (
-                  <li key={i}>{renderInline(item)}</li>
+                  <li key={i}>{renderInline(item, onRelativeLinkClick)}</li>
                 ))}
               </ol>
             );
@@ -344,7 +400,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
                   <thead>
                     <tr>
                       {block.headers.map((h, i) => (
-                        <th key={i}>{renderInline(h)}</th>
+                        <th key={i}>{renderInline(h, onRelativeLinkClick)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -352,7 +408,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
                     {block.rows.map((row, ri) => (
                       <tr key={ri}>
                         {block.headers.map((_, ci) => (
-                          <td key={ci}>{renderInline(row[ci] ?? "")}</td>
+                          <td key={ci}>{renderInline(row[ci] ?? "", onRelativeLinkClick)}</td>
                         ))}
                       </tr>
                     ))}
@@ -366,7 +422,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
                 {block.lines.map((line, i) => (
                   <Fragment key={i}>
                     {i > 0 ? <br /> : null}
-                    {renderInline(line)}
+                    {renderInline(line, onRelativeLinkClick)}
                   </Fragment>
                 ))}
               </p>

@@ -576,3 +576,1106 @@
     flex-wrap: wrap;
   }
 }
+
+/* ============================================================================
+   5. 공용 집중 문서 리더 (DocumentReader) & 스킬 관계 맵 (SkillGraphView)
+   ============================================================================ */
+
+.coop-doc-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+}
+
+.coop-doc-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  flex-wrap: wrap;
+  padding-bottom: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.coop-doc-detail-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.coop-doc-detail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.coop-doc-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.coop-doc-detail-title {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hkui-sys-color-text-loud);
+}
+
+.coop-doc-detail-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-s);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.5;
+}
+
+.coop-doc-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  flex-wrap: wrap;
+}
+
+.coop-doc-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: var(--hkui-sys-space-l);
+  align-items: start;
+}
+
+.coop-reader-shell {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-l);
+  background: var(--hkui-sys-color-surface-default);
+  overflow: hidden;
+}
+
+.coop-reader-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 58%, var(--hkui-sys-color-surface-default));
+}
+
+.coop-reader-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.coop-reader-crumb-root {
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+  flex-shrink: 0;
+}
+
+.coop-reader-crumb-sep {
+  opacity: 0.45;
+}
+
+.coop-reader-crumb-path {
+  color: var(--hkui-sys-color-text-loud);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-reader-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.coop-reader-mobile-drawer-btn {
+  display: none;
+  appearance: none;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.coop-reader-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 540px;
+}
+
+.coop-reader-shell[data-left] .coop-reader-body {
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+
+.coop-reader-shell[data-right] .coop-reader-body {
+  grid-template-columns: minmax(0, 1fr) 244px;
+}
+
+.coop-reader-shell[data-left][data-right] .coop-reader-body {
+  grid-template-columns: 232px minmax(0, 1fr) 236px;
+}
+
+.coop-reader-left {
+  border-right: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 44%, var(--hkui-sys-color-surface-default));
+  padding: 14px 10px;
+  min-width: 0;
+}
+
+.coop-reader-right {
+  border-left: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 44%, var(--hkui-sys-color-surface-default));
+  padding: 16px 14px;
+  min-width: 0;
+}
+
+.coop-reader-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--hkui-sys-color-text-quiet);
+  padding: 0 8px 6px;
+}
+
+.coop-reader-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 16px;
+}
+
+.coop-reader-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coop-reader-folder-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.coop-reader-folder-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: var(--hkui-sys-radius-s);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.coop-reader-folder-toggle:hover {
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.coop-reader-folder-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coop-reader-tree-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  padding: 6px 8px;
+  border-radius: var(--hkui-sys-radius-s);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.coop-reader-tree-item-nested {
+  padding-left: 22px;
+}
+
+.coop-reader-tree-item:hover {
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.coop-reader-tree-item[data-active] {
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-weight: 600;
+}
+
+.coop-reader-tree-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
+}
+
+.coop-reader-tree-meta {
+  font-size: 10.5px;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.coop-reader-role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--hkui-sys-color-neutral-fill-loud);
+}
+
+.coop-reader-role-dot[data-role="entry"] {
+  background: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.coop-reader-role-dot[data-role="reference"] {
+  background: var(--hkui-sys-color-success-fill-loud);
+}
+
+.coop-reader-role-dot[data-role="script"] {
+  background: var(--hkui-sys-color-warning-fill-loud);
+}
+
+/* 중앙 집중 읽기 캔버스 */
+.coop-reader-canvas {
+  min-width: 0;
+  padding: 32px clamp(20px, 4vw, 48px) 44px;
+  background: var(--hkui-sys-color-surface-default);
+}
+
+.coop-reader-prose {
+  max-width: 70ch;
+  margin: 0 auto;
+}
+
+.coop-reader-shell[data-focus] .coop-reader-prose {
+  max-width: 76ch;
+}
+
+.coop-reader-loading {
+  display: flex;
+  justify-content: center;
+  padding: 72px 0;
+}
+
+.coop-reader-fm-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: var(--hkui-sys-space-m);
+}
+
+.coop-reader-markdown {
+  font-size: 15px;
+  line-height: 1.78;
+}
+
+.coop-reader-markdown h1 {
+  font-size: 1.65em;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  margin-top: 0;
+  margin-bottom: 0.7em;
+  scroll-margin-top: 24px;
+}
+
+.coop-reader-markdown h2 {
+  font-size: 1.25em;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  margin-top: 1.9em;
+  margin-bottom: 0.55em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  scroll-margin-top: 24px;
+}
+
+.coop-reader-markdown h3,
+.coop-reader-markdown h4 {
+  margin-top: 1.5em;
+  margin-bottom: 0.45em;
+  scroll-margin-top: 24px;
+}
+
+.coop-doc-inline-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border: 1px solid var(--hkui-sys-color-brand-border-quiet);
+  border-radius: var(--hkui-sys-radius-s);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
+  font-size: 0.88em;
+  font-weight: 600;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.coop-doc-inline-ref:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+}
+
+.coop-reader-binary-image {
+  display: flex;
+  justify-content: center;
+  padding: var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-m);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.coop-reader-binary-image img {
+  max-width: 100%;
+  max-height: 520px;
+  border-radius: var(--hkui-sys-radius-s);
+}
+
+.coop-reader-raw-code {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* 우측 인스펙터 / 목차 */
+.coop-reader-inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  position: sticky;
+  top: 16px;
+}
+
+.coop-reader-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.coop-reader-toc {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 1.5px solid var(--hkui-sys-color-surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coop-reader-toc li[data-level="3"] {
+  padding-left: 10px;
+}
+
+.coop-reader-toc li[data-level="4"] {
+  padding-left: 18px;
+}
+
+.coop-reader-toc-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.45;
+  padding: 3px 4px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--hkui-sys-radius-xs);
+  transition: color 140ms ease;
+}
+
+.coop-reader-toc-link:hover {
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.coop-reader-toc-link[data-active] {
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-weight: 600;
+}
+
+.coop-reader-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coop-reader-rel-item {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--hkui-sys-radius-m);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.coop-reader-rel-item:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.coop-reader-rel-name {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-reader-rel-hint {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.coop-reader-insp-footer {
+  padding-top: var(--hkui-sys-space-s);
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.coop-reader-insp-footer .hkui-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.coop-reader-mobile-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  padding: var(--hkui-sys-space-m);
+  max-height: 76dvh;
+  overflow-y: auto;
+}
+
+.coop-reader-mobile-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 에이전트 스킬 관계 맵 (도트 그리드 + 베지어 노드-엣지) */
+.coop-graph-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-l);
+  background: var(--hkui-sys-color-surface-default);
+  overflow: hidden;
+  min-height: 520px;
+}
+
+.coop-graph-canvas-wrap {
+  position: relative;
+  min-width: 0;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 56%, var(--hkui-sys-color-surface-default));
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--hkui-sys-color-surface-border) 90%, transparent) 1.15px,
+    transparent 1.15px
+  );
+  background-size: 18px 18px;
+}
+
+.coop-graph-scroll {
+  width: 100%;
+  height: 100%;
+  min-height: 520px;
+  overflow: auto;
+  padding: 12px;
+}
+
+.coop-graph-stage {
+  position: relative;
+  transform-origin: top left;
+  transition: transform 160ms ease;
+}
+
+.coop-graph-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.coop-graph-edge {
+  fill: none;
+  stroke: var(--hkui-sys-color-text-quiet);
+  stroke-opacity: 0.34;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  transition: stroke 150ms ease, stroke-opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.coop-graph-edge[data-explicit] {
+  stroke-opacity: 0.52;
+}
+
+.coop-graph-edge[data-hot] {
+  stroke: var(--hkui-sys-color-brand-fill-loud);
+  stroke-opacity: 0.96;
+  stroke-width: 2.1;
+}
+
+.coop-graph-port {
+  fill: var(--hkui-sys-color-surface-default);
+  stroke: var(--hkui-sys-color-text-quiet);
+  stroke-opacity: 0.45;
+  stroke-width: 1.5;
+}
+
+.coop-graph-port[data-hot] {
+  fill: var(--hkui-sys-color-brand-fill-loud);
+  stroke: var(--hkui-sys-color-brand-fill-loud);
+  stroke-opacity: 1;
+}
+
+.coop-graph-node {
+  position: absolute;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: var(--hkui-sys-radius-m);
+  border: 1.5px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--hkui-sys-shadow-s);
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.coop-graph-node:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  transform: translateY(-1px);
+}
+
+.coop-graph-node[data-selected] {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  box-shadow: 0 0 0 3px var(--hkui-sys-color-brand-fill-quiet), var(--hkui-sys-shadow-m);
+}
+
+.coop-graph-node-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.coop-graph-node-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.coop-graph-node-pill[data-kind="entry"] {
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.coop-graph-node-pill[data-kind="ontology"] {
+  background: var(--hkui-sys-color-success-fill-quiet);
+  color: var(--hkui-sys-color-success-text-normal);
+}
+
+.coop-graph-node-pill[data-kind="script"] {
+  background: var(--hkui-sys-color-warning-fill-quiet);
+  color: var(--hkui-sys-color-warning-text-normal);
+}
+
+.coop-graph-node-meta {
+  font-size: 10px;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-graph-node-title {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-loud);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-graph-node-summary {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--hkui-sys-color-text-quiet);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.coop-graph-zoom {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--hkui-sys-color-surface-default);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  box-shadow: var(--hkui-sys-shadow-m);
+}
+
+.coop-graph-zoom-btn,
+.coop-graph-zoom-val {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 3px 7px;
+}
+
+.coop-graph-zoom-btn:hover,
+.coop-graph-zoom-val:hover {
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.coop-graph-inspector {
+  border-left: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  padding: var(--hkui-sys-space-m);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+}
+
+.coop-graph-insp-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coop-graph-insp-title {
+  margin: 2px 0 0;
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-loud);
+  word-break: break-all;
+}
+
+.coop-graph-insp-path {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.coop-graph-insp-desc {
+  margin: 4px 0 6px;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.6;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.coop-graph-insp-footer .hkui-button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ============================================================================
+   6. 고품질 파일 첨부 UI (이중 베젤 드롭존 · 알약 행 · 오디오 파형 · 이미지 스트립)
+   ============================================================================ */
+
+.coop-dropzone-bezel {
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.coop-dropzone-bezel[data-dragging] {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.coop-dropzone-bezel[data-disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.coop-dropzone-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 18px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--hkui-sys-color-neutral-border-normal);
+  background: var(--hkui-sys-color-surface-default);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.coop-dropzone-bezel[data-compact] .coop-dropzone-inner {
+  flex-direction: row;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+.coop-dropzone-inner:hover,
+.coop-dropzone-bezel[data-dragging] .coop-dropzone-inner {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  background: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 45%, var(--hkui-sys-color-surface-default));
+}
+
+.coop-dropzone-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  flex-shrink: 0;
+}
+
+.coop-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coop-dropzone-title {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-loud);
+}
+
+.coop-dropzone-desc {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.coop-att-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px 4px;
+}
+
+.coop-att-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coop-att-pill-frame {
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.coop-att-pill-frame[data-status="error"] {
+  border-color: var(--hkui-sys-color-danger-border-normal);
+  background: var(--hkui-sys-color-danger-fill-quiet);
+}
+
+.coop-att-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px 7px 10px;
+  border-radius: 11px;
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  min-width: 0;
+}
+
+.coop-att-row-link {
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.coop-att-row-link:hover {
+  background: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 32%, var(--hkui-sys-color-surface-default));
+}
+
+.coop-att-type-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.coop-att-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-loud);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-att-size,
+.coop-att-time {
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+  flex-shrink: 0;
+}
+
+.coop-att-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--hkui-sys-color-surface-border);
+  flex-shrink: 0;
+}
+
+.coop-att-icon-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.coop-att-icon-btn:hover {
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-loud);
+}
+
+/* 오디오 파형 */
+.coop-att-audio-row {
+  gap: 8px;
+}
+
+.coop-att-wave {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 24px;
+  cursor: pointer;
+  padding: 0 2px;
+  min-width: 96px;
+}
+
+.coop-att-wave-bar {
+  flex: 1 1 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 32%, transparent);
+  transition: background-color 120ms ease;
+}
+
+.coop-att-wave-bar[data-played] {
+  background: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.coop-att-play-btn {
+  appearance: none;
+  border: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--hkui-sys-color-text-loud);
+  color: var(--hkui-sys-color-surface-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* 이미지 썸네일 스트립 */
+.coop-att-thumb-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.coop-att-thumb-tile {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.coop-att-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 13px;
+  display: block;
+}
+
+.coop-att-thumb-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hkui-sys-color-surface-default) 84%, transparent);
+  color: var(--hkui-sys-color-text-loud);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.coop-att-thumb-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--hkui-sys-color-surface-default);
+  background: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-loud);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--hkui-sys-shadow-s);
+}
+
+.coop-att-thumb-add {
+  appearance: none;
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--hkui-sys-color-neutral-border-normal);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.coop-att-thumb-add:hover {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.den-attach-img-btn {
+  position: relative;
+}
+
+@media (max-width: 960px) {
+  .coop-reader-shell[data-left] .coop-reader-body,
+  .coop-reader-shell[data-right] .coop-reader-body,
+  .coop-reader-shell[data-left][data-right] .coop-reader-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coop-reader-left,
+  .coop-reader-right,
+  .coop-reader-desktop-only {
+    display: none;
+  }
+
+  .coop-reader-mobile-drawer-btn {
+    display: inline-flex;
+  }
+
+  .coop-reader-canvas {
+    padding: 22px 16px 32px;
+  }
+
+  .coop-graph-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coop-graph-inspector {
+    border-left: 0;
+    border-top: 1px solid var(--hkui-sys-color-surface-border);
+  }
+
+  .coop-doc-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

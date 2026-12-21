@@ -639,18 +639,31 @@ export class GitHostClientImpl implements GitHostClientPort {
   }
 
   private static discoverOntologyFiles(repoRoot: string): DiscoveredOntologyFile[] {
-    const ontologyDir = path.join(repoRoot, "ontology");
-    if (!fs.existsSync(ontologyDir) || !fs.statSync(ontologyDir).isDirectory()) {
-      return [];
+    const roots = ["ontology", "map"];
+    const discovered: DiscoveredOntologyFile[] = [];
+    const seen = new Set<string>();
+
+    for (const relRoot of roots) {
+      const targetDir = path.join(repoRoot, relRoot);
+      if (!fs.existsSync(targetDir) || !fs.statSync(targetDir).isDirectory()) {
+        continue;
+      }
+
+      const relFiles = GitHostClientImpl.listFilesRecursive(targetDir).filter((rel) =>
+        /\.(yaml|yml)$/i.test(rel),
+      );
+      for (const rel of relFiles) {
+        const filename = `${relRoot}/${rel}`;
+        if (seen.has(filename)) continue;
+        seen.add(filename);
+        discovered.push({
+          filename,
+          content: fs.readFileSync(path.join(targetDir, rel), "utf8"),
+        });
+      }
     }
 
-    const relFiles = GitHostClientImpl.listFilesRecursive(ontologyDir).filter((rel) =>
-      /\.(yaml|yml)$/i.test(rel),
-    );
-    return relFiles.map((rel) => ({
-      filename: `ontology/${rel}`,
-      content: fs.readFileSync(path.join(ontologyDir, rel), "utf8"),
-    }));
+    return discovered;
   }
 
   private static listFilesRecursive(baseDir: string, currentDir = baseDir): string[] {

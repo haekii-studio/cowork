@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Badge,
@@ -11,6 +11,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { FileDropzone } from "@/shared/ui/file-dropzone";
 import { Icon } from "@/shared/ui/icon";
 import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
@@ -184,37 +185,45 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
     },
   });
 
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    if (!ALLOWED_IMAGE_MIMES.has(file.type)) {
+  const handleFilesSelected = async (files: FileList) => {
+    const remaining = Math.max(0, 4 - media.length);
+    if (remaining === 0) {
       toast.show({
-        title: "지원하지 않는 형식",
-        description: "PNG, JPEG, WebP, GIF 이미지만 첨부할 수 있습니다.",
-        color: "warning",
-      });
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      toast.show({
-        title: "파일 크기 초과",
-        description: "이미지는 파일당 4MB 이하만 업로드할 수 있습니다.",
+        title: "이미지는 최대 4장까지 첨부할 수 있습니다.",
         color: "warning",
       });
       return;
     }
 
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      uploadMutation.mutate({
-        mimeType: file.type as "image/png" | "image/jpeg" | "image/webp" | "image/gif",
-        dataBase64: dataUrl,
-        alt: file.name.replace(/\.[^.]+$/, ""),
-      });
-    } catch {
-      toast.show({ title: "이미지 파일을 읽지 못했습니다.", color: "danger" });
+    const picked = Array.from(files).slice(0, remaining);
+    for (const file of picked) {
+      if (!ALLOWED_IMAGE_MIMES.has(file.type)) {
+        toast.show({
+          title: "지원하지 않는 형식",
+          description: "PNG, JPEG, WebP, GIF 이미지만 첨부할 수 있습니다.",
+          color: "warning",
+        });
+        continue;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        toast.show({
+          title: "파일 크기 초과",
+          description: "이미지는 파일당 4MB 이하만 업로드할 수 있습니다.",
+          color: "warning",
+        });
+        continue;
+      }
+
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        uploadMutation.mutate({
+          mimeType: file.type as "image/png" | "image/jpeg" | "image/webp" | "image/gif",
+          dataBase64: dataUrl,
+          alt: file.name.replace(/\.[^.]+$/, ""),
+        });
+      } catch {
+        toast.show({ title: "이미지 파일을 읽지 못했습니다.", color: "danger" });
+      }
     }
   };
 
@@ -330,36 +339,67 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
           />
         </div>
 
-        {/* 이미지 첨부 */}
+        {/* 이미지 첨부 (이중 베젤 드롭존 + 정사각 라운드 썸네일 스트립) */}
         <div className="den-stack-xs">
           <input
             ref={fileInputRef}
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
+            multiple
             style={{ display: "none" }}
-            onChange={(e) => void handleFileChange(e)}
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                void handleFilesSelected(e.target.files);
+              }
+              e.target.value = "";
+            }}
           />
 
-          {media.length > 0 ? (
-            <div className="den-composer-media-list">
+          {media.length === 0 ? (
+            <FileDropzone
+              compact
+              title="이미지를 끌어다 놓거나 클릭해 첨부하세요"
+              description="PNG · JPEG · WebP · GIF · 최대 4장 (장당 4MB)"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              busy={uploadMutation.isPending}
+              onFilesSelected={(files) => void handleFilesSelected(files)}
+            />
+          ) : (
+            <div className="coop-att-thumb-strip">
               {media.map((item, idx) => (
-                <div key={`${item.url}-${idx}`} className="den-composer-media-thumb">
-                  <img src={item.url} alt={item.alt || "첨부 미리보기"} />
-                  <Button
+                <div key={`${item.url}-${idx}`} className="coop-att-thumb-tile">
+                  <img
+                    src={item.url}
+                    alt={item.alt || "첨부 미리보기"}
+                    className="coop-att-thumb-img"
+                  />
+                  <button
                     type="button"
-                    variant="filled"
-                    color="neutral"
-                    size="xs"
-                    className="den-composer-remove-btn"
+                    className="coop-att-thumb-remove"
                     aria-label="이미지 제거"
                     onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
                   >
-                    <Icon name="close" size={12} />
-                  </Button>
+                    <Icon name="close" size={11} />
+                  </button>
                 </div>
               ))}
+              {media.length < 4 ? (
+                <button
+                  type="button"
+                  className="coop-att-thumb-add"
+                  aria-label="이미지 더 추가"
+                  disabled={uploadMutation.isPending}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {uploadMutation.isPending ? (
+                    <Spinner size="s" label="업로드 중" />
+                  ) : (
+                    <Icon name="plus" size={18} />
+                  )}
+                </button>
+              ) : null}
             </div>
-          ) : null}
+          )}
         </div>
 
         {/* 링크 프리뷰 · 관련 지식 · 태그 (선택 고급 옵션) */}
