@@ -1266,7 +1266,7 @@
   gap: var(--hkui-sys-space-m);
 }
 
-/* 전체 페이지 빈 상태는 세로 정중앙보다 살짝 위(광학 중심 ~42%)에 배치한다 */
+/* 전체 페이지 빈 상태는 세로 정중앙보다 살짝 위(광학 중심)에 넉넉한 풀블리드 공간으로 배치한다 */
 .den-page-inner > .hkui-empty-state,
 .den-empty-stage {
   flex: 1 1 auto;
@@ -1274,87 +1274,59 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: clamp(300px, 56dvh, 520px);
-  padding-block: var(--hkui-sys-space-l) clamp(3rem, 12dvh, 7.5rem);
-}
-
-/* 풀컬러 베이어 디더링 빈 상태 일러스트 — 와이드 풀-블리드 상단 페이드(안 3) · 컴팩트(모달용) · 분할 뷰 좌측 숨김 */
-.den-empty-hero.hkui-empty-state {
   width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
-  padding-top: var(--hkui-sys-space-m);
-  padding-bottom: var(--hkui-sys-space-xl);
+  min-height: clamp(320px, 54dvh, 480px);
 }
 
-.den-empty-hero.hkui-empty-state > [slot="illustration"] {
+/* 라인 필드(line-field) 빈 상태 — 패딩 있는 페이지 본문에서는 좌우 끝이 자연스럽게 스며들고, 풀블리드 패널에서는 끝까지 뻗는다 */
+.den-empty-line.hkui-empty-state {
   width: 100%;
-  margin-block-end: calc(-1 * clamp(14px, 2.6vw, 28px));
-  pointer-events: none;
 }
 
-.den-empty-hero.hkui-empty-state > [slot="illustration"] img.den-empty-hero-art {
-  width: min(100%, 620px);
-  height: auto;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
+.den-page-inner .den-empty-line.hkui-empty-state > [slot="illustration"][data-art="line-field"] {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
 }
 
-.den-empty-hero.hkui-empty-state[data-size="s"] > [slot="illustration"] img.den-empty-hero-art {
-  width: min(100%, 540px);
+.den-empty-compact.hkui-empty-state:has(> [slot="illustration"][data-art="line-field"]) {
+  min-height: 13.5rem;
+  padding-block: 4rem var(--hkui-sys-space-l);
 }
 
-.den-empty-hero.hkui-empty-state[data-size="l"] > [slot="illustration"] img.den-empty-hero-art {
-  width: min(100%, 680px);
+/* 분할 뷰 상세 패널·인앱 호스트·검색 모달에서는 패딩을 걷어내 선이 패널 끝까지 자연스럽게 닿게 한다 */
+.den-inbox-center-state:has(> .den-empty-line),
+.den-app-host-state:has(> .den-empty-line),
+.den-cmd-empty:has(> .den-empty-line) {
+  width: 100%;
+  padding: 0;
+  align-items: stretch;
 }
 
-/* 하단 디더링 페이드 위에 텍스트와 CTA가 또렷하게 올라오도록 쌓임 순서를 확보한다 */
-.den-empty-hero.hkui-empty-state > :not([slot="illustration"]) {
-  position: relative;
-  z-index: 1;
+.den-inbox-center-state:has(> .den-empty-line) .den-empty-line,
+.den-app-host-state:has(> .den-empty-line) .den-empty-line {
+  flex: 1 1 auto;
 }
 
-.den-empty-compact.hkui-empty-state > [slot="illustration"] img.den-empty-dither-art {
-  width: clamp(160px, 44vw, 224px);
-  height: auto;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
-}
-
-/* 데스크탑 분할 뷰 좌측 좁은 리스트 영역에서는 중복 그림을 숨기고 우측 본문 한쪽에만 집중한다 */
+/* 데스크탑 분할 뷰 좌측 좁은 리스트 영역에서는 중복 배경 선을 숨기고 우측 본문 한쪽에만 집중한다 */
 @media (min-width: 768px) {
+  .den-inbox-list-pane .den-empty-hide-desktop.hkui-empty-state {
+    min-height: 0;
+    padding-block: var(--hkui-sys-space-xl);
+  }
+
   .den-inbox-list-pane .den-empty-hide-desktop > [slot="illustration"] {
     display: none;
   }
 }
 
 @media (min-width: 960px) {
+  .den-msg-list-pane .den-empty-hide-desktop.hkui-empty-state {
+    min-height: 0;
+    padding-block: var(--hkui-sys-space-xl);
+  }
+
   .den-msg-list-pane .den-empty-hide-desktop > [slot="illustration"] {
     display: none;
-  }
-}
-
-@media (max-width: 767px) {
-  .den-empty-hero.hkui-empty-state {
-    padding-inline: var(--hkui-sys-space-s);
-  }
-  .den-empty-hero.hkui-empty-state > [slot="illustration"] {
-    width: calc(100% + var(--hkui-sys-space-m));
-    margin-inline: calc(-1 * var(--hkui-sys-space-s));
-    margin-block-end: -14px;
-  }
-  .den-empty-hero.hkui-empty-state > [slot="illustration"] img.den-empty-hero-art {
-    width: 100%;
-  }
-}
-
-:root[data-hkui-color-scheme="dark"] .den-empty-dither-art {
-  filter: brightness(0.93) contrast(1.04);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-hkui-color-scheme="light"]) .den-empty-dither-art {
-    filter: brightness(0.93) contrast(1.04);
   }
 }
 

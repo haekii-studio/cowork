@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Badge, Button, Callout, Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
+import { Badge, Button, Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -386,19 +386,56 @@ export function InAppHost({
         </div>
       ) : appQuery.isError ? (
         <div className="den-app-host-state">
-          <Callout color="danger" size="m">
-            <p>
-              {appQuery.error instanceof ProblemDetailsError
-                ? appQuery.error.message
-                : "인앱 정보를 불러오지 못했습니다."}
-            </p>
-          </Callout>
+          {(() => {
+            const err = appQuery.error;
+            const status = err instanceof ProblemDetailsError ? err.status : 0;
+            const offline = typeof navigator !== "undefined" && !navigator.onLine;
+            const kind = offline
+              ? "offline"
+              : status === 403
+                ? "no-access"
+                : status === 404
+                  ? "not-found"
+                  : "error";
+            const title = offline
+              ? "네트워크 연결이 끊어졌습니다"
+              : status === 403
+                ? "이 인앱에 접근할 권한이 없습니다"
+                : status === 404
+                  ? "인앱을 찾을 수 없습니다"
+                  : "인앱 정보를 불러오지 못했습니다";
+            const description =
+              err instanceof ProblemDetailsError
+                ? err.message
+                : offline
+                  ? "인터넷 연결이 복구되면 다시 시도해 주세요."
+                  : "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+            return (
+              <DenEmptyState
+                stage
+                kind={kind}
+                title={title}
+                description={description}
+                actions={
+                  status === 403 || status === 404 ? (
+                    <Button variant="outlined" size="s" render={<Link to="/catalog" />}>
+                      마켓스토어로 돌아가기
+                    </Button>
+                  ) : (
+                    <Button variant="outlined" size="s" onClick={() => void appQuery.refetch()}>
+                      다시 시도
+                    </Button>
+                  )
+                }
+              />
+            );
+          })()}
         </div>
       ) : !app || !iframeSrc ? (
         <div className="den-app-host-state">
           <DenEmptyState
             stage
-            kind="empty"
+            kind={mode === "admin" ? "no-access" : "not-found"}
             title={
               mode === "admin"
                 ? "이 인앱은 별도 관리 화면을 제공하지 않습니다"

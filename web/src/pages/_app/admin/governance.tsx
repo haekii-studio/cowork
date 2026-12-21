@@ -305,7 +305,7 @@ function AdminGovernancePage() {
           ) : unifiedReviews.length === 0 ? (
             <DenEmptyState
               stage
-              kind="empty"
+              kind="all-done"
               title="검토 대기 중인 요청이 없습니다"
               description={
                 reviewFilter === "all"

@@ -272,9 +272,18 @@ function FeedHomePage() {
             </div>
           ) : feedQuery.isError ? (
             <DenEmptyState
-              kind="error"
-              title="피드를 불러오지 못했습니다"
-              description="잠시 후 다시 시도해 주세요."
+              stage
+              kind={typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"}
+              title={
+                typeof navigator !== "undefined" && !navigator.onLine
+                  ? "네트워크 연결을 기다리고 있습니다"
+                  : "피드를 불러오지 못했습니다"
+              }
+              description={
+                typeof navigator !== "undefined" && !navigator.onLine
+                  ? "인터넷 연결이 복구되면 최신 피드를 자동으로 불러옵니다."
+                  : "잠시 후 다시 시도해 주세요."
+              }
               actions={
                 <Button variant="outlined" size="s" onClick={() => void feedQuery.refetch()}>
                   다시 시도

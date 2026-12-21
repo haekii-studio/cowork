@@ -309,7 +309,7 @@ function NotificationsPage() {
               <DenEmptyState
                 size="s"
                 hideIllustration="desktop"
-                kind={searchText.trim() || readFilter === "unread" ? "search" : "empty"}
+                kind={searchText.trim() ? "search" : "all-done"}
                 title={
                   readFilter === "unread"
                     ? "읽지 않은 알림이 없습니다"
@@ -430,13 +430,19 @@ function NotificationsPage() {
                 size="m"
                 stage
                 kind={
-                  filteredItems.length === 0 && !searchText.trim() && readFilter !== "unread"
-                    ? "empty"
+                  filteredItems.length === 0
+                    ? searchText.trim()
+                      ? "search"
+                      : "all-done"
                     : "unselected"
                 }
                 title={
                   filteredItems.length === 0
-                    ? "도착한 알림이 없습니다"
+                    ? readFilter === "unread"
+                      ? "모든 알림을 확인했습니다"
+                      : searchText.trim()
+                        ? "일치하는 알림이 없습니다"
+                        : "도착한 알림이 없습니다"
                     : "알림을 선택해 내용을 확인하세요"
                 }
                 description={

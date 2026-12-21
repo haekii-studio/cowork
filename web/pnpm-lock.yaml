@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@haekii-studio/ui':
-        specifier: ^0.7.1
-        version: 0.7.1
+        specifier: ^0.8.0
+        version: 0.8.0
       '@haekii-studio/ui-react':
         specifier: ^0.7.1
         version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -695,6 +695,9 @@ packages:
 
   '@haekii-studio/ui@0.7.1':
     resolution: {integrity: sha512-CfcZY6aIBEyfrco6maOIrduNSHCFU6sNhtMn0P3MksKK9mIHSspmTDXagCh6X/XvbnYhmvn7FTHX637+c/BxgQ==}
+
+  '@haekii-studio/ui@0.8.0':
+    resolution: {integrity: sha512-tXznVdt7JkwqD8ANd4yA2y8JqUvFIOuPMlfePqQCCkfyfrf1CqlajiCiPGOhMu25d37roTUknunSLErN6z7ZIw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3696,6 +3699,15 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@haekii-studio/ui@0.7.1':
+    dependencies:
+      '@zag-js/combobox': 1.49.0
+      '@zag-js/menu': 1.49.0
+      '@zag-js/popover': 1.49.0
+      '@zag-js/tabs': 1.49.0
+      '@zag-js/toast': 1.49.0
+      '@zag-js/tooltip': 1.49.0
+
+  '@haekii-studio/ui@0.8.0':
     dependencies:
       '@zag-js/combobox': 1.49.0
       '@zag-js/menu': 1.49.0
