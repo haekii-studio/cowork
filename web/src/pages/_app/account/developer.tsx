@@ -51,13 +51,13 @@ const MEMBER_SCOPES: Array<{ scope: PatScope; label: string }> = [
   { scope: "mcp:read", label: "mcp:read — MCP 기본 연결 (필수)" },
   { scope: "ontology:read", label: "ontology:read — 회사 지식 조회" },
   { scope: "ontology:propose", label: "ontology:propose — 회사 지식 등록 요청" },
-  { scope: "catalog:read", label: "catalog:read — 마켓스토어·규칙 조회" },
+  { scope: "catalog:read", label: "catalog:read — 익스텐션·스킬·규칙 조회" },
   { scope: "projects:write", label: "projects:write — 에이전트 원클릭 프로젝트 온보딩 (권장)" },
 ];
 
 const ADMIN_EXTRA_SCOPES: Array<{ scope: PatScope; label: string }> = [
   { scope: "ontology:write", label: "ontology:write — 회사 지식 수정 · 승인" },
-  { scope: "catalog:write", label: "catalog:write — 마켓 등록 · 동기화" },
+  { scope: "catalog:write", label: "catalog:write — 익스텐션 등록 · Git 동기화" },
 ];
 
 function AccountDeveloperPage() {

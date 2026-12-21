@@ -241,7 +241,8 @@ function AdminBrandingPage() {
         { label: "워크스페이스" },
       ]}
       description="회사 이름·로고·아이콘 브랜딩과 초대 메일·로그인 2FA용 SMTP 서버를 한곳에서 설정합니다."
-      views={
+    >
+      <div style={{ borderBottom: "1px solid var(--hkui-sys-color-surface-border)" }}>
         <Tabs
           label="워크스페이스 설정 보기"
           variant="plain"
@@ -254,8 +255,7 @@ function AdminBrandingPage() {
             <TabsTab value="smtp">SMTP 메일 · 2FA</TabsTab>
           </TabsList>
         </Tabs>
-      }
-    >
+      </div>
       {activeTab === "smtp" ? (
         <AdminSmtpPanel />
       ) : (
@@ -295,7 +295,7 @@ function AdminBrandingPage() {
                 <TextField
                   value={tagline}
                   onChange={(e) => setTaglineDraft(e.target.value)}
-                  placeholder="예: AI 회사 본부 · 온톨로지 · 마켓스토어"
+                  placeholder="예: 개발 팀을 위한 셀프호스트 코워크 본부 — Git · 인앱 · AI"
                   maxLength={120}
                 />
               </Field>

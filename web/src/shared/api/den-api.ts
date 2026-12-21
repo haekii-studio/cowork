@@ -168,7 +168,7 @@ export const meQueryOptions = () =>
 
 export const DEFAULT_BRANDING: PublicBrandingView = {
   name: "Co-op",
-  tagline: "AI 회사 본부 · 온톨로지 · 마켓스토어",
+  tagline: "개발 팀을 위한 셀프호스트 코워크 본부 — Git · 인앱 · AI",
   themeColor: "#111318",
   hasCustomLogo: false,
   logoVersion: 0,

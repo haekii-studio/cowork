@@ -517,7 +517,7 @@ function ExtensionsPage() {
             ) : null}
 
             {/* 능력 배지 필터 */}
-            <div className="den-row-between" style={{ flexWrap: "wrap", gap: "8px" }}>
+            <div className="coop-ext-subfilter-bar">
               <SegmentedControl
                 label="앱 능력 필터"
                 size="xs"
@@ -608,7 +608,7 @@ function ExtensionsPage() {
               </FlatSection>
             ) : null}
 
-            <div className="den-row-between" style={{ flexWrap: "wrap", gap: "8px" }}>
+            <div className="coop-ext-subfilter-bar">
               <SegmentedControl
                 label="실행 환경 필터"
                 size="xs"

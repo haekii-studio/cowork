@@ -91,8 +91,8 @@ const PROVIDER_META: Record<
 };
 
 const WIZARD_STEPS = [
-  { id: "auth", label: "1. 호스팅 · 인증 검증" },
-  { id: "repos", label: "2. 저장소 선택 · 웹훅" },
+  { id: "auth", label: "호스팅 · 인증 검증" },
+  { id: "repos", label: "저장소 선택 · 웹훅" },
 ] as const;
 
 const SYNC_STATUS_LABELS: Record<GitConnectionRepoView["lastSyncStatus"], string> = {
@@ -914,7 +914,7 @@ function AdminGitPage() {
                                   <th scope="col">저장소 · 브랜치</th>
                                   <th scope="col">발견된 자산</th>
                                   <th scope="col">상태</th>
-                                  <th scope="col" className="den-table-action-col" aria-label="작업" />
+                                  <th scope="col" className="coop-git-repo-action-col" aria-label="작업" />
                                 </tr>
                               </thead>
                               <tbody>
@@ -998,8 +998,8 @@ function AdminGitPage() {
                                           ) : null}
                                         </div>
                                       </td>
-                                      <td className="den-table-action-col">
-                                        <div className="den-row" style={{ gap: "4px", justifyContent: "flex-end" }}>
+                                      <td className="coop-git-repo-action-col">
+                                        <div className="coop-git-repo-actions">
                                           <Button
                                             type="button"
                                             size="xs"

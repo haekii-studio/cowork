@@ -215,8 +215,8 @@ function AccountProfilePage() {
           label="역할 · 권한"
           description={
             isAdmin
-              ? "회사 지식·마켓·인앱 승인, 초대장, 그룹, SMTP 및 사용자 관리를 수행할 수 있습니다."
-              : "허용된 인앱을 사용하고 승인된 회사 지식과 마켓스토어를 탐색할 수 있습니다."
+              ? "Git 연동·익스텐션·인앱 승인, 초대장, 그룹, SMTP 및 사용자 관리를 수행할 수 있습니다."
+              : "허용된 인앱을 사용하고 회사 지식과 익스텐션을 탐색할 수 있습니다."
           }
           control={
             <Badge color={isAdmin ? "brand" : "neutral"} size="s">

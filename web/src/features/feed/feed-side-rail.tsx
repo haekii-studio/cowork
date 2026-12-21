@@ -163,7 +163,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
             size="xs"
             end={<Icon name="arrow-right" size={13} />}
           >
-            마켓스토어 열기
+            익스텐션 열기
           </Button>
         }
       >

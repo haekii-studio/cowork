@@ -109,7 +109,7 @@ function AccountDisplayPage() {
       <SettingsSection title="화면 효과">
         <SettingsRow
           label="아트워크 디더링 스타일"
-          description="로그인과 마켓스토어 배경 아트워크의 풀컬러 디더링 쉐이더 질감을 고릅니다."
+          description="로그인과 익스텐션 배경 아트워크의 풀컬러 디더링 쉐이더 질감을 고릅니다."
           control={
             <SegmentedControl
               label="아트워크 디더링 스타일"
@@ -127,7 +127,7 @@ function AccountDisplayPage() {
         />
         <SettingsRow
           label="배경 아트워크 물결 쉬머"
-          description="로그인과 마켓스토어 디더링 아트워크에 천천히 빛이 흔들리는 미세 애니메이션을 켭니다. 기기의 모션 축소 설정이 켜져 있으면 자동으로 멈춥니다."
+          description="로그인과 익스텐션 디더링 아트워크에 천천히 빛이 흔들리는 미세 애니메이션을 켭니다. 기기의 모션 축소 설정이 켜져 있으면 자동으로 멈춥니다."
           control={
             <Switch
               size="m"

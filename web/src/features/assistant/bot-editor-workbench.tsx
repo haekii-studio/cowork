@@ -773,7 +773,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                       variant="filled"
                       rows={3}
                       size="s"
-                      placeholder="회사 지식과 마켓스토어 변경 사항을 조사해 핵심 5줄로 요약해 줘."
+                      placeholder="회사 지식과 익스텐션 변경 사항을 조사해 핵심 5줄로 요약해 줘."
                       value={routinePrompt}
                       onChange={(e) => setRoutinePrompt(e.target.value)}
                       required
@@ -924,7 +924,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
               size="xs"
               end={<Icon name="arrow-right" size={13} />}
             >
-              마켓스토어 둘러보기
+              익스텐션 둘러보기
             </Button>
           }
         >
@@ -939,7 +939,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
                     value={selectedCatalogKey}
                     onChange={(e) => setSelectedCatalogKey(e.target.value)}
                   >
-                    <option value="">마켓스토어에서 추가할 스킬 · MCP 선택...</option>
+                    <option value="">익스텐션에서 추가할 스킬 · MCP 선택...</option>
                     {availableTools.map((item) => (
                       <option key={item.canonicalKey} value={`${item.itemType}:${item.slug}`}>
                         [{CATALOG_TYPE_LABELS[item.itemType]}] {item.title}
@@ -969,7 +969,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
 
             {bot.equipments.length === 0 ? (
               <p className="den-muted" style={{ margin: 0 }}>
-                추가로 장착된 스킬이나 외부 MCP가 없습니다. 회사 지식 검색·마켓스토어·장기 기억은
+                추가로 장착된 스킬이나 외부 MCP가 없습니다. 회사 지식 검색·익스텐션·장기 기억은
                 기본으로 활성화됩니다.
               </p>
             ) : (

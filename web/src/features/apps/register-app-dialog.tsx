@@ -70,7 +70,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.adminNavApps });
       setRegistered(res);
       toast.show({
-        title: `인앱 '${res.app.title}'을 마켓스토어에 등록했습니다.`,
+        title: `인앱 '${res.app.title}'을 익스텐션에 등록했습니다.`,
         color: "success",
       });
     },

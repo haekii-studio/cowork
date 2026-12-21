@@ -419,7 +419,7 @@ export function InAppHost({
                 actions={
                   status === 403 || status === 404 ? (
                     <Button variant="outlined" size="s" render={<Link to="/catalog" />}>
-                      마켓스토어로 돌아가기
+                      익스텐션으로 돌아가기
                     </Button>
                   ) : (
                     <Button variant="outlined" size="s" onClick={() => void appQuery.refetch()}>
@@ -441,10 +441,10 @@ export function InAppHost({
                 ? "이 인앱은 별도 관리 화면을 제공하지 않습니다"
                 : "인앱 실행 주소를 찾을 수 없습니다"
             }
-            description="마켓스토어에서 인앱 설정을 확인해 주세요."
+            description="익스텐션에서 인앱 설정을 확인해 주세요."
             actions={
               <Button variant="outlined" size="s" render={<Link to="/catalog" />}>
-                마켓스토어로 돌아가기
+                익스텐션으로 돌아가기
               </Button>
             }
           />

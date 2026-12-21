@@ -290,7 +290,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
 
                 {profile.equipments.length === 0 ? (
                   <p className="den-muted" style={{ margin: 0 }}>
-                    연결된 추가 스킬이나 외부 도구가 없습니다. 회사 지식·마켓스토어·장기 기억은
+                    연결된 추가 스킬이나 외부 도구가 없습니다. 회사 지식·익스텐션·장기 기억은
                     기본으로 함께 활용됩니다.
                   </p>
                 ) : (

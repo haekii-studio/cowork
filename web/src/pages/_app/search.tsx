@@ -86,8 +86,8 @@ function MobileSearchPage() {
               size="m"
               type="search"
               enterKeyHint="search"
-              aria-label="메뉴, 대화방, 지식, 마켓스토어 검색"
-              placeholder="지식, 마켓, 대화, 메뉴 검색..."
+              aria-label="메뉴, 대화방, 온톨로지, 익스텐션 검색"
+              placeholder="앱, 스킬, 온톨로지, 대화, 메뉴 검색..."
               start={<Icon name="search" size={17} />}
               end={
                 isFetching ? (

@@ -114,7 +114,12 @@ function ExtensionDetailPage() {
 
   const item = detailQuery.data;
   const appDetail = appDetailQuery.data;
-  const activeFilePath = selectedFilePath ?? item?.files[0]?.relPath ?? null;
+  const itemFiles = item?.files ?? [];
+  const itemTags = item?.tags ?? [];
+  const itemScreenshots = item?.screenshots ?? [];
+  const itemBundleMembers = item?.bundleMembers ?? [];
+  const itemRefs = item?.refs ?? [];
+  const activeFilePath = selectedFilePath ?? itemFiles[0]?.relPath ?? null;
 
   const fileQuery = useQuery({
     queryKey: denQueryKeys.catalogSkillFile(slug, activeFilePath ?? ""),
@@ -257,7 +262,7 @@ function ExtensionDetailPage() {
           : null;
 
   const sourceOrigin: CatalogSourceOrigin =
-    item?.sourceOrigin ?? (item?.tags.includes("haekii-official") ? "official" : "org");
+    item?.sourceOrigin ?? (itemTags.includes("haekii-official") ? "official" : "org");
   const appCaps: AppCapability[] =
     appDetail?.capabilities && appDetail.capabilities.length > 0
       ? appDetail.capabilities
@@ -294,7 +299,7 @@ function ExtensionDetailPage() {
       ) : (
         <div className="den-detail-shell">
           <section className="den-detail-hero">
-            <CatalogDetailBanner item={item} coverUrl={item.screenshots[0] ?? null} />
+            <CatalogDetailBanner item={item} coverUrl={itemScreenshots[0] ?? null} />
 
             <div className="den-detail-identity-bar">
               <div className="den-detail-overlap-logo">
@@ -438,9 +443,9 @@ function ExtensionDetailPage() {
 
               <p className="den-detail-pitch">{item.description}</p>
 
-              {(item.tags.length > 0 || item.homepageUrl) ? (
+              {(itemTags.length > 0 || item.homepageUrl) ? (
                 <div className="den-detail-tags-row">
-                  {item.tags.map((tag) => (
+                  {itemTags.map((tag) => (
                     <span key={tag} className="den-store-mini-tag">
                       #{tag}
                     </span>
@@ -529,8 +534,8 @@ function ExtensionDetailPage() {
                 >
                   <TabsList>
                     <TabsTab value="overview">소개</TabsTab>
-                    {item.itemType === "skill" && item.files.length > 0 ? (
-                      <TabsTab value="files">포함 파일 ({item.files.length})</TabsTab>
+                    {item.itemType === "skill" && itemFiles.length > 0 ? (
+                      <TabsTab value="files">포함 파일 ({itemFiles.length})</TabsTab>
                     ) : null}
                     <TabsTab value="install">적용 · 사용법</TabsTab>
                   </TabsList>
@@ -615,11 +620,11 @@ function ExtensionDetailPage() {
 
                   {item.itemType === "bundle" ? (
                     <FlatSection title="추천 팩 구성 항목">
-                      {item.bundleMembers.length === 0 ? (
+                      {itemBundleMembers.length === 0 ? (
                         <div className="den-muted">연결된 하위 스킬·규칙이 없습니다.</div>
                       ) : (
                         <div className="den-cat-item-list">
-                          {item.bundleMembers.map((m) => (
+                          {itemBundleMembers.map((m) => (
                             <Link
                               key={m.id}
                               to="/catalog/$itemType/$slug"
@@ -638,10 +643,10 @@ function ExtensionDetailPage() {
                     </FlatSection>
                   ) : null}
 
-                  {item.refs.length > 0 ? (
+                  {itemRefs.length > 0 ? (
                     <FlatSection title="연결된 온톨로지 엔티티">
                       <div className="den-row" style={{ flexWrap: "wrap" }}>
-                        {item.refs.map((ref) => (
+                        {itemRefs.map((ref) => (
                           <Link
                             key={`${ref.targetEntityKey}-${ref.refField}`}
                             to="/ontology/$entityKey"
@@ -661,7 +666,7 @@ function ExtensionDetailPage() {
               {activeTab === "files" && item.itemType === "skill" ? (
                 <div className="den-store-file-browser">
                   <div className="den-store-file-list">
-                    {item.files.map((f) => (
+                    {itemFiles.map((f) => (
                       <button
                         key={f.relPath}
                         type="button"

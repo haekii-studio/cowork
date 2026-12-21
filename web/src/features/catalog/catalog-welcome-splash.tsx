@@ -231,7 +231,7 @@ export function CatalogWelcomeSplash({
       </div>
 
       <div className="den-welcome-center">
-        <p className="den-welcome-eyebrow">{branding.name} 마켓스토어</p>
+        <p className="den-welcome-eyebrow">{branding.name} 익스텐션</p>
         <h1 className="den-welcome-headline">
           팀의 에이전트 도구
           <br />
@@ -249,7 +249,7 @@ export function CatalogWelcomeSplash({
             className="den-welcome-cta-primary"
             onClick={onExplore}
           >
-            마켓스토어 둘러보기
+            익스텐션 둘러보기
           </button>
           <button
             type="button"

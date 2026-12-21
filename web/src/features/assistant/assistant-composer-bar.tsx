@@ -149,11 +149,11 @@ export function AssistantComposerBar({
       {
         id: "catalog",
         command: "/도구",
-        description: "마켓스토어에서 바로 쓸 수 있는 스킬과 도구를 찾습니다",
-        sourceLabel: "마켓스토어",
+        description: "익스텐션에서 바로 쓸 수 있는 앱과 스킬을 찾습니다",
+        sourceLabel: "익스텐션",
         kind: "command",
         action: "insert",
-        insertText: "마켓스토어에서 활용할 수 있는 스킬과 도구 목록을 정리해 줘.",
+        insertText: "익스텐션에서 활용할 수 있는 앱과 스킬 목록을 정리해 줘.",
       },
       {
         id: "memory",
