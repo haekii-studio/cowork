@@ -17,7 +17,7 @@ interface DenAppearanceState {
 
 const STORAGE_KEYS = {
   scheme: "den:hkui:color-scheme",
-  layout: "den:shell:layout",
+  layout: "coop:v2:layout",
   scale: "den:hkui:scale",
   avatarStyle: "den:hkui:avatar-style",
   artworkDitherStyle: "den:hkui:artwork-dither",

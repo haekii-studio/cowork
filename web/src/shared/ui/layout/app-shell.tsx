@@ -373,15 +373,15 @@ export function AppShell({ user, children }: AppShellProps) {
             header={
               <div className="den-rail-header">
                 {space === "workspace" ? (
-                  <Link to="/messages" className="den-brand-link" title={`${branding.name} 메시지`}>
+                  <Link to="/admin/bots" className="den-brand-link" title={branding.name}>
                     <BrandMark branding={branding} size="s" />
                     {!collapsed ? <span className="den-brand-name">{branding.name}</span> : null}
                   </Link>
                 ) : (
                   <Link
-                    to="/messages"
+                    to="/setup"
                     className="den-space-back"
-                    title="워크스페이스로 돌아가기"
+                    title="초기 설정 화면으로"
                   >
                     <Icon name="arrow-left" size={16} />
                     {!collapsed ? (
@@ -393,28 +393,13 @@ export function AppShell({ user, children }: AppShellProps) {
             }
             footer={
               <div className="den-rail-footer">
-                {space === "workspace" ? (
+                {space === "workspace" && isAdmin ? (
                   <div className="den-rail-utility">
-                    {isAdmin ? (
-                      <SidebarNavigationItem
-                        icon={<Icon name="settings" size={18} />}
-                        render={<Link to="/admin/bots" />}
-                      >
-                        관리자 설정
-                      </SidebarNavigationItem>
-                    ) : null}
                     <SidebarNavigationItem
-                      icon={<Icon name="code" size={18} />}
-                      render={<Link to="/account/developer" />}
+                      icon={<Icon name="settings" size={18} />}
+                      render={<Link to="/admin/bots" />}
                     >
-                      개발자 연동
-                    </SidebarNavigationItem>
-                    <SidebarNavigationItem
-                      icon={<Icon name="search" size={18} />}
-                      end={!collapsed ? <kbd className="den-kbd">Ctrl K</kbd> : undefined}
-                      onClick={openSearch}
-                    >
-                      빠른 검색
+                      관리자 설정
                     </SidebarNavigationItem>
                   </div>
                 ) : null}
@@ -475,30 +460,6 @@ export function AppShell({ user, children }: AppShellProps) {
                     {renderNavItems(group.items)}
                   </SidebarNavigationGroup>
                 ))}
-                {adminNavApps.length > 0 ? (
-                  <SidebarNavigationGroup label={collapsed ? undefined : "설치된 앱 관리"}>
-                    {adminNavApps.map((app) => {
-                      const targetPath = `/admin/apps/${app.slug}`;
-                      const active = pathname === targetPath || pathname.startsWith(`${targetPath}/`);
-                      return (
-                        <SidebarNavigationItem
-                          key={app.slug}
-                          current={active}
-                          icon={
-                            <Icon
-                              name="grid"
-                              variant={active ? "duotone" : "linear"}
-                              size={18}
-                            />
-                          }
-                          render={<Link to="/admin/apps/$slug" params={{ slug: app.slug }} />}
-                        >
-                          {app.title}
-                        </SidebarNavigationItem>
-                      );
-                    })}
-                  </SidebarNavigationGroup>
-                ) : null}
               </>
             ) : space === "account" ? (
               <SidebarNavigationGroup label={collapsed ? undefined : getSpaceTitle(space)}>
@@ -560,27 +521,40 @@ export function AppShell({ user, children }: AppShellProps) {
           <Divider decorative />
 
           <div className="den-me-links">
-            {ACCOUNT_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="den-me-item"
-                onClick={() => closePopover(ME_POPOVER_ID)}
-              >
-                <Icon name={item.icon} size={16} />
-                <span>{item.label}</span>
-              </Link>
-            ))}
-            {isAdmin ? (
-              <Link
-                to="/admin/git"
-                className="den-me-item"
-                onClick={() => closePopover(ME_POPOVER_ID)}
-              >
-                <Icon name="shield" size={16} />
-                <span>운영 · 관리</span>
-              </Link>
-            ) : null}
+            <Link
+              to="/setup"
+              className="den-me-item"
+              onClick={() => closePopover(ME_POPOVER_ID)}
+            >
+              <Icon name="compass" size={16} />
+              <span>1. 초기 설정 (1/2)</span>
+            </Link>
+            <Link
+              to="/onboarding"
+              className="den-me-item"
+              onClick={() => closePopover(ME_POPOVER_ID)}
+            >
+              <Icon name="users" size={16} />
+              <span>2. 전용 온보딩 (2/2)</span>
+            </Link>
+            <Link
+              to="/invite/$token"
+              params={{ token: "preview" }}
+              className="den-me-item"
+              onClick={() => closePopover(ME_POPOVER_ID)}
+            >
+              <Icon name="check-circle" size={16} />
+              <span>3-A. 초대 수락 미리보기</span>
+            </Link>
+            <Link
+              to="/login"
+              search={{ preview: "1" }}
+              className="den-me-item"
+              onClick={() => closePopover(ME_POPOVER_ID)}
+            >
+              <Icon name="lock" size={16} />
+              <span>3-B. 로그인 미리보기</span>
+            </Link>
           </div>
 
           <Divider decorative />

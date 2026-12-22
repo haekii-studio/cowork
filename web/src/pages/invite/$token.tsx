@@ -42,14 +42,33 @@ function InviteAcceptPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const isPreview = token === "preview";
+
   const inspectQuery = useQuery({
     queryKey: ["invitation", "public", token],
     queryFn: () => denApi.invitations.inspect(token),
+    enabled: !isPreview,
     retry: false,
   });
 
+  const inviteData = isPreview
+    ? {
+        valid: true,
+        email: "seoyeon@haekii.org",
+        role: "member" as const,
+      }
+    : inspectQuery.data;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isPreview) {
+      toast.show({
+        title: `${displayName.trim() || "새 멤버"}님, ${branding.name}에 오신 걸 환영해요`,
+        color: "success",
+      });
+      await navigate({ to: "/admin/bots" });
+      return;
+    }
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -59,10 +78,10 @@ function InviteAcceptPage() {
       });
       queryClient.setQueryData(denQueryKeys.me, user);
       toast.show({
-        title: `${user.displayName}님, 워크스페이스 참여가 완료되었습니다.`,
+        title: `${user.displayName}님, 워크스페이스에 합류했어요`,
         color: "success",
       });
-      await navigate({ to: "/messages" });
+      await navigate({ to: "/admin/bots" });
     } catch (err) {
       setSubmitError(
         err instanceof ProblemDetailsError
@@ -102,11 +121,11 @@ function InviteAcceptPage() {
               </h1>
             </header>
 
-            {inspectQuery.isLoading ? (
+            {!isPreview && inspectQuery.isLoading ? (
               <div className="den-row" style={{ padding: "24px 0" }}>
                 <Spinner label="초대장 확인 중" />
               </div>
-            ) : inspectQuery.isError || !inspectQuery.data || !inspectQuery.data.valid ? (
+            ) : (!isPreview && inspectQuery.isError) || !inviteData || !inviteData.valid ? (
               <div className="den-stack-m">
                 <Callout color="danger" size="s" role="alert">
                   <p>
@@ -128,11 +147,11 @@ function InviteAcceptPage() {
                 ) : null}
 
                 <div className="den-invite-summary">
-                  <span className="den-mono">{inspectQuery.data.email}</span>
+                  <span className="den-mono">{inviteData.email}</span>
                   <Badge color="brand" variant="filled" size="xs">
-                    {inspectQuery.data.role === "member"
+                    {inviteData.role === "member"
                       ? "멤버"
-                      : getRoleLabel(inspectQuery.data.role)}
+                      : getRoleLabel(inviteData.role)}
                   </Badge>
                 </div>
 

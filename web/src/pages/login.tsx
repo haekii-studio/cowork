@@ -36,10 +36,14 @@ function deviceTypeIcon(type: DeviceType): IconName {
 }
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { mfa?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { mfa?: string; preview?: string } => ({
     mfa: String(search.mfa ?? "") === "1" ? "1" : undefined,
+    preview: String(search.preview ?? "") === "1" ? "1" : undefined,
   }),
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, search }) => {
+    if (search.preview === "1") {
+      return;
+    }
     const existingState = context.queryClient.getQueryState(denQueryKeys.me);
     if (
       existingState?.status === "error" &&
@@ -55,7 +59,7 @@ export const Route = createFileRoute("/login")({
       // 미인증 상태에서는 로그인 화면을 그대로 표시합니다.
     }
     if (authenticated) {
-      throw redirect({ to: "/messages" });
+      throw redirect({ to: "/admin/bots" });
     }
   },
   component: LoginPage,
@@ -99,10 +103,10 @@ function LoginPage() {
   const finishLogin = async (user: UserView) => {
     queryClient.setQueryData(denQueryKeys.me, user);
     toast.show({
-      title: `${user.displayName}님, 환영합니다.`,
+      title: `${user.displayName}님, 반가워요`,
       color: "success",
     });
-    await navigate({ to: "/messages" });
+    await navigate({ to: "/admin/bots" });
   };
 
   const handleLoginOutcome = async (result: LoginResponseView) => {

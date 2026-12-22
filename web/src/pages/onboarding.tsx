@@ -37,8 +37,8 @@ function WorkspaceOnboardingPage() {
 
   const inviteLink =
     typeof window !== "undefined"
-      ? `${window.location.origin}/invite/sample-workspace-token`
-      : "https://coop.local/invite/sample-workspace-token";
+      ? `${window.location.origin}/invite/preview`
+      : "https://coop.local/invite/preview";
 
   const handleAddRow = () => {
     setRows((prev) => [
@@ -68,7 +68,7 @@ function WorkspaceOnboardingPage() {
           : `${workspaceName} 워크스페이스로 입장해요`,
       color: "success",
     });
-    void navigate({ to: "/messages" });
+    void navigate({ to: "/admin/bots" });
   };
 
   return (
@@ -84,7 +84,7 @@ function WorkspaceOnboardingPage() {
           <Button
             variant="plain"
             size="s"
-            render={<Link to="/messages" />}
+            render={<Link to="/admin/bots" />}
           >
             건너뛰기
           </Button>
@@ -183,7 +183,7 @@ function WorkspaceOnboardingPage() {
                     type="button"
                     variant="plain"
                     size="s"
-                    render={<Link to="/explore" />}
+                    render={<Link to="/admin/bots" />}
                   >
                     연결
                   </Button>
@@ -222,7 +222,7 @@ function WorkspaceOnboardingPage() {
                 type="button"
                 variant="plain"
                 size="m"
-                render={<Link to="/messages" />}
+                render={<Link to="/admin/bots" />}
               >
                 나중에 하기
               </Button>
