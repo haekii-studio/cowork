@@ -385,7 +385,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   >
                     <Icon name="arrow-left" size={16} />
                     {!collapsed ? (
-                      <span className="den-space-title">워크스페이스</span>
+                      <span className="den-space-title">워크스페이스로</span>
                     ) : null}
                   </Link>
                 )}
@@ -398,9 +398,9 @@ export function AppShell({ user, children }: AppShellProps) {
                     {isAdmin ? (
                       <SidebarNavigationItem
                         icon={<Icon name="settings" size={18} />}
-                        render={<Link to="/admin/git" />}
+                        render={<Link to="/admin/bots" />}
                       >
-                        운영 · 관리
+                        관리자 설정
                       </SidebarNavigationItem>
                     ) : null}
                     <SidebarNavigationItem

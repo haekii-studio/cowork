@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './../../pages/__root'
 import { Route as AppRouteImport } from './../../pages/_app'
 import { Route as LoginRouteImport } from './../../pages/login'
+import { Route as OnboardingRouteImport } from './../../pages/onboarding'
+import { Route as SetupRouteImport } from './../../pages/setup'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
 import { Route as AppExploreRouteImport } from './../../pages/_app/explore'
@@ -49,6 +51,16 @@ const AppRoute = AppRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -205,6 +217,8 @@ const AppCatalogItemTypeSlugRoute = AppCatalogItemTypeSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/setup': typeof SetupRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/explore': typeof AppExploreRoute
   '/notifications': typeof AppNotificationsRoute
@@ -237,6 +251,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/setup': typeof SetupRoute
   '/explore': typeof AppExploreRoute
   '/notifications': typeof AppNotificationsRoute
   '/search': typeof AppSearchRoute
@@ -271,6 +287,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
+  '/setup': typeof SetupRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/explore': typeof AppExploreRoute
   '/_app/notifications': typeof AppNotificationsRoute
@@ -307,6 +325,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/onboarding'
+    | '/setup'
     | '/admin'
     | '/explore'
     | '/notifications'
@@ -339,6 +359,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/onboarding'
+    | '/setup'
     | '/explore'
     | '/notifications'
     | '/search'
@@ -372,6 +394,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/onboarding'
+    | '/setup'
     | '/_app/admin'
     | '/_app/explore'
     | '/_app/notifications'
@@ -407,6 +431,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
+  SetupRoute: typeof SetupRoute
   InviteTokenRoute: typeof InviteTokenRoute
 }
 
@@ -424,6 +450,20 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -718,6 +758,8 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
+  SetupRoute: SetupRoute,
   InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport

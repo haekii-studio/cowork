@@ -43,7 +43,7 @@ function readInitialState(): DenAppearanceState {
 
   return {
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
-    layout: rawLayout === "split" ? "split" : "inset",
+    layout: rawLayout === "inset" ? "inset" : "split",
     scale: rawScale === "95" || rawScale === "105" ? rawScale : "100",
     avatarStyle: rawAvatar === "pastel" || rawAvatar === "tile" ? rawAvatar : "aura",
     artworkDitherStyle: rawDither ?? "bayer",

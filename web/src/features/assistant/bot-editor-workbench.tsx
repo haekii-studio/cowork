@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -68,14 +68,15 @@ function formatTokens(count: number): string {
 
 export interface BotEditorWorkbenchProps {
   bot: AssistantProfileView;
+  botSwitcher?: ReactNode;
   onDeleted?: () => void;
 }
 
 /**
- * 개인 봇 설정(/account/bot)과 조직 봇 관리(/admin/bots)가 공유하는 봇 스튜디오 편집기.
- * 외형 꾸미기 · 지침/루틴 · 도구/스킬 · 메모리/용량/API 비용 통계를 제공합니다.
+ * 개인 봇 설정(/account/bot)과 사내 봇 관리(/admin/bots)가 공유하는 봇 스튜디오 편집기.
+ * 좌측 플랫 기하학 캐릭터 스테이지 + 실시간 인사말 프리뷰, 우측 4탭(외형·소개 / 지침·루틴 / 도구·지식 / 메모리·비용)을 제공합니다.
  */
-export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) {
+export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWorkbenchProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -371,12 +372,33 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
 
   const canEdit = bot.canEdit;
 
+  const activeColorMeta =
+    BOT_AVATAR_COLORS.find((c) => c.id === colorDraft) ?? BOT_AVATAR_COLORS[8]!;
+
   return (
-    <div className="den-studio-main">
-      {/* 상단 라이브 프리뷰 무대 */}
-      <section className="den-studio-hero">
-        <div className="den-studio-stage">
-          <div className="den-studio-stage-canvas">
+    <div className="coop-bot-studio-grid">
+      {/* 좌측: 고요한 플랫 기하학 캐릭터 무대 + 실시간 채팅 인사말 미리보기 */}
+      <aside className="coop-bot-stage-col" aria-label="봇 캐릭터 미리보기">
+        {botSwitcher}
+
+        <div
+          className="coop-bot-pedestal"
+          style={{ ["--coop-bot-glow" as string]: activeColorMeta.fill }}
+        >
+          <div className="coop-bot-pedestal-header">
+            <Badge
+              color={bot.scope === "org" ? "brand" : "neutral"}
+              variant="filled"
+              size="xs"
+            >
+              {bot.scope === "org" ? "사내 봇" : "내 봇"}
+            </Badge>
+            {bot.activeLlm.model ? (
+              <span className="den-mono coop-bot-model-chip">{bot.activeLlm.model}</span>
+            ) : null}
+          </div>
+
+          <div className="coop-bot-pedestal-canvas">
             <BotAvatar
               shape={shapeDraft}
               color={colorDraft}
@@ -386,12 +408,13 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
               mood={previewMood}
             />
           </div>
+
           <div className="den-studio-moods" role="group" aria-label="표정 미리보기">
             {(
               [
-                { id: "idle", label: "대기" },
+                { id: "idle", label: "기본" },
                 { id: "thinking", label: "생각 중" },
-                { id: "happy", label: "기쁨" },
+                { id: "happy", label: "완료" },
               ] as const
             ).map((m) => (
               <button
@@ -405,258 +428,319 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
               </button>
             ))}
           </div>
+
+          <p className="coop-bot-pedestal-caption">
+            워크스페이스 전역에 표시되는 캐릭터예요
+          </p>
         </div>
 
-        <div className="den-studio-identity">
-          <div className="den-row-between">
-            <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-              <Badge
-                color={bot.scope === "org" ? "brand" : "neutral"}
-                variant="filled-outlined"
-                size="xs"
-              >
-                {bot.scope === "org" ? "조직 공용 봇" : "내 개인 비서"}
-              </Badge>
-              {bot.activeLlm.model ? (
-                <span className="den-mono den-muted">{bot.activeLlm.model}</span>
-              ) : null}
-            </div>
-            <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
-              <Button
-                color="brand"
-                variant="accent"
-                size="s"
-                start={<Icon name="sparkles" size={14} />}
-                onClick={() => void navigate({ to: "/messages" })}
-              >
-                이 봇과 대화하기
-              </Button>
-              {dirty && canEdit ? (
-                <Button
-                  color="success"
-                  variant="accent"
-                  size="s"
-                  loading={saveBotMutation.isPending}
-                  start={<Icon name="check" size={14} />}
-                  onClick={() => saveBotMutation.mutate()}
-                >
-                  변경 저장
-                </Button>
-              ) : null}
-              {bot.canDelete ? (
-                <Button
-                  variant="plain"
-                  color="danger"
-                  size="s"
-                  aria-label="봇 삭제"
-                  onClick={() => setDeleteConfirmOpen(true)}
-                >
-                  <Icon name="trash" size={15} />
-                </Button>
-              ) : null}
+        <div className="coop-bot-chat-preview" aria-label="채팅창 표시 미리보기">
+          <div className="coop-bot-chat-preview-row">
+            <BotAvatar
+              shape={shapeDraft}
+              color={colorDraft}
+              avatarUrl={avatarUrlDraft}
+              size="xs"
+              mood={previewMood}
+            />
+            <div className="coop-bot-chat-preview-body">
+              <div className="coop-bot-chat-preview-name">
+                {nameDraft.trim() || "이름 없는 봇"}
+              </div>
+              <p className="coop-bot-chat-preview-bubble">
+                안녕하세요! {nameDraft.trim() || "봇"}이에요.{" "}
+                {descDraft.trim() || "사내 가이드나 자주 쓰는 웹 앱이 궁금하면 편하게 물어보세요."}
+              </p>
             </div>
           </div>
-
-          <div className="den-studio-id-fields">
-            <TextField
-              variant="plain"
-              size="l"
-              className="den-linear-title-field"
-              aria-label="봇 이름"
-              placeholder="봇 이름"
-              readOnly={!canEdit}
-              value={nameDraft}
-              onChange={(e) => {
-                setNameDraft(e.target.value);
-                setDirty(true);
-              }}
-            />
-            <TextField
-              variant="filled"
-              size="m"
-              aria-label="봇 역할 한 줄 소개"
-              placeholder="이 봇의 역할이나 성격을 한 줄로 적어 두세요"
-              readOnly={!canEdit}
-              value={descDraft}
-              onChange={(e) => {
-                setDescDraft(e.target.value);
-                setDirty(true);
-              }}
-            />
-          </div>
-
-          <div className="den-studio-quick-kpis">
-            <div className="den-studio-mini-kpi">
-              <span className="den-muted">장착 도구</span>
-              <strong className="den-tabular">{bot.equipments.length}개</strong>
-            </div>
-            <div className="den-studio-mini-kpi">
-              <span className="den-muted">저장 기억</span>
-              <strong className="den-tabular">
-                {stats?.memoryCount ?? bot.memoryCount} / {stats?.memoryCapacityMax ?? 50}
-              </strong>
-            </div>
-            <div className="den-studio-mini-kpi">
-              <span className="den-muted">누적 토큰</span>
-              <strong className="den-tabular">
-                {formatTokens((stats?.totalInputTokens ?? 0) + (stats?.totalOutputTokens ?? 0))}
-              </strong>
-            </div>
-            <div className="den-studio-mini-kpi">
-              <span className="den-muted">추정 API 비용</span>
-              <strong className="den-tabular">
-                {formatUsd(stats?.totalEstimatedCostUsd ?? 0)}
-              </strong>
-            </div>
+          <div className="coop-bot-chat-preview-chips">
+            <span>연결된 도구 {bot.equipments.length}개</span>
+            <span>·</span>
+            <span>
+              기억 {stats?.memoryCount ?? bot.memoryCount}/{stats?.memoryCapacityMax ?? 50}
+            </span>
           </div>
         </div>
-      </section>
+      </aside>
 
-      {/* 스튜디오 4탭 */}
-      <Tabs
-        label="봇 설정 탭"
-        variant="plain"
-        size="m"
-        value={studioTab}
-        onValueChange={setStudioTab}
-      >
-        <TabsList>
-          <TabsTab value="appearance">외형 꾸미기</TabsTab>
-          <TabsTab value="instructions">지침 · 루틴</TabsTab>
-          <TabsTab value="tools">도구 · 스킬 ({bot.equipments.length})</TabsTab>
-          <TabsTab value="telemetry">메모리 · 용량 · 비용 통계</TabsTab>
-        </TabsList>
-      </Tabs>
-
-      {/* 탭 1: 외형 꾸미기 */}
-      {studioTab === "appearance" ? (
-        <div className="den-studio-panel-grid">
-          <FlatSection
-            title="캐릭터 모양"
-            actions={
-              canEdit ? (
-                <button
-                  type="button"
-                  className="den-ghost-link"
-                  onClick={() => {
-                    setShapeDraft(bot.scope === "org" ? "shield" : "cat");
-                    setColorDraft(bot.scope === "org" ? "cobalt" : "emerald");
-                    setAvatarUrlDraft(null);
-                    setDirty(true);
-                  }}
-                >
-                  기본값으로 초기화
-                </button>
-              ) : null
-            }
+      {/* 우측: 4탭 커스터마이징 스튜디오 */}
+      <section className="coop-bot-config-col">
+        <div className="coop-bot-tabs-bar">
+          <Tabs
+            label="봇 설정 탭"
+            variant="plain"
+            size="m"
+            value={studioTab}
+            onValueChange={setStudioTab}
           >
-            <div className="den-studio-shape-grid">
-              {BOT_AVATAR_SHAPES.map((shape) => {
-                const active = !avatarUrlDraft && shapeDraft === shape.id;
-                return (
+            <TabsList>
+              <TabsTab value="appearance">외형 · 소개</TabsTab>
+              <TabsTab value="instructions">지침 · 루틴</TabsTab>
+              <TabsTab value="tools">도구 · 지식 ({bot.equipments.length})</TabsTab>
+              <TabsTab value="telemetry">메모리 · 비용</TabsTab>
+            </TabsList>
+          </Tabs>
+
+          <div className="coop-bot-head-actions">
+            <Button
+              variant="filled"
+              size="s"
+              start={<Icon name="chat" size={14} />}
+              onClick={() => void navigate({ to: "/messages" })}
+            >
+              대화하기
+            </Button>
+            {bot.canDelete ? (
+              <Button
+                variant="plain"
+                color="danger"
+                size="s"
+                aria-label="봇 삭제"
+                onClick={() => setDeleteConfirmOpen(true)}
+              >
+                <Icon name="trash" size={15} />
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* 탭 1: 외형 · 소개 */}
+        {studioTab === "appearance" ? (
+          <div className="coop-bot-panel-stack">
+            <FlatSection
+              title="캐릭터"
+              actions={
+                canEdit ? (
                   <button
-                    key={shape.id}
                     type="button"
-                    className="den-studio-shape-btn"
-                    data-active={active ? "" : undefined}
-                    disabled={!canEdit}
-                    title={shape.label}
+                    className="den-ghost-link"
                     onClick={() => {
-                      setShapeDraft(shape.id);
+                      setShapeDraft(bot.scope === "org" ? "triangle" : "cat");
+                      setColorDraft(bot.scope === "org" ? "violet" : "emerald");
                       setAvatarUrlDraft(null);
                       setDirty(true);
                     }}
                   >
-                    <BotAvatar shape={shape.id} color={colorDraft} size="m" mood={previewMood} />
-                    <span>{shape.label}</span>
+                    기본값으로 재설정
                   </button>
-                );
-              })}
-            </div>
-          </FlatSection>
+                ) : null
+              }
+            >
+              <div className="coop-bot-character-box">
+                <div className="coop-bot-color-row" role="radiogroup" aria-label="캐릭터 색상">
+                  {BOT_AVATAR_COLORS.map((c) => {
+                    const active = !avatarUrlDraft && colorDraft === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className="coop-bot-color-dot"
+                        data-active={active ? "" : undefined}
+                        disabled={!canEdit}
+                        aria-label={c.label}
+                        title={c.label}
+                        onClick={() => {
+                          setColorDraft(c.id);
+                          setAvatarUrlDraft(null);
+                          setDirty(true);
+                        }}
+                      >
+                        <span style={{ backgroundColor: c.fill }} />
+                      </button>
+                    );
+                  })}
+                </div>
 
-          <div className="den-flat-stack">
-            <FlatSection title="캐릭터 색상">
-              <div className="den-studio-color-grid">
-                {BOT_AVATAR_COLORS.map((c) => {
-                  const active = !avatarUrlDraft && colorDraft === c.id;
-                  return (
-                    <button
-                      key={c.id}
+                <div className="coop-bot-character-divider" aria-hidden="true" />
+
+                <div className="coop-bot-shape-strip" role="radiogroup" aria-label="캐릭터 모양">
+                  {BOT_AVATAR_SHAPES.map((shape) => {
+                    const active = !avatarUrlDraft && shapeDraft === shape.id;
+                    return (
+                      <button
+                        key={shape.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className="coop-bot-shape-chip"
+                        data-active={active ? "" : undefined}
+                        disabled={!canEdit}
+                        aria-label={shape.label}
+                        title={shape.label}
+                        onClick={() => {
+                          setShapeDraft(shape.id);
+                          setAvatarUrlDraft(null);
+                          setDirty(true);
+                        }}
+                      >
+                        <BotAvatar
+                          shape={shape.id}
+                          color={colorDraft}
+                          size="s"
+                          silhouetteOnly
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="coop-bot-upload-row">
+                  <input
+                    ref={avatarFileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    style={{ display: "none" }}
+                    onChange={(e) => void handleAvatarFileChange(e)}
+                  />
+                  <Button
+                    type="button"
+                    variant="filled"
+                    size="xs"
+                    disabled={!canEdit || uploadAvatarMutation.isPending}
+                    start={<Icon name="upload" size={14} />}
+                    onClick={() => avatarFileInputRef.current?.click()}
+                  >
+                    이미지 업로드
+                  </Button>
+                  {avatarUrlDraft && canEdit ? (
+                    <Button
                       type="button"
-                      className="den-studio-color-swatch"
-                      data-active={active ? "" : undefined}
-                      disabled={!canEdit}
-                      aria-label={c.label}
-                      title={c.label}
+                      variant="plain"
+                      size="xs"
                       onClick={() => {
-                        setColorDraft(c.id);
                         setAvatarUrlDraft(null);
                         setDirty(true);
                       }}
                     >
-                      <span style={{ backgroundColor: c.fill }} />
-                    </button>
-                  );
-                })}
+                      벡터 캐릭터로 돌아가기
+                    </Button>
+                  ) : (
+                    <span className="coop-bot-upload-hint">
+                      직접 만든 심볼이나 마스코트 이미지를 올릴 수도 있어요
+                    </span>
+                  )}
+                </div>
               </div>
             </FlatSection>
 
-            <FlatSection
-              title="커스텀 사진 아바타 (선택)"
-              description="직접 그린 마스코트나 이미지를 올려 봇 아바타로 사용할 수 있습니다."
-            >
-              <input
-                ref={avatarFileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                style={{ display: "none" }}
-                onChange={(e) => void handleAvatarFileChange(e)}
-              />
-              <div className="den-row">
-                <Button
-                  type="button"
-                  variant="filled"
-                  size="s"
-                  disabled={!canEdit || uploadAvatarMutation.isPending}
-                  start={<Icon name="upload" size={14} />}
-                  onClick={() => avatarFileInputRef.current?.click()}
-                >
-                  이미지 업로드
-                </Button>
-                {avatarUrlDraft && canEdit ? (
-                  <Button
-                    type="button"
-                    variant="plain"
-                    size="s"
-                    onClick={() => {
-                      setAvatarUrlDraft(null);
+            <FlatSection title="이름 · 소개">
+              <div className="den-stack-m">
+                <Field label="이름" required>
+                  <TextField
+                    variant="filled"
+                    size="m"
+                    placeholder="예: 온보딩 봇"
+                    readOnly={!canEdit}
+                    value={nameDraft}
+                    onChange={(e) => {
+                      setNameDraft(e.target.value);
                       setDirty(true);
                     }}
-                  >
-                    벡터 캐릭터로 돌아가기
-                  </Button>
-                ) : null}
+                  />
+                </Field>
+
+                <Field
+                  label="소개"
+                  description="팀원들이 봇을 열었을 때 어떤 도움을 받을 수 있는지 자연스럽게 적어 주세요."
+                >
+                  <div className="coop-textarea-wrap">
+                    <Textarea
+                      variant="filled"
+                      rows={4}
+                      maxLength={200}
+                      readOnly={!canEdit}
+                      placeholder={
+                        "신규 입사자의 첫 주 적응을 도와요.\n사내 가이드, 자주 쓰는 웹 앱 안내, 담당자 찾기가 필요할 때 편하게 물어보세요."
+                      }
+                      value={descDraft}
+                      onChange={(e) => {
+                        setDescDraft(e.target.value);
+                        setDirty(true);
+                      }}
+                    />
+                    <div className="coop-textarea-counter" aria-live="polite">
+                      {descDraft.length} / 200
+                    </div>
+                  </div>
+                </Field>
               </div>
             </FlatSection>
 
-            {dirty && canEdit ? (
-              <div className="den-row-end">
+            <FlatSection title="연결 요약">
+              <div className="coop-bot-summary-list">
+                <div className="coop-bot-summary-row">
+                  <span className="coop-bot-summary-key">사용 모델</span>
+                  <span className="coop-bot-summary-val">
+                    {bot.activeLlm.model ? (
+                      <code className="den-mono">{bot.activeLlm.model}</code>
+                    ) : (
+                      "회사 기본 모델"
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="den-ghost-link"
+                    onClick={() => setStudioTab("instructions")}
+                  >
+                    변경
+                  </button>
+                </div>
+
+                <div className="coop-bot-summary-row">
+                  <span className="coop-bot-summary-key">연결된 도구 · 지식</span>
+                  <span className="coop-bot-summary-val">
+                    {bot.equipments.length > 0
+                      ? `${bot.equipments.length}개 연결됨`
+                      : "기본 온톨로지 · 사내 문서"}
+                  </span>
+                  <button
+                    type="button"
+                    className="den-ghost-link"
+                    onClick={() => setStudioTab("tools")}
+                  >
+                    편집
+                  </button>
+                </div>
+
+                <div className="coop-bot-summary-row">
+                  <span className="coop-bot-summary-key">누적 토큰 · 추정 비용</span>
+                  <span className="coop-bot-summary-val den-tabular">
+                    {formatTokens((stats?.totalInputTokens ?? 0) + (stats?.totalOutputTokens ?? 0))}{" "}
+                    · {formatUsd(stats?.totalEstimatedCostUsd ?? 0)}
+                  </span>
+                  <button
+                    type="button"
+                    className="den-ghost-link"
+                    onClick={() => setStudioTab("telemetry")}
+                  >
+                    상세
+                  </button>
+                </div>
+              </div>
+            </FlatSection>
+
+            {canEdit ? (
+              <div className="coop-bot-save-bar">
+                <span className="coop-bot-save-hint">
+                  {dirty ? "저장하지 않은 변경사항이 있어요" : "모든 변경사항이 저장되어 있어요"}
+                </span>
                 <Button
                   color="brand"
                   variant="accent"
-                  size="s"
+                  size="m"
+                  disabled={!dirty}
                   loading={saveBotMutation.isPending}
-                  start={<Icon name="check" size={14} />}
+                  start={<Icon name="check" size={15} />}
                   onClick={() => saveBotMutation.mutate()}
                 >
-                  외형 변경 저장
+                  변경사항 저장
                 </Button>
               </div>
             ) : null}
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
       {/* 탭 2: 지침 · 모델 · 루틴 */}
       {studioTab === "instructions" ? (
@@ -1230,10 +1314,10 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
       <ConfirmAlertDialog
         id="delete-bot-dialog"
         open={deleteConfirmOpen}
-        title="이 조직 봇을 삭제할까요?"
+        title="이 사내 봇을 삭제할까요?"
         description={
           <>
-            <strong>{bot.name}</strong> 조직 봇이 목록에서 제거됩니다.
+            <strong>{bot.name}</strong> 봇이 목록에서 제거돼요.
           </>
         }
         confirmLabel="봇 삭제"
@@ -1241,6 +1325,7 @@ export function BotEditorWorkbench({ bot, onDeleted }: BotEditorWorkbenchProps) 
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => deleteBotMutation.mutate()}
       />
+      </section>
     </div>
   );
 }

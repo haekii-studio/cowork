@@ -1,0 +1,48 @@
+/*
+ * Co-op 제품 전용 Haekii UI 테마 오버라이드 (Haekii UI 쇼케이스 규약 SSOT).
+ *
+ * Haekii UI의 OKLCH 토큰 엔진(--hkui-thm-*) 위에 Co-op만의 포슬린 라벤더 · 소프트 바이올렛
+ * 표면과 Pretendard Variable 타이포그래피를 정의합니다.
+ * 대응하는 AI/디자인 명세서: docs/design/DESIGN.md
+ */
+@layer theme {
+  :root[data-hkui-theme="soft"],
+  [data-hkui-theme="soft"] {
+    /* 포슬린 라벤더 중립 바탕 + Haekii Soft Violet 단일 포인트 */
+    --hkui-thm-brand-hue: 277;
+    --hkui-thm-brand-chroma: 0.165;
+    --hkui-thm-neutral-hue: 282;
+    --hkui-thm-neutral-chroma: 0.011;
+    --hkui-thm-success-hue: 156;
+    --hkui-thm-warning-hue: 72;
+    --hkui-thm-danger-hue: 20;
+    --hkui-thm-status-chroma: 0.135;
+    --hkui-thm-focus-hue: 277;
+
+    /* 절제된 소프트 곡률 — 과장 없이 정돈된 데스크탑 워크스페이스 비율 */
+    --hkui-thm-radius-box: 1rem;
+    --hkui-thm-radius-field: 0.625rem;
+    --hkui-thm-radius-selector: 0.375rem;
+    --hkui-thm-corner-box: squircle;
+    --hkui-thm-corner-field: squircle;
+    --hkui-thm-corner-selector: squircle;
+
+    /* 밀도 · 경계 · 깊이: 헤어라인 1px 구분과 속삭이듯 옅은 그림자 */
+    --hkui-thm-scale-field: 1;
+    --hkui-thm-scale-selector: 1;
+    --hkui-thm-scale-space: 1;
+    --hkui-thm-border-width: 1px;
+    --hkui-thm-border-strength: 0%;
+    --hkui-thm-shadow-strength: 32%;
+    --hkui-thm-depth: raised;
+    --hkui-thm-material: glass;
+    --hkui-thm-glass-opacity: 78%;
+    --hkui-thm-noise: off;
+
+    /* 타이포그래피 */
+    --hkui-thm-font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif;
+    --hkui-thm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --hkui-thm-font-heading: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif;
+    --hkui-thm-font-latin: initial;
+  }
+}

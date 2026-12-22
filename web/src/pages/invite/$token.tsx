@@ -96,9 +96,9 @@ function InviteAcceptPage() {
             <header className="den-login-header">
               <p className="den-login-eyebrow">{branding.name} 초대장</p>
               <h1 className="den-login-headline">
-                워크스페이스 합류를
+                {branding.name}에
                 <br />
-                환영합니다
+                오신 걸 환영해요
               </h1>
             </header>
 
@@ -130,15 +130,17 @@ function InviteAcceptPage() {
                 <div className="den-invite-summary">
                   <span className="den-mono">{inspectQuery.data.email}</span>
                   <Badge color="brand" variant="filled" size="xs">
-                    {getRoleLabel(inspectQuery.data.role)}
+                    {inspectQuery.data.role === "member"
+                      ? "멤버"
+                      : getRoleLabel(inspectQuery.data.role)}
                   </Badge>
                 </div>
 
-                <Field label="표시 이름" required>
+                <Field label="이름" required>
                   <TextField
                     variant="filled"
                     size="m"
-                    placeholder="팀에 표시할 이름 (예: 김하늘)"
+                    placeholder="예: 이서연"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
@@ -146,8 +148,8 @@ function InviteAcceptPage() {
                 </Field>
 
                 <Field
-                  label="비밀번호"
-                  description="12자 이상 입력하세요. 워크스페이스에서 2단계 이메일 인증이 켜져 있으면 로그인 시 이메일 코드를 함께 확인합니다."
+                  label="비밀번호 설정"
+                  description="12자 이상 입력해 주세요."
                   required
                 >
                   <TextField
@@ -155,7 +157,7 @@ function InviteAcceptPage() {
                     variant="filled"
                     size="m"
                     minLength={12}
-                    placeholder="비밀번호 입력 (12자 이상)"
+                    placeholder="영문·숫자 포함 12자 이상"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -170,8 +172,15 @@ function InviteAcceptPage() {
                   loading={submitting}
                   className="den-login-submit"
                 >
-                  초대 수락하고 시작하기
+                  계정 만들고 시작하기
                 </Button>
+
+                <p className="den-login-help">
+                  이미 계정이 있나요?{" "}
+                  <Link to="/login" className="coop-inline-link">
+                    로그인
+                  </Link>
+                </p>
               </form>
             )}
           </div>

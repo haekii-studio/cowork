@@ -248,19 +248,15 @@ function LoginPage() {
                 }
               >
                 {deviceChallenge ? (
-                  "해제할 기존 기기 1대를 고르세요"
+                  "해제할 기존 기기 1대를 골라 주세요"
                 ) : mfaChallenge ? (
                   <>
                     이메일로 도착한
                     <br />
-                    6자리 코드를 입력하세요
+                    6자리 코드를 입력해 주세요
                   </>
                 ) : (
-                  <>
-                    팀의 지식과 업무 앱이
-                    <br />
-                    함께 움직이는 본부
-                  </>
+                  "다시 만나서 반가워요"
                 )}
               </h1>
               {deviceChallenge ? (
@@ -268,6 +264,8 @@ function LoginPage() {
                   최대 {deviceChallenge.maxDevices}대 동시 로그인 · 현재 접속:{" "}
                   <strong>{deviceChallenge.currentDevice.deviceName}</strong>
                 </p>
+              ) : !mfaChallenge ? (
+                <p className="den-login-sub-note">팀원들이 기다리고 있어요</p>
               ) : null}
             </header>
 
@@ -450,7 +448,7 @@ function LoginPage() {
                 </Button>
 
                 <p className="den-login-help">
-                  계정 초대나 비밀번호 재설정은 워크스페이스 관리자에게 문의하세요.
+                  계정 초대나 비밀번호 재설정은 관리자에게 문의해 주세요.
                 </p>
               </form>
             )}

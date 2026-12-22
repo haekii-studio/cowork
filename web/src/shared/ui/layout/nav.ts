@@ -16,6 +16,7 @@ export type DenNavPath =
   | "/admin/git"
   | "/admin/users"
   | "/admin/bots"
+  | "/admin/llm"
   | "/admin/branding"
   | "/admin/audit-logs";
 
@@ -113,26 +114,26 @@ export interface NavGroup {
 }
 
 /**
- * Co-op 운영 · 관리 5개 통합 메뉴 (ADR-0009):
- * Git 연동 · 멤버 · 그룹 · AI · 봇 · 워크스페이스 · 감사 로그
+ * Co-op 관리자 공간 사이드바 메뉴:
+ * 봇 · AI(사내 봇 · AI 키 · 모델) / 조직 · 보안(멤버·역할·팀 · 워크스페이스 · 감사 로그) / 연동(Git 연동)
  */
 export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
-    label: "플랫폼 · 연동",
+    label: "봇 · AI",
     items: [
       {
-        to: "/admin/git",
-        label: "Git 연동",
-        shortLabel: "Git 연동",
-        description: "다중 Git 호스팅(GitHub·GitLab·Gitea) · 저장소 자동 발견 · 공개 스킬 피드",
-        icon: "git-branch",
+        to: "/admin/bots",
+        label: "사내 봇",
+        shortLabel: "사내 봇",
+        description: "사내 공용 봇 캐릭터 · 소개 · 지침 · 도구 스튜디오",
+        icon: "smile",
         adminOnly: true,
       },
       {
-        to: "/admin/bots",
-        label: "AI · 봇",
-        shortLabel: "AI · 봇",
-        description: "조직 공용 봇 스튜디오 · AI 모델(LLM) API 키 설정",
+        to: "/admin/llm",
+        label: "AI 키 · 모델",
+        shortLabel: "AI 키",
+        description: "회사 공용 AI API 키 · 기본 모델 · 토큰 정책",
         icon: "sparkles",
         adminOnly: true,
       },
@@ -163,6 +164,19 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         shortLabel: "감사로그",
         description: "보안 · 인앱 OAuth 이벤트 및 외부 MCP 호출 기록",
         icon: "history",
+        adminOnly: true,
+      },
+    ],
+  },
+  {
+    label: "연동",
+    items: [
+      {
+        to: "/admin/git",
+        label: "Git 연동",
+        shortLabel: "Git 연동",
+        description: "다중 Git 호스팅(GitHub·GitLab·Gitea) · 저장소 자동 발견 · 공개 스킬 피드",
+        icon: "git-branch",
         adminOnly: true,
       },
     ],
