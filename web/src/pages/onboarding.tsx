@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { denApi } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { Icon } from "@/shared/ui/icon";
 
@@ -34,11 +36,14 @@ function WorkspaceOnboardingPage() {
     { id: "r2", email: "", role: "member" },
   ]);
   const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [createdInviteUrl, setCreatedInviteUrl] = useState<string | null>(null);
 
   const inviteLink =
-    typeof window !== "undefined"
+    createdInviteUrl ??
+    (typeof window !== "undefined"
       ? `${window.location.origin}/invite/preview`
-      : "https://coop.local/invite/preview";
+      : "https://coop.local/invite/preview");
 
   const handleAddRow = () => {
     setRows((prev) => [
@@ -58,17 +63,46 @@ function WorkspaceOnboardingPage() {
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const validEmails = rows.map((r) => r.email.trim()).filter(Boolean);
-    toast.show({
-      title:
-        validEmails.length > 0
-          ? `${validEmails.length}명에게 초대장을 보낼 준비가 됐어요`
-          : `${workspaceName} 워크스페이스로 입장해요`,
-      color: "success",
-    });
-    void navigate({ to: "/admin/bots" });
+    const validRows = rows
+      .map((r) => ({ email: r.email.trim(), role: r.role }))
+      .filter((r) => r.email.length > 0);
+
+    if (validRows.length === 0) {
+      await navigate({ to: "/admin/bots" });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      let lastUrl: string | null = null;
+      for (const item of validRows) {
+        const created = await denApi.invitations.create({
+          email: item.email,
+          role: item.role,
+        });
+        if (created.inviteUrl) {
+          lastUrl = created.inviteUrl;
+        }
+      }
+      if (lastUrl) {
+        setCreatedInviteUrl(lastUrl);
+      }
+      toast.show({
+        title: `${validRows.length}명에게 초대장을 생성했어요`,
+        color: "success",
+      });
+      await navigate({ to: "/admin/bots" });
+    } catch (err) {
+      toast.show({
+        title: "초대장 생성에 실패했어요",
+        description: err instanceof ProblemDetailsError ? err.message : undefined,
+        color: "danger",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -98,7 +132,7 @@ function WorkspaceOnboardingPage() {
             <p>초대장은 나중에 멤버 설정에서도 보낼 수 있어요.</p>
           </div>
 
-          <form className="coop-onboarding-form" onSubmit={handleSubmit}>
+          <form className="coop-onboarding-form" onSubmit={(e) => void handleSubmit(e)}>
             <section className="coop-onboarding-section" aria-label="이메일 초대">
               <div className="coop-onboarding-invite-list">
                 {rows.map((row, idx) => (
@@ -215,6 +249,7 @@ function WorkspaceOnboardingPage() {
                 color="brand"
                 variant="accent"
                 size="m"
+                loading={submitting}
               >
                 초대 보내고 시작하기
               </Button>

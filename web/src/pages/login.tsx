@@ -44,6 +44,16 @@ export const Route = createFileRoute("/login")({
     if (search.preview === "1") {
       return;
     }
+    try {
+      const status = await denApi.auth.setupStatus();
+      if (status.needsSetup) {
+        throw redirect({ to: "/setup" });
+      }
+    } catch (err) {
+      if (err && typeof err === "object" && "to" in err) {
+        throw err;
+      }
+    }
     const existingState = context.queryClient.getQueryState(denQueryKeys.me);
     if (
       existingState?.status === "error" &&

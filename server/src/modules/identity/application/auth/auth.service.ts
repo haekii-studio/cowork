@@ -53,6 +53,7 @@ import type {
   LoginMfaChallengeView,
   MemberDetailView,
   OtpRequestResultView,
+  SetupStatusView,
   UserSessionsListView,
   UserSessionView,
   UserView,
@@ -112,6 +113,55 @@ export class AuthService {
       this.logger.log(`초기 Owner 계정을 생성했습니다: ${owner.email}`);
       return true;
     });
+  }
+
+  async getSetupStatus(): Promise<SetupStatusView> {
+    const existingCount = await this.tx.inReadTx(() => this.userRepo.countActive());
+    return { needsSetup: existingCount === 0 };
+  }
+
+  async completeInitialSetup(
+    params: { email: string; password: string; displayName: string },
+    device: ClientDeviceContext,
+  ): Promise<{ sessionToken: string; user: UserView }> {
+    const now = this.clock.now();
+    // 최초 소유자 생성은 계정이 0명일 때만 허용해, 설정 완료 후 임의 계정 탈취를 원천 차단합니다.
+    const owner = await this.tx.inWriteTx(async () => {
+      const existingCount = await this.userRepo.countActive();
+      if (existingCount > 0) {
+        throw new BusinessException(IdentityErrorCode.SETUP_ALREADY_COMPLETED);
+      }
+      const created = User.create({
+        id: crypto.randomUUID(),
+        email: params.email,
+        displayName: params.displayName,
+        passwordHash: this.passwordHasher.hash(params.password),
+        role: "owner",
+        now,
+      });
+      await this.userRepo.save(created);
+      const ownerRole = await this.roleRepo.findBySlug("owner");
+      if (ownerRole) {
+        await this.roleRepo.replaceUserRoles(created.id, [ownerRole.id]);
+      }
+      return created;
+    });
+
+    const issued = await this.issueSessionOrDeviceLimit(owner, device, now);
+    if (issued.kind !== "authenticated") {
+      throw new BusinessException(IdentityErrorCode.DEVICE_LIMIT_EXCEEDED);
+    }
+
+    await this.safeAudit({
+      actorUserId: owner.id,
+      action: "auth.initial_setup.completed",
+      targetType: "user",
+      targetId: owner.id,
+      ipAddress: device.ipAddress,
+      metadata: { email: owner.email },
+    });
+
+    return { sessionToken: issued.sessionToken, user: issued.user };
   }
 
   async login(

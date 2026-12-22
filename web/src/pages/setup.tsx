@@ -1,7 +1,10 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Button, Field, TextField, useToast } from "@haekii-studio/ui-react";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button, Callout, Field, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
 
@@ -18,15 +21,36 @@ function getMobileViewportSnapshot(): boolean {
 }
 
 export const Route = createFileRoute("/setup")({
+  validateSearch: (search: Record<string, unknown>): { preview?: string } => ({
+    preview: String(search.preview ?? "") === "1" ? "1" : undefined,
+  }),
+  beforeLoad: async ({ search }) => {
+    if (search.preview === "1") {
+      return;
+    }
+    try {
+      const status = await denApi.auth.setupStatus();
+      if (!status.needsSetup) {
+        throw redirect({ to: "/login" });
+      }
+    } catch (err) {
+      if (err && typeof err === "object" && "to" in err) {
+        throw err;
+      }
+    }
+  },
   component: InitialSetupPage,
 });
 
 /**
  * Day-0 초기 워크스페이스 설정 (1/2).
- * 로그인·초대 수락과 동일한 디더 아트워크 플로팅 무대를 공유합니다.
+ * 계정이 0명일 때 최초 소유자 계정 생성 + 워크스페이스 이름 저장 후 세션 쿠키를 발급합니다.
  */
 function InitialSetupPage() {
+  const { preview } = Route.useSearch();
+  const isPreview = preview === "1";
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
   const isMobile = useSyncExternalStore(
@@ -39,18 +63,55 @@ function InitialSetupPage() {
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     const resolvedOrg = orgName.trim() || branding.name;
-    toast.show({
-      title: `${resolvedOrg} 초기 정보를 준비했어요`,
-      color: "success",
-    });
-    void navigate({
-      to: "/onboarding",
-      search: { org: resolvedOrg },
-    });
+
+    if (isPreview) {
+      await navigate({ to: "/onboarding", search: { org: resolvedOrg } });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const user = await denApi.auth.setup({
+        displayName: ownerName.trim(),
+        email: email.trim(),
+        password,
+      });
+      queryClient.setQueryData(denQueryKeys.me, user);
+
+      try {
+        const updatedBranding = await denApi.branding.update({
+          name: resolvedOrg,
+          tagline: "팀의 대화와 사내 앱이 모이는 공간",
+        });
+        queryClient.setQueryData(denQueryKeys.branding, updatedBranding);
+      } catch {
+        // 브랜딩 저장 실패가 최초 로그인 완료를 막지 않도록 합니다.
+      }
+
+      toast.show({
+        title: `${resolvedOrg} 워크스페이스를 만들었어요`,
+        color: "success",
+      });
+      await navigate({
+        to: "/onboarding",
+        search: { org: resolvedOrg },
+      });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ProblemDetailsError
+          ? err.message
+          : "초기 설정에 실패했어요. 서버 연결을 확인해 주세요.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -82,7 +143,13 @@ function InitialSetupPage() {
               </h1>
             </header>
 
-            <form className="den-login-form" onSubmit={handleSubmit}>
+            <form className="den-login-form" onSubmit={(e) => void handleSubmit(e)}>
+              {errorMessage ? (
+                <Callout color="danger" size="s" role="alert">
+                  <p>{errorMessage}</p>
+                </Callout>
+              ) : null}
+
               <Field label="조직 이름" required>
                 <TextField
                   variant="filled"
@@ -137,6 +204,7 @@ function InitialSetupPage() {
                 color="brand"
                 variant="accent"
                 size="m"
+                loading={submitting}
                 className="den-login-submit"
               >
                 다음

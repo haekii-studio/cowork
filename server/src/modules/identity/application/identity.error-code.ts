@@ -46,6 +46,11 @@ export const IdentityErrorCode = {
     httpStatus: 409,
     defaultMessage: "이미 등록된 이메일입니다.",
   },
+  SETUP_ALREADY_COMPLETED: {
+    code: "IDENTITY_SETUP_ALREADY_COMPLETED",
+    httpStatus: 409,
+    defaultMessage: "이미 초기 설정이 완료된 워크스페이스입니다. 로그인해 주세요.",
+  },
   INVITATION_NOT_FOUND: {
     code: "IDENTITY_INVITATION_NOT_FOUND",
     httpStatus: 404,

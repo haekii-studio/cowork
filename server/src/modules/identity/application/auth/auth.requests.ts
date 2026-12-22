@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
 
+export class InitialSetupRequest extends createZodDto(
+  z.object({
+    displayName: z.string().trim().min(1, "이름을 입력해 주세요.").max(80),
+    email: z.string().trim().email("올바른 이메일 주소를 입력해 주세요."),
+    password: z.string().min(12, "비밀번호는 12자 이상이어야 해요.").max(128),
+  }),
+) {}
+
 export class LoginRequest extends createZodDto(
   z.object({
     email: z.string().trim().email(),

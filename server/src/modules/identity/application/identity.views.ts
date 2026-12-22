@@ -3,6 +3,10 @@ import type { PermissionKey } from "../domain/role/permission-key";
 import type { DeviceType } from "../domain/session/device-agent.policy";
 import type { AiQuotaStatus } from "../domain/user/ai-quota.policy";
 
+export interface SetupStatusView {
+  needsSetup: boolean;
+}
+
 export interface MemberRoleBadgeView {
   id: string;
   slug: string;

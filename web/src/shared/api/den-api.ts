@@ -180,8 +180,8 @@ export const meQueryOptions = () =>
 
 export const DEFAULT_BRANDING: PublicBrandingView = {
   name: "Co-op",
-  tagline: "개발 팀을 위한 셀프호스트 코워크 본부 — Git · 인앱 · AI",
-  themeColor: "#111318",
+  tagline: "팀의 대화와 사내 앱이 모이는 공간",
+  themeColor: "#6B5CE7",
   hasCustomLogo: false,
   logoVersion: 0,
   logoUrl: "/brand/default-logo.svg",
@@ -220,6 +220,12 @@ export const denApi = {
   },
 
   auth: {
+    setupStatus: () => apiRequest<{ needsSetup: boolean }>("/api/v1/auth/setup-status"),
+    setup: (payload: { displayName: string; email: string; password: string }) =>
+      apiRequest<UserView>("/api/v1/auth/setup", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
     login: (email: string, password: string) =>
       apiRequest<LoginResponseView>("/api/v1/auth/login", {
         method: "POST",

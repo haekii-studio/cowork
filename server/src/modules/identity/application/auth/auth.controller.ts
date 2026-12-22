@@ -26,6 +26,7 @@ import type {
   LoginResponseView,
   MemberDetailView,
   OtpRequestResultView,
+  SetupStatusView,
   UserSessionsListView,
   UserSessionView,
   UserView,
@@ -34,6 +35,7 @@ import { AuthGuard } from "../session.guard";
 import {
   ChangePasswordRequest,
   CreateUserRequest,
+  InitialSetupRequest,
   LoginRequest,
   RenameSessionRequest,
   ReplaceUserRolesRequest,
@@ -53,6 +55,33 @@ export class AuthController {
   private static readonly DEVICE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 3600;
 
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
+
+  @Get("setup-status")
+  @ApiOperation({ summary: "초기 워크스페이스 설정 필요 여부 조회 (계정 0명일 때 true)" })
+  getSetupStatus(): Promise<SetupStatusView> {
+    return this.authService.getSetupStatus();
+  }
+
+  @Post("setup")
+  @HttpCode(201)
+  @ApiOperation({ summary: "최초 소유자(Owner) 계정 생성 및 즉시 로그인 (계정 0명일 때만 허용)" })
+  async completeInitialSetup(
+    @ValidatedBody(InitialSetupRequest) body: InitialSetupRequest,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<UserView> {
+    const device = AuthController.resolveDeviceContext(req, reply);
+    const { sessionToken, user } = await this.authService.completeInitialSetup(
+      {
+        displayName: body.displayName,
+        email: body.email,
+        password: body.password,
+      },
+      device,
+    );
+    this.attachSessionCookie(reply, sessionToken);
+    return user;
+  }
 
   @Post("login")
   @HttpCode(200)

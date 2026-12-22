@@ -523,6 +523,7 @@ export function AppShell({ user, children }: AppShellProps) {
           <div className="den-me-links">
             <Link
               to="/setup"
+              search={{ preview: "1" }}
               className="den-me-item"
               onClick={() => closePopover(ME_POPOVER_ID)}
             >
