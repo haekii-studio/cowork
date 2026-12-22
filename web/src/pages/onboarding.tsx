@@ -139,7 +139,7 @@ function WorkspaceOnboardingPage() {
                   <div key={row.id} className="coop-onboarding-invite-row">
                     <TextField
                       type="email"
-                      variant="filled"
+                      variant="outlined"
                       size="m"
                       aria-label={`팀원 이메일 ${idx + 1}`}
                       placeholder="name@company.com"
@@ -154,7 +154,7 @@ function WorkspaceOnboardingPage() {
                       }}
                     />
                     <Select
-                      variant="filled"
+                      variant="outlined"
                       size="m"
                       aria-label={`역할 선택 ${idx + 1}`}
                       value={row.role}
@@ -189,14 +189,22 @@ function WorkspaceOnboardingPage() {
             </section>
 
             <section className="coop-onboarding-link-row" aria-label="초대 링크">
-              <div className="coop-onboarding-link-meta">
-                <span className="coop-onboarding-link-label">초대 링크</span>
-                <code className="coop-onboarding-link-code">{inviteLink}</code>
+              <span className="coop-onboarding-link-label">초대 링크</span>
+              <div className="coop-onboarding-link-field">
+                <TextField
+                  variant="outlined"
+                  size="s"
+                  readOnly
+                  aria-label="초대 링크 주소"
+                  className="coop-onboarding-link-input"
+                  value={inviteLink}
+                />
               </div>
               <Button
                 type="button"
                 variant="filled"
                 size="s"
+                color={copied ? "success" : "neutral"}
                 start={<Icon name={copied ? "check" : "copy"} size={14} />}
                 onClick={() => void handleCopyLink()}
               >
@@ -211,9 +219,6 @@ function WorkspaceOnboardingPage() {
 
               <div className="coop-onboarding-opt-list">
                 <div className="coop-onboarding-opt-row">
-                  <span className="coop-onboarding-opt-icon" aria-hidden="true">
-                    <Icon name="grid" variant="duotone" size={18} />
-                  </span>
                   <div className="coop-onboarding-opt-text">
                     <strong>사내 웹 앱 연결</strong>
                     <span>자주 쓰는 사내 사이트나 도구를 추가해요.</span>
@@ -221,6 +226,7 @@ function WorkspaceOnboardingPage() {
                   <Button
                     type="button"
                     variant="plain"
+                    color="brand"
                     size="s"
                     render={<Link to="/admin/bots" />}
                   >
@@ -229,9 +235,6 @@ function WorkspaceOnboardingPage() {
                 </div>
 
                 <div className="coop-onboarding-opt-row">
-                  <span className="coop-onboarding-opt-icon" aria-hidden="true">
-                    <Icon name="sparkles" variant="duotone" size={18} />
-                  </span>
                   <div className="coop-onboarding-opt-text">
                     <strong>AI 연결</strong>
                     <span>팀에서 함께 쓸 AI 키를 등록해요.</span>
@@ -239,6 +242,7 @@ function WorkspaceOnboardingPage() {
                   <Button
                     type="button"
                     variant="plain"
+                    color="brand"
                     size="s"
                     render={<Link to="/admin/llm" />}
                   >

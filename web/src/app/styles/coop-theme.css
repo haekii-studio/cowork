@@ -1,23 +1,48 @@
 /*
  * Co-op 제품 전용 Haekii UI 테마 오버라이드 (Haekii UI 쇼케이스 규약 SSOT).
  *
- * Haekii UI의 OKLCH 토큰 엔진(--hkui-thm-*) 위에 Co-op만의 포슬린 라벤더 · 소프트 바이올렛
- * 표면과 Pretendard Variable 타이포그래피를 정의합니다.
+ * Haekii UI의 OKLCH 토큰 엔진(--hkui-thm-*) 위에 Co-op만의 포슬린 라벤더 · Haekii Soft Violet(#6B5CE7)
+ * 색감과 균일한 round 곡률을 정의합니다.
  * 대응하는 AI/디자인 명세서: docs/design/DESIGN.md
  */
 @layer theme {
   :root[data-hkui-theme="soft"],
   [data-hkui-theme="soft"] {
-    /* 포슬린 라벤더 중립 바탕 + Haekii Soft Violet 단일 포인트 */
-    --hkui-thm-brand-hue: 277;
-    --hkui-thm-brand-chroma: 0.165;
-    --hkui-thm-neutral-hue: 282;
-    --hkui-thm-neutral-chroma: 0.011;
-    --hkui-thm-success-hue: 156;
+    /* 기본 OKLCH 축 */
+    --hkui-thm-brand-hue: 278;
+    --hkui-thm-brand-chroma: 0.21;
+    --hkui-thm-neutral-hue: 280;
+    --hkui-thm-neutral-chroma: 0.014;
+    --hkui-thm-success-hue: 152;
     --hkui-thm-warning-hue: 72;
-    --hkui-thm-danger-hue: 20;
-    --hkui-thm-status-chroma: 0.135;
-    --hkui-thm-focus-hue: 277;
+    --hkui-thm-danger-hue: 22;
+    --hkui-thm-status-chroma: 0.145;
+    --hkui-thm-focus-hue: 278;
+
+    /*
+     * Haekii UI 공식 팔레트 칸 보정(palette.css :where() 오버라이드).
+     * 기본 L=0.40 계산식이 보라색을 어두운 남색으로 누르는 현상을 방지하고,
+     * DESIGN.md의 정확한 Soft Light 팔레트(#FFFFFF · #F5F4F8 · #EAE7F3 · #6B5CE7)와 1:1로 맞춥니다.
+     */
+    --hkui-pal-brand-40: #6b5ce7;
+    --hkui-pal-brand-30: #5a4ad8;
+    --hkui-pal-brand-95: #f1effd;
+    --hkui-pal-brand-90: #e6e2fb;
+    --hkui-pal-brand-80: #c9c1f7;
+    --hkui-pal-focus-50: #6b5ce7;
+
+    --hkui-pal-neutral-100: #ffffff;
+    --hkui-pal-neutral-99: #ffffff;
+    --hkui-pal-neutral-98: #faf9fc;
+    --hkui-pal-neutral-96: #f5f4f8;
+    --hkui-pal-neutral-95: #f5f4f8;
+    --hkui-pal-neutral-93: #e6e3ee;
+    --hkui-pal-neutral-90: #eae7f3;
+    --hkui-pal-neutral-40: #6c6a7e;
+    --hkui-pal-neutral-15: #181726;
+
+    /* 라이트 모드 주 CTA 버튼 글자는 순백(#FFFFFF)으로 선명하게 유지 */
+    --hkui-sys-color-brand-on-loud: light-dark(#ffffff, var(--hkui-pal-brand-20));
 
     /* Stitch DESIGN.md 기준의 균일한 round 곡률 (필드·버튼 10px · 카드 14px · 셀렉터 6px) */
     --hkui-thm-radius-box: 0.875rem;
@@ -27,13 +52,13 @@
     --hkui-thm-corner-field: round;
     --hkui-thm-corner-selector: round;
 
-    /* 밀도 · 경계 · 깊이: 헤어라인 1px 구분과 속삭이듯 옅은 그림자 */
+    /* 밀도 · 경계 · 깊이: 헤어라인 1px 구분과 절제된 그림자 */
     --hkui-thm-scale-field: 1;
     --hkui-thm-scale-selector: 1;
     --hkui-thm-scale-space: 1;
     --hkui-thm-border-width: 1px;
     --hkui-thm-border-strength: 0%;
-    --hkui-thm-shadow-strength: 32%;
+    --hkui-thm-shadow-strength: 28%;
     --hkui-thm-depth: raised;
     --hkui-thm-material: glass;
     --hkui-thm-glass-opacity: 78%;

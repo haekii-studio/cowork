@@ -1970,6 +1970,9 @@ button.coop-flat-row[data-selected] {
 }
 
 .coop-onboarding-step {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--hkui-sys-color-surface-lowered);
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 600;
   color: var(--hkui-sys-color-text-quiet);
@@ -1987,45 +1990,45 @@ button.coop-flat-row[data-selected] {
   width: min(560px, 100%);
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-xl);
+  gap: 2.25rem;
 }
 
 .coop-onboarding-intro h1 {
   margin: 0;
-  font-size: clamp(1.5rem, 2.4vw, 1.85rem);
+  font-size: clamp(1.5rem, 2.4vw, 1.75rem);
   font-weight: 700;
   letter-spacing: -0.025em;
-  line-height: 1.28;
+  line-height: 1.3;
 }
 
 .coop-onboarding-intro p {
-  margin: var(--hkui-sys-space-2xs) 0 0;
-  font-size: var(--hkui-sys-font-size-s);
+  margin: 8px 0 0;
+  font-size: var(--hkui-sys-font-size-m);
   color: var(--hkui-sys-color-text-quiet);
 }
 
 .coop-onboarding-form {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-l);
+  gap: 0;
 }
 
 .coop-onboarding-section {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-xs);
+  gap: 10px;
 }
 
 .coop-onboarding-invite-list {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-xs);
+  gap: 12px;
 }
 
 .coop-onboarding-invite-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 124px;
-  gap: var(--hkui-sys-space-xs);
+  grid-template-columns: minmax(0, 1fr) 116px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -2036,77 +2039,64 @@ button.coop-flat-row[data-selected] {
 }
 
 .coop-onboarding-link-row {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hkui-sys-space-m);
-  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-m);
-  border-radius: var(--hkui-sys-radius-field);
-  background-color: var(--hkui-sys-color-surface-lowered);
-}
-
-.coop-onboarding-link-meta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 12px;
 }
 
 .coop-onboarding-link-label {
-  font-size: var(--hkui-sys-font-size-2xs);
+  flex: none;
+  font-size: var(--hkui-sys-font-size-s);
   font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.coop-onboarding-link-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.coop-onboarding-link-input .hkui-text-field-input {
+  background-color: var(--hkui-pal-neutral-98, var(--hkui-sys-color-surface-lowered));
+  font-family: var(--hkui-thm-font-mono);
+  font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-onboarding-link-code {
-  font-family: var(--hkui-thm-font-mono);
-  font-size: var(--hkui-sys-font-size-xs);
-  color: var(--hkui-sys-color-text-normal);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .coop-onboarding-optional {
+  margin-top: 40px;
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-xs);
-  padding-top: var(--hkui-sys-space-m);
-  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  gap: 12px;
 }
 
 .coop-onboarding-section-kicker {
   margin: 0;
-  font-size: var(--hkui-sys-font-size-xs);
-  font-weight: 600;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 500;
   color: var(--hkui-sys-color-text-quiet);
 }
 
 .coop-onboarding-opt-list {
   display: flex;
   flex-direction: column;
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
 }
 
 .coop-onboarding-opt-row {
   display: flex;
   align-items: center;
-  gap: var(--hkui-sys-space-s);
-  padding: var(--hkui-sys-space-s) 0;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  padding: 14px 0;
 }
 
 .coop-onboarding-opt-row + .coop-onboarding-opt-row {
   border-top: 1px solid var(--hkui-sys-color-surface-border);
-}
-
-.coop-onboarding-opt-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--hkui-sys-radius-field);
-  background-color: var(--hkui-sys-color-surface-lowered);
-  color: var(--hkui-sys-color-brand-on-quiet);
-  display: grid;
-  place-items: center;
-  flex: none;
 }
 
 .coop-onboarding-opt-text {
@@ -2114,7 +2104,7 @@ button.coop-flat-row[data-selected] {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .coop-onboarding-opt-text strong {
@@ -2123,15 +2113,15 @@ button.coop-flat-row[data-selected] {
 }
 
 .coop-onboarding-opt-text span {
-  font-size: var(--hkui-sys-font-size-xs);
+  font-size: var(--hkui-sys-font-size-s);
   color: var(--hkui-sys-color-text-quiet);
 }
 
 .coop-onboarding-footer {
+  margin-top: 40px;
   display: flex;
   align-items: center;
-  gap: var(--hkui-sys-space-s);
-  padding-top: var(--hkui-sys-space-xs);
+  gap: 12px;
 }
 
 /* 사내 봇 / 내 봇 스튜디오 — 비대칭 2단 (좌 38% 캐릭터 무대 · 우 62% 커스터마이징) */
