@@ -7,19 +7,18 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context }) => {
     try {
       await context.queryClient.ensureQueryData(meQueryOptions());
+      return;
     } catch {
-      try {
-        const status = await denApi.auth.setupStatus();
-        if (status.needsSetup) {
-          throw redirect({ to: "/setup" });
-        }
-      } catch (err) {
-        if (err && typeof err === "object" && "to" in err) {
-          throw err;
-        }
-      }
-      throw redirect({ to: "/login" });
+      // 미인증 상태일 때 초기 설정 필요 여부를 확인합니다.
     }
+    let needsSetup = false;
+    try {
+      const status = await denApi.auth.setupStatus();
+      needsSetup = status.needsSetup;
+    } catch {
+      // 서버 일시 오류 시 로그인 화면으로 폴백합니다.
+    }
+    throw redirect({ to: needsSetup ? "/setup" : "/login" });
   },
   // 초기 진입은 index.html 부트 스플래시가 덮고, 페이지 전환은 직전 화면을 유지하므로 별도 스피너를 두지 않습니다.
   pendingComponent: () => null,

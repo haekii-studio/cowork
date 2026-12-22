@@ -28,15 +28,15 @@ export const Route = createFileRoute("/setup")({
     if (search.preview === "1") {
       return;
     }
+    let alreadyInitialized = false;
     try {
       const status = await denApi.auth.setupStatus();
-      if (!status.needsSetup) {
-        throw redirect({ to: "/login" });
-      }
-    } catch (err) {
-      if (err && typeof err === "object" && "to" in err) {
-        throw err;
-      }
+      alreadyInitialized = !status.needsSetup;
+    } catch {
+      // 서버 일시 오류 시 초기 설정 화면을 유지합니다.
+    }
+    if (alreadyInitialized) {
+      throw redirect({ to: "/login" });
     }
   },
   component: InitialSetupPage,

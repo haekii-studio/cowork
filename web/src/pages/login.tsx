@@ -44,15 +44,15 @@ export const Route = createFileRoute("/login")({
     if (search.preview === "1") {
       return;
     }
+    let needsSetup = false;
     try {
       const status = await denApi.auth.setupStatus();
-      if (status.needsSetup) {
-        throw redirect({ to: "/setup" });
-      }
-    } catch (err) {
-      if (err && typeof err === "object" && "to" in err) {
-        throw err;
-      }
+      needsSetup = status.needsSetup;
+    } catch {
+      // 서버 일시 오류 시 로그인 화면을 그대로 엽니다.
+    }
+    if (needsSetup) {
+      throw redirect({ to: "/setup" });
     }
     const existingState = context.queryClient.getQueryState(denQueryKeys.me);
     if (
