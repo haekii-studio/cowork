@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Button, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Select, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -153,9 +153,10 @@ function WorkspaceOnboardingPage() {
                         );
                       }}
                     />
-                    <select
+                    <Select
+                      variant="filled"
+                      size="m"
                       aria-label={`역할 선택 ${idx + 1}`}
-                      className="coop-onboarding-role-select"
                       value={row.role}
                       onChange={(e) => {
                         const role = e.target.value === "admin" ? "admin" : "member";
@@ -168,19 +169,23 @@ function WorkspaceOnboardingPage() {
                     >
                       <option value="member">멤버</option>
                       <option value="admin">관리자</option>
-                    </select>
+                    </Select>
                   </div>
                 ))}
               </div>
 
-              <button
-                type="button"
-                className="coop-onboarding-add-btn"
-                onClick={handleAddRow}
-              >
-                <Icon name="plus" size={14} />
-                <span>이메일 추가</span>
-              </button>
+              <div className="coop-onboarding-add-wrap">
+                <Button
+                  type="button"
+                  variant="plain"
+                  color="brand"
+                  size="s"
+                  start={<Icon name="plus" size={14} />}
+                  onClick={handleAddRow}
+                >
+                  이메일 추가
+                </Button>
+              </div>
             </section>
 
             <section className="coop-onboarding-link-row" aria-label="초대 링크">

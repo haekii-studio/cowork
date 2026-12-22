@@ -1928,7 +1928,7 @@ button.coop-flat-row[data-selected] {
 }
 
 .coop-inline-link {
-  color: var(--hkui-sys-color-brand-text);
+  color: var(--hkui-sys-color-brand-on-quiet);
   font-weight: 600;
 }
 
@@ -2024,40 +2024,15 @@ button.coop-flat-row[data-selected] {
 
 .coop-onboarding-invite-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 112px;
+  grid-template-columns: minmax(0, 1fr) 124px;
   gap: var(--hkui-sys-space-xs);
   align-items: center;
 }
 
-.coop-onboarding-role-select {
-  height: 40px;
-  padding: 0 var(--hkui-sys-space-s);
-  border: 1px solid var(--hkui-sys-color-surface-border);
-  border-radius: var(--hkui-sys-radius-field);
-  background-color: var(--hkui-sys-color-surface-lowered);
-  color: var(--hkui-sys-color-text-normal);
-  font: inherit;
-  font-size: var(--hkui-sys-font-size-s);
-  cursor: pointer;
-}
-
-.coop-onboarding-add-btn {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--hkui-sys-color-brand-text);
-  font: inherit;
-  font-size: var(--hkui-sys-font-size-s);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.coop-onboarding-add-btn:hover {
-  opacity: 0.82;
+.coop-onboarding-add-wrap {
+  display: flex;
+  justify-content: flex-start;
+  margin-inline-start: calc(var(--hkui-sys-space-xs) * -1);
 }
 
 .coop-onboarding-link-row {
@@ -2128,7 +2103,7 @@ button.coop-flat-row[data-selected] {
   height: 36px;
   border-radius: var(--hkui-sys-radius-field);
   background-color: var(--hkui-sys-color-surface-lowered);
-  color: var(--hkui-sys-color-brand-text);
+  color: var(--hkui-sys-color-brand-on-quiet);
   display: grid;
   place-items: center;
   flex: none;
