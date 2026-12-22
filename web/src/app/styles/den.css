@@ -1,5 +1,7 @@
+@import "tailwindcss";
 @import "@haekii-studio/ui/styles.css";
 @import "@haekii-studio/ui/themes/soft.css";
+@import "./haekii-tailwind.css";
 
 @layer base {
   html,
