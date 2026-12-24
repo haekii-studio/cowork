@@ -16,7 +16,7 @@ import { ValidatedBody } from "../../../shared/web/zod-validation";
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   type AuthPrincipal,
 } from "../../identity";
 import { UpdateBrandingRequest, UploadBrandingLogoRequest } from "./branding.requests";
@@ -51,7 +51,7 @@ export class BrandingController {
   @Patch("admin/branding")
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @ApiOperation({ summary: "워크스페이스 이름 · 부제 · 테마 색상 수정 (관리자 전용)" })
   update(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -63,7 +63,7 @@ export class BrandingController {
   @Post("admin/branding/logo")
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @ApiOperation({ summary: "커스텀 로고 및 파비콘/PWA 아이콘 세트 업로드 (관리자 전용)" })
   uploadLogo(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -75,7 +75,7 @@ export class BrandingController {
   @Delete("admin/branding/logo")
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @ApiOperation({ summary: "커스텀 로고 제거 및 기본 로고 복원 (관리자 전용)" })
   resetLogo(@CurrentPrincipal() principal: AuthPrincipal): Promise<PublicBrandingView> {
     return this.service.resetLogo(principal);

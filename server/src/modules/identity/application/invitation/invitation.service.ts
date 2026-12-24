@@ -86,12 +86,13 @@ export class InvitationService {
       let derivedRole: "owner" | "admin" | "member" = input.role;
       if (input.roleIds && input.roleIds.length > 0) {
         const roles = await this.roleRepo.findByIds(input.roleIds);
-        // 초대장으로 owner 권한은 발급하지 않습니다.
+        // 초대장으로 owner 권한은 발급하지 않으며, 1인 1역할 원칙으로 첫 역할 1개만 저장합니다.
         const filtered = roles.filter((r) => !r.isOwnerSystemRole());
-        resolvedRoleIds = filtered.map((r) => r.id);
-        derivedRole = derivePrimarySystemRole(
-          filtered.filter((r) => r.isSystem).map((r) => r.slug),
-        );
+        const single = filtered[0];
+        if (single) {
+          resolvedRoleIds = [single.id];
+          derivedRole = derivePrimarySystemRole(single.isSystem ? [single.slug] : []);
+        }
       }
       if (resolvedRoleIds.length === 0) {
         const fallbackRole =

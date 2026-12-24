@@ -1,30 +1,55 @@
 export type PermissionKey =
-  | "org.settings"
-  | "org.members"
-  | "org.audit"
-  | "apps.personal"
-  | "apps.team.publish"
+  | "settings.read"
+  | "settings.manage"
+  | "directory.read"
+  | "directory.manage"
+  | "roles.read"
+  | "roles.manage"
+  | "audit.read"
+  | "agents.use"
+  | "agents.manage"
+  | "apps.use"
+  | "apps.publish"
   | "apps.approve"
-  | "mcp.token"
-  | "skills.read"
-  | "skills.propose"
-  | "git.manage"
-  | "ontology.read"
-  | "ontology.propose"
-  | "ontology.write"
-  | "chat.use"
-  | "bots.personal"
-  | "bots.org.manage";
+  | "knowledge.read"
+  | "knowledge.propose"
+  | "knowledge.write";
 
 export type BillingSource = "org" | "personal";
 
+export type PermissionDomainId =
+  | "settings"
+  | "directory"
+  | "roles"
+  | "audit"
+  | "agents"
+  | "apps"
+  | "knowledge";
+
 export type PermissionGroupId = "org" | "collab" | "apps" | "ontology";
+
+export interface PermissionLevelMeta {
+  readonly id: string;
+  readonly label: string;
+  readonly keys: readonly PermissionKey[];
+  readonly tier: 0 | 1 | 2 | 3;
+}
+
+export interface PermissionDomainMeta {
+  readonly id: PermissionDomainId;
+  readonly label: string;
+  readonly description: string;
+  readonly icon: string;
+  readonly levels: readonly PermissionLevelMeta[];
+}
 
 export interface PermissionDefinition {
   readonly key: PermissionKey;
   readonly group: PermissionGroupId;
+  readonly domain: PermissionDomainId;
   readonly title: string;
   readonly description: string;
+  readonly implies: readonly PermissionKey[];
 }
 
 export interface PermissionGroupMeta {
@@ -34,25 +59,68 @@ export interface PermissionGroupMeta {
 }
 
 export const ALL_PERMISSION_KEYS: readonly PermissionKey[] = [
-  "org.settings",
-  "org.members",
-  "org.audit",
-  "apps.personal",
-  "apps.team.publish",
+  "settings.read",
+  "settings.manage",
+  "directory.read",
+  "directory.manage",
+  "roles.read",
+  "roles.manage",
+  "audit.read",
+  "agents.use",
+  "agents.manage",
+  "apps.use",
+  "apps.publish",
   "apps.approve",
-  "mcp.token",
-  "skills.read",
-  "skills.propose",
-  "git.manage",
-  "ontology.read",
-  "ontology.propose",
-  "ontology.write",
-  "chat.use",
-  "bots.personal",
-  "bots.org.manage",
+  "knowledge.read",
+  "knowledge.propose",
+  "knowledge.write",
 ];
 
 export const PERMISSION_KEY_SET: ReadonlySet<string> = new Set<string>(ALL_PERMISSION_KEYS);
+
+/**
+ * 상위 행위 권한이 자동으로 포함하는 하위 권한 종속 그래프.
+ * 조회 없이 관리만 켜진 모순 상태를 도메인 계층에서 원천 차단합니다.
+ */
+export const PERMISSION_IMPLIES: Readonly<Record<PermissionKey, readonly PermissionKey[]>> = {
+  "settings.read": [],
+  "settings.manage": ["settings.read"],
+  "directory.read": [],
+  "directory.manage": ["directory.read"],
+  "roles.read": [],
+  "roles.manage": ["roles.read"],
+  "audit.read": [],
+  "agents.use": [],
+  "agents.manage": ["agents.use"],
+  "apps.use": [],
+  "apps.publish": ["apps.use"],
+  "apps.approve": ["apps.publish", "apps.use"],
+  "knowledge.read": [],
+  "knowledge.propose": ["knowledge.read"],
+  "knowledge.write": ["knowledge.propose", "knowledge.read"],
+};
+
+/**
+ * 기존 16종 레거시 권한 키를 7도메인 15키 표준으로 무손실 매핑합니다.
+ */
+export const LEGACY_PERMISSION_MAP: Readonly<Record<string, readonly PermissionKey[]>> = {
+  "org.settings": ["settings.read", "settings.manage"],
+  "org.members": ["directory.read", "directory.manage", "roles.read", "roles.manage"],
+  "org.audit": ["audit.read"],
+  "git.manage": ["settings.read", "settings.manage"],
+  "chat.use": ["agents.use"],
+  "bots.personal": ["agents.use"],
+  "bots.org.manage": ["agents.use", "agents.manage"],
+  "apps.personal": ["apps.use"],
+  "mcp.token": ["apps.use"],
+  "apps.team.publish": ["apps.use", "apps.publish"],
+  "apps.approve": ["apps.use", "apps.publish", "apps.approve"],
+  "skills.read": ["knowledge.read"],
+  "ontology.read": ["knowledge.read"],
+  "skills.propose": ["knowledge.read", "knowledge.propose"],
+  "ontology.propose": ["knowledge.read", "knowledge.propose"],
+  "ontology.write": ["knowledge.read", "knowledge.propose", "knowledge.write"],
+};
 
 export const SYSTEM_ROLE_IDS = {
   owner: "00000000-0000-4000-8000-000000000001",
@@ -61,122 +129,242 @@ export const SYSTEM_ROLE_IDS = {
 } as const;
 
 export const DEFAULT_MEMBER_PERMISSIONS: readonly PermissionKey[] = [
-  "apps.personal",
-  "mcp.token",
-  "skills.read",
-  "skills.propose",
-  "ontology.read",
-  "ontology.propose",
-  "chat.use",
-  "bots.personal",
+  "agents.use",
+  "apps.use",
+  "knowledge.read",
+  "knowledge.propose",
+];
+
+export const ADMIN_ACCESS_PERMISSIONS: readonly PermissionKey[] = [
+  "settings.read",
+  "directory.read",
+  "roles.read",
+  "audit.read",
+  "agents.manage",
 ];
 
 /**
- * UI B안(4개 그룹) 토글 목록: 조직 · 메시지 · 피드 · 앱 · AI · 온톨로지
+ * UI v2 7도메인 × 행위 수준 단계형 권한 카탈로그.
+ * 역할 상세 화면과 비교표 매트릭스의 단일 원천(Single Source of Truth)입니다.
  */
+export const PERMISSION_DOMAINS: readonly PermissionDomainMeta[] = [
+  {
+    id: "settings",
+    label: "워크스페이스 설정",
+    description: "브랜딩, 메일, 스토리지, Git 연동",
+    icon: "settings",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "read", label: "조회", keys: ["settings.read"], tier: 1 },
+      { id: "manage", label: "관리", keys: ["settings.read", "settings.manage"], tier: 3 },
+    ],
+  },
+  {
+    id: "directory",
+    label: "멤버 · 팀",
+    description: "멤버 초대·프로필, 팀·조직도",
+    icon: "users",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "read", label: "조회", keys: ["directory.read"], tier: 1 },
+      { id: "manage", label: "관리", keys: ["directory.read", "directory.manage"], tier: 3 },
+    ],
+  },
+  {
+    id: "roles",
+    label: "역할 · 권한",
+    description: "역할 생성·편집·삭제·배정",
+    icon: "shield-lock",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "read", label: "조회", keys: ["roles.read"], tier: 1 },
+      { id: "manage", label: "관리", keys: ["roles.read", "roles.manage"], tier: 3 },
+    ],
+  },
+  {
+    id: "audit",
+    label: "감사 로그",
+    description: "보안, 로그인, 외부 MCP 호출 기록",
+    icon: "layers",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "read", label: "조회", keys: ["audit.read"], tier: 1 },
+    ],
+  },
+  {
+    id: "agents",
+    label: "에이전트 · 협업",
+    description: "메시지, 개인/공용 에이전트, AI 키",
+    icon: "bot",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "use", label: "사용", keys: ["agents.use"], tier: 2 },
+      { id: "manage", label: "관리", keys: ["agents.use", "agents.manage"], tier: 3 },
+    ],
+  },
+  {
+    id: "apps",
+    label: "앱 · MCP",
+    description: "개인 앱·PAT, 팀 게시, OAuth SSO 승인",
+    icon: "plug",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "use", label: "사용", keys: ["apps.use"], tier: 2 },
+      { id: "publish", label: "팀 게시", keys: ["apps.use", "apps.publish"], tier: 2 },
+      {
+        id: "approve",
+        label: "승인·관리",
+        keys: ["apps.use", "apps.publish", "apps.approve"],
+        tier: 3,
+      },
+    ],
+  },
+  {
+    id: "knowledge",
+    label: "온톨로지 · 스킬",
+    description: "조직 지식, 스킬, 개발 가이드",
+    icon: "database",
+    levels: [
+      { id: "none", label: "없음", keys: [], tier: 0 },
+      { id: "read", label: "조회", keys: ["knowledge.read"], tier: 1 },
+      { id: "propose", label: "제안", keys: ["knowledge.read", "knowledge.propose"], tier: 2 },
+      {
+        id: "write",
+        label: "편집·승인",
+        keys: ["knowledge.read", "knowledge.propose", "knowledge.write"],
+        tier: 3,
+      },
+    ],
+  },
+];
+
 export const PERMISSION_GROUPS: readonly PermissionGroupMeta[] = [
-  { id: "org", label: "조직", description: "워크스페이스 설정, 멤버·역할·팀, 감사 로그, Git 연동" },
-  { id: "collab", label: "메시지 · 피드", description: "통합 채팅, 개인 봇, 조직 공용 봇 운영" },
-  { id: "apps", label: "앱 · AI", description: "개인·팀 앱 게시, SSO/MCP 승인, 토큰 및 스킬" },
-  { id: "ontology", label: "온톨로지", description: "조직 지식 허브 조회, 변경 제안, 직접 편집" },
+  { id: "org", label: "워크스페이스 · 시스템", description: "설정, 멤버·팀, 역할, 감사 로그" },
+  { id: "collab", label: "에이전트 · 협업", description: "메시지, 개인/공용 에이전트, AI 키" },
+  { id: "apps", label: "앱 · MCP", description: "개인 앱·PAT, 팀 게시, SSO 승인" },
+  { id: "ontology", label: "온톨로지 · 스킬", description: "조직 지식, 스킬, 가이드" },
 ];
 
 export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   {
-    key: "org.settings",
+    key: "settings.read",
     group: "org",
-    title: "워크스페이스 설정",
-    description: "회사 브랜딩, SMTP, 로그인 2FA, 기본 LLM 프로바이더를 관리합니다.",
+    domain: "settings",
+    title: "워크스페이스 설정 조회",
+    description: "브랜딩, 메일, 스토리지, Git 연동 설정을 읽기 전용으로 확인해요.",
+    implies: PERMISSION_IMPLIES["settings.read"],
   },
   {
-    key: "org.members",
+    key: "settings.manage",
     group: "org",
-    title: "멤버 · 역할 · 팀 관리",
-    description: "멤버 초대·상태 변경·AI 한도, 역할 권한 스위치, 팀 트리를 편집합니다.",
+    domain: "settings",
+    title: "워크스페이스 설정 관리",
+    description: "브랜딩, 메일, 스토리지, Git 연동 설정을 변경하고 테스트해요.",
+    implies: PERMISSION_IMPLIES["settings.manage"],
   },
   {
-    key: "org.audit",
+    key: "directory.read",
     group: "org",
+    domain: "directory",
+    title: "멤버 · 팀 조회",
+    description: "멤버 목록·상세, 초대 현황, 팀 계층을 조회해요.",
+    implies: PERMISSION_IMPLIES["directory.read"],
+  },
+  {
+    key: "directory.manage",
+    group: "org",
+    domain: "directory",
+    title: "멤버 · 팀 관리",
+    description: "멤버 초대·상태 변경·프로필 수정과 팀 구조 편집을 수행해요.",
+    implies: PERMISSION_IMPLIES["directory.manage"],
+  },
+  {
+    key: "roles.read",
+    group: "org",
+    domain: "roles",
+    title: "역할 · 권한 조회",
+    description: "역할 목록, 영역별 권한 비교표, 배정 멤버를 조회해요.",
+    implies: PERMISSION_IMPLIES["roles.read"],
+  },
+  {
+    key: "roles.manage",
+    group: "org",
+    domain: "roles",
+    title: "역할 · 권한 관리",
+    description: "역할 생성·편집·삭제와 멤버 역할 배정을 수행해요.",
+    implies: PERMISSION_IMPLIES["roles.manage"],
+  },
+  {
+    key: "audit.read",
+    group: "org",
+    domain: "audit",
     title: "감사 로그 조회",
-    description: "보안·OAuth 이벤트와 외부 MCP 호출 감사 기록을 확인합니다.",
+    description: "보안, 로그인, 외부 MCP 호출 감사 기록을 열람해요.",
+    implies: PERMISSION_IMPLIES["audit.read"],
   },
   {
-    key: "git.manage",
-    group: "org",
-    title: "Git 연동 관리",
-    description: "GitHub·GitLab·Gitea 연결과 저장소 자동 감지를 관리합니다.",
-  },
-  {
-    key: "chat.use",
+    key: "agents.use",
     group: "collab",
-    title: "메시지 사용",
-    description: "팀원 DM, 그룹 채팅, 알림·멘션을 사용합니다.",
+    domain: "agents",
+    title: "에이전트 · 협업 사용",
+    description: "메시지, 알림, 개인 전담 에이전트를 사용해요.",
+    implies: PERMISSION_IMPLIES["agents.use"],
   },
   {
-    key: "bots.personal",
+    key: "agents.manage",
     group: "collab",
-    title: "개인 전담 봇",
-    description: "1:1 개인 AI 비서의 지침, 기억, 도구를 설정하고 대화합니다.",
+    domain: "agents",
+    title: "에이전트 · AI 키 관리",
+    description: "워크스페이스 공용 에이전트, 실행 엔진, AI 키와 기본 모델을 관리해요.",
+    implies: PERMISSION_IMPLIES["agents.manage"],
   },
   {
-    key: "bots.org.manage",
-    group: "collab",
-    title: "조직 봇 관리",
-    description: "전사 공용 AI 봇을 생성·수정하고 접근 역할을 지정합니다.",
-  },
-  {
-    key: "apps.personal",
+    key: "apps.use",
     group: "apps",
-    title: "개인 URL 앱 추가",
-    description: "나만 보는 외부 URL 미니앱을 개인 워크스페이스에 추가합니다.",
+    domain: "apps",
+    title: "개인 앱 · MCP 토큰 사용",
+    description: "개인 URL 미니앱을 추가하고 로컬 MCP 토큰(PAT)을 발급해요.",
+    implies: PERMISSION_IMPLIES["apps.use"],
   },
   {
-    key: "apps.team.publish",
+    key: "apps.publish",
     group: "apps",
-    title: "팀 공유 URL 앱 게시",
-    description: "무인증 URL 미니앱을 팀 전체에 게시하고 공유합니다.",
+    domain: "apps",
+    title: "팀 공유 앱 게시",
+    description: "무인증 URL 미니앱을 팀 전체에 게시하고 수정해요.",
+    implies: PERMISSION_IMPLIES["apps.publish"],
   },
   {
     key: "apps.approve",
     group: "apps",
-    title: "정식 SSO · MCP 앱 승인",
-    description: "OAuth 2.0 인앱 설치, 권한 스코프 변경 재승인, 접근 역할을 제어합니다.",
+    domain: "apps",
+    title: "정식 앱 · SSO 승인",
+    description: "OAuth 2.0 인앱 설치와 스코프 변경 재승인을 처리해요.",
+    implies: PERMISSION_IMPLIES["apps.approve"],
   },
   {
-    key: "mcp.token",
-    group: "apps",
-    title: "MCP 액세스 토큰 발급",
-    description: "로컬 코딩 에이전트 연동용 개인 액세스 토큰(PAT)을 발급합니다.",
-  },
-  {
-    key: "skills.read",
-    group: "apps",
-    title: "스킬 · 가이드 조회",
-    description: "조직 스킬과 개발 가이드를 탐색하고 프로젝트에 동기화합니다.",
-  },
-  {
-    key: "skills.propose",
-    group: "apps",
-    title: "스킬 역기여 제안",
-    description: "로컬에서 개선한 스킬을 조직 표준 변경 제안으로 제출합니다.",
-  },
-  {
-    key: "ontology.read",
+    key: "knowledge.read",
     group: "ontology",
-    title: "온톨로지 조회",
-    description: "제품, 정책, 인프라 지식과 영향도 관계를 조회합니다.",
+    domain: "knowledge",
+    title: "온톨로지 · 스킬 조회",
+    description: "조직 지식, 스킬, 개발 가이드를 조회하고 동기화해요.",
+    implies: PERMISSION_IMPLIES["knowledge.read"],
   },
   {
-    key: "ontology.propose",
+    key: "knowledge.propose",
     group: "ontology",
-    title: "온톨로지 변경 제안",
-    description: "지식 항목의 수정·추가를 검토 요청으로 제안합니다.",
+    domain: "knowledge",
+    title: "온톨로지 · 스킬 제안",
+    description: "지식과 스킬 수정 제안을 검토 요청으로 제출해요.",
+    implies: PERMISSION_IMPLIES["knowledge.propose"],
   },
   {
-    key: "ontology.write",
+    key: "knowledge.write",
     group: "ontology",
-    title: "온톨로지 직접 편집 · 승인",
-    description: "지식 항목을 직접 수정하거나 제안된 변경을 승인합니다.",
+    domain: "knowledge",
+    title: "온톨로지 · 스킬 편집 · 승인",
+    description: "지식과 스킬을 직접 편집하고 제안된 변경을 승인해요.",
+    implies: PERMISSION_IMPLIES["knowledge.write"],
   },
 ];
 
@@ -187,12 +375,31 @@ export function derivePrimarySystemRole(roleSlugs: ReadonlyArray<string>): "owne
   return "member";
 }
 
+/**
+ * 레거시 16종 키를 새 15키로 매핑하고 implies 하위 권한을 자동 전개합니다.
+ */
 export function normalizePermissions(raw: ReadonlyArray<string>): PermissionKey[] {
   const result = new Set<PermissionKey>();
-  for (const key of raw) {
-    if (PERMISSION_KEY_SET.has(key)) {
-      result.add(key as PermissionKey);
+
+  const addWithImplies = (key: PermissionKey): void => {
+    result.add(key);
+    for (const implied of PERMISSION_IMPLIES[key]) {
+      result.add(implied);
+    }
+  };
+
+  for (const rawKey of raw) {
+    if (PERMISSION_KEY_SET.has(rawKey)) {
+      addWithImplies(rawKey as PermissionKey);
+      continue;
+    }
+    const mapped = LEGACY_PERMISSION_MAP[rawKey];
+    if (mapped) {
+      for (const nextKey of mapped) {
+        addWithImplies(nextKey);
+      }
     }
   }
-  return Array.from(result);
+
+  return ALL_PERMISSION_KEYS.filter((key) => result.has(key));
 }

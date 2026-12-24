@@ -28,3 +28,9 @@ export class ReplaceRoleMembersRequest extends createZodDto(
     userIds: z.array(z.string().uuid()).max(500),
   }),
 ) {}
+
+export class DeleteRoleQuery extends createZodDto(
+  z.object({
+    fallbackRoleId: z.string().uuid().optional(),
+  }),
+) {}

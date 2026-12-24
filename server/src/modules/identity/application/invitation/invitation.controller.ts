@@ -38,7 +38,7 @@ export class InvitationController {
 
   @Get("admin/invitations")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.read")
   @ApiOperation({ summary: "조직원 초대장 목록 조회 (org.members 권한)" })
   listInvitations(): Promise<InvitationView[]> {
     return this.invitationService.listInvitations();
@@ -47,7 +47,7 @@ export class InvitationController {
   @Post("admin/invitations")
   @HttpCode(201)
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "조직원 초대장 발급 및 이메일 발송 (org.members 권한)" })
   createInvitation(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -60,7 +60,7 @@ export class InvitationController {
   @Delete("admin/invitations/:id")
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "대기 중인 초대장 취소 (org.members 권한)" })
   revokeInvitation(
     @CurrentPrincipal() principal: AuthPrincipal,

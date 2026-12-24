@@ -252,7 +252,7 @@ export class AuthController {
 
   @Get("users")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.read")
   @ApiOperation({ summary: "조직 멤버 목록 조회 (역할·팀·활성 기기 수·당월 AI 사용량 포함)" })
   listUsers(): Promise<UserView[]> {
     return this.authService.listUsers();
@@ -261,7 +261,7 @@ export class AuthController {
   @Post("users")
   @HttpCode(201)
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "조직 멤버 생성 (org.members 권한)" })
   createUser(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -273,7 +273,7 @@ export class AuthController {
 
   @Get("users/:id")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.read")
   @ApiOperation({ summary: "멤버 상세 조회 (프로필·역할·팀·기기 세션·당월 AI 사용량)" })
   getMemberDetail(@Param("id") id: string): Promise<MemberDetailView> {
     return this.authService.getMemberDetail(id);
@@ -281,7 +281,7 @@ export class AuthController {
 
   @Patch("users/:id")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "멤버 프로필(타이틀)·월 AI 토큰 한도·하드 차단 설정 수정" })
   updateMember(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -294,8 +294,8 @@ export class AuthController {
 
   @Put("users/:id/roles")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
-  @ApiOperation({ summary: "멤버 다중 역할 교체 (마지막 활성 owner 해제 차단)" })
+  @RequirePermissions("roles.manage")
+  @ApiOperation({ summary: "멤버 단일 역할 교체 (1인 1역할 · 마지막 활성 owner 해제 차단)" })
   replaceUserRoles(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("id") id: string,
@@ -307,7 +307,7 @@ export class AuthController {
 
   @Put("users/:id/teams")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "멤버 소속 팀 및 주 소속(primaryTeamId) 교체" })
   replaceUserTeams(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -326,7 +326,7 @@ export class AuthController {
 
   @Patch("users/:id/status")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "멤버 활성·비활성 전환 (비활성 시 모든 기기 세션·OAuth 토큰 일괄 무효화)" })
   updateUserStatus(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -339,7 +339,7 @@ export class AuthController {
 
   @Get("users/:id/sessions")
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.read")
   @ApiOperation({ summary: "특정 멤버의 로그인 기기 세션 목록 조회" })
   listUserSessions(@Param("id") id: string): Promise<UserSessionsListView> {
     return this.authService.listUserSessionsForAdmin(id);
@@ -348,7 +348,7 @@ export class AuthController {
   @Delete("users/:id/sessions/:sessionId")
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "특정 멤버의 개별 기기 세션 강제 로그아웃" })
   revokeSingleUserSession(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -367,7 +367,7 @@ export class AuthController {
   @Delete("users/:id/sessions")
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "특정 멤버의 모든 기기 세션 강제 로그아웃" })
   async revokeUserSessions(
     @CurrentPrincipal() principal: AuthPrincipal,

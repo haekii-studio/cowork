@@ -88,23 +88,39 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
         id: "role-1",
         slug: "  HR-Ops ",
         name: "인사 운영",
-        permissions: ["ontology.read", "chat.use"],
+        permissions: ["knowledge.propose", "agents.use"],
         now: NOW,
       });
       expect(customRole.slug).toBe("hr-ops");
-      expect(customRole.hasPermission("ontology.read")).toBe(true);
-      expect(customRole.hasPermission("org.settings")).toBe(false);
+      expect(customRole.hasPermission("knowledge.propose")).toBe(true);
+      // 상위 권한 선택 시 하위 조회 권한 자동 포함(implies)
+      expect(customRole.hasPermission("knowledge.read")).toBe(true);
+      expect(customRole.hasPermission("settings.manage")).toBe(false);
+
+      // 레거시 키 입력도 v2 15키로 무손실 변환된다
+      const legacyRole = Role.create({
+        id: "role-legacy",
+        slug: "legacy-ops",
+        name: "레거시 운영",
+        permissions: ["ontology.write", "bots.org.manage"],
+        now: NOW,
+      });
+      expect(legacyRole.hasPermission("knowledge.write")).toBe(true);
+      expect(legacyRole.hasPermission("knowledge.propose")).toBe(true);
+      expect(legacyRole.hasPermission("knowledge.read")).toBe(true);
+      expect(legacyRole.hasPermission("agents.manage")).toBe(true);
+      expect(legacyRole.hasPermission("agents.use")).toBe(true);
 
       const ownerRole = Role.create({
         id: "00000000-0000-4000-8000-000000000001",
         slug: "owner",
-        name: "오너",
+        name: "소유자",
         isSystem: true,
         permissions: [],
         now: NOW,
       });
-      expect(ownerRole.permissions).toHaveLength(16);
-      expect(() => ownerRole.update({ permissions: ["chat.use"] }, NOW)).toThrow(
+      expect(ownerRole.permissions).toHaveLength(15);
+      expect(() => ownerRole.update({ permissions: ["agents.use"] }, NOW)).toThrow(
         DomainRuleViolation,
       );
       expect(() => ownerRole.softDelete(NOW)).toThrow(DomainRuleViolation);

@@ -33,7 +33,7 @@ export class TeamController {
 
   @Post("admin/teams")
   @HttpCode(201)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "새 팀 생성 (org.members 권한)" })
   createTeam(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -43,7 +43,7 @@ export class TeamController {
   }
 
   @Patch("admin/teams/:id")
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "팀 이름·설명·상위 팀·리더 수정 (순환 차단 · org.members 권한)" })
   updateTeam(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -54,7 +54,7 @@ export class TeamController {
   }
 
   @Put("admin/teams/:id/members")
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "팀 구성원 및 주 소속(isPrimary) 갱신 (org.members 권한)" })
   replaceMembers(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -66,7 +66,7 @@ export class TeamController {
 
   @Delete("admin/teams/:id")
   @HttpCode(204)
-  @RequirePermissions("org.members")
+  @RequirePermissions("directory.manage")
   @ApiOperation({ summary: "팀 삭제 (하위 팀은 상위 팀으로 승격 · org.members 권한)" })
   deleteTeam(
     @CurrentPrincipal() principal: AuthPrincipal,

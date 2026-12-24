@@ -1,14 +1,21 @@
 export {
+  ADMIN_ACCESS_PERMISSIONS,
   ALL_PERMISSION_KEYS,
   DEFAULT_MEMBER_PERMISSIONS,
+  LEGACY_PERMISSION_MAP,
   PERMISSION_DEFINITIONS,
+  PERMISSION_DOMAINS,
   PERMISSION_GROUPS,
+  PERMISSION_IMPLIES,
   SYSTEM_ROLE_IDS,
   type BillingSource,
   type PermissionDefinition,
+  type PermissionDomainId,
+  type PermissionDomainMeta,
   type PermissionGroupId,
   type PermissionGroupMeta,
   type PermissionKey,
+  type PermissionLevelMeta,
 } from "./domain/role/permission-key";
 export type { AiQuotaStatus } from "./domain/user/ai-quota.policy";
 export {

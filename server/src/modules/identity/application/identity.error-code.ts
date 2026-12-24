@@ -81,6 +81,21 @@ export const IdentityErrorCode = {
     httpStatus: 409,
     defaultMessage: "기본 시스템 역할은 삭제하거나 핵심 권한을 축소할 수 없습니다.",
   },
+  PRIVILEGE_ESCALATION_DENIED: {
+    code: "IDENTITY_PRIVILEGE_ESCALATION_DENIED",
+    httpStatus: 403,
+    defaultMessage: "자신이 보유하지 않은 권한은 다른 역할에 부여할 수 없습니다.",
+  },
+  SELF_ROLE_LOCKOUT_DENIED: {
+    code: "IDENTITY_SELF_ROLE_LOCKOUT_DENIED",
+    httpStatus: 409,
+    defaultMessage: "본인 역할의 권한 관리(roles.manage)는 스스로 해제할 수 없습니다.",
+  },
+  INVALID_FALLBACK_ROLE: {
+    code: "IDENTITY_INVALID_FALLBACK_ROLE",
+    httpStatus: 400,
+    defaultMessage: "삭제 후 전환할 대체 역할이 올바르지 않습니다.",
+  },
   TEAM_NOT_FOUND: {
     code: "IDENTITY_TEAM_NOT_FOUND",
     httpStatus: 404,

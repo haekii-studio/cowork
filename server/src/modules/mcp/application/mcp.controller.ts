@@ -4,7 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { getCurrentTraceId } from "../../../shared/web/trace-id.context";
 import { ValidatedQuery } from "../../../shared/web/zod-validation";
-import { AuthGuard, RequireRoles } from "../../identity";
+import { AuthGuard, RequirePermissions } from "../../identity";
 import { McpGuardService } from "./mcp-guard.service";
 import { McpServerFactory } from "./mcp-server.factory";
 import { McpAuditLogsQuery } from "./mcp.requests";
@@ -71,7 +71,7 @@ export class McpController {
 
   @Get("api/v1/mcp/audit-logs")
   @UseGuards(AuthGuard)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("audit.read")
   @ApiOperation({ summary: "Remote MCP 호출·거절 감사 로그 조회 (관리자 전용)" })
   listAuditLogs(
     @ValidatedQuery(McpAuditLogsQuery) query: McpAuditLogsQuery,

@@ -733,10 +733,28 @@ export class AuthService {
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
       }
-      const nextRoles = await this.roleRepo.findByIds(roleIds);
+      const chosenId = roleIds[0] ?? SYSTEM_ROLE_IDS.member;
+      const chosenRole = await this.roleRepo.findById(chosenId);
+      if (!chosenRole) {
+        throw new BusinessException(IdentityErrorCode.ROLE_NOT_FOUND);
+      }
+
+      if (actor.role !== "owner") {
+        if (chosenRole.isOwnerSystemRole()) {
+          throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+        }
+        const held = new Set<string>(actor.permissions ?? []);
+        if (chosenRole.permissions.some((key) => !held.has(key))) {
+          throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+        }
+        if (actor.userId === targetUserId && !chosenRole.hasPermission("roles.manage")) {
+          throw new BusinessException(IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED);
+        }
+      }
+
       const currentRoles = await this.roleRepo.listRolesByUserId(targetUserId);
       const currentlyOwner = currentRoles.some((r) => r.isOwnerSystemRole());
-      const staysOwner = nextRoles.some((r) => r.isOwnerSystemRole());
+      const staysOwner = chosenRole.isOwnerSystemRole();
 
       if (currentlyOwner && !staysOwner && target.isActive) {
         const activeOwners = await this.roleRepo.countActiveUsersWithRoleSlug("owner");
@@ -745,13 +763,9 @@ export class AuthService {
         }
       }
 
-      await this.roleRepo.replaceUserRoles(
-        targetUserId,
-        nextRoles.map((r) => r.id),
-      );
-      const derived = derivePrimarySystemRole(
-        nextRoles.filter((r) => r.isSystem).map((r) => r.slug),
-      );
+      // 1인 1역할 모델: 단일 역할만 부여합니다.
+      await this.roleRepo.replaceUserRoles(targetUserId, [chosenRole.id]);
+      const derived = derivePrimarySystemRole(chosenRole.isSystem ? [chosenRole.slug] : []);
       target.syncPrimaryRole(derived, now);
       await this.userRepo.save(target);
     });
@@ -913,7 +927,12 @@ export class AuthService {
         .filter((u) => {
           const roles = roleMap.get(u.id) ?? [];
           return (
-            roles.some((r) => r.isOwnerSystemRole() || r.hasPermission("org.members")) ||
+            roles.some(
+              (r) =>
+                r.isOwnerSystemRole() ||
+                r.hasPermission("directory.manage") ||
+                r.hasPermission("roles.manage"),
+            ) ||
             u.role === "owner" ||
             u.role === "admin"
           );
