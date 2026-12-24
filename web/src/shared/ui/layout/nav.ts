@@ -15,6 +15,7 @@ export type DenNavPath =
   | "/account/developer"
   | "/admin"
   | "/admin/git"
+  | "/admin/agents"
   | "/admin/members"
   | "/admin/users"
   | "/admin/bots"
@@ -98,8 +99,8 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         id: "admin-agents",
-        to: "/admin/bots",
-        matchPaths: ["/admin/bots", "/admin/llm"],
+        to: "/admin/agents",
+        matchPaths: ["/admin/agents", "/admin/bots", "/admin/llm"],
         label: "에이전트",
         shortLabel: "에이전트",
         description: "에이전트 스튜디오 · AI 키 및 모델 설정",

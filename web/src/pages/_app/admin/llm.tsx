@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Button } from "@haekii-studio/ui-react";
 import { AdminLlmPanel, type AdminLlmPanelHandle } from "@/features/admin/admin-llm-panel";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
@@ -8,6 +8,9 @@ import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/admin/llm")({
+  beforeLoad: () => {
+    throw redirect({ to: "/admin/agents", search: { tab: "settings" } });
+  },
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
       queryKey: denQueryKeys.llmProviders,

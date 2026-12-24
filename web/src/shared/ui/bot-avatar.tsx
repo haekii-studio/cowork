@@ -15,42 +15,51 @@ export interface BotShapeOption {
 }
 
 export const BOT_AVATAR_COLORS: readonly BotColorOption[] = [
-  { id: "obsidian", label: "먹색", fill: "#181726", eye: "#ffffff" },
+  { id: "obsidian", label: "먹색", fill: "#14161B", eye: "#ffffff" },
   { id: "cocoa", label: "코코아", fill: "#8c5b3f", eye: "#ffffff" },
-  { id: "crimson", label: "크림슨", fill: "#e5484d", eye: "#ffffff" },
+  { id: "crimson", label: "크림슨", fill: "#DC2626", eye: "#ffffff" },
   { id: "tangerine", label: "탠저린", fill: "#f76b15", eye: "#ffffff" },
-  { id: "amber", label: "앰버", fill: "#f5a524", eye: "#181726" },
+  { id: "amber", label: "앰버", fill: "#f5a524", eye: "#14161B" },
   { id: "emerald", label: "에메랄드", fill: "#34c769", eye: "#ffffff" },
   { id: "teal", label: "틸", fill: "#28b4a6", eye: "#ffffff" },
-  { id: "cobalt", label: "코발트", fill: "#3b82f6", eye: "#ffffff" },
-  { id: "violet", label: "바이올렛", fill: "#6b5ce7", eye: "#ffffff" },
+  { id: "blue", label: "블루", fill: "#2563EB", eye: "#ffffff" },
+  { id: "violet", label: "바이올렛", fill: "#7C5CE7", eye: "#ffffff" },
   { id: "rose", label: "로즈", fill: "#ec4899", eye: "#ffffff" },
 ];
 
 export const BOT_AVATAR_SHAPES: readonly BotShapeOption[] = [
+  { id: "cat", label: "고양이" },
+  { id: "bunny", label: "토끼" },
+  { id: "ghost", label: "유령" },
+  { id: "robot", label: "로봇" },
+  { id: "sprout", label: "새싹" },
+  { id: "cloud", label: "구름" },
+  { id: "star", label: "별" },
+  { id: "bulb", label: "전구" },
   { id: "triangle", label: "세모" },
   { id: "circle", label: "동글이" },
   { id: "blob", label: "말랑이" },
   { id: "square", label: "네모" },
   { id: "pill", label: "알약" },
   { id: "hexagon", label: "육각" },
-  { id: "cloud", label: "구름" },
   { id: "drop", label: "물방울" },
-  { id: "cat", label: "고양이" },
-  { id: "sprout", label: "새싹" },
-  { id: "ghost", label: "유령" },
-  { id: "robot", label: "로봇" },
   { id: "shield", label: "방패" },
-  { id: "bulb", label: "전구" },
-  { id: "star", label: "별" },
-  { id: "bunny", label: "토끼" },
 ];
 
 function resolveColor(colorId: string | undefined): BotColorOption {
+  const normalized = colorId === "cobalt" ? "blue" : colorId;
   return (
-    BOT_AVATAR_COLORS.find((c) => c.id === colorId) ??
-    BOT_AVATAR_COLORS[5]!
+    BOT_AVATAR_COLORS.find((c) => c.id === normalized) ??
+    BOT_AVATAR_COLORS[7]!
   );
+}
+
+export function resolveBotColorHex(colorId: string | undefined): string {
+  return resolveColor(colorId).fill;
+}
+
+export function resolveBotColorLabel(colorId: string | undefined): string {
+  return resolveColor(colorId).label;
 }
 
 function renderSilhouette(shape: string, fill: string): ReactNode {

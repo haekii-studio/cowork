@@ -67,8 +67,12 @@ export const Route = createFileRoute("/_app/admin/bots")({
   }),
   beforeLoad: ({ search }) => {
     if (search.tab === "llm") {
-      throw redirect({ to: "/admin/llm" });
+      throw redirect({ to: "/admin/agents", search: { tab: "settings" } });
     }
+    if (search.botId) {
+      throw redirect({ to: "/admin/agents/$botId", params: { botId: search.botId } });
+    }
+    throw redirect({ to: "/admin/agents" });
   },
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
