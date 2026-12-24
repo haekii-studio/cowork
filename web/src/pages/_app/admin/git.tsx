@@ -1549,7 +1549,7 @@ function AdminGitPage() {
                   placeholder="https://.../owner/repo.git"
                   value={manualCloneUrl}
                   onChange={(e) => setManualCloneUrl(e.target.value)}
-                  style={{ flex: "2 1 240px" }}
+                  style={{ flex: "2 1 200px" }}
                 />
                 <TextField
                   variant="filled"
