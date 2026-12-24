@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Combobox, ModalDialog, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { TeamView, UserView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon, type IconName } from "@/shared/ui/icon";
+import {
+  buildTeamComboboxOptions,
+  buildUserComboboxOptions,
+  normalizeComboboxOptionalValue,
+} from "./admin-combobox-options";
 import { TeamAppearancePicker } from "./team-appearance-picker";
 import {
-  buildTeamTreeRows,
   normalizeTeamSlug,
   resolveTeamColorStyle,
   saveTeamExtras,
@@ -55,10 +59,12 @@ export function AdminTeamCreateModal({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(false);
+  const [openSeq, setOpenSeq] = useState(0);
 
   // 모달이 열릴 때마다 초기 프리셋/상위 팀으로 초기화
   if (open && !prevOpen) {
     setPrevOpen(true);
+    setOpenSeq((n) => n + 1);
     setName(initialPreset?.name ?? "");
     setSlug(initialPreset?.slug ?? "");
     setSlugTouched(Boolean(initialPreset?.slug));
@@ -83,12 +89,6 @@ export function AdminTeamCreateModal({
       dialog.close();
     }
   }, [open, isMobile]);
-
-  const treeRows = useMemo(() => buildTeamTreeRows(teams), [teams]);
-  const activeUsers = useMemo(
-    () => users.filter((u) => u.isActive).sort((a, b) => a.displayName.localeCompare(b.displayName, "ko")),
-    [users],
-  );
 
   const colorStyle = resolveTeamColorStyle(colorHex);
   const normalizedSlug = normalizeTeamSlug(slug);
@@ -245,36 +245,36 @@ export function AdminTeamCreateModal({
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
-          <label className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[12.5px] md:text-[13px] font-medium text-normal">상위 팀</span>
-            <Select
-              value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
-            >
-              <option value="">없음</option>
-              {treeRows.map((row) => (
-                <option key={row.team.id} value={row.team.id}>
-                  {"\u00A0".repeat(row.depth * 2)}
-                  {row.team.name}
-                </option>
-              ))}
-            </Select>
-          </label>
+            <Combobox
+              key={`parent-${openSeq}`}
+              label="상위 팀"
+              placeholder="없음 · 팀 검색"
+              value={parentId || null}
+              options={buildTeamComboboxOptions({
+                teams,
+                currentValue: parentId,
+                noneLabel: "없음",
+              })}
+              onValueChange={(next) => setParentId(normalizeComboboxOptionalValue(next))}
+            />
+          </div>
 
-          <label className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[12.5px] md:text-[13px] font-medium text-normal">팀 리더</span>
-            <Select
-              value={leadUserId}
-              onChange={(e) => setLeadUserId(e.target.value)}
-            >
-              <option value="">미지정</option>
-              {activeUsers.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.displayName}
-                </option>
-              ))}
-            </Select>
-          </label>
+            <Combobox
+              key={`lead-${openSeq}`}
+              label="팀 리더"
+              placeholder="미지정 · 이름 검색"
+              value={leadUserId || null}
+              options={buildUserComboboxOptions({
+                users,
+                currentValue: leadUserId,
+              })}
+              onValueChange={(next) => setLeadUserId(normalizeComboboxOptionalValue(next))}
+            />
+          </div>
         </div>
 
         <label className="flex flex-col gap-1.5">

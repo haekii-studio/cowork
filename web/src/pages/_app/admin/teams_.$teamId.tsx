@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Combobox, ModalDialog, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
+import {
+  buildTeamComboboxOptions,
+  buildUserComboboxOptions,
+  normalizeComboboxOptionalValue,
+} from "@/features/admin/admin-combobox-options";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import { TeamAppearancePicker } from "@/features/admin/team-appearance-picker";
 import {
@@ -99,6 +104,7 @@ function AdminTeamDetailPage() {
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [resetSeq, setResetSeq] = useState(0);
 
   const memberModalRef = useRef<HTMLDialogElement>(null);
   const memberSheetRef = useRef<HTMLDialogElement>(null);
@@ -562,46 +568,46 @@ function AdminTeamDetailPage() {
           </label>
 
           <div className="grid grid-cols-2 gap-2.5 md:gap-4">
-            <label className="flex flex-col gap-1.5 min-w-0">
+            <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">상위 팀</span>
-              <Select
-                value={draft.parentId}
-                onChange={(e) =>
-                  setDraft((prev) => (prev ? { ...prev, parentId: e.target.value } : prev))
+              <Combobox
+                key={`team-parent-${resetSeq}`}
+                label="상위 팀"
+                placeholder="없음 · 팀 검색"
+                value={draft.parentId || null}
+                options={buildTeamComboboxOptions({
+                  teams,
+                  currentValue: draft.parentId,
+                  noneLabel: "없음",
+                  excludeTeamId: team.id,
+                  disabledTeamIds: descendantIds,
+                })}
+                onValueChange={(next) =>
+                  setDraft((prev) =>
+                    prev ? { ...prev, parentId: normalizeComboboxOptionalValue(next) } : prev,
+                  )
                 }
-              >
-                <option value="">없음</option>
-                {treeRows
-                  .filter((r) => r.team.id !== team.id)
-                  .map((row) => {
-                    const isDescendant = descendantIds.has(row.team.id);
-                    return (
-                      <option key={row.team.id} value={row.team.id} disabled={isDescendant}>
-                        {"\u00A0".repeat(row.depth * 2)}
-                        {row.team.name}
-                        {isDescendant ? " (하위)" : ""}
-                      </option>
-                    );
-                  })}
-              </Select>
-            </label>
+              />
+            </div>
 
-            <label className="flex flex-col gap-1.5 min-w-0">
+            <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">팀 리더</span>
-              <Select
-                value={draft.leadUserId}
-                onChange={(e) =>
-                  setDraft((prev) => (prev ? { ...prev, leadUserId: e.target.value } : prev))
+              <Combobox
+                key={`team-lead-${activeUsers.length > 0 ? "ready" : "loading"}-${resetSeq}`}
+                label="팀 리더"
+                placeholder="미지정 · 이름 검색"
+                value={draft.leadUserId || null}
+                options={buildUserComboboxOptions({
+                  users,
+                  currentValue: draft.leadUserId,
+                })}
+                onValueChange={(next) =>
+                  setDraft((prev) =>
+                    prev ? { ...prev, leadUserId: normalizeComboboxOptionalValue(next) } : prev,
+                  )
                 }
-              >
-                <option value="">미지정</option>
-                {activeUsers.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.displayName}
-                  </option>
-                ))}
-              </Select>
-            </label>
+              />
+            </div>
           </div>
         </section>
 
@@ -818,6 +824,7 @@ function AdminTeamDetailPage() {
         message={isMobile ? "저장하지 않은 변경 사항" : "저장하지 않은 변경 사항이 있어요."}
         onReset={() => {
           if (baseline) setDraft({ ...baseline });
+          setResetSeq((n) => n + 1);
           setPickerOpen(false);
         }}
         onSave={() => saveMutation.mutate()}

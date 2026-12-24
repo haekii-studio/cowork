@@ -1,9 +1,13 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Callout, DatePicker, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Callout, Combobox, DatePicker, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
+import {
+  buildTeamComboboxOptions,
+  normalizeComboboxOptionalValue,
+} from "@/features/admin/admin-combobox-options";
 import {
   loadMemberExtras,
   saveMemberExtras,
@@ -106,6 +110,7 @@ function MemberDetailEditor({
   const [title, setTitle] = useState(member.title ?? "");
   const [note, setNote] = useState(initialExtras.note);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [resetSeq, setResetSeq] = useState(0);
 
   const avatarSrc = avatarPresetDataUri({ crew, seed: member.id });
   const joinDateLabel = formatDotDate(member.createdAt);
@@ -205,7 +210,15 @@ function MemberDetailEditor({
     setBirthDate(initialExtras.birthDate);
     setTitle(member.title ?? "");
     setNote(initialExtras.note);
+    setResetSeq((n) => n + 1);
   };
+
+  const teamOptions = buildTeamComboboxOptions({
+    teams,
+    currentValue: teamId,
+    noneLabel: "미지정",
+  });
+  const teamComboboxKey = `member-team-${teams.length > 0 ? "ready" : "loading"}-${resetSeq}`;
 
   return (
     <div className="coop-v2-page">
@@ -334,26 +347,21 @@ function MemberDetailEditor({
 
             <div className="flex items-center justify-between gap-6">
               <div className="flex flex-col gap-0.5 min-w-0">
-                <label htmlFor="f-member-team" className="text-[13px] font-medium text-normal">
-                  소속 팀
-                </label>
+                <span className="text-[13px] font-medium text-normal">소속 팀</span>
                 <span className="text-[12.5px] leading-4 text-quiet">
                   함께 협업하는 기본 팀 공간
                 </span>
               </div>
-              <Select
-                id="f-member-team"
-                value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
-                className="w-[240px] shrink-0"
-              >
-                <option value="">미지정</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </Select>
+              <div className="w-[240px] shrink-0">
+                <Combobox
+                  key={`${teamComboboxKey}-desktop`}
+                  label="소속 팀"
+                  placeholder="미지정 · 팀 검색"
+                  value={teamId || null}
+                  options={teamOptions}
+                  onValueChange={(next) => setTeamId(normalizeComboboxOptionalValue(next))}
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-6 pt-1">
@@ -389,21 +397,17 @@ function MemberDetailEditor({
                 )}
               </Select>
             </label>
-            <label className="flex flex-col gap-1.5 min-w-0">
+            <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12px] font-medium text-normal">소속 팀</span>
-              <Select
-                value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
-                className="text-[13px]"
-              >
-                <option value="">미지정</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
+              <Combobox
+                key={`${teamComboboxKey}-mobile`}
+                label="소속 팀"
+                placeholder="미지정 · 팀 검색"
+                value={teamId || null}
+                options={teamOptions}
+                onValueChange={(next) => setTeamId(normalizeComboboxOptionalValue(next))}
+              />
+            </div>
           </div>
         </section>
 

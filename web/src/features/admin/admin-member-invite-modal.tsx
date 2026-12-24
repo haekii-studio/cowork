@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Combobox, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
 import { saveInviteTeamHint } from "@/features/admin/member-extras-adapter";
+import {
+  buildTeamComboboxOptions,
+  normalizeComboboxOptionalValue,
+} from "./admin-combobox-options";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { RoleView, TeamView, UserRole } from "@/shared/api/types";
@@ -341,23 +345,24 @@ export function AdminMemberInviteModal({
             </Select>
           </label>
 
-          <label className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <div className="flex items-center gap-1">
               <span className="text-[13px] font-medium text-normal">팀</span>
               <span className="text-[11px] text-quiet">선택</span>
             </div>
-            <Select
-              value={selectedTeamId}
-              onChange={(e) => setSelectedTeamId(e.target.value)}
-            >
-              <option value="">미지정</option>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </Select>
-          </label>
+            <Combobox
+              key={open ? "invite-team-open" : "invite-team-closed"}
+              label="팀"
+              placeholder="미지정 · 팀 검색"
+              value={selectedTeamId || null}
+              options={buildTeamComboboxOptions({
+                teams,
+                currentValue: selectedTeamId,
+                noneLabel: "미지정",
+              })}
+              onValueChange={(next) => setSelectedTeamId(normalizeComboboxOptionalValue(next))}
+            />
+          </div>
         </div>
 
         <div className="border-t border-surface pt-3 md:pt-3.5">
