@@ -30,7 +30,9 @@ import { Route as AppAdminBrandingRouteImport } from './../../pages/_app/admin/b
 import { Route as AppAdminGitRouteImport } from './../../pages/_app/admin/git'
 import { Route as AppAdminGroupsRouteImport } from './../../pages/_app/admin/groups'
 import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
+import { Route as AppAdminMailRouteImport } from './../../pages/_app/admin/mail'
 import { Route as AppAdminSmtpRouteImport } from './../../pages/_app/admin/smtp'
+import { Route as AppAdminStorageRouteImport } from './../../pages/_app/admin/storage'
 import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/users'
 import { Route as AppAppsSlugRouteImport } from './../../pages/_app/apps/$slug'
 import { Route as AppCatalogIndexRouteImport } from './../../pages/_app/catalog/index'
@@ -148,9 +150,19 @@ const AppAdminLlmRoute = AppAdminLlmRouteImport.update({
   path: '/llm',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminMailRoute = AppAdminMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminSmtpRoute = AppAdminSmtpRouteImport.update({
   id: '/smtp',
   path: '/smtp',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminStorageRoute = AppAdminStorageRouteImport.update({
+  id: '/storage',
+  path: '/storage',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
@@ -233,7 +245,9 @@ export interface FileRoutesByFullPath {
   '/admin/git': typeof AppAdminGitRoute
   '/admin/groups': typeof AppAdminGroupsRoute
   '/admin/llm': typeof AppAdminLlmRoute
+  '/admin/mail': typeof AppAdminMailRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
+  '/admin/storage': typeof AppAdminStorageRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
   '/messages/$roomId': typeof AppMessagesRoomIdRoute
@@ -267,7 +281,9 @@ export interface FileRoutesByTo {
   '/admin/git': typeof AppAdminGitRoute
   '/admin/groups': typeof AppAdminGroupsRoute
   '/admin/llm': typeof AppAdminLlmRoute
+  '/admin/mail': typeof AppAdminMailRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
+  '/admin/storage': typeof AppAdminStorageRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
   '/messages/$roomId': typeof AppMessagesRoomIdRoute
@@ -304,7 +320,9 @@ export interface FileRoutesById {
   '/_app/admin/git': typeof AppAdminGitRoute
   '/_app/admin/groups': typeof AppAdminGroupsRoute
   '/_app/admin/llm': typeof AppAdminLlmRoute
+  '/_app/admin/mail': typeof AppAdminMailRoute
   '/_app/admin/smtp': typeof AppAdminSmtpRoute
+  '/_app/admin/storage': typeof AppAdminStorageRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/apps/$slug': typeof AppAppsSlugRoute
   '/_app/messages/$roomId': typeof AppMessagesRoomIdRoute
@@ -341,7 +359,9 @@ export interface FileRouteTypes {
     | '/admin/git'
     | '/admin/groups'
     | '/admin/llm'
+    | '/admin/mail'
     | '/admin/smtp'
+    | '/admin/storage'
     | '/admin/users'
     | '/apps/$slug'
     | '/messages/$roomId'
@@ -375,7 +395,9 @@ export interface FileRouteTypes {
     | '/admin/git'
     | '/admin/groups'
     | '/admin/llm'
+    | '/admin/mail'
     | '/admin/smtp'
+    | '/admin/storage'
     | '/admin/users'
     | '/apps/$slug'
     | '/messages/$roomId'
@@ -411,7 +433,9 @@ export interface FileRouteTypes {
     | '/_app/admin/git'
     | '/_app/admin/groups'
     | '/_app/admin/llm'
+    | '/_app/admin/mail'
     | '/_app/admin/smtp'
+    | '/_app/admin/storage'
     | '/_app/admin/users'
     | '/_app/apps/$slug'
     | '/_app/messages/$roomId'
@@ -585,11 +609,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminLlmRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/mail': {
+      id: '/_app/admin/mail'
+      path: '/mail'
+      fullPath: '/admin/mail'
+      preLoaderRoute: typeof AppAdminMailRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/smtp': {
       id: '/_app/admin/smtp'
       path: '/smtp'
       fullPath: '/admin/smtp'
       preLoaderRoute: typeof AppAdminSmtpRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/storage': {
+      id: '/_app/admin/storage'
+      path: '/storage'
+      fullPath: '/admin/storage'
+      preLoaderRoute: typeof AppAdminStorageRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/users': {
@@ -686,7 +724,9 @@ interface AppAdminRouteChildren {
   AppAdminGitRoute: typeof AppAdminGitRoute
   AppAdminGroupsRoute: typeof AppAdminGroupsRoute
   AppAdminLlmRoute: typeof AppAdminLlmRoute
+  AppAdminMailRoute: typeof AppAdminMailRoute
   AppAdminSmtpRoute: typeof AppAdminSmtpRoute
+  AppAdminStorageRoute: typeof AppAdminStorageRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppAdminAppsSlugRoute: typeof AppAdminAppsSlugRoute
@@ -702,7 +742,9 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminGitRoute: AppAdminGitRoute,
   AppAdminGroupsRoute: AppAdminGroupsRoute,
   AppAdminLlmRoute: AppAdminLlmRoute,
+  AppAdminMailRoute: AppAdminMailRoute,
   AppAdminSmtpRoute: AppAdminSmtpRoute,
+  AppAdminStorageRoute: AppAdminStorageRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppAdminAppsSlugRoute: AppAdminAppsSlugRoute,

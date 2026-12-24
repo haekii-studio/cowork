@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/admin/smtp")({
   beforeLoad: () => {
-    throw redirect({ to: "/admin/branding", search: { tab: "smtp" } });
+    throw redirect({ to: "/admin/mail" });
   },
   component: () => null,
 });

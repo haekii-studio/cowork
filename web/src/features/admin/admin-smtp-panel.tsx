@@ -1,34 +1,27 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Badge,
-  Button,
-  Callout,
-  Select,
-  Spinner,
-  Switch,
-  TextField,
-  useToast,
-} from "@haekii-studio/ui-react";
+import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
+import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
-import { SettingsRow, SettingsSection } from "@/shared/ui/layout/settings-page";
+import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 const SMTP_PROVIDER_PRESETS = [
-  { id: "custom", label: "직접 입력", host: "", port: "", secure: false },
   { id: "resend", label: "Resend (권장)", host: "smtp.resend.com", port: "465", secure: true },
   { id: "gmail", label: "Google Workspace · Gmail", host: "smtp.gmail.com", port: "587", secure: false },
   {
     id: "ses",
-    label: "AWS SES (서울 ap-northeast-2)",
+    label: "AWS SES (서울)",
     host: "email-smtp.ap-northeast-2.amazonaws.com",
     port: "587",
     secure: false,
   },
   { id: "naverworks", label: "Naver Works", host: "smtp.worksmobile.com", port: "465", secure: true },
   { id: "mailgun", label: "Mailgun", host: "smtp.mailgun.org", port: "587", secure: false },
+  { id: "custom", label: "직접 입력", host: "", port: "", secure: false },
 ] as const;
 
 export function AdminSmtpPanel() {
@@ -39,9 +32,14 @@ export function AdminSmtpPanel() {
 
   if (smtpQuery.isLoading || !smtpQuery.data) {
     return (
-      <div style={{ padding: "32px 0" }}>
-        <Spinner label="SMTP 설정 불러오는 중" />
-      </div>
+      <SettingsPageFrame
+        title="메일"
+        description="멤버 초대 메일과 로그인 이메일 인증에 사용할 메일 서버를 설정해요."
+      >
+        <div className="py-10 flex justify-center">
+          <Spinner label="메일 설정 불러오는 중" />
+        </div>
+      </SettingsPageFrame>
     );
   }
 
@@ -57,12 +55,12 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  const initialPreset =
+    SMTP_PROVIDER_PRESETS.find((p) => p.host && p.host === (initial.host ?? ""))?.id ?? "custom";
+
   const [enabled, setEnabled] = useState(initial.enabled);
   const [requireEmailMfa, setRequireEmailMfa] = useState(initial.requireEmailMfa);
-  const [presetId, setPresetId] = useState<string>(() => {
-    const matched = SMTP_PROVIDER_PRESETS.find((p) => p.host && p.host === (initial.host ?? ""));
-    return matched?.id ?? "custom";
-  });
+  const [presetId, setPresetId] = useState<string>(initialPreset);
   const [host, setHost] = useState(initial.host ?? "");
   const [port, setPort] = useState(initial.port ? String(initial.port) : "587");
   const [secure, setSecure] = useState(initial.secure);
@@ -71,7 +69,19 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
   const [clearPassword, setClearPassword] = useState(false);
   const [fromAddress, setFromAddress] = useState(initial.fromAddress ?? "");
   const [testRecipient, setTestRecipient] = useState("");
+  const [testFeedback, setTestFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const isDirty =
+    enabled !== initial.enabled ||
+    (enabled ? requireEmailMfa : false) !== (initial.enabled ? initial.requireEmailMfa : false) ||
+    host !== (initial.host ?? "") ||
+    port !== (initial.port ? String(initial.port) : "587") ||
+    secure !== initial.secure ||
+    username !== (initial.username ?? "") ||
+    password.length > 0 ||
+    clearPassword ||
+    fromAddress !== (initial.fromAddress ?? "");
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -90,11 +100,11 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
       setPassword("");
       setClearPassword(false);
       setFormError(null);
-      toast.show({ title: "SMTP 메일 설정을 저장했습니다.", color: "success" });
+      toast.show({ title: "메일 설정을 저장했어요.", color: "success" });
     },
     onError: (err) => {
       setFormError(
-        err instanceof ProblemDetailsError ? err.message : "SMTP 설정 저장에 실패했습니다.",
+        err instanceof ProblemDetailsError ? err.message : "메일 설정 저장에 실패했어요.",
       );
     },
   });
@@ -103,258 +113,356 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
     mutationFn: (to: string) => denApi.smtp.sendTest(to),
     onSuccess: (res) => {
       if (res.delivered) {
-        toast.show({ title: "테스트 메일을 발송했습니다.", color: "success" });
+        setTestFeedback({ ok: true, text: "테스트 메일을 발송했어요." });
       } else {
-        toast.show({
-          title: "테스트 메일이 발송되지 않았습니다.",
-          description: res.reason ?? "SMTP 연결 정보를 확인해 주세요.",
-          color: "warning",
+        setTestFeedback({
+          ok: false,
+          text: res.reason ?? "메일 연결 정보를 다시 확인해 주세요.",
         });
       }
     },
     onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "테스트 발송에 실패했습니다.",
-        color: "danger",
+      setTestFeedback({
+        ok: false,
+        text: err instanceof ProblemDetailsError ? err.message : "테스트 발송에 실패했어요.",
       });
     },
   });
 
-  const handleSave = (e: FormEvent) => {
-    e.preventDefault();
+  const handleReset = () => {
+    setEnabled(initial.enabled);
+    setRequireEmailMfa(initial.requireEmailMfa);
+    setPresetId(initialPreset);
+    setHost(initial.host ?? "");
+    setPort(initial.port ? String(initial.port) : "587");
+    setSecure(initial.secure);
+    setUsername(initial.username ?? "");
+    setPassword("");
+    setClearPassword(false);
+    setFromAddress(initial.fromAddress ?? "");
     setFormError(null);
-    saveMutation.mutate();
-  };
-
-  const handleTest = (e: FormEvent) => {
-    e.preventDefault();
-    if (!testRecipient.trim()) return;
-    testMutation.mutate(testRecipient.trim());
   };
 
   return (
-    <>
-      <form onSubmit={handleSave} className="den-stack-l">
-        {formError ? (
-          <Callout color="danger" size="s" role="alert">
-            <p>{formError}</p>
-          </Callout>
-        ) : null}
-
-        <SettingsSection
-          title="메일 서버 · 로그인 2FA"
-          description="비밀번호는 AES-256-GCM으로 암호화되어 보관되며 저장 후 원문을 다시 노출하지 않습니다."
+    <SettingsPageFrame
+      title="메일"
+      description="멤버 초대 메일과 로그인 이메일 인증에 사용할 메일 서버를 설정해요."
+      footer={
+        <DirtyActionBar
+          dirty={isDirty}
+          saving={saveMutation.isPending}
+          onReset={handleReset}
+          onSave={() => {
+            setFormError(null);
+            saveMutation.mutate();
+          }}
+        />
+      }
+    >
+      {formError ? (
+        <div
+          role="alert"
+          className="rounded-[10px] bg-danger-quiet border border-danger-border-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
         >
-          <SettingsRow
-            label="SMTP 메일 발송 사용"
-            description="활성화하면 팀원 초대 메일과 2단계 인증 코드를 자동으로 발송합니다."
-            control={
-              <Switch
-                checked={enabled}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setEnabled(next);
-                  if (!next) setRequireEmailMfa(false);
-                }}
-                aria-label="SMTP 메일 발송 사용"
+          {formError}
+        </div>
+      ) : null}
+
+      {/* 1. 발송 · 보안 정책 */}
+      <section aria-label="발송 및 보안 정책" className="flex flex-col divide-y divide-surface -mt-2">
+        <div className="py-3 flex items-center justify-between gap-6">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[14px] font-medium text-normal">메일 발송</span>
+            <span className="text-[12.5px] leading-4 text-quiet break-keep">
+              초대 메일과 로그인 인증 메일을 발송해요. 끄면 초대 링크를 직접 복사해 전달해요.
+            </span>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <span
+              className={
+                enabled
+                  ? "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-selector bg-success-quiet text-[11.5px] font-medium text-success-on-quiet shrink-0"
+                  : "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-selector bg-surface-lowered text-[11.5px] font-medium text-quiet shrink-0"
+              }
+            >
+              <span
+                className={
+                  enabled
+                    ? "w-1.5 h-1.5 rounded-full bg-success-on-quiet"
+                    : "w-1.5 h-1.5 rounded-full bg-quiet"
+                }
               />
-            }
+              {enabled ? "사용 중" : "꺼짐"}
+            </span>
+            <CoopToggle
+              checked={enabled}
+              ariaLabel="메일 발송 사용"
+              onChange={(next) => {
+                setEnabled(next);
+                if (!next) {
+                  setRequireEmailMfa(false);
+                  setTestFeedback(null);
+                }
+              }}
+            />
+          </div>
+        </div>
+
+        <div
+          className={`py-3 flex items-center justify-between gap-6 transition-opacity ${
+            enabled ? "" : "opacity-50"
+          }`}
+        >
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[14px] font-medium text-normal">로그인 이메일 2단계 인증</span>
+            <span className="text-[12.5px] leading-4 text-quiet break-keep">
+              {enabled
+                ? "비밀번호 입력 뒤 이메일 6자리 코드로 한 번 더 확인해요. 메일 발송이 켜져 있을 때만 사용할 수 있어요."
+                : "메일 발송을 켜면 설정할 수 있어요."}
+            </span>
+          </div>
+          <CoopToggle
+            checked={enabled && requireEmailMfa}
+            disabled={!enabled}
+            ariaLabel="로그인 이메일 2단계 인증"
+            onChange={setRequireEmailMfa}
           />
-          <SettingsRow
-            label="로그인 시 이메일 2단계 인증(2FA) 필수"
-            description="비밀번호 로그인 후 이메일 6자리 코드를 한 번 더 검증합니다."
-            control={
-              <Switch
-                checked={enabled && requireEmailMfa}
-                disabled={!enabled}
-                onChange={(e) => setRequireEmailMfa(e.target.checked)}
-                aria-label="로그인 시 이메일 2단계 인증 필수"
+        </div>
+      </section>
+
+      {/* 꺼짐 상태 안내 배너 */}
+      {!enabled ? (
+        <div
+          role="status"
+          className="-mt-2 rounded-[10px] bg-surface-lowered border border-surface px-4 py-2.5 flex items-start gap-2.5"
+        >
+          <Icon name="bell" size={16} className="text-quiet mt-0.5 shrink-0" />
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">메일 발송이 꺼져 있어요</span>
+            <p className="text-[12.5px] leading-[18px] text-quiet break-keep">
+              멤버를 초대하면 이메일 대신 초대 링크를 복사해 전달해요. 2단계 인증 메일과 테스트 발송은 메일 발송을 켠 뒤 사용할 수 있어요.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 2. 메일 서버 연결 */}
+      <section aria-label="메일 서버 연결" className="border-t border-surface pt-5 flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+              메일 서버 연결
+            </h2>
+            <p className="text-[12.5px] leading-4 text-quiet">
+              자주 쓰는 메일 공급자를 고르면 호스트와 포트를 자동으로 채워요.
+            </p>
+          </div>
+          {!enabled ? (
+            <span className="text-[11.5px] font-medium text-quiet shrink-0">
+              미리 입력해 두고 발송을 켤 수 있어요
+            </span>
+          ) : null}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3.5">
+          <label className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">메일 공급자</span>
+            <select
+              value={presetId}
+              onChange={(e) => {
+                const next = e.target.value;
+                setPresetId(next);
+                const found = SMTP_PROVIDER_PRESETS.find((p) => p.id === next);
+                if (found && found.host) {
+                  setHost(found.host);
+                  setPort(found.port);
+                  setSecure(found.secure);
+                }
+              }}
+              className="coop-select"
+            >
+              {SMTP_PROVIDER_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label htmlFor="smtp-from" className="text-[13px] font-medium text-normal">
+              발신 이메일 주소
+            </label>
+            <input
+              id="smtp-from"
+              type="email"
+              placeholder="coop@haekii.example"
+              value={fromAddress}
+              onChange={(e) => setFromAddress(e.target.value)}
+              className="coop-input font-mono !text-[13px]"
+            />
+            <span className="text-[12px] leading-4 text-quiet">
+              초대 메일과 인증 코드의 보내는 주소로 표시돼요.
+            </span>
+          </div>
+
+          <label className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">SMTP 호스트</span>
+            <input
+              type="text"
+              placeholder="smtp.resend.com"
+              value={host}
+              onChange={(e) => setHost(e.target.value)}
+              className="coop-input font-mono !text-[13px]"
+            />
+          </label>
+
+          <div className="grid grid-cols-[96px_1fr] gap-2.5 min-w-0">
+            <label className="flex flex-col gap-1.5 min-w-0">
+              <span className="text-[13px] font-medium text-normal">포트</span>
+              <input
+                type="number"
+                min={1}
+                max={65535}
+                value={port}
+                onChange={(e) => setPort(e.target.value)}
+                className="coop-input font-mono !text-[13px] tabular-nums"
               />
-            }
-          />
-          <SettingsRow
-            label="메일 공급자 빠른 선택"
-            control={
-              <Select
-                variant="filled"
-                size="s"
-                aria-label="메일 공급자 프리셋"
-                value={presetId}
+            </label>
+            <label className="flex flex-col gap-1.5 min-w-0">
+              <span className="text-[13px] font-medium text-normal">보안 연결</span>
+              <select
+                value={secure ? "tls" : "starttls"}
                 onChange={(e) => {
-                  const next = e.target.value;
-                  setPresetId(next);
-                  const found = SMTP_PROVIDER_PRESETS.find((p) => p.id === next);
-                  if (found && found.host) {
-                    setHost(found.host);
-                    setPort(found.port);
-                    setSecure(found.secure);
-                  }
+                  const isTls = e.target.value === "tls";
+                  setSecure(isTls);
+                  setPort(isTls ? "465" : "587");
                 }}
-                style={{ width: "min(280px, 100%)" }}
+                className="coop-select !text-[13.5px]"
               >
-                {SMTP_PROVIDER_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </Select>
-            }
-          />
-          <SettingsRow
-            label="SMTP 호스트"
-            control={
-              <TextField
-                variant="filled"
-                size="s"
-                placeholder="smtp.example.com"
-                value={host}
-                onChange={(e) => setHost(e.target.value)}
-                style={{ width: "min(280px, 100%)" }}
-              />
-            }
-          />
-          <SettingsRow
-            label="포트 · TLS"
-            control={
-              <div className="den-row" style={{ gap: "var(--hkui-sys-space-s)" }}>
-                <TextField
-                  variant="filled"
-                  size="s"
-                  type="number"
-                  min={1}
-                  max={65535}
-                  value={port}
-                  onChange={(e) => setPort(e.target.value)}
-                  style={{ width: "96px" }}
-                />
-                <label className="den-row" style={{ gap: "6px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                  <Switch
-                    checked={secure}
-                    onChange={(e) => setSecure(e.target.checked)}
-                    aria-label="직접 TLS 사용"
-                  />
-                  <span>직접 TLS (465)</span>
-                </label>
-              </div>
-            }
-          />
-          <SettingsRow
-            label="인증 사용자명"
-            control={
-              <TextField
-                variant="filled"
-                size="s"
-                placeholder="noreply@example.com"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                style={{ width: "min(280px, 100%)" }}
-              />
-            }
-          />
-          <SettingsRow
-            label="인증 비밀번호"
-            description={
-              initial.hasPassword
-                ? `저장됨 (${initial.passwordHint ?? "••••••••"}) — 비워 두면 기존 비밀번호를 유지합니다.`
-                : "SMTP 비밀번호 또는 앱 패스워드를 입력하세요."
-            }
-            control={
-              <div className="den-row" style={{ gap: "8px", width: "min(280px, 100%)", flexWrap: "nowrap" }}>
-                <TextField
-                  variant="filled"
-                  size="s"
-                  type="password"
-                  placeholder={initial.hasPassword ? "변경 시에만 입력" : "비밀번호 입력"}
-                  value={password}
-                  disabled={clearPassword}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={{ flex: 1, minWidth: 0 }}
-                />
-                {initial.hasPassword ? (
-                  <Button
+                <option value="tls">직접 TLS (465)</option>
+                <option value="starttls">STARTTLS (587)</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">인증 사용자명</span>
+            <input
+              type="text"
+              placeholder="resend"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="coop-input font-mono !text-[13px]"
+            />
+          </label>
+
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="smtp-pass" className="text-[13px] font-medium text-normal">
+                인증 비밀번호
+              </label>
+              {initial.hasPassword && !clearPassword ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] font-medium text-success-on-quiet">저장됨</span>
+                  <span className="text-quiet/40 text-[11px]" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
                     type="button"
-                    variant={clearPassword ? "filled" : "outlined"}
-                    color={clearPassword ? "danger" : "neutral"}
-                    size="s"
                     onClick={() => {
-                      setClearPassword((v) => !v);
+                      setClearPassword(true);
                       setPassword("");
                     }}
+                    className="text-[11px] font-medium text-danger hover:underline rounded-sm"
                   >
-                    {clearPassword ? "삭제 예정" : "제거"}
-                  </Button>
-                ) : null}
-              </div>
-            }
-          />
-          <SettingsRow
-            label="발신 이메일 주소"
-            control={
-              <TextField
-                variant="filled"
-                size="s"
-                type="email"
-                placeholder="coop@example.com"
-                value={fromAddress}
-                onChange={(e) => setFromAddress(e.target.value)}
-                style={{ width: "min(280px, 100%)" }}
-              />
-            }
-          />
-        </SettingsSection>
-
-        <div className="den-row-between">
-          <Badge color={initial.enabled ? "success" : "neutral"} variant="filled" size="s">
-            {initial.enabled ? "SMTP 활성" : "SMTP 비활성"}
-          </Badge>
-          <Button
-            type="submit"
-            color="brand"
-            variant="accent"
-            size="s"
-            loading={saveMutation.isPending}
-            start={<Icon name="check" size={14} />}
-          >
-            설정 저장
-          </Button>
+                    제거
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            <input
+              id="smtp-pass"
+              type="password"
+              autoComplete="new-password"
+              placeholder={initial.hasPassword ? "변경 시에만 입력" : "비밀번호 입력"}
+              value={password}
+              disabled={clearPassword}
+              onChange={(e) => setPassword(e.target.value)}
+              className="coop-input"
+            />
+            <span className="text-[12px] leading-4 text-quiet">
+              {clearPassword
+                ? "저장 시 보관된 비밀번호를 제거해요."
+                : "AES-256-GCM으로 암호화해 보관해요."}
+            </span>
+          </div>
         </div>
-      </form>
+      </section>
 
-      <SettingsSection
-        title="연결 테스트"
-        description="현재 저장된 SMTP 설정으로 테스트 메일을 보내 정상 수신을 확인합니다."
-      >
-        <SettingsRow
-          label="테스트 수신 이메일"
-          control={
-            <form
-              className="den-row"
-              style={{ gap: "8px", width: "min(320px, 100%)", flexWrap: "nowrap" }}
-              onSubmit={handleTest}
-            >
-              <TextField
-                variant="filled"
-                size="s"
-                type="email"
-                placeholder="you@example.com"
-                value={testRecipient}
-                onChange={(e) => setTestRecipient(e.target.value)}
-                required
-                style={{ flex: 1, minWidth: 0 }}
-              />
-              <Button
-                type="submit"
-                variant="filled"
-                size="s"
-                loading={testMutation.isPending}
-                start={<Icon name="inbox" size={14} />}
-              >
-                발송
-              </Button>
-            </form>
-          }
-        />
-      </SettingsSection>
-    </>
+      {/* 3. 연결 테스트 */}
+      <section aria-label="연결 테스트" className="border-t border-surface pt-5 flex flex-col gap-2.5">
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+              연결 테스트
+            </h2>
+            {!enabled ? (
+              <span className="inline-flex items-center h-5 px-2 rounded-selector bg-surface-lowered text-[11px] font-medium text-quiet">
+                발송 꺼짐
+              </span>
+            ) : null}
+          </div>
+          <p className="text-[12.5px] leading-4 text-quiet">
+            저장된 설정으로 테스트 메일을 보내 정상 발송되는지 확인해요.
+          </p>
+        </div>
+
+        <form
+          className="flex flex-col sm:flex-row sm:items-center gap-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!enabled || !testRecipient.trim()) return;
+            setTestFeedback(null);
+            testMutation.mutate(testRecipient.trim());
+          }}
+        >
+          <input
+            type="email"
+            disabled={!enabled}
+            placeholder="you@haekii.example"
+            value={testRecipient}
+            onChange={(e) => setTestRecipient(e.target.value)}
+            className="coop-input flex-1 min-w-0 font-mono !text-[13px]"
+          />
+          <button
+            type="submit"
+            disabled={!enabled || !testRecipient.trim() || testMutation.isPending}
+            className="coop-btn-secondary h-10 px-4 shrink-0"
+          >
+            {testMutation.isPending ? "발송 중..." : "테스트 발송"}
+          </button>
+        </form>
+
+        {!enabled ? (
+          <p className="text-[12px] leading-4 text-quiet">
+            메일 발송을 켜고 저장한 뒤 테스트 메일을 보낼 수 있어요.
+          </p>
+        ) : null}
+
+        {testFeedback ? (
+          <p
+            className={
+              testFeedback.ok
+                ? "text-[12px] font-medium text-success-on-quiet inline-flex items-center gap-1.5"
+                : "text-[12px] font-medium text-danger inline-flex items-center gap-1.5"
+            }
+          >
+            <Icon name={testFeedback.ok ? "check-circle" : "danger"} size={15} />
+            <span>{testFeedback.text}</span>
+          </p>
+        ) : null}
+      </section>
+    </SettingsPageFrame>
   );
 }

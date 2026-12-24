@@ -1,23 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Badge,
-  Button,
-  Callout,
-  Divider,
-  Field,
-  FieldGroup,
-  Switch,
-  Tabs,
-  TabsList,
-  TabsTab,
-  TextField,
-  useToast,
-} from "@haekii-studio/ui-react";
-import { Icon } from "@/shared/ui/icon";
+import { useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { AdminSmtpPanel } from "@/features/admin/admin-smtp-panel";
 import {
   generateBrandingIconPack,
   validateLogoFile,
@@ -25,74 +10,130 @@ import {
 } from "@/features/branding/icon-pack-generator";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import { prefetchQuiet } from "@/shared/api/prefetch";
-import { SettingsPage, SettingsSection } from "@/shared/ui/layout/settings-page";
+import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
+import { Icon } from "@/shared/ui/icon";
+import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 export const Route = createFileRoute("/_app/admin/branding")({
   validateSearch: (search: Record<string, unknown>): { tab?: "branding" | "smtp" } =>
-    search.tab === "branding" || search.tab === "smtp" ? { tab: search.tab } : {},
-  loader: ({ context }) =>
-    prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.smtpSettings,
-      queryFn: () => denApi.smtp.get(),
-    }),
+    search.tab === "smtp" ? { tab: "smtp" } : {},
+  beforeLoad: ({ search }) => {
+    if (search.tab === "smtp") {
+      throw redirect({ to: "/admin/mail" });
+    }
+  },
   component: AdminBrandingPage,
 });
 
-const THEME_COLOR_PRESETS = [
-  { label: "차콜", value: "#111318" },
-  { label: "크림", value: "#eae7dc" },
-  { label: "코랄", value: "#e04538" },
-  { label: "인디고", value: "#2c46d8" },
-  { label: "포레스트", value: "#165c44" },
-] as const;
-
 const ICON_BG_PRESETS = [
-  { label: "크림", value: "#eae7dc" },
-  { label: "화이트", value: "#ffffff" },
-  { label: "다크", value: "#111318" },
-  { label: "슬레이트", value: "#1f2430" },
+  { label: "라이트", value: "#FAFAFA", paddingRatio: 0.12 },
+  { label: "화이트", value: "#FFFFFF", paddingRatio: 0.12 },
+  { label: "잉크 블랙", value: "#14161B", paddingRatio: 0.12 },
+  { label: "블루", value: "#2563EB", paddingRatio: 0.12 },
 ] as const;
 
 const PADDING_PRESETS = [
-  { label: "꽉 차게", value: 0 },
-  { label: "보통", value: 0.12 },
-  { label: "여유 있게", value: 0.2 },
+  { label: "꽉 차게", value: 0, previewPx: 4 },
+  { label: "보통", value: 0.12, previewPx: 10 },
+  { label: "여유 있게", value: 0.2, previewPx: 16 },
 ] as const;
 
+const THEME_COLOR_PRESETS = [
+  { label: "잉크 블랙", value: "#14161B" },
+  { label: "라이트", value: "#F4F4F5" },
+  { label: "블루", value: "#2563EB" },
+  { label: "틸", value: "#28B4A6" },
+  { label: "크림슨", value: "#DC2626" },
+] as const;
+
+function DefaultLogoSvg({
+  size,
+  darkIcon = false,
+  bgColor = "#FFFFFF",
+}: {
+  size?: number;
+  darkIcon?: boolean;
+  bgColor?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      className={size ? "shrink-0" : "w-full h-full"}
+      aria-hidden="true"
+    >
+      {darkIcon ? (
+        <>
+          <rect
+            x="3"
+            y="3"
+            width="11"
+            height="11"
+            rx="3.5"
+            fill={bgColor === "#2563EB" ? "#FFFFFF" : "#A1A1AA"}
+          />
+          <rect
+            x="10"
+            y="10"
+            width="11"
+            height="11"
+            rx="3.5"
+            stroke="#FFFFFF"
+            strokeWidth="2"
+            fill={bgColor}
+            fillOpacity="0.85"
+          />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="3" width="11" height="11" rx="3.5" fill="#14161B" />
+          <rect
+            x="10"
+            y="10"
+            width="11"
+            height="11"
+            rx="3.5"
+            stroke="#14161B"
+            strokeWidth="2"
+            fill="#FFFFFF"
+            fillOpacity="0.88"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * 4-W / 4-WM. 관리자 · 워크스페이스 · 브랜딩 (/admin/branding).
+ */
 function AdminBrandingPage() {
-  const { tab: searchTab } = Route.useSearch();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const activeTab: "branding" | "smtp" = searchTab ?? "branding";
-  const setActiveTab = (next: "branding" | "smtp") => {
-    void navigate({
-      to: "/admin/branding",
-      search: next === "branding" ? {} : { tab: "smtp" },
-      replace: true,
-    });
-  };
-
+  const [previewMode, setPreviewMode] = useState<"light" | "dark">("light");
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [taglineDraft, setTaglineDraft] = useState<string | null>(null);
   const [themeColorDraft, setThemeColorDraft] = useState<string | null>(null);
-  const [identityError, setIdentityError] = useState<string | null>(null);
+  const [themeHexInput, setThemeHexInput] = useState<string | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [iconBgColor, setIconBgColor] = useState("#eae7dc");
-  const [paddingRatio, setPaddingRatio] = useState(0.12);
+  const [iconBgColor, setIconBgColor] = useState("#FAFAFA");
+  const [paddingRatio, setPaddingRatio] = useState<number>(0.12);
   const [transparentFavicon, setTransparentFavicon] = useState(true);
   const [generatedPack, setGeneratedPack] = useState<GeneratedBrandingIconPack | null>(null);
-  const [logoError, setLogoError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
 
   const name = nameDraft ?? branding.name;
   const tagline = taglineDraft ?? branding.tagline;
   const themeColor = themeColorDraft ?? branding.themeColor;
+  const themeInputVal = themeHexInput ?? themeColor;
 
   useEffect(() => {
     if (!selectedFile) return;
@@ -105,13 +146,15 @@ function AdminBrandingPage() {
       .then((pack) => {
         if (!cancelled) {
           setGeneratedPack(pack);
-          setLogoError(null);
+          setFormError(null);
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setGeneratedPack(null);
-          setLogoError(err instanceof Error ? err.message : "아이콘 세트를 생성하지 못했습니다.");
+          setFormError(
+            err instanceof Error ? err.message : "아이콘 세트를 생성하지 못했어요.",
+          );
         }
       })
       .finally(() => {
@@ -125,44 +168,41 @@ function AdminBrandingPage() {
     };
   }, [selectedFile, iconBgColor, paddingRatio, transparentFavicon]);
 
-  const updateIdentityMutation = useMutation({
-    mutationFn: denApi.branding.update,
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const identityChanged =
+        name.trim() !== branding.name ||
+        tagline.trim() !== branding.tagline ||
+        themeColor.trim().toLowerCase() !== branding.themeColor.toLowerCase();
+
+      let latest = branding;
+      if (identityChanged) {
+        latest = await denApi.branding.update({
+          name: name.trim(),
+          tagline: tagline.trim(),
+          themeColor: themeColor.trim(),
+        });
+      }
+      if (generatedPack) {
+        latest = await denApi.branding.uploadLogo(generatedPack.payload);
+      }
+      return latest;
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData(denQueryKeys.branding, updated);
       setNameDraft(null);
       setTaglineDraft(null);
       setThemeColorDraft(null);
-      setIdentityError(null);
-      toast.show({
-        title: "워크스페이스 이름과 표시 정보를 저장했습니다.",
-        color: "success",
-      });
-    },
-    onError: (err) => {
-      setIdentityError(
-        err instanceof ProblemDetailsError ? err.message : "브랜딩 설정 저장에 실패했습니다.",
-      );
-    },
-  });
-
-  const uploadLogoMutation = useMutation({
-    mutationFn: denApi.branding.uploadLogo,
-    onSuccess: (updated) => {
-      queryClient.setQueryData(denQueryKeys.branding, updated);
+      setThemeHexInput(null);
       setSelectedFile(null);
       setGeneratedPack(null);
-      setLogoError(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      toast.show({
-        title: "새 로고와 파비콘·PWA 아이콘 세트를 적용했습니다.",
-        color: "success",
-      });
+      setFormError(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      toast.show({ title: "브랜딩 설정을 저장했어요.", color: "success" });
     },
     onError: (err) => {
-      setLogoError(
-        err instanceof ProblemDetailsError ? err.message : "로고 업로드에 실패했습니다.",
+      setFormError(
+        err instanceof ProblemDetailsError ? err.message : "브랜딩 설정 저장에 실패했어요.",
       );
     },
   });
@@ -173,414 +213,459 @@ function AdminBrandingPage() {
       queryClient.setQueryData(denQueryKeys.branding, updated);
       setSelectedFile(null);
       setGeneratedPack(null);
-      setLogoError(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      toast.show({
-        title: "해키스튜디오 기본 로고로 복원했습니다.",
-        color: "success",
-      });
+      setFormError(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      toast.show({ title: "기본 로고로 복원했어요.", color: "success" });
     },
     onError: (err) => {
       toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "기본 로고 복원에 실패했습니다.",
+        title: err instanceof ProblemDetailsError ? err.message : "기본 로고 복원에 실패했어요.",
         color: "danger",
       });
     },
   });
-
-  const handleSaveIdentity = (e: FormEvent) => {
-    e.preventDefault();
-    setIdentityError(null);
-    updateIdentityMutation.mutate({
-      name: name.trim(),
-      tagline: tagline.trim(),
-      themeColor: themeColor.trim(),
-    });
-  };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       validateLogoFile(file);
-      setLogoError(null);
+      setFormError(null);
       setGenerating(true);
       setSelectedFile(file);
     } catch (err) {
       setSelectedFile(null);
       setGeneratedPack(null);
-      setLogoError(err instanceof Error ? err.message : "지원하지 않는 이미지 형식입니다.");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      setFormError(err instanceof Error ? err.message : "지원하지 않는 이미지 형식이에요.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
-  const handleApplyLogo = () => {
-    if (!generatedPack) return;
-    uploadLogoMutation.mutate(generatedPack.payload);
+  const handleResetDraft = () => {
+    setNameDraft(null);
+    setTaglineDraft(null);
+    setThemeColorDraft(null);
+    setThemeHexInput(null);
+    setSelectedFile(null);
+    setGeneratedPack(null);
+    setIconBgColor("#FAFAFA");
+    setPaddingRatio(0.12);
+    setTransparentFavicon(true);
+    setFormError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const previewName = name.trim() || branding.name;
+  const isDirty =
+    name.trim() !== branding.name ||
+    tagline.trim() !== branding.tagline ||
+    themeColor.trim().toLowerCase() !== branding.themeColor.toLowerCase() ||
+    Boolean(selectedFile) ||
+    iconBgColor !== "#FAFAFA" ||
+    paddingRatio !== 0.12 ||
+    !transparentFavicon;
+
+  const previewName = name.trim() || "워크스페이스";
+  const hasCustomPreview = Boolean(generatedPack?.previews.logoDataUrl) || branding.hasCustomLogo;
   const previewLogoUrl = generatedPack?.previews.logoDataUrl ?? branding.logoUrl;
   const previewFaviconUrl = generatedPack?.previews.faviconDataUrl ?? branding.faviconUrl;
   const previewAppIconUrl =
     generatedPack?.previews.appleTouchIconDataUrl ?? branding.appleTouchIconUrl;
 
-  const isDirtyIdentity =
-    name.trim() !== branding.name ||
-    tagline.trim() !== branding.tagline ||
-    themeColor.trim().toLowerCase() !== branding.themeColor.toLowerCase();
+  const activePadPreset =
+    PADDING_PRESETS.find((p) => p.value === paddingRatio) ?? PADDING_PRESETS[1];
+  const darkIcon = iconBgColor === "#14161B" || iconBgColor === "#2563EB";
+  const isDarkPreview = previewMode === "dark";
 
   return (
-    <SettingsPage
-      crumbs={[
-        { label: "운영 · 관리", to: "/admin/git" },
-        { label: "워크스페이스" },
-      ]}
-      description="회사 이름·로고·아이콘 브랜딩과 초대 메일·로그인 2FA용 SMTP 서버를 한곳에서 설정합니다."
+    <SettingsPageFrame
+      title="브랜딩"
+      description="워크스페이스 이름, 로고, 모바일 앱 아이콘을 관리해요."
+      footer={
+        <DirtyActionBar
+          dirty={isDirty}
+          saving={saveMutation.isPending || generating}
+          onReset={handleResetDraft}
+          onSave={() => {
+            if (!name.trim()) {
+              setFormError("워크스페이스 이름을 입력해 주세요.");
+              return;
+            }
+            setFormError(null);
+            saveMutation.mutate();
+          }}
+        />
+      }
     >
-      <div style={{ borderBottom: "1px solid var(--hkui-sys-color-surface-border)" }}>
-        <Tabs
-          label="워크스페이스 설정 보기"
-          variant="plain"
-          size="m"
-          value={activeTab}
-          onValueChange={(next) => setActiveTab(next as "branding" | "smtp")}
+      {formError ? (
+        <div
+          role="alert"
+          className="rounded-[10px] bg-danger-quiet border border-danger-border-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
         >
-          <TabsList>
-            <TabsTab value="branding">브랜딩 · 로고</TabsTab>
-            <TabsTab value="smtp">SMTP 메일 · 2FA</TabsTab>
-          </TabsList>
-        </Tabs>
-      </div>
-      {activeTab === "smtp" ? (
-        <AdminSmtpPanel />
-      ) : (
-        <>
-      <SettingsSection
-        title="이름 및 표시 정보"
-        description="사이드바, 로그인 화면, 브라우저 탭 제목, 모바일 홈 화면 앱 이름에 바로 반영됩니다."
-        actions={
-          <Badge color="neutral" variant="filled-outlined" size="xs">
-            실시간 반영
-          </Badge>
-        }
-        padded
+          {formError}
+        </div>
+      ) : null}
+
+      {/* 1. 라이브 프리뷰 무대 */}
+      <section
+        aria-label="브랜딩 미리보기"
+        className="rounded-[14px] border border-surface bg-surface-raised p-5 grid grid-cols-1 md:grid-cols-[1.22fr_1fr] gap-5 shrink-0"
       >
-        <form className="den-stack-m" onSubmit={handleSaveIdentity}>
-            {identityError ? (
-              <Callout color="danger" size="s" role="alert">
-                <p>{identityError}</p>
-              </Callout>
-            ) : null}
-
-            <FieldGroup>
-              <Field label="워크스페이스 이름" required>
-                <TextField
-                  value={name}
-                  onChange={(e) => setNameDraft(e.target.value)}
-                  placeholder="예: 해키스튜디오"
-                  maxLength={40}
-                  required
-                />
-              </Field>
-
-              <Field
-                label="소개 문구"
-                description="로그인 화면과 브라우저 탭 부제로 표시됩니다."
-              >
-                <TextField
-                  value={tagline}
-                  onChange={(e) => setTaglineDraft(e.target.value)}
-                  placeholder="예: 개발 팀을 위한 셀프호스트 코워크 본부 — Git · 인앱 · AI"
-                  maxLength={120}
-                />
-              </Field>
-
-              <Field
-                label="모바일 상단 바 색상 (테마 색상)"
-                description="모바일 브라우저 주소창과 설치된 앱의 상단 배경색으로 쓰입니다."
-              >
-                <div className="den-branding-color-row">
-                  <div className="den-branding-swatches">
-                    {THEME_COLOR_PRESETS.map((preset) => {
-                      const selected = themeColor.toLowerCase() === preset.value.toLowerCase();
-                      return (
-                        <button
-                          key={preset.value}
-                          type="button"
-                          className="den-branding-swatch"
-                          data-selected={selected ? "" : undefined}
-                          aria-pressed={selected}
-                          title={`${preset.label} (${preset.value})`}
-                          aria-label={`${preset.label} ${preset.value}`}
-                          onClick={() => setThemeColorDraft(preset.value)}
-                        >
-                          <span
-                            className="den-branding-swatch-dot"
-                            style={{ backgroundColor: preset.value }}
-                          />
-                          <span>{preset.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="den-branding-color-input">
-                    <input
-                      type="color"
-                      aria-label="테마 색상 선택"
-                      value={/^#[0-9a-fA-F]{6}$/.test(themeColor) ? themeColor : "#111318"}
-                      onChange={(e) => setThemeColorDraft(e.target.value)}
-                      className="den-branding-color-picker"
-                    />
-                    <TextField
-                      value={themeColor}
-                      onChange={(e) => setThemeColorDraft(e.target.value)}
-                      placeholder="#111318"
-                      maxLength={7}
-                    />
-                  </div>
-                </div>
-              </Field>
-            </FieldGroup>
-
-            <div className="den-row-end">
-              <Button
-                type="submit"
-                variant="accent"
-                color="brand"
-                size="s"
-                start={<Icon name="check" size={16} />}
-                disabled={!isDirtyIdentity || updateIdentityMutation.isPending}
-              >
-                {updateIdentityMutation.isPending ? "저장 중..." : "기본 정보 저장"}
-              </Button>
-            </div>
-          </form>
-      </SettingsSection>
-
-      <SettingsSection
-        title="로고 · 파비콘 · 앱 아이콘"
-        description="로고 1장을 올리면 브라우저 파비콘(64px)과 iOS·Android 앱 아이콘(180px · 192px · 512px)을 자동 생성합니다."
-        actions={
-          <Badge
-            color={branding.hasCustomLogo ? "brand" : "neutral"}
-            variant="filled-outlined"
-            size="xs"
-          >
-            {branding.hasCustomLogo ? "사용자 로고 적용 중" : "해키스튜디오 기본 로고"}
-          </Badge>
-        }
-        padded
-      >
-        <div className="den-stack-m">
-            {logoError ? (
-              <Callout color="danger" size="s" role="alert">
-                <p>{logoError}</p>
-              </Callout>
-            ) : null}
-
-            <div className="den-branding-upload-bar">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                className="den-sr-only"
-                tabIndex={-1}
-                aria-label="로고 이미지 파일 선택"
-                onChange={handleFileChange}
-              />
-              <Button
-                type="button"
-                variant="filled"
-                size="s"
-                start={<Icon name="upload" size={16} />}
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadLogoMutation.isPending}
-              >
-                {selectedFile ? "다른 로고 선택" : "로고 이미지 선택"}
-              </Button>
-              {selectedFile ? (
-                <span className="den-muted">
-                  선택됨: <strong>{selectedFile.name}</strong> (
-                  {Math.max(1, Math.round(selectedFile.size / 1024))} KB)
-                </span>
-              ) : (
-                <span className="den-muted">PNG · WebP · JPEG · SVG, 최대 2MB (정사각 권장)</span>
-              )}
-
-              {branding.hasCustomLogo ? (
-                <Button
-                  type="button"
-                  variant="plain"
-                  color="danger"
-                  size="s"
-                  start={<Icon name="refresh" size={16} />}
-                  disabled={resetLogoMutation.isPending}
-                  onClick={() => resetLogoMutation.mutate()}
-                  style={{ marginLeft: "auto" }}
-                >
-                  {resetLogoMutation.isPending ? "복원 중..." : "기본 로고로 복원"}
-                </Button>
-              ) : null}
-            </div>
-
-            {selectedFile ? (
-              <div className="den-branding-options">
-                <div className="den-branding-option-group">
-                  <span className="den-branding-option-label">모바일 앱 아이콘 배경색</span>
-                  <div className="den-branding-swatches">
-                    {ICON_BG_PRESETS.map((preset) => {
-                      const selected = iconBgColor.toLowerCase() === preset.value.toLowerCase();
-                      return (
-                        <button
-                          key={preset.value}
-                          type="button"
-                          className="den-branding-swatch"
-                          data-selected={selected ? "" : undefined}
-                          aria-pressed={selected}
-                          onClick={() => setIconBgColor(preset.value)}
-                        >
-                          <span
-                            className="den-branding-swatch-dot"
-                            style={{ backgroundColor: preset.value }}
-                          />
-                          <span>{preset.label}</span>
-                        </button>
-                      );
-                    })}
-                    <input
-                      type="color"
-                      aria-label="앱 아이콘 배경색 직접 선택"
-                      value={iconBgColor}
-                      onChange={(e) => setIconBgColor(e.target.value)}
-                      className="den-branding-color-picker"
-                    />
-                  </div>
-                </div>
-
-                <div className="den-branding-option-group">
-                  <span className="den-branding-option-label">아이콘 여백</span>
-                  <div className="den-branding-swatches">
-                    {PADDING_PRESETS.map((preset) => {
-                      const selected = paddingRatio === preset.value;
-                      return (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          className="den-branding-swatch"
-                          data-selected={selected ? "" : undefined}
-                          aria-pressed={selected}
-                          onClick={() => setPaddingRatio(preset.value)}
-                        >
-                          <span>{preset.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="den-branding-option-group">
-                  <label className="den-switch-label">
-                    <Switch
-                      size="s"
-                      checked={transparentFavicon}
-                      onChange={(e) => setTransparentFavicon(e.target.checked)}
-                    />
-                    <span>브라우저 탭 파비콘은 투명 배경 유지</span>
-                  </label>
-                </div>
-              </div>
-            ) : null}
-
-            <Divider />
-
-            <div className="den-branding-preview-grid">
-              <div className="den-branding-preview-card" data-hkui-color-scheme="light">
-                <span className="den-branding-preview-caption">사이드바 · 라이트</span>
-                <div className="den-branding-preview-header">
-                  <span className="den-brand-mark" data-size="s">
-                    <img src={previewLogoUrl} alt="" className="den-brand-mark-img" />
-                  </span>
-                  <span className="den-brand-name">{previewName}</span>
-                </div>
-              </div>
-
-              <div className="den-branding-preview-card" data-hkui-color-scheme="dark">
-                <span className="den-branding-preview-caption">사이드바 · 다크</span>
-                <div className="den-branding-preview-header">
-                  <span className="den-brand-mark" data-size="s">
-                    <img src={previewLogoUrl} alt="" className="den-brand-mark-img" />
-                  </span>
-                  <span className="den-brand-name">{previewName}</span>
-                </div>
-              </div>
-
-              <div className="den-branding-preview-card">
-                <span className="den-branding-preview-caption">브라우저 탭</span>
-                <div className="den-branding-browser-tab">
-                  <img src={previewFaviconUrl} alt="" className="den-branding-tab-icon" />
-                  <span className="den-branding-tab-title">{previewName}</span>
-                </div>
-              </div>
-
-              <div className="den-branding-preview-card">
-                <span className="den-branding-preview-caption">모바일 홈 화면 아이콘</span>
-                <div className="den-branding-home-icon-wrap">
-                  <img src={previewAppIconUrl} alt="" className="den-branding-home-icon" />
-                  <span className="den-branding-home-label">{previewName}</span>
-                </div>
-              </div>
-            </div>
-
-            {selectedFile ? (
-              <div className="den-row-end">
-                <Button
-                  type="button"
-                  variant="plain"
-                  size="s"
-                  onClick={() => {
-                    setSelectedFile(null);
-                    setGeneratedPack(null);
-                    setLogoError(null);
-                    if (fileInputRef.current) {
-                      fileInputRef.current.value = "";
+        <div className="flex flex-col gap-3 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11.5px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+              웹 · 사이드바 미리보기
+            </span>
+            <div
+              role="group"
+              aria-label="미리보기 색상 모드"
+              className="inline-flex items-center p-0.5 rounded-selector bg-neutral-quiet/75 gap-0.5"
+            >
+              {(["light", "dark"] as const).map((mode) => {
+                const active = previewMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPreviewMode(mode)}
+                    className={
+                      active
+                        ? "h-6 px-2.5 rounded-[5px] bg-surface text-normal border border-surface text-[11px] font-medium transition-colors"
+                        : "h-6 px-2.5 rounded-[5px] text-quiet hover:text-normal text-[11px] font-medium transition-colors"
                     }
-                  }}
-                >
-                  취소
-                </Button>
-                <Button
-                  type="button"
-                  variant="accent"
-                  color="brand"
-                  size="s"
-                  start={<Icon name="check" size={16} />}
-                  disabled={!generatedPack || generating || uploadLogoMutation.isPending}
-                  onClick={handleApplyLogo}
-                >
-                  {uploadLogoMutation.isPending
-                    ? "적용 중..."
-                    : generating
-                      ? "아이콘 생성 중..."
-                      : "로고 및 아이콘 세트 적용"}
-                </Button>
-              </div>
-            ) : null}
-
-            <Callout color="neutral" size="s">
-              <p>
-                브라우저 탭 파비콘과 사이드바·로그인 로고는 저장 즉시 반영됩니다. 이미 아이폰 홈
-                화면에 추가해 둔 바로가기는 iOS 정책상 삭제 후 다시 추가해야 바뀐 아이콘이 적용됩니다.
-              </p>
-            </Callout>
+                  >
+                    {mode === "light" ? "라이트" : "다크"}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-      </SettingsSection>
-        </>
-      )}
-    </SettingsPage>
+
+          <div className="flex flex-col">
+            <div className="inline-flex items-center gap-2 self-start rounded-t-[8px] border border-b-0 border-surface bg-surface px-3 py-1.5 max-w-full">
+              <span
+                className="w-4 h-4 rounded-[4px] inline-flex items-center justify-center shrink-0 overflow-hidden"
+                style={{ backgroundColor: transparentFavicon ? "transparent" : iconBgColor }}
+              >
+                {hasCustomPreview ? (
+                  <img src={previewFaviconUrl} alt="" className="w-full h-full object-contain" />
+                ) : (
+                  <DefaultLogoSvg size={14} darkIcon={!transparentFavicon && darkIcon} bgColor={iconBgColor} />
+                )}
+              </span>
+              <span className="text-[11.5px] leading-4 font-medium text-normal truncate">
+                {previewName}
+              </span>
+            </div>
+            <div
+              className="rounded-[10px] rounded-tl-none px-3.5 py-3 flex items-center gap-3 transition-colors"
+              style={{
+                backgroundColor: isDarkPreview ? "#14161B" : "#F4F4F5",
+                border: `1px solid ${isDarkPreview ? "#27272A" : "#E4E4E7"}`,
+              }}
+            >
+              <div
+                className="w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0 overflow-hidden"
+                style={{
+                  backgroundColor: isDarkPreview ? "#1E1E22" : "#FFFFFF",
+                  border: `1px solid ${isDarkPreview ? "#323238" : "#E4E4E7"}`,
+                }}
+              >
+                {hasCustomPreview ? (
+                  <img src={previewLogoUrl} alt="" className="w-[18px] h-[18px] object-contain" />
+                ) : (
+                  <DefaultLogoSvg size={18} darkIcon={isDarkPreview} bgColor="#1E1E22" />
+                )}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span
+                  className="text-[14px] leading-5 font-semibold tracking-[-0.02em] truncate"
+                  style={{ color: isDarkPreview ? "#FFFFFF" : "#14161B" }}
+                >
+                  {previewName}
+                </span>
+                <span
+                  className="text-[11.5px] leading-4 truncate"
+                  style={{ color: isDarkPreview ? "#A1A1AA" : "#63636B" }}
+                >
+                  {tagline}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t pt-4 md:border-t-0 md:pt-0 md:border-l border-surface md:pl-5 flex flex-col justify-between gap-3 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11.5px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+              모바일 앱 아이콘
+            </span>
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-surface"
+                style={{ backgroundColor: themeColor }}
+              />
+              <span className="font-mono text-[11px] leading-4 text-quiet">
+                {themeColor.toUpperCase()}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3.5">
+            <div
+              className="w-[60px] h-[60px] rounded-[15px] border border-surface flex items-center justify-center shrink-0 overflow-hidden transition-all"
+              style={{
+                backgroundColor: iconBgColor,
+                padding: `${activePadPreset.previewPx}px`,
+              }}
+            >
+              {hasCustomPreview ? (
+                <img src={previewAppIconUrl} alt="" className="w-full h-full object-contain" />
+              ) : (
+                <DefaultLogoSvg darkIcon={darkIcon} bgColor={iconBgColor} />
+              )}
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[13px] font-medium text-normal truncate">{previewName}</span>
+              <span className="font-mono text-[11px] leading-4 text-quiet whitespace-nowrap">
+                180 · 192 · 512px 자동
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. 로고 · 아이콘 설정 */}
+      <section aria-label="로고 및 아이콘" className="flex flex-col gap-4">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-[52px] h-[52px] rounded-[12px] bg-surface-lowered border border-surface flex items-center justify-center shrink-0 overflow-hidden">
+              {hasCustomPreview ? (
+                <img src={previewLogoUrl} alt="" className="w-7 h-7 object-contain" />
+              ) : (
+                <DefaultLogoSvg size={28} />
+              )}
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[14px] font-medium text-normal">워크스페이스 로고</span>
+              <span className="text-[12.5px] leading-4 text-quiet break-keep">
+                PNG · WebP · SVG, 최대 2MB · 파비콘과 앱 아이콘을 자동 생성해요.
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="coop-btn-secondary h-9 px-3.5"
+            >
+              <Icon name="upload" size={15} />
+              <span>로고 변경</span>
+            </button>
+            <button
+              type="button"
+              disabled={(!branding.hasCustomLogo && !selectedFile) || resetLogoMutation.isPending}
+              onClick={() => {
+                if (selectedFile && !branding.hasCustomLogo) {
+                  setSelectedFile(null);
+                  setGeneratedPack(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                  return;
+                }
+                resetLogoMutation.mutate();
+              }}
+              className="inline-flex items-center h-9 px-2.5 rounded-field text-quiet hover:text-normal hover:bg-surface-lowered text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              기본 복원
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col divide-y divide-surface pt-1">
+          <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[13px] font-medium text-normal">앱 아이콘 배경색</span>
+              <span className="text-[12.5px] leading-4 text-quiet">
+                iOS · Android 설치 아이콘에 채워질 배경색
+              </span>
+            </div>
+            <div role="radiogroup" aria-label="앱 아이콘 배경색" className="flex items-center gap-2 shrink-0">
+              {ICON_BG_PRESETS.map((preset) => {
+                const selected = iconBgColor.toLowerCase() === preset.value.toLowerCase();
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={preset.label}
+                    onClick={() => setIconBgColor(preset.value)}
+                    className={
+                      selected
+                        ? "w-7 h-7 rounded-[7px] border border-surface ring-2 ring-brand ring-offset-2 transition-all"
+                        : "w-7 h-7 rounded-[7px] border border-surface hover:scale-105 transition-all"
+                    }
+                    style={{ backgroundColor: preset.value }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[13px] font-medium text-normal">아이콘 여백</span>
+              <span className="text-[12.5px] leading-4 text-quiet">
+                모바일 앱 아이콘 안쪽 로고 비율
+              </span>
+            </div>
+            <div
+              role="group"
+              aria-label="아이콘 여백"
+              className="w-full sm:w-[240px] shrink-0 grid grid-cols-3 p-1 rounded-field bg-surface-lowered gap-1"
+            >
+              {PADDING_PRESETS.map((preset) => {
+                const active = paddingRatio === preset.value;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPaddingRatio(preset.value)}
+                    className={
+                      active
+                        ? "h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
+                        : "h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
+                    }
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="py-3 flex items-center justify-between gap-6">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[13px] font-medium text-normal">파비콘 투명 배경</span>
+              <span className="text-[12.5px] leading-4 text-quiet">
+                브라우저 탭 아이콘을 배경 없이 투명하게 유지해요.
+              </span>
+            </div>
+            <CoopToggle
+              checked={transparentFavicon}
+              ariaLabel="파비콘 투명 배경"
+              onChange={setTransparentFavicon}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. 기본 정보 */}
+      <section aria-label="기본 정보" className="border-t border-surface pt-6 flex flex-col gap-4">
+        <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+          기본 정보
+        </h2>
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="ws-name" className="text-[13px] font-medium text-normal">
+              워크스페이스 이름 <span className="text-danger">*</span>
+            </label>
+            <span className="font-mono text-[11px] leading-4 text-quiet tabular-nums">
+              {name.length} / 40
+            </span>
+          </div>
+          <input
+            id="ws-name"
+            type="text"
+            maxLength={40}
+            value={name}
+            onChange={(e) => setNameDraft(e.target.value)}
+            className="coop-input"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="ws-tagline" className="text-[13px] font-medium text-normal">
+              소개 문구
+            </label>
+            <span className="font-mono text-[11px] leading-4 text-quiet tabular-nums">
+              {tagline.length} / 120
+            </span>
+          </div>
+          <input
+            id="ws-tagline"
+            type="text"
+            maxLength={120}
+            value={tagline}
+            onChange={(e) => setTaglineDraft(e.target.value)}
+            className="coop-input"
+          />
+          <span className="text-[12px] leading-4 text-quiet">
+            로그인 화면과 브라우저 탭 부제로 표시돼요.
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 pt-1">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">모바일 상단 바 색상</span>
+            <span className="text-[12.5px] leading-4 text-quiet">
+              모바일 브라우저 주소창과 설치된 앱 상단 배경색
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div role="radiogroup" aria-label="테마 색상 프리셋" className="flex items-center gap-1.5">
+              {THEME_COLOR_PRESETS.map((preset) => {
+                const selected = themeColor.toLowerCase() === preset.value.toLowerCase();
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={preset.label}
+                    onClick={() => {
+                      setThemeColorDraft(preset.value);
+                      setThemeHexInput(preset.value);
+                    }}
+                    className={
+                      selected
+                        ? "w-6 h-6 rounded-[6px] border border-surface ring-2 ring-brand ring-offset-2 transition-all"
+                        : "w-6 h-6 rounded-[6px] border border-surface hover:scale-105 transition-all"
+                    }
+                    style={{ backgroundColor: preset.value }}
+                  />
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              maxLength={7}
+              value={themeInputVal}
+              aria-label="테마 색상 코드"
+              onChange={(e) => {
+                const val = e.target.value;
+                setThemeHexInput(val);
+                if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+                  setThemeColorDraft(val);
+                }
+              }}
+              className="coop-input !w-[92px] !h-9 !px-2.5 font-mono !text-[12.5px]"
+            />
+          </div>
+        </div>
+      </section>
+    </SettingsPageFrame>
   );
 }

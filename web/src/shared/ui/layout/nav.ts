@@ -13,11 +13,14 @@ export type DenNavPath =
   | "/account/bot"
   | "/account/display"
   | "/account/developer"
+  | "/admin"
   | "/admin/git"
   | "/admin/users"
   | "/admin/bots"
   | "/admin/llm"
   | "/admin/branding"
+  | "/admin/mail"
+  | "/admin/storage"
   | "/admin/audit-logs";
 
 export interface NavItem {
@@ -37,7 +40,6 @@ export interface NavItem {
 
 /**
  * UI v2 재구축 진행 중: 확정된 화면만 단계적으로 연결합니다.
- * (메시지 · 알림 · 앱은 Stitch 시안 확정 후 순서대로 복원)
  */
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [];
 
@@ -68,7 +70,7 @@ export interface NavGroup {
 /**
  * Co-op 관리자 공간 2그룹 7메뉴 (ADR-0010 · Stitch V2 DESIGN.md 기준).
  * AI 키 · 모델 설정은 '에이전트' 페이지 내부 2탭(에이전트 | 설정)으로 통합합니다.
- * 'Git 연동' · '감사 로그' 라우트는 유지하며 최종 IA 배치는 후속 정리에서 확정합니다.
+ * '권한' 화면은 Stitch V2 시안 미확정으로 비활성 유지합니다.
  */
 export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -123,6 +125,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "역할 및 16개 기능 권한 스위치",
         icon: "shield-lock",
         adminOnly: true,
+        disabled: true,
       },
     ],
   },
@@ -131,9 +134,8 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       {
         id: "admin-mail",
-        to: "/admin/branding",
-        search: { tab: "smtp" },
-        matchPaths: ["/admin/smtp"],
+        to: "/admin/mail",
+        matchPaths: ["/admin/mail", "/admin/smtp"],
         label: "메일",
         shortLabel: "메일",
         description: "SMTP 발송 설정 · 이메일 2단계 인증",
@@ -142,14 +144,13 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         id: "admin-storage",
-        to: "/admin/branding",
+        to: "/admin/storage",
+        matchPaths: ["/admin/storage"],
         label: "스토리지",
         shortLabel: "스토리지",
         description: "로컬 CAS · S3 · R2 · MinIO 저장소 설정",
         icon: "database",
         adminOnly: true,
-        disabled: true,
-        soonLabel: "준비 중",
       },
     ],
   },
@@ -174,7 +175,7 @@ function matchesSearchTab(
     return currentTab === targetTab;
   }
   if (!currentTab) return true;
-  if (currentTab === "users" || currentTab === "branding") return true;
+  if (currentTab === "users") return true;
   return false;
 }
 
@@ -192,7 +193,7 @@ export function isNavItemActive(
   }
   const pathMatched = pathname === item.to || pathname.startsWith(`${item.to}/`);
   if (!pathMatched) return false;
-  if (item.to === "/admin/users" || item.to === "/admin/branding") {
+  if (item.to === "/admin/users") {
     return matchesSearchTab(item.search, searchStr);
   }
   return true;

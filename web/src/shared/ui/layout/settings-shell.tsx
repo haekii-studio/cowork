@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
 import type { PublicBrandingView } from "@/shared/api/types";
-import { BrandMark } from "@/shared/ui/brand-mark";
 import { Icon } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
@@ -22,10 +21,36 @@ interface SettingsShellProps {
   children: ReactNode;
 }
 
+function DefaultCoopGlyph({ size = 20 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      className="shrink-0"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="11" height="11" rx="3.5" fill="currentColor" />
+      <rect
+        x="10"
+        y="10"
+        width="11"
+        height="11"
+        rx="3.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        fill="var(--hkui-sys-color-surface-default)"
+        fillOpacity="0.88"
+      />
+    </svg>
+  );
+}
+
 /**
  * 관리자 · 개인 설정 공통 중앙 집중 설정 셸 (DESIGN.md §4 · ADR-0010).
  * - 데스크톱: 좌측 flex: 1 0 218px(#F4F4F5) 2그룹 내비게이션(하단 유저 독 미표시) | 우측 flex: 1 0 824px 760px 본문 + 64px × / ESC 레일.
- * - 모바일: 하단 PhoneBar 미표시, 좌측 원형 ← 버튼으로 순백 그룹 카드 메뉴(4-0M) 오버레이를 열고 우측 원형 × 로 닫습니다.
+ * - 모바일: 하단 PhoneBar 미표시, v2 페이지는 자체 플로팅 헤더를 사용하며 레거시 페이지는 오버레이 메뉴(4-0M)로 진입합니다.
  */
 export function SettingsShell({
   branding,
@@ -76,7 +101,12 @@ export function SettingsShell({
     const active = isNavItemActive(pathname, item, searchStr);
     const content = (
       <>
-        <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={17} />
+        <Icon
+          name={item.icon}
+          variant={active ? "duotone" : "linear"}
+          size={18}
+          className={active ? "text-normal" : "text-quiet"}
+        />
         <span>{item.label}</span>
         {item.disabled && item.soonLabel ? (
           <span className="coop-settings-nav-soon">{item.soonLabel}</span>
@@ -110,8 +140,13 @@ export function SettingsShell({
     const active = isNavItemActive(pathname, item, searchStr);
     const content = (
       <>
-        <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={19} />
-        <span>{item.label}</span>
+        <Icon
+          name={item.icon}
+          variant={active ? "duotone" : "linear"}
+          size={19}
+          className="text-quiet shrink-0"
+        />
+        <span className="truncate">{item.label}</span>
         <span className="coop-settings-mobile-row-end" aria-hidden="true">
           {item.disabled && item.soonLabel ? (
             <span className="coop-settings-nav-soon">{item.soonLabel}</span>
@@ -146,20 +181,31 @@ export function SettingsShell({
 
   return (
     <div className="coop-settings-shell" data-space={space}>
-      <aside className="coop-settings-nav" aria-label={space === "admin" ? "관리자 설정 메뉴" : "계정 설정 메뉴"}>
+      <aside
+        className="coop-settings-nav"
+        aria-label={space === "admin" ? "설정 내비게이션" : "계정 설정 메뉴"}
+      >
         <div className="coop-settings-nav-inner">
           <div className="coop-settings-brand" title={branding.name}>
-            <BrandMark branding={branding} size="s" />
-            <span>{branding.name}</span>
+            {branding.hasCustomLogo ? (
+              <img
+                src={branding.logoUrl}
+                alt=""
+                className="w-5 h-5 rounded-[4px] object-contain shrink-0"
+              />
+            ) : (
+              <DefaultCoopGlyph size={20} />
+            )}
+            <span className="truncate">{branding.name}</span>
           </div>
 
           {groups.map((group) => (
             <div key={group.label}>
-              <div className="coop-settings-nav-divider" aria-hidden="true" />
-              <div className="coop-settings-group" role="group" aria-label={group.label}>
+              <div className="coop-settings-nav-divider" role="separator" />
+              <nav className="coop-settings-group" aria-label={`${group.label} 설정`}>
                 <div className="coop-settings-group-label">{group.label}</div>
                 {group.items.map(renderDesktopItem)}
-              </div>
+              </nav>
             </div>
           ))}
         </div>
@@ -172,7 +218,7 @@ export function SettingsShell({
           aria-label="설정 목록 열기"
           onClick={() => setMobileMenuOpen(true)}
         >
-          <Icon name="arrow-left" size={18} />
+          <Icon name="arrow-left" size={17} />
         </button>
         <button
           type="button"
@@ -180,7 +226,7 @@ export function SettingsShell({
           aria-label="설정 닫기"
           onClick={closeSettings}
         >
-          <Icon name="close" size={18} />
+          <Icon name="close" size={17} />
         </button>
       </div>
 
@@ -201,16 +247,14 @@ export function SettingsShell({
               aria-label="설정 닫기"
               onClick={closeSettings}
             >
-              <Icon name="close" size={18} />
+              <Icon name="close" size={17} />
             </button>
           </div>
 
           {groups.map((group) => (
             <div key={group.label} className="coop-settings-mobile-group">
               <div className="coop-settings-mobile-group-label">{group.label}</div>
-              <div className="coop-settings-mobile-card">
-                {group.items.map(renderMobileItem)}
-              </div>
+              <div className="coop-settings-mobile-card">{group.items.map(renderMobileItem)}</div>
             </div>
           ))}
         </div>
@@ -225,10 +269,10 @@ export function SettingsShell({
             <button
               type="button"
               className="coop-liquid-glass-btn"
-              aria-label="설정 닫기 (ESC)"
+              aria-label="설정 닫기"
               onClick={closeSettings}
             >
-              <Icon name="close" size={18} />
+              <Icon name="close" size={17} />
             </button>
             <span className="coop-settings-escape-hint" aria-hidden="true">
               ESC
