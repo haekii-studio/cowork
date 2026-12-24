@@ -52,6 +52,10 @@
   }
 
   /* 중앙 집중형 설정 셸에서는 문서(브라우저 창) 자체가 스크롤되도록 열어 스크롤바를 브라우저 오른쪽 끝에 붙인다 */
+  html:has(.coop-settings-shell) {
+    scrollbar-gutter: stable;
+  }
+
   html:has(.coop-settings-shell),
   body:has(.coop-settings-shell),
   #root:has(.coop-settings-shell) {
@@ -615,6 +619,7 @@
 .coop-settings-column .den-page-scroll {
   overflow: visible;
   padding-top: 0;
+  scrollbar-gutter: auto;
 }
 
 .coop-settings-column .den-page-inner {
