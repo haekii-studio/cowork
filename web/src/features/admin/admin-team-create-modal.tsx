@@ -199,20 +199,22 @@ export function AdminTeamCreateModal({
             />
           </div>
           {pickerOpen ? (
-            <div className="mt-1">
-              <TeamAppearancePicker
-                open={pickerOpen}
-                slug={previewSlug}
-                colorHex={colorHex}
-                icon={icon}
-                onChange={(next) => {
-                  setColorHex(next.colorHex);
-                  setIcon(next.icon);
-                }}
-                onClose={() => setPickerOpen(false)}
-                className={isMobile ? "w-full" : "absolute left-0 top-[74px] z-50"}
-              />
-            </div>
+            <TeamAppearancePicker
+              open={pickerOpen}
+              slug={previewSlug}
+              colorHex={colorHex}
+              icon={icon}
+              onChange={(next) => {
+                setColorHex(next.colorHex);
+                setIcon(next.icon);
+              }}
+              onClose={() => setPickerOpen(false)}
+              className={
+                isMobile
+                  ? "absolute left-0 right-0 top-[calc(100%+6px)] z-50 w-full"
+                  : "absolute left-0 top-[calc(100%+6px)] z-50"
+              }
+            />
           ) : null}
         </div>
 

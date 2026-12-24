@@ -12,6 +12,13 @@
  * 컴포넌트 규칙은 @layer components에, 문서/포커스 기본 규칙은 @layer base에 둡니다.
  * ============================================================================ */
 
+:root,
+[data-hkui-theme="neutral"] {
+  --hkui-thm-font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Pretendard Variable", Pretendard, monospace;
+}
+
 :root {
   --coop-hairline: #d0d0d8;
   --coop-brand-hover: light-dark(#272a33, #e4e4e7);

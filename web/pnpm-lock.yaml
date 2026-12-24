@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@haekii-studio/ui':
         specifier: ^0.9.0
         version: 0.9.0
@@ -692,6 +695,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
   '@haekii-studio/ui-react@0.9.0':
     resolution: {integrity: sha512-mww3ovldOJfo+9h5qmLcyjMLxsYfCpItIKyLQYi1dZBVyUcUIET9YxM/HaSOFyJ12dBnwacINKN2sMeO4jVkOQ==}
@@ -3800,6 +3806,8 @@ snapshots:
       '@floating-ui/utils': 0.2.13
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
   '@haekii-studio/ui-react@0.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
