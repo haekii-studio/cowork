@@ -56,7 +56,7 @@ const listeners = new Set<() => void>();
 
 function applyDomAttributes(state: DenAppearanceState): void {
   const root = document.documentElement;
-  root.setAttribute("data-hkui-theme", "soft");
+  root.setAttribute("data-hkui-theme", "neutral");
   root.setAttribute("data-den-layout", state.layout);
 
   if (state.scheme === "system") {

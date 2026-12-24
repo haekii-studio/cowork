@@ -2178,7 +2178,7 @@ button.coop-flat-row[data-selected] {
   border-radius: var(--hkui-sys-radius-box);
   background: radial-gradient(
       circle at 50% 40%,
-      color-mix(in srgb, var(--coop-bot-glow, #6b5ce7) 12%, transparent) 0%,
+      color-mix(in oklch, var(--coop-bot-glow, var(--hkui-sys-color-brand-fill-loud)) 12%, transparent) 0%,
       transparent 66%
     ),
     var(--hkui-sys-color-surface-lowered);

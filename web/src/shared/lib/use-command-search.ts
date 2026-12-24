@@ -94,7 +94,7 @@ export function useCommandSearch({
           item.to.toLowerCase().includes(lower)
         ) {
           list.push({
-            id: `nav:${item.to}`,
+            id: `nav:${item.id ?? item.to}`,
             scope: "nav",
             group: "메뉴",
             title: item.label,
@@ -102,7 +102,7 @@ export function useCommandSearch({
             badge: item.adminOnly ? "관리" : undefined,
             icon: item.icon,
             onSelect: async () => {
-              await navigate({ to: item.to as DenNavPath });
+              await navigate({ to: item.to as DenNavPath, search: item.search as never });
             },
           });
         }

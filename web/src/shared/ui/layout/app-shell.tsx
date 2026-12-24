@@ -31,16 +31,13 @@ import { useResizablePaneWidth } from "@/shared/lib/use-resizable-pane-width";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { CommandSearchModal } from "./command-search-modal";
 import {
-  ACCOUNT_NAV_ITEMS,
-  ADMIN_NAV_GROUPS,
   WORKSPACE_NAV_ITEMS,
-  getSpaceTitle,
   isNavItemActive,
   spaceOf,
-  type NavItem,
 } from "./nav";
 import { PageChromeProvider } from "./page-chrome";
 import { PhoneBar } from "./phone-bar";
+import { SettingsShell } from "./settings-shell";
 import { SplitResizer } from "./split-resizer";
 
 interface AppShellProps {
@@ -199,21 +196,6 @@ export function AppShell({ user, children }: AppShellProps) {
     await navigate({ to: "/login" });
   }, [navigate, queryClient, toast]);
 
-  const renderNavItems = (items: readonly NavItem[]) =>
-    items.map((item) => {
-      const active = isNavItemActive(pathname, item);
-      return (
-        <SidebarNavigationItem
-          key={item.to}
-          current={active}
-          icon={<Icon name={item.icon} variant={active ? "duotone" : "linear"} size={18} />}
-          render={<Link to={item.to} activeOptions={{ exact: Boolean(item.exact) }} />}
-        >
-          {item.label}
-        </SidebarNavigationItem>
-      );
-    });
-
   const renderWorkspaceNav = () =>
     WORKSPACE_NAV_ITEMS.map((item) => {
       if (item.to === "/explore") {
@@ -355,6 +337,26 @@ export function AppShell({ user, children }: AppShellProps) {
     [sidebarToggle, openSearch, openMobileMenu, unreadNotificationCount],
   );
 
+  if (space === "admin" || space === "account") {
+    return (
+      <PageChromeProvider value={chromeValue}>
+        <SettingsShell
+          branding={branding}
+          space={space}
+          pathname={pathname}
+          searchStr={searchStr}
+        >
+          {children}
+        </SettingsShell>
+        <CommandSearchModal
+          open={searchOpen}
+          isAdmin={isAdmin}
+          onClose={() => setSearchOpen(false)}
+        />
+      </PageChromeProvider>
+    );
+  }
+
   return (
     <div className="den-app-shell" data-den-layout={layout} data-dragging={dragging ? "" : undefined}>
       <a href="#den-main-content" className="den-skip-link">
@@ -372,28 +374,15 @@ export function AppShell({ user, children }: AppShellProps) {
             className="den-rail-nav"
             header={
               <div className="den-rail-header">
-                {space === "workspace" ? (
-                  <Link to="/admin/bots" className="den-brand-link" title={branding.name}>
-                    <BrandMark branding={branding} size="s" />
-                    {!collapsed ? <span className="den-brand-name">{branding.name}</span> : null}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/setup"
-                    className="den-space-back"
-                    title="초기 설정 화면으로"
-                  >
-                    <Icon name="arrow-left" size={16} />
-                    {!collapsed ? (
-                      <span className="den-space-title">워크스페이스로</span>
-                    ) : null}
-                  </Link>
-                )}
+                <Link to="/admin/bots" className="den-brand-link" title={branding.name}>
+                  <BrandMark branding={branding} size="s" />
+                  {!collapsed ? <span className="den-brand-name">{branding.name}</span> : null}
+                </Link>
               </div>
             }
             footer={
               <div className="den-rail-footer">
-                {space === "workspace" && isAdmin ? (
+                {isAdmin ? (
                   <div className="den-rail-utility">
                     <SidebarNavigationItem
                       icon={<Icon name="settings" size={18} />}
@@ -450,24 +439,7 @@ export function AppShell({ user, children }: AppShellProps) {
               </div>
             }
           >
-            {space === "admin" ? (
-              <>
-                {ADMIN_NAV_GROUPS.map((group) => (
-                  <SidebarNavigationGroup
-                    key={group.label}
-                    label={collapsed ? undefined : group.label}
-                  >
-                    {renderNavItems(group.items)}
-                  </SidebarNavigationGroup>
-                ))}
-              </>
-            ) : space === "account" ? (
-              <SidebarNavigationGroup label={collapsed ? undefined : getSpaceTitle(space)}>
-                {renderNavItems(ACCOUNT_NAV_ITEMS)}
-              </SidebarNavigationGroup>
-            ) : (
-              <SidebarNavigationGroup>{renderWorkspaceNav()}</SidebarNavigationGroup>
-            )}
+            <SidebarNavigationGroup>{renderWorkspaceNav()}</SidebarNavigationGroup>
           </SidebarNavigation>
         </aside>
 
@@ -573,6 +545,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
       <PhoneBar
         pathname={pathname}
+        searchStr={searchStr}
         user={user}
         floating={
           pathname !== "/search" &&

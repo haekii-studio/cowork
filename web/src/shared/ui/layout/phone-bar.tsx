@@ -21,6 +21,7 @@ import {
 
 interface PhoneBarProps {
   pathname: string;
+  searchStr?: string;
   user: UserView;
   floating?: boolean;
   sheetRef?: RefObject<HTMLDialogElement | null>;
@@ -193,6 +194,7 @@ function DualChevron({ size = 13 }: { size?: number }) {
  */
 export function PhoneBar({
   pathname,
+  searchStr = "",
   user,
   floating = true,
   adminNavApps = [],
@@ -213,8 +215,8 @@ export function PhoneBar({
   }, [isAdmin]);
 
   const activeNavItem = useMemo(
-    () => findNavItemByPathname(pathname, isAdmin),
-    [pathname, isAdmin],
+    () => findNavItemByPathname(pathname, isAdmin, searchStr),
+    [pathname, isAdmin, searchStr],
   );
 
   const [storedTabs, setStoredTabs] = useState<PhoneTabsState>(readStoredPhoneTabs);
@@ -426,11 +428,13 @@ export function PhoneBar({
                         {groupIdx > 0 ? <div className="den-phone-more-group-sep" aria-hidden="true" /> : null}
                         <div className="den-phone-more-group-label">{group.label}</div>
                         {group.items.map((item) => {
-                          const active = isNavItemActive(pathname, item);
+                          if (item.disabled) return null;
+                          const active = isNavItemActive(pathname, item, searchStr);
                           return (
                             <Link
-                              key={item.to}
+                              key={item.id ?? item.to}
                               to={item.to}
+                              search={item.search as never}
                               className="den-phone-more-item"
                               aria-current={active ? "page" : undefined}
                               onClick={closeMore}

@@ -21,18 +21,23 @@ export type DenNavPath =
   | "/admin/audit-logs";
 
 export interface NavItem {
+  id?: string;
   to: DenNavPath;
+  search?: Readonly<Record<string, string>>;
+  matchPaths?: readonly string[];
   label: string;
   shortLabel?: string;
   description?: string;
   icon: IconName;
   exact?: boolean;
   adminOnly?: boolean;
+  disabled?: boolean;
+  soonLabel?: string;
 }
 
 /**
  * UI v2 재구축 진행 중: 확정된 화면만 단계적으로 연결합니다.
- * (메시지 · 알림 · 멤버 · 앱은 Stitch 시안 확정 후 순서대로 복원)
+ * (메시지 · 알림 · 앱은 Stitch 시안 확정 후 순서대로 복원)
  */
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [];
 
@@ -61,28 +66,90 @@ export interface NavGroup {
 }
 
 /**
- * Co-op 관리자 공간 사이드바 메뉴 (UI v2 1차: 확정된 '봇 · AI' 2화면만 노출).
- * 멤버·역할·팀, 워크스페이스, 사내 앱 관리는 시안 확정 후 순서대로 추가합니다.
+ * Co-op 관리자 공간 2그룹 7메뉴 (ADR-0010 · Stitch V2 DESIGN.md 기준).
+ * AI 키 · 모델 설정은 '에이전트' 페이지 내부 2탭(에이전트 | 설정)으로 통합합니다.
+ * 'Git 연동' · '감사 로그' 라우트는 유지하며 최종 IA 배치는 후속 정리에서 확정합니다.
  */
 export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
-    label: "봇 · AI",
+    label: "워크스페이스",
     items: [
       {
-        to: "/admin/bots",
-        label: "사내 봇",
-        shortLabel: "사내 봇",
-        description: "사내 공용 봇 캐릭터 · 소개 · 지침 · 도구 스튜디오",
-        icon: "smile",
+        id: "admin-branding",
+        to: "/admin/branding",
+        label: "브랜딩",
+        shortLabel: "브랜딩",
+        description: "워크스페이스 이름 · 로고 · 아이콘",
+        icon: "server",
         adminOnly: true,
       },
       {
-        to: "/admin/llm",
-        label: "AI 키 · 모델",
-        shortLabel: "AI 키",
-        description: "회사 공용 AI API 키 · 기본 모델 · 토큰 정책",
-        icon: "sparkles",
+        id: "admin-members",
+        to: "/admin/users",
+        label: "멤버",
+        shortLabel: "멤버",
+        description: "멤버 목록 · 상세 정보 · 초대 · 상태 관리",
+        icon: "sticker-smile-square",
         adminOnly: true,
+      },
+      {
+        id: "admin-agents",
+        to: "/admin/bots",
+        matchPaths: ["/admin/bots", "/admin/llm"],
+        label: "에이전트",
+        shortLabel: "에이전트",
+        description: "에이전트 스튜디오 · AI 키 및 모델 설정",
+        icon: "bot",
+        adminOnly: true,
+      },
+      {
+        id: "admin-teams",
+        to: "/admin/users",
+        search: { tab: "teams" },
+        matchPaths: ["/admin/teams"],
+        label: "팀",
+        shortLabel: "팀",
+        description: "팀 계층 · 수동 순서 · 구성원 관리",
+        icon: "cat",
+        adminOnly: true,
+      },
+      {
+        id: "admin-roles",
+        to: "/admin/users",
+        search: { tab: "roles" },
+        matchPaths: ["/admin/roles"],
+        label: "권한",
+        shortLabel: "권한",
+        description: "역할 및 16개 기능 권한 스위치",
+        icon: "shield-lock",
+        adminOnly: true,
+      },
+    ],
+  },
+  {
+    label: "시스템",
+    items: [
+      {
+        id: "admin-mail",
+        to: "/admin/branding",
+        search: { tab: "smtp" },
+        matchPaths: ["/admin/smtp"],
+        label: "메일",
+        shortLabel: "메일",
+        description: "SMTP 발송 설정 · 이메일 2단계 인증",
+        icon: "letter",
+        adminOnly: true,
+      },
+      {
+        id: "admin-storage",
+        to: "/admin/branding",
+        label: "스토리지",
+        shortLabel: "스토리지",
+        description: "로컬 CAS · S3 · R2 · MinIO 저장소 설정",
+        icon: "database",
+        adminOnly: true,
+        disabled: true,
+        soonLabel: "준비 중",
       },
     ],
   },
@@ -96,11 +163,39 @@ export function spaceOf(pathname: string): NavSpace {
   return "workspace";
 }
 
-export function isNavItemActive(pathname: string, item: Pick<NavItem, "to" | "exact">): boolean {
+function matchesSearchTab(
+  itemSearch: Readonly<Record<string, string>> | undefined,
+  currentSearchStr: string,
+): boolean {
+  const params = new URLSearchParams(currentSearchStr);
+  const currentTab = params.get("tab") ?? "";
+  const targetTab = itemSearch?.tab ?? "";
+  if (targetTab) {
+    return currentTab === targetTab;
+  }
+  if (!currentTab) return true;
+  if (currentTab === "users" || currentTab === "branding") return true;
+  return false;
+}
+
+export function isNavItemActive(
+  pathname: string,
+  item: Pick<NavItem, "to" | "exact" | "search" | "matchPaths" | "disabled">,
+  searchStr = "",
+): boolean {
+  if (item.disabled) return false;
+  if (item.matchPaths?.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return true;
+  }
   if (item.exact) {
     return pathname === item.to;
   }
-  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  const pathMatched = pathname === item.to || pathname.startsWith(`${item.to}/`);
+  if (!pathMatched) return false;
+  if (item.to === "/admin/users" || item.to === "/admin/branding") {
+    return matchesSearchTab(item.search, searchStr);
+  }
+  return true;
 }
 
 export function getSpaceTitle(space: NavSpace): string {
@@ -115,10 +210,14 @@ export function getSpaceTitle(space: NavSpace): string {
 }
 
 export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
-  return [...(isAdmin ? ADMIN_NAV_ITEMS : [])];
+  return [...(isAdmin ? ADMIN_NAV_ITEMS.filter((item) => !item.disabled) : [])];
 }
 
-export function findNavItemByPathname(pathname: string, isAdmin: boolean): NavItem | undefined {
+export function findNavItemByPathname(
+  pathname: string,
+  isAdmin: boolean,
+  searchStr = "",
+): NavItem | undefined {
   const all = getSearchableNavItems(isAdmin);
-  return all.find((item) => isNavItemActive(pathname, item));
+  return all.find((item) => isNavItemActive(pathname, item, searchStr));
 }

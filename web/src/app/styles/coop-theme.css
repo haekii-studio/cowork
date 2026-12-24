@@ -1,73 +1,572 @@
 /*
- * Co-op 제품 전용 Haekii UI 테마 오버라이드 (Haekii UI 쇼케이스 규약 SSOT).
+ * Co-op 제품 전용 Haekii UI v2 테마 및 공통 프리미티브 (SSOT).
  *
- * Haekii UI의 OKLCH 토큰 엔진(--hkui-thm-*) 위에 Co-op만의 포슬린 라벤더 · Haekii Soft Violet(#6B5CE7)
- * 색감과 균일한 round 곡률을 정의합니다.
- * 대응하는 AI/디자인 명세서: docs/design/DESIGN.md
+ * Haekii UI `neutral` 단일 기본 테마(잉크 블랙 뉴트럴 · 4대 독립 상태색 · solid 기본 재질 + 3단계 재질 사다리)와
+ * Google Stitch V2(`docs/design/DESIGN.md`, ADR-0010)를 1:1로 맞춥니다.
+ * 차기 `@haekii-studio/ui` npm 배포 전까지 `info-*` · `radius-overlay` · 무채색 브랜드 해석을 로컬 미러링합니다.
  */
 @layer theme {
-  :root[data-hkui-theme="soft"],
-  [data-hkui-theme="soft"] {
-    /* 기본 OKLCH 축 */
-    --hkui-thm-brand-hue: 278;
-    --hkui-thm-brand-chroma: 0.21;
-    --hkui-thm-neutral-hue: 280;
-    --hkui-thm-neutral-chroma: 0.014;
-    --hkui-thm-success-hue: 152;
-    --hkui-thm-warning-hue: 72;
-    --hkui-thm-danger-hue: 22;
-    --hkui-thm-status-chroma: 0.145;
-    --hkui-thm-focus-hue: 278;
+  :root,
+  :root[data-hkui-theme="neutral"],
+  [data-hkui-theme="neutral"] {
+    /* Haekii UI neutral 기본 OKLCH 축 (ADR-0070 · ADR-0071) */
+    --hkui-thm-brand-hue: 268;
+    --hkui-thm-brand-chroma: 0.01;
+    --hkui-thm-neutral-hue: 286;
+    --hkui-thm-neutral-chroma: 0.004;
+    --hkui-thm-info-hue: 263;
+    --hkui-thm-success-hue: 157;
+    --hkui-thm-warning-hue: 62;
+    --hkui-thm-danger-hue: 27;
+    --hkui-thm-status-chroma: 0.16;
+    --hkui-thm-focus-hue: 263;
 
-    /*
-     * Haekii UI 공식 팔레트 칸 보정(palette.css :where() 오버라이드).
-     * 기본 L=0.40 계산식이 보라색을 어두운 남색으로 누르는 현상을 방지하고,
-     * DESIGN.md의 정확한 Soft Light 팔레트(#FFFFFF · #F5F4F8 · #EAE7F3 · #6B5CE7)와 1:1로 맞춥니다.
-     */
-    --hkui-pal-brand-40: #6b5ce7;
-    --hkui-pal-brand-30: #5a4ad8;
-    --hkui-pal-brand-95: #f1effd;
-    --hkui-pal-brand-90: #e6e2fb;
-    --hkui-pal-brand-80: #c9c1f7;
-    --hkui-pal-focus-50: #6b5ce7;
-
-    --hkui-pal-neutral-100: #ffffff;
-    --hkui-pal-neutral-99: #ffffff;
-    --hkui-pal-neutral-98: #faf9fc;
-    --hkui-pal-neutral-96: #f5f4f8;
-    --hkui-pal-neutral-95: #f5f4f8;
-    --hkui-pal-neutral-93: #e6e3ee;
-    --hkui-pal-neutral-90: #eae7f3;
-    --hkui-pal-neutral-40: #6c6a7e;
-    --hkui-pal-neutral-15: #181726;
-
-    /* 라이트 모드 주 CTA 버튼 글자는 순백(#FFFFFF)으로 선명하게 유지 */
-    --hkui-sys-color-brand-on-loud: light-dark(#ffffff, var(--hkui-pal-brand-20));
-
-    /* Stitch DESIGN.md 기준의 균일한 round 곡률 (필드·버튼 10px · 카드 14px · 셀렉터 6px) */
-    --hkui-thm-radius-box: 0.875rem;
-    --hkui-thm-radius-field: 0.625rem;
+    /* Dual-Radius 기준 곡률 (box 12px · overlay 16px · field 8px · selector 6px) */
+    --hkui-thm-radius-box: 0.75rem;
+    --hkui-thm-radius-field: 0.5rem;
     --hkui-thm-radius-selector: 0.375rem;
     --hkui-thm-corner-box: round;
     --hkui-thm-corner-field: round;
     --hkui-thm-corner-selector: round;
 
-    /* 밀도 · 경계 · 깊이: 헤어라인 1px 구분과 절제된 그림자 */
+    /* 밀도 · 경계 · 깊이 · 재질 사다리 (기본 solid) */
     --hkui-thm-scale-field: 1;
     --hkui-thm-scale-selector: 1;
     --hkui-thm-scale-space: 1;
     --hkui-thm-border-width: 1px;
     --hkui-thm-border-strength: 0%;
-    --hkui-thm-shadow-strength: 28%;
+    --hkui-thm-shadow-strength: 32%;
     --hkui-thm-depth: raised;
-    --hkui-thm-material: glass;
-    --hkui-thm-glass-opacity: 78%;
+    --hkui-thm-material: solid;
+    --hkui-thm-glass-opacity: 74%;
     --hkui-thm-noise: off;
 
     /* 타이포그래피 */
     --hkui-thm-font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif;
-    --hkui-thm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --hkui-thm-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --hkui-thm-font-heading: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif;
     --hkui-thm-font-latin: initial;
+
+    /* 순수 중립 7단계 라이트 계단 (#FFFFFF · #FAFAFA · #F4F4F5 · #F0F0F2 · #EBEBED · #E4E4E7 · #D4D4DC · #63636B · #14161B) */
+    --hkui-pal-neutral-100: #ffffff;
+    --hkui-pal-neutral-99: #ffffff;
+    --hkui-pal-neutral-98: #fafafa;
+    --hkui-pal-neutral-96: #f4f4f5;
+    --hkui-pal-neutral-95: #f4f4f5;
+    --hkui-pal-neutral-93: #e4e4e7;
+    --hkui-pal-neutral-90: #ebebed;
+    --hkui-pal-neutral-80: #d4d4dc;
+    --hkui-pal-neutral-40: #63636b;
+    --hkui-pal-neutral-20: #272a33;
+    --hkui-pal-neutral-15: #14161b;
+
+    /* 무채색 잉크 블랙 프라이머리(npm @haekii-studio/ui@0.8.0 호환 직접 매핑) */
+    --hkui-pal-brand-95: #f0f0f2;
+    --hkui-pal-brand-90: #ebebed;
+    --hkui-pal-brand-80: #d4d4dc;
+    --hkui-pal-brand-40: #14161b;
+    --hkui-pal-brand-30: #272a33;
+    --hkui-pal-focus-50: #2563eb;
+
+    /* 4대 독립 시맨틱 상태색 (WCAG AA 4.5:1+) */
+    --hkui-pal-info-95: #eff6ff;
+    --hkui-pal-info-90: #dbeafe;
+    --hkui-pal-info-80: #bfdbfe;
+    --hkui-pal-info-40: #2563eb;
+    --hkui-pal-info-30: #1d4ed8;
+    --hkui-pal-info-20: #172554;
+
+    --hkui-pal-success-95: #ecfdf3;
+    --hkui-pal-success-90: #d1fae5;
+    --hkui-pal-success-80: #bbf7d0;
+    --hkui-pal-success-40: #157347;
+    --hkui-pal-success-30: #166534;
+
+    --hkui-pal-warning-95: #fef6e7;
+    --hkui-pal-warning-90: #fdecc8;
+    --hkui-pal-warning-80: #fde68a;
+    --hkui-pal-warning-40: #a15c07;
+    --hkui-pal-warning-30: #854d0e;
+
+    --hkui-pal-danger-95: #fef2f2;
+    --hkui-pal-danger-90: #fee2e2;
+    --hkui-pal-danger-80: #fecaca;
+    --hkui-pal-danger-40: #dc2626;
+    --hkui-pal-danger-30: #b91c1c;
+
+    /* 시스템 토큰 보강(차기 @haekii-studio/ui 배포 전 로컬 미러) */
+    --hkui-sys-radius-overlay: calc(var(--hkui-thm-radius-box) * 4 / 3);
+    --hkui-sys-color-brand-fill-loud: light-dark(#14161b, #f4f4f5);
+    --hkui-sys-color-brand-fill-normal: light-dark(#ebebed, #272a33);
+    --hkui-sys-color-brand-fill-quiet: light-dark(#f0f0f2, #1f222a);
+    --hkui-sys-color-brand-border-quiet: light-dark(#e4e4e7, #323640);
+    --hkui-sys-color-brand-border-normal: light-dark(#d4d4dc, #464b57);
+    --hkui-sys-color-brand-border-loud: light-dark(#14161b, #f4f4f5);
+    --hkui-sys-color-brand-on-loud: light-dark(#ffffff, #14161b);
+    --hkui-sys-color-brand-on-normal: light-dark(#14161b, #f4f4f5);
+    --hkui-sys-color-brand-on-quiet: light-dark(#14161b, #e4e4e7);
+    --hkui-sys-color-text-link: light-dark(#1d4ed8, #93c5fd);
+
+    --hkui-sys-color-info-fill-quiet: light-dark(var(--hkui-pal-info-95), var(--hkui-pal-info-20));
+    --hkui-sys-color-info-fill-normal: light-dark(var(--hkui-pal-info-90), #1e3a8a);
+    --hkui-sys-color-info-fill-loud: light-dark(var(--hkui-pal-info-40), #60a5fa);
+    --hkui-sys-color-info-border-quiet: light-dark(var(--hkui-pal-info-80), #1e3a8a);
+    --hkui-sys-color-info-border-normal: light-dark(var(--hkui-pal-info-80), #2563eb);
+    --hkui-sys-color-info-border-loud: light-dark(var(--hkui-pal-info-40), #60a5fa);
+    --hkui-sys-color-info-on-quiet: light-dark(var(--hkui-pal-info-30), #bfdbfe);
+    --hkui-sys-color-info-on-normal: light-dark(var(--hkui-pal-info-30), #dbeafe);
+    --hkui-sys-color-info-on-loud: light-dark(#ffffff, #172554);
+  }
+}
+
+/* ============================================================================
+ * UI v2 공통 레이아웃 프리미티브 (단일 부유 원칙 · Dual-Radius · 오픈 테이블)
+ * ============================================================================ */
+
+:root {
+  --coop-hairline: #d0d0d8;
+  --coop-brand-hover: light-dark(#272a33, #e4e4e7);
+  --coop-glass-bg: light-dark(rgba(244, 244, 246, 0.72), rgba(28, 30, 36, 0.72));
+  --coop-glass-overlay-bg: light-dark(rgba(255, 255, 255, 0.88), rgba(24, 26, 32, 0.86));
+  --coop-glass-border: light-dark(rgba(20, 22, 27, 0.1), rgba(255, 255, 255, 0.14));
+  --coop-glass-highlight: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.2));
+  --coop-glass-shadow:
+    inset 0 1px 0 0 var(--coop-glass-highlight),
+    0 6px 20px -6px light-dark(rgba(20, 22, 27, 0.14), rgba(0, 0, 0, 0.52));
+}
+
+/* L2 부유 유리 버튼(원형) 및 캡슐 */
+.coop-liquid-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--coop-glass-border);
+  background-color: var(--coop-glass-bg);
+  color: var(--hkui-sys-color-text-normal);
+  box-shadow: var(--coop-glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, transform 150ms ease-out, color 150ms ease-out;
+}
+
+.coop-liquid-glass-btn:hover {
+  background-color: light-dark(rgba(235, 235, 237, 0.9), rgba(44, 47, 56, 0.86));
+}
+
+.coop-liquid-glass-btn:focus-visible {
+  outline: 2px solid var(--hkui-sys-color-focus);
+  outline-offset: 2px;
+}
+
+/* L2 하단 변경 사항 저장 바 (Dirty Action Bar) */
+.coop-dirty-action-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding-inline: 16px;
+}
+
+.coop-dirty-action-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px 6px 18px;
+  border-radius: 9999px;
+  border: 1px solid var(--coop-glass-border);
+  background-color: var(--coop-glass-overlay-bg);
+  box-shadow: var(--coop-glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+}
+
+/* 3단계 재질 접근성 폴백 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .coop-liquid-glass-btn,
+  .coop-dirty-action-pill {
+    background-color: var(--hkui-sys-color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 오픈 캔버스 테이블 (.coop-table): 비호버 구분선은 완전 직선, 라운드(8px)는 :hover에만 적용 */
+.coop-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.coop-table thead th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hkui-sys-color-text-quiet);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  white-space: nowrap;
+}
+
+.coop-table tbody tr {
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  transition: background-color 150ms ease-out;
+}
+
+.coop-table tbody tr:hover {
+  background-color: var(--hkui-sys-color-surface-raised);
+  border-bottom-color: transparent;
+}
+
+.coop-table tbody tr:hover td:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.coop-table tbody tr:hover td:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+.coop-table tbody td {
+  padding: 12px;
+  vertical-align: middle;
+}
+
+/* ============================================================================
+ * Centered Fullscreen Settings Shell (관리자 · 개인 설정 공통, DESIGN.md §4)
+ * ============================================================================ */
+
+.coop-settings-shell {
+  display: flex;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.coop-settings-nav {
+  flex: 1 0 218px;
+  min-width: 196px;
+  display: flex;
+  justify-content: flex-end;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  border-inline-end: 1px solid var(--hkui-sys-color-surface-border);
+  overflow-y: auto;
+}
+
+.coop-settings-nav-inner {
+  width: 218px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 36px 12px 24px;
+  gap: 8px;
+}
+
+.coop-settings-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 6px;
+  min-height: 36px;
+  color: var(--hkui-sys-color-text-normal);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.coop-settings-nav-divider {
+  height: 1px;
+  margin: 6px 8px;
+  background-color: var(--hkui-sys-color-surface-border);
+}
+
+.coop-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coop-settings-group-label {
+  padding: 4px 8px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.coop-settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-selector);
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.coop-settings-nav-item:hover:not([aria-disabled="true"]) {
+  background-color: light-dark(rgba(20, 22, 27, 0.045), rgba(255, 255, 255, 0.06));
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.coop-settings-nav-item[aria-current="page"] {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  font-weight: 600;
+}
+
+.coop-settings-nav-item[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.coop-settings-nav-soon {
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background-color: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.coop-settings-content {
+  flex: 1 0 824px;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-start;
+  overflow-y: auto;
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.coop-settings-stage {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 824px;
+  min-height: 100%;
+}
+
+.coop-settings-column {
+  flex: 0 1 760px;
+  min-width: 0;
+  padding: 36px 40px 64px;
+}
+
+/* 기존 <Page> 컴포넌트가 SettingsShell 760px 컬럼 안에서 중첩 스크롤·사이드바 토글 없이 자연스럽게 흐르도록 보정 */
+.coop-settings-column .den-page-frame {
+  height: auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+.coop-settings-column .den-page-bar {
+  position: relative;
+  padding: 0 0 16px;
+  min-height: auto;
+  pointer-events: auto;
+}
+
+.coop-settings-column .den-page-bar::before {
+  display: none;
+}
+
+.coop-settings-column .den-page-bar-left > .den-desktop-only:first-child {
+  display: none;
+}
+
+.coop-settings-column .den-page-scroll {
+  overflow: visible;
+  padding-top: 0;
+}
+
+.coop-settings-column .den-page-inner {
+  max-width: none !important;
+  padding-inline: 0;
+}
+
+.coop-settings-escape-rail {
+  flex: 0 0 64px;
+  position: sticky;
+  top: 0;
+  padding-top: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.coop-settings-escape-hint {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--hkui-sys-color-text-quiet);
+  user-select: none;
+}
+
+/* 모바일 관리자·개인 설정 (PhoneBar 미표시, 4-0M 메뉴 목록 오버레이) */
+.coop-settings-mobile-bar {
+  display: none;
+}
+
+.coop-settings-mobile-menu {
+  display: none;
+}
+
+@media (max-width: 1042px) and (min-width: 768px) {
+  .coop-settings-nav {
+    flex: 0 0 218px;
+  }
+
+  .coop-settings-content {
+    flex: 1 1 0;
+  }
+
+  .coop-settings-column {
+    flex: 1 1 0;
+    padding: 32px 24px 56px;
+  }
+}
+
+@media (max-width: 767px) {
+  .coop-settings-shell {
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .coop-settings-nav,
+  .coop-settings-escape-rail {
+    display: none;
+  }
+
+  .coop-settings-mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 16px 8px;
+    pointer-events: none;
+  }
+
+  .coop-settings-mobile-bar > * {
+    pointer-events: auto;
+  }
+
+  .coop-settings-content {
+    flex: 1 1 auto;
+    overflow: visible;
+  }
+
+  .coop-settings-stage {
+    max-width: none;
+  }
+
+  .coop-settings-column {
+    flex: 1 1 auto;
+    padding: 4px 20px 48px;
+  }
+
+  .coop-settings-mobile-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 16px max(24px, env(safe-area-inset-bottom, 0px));
+    background-color: var(--hkui-sys-color-surface-lowered);
+    overflow-y: auto;
+  }
+
+  .coop-settings-mobile-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+  }
+
+  .coop-settings-mobile-menu-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--hkui-sys-color-text-normal);
+  }
+
+  .coop-settings-mobile-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .coop-settings-mobile-group-label {
+    padding-inline: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hkui-sys-color-text-quiet);
+  }
+
+  .coop-settings-mobile-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    background-color: var(--hkui-sys-color-surface-default);
+    overflow: hidden;
+  }
+
+  .coop-settings-mobile-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--hkui-sys-color-text-normal);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    text-align: left;
+  }
+
+  .coop-settings-mobile-row + .coop-settings-mobile-row {
+    border-top: 1px solid var(--hkui-sys-color-surface-border);
+  }
+
+  .coop-settings-mobile-row[aria-disabled="true"] {
+    opacity: 0.6;
+  }
+
+  .coop-settings-mobile-row-end {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    color: var(--hkui-sys-color-text-quiet);
   }
 }
