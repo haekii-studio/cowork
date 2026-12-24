@@ -394,10 +394,12 @@ export const denApi = {
         method: "PUT",
         body: JSON.stringify({ userIds }),
       }),
-    remove: (id: string) =>
-      apiRequest<void>(`/api/v1/admin/roles/${encodeURIComponent(id)}`, {
+    remove: (id: string, fallbackRoleId?: string) => {
+      const qs = fallbackRoleId ? `?fallbackRoleId=${encodeURIComponent(fallbackRoleId)}` : "";
+      return apiRequest<void>(`/api/v1/admin/roles/${encodeURIComponent(id)}${qs}`, {
         method: "DELETE",
-      }),
+      });
+    },
   },
 
   teams: {

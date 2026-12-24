@@ -1,3 +1,4 @@
+import type { PermissionKey } from "@/shared/api/types";
 import type { IconName } from "@/shared/ui/icon";
 
 export type NavSpace = "workspace" | "account" | "admin";
@@ -24,6 +25,7 @@ export type DenNavPath =
   | "/admin/mail"
   | "/admin/storage"
   | "/admin/teams"
+  | "/admin/roles"
   | "/admin/audit-logs";
 
 export interface NavItem {
@@ -37,6 +39,7 @@ export interface NavItem {
   icon: IconName;
   exact?: boolean;
   adminOnly?: boolean;
+  requiredPermission?: PermissionKey;
   disabled?: boolean;
   soonLabel?: string;
 }
@@ -71,9 +74,8 @@ export interface NavGroup {
 }
 
 /**
- * Co-op 관리자 공간 2그룹 7메뉴 (ADR-0010 · Stitch V2 DESIGN.md 기준).
+ * Co-op 관리자 공간 2그룹 7메뉴 (ADR-0010 · ADR-0011 · Stitch V2 DESIGN.md 기준).
  * AI 키 · 모델 설정은 '에이전트' 페이지 내부 2탭(에이전트 | 설정)으로 통합합니다.
- * '권한' 화면은 Stitch V2 시안 미확정으로 비활성 유지합니다.
  */
 export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -87,6 +89,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "워크스페이스 이름 · 로고 · 아이콘",
         icon: "server",
         adminOnly: true,
+        requiredPermission: "settings.read",
       },
       {
         id: "admin-members",
@@ -97,6 +100,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "멤버 목록 · 상세 정보 · 초대 · 상태 관리",
         icon: "sticker-smile-square",
         adminOnly: true,
+        requiredPermission: "directory.read",
       },
       {
         id: "admin-agents",
@@ -107,6 +111,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "에이전트 스튜디오 · AI 키 및 모델 설정",
         icon: "bot",
         adminOnly: true,
+        requiredPermission: "agents.manage",
       },
       {
         id: "admin-teams",
@@ -117,18 +122,18 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "팀 계층 · 수동 순서 · 구성원 관리",
         icon: "cat",
         adminOnly: true,
+        requiredPermission: "directory.read",
       },
       {
         id: "admin-roles",
-        to: "/admin/users",
-        search: { tab: "roles" },
+        to: "/admin/roles",
         matchPaths: ["/admin/roles"],
-        label: "권한",
-        shortLabel: "권한",
-        description: "역할 및 16개 기능 권한 스위치",
+        label: "역할",
+        shortLabel: "역할",
+        description: "역할 · 7개 영역 권한 수준 · 멤버 배정",
         icon: "shield-lock",
         adminOnly: true,
-        disabled: true,
+        requiredPermission: "roles.read",
       },
     ],
   },
@@ -144,6 +149,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "SMTP 발송 설정 · 이메일 2단계 인증",
         icon: "letter",
         adminOnly: true,
+        requiredPermission: "settings.read",
       },
       {
         id: "admin-storage",
@@ -154,6 +160,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         description: "로컬 CAS · S3 · R2 · MinIO 저장소 설정",
         icon: "database",
         adminOnly: true,
+        requiredPermission: "settings.read",
       },
     ],
   },

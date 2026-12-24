@@ -1,7 +1,10 @@
 import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { meQueryOptions } from "@/shared/api/den-api";
+import { hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
 import { ADMIN_NAV_GROUPS, WORKSPACE_NAV_ITEMS, type NavItem } from "@/shared/ui/layout/nav";
@@ -19,6 +22,14 @@ function AdminSettingsIndexPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const branding = useWorkspaceBranding();
+  const { data: me } = useQuery(meQueryOptions());
+
+  const visibleGroups = ADMIN_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !item.requiredPermission || hasPermission(me, item.requiredPermission),
+    ),
+  })).filter((group) => group.items.length > 0);
 
   useEffect(() => {
     if (!isMobile) {
@@ -129,7 +140,7 @@ function AdminSettingsIndexPage() {
           </div>
         </div>
 
-        {ADMIN_NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <section
             key={group.label}
             aria-label={`${group.label} 설정`}

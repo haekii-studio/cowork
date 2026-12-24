@@ -33,6 +33,7 @@ import { Route as AppAdminGroupsRouteImport } from './../../pages/_app/admin/gro
 import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
 import { Route as AppAdminMailRouteImport } from './../../pages/_app/admin/mail'
 import { Route as AppAdminMembersRouteImport } from './../../pages/_app/admin/members'
+import { Route as AppAdminRolesRouteImport } from './../../pages/_app/admin/roles'
 import { Route as AppAdminSmtpRouteImport } from './../../pages/_app/admin/smtp'
 import { Route as AppAdminStorageRouteImport } from './../../pages/_app/admin/storage'
 import { Route as AppAdminTeamsRouteImport } from './../../pages/_app/admin/teams'
@@ -46,7 +47,7 @@ import { Route as AppOntologyEntityKeyRouteImport } from './../../pages/_app/ont
 import { Route as AppAdminAgentsBotIdRouteImport } from './../../pages/_app/admin/agents_.$botId'
 import { Route as AppAdminAppsSlugRouteImport } from './../../pages/_app/admin/apps/$slug'
 import { Route as AppAdminMembersUserIdRouteImport } from './../../pages/_app/admin/members_.$userId'
-import { Route as AppAdminRolesRoleIdRouteImport } from './../../pages/_app/admin/roles.$roleId'
+import { Route as AppAdminRolesRoleIdRouteImport } from './../../pages/_app/admin/roles_.$roleId'
 import { Route as AppAdminTeamsTeamIdRouteImport } from './../../pages/_app/admin/teams_.$teamId'
 import { Route as AppAdminUsersUserIdRouteImport } from './../../pages/_app/admin/users_.$userId'
 import { Route as AppCatalogItemTypeSlugRouteImport } from './../../pages/_app/catalog/$itemType.$slug'
@@ -170,6 +171,11 @@ const AppAdminMembersRoute = AppAdminMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminRolesRoute = AppAdminRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminSmtpRoute = AppAdminSmtpRouteImport.update({
   id: '/smtp',
   path: '/smtp',
@@ -236,7 +242,7 @@ const AppAdminMembersUserIdRoute = AppAdminMembersUserIdRouteImport.update({
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminRolesRoleIdRoute = AppAdminRolesRoleIdRouteImport.update({
-  id: '/roles/$roleId',
+  id: '/roles_/$roleId',
   path: '/roles/$roleId',
   getParentRoute: () => AppAdminRoute,
 } as any)
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/admin/llm': typeof AppAdminLlmRoute
   '/admin/mail': typeof AppAdminMailRoute
   '/admin/members': typeof AppAdminMembersRoute
+  '/admin/roles': typeof AppAdminRolesRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/storage': typeof AppAdminStorageRoute
   '/admin/teams': typeof AppAdminTeamsRoute
@@ -319,6 +326,7 @@ export interface FileRoutesByTo {
   '/admin/llm': typeof AppAdminLlmRoute
   '/admin/mail': typeof AppAdminMailRoute
   '/admin/members': typeof AppAdminMembersRoute
+  '/admin/roles': typeof AppAdminRolesRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/storage': typeof AppAdminStorageRoute
   '/admin/teams': typeof AppAdminTeamsRoute
@@ -363,6 +371,7 @@ export interface FileRoutesById {
   '/_app/admin/llm': typeof AppAdminLlmRoute
   '/_app/admin/mail': typeof AppAdminMailRoute
   '/_app/admin/members': typeof AppAdminMembersRoute
+  '/_app/admin/roles': typeof AppAdminRolesRoute
   '/_app/admin/smtp': typeof AppAdminSmtpRoute
   '/_app/admin/storage': typeof AppAdminStorageRoute
   '/_app/admin/teams': typeof AppAdminTeamsRoute
@@ -378,7 +387,7 @@ export interface FileRoutesById {
   '/_app/admin/agents_/$botId': typeof AppAdminAgentsBotIdRoute
   '/_app/admin/apps/$slug': typeof AppAdminAppsSlugRoute
   '/_app/admin/members_/$userId': typeof AppAdminMembersUserIdRoute
-  '/_app/admin/roles/$roleId': typeof AppAdminRolesRoleIdRoute
+  '/_app/admin/roles_/$roleId': typeof AppAdminRolesRoleIdRoute
   '/_app/admin/teams_/$teamId': typeof AppAdminTeamsTeamIdRoute
   '/_app/admin/users_/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
@@ -407,6 +416,7 @@ export interface FileRouteTypes {
     | '/admin/llm'
     | '/admin/mail'
     | '/admin/members'
+    | '/admin/roles'
     | '/admin/smtp'
     | '/admin/storage'
     | '/admin/teams'
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/admin/llm'
     | '/admin/mail'
     | '/admin/members'
+    | '/admin/roles'
     | '/admin/smtp'
     | '/admin/storage'
     | '/admin/teams'
@@ -491,6 +502,7 @@ export interface FileRouteTypes {
     | '/_app/admin/llm'
     | '/_app/admin/mail'
     | '/_app/admin/members'
+    | '/_app/admin/roles'
     | '/_app/admin/smtp'
     | '/_app/admin/storage'
     | '/_app/admin/teams'
@@ -506,7 +518,7 @@ export interface FileRouteTypes {
     | '/_app/admin/agents_/$botId'
     | '/_app/admin/apps/$slug'
     | '/_app/admin/members_/$userId'
-    | '/_app/admin/roles/$roleId'
+    | '/_app/admin/roles_/$roleId'
     | '/_app/admin/teams_/$teamId'
     | '/_app/admin/users_/$userId'
     | '/_app/catalog/$itemType/$slug'
@@ -690,6 +702,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminMembersRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/roles': {
+      id: '/_app/admin/roles'
+      path: '/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AppAdminRolesRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/smtp': {
       id: '/_app/admin/smtp'
       path: '/smtp'
@@ -781,8 +800,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminMembersUserIdRouteImport
       parentRoute: typeof AppAdminRoute
     }
-    '/_app/admin/roles/$roleId': {
-      id: '/_app/admin/roles/$roleId'
+    '/_app/admin/roles_/$roleId': {
+      id: '/_app/admin/roles_/$roleId'
       path: '/roles/$roleId'
       fullPath: '/admin/roles/$roleId'
       preLoaderRoute: typeof AppAdminRolesRoleIdRouteImport
@@ -822,6 +841,7 @@ interface AppAdminRouteChildren {
   AppAdminLlmRoute: typeof AppAdminLlmRoute
   AppAdminMailRoute: typeof AppAdminMailRoute
   AppAdminMembersRoute: typeof AppAdminMembersRoute
+  AppAdminRolesRoute: typeof AppAdminRolesRoute
   AppAdminSmtpRoute: typeof AppAdminSmtpRoute
   AppAdminStorageRoute: typeof AppAdminStorageRoute
   AppAdminTeamsRoute: typeof AppAdminTeamsRoute
@@ -845,6 +865,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminLlmRoute: AppAdminLlmRoute,
   AppAdminMailRoute: AppAdminMailRoute,
   AppAdminMembersRoute: AppAdminMembersRoute,
+  AppAdminRolesRoute: AppAdminRolesRoute,
   AppAdminSmtpRoute: AppAdminSmtpRoute,
   AppAdminStorageRoute: AppAdminStorageRoute,
   AppAdminTeamsRoute: AppAdminTeamsRoute,

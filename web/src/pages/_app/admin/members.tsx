@@ -37,7 +37,7 @@ interface UnifiedMemberRow {
 const SORT_LABELS: Record<SortKey, string> = {
   name: "이름",
   team: "팀",
-  role: "권한",
+  role: "역할",
   status: "상태",
 };
 
@@ -463,7 +463,7 @@ function AdminMembersPage() {
               </span>
             </div>
             <p className="text-[13.5px] leading-5 text-quiet break-keep">
-              워크스페이스 멤버를 초대하고 권한과 정보를 관리해요.
+              워크스페이스 멤버를 초대하고 역할과 정보를 관리해요.
             </p>
           </div>
           <button

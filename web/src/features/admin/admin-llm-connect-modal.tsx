@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
+import { Select, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { LlmProviderType } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CoopToggle } from "@/shared/ui/coop-toggle";
 import { Icon } from "@/shared/ui/icon";
+import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
 const MODEL_OPTIONS: Record<LlmProviderType, ReadonlyArray<{ value: string; label: string }>> = {
   openai: [
@@ -45,8 +46,6 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const sheetRef = useRef<HTMLDialogElement>(null);
 
   const [providerType, setProviderType] = useState<LlmProviderType>("openai");
   const [name, setName] = useState("");
@@ -57,16 +56,6 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const [baseUrl, setBaseUrl] = useState("");
   const [isDefault, setIsDefault] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const dialog = isMobile ? sheetRef.current : modalRef.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open, isMobile]);
 
   const reset = () => {
     setProviderType("openai");
@@ -137,22 +126,40 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const needsBaseUrl = providerType === "openai_compatible" || showBaseUrl;
 
   const content = (
-    <form className="flex flex-col" onSubmit={handleSubmit}>
-      <header className="px-0 pt-0 pb-3 md:pb-4 flex items-center justify-between gap-4">
-        <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
-          AI 키 연결
-        </h2>
-        <button
-          type="button"
-          aria-label="닫기"
-          onClick={handleClose}
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-neutral-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </header>
+    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+      {isMobile ? (
+        <header className="coop-mobile-bar border-b border-surface/70">
+          <div className="coop-mobile-bar-left min-w-0">
+            <button
+              type="button"
+              aria-label="닫기"
+              onClick={handleClose}
+              className="coop-liquid-glass-btn shrink-0"
+            >
+              <Icon name="arrow-left" size={18} />
+            </button>
+            <h2 className="text-[17px] leading-6 font-semibold tracking-[-0.02em] text-normal truncate">
+              AI 키 연결
+            </h2>
+          </div>
+        </header>
+      ) : (
+        <header className="px-0 pt-0 pb-3 md:pb-4 flex items-center justify-between gap-4">
+          <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
+            AI 키 연결
+          </h2>
+          <button
+            type="button"
+            aria-label="닫기"
+            onClick={handleClose}
+            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-neutral-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </header>
+      )}
 
-      <div className="px-0 pb-4 md:pb-5 flex flex-col gap-3.5 md:gap-4">
+      <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 pb-4 md:pb-5 flex flex-col gap-3.5 md:gap-4"}>
         {errorMessage ? (
           <div
             role="alert"
@@ -274,7 +281,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </div>
       </div>
 
-      <footer className="px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-between gap-4">
+      <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center justify-between gap-2.5 shrink-0" : "px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-between gap-4"}>
         <div className="hidden md:flex items-center gap-2.5">
           <CoopToggle
             checked={isDefault}
@@ -304,27 +311,14 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
     </form>
   );
 
-  if (isMobile) {
-    return (
-      <BottomSheet
-        id="coop-llm-connect-sheet"
-        ref={sheetRef}
-        label="AI 키 연결"
-        onClose={handleClose}
-      >
-        {content}
-      </BottomSheet>
-    );
-  }
-
   return (
-    <ModalDialog
+    <ResponsiveFormDialog
       id="coop-llm-connect-modal"
-      ref={modalRef}
+      open={open}
       label="AI 키 연결"
       onClose={handleClose}
     >
       {content}
-    </ModalDialog>
+    </ResponsiveFormDialog>
   );
 }

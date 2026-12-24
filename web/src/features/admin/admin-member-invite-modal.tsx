@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Combobox, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
+import { Combobox, Select, useToast } from "@haekii-studio/ui-react";
 import { saveInviteTeamHint } from "@/features/admin/member-extras-adapter";
 import {
   buildTeamComboboxOptions,
@@ -11,6 +11,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type { RoleView, TeamView, UserRole } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
+import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
 export interface AdminMemberInviteModalProps {
   open: boolean;
@@ -24,8 +25,8 @@ function isValidEmail(value: string): boolean {
 }
 
 /**
- * 4-F / 4-FM. 관리자 · 멤버 초대 모달 / 모바일 바텀 시트.
- * 이메일 칩 입력, 권한/팀 선택, 초대 링크 생성 및 복사를 실제 invitations API에 연동합니다.
+ * 4-F / 4-FM. 관리자 · 멤버 초대 (데스크톱 모달 / 모바일 풀페이지).
+ * 이메일 칩 입력, 역할/팀 선택, 초대 링크 생성 및 복사를 실제 invitations API에 연동합니다.
  */
 export function AdminMemberInviteModal({
   open,
@@ -36,8 +37,6 @@ export function AdminMemberInviteModal({
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const sheetRef = useRef<HTMLDialogElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
 
   const assignableRoles = useMemo(
@@ -62,16 +61,6 @@ export function AdminMemberInviteModal({
   const resolvedRoleName = resolvedRole?.name ?? "멤버";
   const resolvedLegacyRole: UserRole =
     resolvedRole?.slug === "admin" ? "admin" : "member";
-
-  useEffect(() => {
-    const dialog = isMobile ? sheetRef.current : modalRef.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open, isMobile]);
 
   const resetState = () => {
     setChips([]);
@@ -240,29 +229,51 @@ export function AdminMemberInviteModal({
   };
 
   const content = (
-    <form className="flex flex-col" onSubmit={handleSubmit}>
-      <header className="px-0 pt-0 pb-3 flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5 md:gap-1 min-w-0">
-          <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
-            멤버 초대
-          </h2>
-          <p className="text-[12.5px] md:text-[13px] leading-4 md:leading-5 text-quiet break-keep">
-            {isMobile
-              ? "이메일로 초대장을 보내거나 링크를 공유해요."
-              : "이메일로 초대장을 보내거나 초대 링크를 공유해요."}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="닫기"
-          onClick={handleClose}
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-neutral-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </header>
+    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+      {isMobile ? (
+        <header className="coop-mobile-bar border-b border-surface/70">
+          <div className="coop-mobile-bar-left min-w-0">
+            <button
+              type="button"
+              aria-label="닫기"
+              onClick={handleClose}
+              className="coop-liquid-glass-btn shrink-0"
+            >
+              <Icon name="arrow-left" size={18} />
+            </button>
+            <h2 className="text-[17px] leading-6 font-semibold tracking-[-0.02em] text-normal truncate">
+              멤버 초대
+            </h2>
+          </div>
+        </header>
+      ) : (
+        <header className="px-0 pt-0 pb-3 flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-1 min-w-0">
+            <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
+              멤버 초대
+            </h2>
+            <p className="text-[13px] leading-5 text-quiet break-keep">
+              이메일로 초대장을 보내거나 초대 링크를 공유해요.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="닫기"
+            onClick={handleClose}
+            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-neutral-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </header>
+      )}
 
-      <div className="px-0 py-3 md:py-4 flex flex-col gap-3.5 md:gap-4">
+      <div
+        className={
+          isMobile
+            ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4"
+            : "px-0 py-3 md:py-4 flex flex-col gap-3.5 md:gap-4"
+        }
+      >
         {errorMessage ? (
           <div
             role="alert"
@@ -325,7 +336,7 @@ export function AdminMemberInviteModal({
 
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
           <label className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[13px] font-medium text-normal">권한</span>
+            <span className="text-[13px] font-medium text-normal">역할</span>
             <Select
               value={resolvedRoleId}
               onChange={(e) => {
@@ -374,7 +385,7 @@ export function AdminMemberInviteModal({
                   초대 링크로 바로 합류
                 </span>
                 <span className="text-[11.5px] leading-4 text-quiet truncate">
-                  7일 후 만료 · {resolvedRoleName} 권한으로 가입돼요
+                  7일 후 만료 · {resolvedRoleName} 역할로 가입돼요
                 </span>
               </div>
             </div>
@@ -397,7 +408,13 @@ export function AdminMemberInviteModal({
         </div>
       </div>
 
-      <footer className="px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-end gap-2.5 md:gap-2">
+      <footer
+        className={
+          isMobile
+            ? "shrink-0 px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-surface border-t border-surface flex items-center gap-2.5"
+            : "px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-end gap-2"
+        }
+      >
         <button
           type="button"
           onClick={handleClose}
@@ -416,27 +433,14 @@ export function AdminMemberInviteModal({
     </form>
   );
 
-  if (isMobile) {
-    return (
-      <BottomSheet
-        id="coop-invite-member-sheet"
-        ref={sheetRef}
-        label="멤버 초대"
-        onClose={handleClose}
-      >
-        {content}
-      </BottomSheet>
-    );
-  }
-
   return (
-    <ModalDialog
+    <ResponsiveFormDialog
       id="coop-invite-member-modal"
-      ref={modalRef}
+      open={open}
       label="멤버 초대"
       onClose={handleClose}
     >
       {content}
-    </ModalDialog>
+    </ResponsiveFormDialog>
   );
 }

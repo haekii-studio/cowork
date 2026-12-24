@@ -144,8 +144,7 @@ function MemberDetailEditor({
         });
       }
       if (roleId && roleId !== initialRoleId) {
-        const nextRoleIds = [roleId, ...(member.roleIds ?? []).filter((id) => id !== initialRoleId && id !== roleId)];
-        await denApi.auth.replaceUserRoles(member.id, nextRoleIds);
+        await denApi.auth.replaceUserRoles(member.id, [roleId]);
       }
       if (teamId !== initialTeamId) {
         const existingTeamIds = (member.teams ?? []).map((t) => t.id);
@@ -321,7 +320,7 @@ function MemberDetailEditor({
             <div className="flex items-center justify-between gap-6">
               <div className="flex flex-col gap-0.5 min-w-0">
                 <label htmlFor="f-member-role" className="text-[13px] font-medium text-normal">
-                  권한
+                  역할
                 </label>
                 <span className="text-[12.5px] leading-4 text-quiet">
                   워크스페이스 관리 접근 수준
@@ -380,7 +379,7 @@ function MemberDetailEditor({
           {/* 모바일 2열 셀렉트 */}
           <div className="grid md:hidden grid-cols-2 gap-2.5">
             <label className="flex flex-col gap-1.5 min-w-0">
-              <span className="text-[12px] font-medium text-normal">권한</span>
+              <span className="text-[12px] font-medium text-normal">역할</span>
               <Select
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}

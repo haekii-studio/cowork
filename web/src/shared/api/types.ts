@@ -1,30 +1,55 @@
 export type UserRole = "owner" | "admin" | "member";
 export type PermissionKey =
-  | "org.settings"
-  | "org.members"
-  | "org.audit"
-  | "apps.personal"
-  | "apps.team.publish"
+  | "settings.read"
+  | "settings.manage"
+  | "directory.read"
+  | "directory.manage"
+  | "roles.read"
+  | "roles.manage"
+  | "audit.read"
+  | "agents.use"
+  | "agents.manage"
+  | "apps.use"
+  | "apps.publish"
   | "apps.approve"
-  | "mcp.token"
-  | "skills.read"
-  | "skills.propose"
-  | "git.manage"
-  | "ontology.read"
-  | "ontology.propose"
-  | "ontology.write"
-  | "chat.use"
-  | "bots.personal"
-  | "bots.org.manage";
+  | "knowledge.read"
+  | "knowledge.propose"
+  | "knowledge.write";
+
+export type PermissionDomainId =
+  | "settings"
+  | "directory"
+  | "roles"
+  | "audit"
+  | "agents"
+  | "apps"
+  | "knowledge";
 
 export type PermissionGroupId = "org" | "collab" | "apps" | "ontology";
 export type AiQuotaStatus = "ok" | "warn_80" | "warn_100" | "blocked";
 
+export interface PermissionLevelMeta {
+  id: string;
+  label: string;
+  keys: PermissionKey[];
+  tier: 0 | 1 | 2 | 3;
+}
+
+export interface PermissionDomainMeta {
+  id: PermissionDomainId;
+  label: string;
+  description: string;
+  icon: string;
+  levels: PermissionLevelMeta[];
+}
+
 export interface PermissionDefinition {
   key: PermissionKey;
   group: PermissionGroupId;
+  domain: PermissionDomainId;
   title: string;
   description: string;
+  implies: PermissionKey[];
 }
 
 export interface PermissionGroupMeta {
@@ -34,6 +59,7 @@ export interface PermissionGroupMeta {
 }
 
 export interface PermissionCatalogView {
+  domains: PermissionDomainMeta[];
   groups: PermissionGroupMeta[];
   permissions: PermissionDefinition[];
 }

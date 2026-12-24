@@ -996,5 +996,32 @@
     #e11d48
   );
 }
+
+/* 모바일 복합 생성 폼 풀페이지 다이얼로그 (ADR-0011) */
+.coop-mobile-fullpage-dialog {
+  position: fixed;
+  inset: 0;
+  display: none;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  overflow: hidden;
+}
+
+.coop-mobile-fullpage-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.coop-mobile-fullpage-dialog::backdrop {
+  background: transparent;
+}
 }
 

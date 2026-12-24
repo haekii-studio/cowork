@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
+import { meQueryOptions } from "@/shared/api/den-api";
 import type { PublicBrandingView } from "@/shared/api/types";
+import { hasPermission } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
@@ -62,11 +65,21 @@ export function SettingsShell({
   const navigate = useNavigate();
   const toast = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { data: me } = useQuery(meQueryOptions());
 
-  const groups: readonly NavGroup[] =
+  const rawGroups: readonly NavGroup[] =
     space === "admin"
       ? ADMIN_NAV_GROUPS
       : [{ label: "내 계정", items: ACCOUNT_NAV_ITEMS }];
+
+  const groups: readonly NavGroup[] = rawGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !item.requiredPermission || hasPermission(me, item.requiredPermission),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 
   const closeSettings = useCallback(() => {
     if (WORKSPACE_NAV_ITEMS.length === 0) {

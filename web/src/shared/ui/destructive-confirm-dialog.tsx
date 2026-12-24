@@ -8,6 +8,7 @@ export interface DestructiveConfirmDialogProps {
   title: string;
   description: string;
   summary?: ReactNode;
+  extraField?: ReactNode;
   confirmWord: "탈퇴" | "삭제";
   confirmLabel: string;
   busy?: boolean;
@@ -24,6 +25,7 @@ export function DestructiveConfirmDialog({
   title,
   description,
   summary,
+  extraField,
   confirmWord,
   confirmLabel,
   busy = false,
@@ -79,6 +81,8 @@ export function DestructiveConfirmDialog({
       {summary ? <div>{summary}</div> : null}
 
       <p className="text-[13.5px] leading-[1.6] text-quiet break-keep">{description}</p>
+
+      {extraField ? <div>{extraField}</div> : null}
 
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-normal">
