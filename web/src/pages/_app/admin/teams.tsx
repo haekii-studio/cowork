@@ -487,7 +487,7 @@ function AdminTeamsPage() {
         </header>
 
         <div className="flex-1 px-4 md:px-10 pt-[72px] md:pt-9 pb-10 flex flex-col gap-5">
-          <header className="hidden md:flex items-center justify-between gap-4">
+          <header className="hidden md:flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <div className="flex items-baseline gap-2">
                 <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.025em] text-normal">
@@ -642,7 +642,7 @@ function AdminTeamsPage() {
 
       {/* 데스크톱 헤더 + 툴바 */}
       <div className="hidden md:flex flex-col gap-6 px-10 pt-9 pb-6">
-        <header className="flex items-center justify-between gap-4">
+        <header className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <div className="flex items-baseline gap-2">
               <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.025em] text-normal">

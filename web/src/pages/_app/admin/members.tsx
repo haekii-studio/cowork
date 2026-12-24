@@ -452,7 +452,7 @@ function AdminMembersPage() {
 
       {/* 데스크톱 콘텐츠 래퍼 (브라우저 끝 스크롤) */}
       <div className="hidden md:flex flex-1 flex-col gap-5 px-10 pt-9 pb-14">
-        <header className="flex items-center justify-between gap-4">
+        <header className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-baseline gap-2">
               <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.025em] text-normal">
