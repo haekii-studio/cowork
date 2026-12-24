@@ -1,41 +1,26 @@
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Callout, Field, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel } from "@/shared/lib/permissions";
-import { BrandMark } from "@/shared/ui/brand-mark";
-import { DitherArtwork } from "@/shared/ui/dither-artwork";
-
-const MOBILE_QUERY = "(max-width: 767px)";
-
-function subscribeMobileViewport(listener: () => void): () => void {
-  const mql = window.matchMedia(MOBILE_QUERY);
-  mql.addEventListener("change", listener);
-  return () => mql.removeEventListener("change", listener);
-}
-
-function getMobileViewportSnapshot(): boolean {
-  return window.matchMedia(MOBILE_QUERY).matches;
-}
+import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/invite/$token")({
   component: InviteAcceptPage,
 });
 
+/**
+ * 초대 수락 화면 (/invite/$token, Stitch V2 2 / 2-M).
+ */
 function InviteAcceptPage() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
-  const isMobile = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
 
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -66,7 +51,7 @@ function InviteAcceptPage() {
         title: `${displayName.trim() || "새 멤버"}님, ${branding.name}에 오신 걸 환영해요`,
         color: "success",
       });
-      await navigate({ to: "/admin/bots" });
+      await navigate({ to: "/admin/branding" });
       return;
     }
     setSubmitError(null);
@@ -81,12 +66,12 @@ function InviteAcceptPage() {
         title: `${user.displayName}님, 워크스페이스에 합류했어요`,
         color: "success",
       });
-      await navigate({ to: "/admin/bots" });
+      await navigate({ to: "/admin/branding" });
     } catch (err) {
       setSubmitError(
         err instanceof ProblemDetailsError
           ? err.message
-          : "초대 수락 중 오류가 발생했습니다.",
+          : "초대 수락 중 오류가 발생했어요.",
       );
     } finally {
       setSubmitting(false);
@@ -94,127 +79,102 @@ function InviteAcceptPage() {
   };
 
   return (
-    <main className="den-login-wrap">
-      <div className="den-login-backdrop" aria-hidden="true" />
-      <div className="den-login-scrim" aria-hidden="true" />
-
-      <section className="den-login-stage" aria-label="초대 수락">
-        <div className="den-login-art-pane" aria-hidden="true">
-          <DitherArtwork
-            src="/brand/login-art.webp"
-            pixelSize={2}
-            focalX={0.5}
-            focalY={isMobile ? 0.94 : 0.62}
-            fadeBottom={isMobile}
-            className="den-login-art-dither"
-          />
+    <EntryStageShell
+      ariaLabel="초대 수락"
+      tall
+      mobileBannerHeight={188}
+      mobileOverlapClass="-mt-6"
+      footer={
+        <div className="flex items-center gap-2 shrink-0">
+          <CoopEntryBrandMark branding={branding} />
+          <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
         </div>
+      }
+    >
+      <header>
+        <h1 className="text-[24px] leading-[32px] md:text-[26px] md:leading-[34px] font-semibold tracking-[-0.025em] text-normal break-keep text-balance">
+          {branding.name}에 오신 걸
+          <br />
+          환영해요
+        </h1>
+      </header>
 
-        <div className="den-login-form-pane">
-          <div className="den-stack-l">
-            <header className="den-login-header">
-              <p className="den-login-eyebrow">{branding.name} 초대장</p>
-              <h1 className="den-login-headline">
-                {branding.name}에
-                <br />
-                오신 걸 환영해요
-              </h1>
-            </header>
+      {!isPreview && inspectQuery.isLoading ? (
+        <div className="py-6 flex items-center gap-2">
+          <Spinner label="초대장 확인 중" />
+        </div>
+      ) : (!isPreview && inspectQuery.isError) || !inviteData || !inviteData.valid ? (
+        <div className="flex flex-col gap-4">
+          <Callout color="danger" size="s" role="alert">
+            <p>
+              {inspectQuery.error instanceof ProblemDetailsError
+                ? inspectQuery.error.message
+                : "만료되었거나 유효하지 않은 초대 링크예요."}
+            </p>
+          </Callout>
+          <Link to="/login" className="coop-btn-secondary h-11 w-full text-[14px]">
+            로그인 화면으로 이동
+          </Link>
+        </div>
+      ) : (
+        <form className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
+          {submitError ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{submitError}</p>
+            </Callout>
+          ) : null}
 
-            {!isPreview && inspectQuery.isLoading ? (
-              <div className="den-row" style={{ padding: "24px 0" }}>
-                <Spinner label="초대장 확인 중" />
-              </div>
-            ) : (!isPreview && inspectQuery.isError) || !inviteData || !inviteData.valid ? (
-              <div className="den-stack-m">
-                <Callout color="danger" size="s" role="alert">
-                  <p>
-                    {inspectQuery.error instanceof ProblemDetailsError
-                      ? inspectQuery.error.message
-                      : "만료되었거나 유효하지 않은 초대 링크입니다."}
-                  </p>
-                </Callout>
-                <Button variant="outlined" size="m" render={<Link to="/login" />}>
-                  로그인 화면으로 이동
-                </Button>
-              </div>
-            ) : (
-              <form className="den-login-form" onSubmit={(e) => void handleSubmit(e)}>
-                {submitError ? (
-                  <Callout color="danger" size="s" role="alert">
-                    <p>{submitError}</p>
-                  </Callout>
-                ) : null}
-
-                <div className="den-invite-summary">
-                  <span className="den-mono">{inviteData.email}</span>
-                  <Badge color="brand" variant="filled" size="xs">
-                    {inviteData.role === "member"
-                      ? "멤버"
-                      : getRoleLabel(inviteData.role)}
-                  </Badge>
-                </div>
-
-                <Field label="이름" required>
-                  <TextField
-                    variant="filled"
-                    size="m"
-                    placeholder="예: 이서연"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    required
-                  />
-                </Field>
-
-                <Field
-                  label="비밀번호 설정"
-                  description="12자 이상 입력해 주세요."
-                  required
-                >
-                  <TextField
-                    type="password"
-                    variant="filled"
-                    size="m"
-                    minLength={12}
-                    placeholder="영문·숫자 포함 12자 이상"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </Field>
-
-                <Button
-                  type="submit"
-                  color="brand"
-                  variant="accent"
-                  size="m"
-                  loading={submitting}
-                  className="den-login-submit"
-                >
-                  계정 만들고 시작하기
-                </Button>
-
-                <p className="den-login-help">
-                  이미 계정이 있나요?{" "}
-                  <Link to="/login" className="coop-inline-link">
-                    로그인
-                  </Link>
-                </p>
-              </form>
-            )}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-field bg-surface-lowered">
+            <span className="font-mono text-[12.5px] text-normal truncate">{inviteData.email}</span>
+            <span className="text-[12px] font-medium px-2 py-0.5 rounded-selector bg-brand-quiet text-normal shrink-0">
+              {inviteData.role === "member" ? "멤버" : getRoleLabel(inviteData.role)}
+            </span>
           </div>
 
-          <footer className="den-login-brand-foot">
-            <BrandMark branding={branding} size="m" />
-            <div>
-              <div className="den-login-brand-name">{branding.name}</div>
-              {branding.tagline ? (
-                <div className="den-login-brand-tagline">{branding.tagline}</div>
-              ) : null}
-            </div>
-          </footer>
-        </div>
-      </section>
-    </main>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-medium text-normal">이름</span>
+            <input
+              type="text"
+              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              placeholder="예: 이서연"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              required
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-medium text-normal">비밀번호</span>
+            <input
+              type="password"
+              minLength={12}
+              autoComplete="new-password"
+              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              placeholder="영문·숫자 포함 12자 이상"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+
+          <div className="flex flex-col gap-3 pt-1">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              {submitting ? "가입하는 중..." : "계정 만들고 시작하기"}
+            </button>
+
+            <p className="text-[12px] text-quiet text-center break-keep">
+              이미 계정이 있나요?{" "}
+              <Link to="/login" className="text-normal font-medium underline-offset-2 hover:underline">
+                로그인
+              </Link>
+            </p>
+          </div>
+        </form>
+      )}
+    </EntryStageShell>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
@@ -52,6 +52,11 @@ export const Route = createFileRoute("/_app/admin/users")({
     }
     if (search.tab === "groups") return { tab: "roles" };
     return {};
+  },
+  beforeLoad: ({ search }) => {
+    if (!search.tab || search.tab === "users") {
+      throw redirect({ to: "/admin/members" });
+    }
   },
   loader: ({ context }) =>
     Promise.all([

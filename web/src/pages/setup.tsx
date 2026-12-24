@@ -1,24 +1,11 @@
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Callout, Field, TextField, useToast } from "@haekii-studio/ui-react";
+import { Callout, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import { BrandMark } from "@/shared/ui/brand-mark";
-import { DitherArtwork } from "@/shared/ui/dither-artwork";
-
-const MOBILE_QUERY = "(max-width: 767px)";
-
-function subscribeMobileViewport(listener: () => void): () => void {
-  const mql = window.matchMedia(MOBILE_QUERY);
-  mql.addEventListener("change", listener);
-  return () => mql.removeEventListener("change", listener);
-}
-
-function getMobileViewportSnapshot(): boolean {
-  return window.matchMedia(MOBILE_QUERY).matches;
-}
+import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/setup")({
   validateSearch: (search: Record<string, unknown>): { preview?: string } => ({
@@ -43,7 +30,7 @@ export const Route = createFileRoute("/setup")({
 });
 
 /**
- * Day-0 초기 워크스페이스 설정 (1/2).
+ * Day-0 초기 워크스페이스 설정 (/setup, Stitch V2 1 / 1-M).
  * 계정이 0명일 때 최초 소유자 계정 생성 + 워크스페이스 이름 저장 후 세션 쿠키를 발급합니다.
  */
 function InitialSetupPage() {
@@ -53,11 +40,6 @@ function InitialSetupPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
-  const isMobile = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
 
   const [orgName, setOrgName] = useState("");
   const [ownerName, setOwnerName] = useState("");
@@ -66,13 +48,15 @@ function InitialSetupPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const hostLabel = typeof window !== "undefined" ? window.location.host || "coop.local" : "coop.local";
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     const resolvedOrg = orgName.trim() || branding.name;
 
     if (isPreview) {
-      await navigate({ to: "/onboarding", search: { org: resolvedOrg } });
+      await navigate({ to: "/admin/branding" });
       return;
     }
 
@@ -99,10 +83,7 @@ function InitialSetupPage() {
         title: `${resolvedOrg} 워크스페이스를 만들었어요`,
         color: "success",
       });
-      await navigate({
-        to: "/onboarding",
-        search: { org: resolvedOrg },
-      });
+      await navigate({ to: "/admin/branding" });
     } catch (err) {
       setErrorMessage(
         err instanceof ProblemDetailsError
@@ -115,118 +96,97 @@ function InitialSetupPage() {
   };
 
   return (
-    <main className="den-login-wrap">
-      <div className="den-login-backdrop" aria-hidden="true" />
-      <div className="den-login-scrim" aria-hidden="true" />
-
-      <section className="den-login-stage" aria-label="초기 워크스페이스 설정">
-        <div className="den-login-art-pane" aria-hidden="true">
-          <DitherArtwork
-            src="/brand/login-art.webp"
-            dominantColor="#3f86c6"
-            pixelSize={2}
-            focalX={0.5}
-            focalY={isMobile ? 0.94 : 0.62}
-            fadeBottom={isMobile}
-            className="den-login-art-dither"
-          />
-        </div>
-
-        <div className="den-login-form-pane">
-          <div className="den-stack-l">
-            <header className="den-login-header">
-              <p className="den-login-eyebrow">초기 설정 · 1 / 2</p>
-              <h1 className="den-login-headline">
-                새 워크스페이스를
-                <br />
-                시작해 볼까요
-              </h1>
-            </header>
-
-            <form className="den-login-form" onSubmit={(e) => void handleSubmit(e)}>
-              {errorMessage ? (
-                <Callout color="danger" size="s" role="alert">
-                  <p>{errorMessage}</p>
-                </Callout>
-              ) : null}
-
-              <Field label="조직 이름" required>
-                <TextField
-                  variant="filled"
-                  size="m"
-                  placeholder="예: 해키스튜디오"
-                  value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
-                  required
-                />
-              </Field>
-
-              <Field label="이름" required>
-                <TextField
-                  variant="filled"
-                  size="m"
-                  placeholder="예: 김도윤"
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  required
-                />
-              </Field>
-
-              <Field label="이메일" required>
-                <TextField
-                  type="email"
-                  variant="filled"
-                  size="m"
-                  autoComplete="email"
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </Field>
-
-              <Field label="비밀번호" required>
-                <TextField
-                  type="password"
-                  variant="filled"
-                  size="m"
-                  minLength={12}
-                  autoComplete="new-password"
-                  placeholder="영문·숫자 포함 12자 이상"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </Field>
-
-              <Button
-                type="submit"
-                color="brand"
-                variant="accent"
-                size="m"
-                loading={submitting}
-                className="den-login-submit"
-              >
-                다음
-              </Button>
-
-              <p className="den-login-help">
-                나머지 설정은 나중에 언제든 바꿀 수 있어요.
-              </p>
-            </form>
+    <EntryStageShell
+      ariaLabel="초기 설정"
+      mobileBannerHeight={152}
+      mobileOverlapClass="-mt-5"
+      footer={
+        <>
+          <div className="flex items-center gap-2">
+            <CoopEntryBrandMark useWorkspaceLogo={false} />
+            <span className="text-[13px] font-medium text-normal">Co-op</span>
           </div>
+          <span className="font-mono text-[12px] text-quiet">{hostLabel}</span>
+        </>
+      }
+    >
+      <header className="flex flex-col gap-1.5">
+        <h1 className="text-[24px] leading-[32px] md:text-[26px] md:leading-[34px] font-semibold tracking-[-0.025em] text-normal break-keep text-balance">
+          새 워크스페이스를
+          <br />
+          시작해 볼까요
+        </h1>
+      </header>
 
-          <footer className="den-login-brand-foot">
-            <BrandMark branding={branding} size="m" />
-            <div>
-              <div className="den-login-brand-name">Co-op</div>
-              <div className="den-login-brand-tagline">
-                {typeof window !== "undefined" ? window.location.host : "coop.local"}
-              </div>
-            </div>
-          </footer>
+      <form className="flex flex-col gap-3.5 md:gap-4" onSubmit={(e) => void handleSubmit(e)}>
+        {errorMessage ? (
+          <Callout color="danger" size="s" role="alert">
+            <p>{errorMessage}</p>
+          </Callout>
+        ) : null}
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-normal">워크스페이스 이름</span>
+          <input
+            type="text"
+            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            placeholder="예: 해키스튜디오"
+            value={orgName}
+            onChange={(e) => setOrgName(e.target.value)}
+            required
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-normal">이름</span>
+          <input
+            type="text"
+            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            placeholder="예: 김도윤"
+            value={ownerName}
+            onChange={(e) => setOwnerName(e.target.value)}
+            required
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-normal">이메일</span>
+          <input
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            placeholder="name@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-normal">비밀번호</span>
+          <input
+            type="password"
+            minLength={12}
+            autoComplete="new-password"
+            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            placeholder="영문·숫자 포함 12자 이상"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+
+        <div className="pt-1.5 md:pt-1">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          >
+            {submitting ? "시작하는 중..." : "시작하기"}
+          </button>
         </div>
-      </section>
-    </main>
+      </form>
+    </EntryStageShell>
   );
 }

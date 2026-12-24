@@ -15,6 +15,7 @@ export type DenNavPath =
   | "/account/developer"
   | "/admin"
   | "/admin/git"
+  | "/admin/members"
   | "/admin/users"
   | "/admin/bots"
   | "/admin/llm"
@@ -87,7 +88,8 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         id: "admin-members",
-        to: "/admin/users",
+        to: "/admin/members",
+        matchPaths: ["/admin/members"],
         label: "멤버",
         shortLabel: "멤버",
         description: "멤버 목록 · 상세 정보 · 초대 · 상태 관리",

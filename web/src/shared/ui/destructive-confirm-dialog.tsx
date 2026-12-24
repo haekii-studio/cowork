@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BottomSheet, ModalDialog } from "@haekii-studio/ui-react";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
@@ -7,6 +7,7 @@ export interface DestructiveConfirmDialogProps {
   open: boolean;
   title: string;
   description: string;
+  summary?: ReactNode;
   confirmWord: "탈퇴" | "삭제";
   confirmLabel: string;
   busy?: boolean;
@@ -22,6 +23,7 @@ export function DestructiveConfirmDialog({
   open,
   title,
   description,
+  summary,
   confirmWord,
   confirmLabel,
   busy = false,
@@ -32,6 +34,14 @@ export function DestructiveConfirmDialog({
   const modalRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState("");
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (!open && typed) {
+      setTyped("");
+    }
+  }
 
   useEffect(() => {
     const dialog = isMobile ? sheetRef.current : modalRef.current;
@@ -51,14 +61,11 @@ export function DestructiveConfirmDialog({
   const matched = typed.trim() === confirmWord;
 
   const body = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1 min-w-0">
-          <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
-            {title}
-          </h2>
-          <p className="text-[13.5px] leading-5 text-quiet break-keep">{description}</p>
-        </div>
+        <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
+          {title}
+        </h2>
         <button
           type="button"
           aria-label="닫기"
@@ -68,6 +75,10 @@ export function DestructiveConfirmDialog({
           <Icon name="close" size={16} />
         </button>
       </div>
+
+      {summary ? <div>{summary}</div> : null}
+
+      <p className="text-[13.5px] leading-[1.6] text-quiet break-keep">{description}</p>
 
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-normal">

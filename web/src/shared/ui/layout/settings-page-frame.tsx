@@ -62,7 +62,7 @@ export function SettingsPageFrame({
         {headerAction ? <div className="coop-mobile-bar-right">{headerAction}</div> : null}
       </header>
 
-      <div className="flex-1 min-h-0 md:overflow-y-auto px-5 md:px-10 pt-[68px] md:pt-5 pb-28 md:pb-24 flex flex-col gap-6">
+      <div className="flex-1 px-5 md:px-10 pt-[68px] md:pt-5 pb-28 md:pb-24 flex flex-col gap-6">
         {description ? (
           <p className="md:hidden -mt-1 text-[13px] leading-5 text-quiet break-keep">
             {description}

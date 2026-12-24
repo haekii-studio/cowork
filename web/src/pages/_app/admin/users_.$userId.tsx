@@ -1,8 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AdminMemberDetail } from "@/features/admin/admin-member-detail";
 import { Page } from "@/shared/ui/layout/page";
 
 export const Route = createFileRoute("/_app/admin/users_/$userId")({
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/admin/members/$userId", params: { userId: params.userId } });
+  },
   component: AdminMemberDetailPage,
 });
 
