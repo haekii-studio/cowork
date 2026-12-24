@@ -54,6 +54,9 @@ export const Route = createFileRoute("/_app/admin/users")({
     return {};
   },
   beforeLoad: ({ search }) => {
+    if (search.tab === "teams") {
+      throw redirect({ to: "/admin/teams" });
+    }
     if (!search.tab || search.tab === "users") {
       throw redirect({ to: "/admin/members" });
     }

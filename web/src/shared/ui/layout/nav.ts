@@ -23,6 +23,7 @@ export type DenNavPath =
   | "/admin/branding"
   | "/admin/mail"
   | "/admin/storage"
+  | "/admin/teams"
   | "/admin/audit-logs";
 
 export interface NavItem {
@@ -109,8 +110,7 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         id: "admin-teams",
-        to: "/admin/users",
-        search: { tab: "teams" },
+        to: "/admin/teams",
         matchPaths: ["/admin/teams"],
         label: "팀",
         shortLabel: "팀",
