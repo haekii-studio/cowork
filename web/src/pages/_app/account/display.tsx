@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Avatar, SegmentedControl, Switch } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri, type AvatarPresetStyle } from "@haekii-studio/ui/assets/avatars";
+import { avatarPresetDataUri, type AvatarCrew } from "@haekii-studio/ui/assets/avatars";
 import {
   useDenTheme,
   type DenArtworkDitherStyle,
@@ -29,15 +29,15 @@ function AccountDisplayPage() {
     setLayout,
     scale,
     setScale,
-    avatarStyle,
-    setAvatarStyle,
+    crew,
+    setCrew,
     artworkDitherStyle,
     setArtworkDitherStyle,
     artworkShimmer,
     setArtworkShimmer,
   } = useDenTheme();
 
-  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
+  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
 
   return (
     <SettingsPage
@@ -139,23 +139,22 @@ function AccountDisplayPage() {
         />
       </SettingsSection>
 
-      <SettingsSection title="프로필 아이콘">
+      <SettingsSection title="크루 캐릭터">
         <SettingsRow
-          label="기본 캐릭터 스타일"
-          description="내 프로필과 AI 비서에 쓰이는 기본 아바타 스타일을 고릅니다."
+          label="기본 크루"
+          description="내 프로필 아바타와 빈 상태 일러스트에 쓸 기본 크루를 골라 보세요."
           control={
             <div className="den-row">
               <Avatar src={avatarSrc} name={user.displayName} size="s" color="brand" />
               <SegmentedControl
-                label="캐릭터 스타일"
+                label="크루 캐릭터"
                 size="s"
                 fit="content"
-                value={avatarStyle}
-                onValueChange={(value) => setAvatarStyle(value as AvatarPresetStyle)}
+                value={crew}
+                onValueChange={(value) => setCrew(value as AvatarCrew)}
                 options={[
-                  { value: "aura", label: "오로라" },
-                  { value: "pastel", label: "파스텔" },
-                  { value: "tile", label: "타일" },
+                  { value: "bite", label: "Bite Crew (간식)" },
+                  { value: "glyph", label: "Glyph Crew (기호)" },
                 ]}
               />
             </div>

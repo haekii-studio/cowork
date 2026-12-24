@@ -202,9 +202,9 @@ export function PhoneBar({
   onOpenSearch,
   onLogout,
 }: PhoneBarProps) {
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const isAdmin = isAdminRole(user.role);
-  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
+  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
 
   const allowedMap = useMemo(() => {
     const map = new Map<DenNavPath, NavItem>();

@@ -72,7 +72,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { layout, avatarStyle } = useDenTheme();
+  const { layout, crew } = useDenTheme();
   const branding = useWorkspaceBranding();
 
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
@@ -138,8 +138,8 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const space = spaceOf(pathname);
   const avatarSrc = useMemo(
-    () => avatarPresetDataUri({ style: avatarStyle, seed: user.id }),
-    [avatarStyle, user.id],
+    () => avatarPresetDataUri({ crew, seed: user.id }),
+    [crew, user.id],
   );
 
   const toggleCollapsed = useCallback(() => {

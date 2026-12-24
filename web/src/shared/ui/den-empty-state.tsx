@@ -1,16 +1,28 @@
 import type { ReactNode } from "react";
+import { EmptyState } from "@haekii-studio/ui-react";
+import type { CrewId } from "@haekii-studio/ui/assets/crews";
 import {
-  renderEmptyStateLineSvg,
+  scene2dDataUri,
   type EmptyStateLineKind,
 } from "@haekii-studio/ui/assets/empty-state";
+import { useDenTheme } from "@/app/providers/theme-store";
+import {
+  mapToSceneKind,
+  resolveCrewScene3d,
+  resolveLineFallbackKind,
+} from "./crew-scenes";
 
-export type DenEmptyStateKind = EmptyStateLineKind;
-export type DenEmptyStateColor = "brand" | "neutral" | "success" | "warning" | "danger";
+export type DenEmptyStateKind = EmptyStateLineKind | "welcome" | "done";
+export type DenEmptyStateColor = "brand" | "neutral" | "info" | "success" | "warning" | "danger";
 
 export interface DenEmptyStateProps {
-  /** 업계 표준 빈 상태 8종 (핵심 5종 + all-done · no-access · offline) */
+  /** 상태 일러스트 종류 (핵심 5종 + welcome · done · all-done · no-access · offline) */
   kind?: DenEmptyStateKind;
-  /** 포인트 색. 생략하면 현재 Haekii UI 테마의 브랜드 색을 실시간으로 따른다 */
+  /** 사용할 크루. 생략하면 화면 설정의 현재 크루(기본 Bite Crew)를 따른다 */
+  crew?: CrewId;
+  /** 일러스트 스타일. 기본은 3d 매트 WebP(no-access · offline은 line-field 폴백) */
+  art?: "3d" | "2d" | "line-field";
+  /** 라인 필드 포인트 색. 생략하면 현재 Haekii UI 테마의 브랜드 색을 실시간으로 따른다 */
   color?: DenEmptyStateColor;
   size?: "s" | "m" | "l";
   /** 넓은 공간 풀블리드(hero, 기본) vs 모달·좁은 슬롯용(compact) */
@@ -25,12 +37,14 @@ export interface DenEmptyStateProps {
 }
 
 /**
- * Haekii UI 라인 필드(line-field) 8종 기반 빈 상태.
- * 외부 이미지 로딩 없이 순수 SVG가 화면 끝까지 자연스럽게 퍼지며,
- * 포인트 색상은 현재 테마의 브랜드 색(또는 color 속성)과 라이트·다크 모드를 실시간으로 따른다.
+ * Haekii UI v0.9.0 크루 씬(Scenes) 및 라인 필드(line-field) 기반 빈 상태.
+ * 기본은 선택된 크루(Bite Crew 기본, Glyph Crew 전환 가능)의 3D 매트 WebP이며,
+ * `no-access` · `offline`은 테마 연동 순수 SVG 라인 필드로 자동 폴백합니다.
  */
 export function DenEmptyState({
   kind = "empty",
+  crew: crewProp,
+  art = "3d",
   color,
   size = "m",
   layout = "hero",
@@ -40,12 +54,17 @@ export function DenEmptyState({
   description,
   actions,
 }: DenEmptyStateProps) {
+  const { crew: themeCrew } = useDenTheme();
+  const activeCrew = crewProp ?? themeCrew;
   const isCompact = layout === "compact";
   const resolvedSize = isCompact ? "s" : size;
 
+  const scene3d = art === "3d" ? resolveCrewScene3d(activeCrew, kind) : null;
+  const scene2dKind = art === "2d" ? mapToSceneKind(kind) : null;
+  const usesLineField = hideIllustration !== true && !scene3d && !scene2dKind;
+
   const classNames = [
-    "hkui-empty-state",
-    "den-empty-line",
+    usesLineField ? "den-empty-line" : "",
     isCompact ? "den-empty-compact" : "den-empty-hero",
     stage ? "den-empty-stage" : "",
     hideIllustration === "desktop" ? "den-empty-hide-desktop" : "",
@@ -53,19 +72,58 @@ export function DenEmptyState({
     .filter(Boolean)
     .join(" ");
 
+  if (hideIllustration === true) {
+    return (
+      <EmptyState
+        className={classNames}
+        size={resolvedSize}
+        color={color}
+        title={title}
+        description={description}
+        actions={actions}
+      />
+    );
+  }
+
+  if (scene3d) {
+    return (
+      <EmptyState
+        className={classNames}
+        size={resolvedSize}
+        color={color}
+        art="3d"
+        illustration={<img src={scene3d} alt="" loading="lazy" decoding="async" />}
+        title={title}
+        description={description}
+        actions={actions}
+      />
+    );
+  }
+
+  if (scene2dKind) {
+    return (
+      <EmptyState
+        className={classNames}
+        size={resolvedSize}
+        color={color}
+        art="2d"
+        illustration={<img src={scene2dDataUri(activeCrew, scene2dKind)} alt="" />}
+        title={title}
+        description={description}
+        actions={actions}
+      />
+    );
+  }
+
   return (
-    <div className={classNames} data-size={resolvedSize} data-color={color}>
-      {hideIllustration !== true && (
-        <div
-          slot="illustration"
-          data-art="line-field"
-          aria-hidden="true"
-          dangerouslySetInnerHTML={{ __html: renderEmptyStateLineSvg(kind) }}
-        />
-      )}
-      <p className="hkui-empty-state-title">{title}</p>
-      {description !== undefined && <p className="hkui-empty-state-description">{description}</p>}
-      {actions !== undefined && <div slot="actions">{actions}</div>}
-    </div>
+    <EmptyState
+      className={classNames}
+      size={resolvedSize}
+      color={color}
+      scene={resolveLineFallbackKind(kind)}
+      title={title}
+      description={description}
+      actions={actions}
+    />
   );
 }

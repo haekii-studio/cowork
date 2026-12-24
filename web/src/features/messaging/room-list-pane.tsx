@@ -27,7 +27,7 @@ export function RoomListPane({
   onSelectRoom,
   onOpenNewRoom,
 }: RoomListPaneProps) {
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const [filter, setFilter] = useState<RoomFilter>("all");
   const [search, setSearch] = useState("");
 
@@ -198,7 +198,7 @@ export function RoomListPane({
                   ) : (
                     <Avatar
                       src={avatarPresetDataUri({
-                        style: avatarStyle,
+                        crew,
                         seed: room.peerUserId ?? room.title,
                       })}
                       name={room.title}

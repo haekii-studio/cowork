@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@haekii-studio/ui':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: ^0.9.0
+        version: 0.9.0
       '@haekii-studio/ui-react':
-        specifier: ^0.7.1
-        version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.9.0
+        version: 0.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -693,17 +693,14 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@haekii-studio/ui-react@0.7.1':
-    resolution: {integrity: sha512-baLQxyLzYfAMt/AbmdQHx3HAJXbQMYv7M635Y9wwHNgVyztr8UAlVpbhqMkBazjHS7o7Q1mN+VUD2SeDjOxiCA==}
+  '@haekii-studio/ui-react@0.9.0':
+    resolution: {integrity: sha512-mww3ovldOJfo+9h5qmLcyjMLxsYfCpItIKyLQYi1dZBVyUcUIET9YxM/HaSOFyJ12dBnwacINKN2sMeO4jVkOQ==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@haekii-studio/ui@0.7.1':
-    resolution: {integrity: sha512-CfcZY6aIBEyfrco6maOIrduNSHCFU6sNhtMn0P3MksKK9mIHSspmTDXagCh6X/XvbnYhmvn7FTHX637+c/BxgQ==}
-
-  '@haekii-studio/ui@0.8.0':
-    resolution: {integrity: sha512-tXznVdt7JkwqD8ANd4yA2y8JqUvFIOuPMlfePqQCCkfyfrf1CqlajiCiPGOhMu25d37roTUknunSLErN6z7ZIw==}
+  '@haekii-studio/ui@0.9.0':
+    resolution: {integrity: sha512-f9NaKIxg9bAgMTRTHfFtRrfQbjh97h298jzzFwg/Mwyo/uZB1JHAbJb4TjQB1Zn6HDrKh5p9KdYQ9lQq2JRrQg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3804,23 +3801,14 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@haekii-studio/ui-react@0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@haekii-studio/ui-react@0.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@haekii-studio/ui': 0.7.1
+      '@haekii-studio/ui': 0.9.0
       '@zag-js/react': 1.49.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@haekii-studio/ui@0.7.1':
-    dependencies:
-      '@zag-js/combobox': 1.49.0
-      '@zag-js/menu': 1.49.0
-      '@zag-js/popover': 1.49.0
-      '@zag-js/tabs': 1.49.0
-      '@zag-js/toast': 1.49.0
-      '@zag-js/tooltip': 1.49.0
-
-  '@haekii-studio/ui@0.8.0':
+  '@haekii-studio/ui@0.9.0':
     dependencies:
       '@zag-js/combobox': 1.49.0
       '@zag-js/menu': 1.49.0

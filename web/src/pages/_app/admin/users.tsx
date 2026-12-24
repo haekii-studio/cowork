@@ -91,7 +91,7 @@ function AdminUsersPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
 
   const inviteDialogRef = useRef<HTMLDialogElement>(null);
   const createDialogRef = useRef<HTMLDialogElement>(null);
@@ -483,7 +483,7 @@ function AdminUsersPage() {
                       }}
                     >
                       <Avatar
-                        src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
+                        src={avatarPresetDataUri({ crew, seed: u.id })}
                         name={u.displayName}
                         size="s"
                         color={u.isActive ? "brand" : "neutral"}

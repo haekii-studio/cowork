@@ -64,7 +64,7 @@ export function AdminMemberDetail({
 }: AdminMemberDetailProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
 
   const [tab, setTab] = useState<DetailTab>("profile");
   const [prevUserId, setPrevUserId] = useState(userId);
@@ -122,7 +122,7 @@ export function AdminMemberDetail({
       <div className="coop-detail-header">
         <div className="coop-detail-identity">
           <Avatar
-            src={avatarPresetDataUri({ style: avatarStyle, seed: member.id })}
+            src={avatarPresetDataUri({ crew, seed: member.id })}
             name={member.displayName}
             size={compactHeader ? "m" : "l"}
             color={member.isActive ? "brand" : "neutral"}

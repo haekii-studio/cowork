@@ -46,7 +46,7 @@ export function NewRoomDialog({
   onClose,
   onCreate,
 }: NewRoomDialogProps) {
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<ChatRoomKind>("dm");
 
@@ -183,7 +183,7 @@ export function NewRoomDialog({
                     }}
                   >
                     <Avatar
-                      src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
+                      src={avatarPresetDataUri({ crew, seed: u.id })}
                       name={u.displayName}
                       size="s"
                       color="brand"
@@ -282,7 +282,7 @@ export function NewRoomDialog({
                           onChange={() => toggleId(selectedUserIds, u.id, setSelectedUserIds)}
                         />
                         <Avatar
-                          src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
+                          src={avatarPresetDataUri({ crew, seed: u.id })}
                           name={u.displayName}
                           size="xs"
                           color="brand"

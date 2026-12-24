@@ -113,7 +113,7 @@ motion:
 
 # Design System: Co-op (UI v2)
 
-> **Haekii UI 연동 규약 (v2)**: 이 문서는 Google Stitch V2 프로젝트(`9142113608756845957`)의 `DESIGN.md`와 1:1로 동기화됩니다. 실제 CSS 토큰 진실 원천(SSOT)은 [`web/src/app/styles/coop-theme.css`](../../web/src/app/styles/coop-theme.css)이며, 0단계 프론트 전환 시 Haekii UI `neutral` 단일 기본 테마 및 `solid` 기본 재질(3단계 사다리 `solid · frost · glass`)과 정렬합니다. 관련 결정기록: [`ADR-0010`](../adr/0010-ui-v2-and-admin-ia.md).
+> **Haekii UI 연동 규약 (v2)**: 이 문서는 Google Stitch V2 프로젝트(`9142113608756845957`)의 `DESIGN.md`와 1:1로 동기화됩니다. `@haekii-studio/ui@0.9.0` · `@haekii-studio/ui-react@0.9.0` 정식 `neutral` 단일 기본 테마, `solid` 기본 재질(3단계 사다리 `solid · frost · glass`), `@haekii-studio/ui/tailwind.css` 브리지를 직접 불러오며, Co-op 전용 레이아웃 프리미티브는 [`web/src/app/styles/coop-theme.css`](../../web/src/app/styles/coop-theme.css)에 둡니다. 관련 결정기록: [`ADR-0010`](../adr/0010-ui-v2-and-admin-ia.md).
 
 ## 1. Visual Theme, Atmosphere & Taste Dials
 셀프호스트 팀 워크스페이스 **Co-op**을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 쿨 뉴트럴 계열의 고요한 내비게이션 표면과 순백의 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다.
@@ -195,7 +195,7 @@ motion:
   - `워크스페이스 > 브랜딩`(`4-W/WM`): 단일 토널 라이브 프리뷰 무대 + 로고 · 아이콘 · 기본 정보.
   - `시스템 > 메일`(`4-WS/WSM`): `메일 발송` · `로그인 이메일 2단계 인증` 정책 토글, 균일한 2열 서버 연결 폼, `연결 테스트`. 꺼짐 상태(`4-WS2/WSM2`)에서는 `● 꺼짐` 배지 · 2FA 토글 잠금 · 안내 배너 · 테스트 입력/버튼 `disabled` 차단을 표시합니다.
   - `시스템 > 스토리지`(`4-WF/WFM`): 4행 오픈 토널 라디오(`로컬 스토리지 · Amazon S3 · Cloudflare R2 · S3 호환 MinIO/커스텀`) 아래 선택에 따라 로컬 CAS 요약 또는 외부 버킷 연결 폼과 `연결 테스트`를 전환합니다.
-- **Empty States (`4-B0/B0M`, `4-S0/S0M`)**: Haekii UI 공식 순수 SVG `line-field`(`empty` 새싹 / `search` 돋보기, `viewBox="0 0 720 396"`, CSS 토큰 `--_line-*` · `--_accent: #14161B`)를 인라인 삽입합니다. 데이터 0건(`4-B0/B0M`)은 검색·필터와 상단 중복 주 CTA를 생략하고 빈 상태의 `+ 첫 에이전트 만들기` 단일 주 CTA에 집중합니다. 검색·필터 결과 없음(`4-S0/S0M`)은 활성 검색어(인라인 `×`)와 필터 필을 유지한 채 `검색 · 필터 초기화` 보조 버튼을 제공합니다.
+- **Empty States & Crew Assets (`4-B0/B0M`, `4-S0/S0M`)**: Haekii UI v0.9.0(ADR 0072) **Bite Crew 기본(`Glyph Crew` 화면 설정 전환 허용)** 자산을 사용합니다. 빈 상태(`DenEmptyState`)는 크루 3D 매트 WebP Scenes 7종(`empty · search · not-found · error · unselected · welcome · done`, `all-done` → `done` 매핑)을 기본으로 쓰며, `no-access` · `offline`은 테마 연동 순수 SVG `line-field`로 폴백합니다. 아바타는 정사각 중앙 안전 여백을 갖춘 경량 2D SVG(`avatarPresetDataUri({ crew, seed })`)를 사용합니다. 데이터 0건(`4-B0/B0M`)은 검색·필터와 상단 중복 주 CTA를 생략하고 빈 상태의 `+ 첫 에이전트 만들기` 단일 주 CTA에 집중합니다. 검색·필터 결과 없음(`4-S0/S0M`)은 활성 검색어(인라인 `×`)와 필터 필을 유지한 채 `검색 · 필터 초기화` 보조 버튼을 제공합니다.
 
 ## 5. Strict Anti-Slop Floor (Never Do)
 - 이모지 금지, 순흑 금지, 브랜드 네온 글로우·그라디언트 금지

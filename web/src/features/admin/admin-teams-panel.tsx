@@ -335,7 +335,7 @@ interface TeamEditorViewProps {
 export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorViewProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
 
   const [name, setName] = useState(team.name);
   const [description, setDescription] = useState(team.description);
@@ -524,7 +524,7 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
               label={
                 <span className="den-row" style={{ gap: "8px" }}>
                   <Avatar
-                    src={avatarPresetDataUri({ style: avatarStyle, seed: u.id })}
+                    src={avatarPresetDataUri({ crew, seed: u.id })}
                     name={u.displayName}
                     size="xs"
                   />

@@ -67,7 +67,7 @@ export function MessageItemRow({
   onDecideApproval,
   onPreviewImage,
 }: MessageItemRowProps) {
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
@@ -137,7 +137,7 @@ export function MessageItemRow({
             ) : (
               <Avatar
                 src={avatarPresetDataUri({
-                  style: avatarStyle,
+                  crew,
                   seed: message.senderUserId ?? message.senderName,
                 })}
                 name={message.senderName}

@@ -465,7 +465,7 @@ export interface McpAuditLogView {
 }
 
 export type FeedAuthorType = "user" | "agent" | "system";
-export type FeedAvatarStyle = "aura" | "pastel" | "tile";
+export type FeedAvatarStyle = "bite" | "glyph" | "aura" | "pastel" | "tile";
 export type FeedPostKind = "post" | "agent_report" | "announcement" | "approval_notice";
 export type FeedVisibility = "org" | "project" | "admin_only";
 export type FeedReactionEmoji = "thumbs_up" | "heart" | "sparkles" | "rocket" | "eyes";

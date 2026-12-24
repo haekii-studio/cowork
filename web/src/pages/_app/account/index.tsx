@@ -53,7 +53,7 @@ export const Route = createFileRoute("/_app/account/")({
 
 function AccountProfilePage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -69,7 +69,7 @@ function AccountProfilePage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const isAdmin = isAdminRole(user.role);
-  const avatarSrc = avatarPresetDataUri({ style: avatarStyle, seed: user.id });
+  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
 
   const grantsQuery = useQuery({
     queryKey: denQueryKeys.oauthGrants,

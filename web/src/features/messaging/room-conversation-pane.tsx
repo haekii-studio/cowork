@@ -138,7 +138,7 @@ export function RoomConversationPane({
   onTypingChange,
   onPreviewImage,
 }: RoomConversationPaneProps) {
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -495,7 +495,7 @@ export function RoomConversationPane({
           ) : (
             <Avatar
               src={avatarPresetDataUri({
-                style: avatarStyle,
+                crew,
                 seed: room.peerUserId ?? room.title,
               })}
               name={room.title}

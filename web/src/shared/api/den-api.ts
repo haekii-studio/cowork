@@ -181,7 +181,7 @@ export const meQueryOptions = () =>
 export const DEFAULT_BRANDING: PublicBrandingView = {
   name: "Co-op",
   tagline: "팀의 대화와 사내 앱이 모이는 공간",
-  themeColor: "#6B5CE7",
+  themeColor: "#14161B",
   hasCustomLogo: false,
   logoVersion: 0,
   logoUrl: "/brand/default-logo.svg",

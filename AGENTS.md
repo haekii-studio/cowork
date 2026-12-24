@@ -24,7 +24,7 @@
 
 ## 모노레포 경계와 스택
 
-- **`web/`**: React 19 + TypeScript + Vite + **Tailwind CSS v4** + `vite-plugin-pwa` + **`@haekii-studio/ui-react`** (`package.json` 현재 `^0.7.1`, 로컬 `haekii-ui` 단일 기본 테마 `neutral` · 잉크 블랙 `#14161B` · `solid` 기본 재질 + `frost`/`glass` 3단계 사다리로 0단계 전환 예정) + **Solar 아이콘**(`@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, v2 기준 40종 동기화 대상). 패키지 매니저(`pnpm`)와 락파일을 `web/` 내부에 고립합니다.
+- **`web/`**: React 19 + TypeScript + Vite + **Tailwind CSS v4** + `vite-plugin-pwa` + **`@haekii-studio/ui` · `@haekii-studio/ui-react`** (`^0.9.0`, 단일 기본 테마 `neutral` · 잉크 블랙 `#14161B` · `solid` 기본 재질 + `frost`/`glass` 3단계 사다리 · `@haekii-studio/ui/tailwind.css` · Bite Crew 기본 / Glyph Crew 전환 자산) + **Solar 아이콘**(`@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, v2 40종 포함). 패키지 매니저(`pnpm`)와 락파일을 `web/` 내부에 고립합니다.
 - **`server/`**: Node.js 24 + TypeScript + **NestJS 12 (Fastify 5)** + **Drizzle ORM** + **PostgreSQL 17 (`pgvector`)** + `@modelcontextprotocol/sdk`(Streamable HTTP `/mcp`) + `AgentRuntimePort`(기본 구현체 Vercel AI SDK `ai` · `@ai-sdk/mcp`). 빌드·락파일을 `server/` 내부에 고립합니다.
 - **`deploy/`**: `docker-compose.yml` 2컨테이너(`den-app` + `postgres`) 셀프호스팅 구성.
 - **`web/`과 `server/`는 서로의 소스를 직접 import하지 않고**, HTTP API·OpenAPI·WebSocket 계약으로만 통신합니다.

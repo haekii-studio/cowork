@@ -9,7 +9,7 @@ import { VitePWA } from "vite-plugin-pwa";
 function bootCoverPlugin(): Plugin {
   const cover = createBootCoverMarkup();
   const initScript = createBootInitScript({
-    theme: "soft",
+    theme: "neutral",
     schemeStorageKey: "den:hkui:color-scheme",
     scaleStorageKey: "den:hkui:scale",
     brandStorageKey: "den:boot-brand:v1",
