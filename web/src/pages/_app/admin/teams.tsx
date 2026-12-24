@@ -633,9 +633,19 @@ function AdminTeamsPage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="팀 검색"
-              className="coop-input h-9 pl-9"
+              className="coop-input h-9 pl-9 pr-8"
               autoFocus
             />
+            {searchText ? (
+              <button
+                type="button"
+                aria-label="검색어 지우기"
+                onClick={() => setSearchText("")}
+                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+              >
+                <Icon name="close" size={13} />
+              </button>
+            ) : null}
           </label>
         ) : null}
       </div>
@@ -676,8 +686,18 @@ function AdminTeamsPage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="검색"
-              className="coop-input h-9 pl-9"
+              className="coop-input h-9 pl-9 pr-8"
             />
+            {searchText ? (
+              <button
+                type="button"
+                aria-label="검색어 지우기"
+                onClick={() => setSearchText("")}
+                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+              >
+                <Icon name="close" size={13} />
+              </button>
+            ) : null}
           </label>
           {viewTabs(false)}
         </div>
@@ -970,9 +990,28 @@ function AdminTeamsPage() {
               </table>
 
               {visibleListRows.length === 0 ? (
-                <p className="py-12 text-center text-[13.5px] text-quiet">
-                  일치하는 팀이 없어요.
-                </p>
+                <div className="pt-4">
+                  <DenEmptyState
+                    kind="search"
+                    layout="compact"
+                    title={
+                      searchText.trim()
+                        ? `'${searchText.trim()}'에 맞는 팀이 없어요`
+                        : "일치하는 팀이 없어요"
+                    }
+                    description="다른 팀 이름, 슬러그, 리더 이름으로 다시 찾아보세요."
+                    actions={
+                      <button
+                        type="button"
+                        onClick={() => setSearchText("")}
+                        className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                      >
+                        <Icon name="refresh" size={14} />
+                        <span>검색어 초기화</span>
+                      </button>
+                    }
+                  />
+                </div>
               ) : null}
             </div>
           </div>
@@ -980,7 +1019,28 @@ function AdminTeamsPage() {
           {/* 모바일 팀 목록 (4-TM) */}
           <div className="md:hidden pb-10">
             {visibleListRows.length === 0 ? (
-              <p className="py-14 text-center text-[13.5px] text-quiet">일치하는 팀이 없어요.</p>
+              <div className="px-5 pt-4">
+                <DenEmptyState
+                  kind="search"
+                  layout="compact"
+                  title={
+                    searchText.trim()
+                      ? `'${searchText.trim()}'에 맞는 팀이 없어요`
+                      : "일치하는 팀이 없어요"
+                  }
+                  description="다른 팀 이름, 슬러그, 리더 이름으로 다시 찾아보세요."
+                  actions={
+                    <button
+                      type="button"
+                      onClick={() => setSearchText("")}
+                      className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                    >
+                      <Icon name="refresh" size={14} />
+                      <span>검색어 초기화</span>
+                    </button>
+                  }
+                />
+              </div>
             ) : (
               <ul aria-label="팀 목록" className="flex flex-col pt-1">
                 {visibleListRows.map((row, idx) => {
