@@ -688,7 +688,7 @@ function AdminTeamsPage() {
         <>
           {/* 데스크톱 오픈 캔버스 테이블 */}
           <div className="hidden md:block px-10 pb-12">
-            <div className="-mx-3.5 overflow-x-auto">
+            <div className="-mx-3.5">
               <table className="coop-table" aria-label="팀 목록">
                 <thead>
                   <tr>
