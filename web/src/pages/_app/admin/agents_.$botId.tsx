@@ -165,16 +165,8 @@ function AgentStudioEditor({
   const [coreConn, setCoreConn] = useState(initialExtras.coreConnections);
   const [disabledEq, setDisabledEq] = useState<string[]>(initialExtras.disabledEquipmentKeys);
 
-  const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [equipPickerType, setEquipPickerType] = useState<AssistantEquipmentType | null>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onWindowClick = () => setMenuOpen(false);
-    window.addEventListener("click", onWindowClick);
-    return () => window.removeEventListener("click", onWindowClick);
-  }, [menuOpen]);
 
   const modelChoices = useMemo(() => {
     const set = new Set<string>(DEFAULT_MODELS);
@@ -401,42 +393,11 @@ function AgentStudioEditor({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 relative">
+          <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-selector bg-success-quiet text-[12px] font-medium text-success-on-quiet shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-success" />
               활성
             </span>
-            <button
-              type="button"
-              aria-label="에이전트 관리 메뉴"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenuOpen((prev) => !prev);
-              }}
-              className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
-            >
-              <Icon name="menu-dots-vertical" size={16} />
-            </button>
-            {menuOpen ? (
-              <div
-                role="menu"
-                className="coop-menu-popover absolute right-0 top-10 z-30"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-danger=""
-                  className="coop-menu-item"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setDeleteOpen(true);
-                  }}
-                >
-                  삭제
-                </button>
-              </div>
-            ) : null}
           </div>
         </div>
 
@@ -453,39 +414,6 @@ function AgentStudioEditor({
           >
             <Icon name="arrow-left" size={18} />
           </Link>
-        </div>
-        <div className="coop-mobile-bar-right relative">
-          <button
-            type="button"
-            aria-label="에이전트 관리 메뉴"
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenuOpen((prev) => !prev);
-            }}
-            className="coop-liquid-glass-btn shrink-0"
-          >
-            <Icon name="menu-dots-vertical" size={17} />
-          </button>
-          {menuOpen ? (
-            <div
-              role="menu"
-              className="coop-menu-popover absolute right-0 top-11 z-40"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                role="menuitem"
-                data-danger=""
-                className="coop-menu-item"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setDeleteOpen(true);
-                }}
-              >
-                삭제
-              </button>
-            </div>
-          ) : null}
         </div>
       </header>
 
@@ -775,6 +703,26 @@ function AgentStudioEditor({
                 </span>
               </div>
             </div>
+
+            {/* 위험 작업 */}
+            <section
+              aria-label="에이전트 삭제"
+              className="border-t border-surface pt-5 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6"
+            >
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="text-[13px] font-medium text-normal">에이전트 삭제</span>
+                <span className="text-[12px] md:text-[12.5px] leading-4 text-quiet break-keep">
+                  에이전트 설정과 연결된 구성이 함께 삭제돼요. 되돌릴 수 없어요.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className="w-full md:w-auto inline-flex items-center justify-center h-10 md:h-9 px-3.5 rounded-field bg-danger-quiet text-danger-on-quiet hover:opacity-90 text-[13px] font-medium transition-opacity shrink-0"
+              >
+                에이전트 삭제
+              </button>
+            </section>
           </>
         ) : activeTab === "runtime" ? (
           <>

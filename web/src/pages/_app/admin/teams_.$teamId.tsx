@@ -95,13 +95,11 @@ function AdminTeamDetailPage() {
   const [syncedKey, setSyncedKey] = useState<string>("");
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [createSubOpen, setCreateSubOpen] = useState(false);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const menuRef = useRef<HTMLDivElement>(null);
   const memberModalRef = useRef<HTMLDialogElement>(null);
   const memberSheetRef = useRef<HTMLDialogElement>(null);
 
@@ -112,17 +110,6 @@ function AdminTeamDetailPage() {
     setBaseline(fresh);
     setDraft(fresh);
   }
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [menuOpen]);
 
   useEffect(() => {
     const dialog = isMobile ? memberSheetRef.current : memberModalRef.current;
@@ -406,43 +393,6 @@ function AdminTeamDetailPage() {
             <Icon name="arrow-left" size={18} />
           </Link>
         </div>
-        <div className="coop-mobile-bar-right relative" ref={isMobile ? menuRef : undefined}>
-          <button
-            type="button"
-            aria-label="팀 메뉴"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="coop-liquid-glass-btn"
-          >
-            <Icon name="menu-dots-vertical" size={17} />
-          </button>
-          {menuOpen && isMobile ? (
-            <div className="coop-menu-popover absolute right-0 top-[44px] z-40">
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setCreateSubOpen(true);
-                }}
-                className="coop-menu-item"
-              >
-                <Icon name="plus" size={15} />
-                <span>하위 팀 추가</span>
-              </button>
-              <button
-                type="button"
-                data-danger=""
-                onClick={() => {
-                  setMenuOpen(false);
-                  setDeleteOpen(true);
-                }}
-                className="coop-menu-item"
-              >
-                <Icon name="trash" size={15} />
-                <span>팀 삭제</span>
-              </button>
-            </div>
-          ) : null}
-        </div>
       </header>
 
       {/* 데스크톱 헤더 */}
@@ -487,44 +437,6 @@ function AdminTeamDetailPage() {
                 @{team.slug}
               </span>
             </div>
-          </div>
-
-          <div className="relative shrink-0" ref={!isMobile ? menuRef : undefined}>
-            <button
-              type="button"
-              aria-label="팀 메뉴"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
-            >
-              <Icon name="menu-dots-vertical" size={16} />
-            </button>
-            {menuOpen && !isMobile ? (
-              <div className="coop-menu-popover absolute right-0 top-[38px] z-40">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCreateSubOpen(true);
-                  }}
-                  className="coop-menu-item"
-                >
-                  <Icon name="plus" size={15} />
-                  <span>하위 팀 추가</span>
-                </button>
-                <button
-                  type="button"
-                  data-danger=""
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setDeleteOpen(true);
-                  }}
-                  className="coop-menu-item"
-                >
-                  <Icon name="trash" size={15} />
-                  <span>팀 삭제</span>
-                </button>
-              </div>
-            ) : null}
           </div>
 
           {pickerOpen && !isMobile ? (

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Callout, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Callout, DatePicker, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import {
@@ -105,15 +105,7 @@ function MemberDetailEditor({
   const [birthDate, setBirthDate] = useState(initialExtras.birthDate);
   const [title, setTitle] = useState(member.title ?? "");
   const [note, setNote] = useState(initialExtras.note);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onWindowClick = () => setMenuOpen(false);
-    window.addEventListener("click", onWindowClick);
-    return () => window.removeEventListener("click", onWindowClick);
-  }, [menuOpen]);
 
   const avatarSrc = avatarPresetDataUri({ crew, seed: member.id });
   const joinDateLabel = formatDotDate(member.createdAt);
@@ -242,7 +234,7 @@ function MemberDetailEditor({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 relative">
+          <div className="flex items-center gap-2 shrink-0">
             {member.isActive ? (
               <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-selector bg-success-quiet text-[12px] font-medium text-success-on-quiet shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-success" />
@@ -254,51 +246,6 @@ function MemberDetailEditor({
                 비활성
               </span>
             )}
-            <button
-              type="button"
-              aria-label="멤버 추가 메뉴"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenuOpen((prev) => !prev);
-              }}
-              className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
-            >
-              <Icon name="menu-dots-vertical" size={16} />
-            </button>
-            {menuOpen ? (
-              <div
-                role="menu"
-                className="coop-menu-popover absolute right-0 top-10 z-30"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {member.isActive ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-danger=""
-                    className="coop-menu-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setRemoveOpen(true);
-                    }}
-                  >
-                    탈퇴시키기
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="coop-menu-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      reactivateMutation.mutate();
-                    }}
-                  >
-                    다시 활성화
-                  </button>
-                )}
-              </div>
-            ) : null}
           </div>
         </div>
       </header>
@@ -508,18 +455,30 @@ function MemberDetailEditor({
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[12px] md:text-[13px] font-medium text-normal">생년월일</span>
-                  <span className="text-[10.5px] md:text-[11px] text-quiet">선택</span>
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[12px] md:text-[13px] font-medium text-normal">생년월일</span>
+                    <span className="text-[10.5px] md:text-[11px] text-quiet">선택</span>
+                  </div>
+                  {birthDate ? (
+                    <button
+                      type="button"
+                      onClick={() => setBirthDate("")}
+                      className="text-[11px] font-medium text-quiet hover:text-normal transition-colors"
+                    >
+                      지우기
+                    </button>
+                  ) : null}
                 </div>
-                <input
-                  type="date"
-                  value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
-                  className="coop-input px-2.5 md:px-3 text-[13px] md:text-[14px] tabular-nums"
+                <DatePicker
+                  value={birthDate || null}
+                  onValueChange={(next) => setBirthDate(next)}
+                  placeholder="미입력"
+                  label="생년월일"
+                  max={new Date().toISOString().slice(0, 10)}
                 />
-              </label>
+              </div>
             </div>
 
             <label className="flex flex-col gap-1.5 min-w-0">
