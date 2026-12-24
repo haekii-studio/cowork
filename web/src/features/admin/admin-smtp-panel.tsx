@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
@@ -162,7 +162,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
       {formError ? (
         <div
           role="alert"
-          className="rounded-[10px] bg-danger-quiet border border-danger-border-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
+          className="rounded-[10px] bg-danger-quiet border border-danger-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
         >
           {formError}
         </div>
@@ -188,8 +188,8 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               <span
                 className={
                   enabled
-                    ? "w-1.5 h-1.5 rounded-full bg-success-on-quiet"
-                    : "w-1.5 h-1.5 rounded-full bg-quiet"
+                    ? "w-1.5 h-1.5 rounded-full bg-success"
+                    : "w-1.5 h-1.5 rounded-full bg-current opacity-55"
                 }
               />
               {enabled ? "사용 중" : "꺼짐"}
@@ -267,7 +267,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3.5">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">메일 공급자</span>
-            <select
+            <Select
               value={presetId}
               onChange={(e) => {
                 const next = e.target.value;
@@ -279,14 +279,13 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                   setSecure(found.secure);
                 }
               }}
-              className="coop-select"
             >
               {SMTP_PROVIDER_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -331,18 +330,17 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             </label>
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[13px] font-medium text-normal">보안 연결</span>
-              <select
+              <Select
                 value={secure ? "tls" : "starttls"}
                 onChange={(e) => {
                   const isTls = e.target.value === "tls";
                   setSecure(isTls);
                   setPort(isTls ? "465" : "587");
                 }}
-                className="coop-select !text-[13.5px]"
               >
                 <option value="tls">직접 TLS (465)</option>
                 <option value="starttls">STARTTLS (587)</option>
-              </select>
+              </Select>
             </label>
           </div>
 

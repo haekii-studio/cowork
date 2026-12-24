@@ -299,7 +299,7 @@ function AdminBrandingPage() {
       {formError ? (
         <div
           role="alert"
-          className="rounded-[10px] bg-danger-quiet border border-danger-border-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
+          className="rounded-[10px] bg-danger-quiet border border-danger-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
         >
           {formError}
         </div>

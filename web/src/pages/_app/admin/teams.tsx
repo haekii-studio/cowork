@@ -300,9 +300,9 @@ function AdminTeamsPage() {
     return team.members.some((m) => m.displayName.toLowerCase().includes(normalizedQuery));
   };
 
-  const visibleListRows = useMemo(() => {
+  const visibleListRows: TeamTreeRow[] = (() => {
     if (normalizedQuery) {
-      return allTreeRows.filter((row) => matchesSearch(row.team));
+      return allTreeRows.filter(({ team }) => matchesSearch(team));
     }
     const hiddenByCollapse = new Set<string>();
     const result: TeamTreeRow[] = [];
@@ -317,7 +317,7 @@ function AdminTeamsPage() {
       }
     }
     return result;
-  }, [allTreeRows, collapsedIds, normalizedQuery]);
+  })();
 
   const orgLayout = useMemo(() => computeOrgChartLayout(teams, isMobile), [teams, isMobile]);
 
@@ -499,8 +499,8 @@ function AdminTeamsPage() {
             </div>
           </header>
 
-          <div className="flex-1 flex flex-col justify-center gap-5 md:gap-6">
-            <div className="md:mt-4">
+          <div className="flex-1 flex flex-col justify-center md:flex-none md:justify-start gap-5 md:gap-6 md:pt-8">
+            <div>
               <DenEmptyState
                 kind="empty"
                 title="아직 만든 팀이 없어요"
@@ -1227,7 +1227,7 @@ function AdminTeamsPage() {
                     key={team.id}
                     to="/admin/teams/$teamId"
                     params={{ teamId: team.id }}
-                    className={`absolute rounded-[12px] bg-surface border border-surface hover:border-surface-strong p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-all no-underline ${
+                    className={`absolute rounded-[12px] bg-surface border border-surface hover:border-neutral-normal p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-all no-underline ${
                       dimmed ? "opacity-35" : ""
                     }`}
                     style={{

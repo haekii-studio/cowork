@@ -593,17 +593,17 @@ function AdminMembersPage() {
                     <td>
                       {row.status === "active" ? (
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success-on-quiet whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-success" />
                           활성
                         </span>
                       ) : row.status === "invited" ? (
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warning-on-quiet whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-warning-on-quiet" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                           대기
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-quiet whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-quiet" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
                           비활성
                         </span>
                       )}
@@ -873,7 +873,7 @@ function AdminMembersPage() {
                         {renderRoleBadge(row, true)}
                         {row.status === "invited" ? (
                           <span className="inline-flex items-center gap-1 text-[11px] leading-4 font-medium text-warning-on-quiet shrink-0">
-                            <span className="w-1.5 h-1.5 rounded-full bg-warning-on-quiet" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                             대기
                           </span>
                         ) : null}
@@ -900,7 +900,7 @@ function AdminMembersPage() {
                     <div className="flex items-center gap-1 shrink-0">
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          row.status === "active" ? "bg-success-on-quiet" : "bg-quiet"
+                          row.status === "active" ? "bg-success" : "bg-current opacity-55"
                         }`}
                         title={row.status === "active" ? "활성" : "비활성"}
                       />

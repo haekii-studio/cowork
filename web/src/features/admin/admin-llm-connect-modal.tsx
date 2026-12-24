@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { LlmProviderType } from "@/shared/api/types";
@@ -138,7 +138,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
   const content = (
     <form className="flex flex-col" onSubmit={handleSubmit}>
-      <header className="px-5 md:px-6 pt-3.5 md:pt-6 pb-3 md:pb-4 flex items-center justify-between gap-4">
+      <header className="px-0 pt-0 pb-3 md:pb-4 flex items-center justify-between gap-4">
         <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
           AI 키 연결
         </h2>
@@ -152,11 +152,11 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </button>
       </header>
 
-      <div className="px-5 md:px-6 pb-4 md:pb-6 flex flex-col gap-3.5 md:gap-4">
+      <div className="px-0 pb-4 md:pb-5 flex flex-col gap-3.5 md:gap-4">
         {errorMessage ? (
           <div
             role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-border-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
+            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
           >
             {errorMessage}
           </div>
@@ -165,7 +165,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-3">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">AI 서비스</span>
-            <select
+            <Select
               value={providerType}
               onChange={(e) => {
                 const next = e.target.value as LlmProviderType;
@@ -174,19 +174,19 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
                 setSelectedModel(first);
                 setCustomModel("");
               }}
-              className="coop-select h-11 md:h-10"
             >
               <option value="openai">OpenAI</option>
               <option value="anthropic">Anthropic</option>
               <option value="google">Google Gemini</option>
               <option value="openai_compatible">OpenAI 호환</option>
-            </select>
+            </Select>
           </label>
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">키 이름</span>
             <input
               type="text"
+              autoFocus={!isMobile}
               placeholder="예: 팀 공용 OpenAI"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -200,18 +200,18 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
           <label htmlFor="llm-model-select" className="text-[13px] font-medium text-normal">
             기본 모델
           </label>
-          <select
+          <Select
             id="llm-model-select"
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="coop-select h-11 md:h-10 font-mono text-[13px]"
+            className="font-mono text-[13px]"
           >
             {MODEL_OPTIONS[providerType].map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
           {selectedModel === "__custom__" ? (
             <input
               type="text"
@@ -274,7 +274,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </div>
       </div>
 
-      <footer className="px-5 md:px-6 pt-3 pb-6 md:py-4 border-t border-surface flex items-center justify-between gap-4">
+      <footer className="px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-between gap-4">
         <div className="hidden md:flex items-center gap-2.5">
           <CoopToggle
             checked={isDefault}
@@ -322,10 +322,9 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
       id="coop-llm-connect-modal"
       ref={modalRef}
       label="AI 키 연결"
-      size="s"
       onClose={handleClose}
     >
-      <div className="w-full max-w-[460px]">{content}</div>
+      {content}
     </ModalDialog>
   );
 }

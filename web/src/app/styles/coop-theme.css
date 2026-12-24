@@ -52,6 +52,16 @@
     min-height: 100%;
     background-color: var(--hkui-sys-color-surface-default);
   }
+
+  /* 커스텀 지우기 버튼을 쓰는 검색창에서 브라우저 네이티브(파란 X) 취소 버튼 중복 노출 방지 */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
 }
 
 @layer components {

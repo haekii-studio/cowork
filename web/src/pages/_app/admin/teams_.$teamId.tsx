@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, ModalDialog, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
@@ -324,7 +324,7 @@ function AdminTeamDetailPage() {
 
   const addMemberBody = (
     <div className="flex flex-col">
-      <header className="px-5 md:px-6 pt-3.5 md:pt-6 pb-3 flex items-center justify-between gap-4">
+      <header className="px-0 pt-0 pb-3 flex items-center justify-between gap-4">
         <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
           멤버 추가
         </h2>
@@ -340,7 +340,7 @@ function AdminTeamDetailPage() {
           <Icon name="close" size={16} />
         </button>
       </header>
-      <div className="px-5 md:px-6 pb-3">
+      <div className="px-0 pb-3">
         <label className="relative block">
           <Icon
             name="search"
@@ -349,6 +349,7 @@ function AdminTeamDetailPage() {
           />
           <input
             type="text"
+            autoFocus={!isMobile}
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
             placeholder="이름 또는 이메일 검색"
@@ -356,7 +357,7 @@ function AdminTeamDetailPage() {
           />
         </label>
       </div>
-      <div className="px-5 md:px-6 pb-6 max-h-[320px] overflow-y-auto flex flex-col divide-y divide-surface/70">
+      <div className="px-0 pb-1 max-h-[320px] overflow-y-auto flex flex-col divide-y divide-surface/70">
         {availableMembers.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-quiet">
             추가할 수 있는 멤버가 없어요.
@@ -651,12 +652,11 @@ function AdminTeamDetailPage() {
           <div className="grid grid-cols-2 gap-2.5 md:gap-4">
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">상위 팀</span>
-              <select
+              <Select
                 value={draft.parentId}
                 onChange={(e) =>
                   setDraft((prev) => (prev ? { ...prev, parentId: e.target.value } : prev))
                 }
-                className="coop-select h-10"
               >
                 <option value="">없음</option>
                 {treeRows
@@ -671,17 +671,16 @@ function AdminTeamDetailPage() {
                       </option>
                     );
                   })}
-              </select>
+              </Select>
             </label>
 
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">팀 리더</span>
-              <select
+              <Select
                 value={draft.leadUserId}
                 onChange={(e) =>
                   setDraft((prev) => (prev ? { ...prev, leadUserId: e.target.value } : prev))
                 }
-                className="coop-select h-10"
               >
                 <option value="">미지정</option>
                 {activeUsers.map((user) => (
@@ -689,7 +688,7 @@ function AdminTeamDetailPage() {
                     {user.displayName}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         </section>
@@ -839,7 +838,7 @@ function AdminTeamDetailPage() {
                     key={child.id}
                     to="/admin/teams/$teamId"
                     params={{ teamId: child.id }}
-                    className="rounded-box bg-surface-raised border border-surface/80 hover:border-surface-strong px-3.5 md:px-4 py-3 flex items-center justify-between gap-3 md:gap-4 transition-colors"
+                    className="rounded-box bg-surface-raised border border-surface/80 hover:border-neutral-normal px-3.5 md:px-4 py-3 flex items-center justify-between gap-3 md:gap-4 transition-colors"
                   >
                     <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
                       {childExtras.icon ? (
@@ -930,7 +929,6 @@ function AdminTeamDetailPage() {
           id="coop-team-add-member-modal"
           ref={memberModalRef}
           label="멤버 추가"
-          size="s"
           onClose={() => {
             setAddMemberOpen(false);
             setMemberSearch("");

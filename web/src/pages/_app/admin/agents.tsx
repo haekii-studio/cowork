@@ -694,12 +694,12 @@ function AdminAgentsPage() {
                           <td>
                             {row.statusLabel === "대기" ? (
                               <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-quiet whitespace-nowrap">
-                                <span className="w-1.5 h-1.5 rounded-full bg-quiet" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
                                 대기
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success-on-quiet whitespace-nowrap">
-                                <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-success" />
                                 {row.statusLabel}
                               </span>
                             )}
@@ -903,7 +903,7 @@ function AdminAgentsPage() {
                         <td>
                           {!prov.enabled ? (
                             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-quiet whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-quiet" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
                               꺼짐
                             </span>
                           ) : prov.isDefault ? (
@@ -912,7 +912,7 @@ function AdminAgentsPage() {
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success-on-quiet whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-success" />
                               활성
                             </span>
                           )}
@@ -1166,7 +1166,7 @@ function AdminAgentsPage() {
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
-                              row.statusLabel === "대기" ? "bg-quiet" : "bg-success-on-quiet"
+                              row.statusLabel === "대기" ? "bg-current opacity-55" : "bg-success"
                             }`}
                           />
                           <Icon name="chevron-right" size={16} className="text-quiet" />
@@ -1262,7 +1262,7 @@ function AdminAgentsPage() {
                             ) : (
                               <span
                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                  prov.enabled ? "bg-success-on-quiet" : "bg-quiet"
+                                  prov.enabled ? "bg-success" : "bg-current opacity-55"
                                 }`}
                               />
                             )}

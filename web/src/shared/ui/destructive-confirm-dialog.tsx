@@ -91,6 +91,7 @@ export function DestructiveConfirmDialog({
           placeholder={confirmWord}
           className="coop-input"
           autoComplete="off"
+          autoFocus={!isMobile}
         />
       </label>
 
@@ -118,7 +119,7 @@ export function DestructiveConfirmDialog({
         label={title}
         onClose={handleClose}
       >
-        <div className="p-5 pb-7">{body}</div>
+        {body}
       </BottomSheet>
     );
   }
@@ -128,10 +129,9 @@ export function DestructiveConfirmDialog({
       id="coop-destructive-modal"
       ref={modalRef}
       label={title}
-      size="s"
       onClose={handleClose}
     >
-      <div className="p-6">{body}</div>
+      {body}
     </ModalDialog>
   );
 }

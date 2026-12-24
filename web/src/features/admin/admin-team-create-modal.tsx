@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { TeamView, UserView } from "@/shared/api/types";
@@ -142,7 +142,7 @@ export function AdminTeamCreateModal({
 
   const body = (
     <form className="flex flex-col" onSubmit={handleSubmit}>
-      <header className="px-5 md:px-6 pt-3.5 md:pt-6 pb-2.5 md:pb-3 flex items-center justify-between gap-4">
+      <header className="px-0 pt-0 pb-3 flex items-center justify-between gap-4">
         <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
           새 팀 만들기
         </h2>
@@ -156,11 +156,11 @@ export function AdminTeamCreateModal({
         </button>
       </header>
 
-      <div className="px-5 md:px-6 py-2.5 md:pb-5 flex flex-col gap-3.5 md:gap-4 relative">
+      <div className="px-0 py-2.5 md:pb-4 flex flex-col gap-3.5 md:gap-4 relative">
         {errorMessage ? (
           <div
             role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-border-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
+            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
           >
             {errorMessage}
           </div>
@@ -227,7 +227,7 @@ export function AdminTeamCreateModal({
               @{previewSlug}
             </span>
           </div>
-          <div className="flex items-center h-11 md:h-10 px-3 rounded-field bg-surface-raised border border-surface/85 hover:border-surface-strong focus-within:bg-surface focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20 transition-colors">
+          <div className="flex items-center h-11 md:h-10 px-3 rounded-field bg-surface-raised border border-surface/85 hover:border-neutral-normal focus-within:bg-surface focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20 transition-colors">
             <span className="font-mono text-[13px] text-quiet select-none">@</span>
             <input
               type="text"
@@ -245,10 +245,9 @@ export function AdminTeamCreateModal({
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[12.5px] md:text-[13px] font-medium text-normal">상위 팀</span>
-            <select
+            <Select
               value={parentId}
               onChange={(e) => setParentId(e.target.value)}
-              className="coop-select h-11 md:h-10"
             >
               <option value="">없음</option>
               {treeRows.map((row) => (
@@ -257,15 +256,14 @@ export function AdminTeamCreateModal({
                   {row.team.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[12.5px] md:text-[13px] font-medium text-normal">팀 리더</span>
-            <select
+            <Select
               value={leadUserId}
               onChange={(e) => setLeadUserId(e.target.value)}
-              className="coop-select h-11 md:h-10"
             >
               <option value="">미지정</option>
               {activeUsers.map((user) => (
@@ -273,7 +271,7 @@ export function AdminTeamCreateModal({
                   {user.displayName}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -289,7 +287,7 @@ export function AdminTeamCreateModal({
         </label>
       </div>
 
-      <footer className="px-5 md:px-6 pt-3 pb-6 md:py-3.5 border-t border-surface/80 flex items-center md:justify-end gap-2.5 md:gap-2">
+      <footer className="px-0 pt-3.5 pb-0 border-t border-surface/80 flex items-center md:justify-end gap-2.5 md:gap-2">
         <button
           type="button"
           onClick={onClose}
@@ -321,7 +319,6 @@ export function AdminTeamCreateModal({
       id="coop-team-create-modal"
       ref={modalRef}
       label="새 팀 만들기"
-      size="s"
       onClose={onClose}
     >
       {body}

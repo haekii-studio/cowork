@@ -202,8 +202,8 @@ function AdminStoragePage() {
                 <span
                   className={
                     isConfigured
-                      ? "w-1.5 h-1.5 rounded-full bg-success-on-quiet"
-                      : "w-1.5 h-1.5 rounded-full bg-quiet"
+                      ? "w-1.5 h-1.5 rounded-full bg-success"
+                      : "w-1.5 h-1.5 rounded-full bg-current opacity-55"
                   }
                 />
                 {isConfigured ? "연결됨" : "설정 필요"}

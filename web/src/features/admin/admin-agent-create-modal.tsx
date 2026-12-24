@@ -111,7 +111,7 @@ export function AdminAgentCreateModal({
 
   const content = (
     <form className="flex flex-col" onSubmit={handleSubmit}>
-      <header className="px-5 md:px-6 pt-3.5 md:pt-6 pb-3 flex items-center justify-between gap-4">
+      <header className="px-0 pt-0 pb-3 flex items-center justify-between gap-4">
         <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
           새 에이전트
         </h2>
@@ -125,11 +125,11 @@ export function AdminAgentCreateModal({
         </button>
       </header>
 
-      <div className="px-5 md:px-6 pb-4 md:pb-5 flex flex-col gap-4">
+      <div className="px-0 pb-4 md:pb-5 flex flex-col gap-4">
         {errorMessage ? (
           <div
             role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-border-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
+            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
           >
             {errorMessage}
           </div>
@@ -202,6 +202,7 @@ export function AdminAgentCreateModal({
             <span className="text-[13px] font-medium text-normal">이름</span>
             <input
               type="text"
+              autoFocus={!isMobile}
               placeholder="예: 온보딩 도우미"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -239,7 +240,7 @@ export function AdminAgentCreateModal({
         </label>
       </div>
 
-      <footer className="px-5 md:px-6 pt-3 pb-6 md:py-3.5 border-t border-surface flex items-center justify-end gap-2.5 md:gap-2">
+      <footer className="px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-end gap-2.5 md:gap-2">
         <button
           type="button"
           onClick={handleClose}
@@ -276,10 +277,9 @@ export function AdminAgentCreateModal({
       id="coop-create-agent-modal"
       ref={modalRef}
       label="새 에이전트"
-      size="s"
       onClose={handleClose}
     >
-      <div className="w-full max-w-[460px]">{content}</div>
+      {content}
     </ModalDialog>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Callout, ModalDialog, Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Callout, ModalDialog, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import {
   AGENT_ENGINE_META,
   loadAgentExtras,
@@ -403,7 +403,7 @@ function AgentStudioEditor({
 
           <div className="flex items-center gap-2 shrink-0 relative">
             <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-selector bg-success-quiet text-[12px] font-medium text-success-on-quiet shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+              <span className="w-1.5 h-1.5 rounded-full bg-success" />
               활성
             </span>
             <button
@@ -516,7 +516,7 @@ function AgentStudioEditor({
         </div>
         <div className="mt-1.5 flex items-center justify-center gap-2">
           <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-selector bg-success-quiet text-[11.5px] font-medium text-success-on-quiet shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+            <span className="w-1.5 h-1.5 rounded-full bg-success" />
             활성
           </span>
           <span className="text-[12px] leading-4 text-quiet truncate">
@@ -826,7 +826,7 @@ function AgentStudioEditor({
                         </span>
                       ) : connected ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success-on-quiet shrink-0">
-                          <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-success" />
                           연결됨
                         </span>
                       ) : (
@@ -868,18 +868,18 @@ function AgentStudioEditor({
                     기본 응답에 사용할 모델
                   </span>
                 </div>
-                <select
+                <Select
                   id="studio-model-select"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  className="coop-select md:w-[280px] shrink-0 font-mono text-[12.5px]"
+                  className="md:w-[280px] shrink-0 font-mono text-[12.5px]"
                 >
                   {modelChoices.map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-6">
@@ -1136,7 +1136,7 @@ function AgentStudioEditor({
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-success-on-quiet whitespace-nowrap">
-                            <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
                             연결됨
                           </span>
                           <CoopToggle
@@ -1264,7 +1264,7 @@ function EquipCatalogModal({
 
   const body = (
     <div className="flex flex-col">
-      <header className="px-5 md:px-6 pt-4 md:pt-5 pb-3 flex items-center justify-between gap-4 border-b border-surface">
+      <header className="px-0 pt-0 pb-3 flex items-center justify-between gap-4 border-b border-surface">
         <h2 className="text-[17px] font-semibold text-normal">{title}</h2>
         <button
           type="button"
@@ -1275,7 +1275,7 @@ function EquipCatalogModal({
           <Icon name="close" size={16} />
         </button>
       </header>
-      <div className="p-5 md:p-6 max-h-[380px] overflow-y-auto flex flex-col gap-2">
+      <div className="px-0 pt-3 pb-1 max-h-[380px] overflow-y-auto flex flex-col gap-2">
         {catalogQuery.isLoading ? (
           <div className="py-8 flex justify-center">
             <Spinner label="항목 불러오는 중" />
@@ -1314,8 +1314,8 @@ function EquipCatalogModal({
   }
 
   return (
-    <ModalDialog id="coop-equip-modal" ref={modalRef} label={title} size="s" onClose={onClose}>
-      <div className="w-full max-w-[440px]">{body}</div>
+    <ModalDialog id="coop-equip-modal" ref={modalRef} label={title} onClose={onClose}>
+      {body}
     </ModalDialog>
   );
 }

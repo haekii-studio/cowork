@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, ModalDialog, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, ModalDialog, Select, useToast } from "@haekii-studio/ui-react";
 import { saveInviteTeamHint } from "@/features/admin/member-extras-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -237,7 +237,7 @@ export function AdminMemberInviteModal({
 
   const content = (
     <form className="flex flex-col" onSubmit={handleSubmit}>
-      <header className="px-5 md:px-6 pt-3.5 md:pt-6 pb-2.5 md:pb-3 flex items-start justify-between gap-4">
+      <header className="px-0 pt-0 pb-3 flex items-start justify-between gap-4">
         <div className="flex flex-col gap-0.5 md:gap-1 min-w-0">
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
             멤버 초대
@@ -258,11 +258,11 @@ export function AdminMemberInviteModal({
         </button>
       </header>
 
-      <div className="px-5 md:px-6 py-3 md:py-4 flex flex-col gap-3.5 md:gap-4">
+      <div className="px-0 py-3 md:py-4 flex flex-col gap-3.5 md:gap-4">
         {errorMessage ? (
           <div
             role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-border-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
+            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
           >
             {errorMessage}
           </div>
@@ -301,6 +301,7 @@ export function AdminMemberInviteModal({
               id="coop-invite-email-input"
               type="email"
               inputMode="email"
+              autoFocus={!isMobile}
               placeholder="이메일 입력 후 Enter"
               value={inputValue}
               onChange={(e) => {
@@ -321,13 +322,12 @@ export function AdminMemberInviteModal({
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">권한</span>
-            <select
+            <Select
               value={resolvedRoleId}
               onChange={(e) => {
                 setSelectedRoleId(e.target.value);
                 setCopiedUrl(null);
               }}
-              className="coop-select h-11 md:h-10"
             >
               {assignableRoles.length === 0 ? (
                 <option value="">멤버</option>
@@ -338,7 +338,7 @@ export function AdminMemberInviteModal({
                   </option>
                 ))
               )}
-            </select>
+            </Select>
           </label>
 
           <label className="flex flex-col gap-1.5 min-w-0">
@@ -346,10 +346,9 @@ export function AdminMemberInviteModal({
               <span className="text-[13px] font-medium text-normal">팀</span>
               <span className="text-[11px] text-quiet">선택</span>
             </div>
-            <select
+            <Select
               value={selectedTeamId}
               onChange={(e) => setSelectedTeamId(e.target.value)}
-              className="coop-select h-11 md:h-10"
             >
               <option value="">미지정</option>
               {teams.map((t) => (
@@ -357,7 +356,7 @@ export function AdminMemberInviteModal({
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -393,7 +392,7 @@ export function AdminMemberInviteModal({
         </div>
       </div>
 
-      <footer className="px-5 md:px-6 pt-3 pb-6 md:py-3.5 border-t border-surface flex items-center justify-end gap-2.5 md:gap-2">
+      <footer className="px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-end gap-2.5 md:gap-2">
         <button
           type="button"
           onClick={handleClose}
@@ -430,10 +429,9 @@ export function AdminMemberInviteModal({
       id="coop-invite-member-modal"
       ref={modalRef}
       label="멤버 초대"
-      size="s"
       onClose={handleClose}
     >
-      <div className="w-full max-w-[460px]">{content}</div>
+      {content}
     </ModalDialog>
   );
 }

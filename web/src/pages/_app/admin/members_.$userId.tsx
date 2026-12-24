@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Callout, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import {
@@ -245,12 +245,12 @@ function MemberDetailEditor({
           <div className="flex items-center gap-2 shrink-0 relative">
             {member.isActive ? (
               <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-selector bg-success-quiet text-[12px] font-medium text-success-on-quiet shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+                <span className="w-1.5 h-1.5 rounded-full bg-success" />
                 활성
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-selector bg-surface-lowered text-[12px] font-medium text-quiet shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-quiet" />
+                <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
                 비활성
               </span>
             )}
@@ -333,12 +333,12 @@ function MemberDetailEditor({
         <div className="mt-2 flex items-center justify-center gap-2">
           {member.isActive ? (
             <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-selector bg-success-quiet text-[11.5px] font-medium text-success-on-quiet shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-success-on-quiet" />
+              <span className="w-1.5 h-1.5 rounded-full bg-success" />
               활성
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-selector bg-surface-lowered text-[11.5px] font-medium text-quiet shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-quiet" />
+              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
               비활성
             </span>
           )}
@@ -367,11 +367,11 @@ function MemberDetailEditor({
                   워크스페이스 관리 접근 수준
                 </span>
               </div>
-              <select
+              <Select
                 id="f-member-role"
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
-                className="coop-select w-[240px] shrink-0"
+                className="w-[240px] shrink-0"
               >
                 {roles.length === 0 ? (
                   <option value={initialRoleId}>{roleLabel}</option>
@@ -382,7 +382,7 @@ function MemberDetailEditor({
                     </option>
                   ))
                 )}
-              </select>
+              </Select>
             </div>
 
             <div className="flex items-center justify-between gap-6">
@@ -394,11 +394,11 @@ function MemberDetailEditor({
                   함께 협업하는 기본 팀 공간
                 </span>
               </div>
-              <select
+              <Select
                 id="f-member-team"
                 value={teamId}
                 onChange={(e) => setTeamId(e.target.value)}
-                className="coop-select w-[240px] shrink-0"
+                className="w-[240px] shrink-0"
               >
                 <option value="">미지정</option>
                 {teams.map((t) => (
@@ -406,7 +406,7 @@ function MemberDetailEditor({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="flex items-center justify-between gap-6 pt-1">
@@ -426,10 +426,10 @@ function MemberDetailEditor({
           <div className="grid md:hidden grid-cols-2 gap-2.5">
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12px] font-medium text-normal">권한</span>
-              <select
+              <Select
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
-                className="coop-select text-[13px]"
+                className="text-[13px]"
               >
                 {roles.length === 0 ? (
                   <option value={initialRoleId}>{roleLabel}</option>
@@ -440,14 +440,14 @@ function MemberDetailEditor({
                     </option>
                   ))
                 )}
-              </select>
+              </Select>
             </label>
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12px] font-medium text-normal">소속 팀</span>
-              <select
+              <Select
                 value={teamId}
                 onChange={(e) => setTeamId(e.target.value)}
-                className="coop-select text-[13px]"
+                className="text-[13px]"
               >
                 <option value="">미지정</option>
                 {teams.map((t) => (
@@ -455,7 +455,7 @@ function MemberDetailEditor({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         </section>
