@@ -18,7 +18,10 @@ export type OAuthScope =
   | "notifications:write"
   | "files:read"
   | "files:write"
-  | "ontology:read";
+  | "ontology:read"
+  | "ontology:propose"
+  | "catalog:read"
+  | "mcp:read";
 
 export const ALL_OAUTH_SCOPES: readonly OAuthScope[] = [
   "identity:read",
@@ -27,6 +30,16 @@ export const ALL_OAUTH_SCOPES: readonly OAuthScope[] = [
   "files:read",
   "files:write",
   "ontology:read",
+  "ontology:propose",
+  "catalog:read",
+  "mcp:read",
+];
+
+export const MCP_OAUTH_SCOPES: readonly OAuthScope[] = [
+  "mcp:read",
+  "ontology:read",
+  "ontology:propose",
+  "catalog:read",
 ];
 
 export interface AuthPrincipal {
@@ -38,9 +51,10 @@ export interface AuthPrincipal {
   roleIds?: ReadonlyArray<string>;
   roleSlugs?: ReadonlyArray<string>;
   permissions?: ReadonlyArray<PermissionKey>;
-  authType: "session" | "pat";
+  authType: "session" | "pat" | "oauth";
   sessionId?: string;
   patId?: string;
+  oauthClientId?: string;
   scopes: ReadonlyArray<PatScope>;
   allowedProjectIds: ReadonlyArray<string> | null;
 }

@@ -20,6 +20,7 @@ export {
 export type { AiQuotaStatus } from "./domain/user/ai-quota.policy";
 export {
   ALL_OAUTH_SCOPES,
+  MCP_OAUTH_SCOPES,
   IDENTITY_FACADE_TOKEN,
   type AiQuotaCheckResult,
   type AuthPrincipal,

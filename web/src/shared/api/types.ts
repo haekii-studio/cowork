@@ -863,14 +863,14 @@ export interface CatalogProposalDetailView extends CatalogProposalSummaryView {
 
 export type OAuthScope =
   | "identity:read"
-  | "notifications:write"
-  | "files:read"
-  | "identity:read"
   | "org:read"
   | "notifications:write"
   | "files:read"
   | "files:write"
-  | "ontology:read";
+  | "ontology:read"
+  | "ontology:propose"
+  | "catalog:read"
+  | "mcp:read";
 
 export type AppAuthMode = "none" | "oauth";
 export type AppInstallScope = "org" | "personal";
@@ -972,7 +972,17 @@ export interface OAuthAuthorizeDecidePayload {
   codeChallenge: string;
   codeChallengeMethod?: "S256";
   redirectUri?: string;
+  resource?: string;
   approve: boolean;
+}
+
+export interface OAuthClientPreviewView {
+  clientId: string;
+  name: string;
+  appSlug: string;
+  redirectUris: string[];
+  allowedScopes: OAuthScope[];
+  isDynamic: boolean;
 }
 
 export interface OAuthAuthorizeDecideView {

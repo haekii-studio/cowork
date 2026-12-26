@@ -7,6 +7,7 @@ import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { OAuthClient } from "../../domain/oauth/oauth-client";
 import { OAuthGrant } from "../../domain/oauth/oauth-grant";
+import { OAuthRedirectUriPolicy } from "../../domain/oauth/oauth-redirect-uri.policy";
 import { OAuthToken } from "../../domain/oauth/oauth-token";
 import { OAUTH_REPOSITORY_TOKEN, type OAuthRepository } from "../../domain/oauth/oauth.repository";
 import {
@@ -23,20 +24,30 @@ import {
 import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
 import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
-import type {
-  AuthPrincipal,
-  OAuthAccessContext,
-  OAuthScope,
-  ProvisionedOAuthClient,
+import {
+  ALL_OAUTH_SCOPES,
+  MCP_OAUTH_SCOPES,
+  type AuthPrincipal,
+  type OAuthAccessContext,
+  type OAuthScope,
+  type ProvisionedOAuthClient,
 } from "../../identity.facade";
 import { IdentityErrorCode } from "../identity.error-code";
 import type {
+  OAuthAuthorizationServerMetadataView,
   OAuthAuthorizeDecideView,
+  OAuthClientPreviewView,
+  OAuthDynamicClientView,
   OAuthGrantView,
+  OAuthProtectedResourceMetadataView,
   OAuthTokenView,
   OAuthUserInfoView,
 } from "../identity.views";
-import type { OAuthAuthorizeDecideRequest, OAuthTokenRequest } from "./oauth.requests";
+import type {
+  OAuthAuthorizeDecideRequest,
+  OAuthDynamicClientRegisterRequest,
+  OAuthTokenRequest,
+} from "./oauth.requests";
 
 @Injectable()
 export class OAuthService {
@@ -96,12 +107,105 @@ export class OAuthService {
     });
   }
 
+  async registerDynamicClient(
+    input: OAuthDynamicClientRegisterRequest,
+  ): Promise<OAuthDynamicClientView> {
+    const now = this.clock.now();
+    const requestedScopes = OAuthRedirectUriPolicy.parseRequestedScopes(
+      input.scope,
+      MCP_OAUTH_SCOPES,
+      ALL_OAUTH_SCOPES,
+    );
+
+    const clientId = generateOpaqueToken("coop_mcp_", 16);
+    const authMethod = input.token_endpoint_auth_method;
+    const rawSecret = authMethod === "none" ? null : generateOpaqueToken("coop_sec_", 24);
+
+    const client = OAuthClient.createDynamic({
+      id: crypto.randomUUID(),
+      clientId,
+      clientSecretHash: rawSecret ? sha256Hex(rawSecret) : null,
+      name: input.client_name,
+      redirectUris: input.redirect_uris,
+      allowedScopes: requestedScopes,
+      tokenEndpointAuthMethod: authMethod,
+      now,
+    });
+
+    await this.tx.inWriteTx(() => this.oauthRepo.saveClient(client));
+
+    return {
+      client_id: client.clientId,
+      ...(rawSecret ? { client_secret: rawSecret } : {}),
+      client_id_issued_at: Math.floor(now.getTime() / 1000),
+      client_name: client.name,
+      redirect_uris: [...client.redirectUris],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: client.tokenEndpointAuthMethod,
+      scope: client.allowedScopes.join(" "),
+    };
+  }
+
+  async getClientPreview(clientId: string): Promise<OAuthClientPreviewView> {
+    const client = await this.tx.inReadTx(() => this.oauthRepo.findClientByClientId(clientId));
+    if (!client || !client.isActive) {
+      throw new BusinessException(IdentityErrorCode.OAUTH_CLIENT_NOT_FOUND);
+    }
+    return {
+      clientId: client.clientId,
+      name: client.name,
+      appSlug: client.appSlug,
+      redirectUris: [...client.redirectUris],
+      allowedScopes: [...client.allowedScopes],
+      isDynamic: client.isDynamic,
+    };
+  }
+
+  getAuthorizationServerMetadata(baseUrl?: string): OAuthAuthorizationServerMetadataView {
+    const issuer = (baseUrl ?? getEnv().DEN_PUBLIC_URL).replace(/\/+$/, "");
+    return {
+      issuer,
+      authorization_endpoint: `${issuer}/oauth/authorize`,
+      token_endpoint: `${issuer}/oauth/token`,
+      revocation_endpoint: `${issuer}/oauth/revoke`,
+      registration_endpoint: `${issuer}/oauth/register`,
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      code_challenge_methods_supported: ["S256"],
+      token_endpoint_auth_methods_supported: [
+        "none",
+        "client_secret_post",
+        "client_secret_basic",
+      ],
+      scopes_supported: [...MCP_OAUTH_SCOPES],
+    };
+  }
+
+  getProtectedResourceMetadata(baseUrl?: string): OAuthProtectedResourceMetadataView {
+    const issuer = (baseUrl ?? getEnv().DEN_PUBLIC_URL).replace(/\/+$/, "");
+    return {
+      resource: `${issuer}/mcp`,
+      authorization_servers: [issuer],
+      bearer_methods_supported: ["header"],
+      scopes_supported: [...MCP_OAUTH_SCOPES],
+    };
+  }
+
   async authorizeDecide(
     principal: AuthPrincipal,
     input: OAuthAuthorizeDecideRequest,
   ): Promise<OAuthAuthorizeDecideView> {
     const now = this.clock.now();
     const requestedScopes = Array.from(new Set(input.scopes));
+    const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+
+    if (!OAuthRedirectUriPolicy.matchesResource(input.resource, publicUrl)) {
+      throw new BusinessException(
+        IdentityErrorCode.OAUTH_INVALID_REQUEST,
+        "허용되지 않는 resource 대상입니다.",
+      );
+    }
 
     return this.tx.inWriteTx(async () => {
       const client = await this.oauthRepo.findClientByClientId(input.clientId);
@@ -111,18 +215,16 @@ export class OAuthService {
       if (!client.allowsAllScopes(requestedScopes)) {
         throw new BusinessException(
           IdentityErrorCode.OAUTH_INVALID_REQUEST,
-          "이 인앱에 허용되지 않은 스코프가 포함되어 있습니다.",
+          "이 클라이언트에 허용되지 않은 스코프가 포함되어 있습니다.",
         );
       }
-      if (
-        input.redirectUri &&
-        client.redirectUris.length > 0 &&
-        !client.redirectUris.includes(input.redirectUri)
-      ) {
-        throw new BusinessException(
-          IdentityErrorCode.OAUTH_INVALID_REQUEST,
-          "등록되지 않은 redirectUri입니다.",
-        );
+      if (client.redirectUris.length > 0) {
+        if (!input.redirectUri || !client.redirectUris.includes(input.redirectUri)) {
+          throw new BusinessException(
+            IdentityErrorCode.OAUTH_INVALID_REQUEST,
+            "등록되지 않은 redirectUri입니다.",
+          );
+        }
       }
 
       let grant = await this.oauthRepo.findActiveGrant(principal.userId, client.clientId);
@@ -184,12 +286,31 @@ export class OAuthService {
     const now = this.clock.now();
     const issuer = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
 
+    if (!input.client_id) {
+      throw new BusinessException(
+        IdentityErrorCode.OAUTH_INVALID_REQUEST,
+        "client_id는 필수입니다.",
+      );
+    }
+    if (!OAuthRedirectUriPolicy.matchesResource(input.resource, issuer)) {
+      throw new BusinessException(
+        IdentityErrorCode.OAUTH_INVALID_REQUEST,
+        "허용되지 않는 resource 대상입니다.",
+      );
+    }
+
+    const clientId = input.client_id;
     return this.tx.inWriteTx(async () => {
-      const client = await this.oauthRepo.findClientByClientId(input.client_id);
+      const client = await this.oauthRepo.findClientByClientId(clientId);
       if (!client || !client.isActive) {
         throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
       }
 
+      const requiresSecret =
+        client.isDynamic && client.tokenEndpointAuthMethod !== "none" && client.clientSecretHash;
+      if (requiresSecret && !input.client_secret) {
+        throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
+      }
       if (input.client_secret && client.clientSecretHash) {
         if (!timingSafeEqualHex(client.clientSecretHash, sha256Hex(input.client_secret))) {
           throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
@@ -213,12 +334,11 @@ export class OAuthService {
         ) {
           throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
         }
-        if (
-          codeToken.redirectUri &&
-          input.redirect_uri &&
-          codeToken.redirectUri !== input.redirect_uri
-        ) {
-          throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
+        if (codeToken.redirectUri) {
+          const mustMatch = client.isDynamic || Boolean(input.redirect_uri);
+          if (mustMatch && codeToken.redirectUri !== input.redirect_uri) {
+            throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
+          }
         }
 
         const grant = await this.oauthRepo.findGrantById(codeToken.grantId);

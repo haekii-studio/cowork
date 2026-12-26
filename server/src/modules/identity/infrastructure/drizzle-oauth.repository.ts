@@ -48,6 +48,8 @@ export class DrizzleOAuthRepository implements OAuthRepository {
         redirectUris: [...client.redirectUris],
         allowedOrigins: [...client.allowedOrigins],
         allowedScopes: [...client.allowedScopes],
+        tokenEndpointAuthMethod: client.tokenEndpointAuthMethod,
+        isDynamic: client.isDynamic,
         isActive: client.isActive,
         createdAt: client.createdAt,
         updatedAt: client.updatedAt,
@@ -59,6 +61,8 @@ export class DrizzleOAuthRepository implements OAuthRepository {
           redirectUris: [...client.redirectUris],
           allowedOrigins: [...client.allowedOrigins],
           allowedScopes: [...client.allowedScopes],
+          tokenEndpointAuthMethod: client.tokenEndpointAuthMethod,
+          isDynamic: client.isDynamic,
           isActive: client.isActive,
           updatedAt: client.updatedAt,
         },
@@ -196,6 +200,8 @@ export class DrizzleOAuthRepository implements OAuthRepository {
     return OAuthClient.reconstitute({
       ...row,
       allowedScopes: row.allowedScopes as OAuthScope[],
+      tokenEndpointAuthMethod: row.tokenEndpointAuthMethod,
+      isDynamic: row.isDynamic,
     });
   }
 

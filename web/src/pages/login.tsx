@@ -22,10 +22,22 @@ function deviceTypeIcon(type: DeviceType): IconName {
   return "monitor";
 }
 
+function sanitizeRedirectPath(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return undefined;
+  }
+  return trimmed;
+}
+
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { mfa?: string; preview?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { mfa?: string; preview?: string; redirect?: string } => ({
     mfa: String(search.mfa ?? "") === "1" ? "1" : undefined,
     preview: String(search.preview ?? "") === "1" ? "1" : undefined,
+    redirect: sanitizeRedirectPath(search.redirect),
   }),
   beforeLoad: async ({ context, search }) => {
     if (search.preview === "1") {
@@ -56,6 +68,9 @@ export const Route = createFileRoute("/login")({
       // 미인증 상태에서는 로그인 화면을 그대로 표시합니다.
     }
     if (authenticated) {
+      if (search.redirect) {
+        throw redirect({ href: search.redirect });
+      }
       throw redirect({ to: "/messages" });
     }
   },
@@ -67,7 +82,7 @@ export const Route = createFileRoute("/login")({
  * 비밀번호 로그인, 이메일 6자리 MFA 인증, 기기 한도 초과 세션 선택 흐름을 모두 유지합니다.
  */
 function LoginPage() {
-  const { mfa: previewMfa } = Route.useSearch();
+  const { mfa: previewMfa, redirect: redirectTarget } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -102,6 +117,10 @@ function LoginPage() {
       title: `${user.displayName}님, 반가워요`,
       color: "success",
     });
+    if (redirectTarget) {
+      window.location.assign(redirectTarget);
+      return;
+    }
     await navigate({ to: "/messages" });
   };
 

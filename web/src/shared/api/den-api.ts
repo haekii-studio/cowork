@@ -76,6 +76,7 @@ import type {
   NotificationView,
   OAuthAuthorizeDecidePayload,
   OAuthAuthorizeDecideView,
+  OAuthClientPreviewView,
   OAuthGrantView,
   OAuthScope,
   OntologyDomainGroup,
@@ -517,6 +518,10 @@ export const denApi = {
   },
 
   oauth: {
+    getClientPreview: (clientId: string) =>
+      apiRequest<OAuthClientPreviewView>(
+        `/api/v1/oauth/clients/${encodeURIComponent(clientId)}`,
+      ),
     authorizeDecide: (payload: OAuthAuthorizeDecidePayload) =>
       apiRequest<OAuthAuthorizeDecideView>("/api/v1/oauth/authorize/decide", {
         method: "POST",

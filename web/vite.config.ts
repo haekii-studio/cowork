@@ -56,6 +56,7 @@ export default defineConfig({
           /^\/api\//,
           /^\/mcp/,
           /^\/\.well-known\//,
+          /^\/oauth\/(token|register|revoke)$/,
           /^\/manifest\.webmanifest$/,
         ],
       },
@@ -79,6 +80,18 @@ export default defineConfig({
         changeOrigin: true,
       },
       "/.well-known": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: true,
+      },
+      "/oauth/token": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: true,
+      },
+      "/oauth/register": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: true,
+      },
+      "/oauth/revoke": {
         target: "http://127.0.0.1:3000",
         changeOrigin: true,
       },

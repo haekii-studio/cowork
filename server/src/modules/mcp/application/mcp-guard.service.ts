@@ -8,8 +8,10 @@ import type { TxManager } from "../../../shared/persistence/tx-manager";
 import { getCurrentTraceId } from "../../../shared/web/trace-id.context";
 import {
   IDENTITY_FACADE_TOKEN,
+  MCP_OAUTH_SCOPES,
   type AuthPrincipal,
   type IdentityFacade,
+  type PatScope,
   type ProjectAccessContext,
 } from "../../identity";
 import {
@@ -20,6 +22,7 @@ import type { McpAuditLogView, McpAuditStatus, McpGuardMode } from "./mcp.views"
 
 @Injectable()
 export class McpGuardService {
+  private static readonly ALLOWED_OAUTH_SCOPES = new Set<string>(MCP_OAUTH_SCOPES);
   private readonly logger = new Logger(McpGuardService.name);
 
   constructor(
@@ -49,11 +52,37 @@ export class McpGuardService {
       });
       throw new BusinessException(
         CommonErrorCode.UNAUTHORIZED,
-        "Remote MCP 연결에는 유효한 Bearer PAT가 필요합니다.",
+        "Remote MCP 연결에는 유효한 Bearer PAT 또는 OAuth 2.1 액세스 토큰이 필요합니다.",
       );
     }
 
-    const principal = await this.identity.authenticatePat(rawToken);
+    let principal = await this.identity.authenticatePat(rawToken);
+    if (!principal) {
+      const oauth = await this.identity.verifyOAuthAccessToken(rawToken);
+      if (oauth) {
+        const mappedScopes: PatScope[] = [];
+        for (const scope of oauth.scopes) {
+          if (McpGuardService.ALLOWED_OAUTH_SCOPES.has(scope)) {
+            mappedScopes.push(scope as PatScope);
+          }
+        }
+        principal = {
+          userId: oauth.userId,
+          email: oauth.email,
+          displayName: oauth.displayName,
+          title: oauth.title,
+          role: oauth.role,
+          roleIds: oauth.roleIds,
+          roleSlugs: oauth.roles,
+          permissions: oauth.permissions,
+          authType: "oauth",
+          oauthClientId: oauth.clientId,
+          scopes: mappedScopes,
+          allowedProjectIds: null,
+        };
+      }
+    }
+
     if (!principal || !principal.scopes.includes("mcp:read")) {
       await this.safeAudit({
         userId: principal?.userId ?? null,
@@ -67,7 +96,7 @@ export class McpGuardService {
       });
       throw new BusinessException(
         CommonErrorCode.UNAUTHORIZED,
-        "유효하지 않거나 mcp:read 스코프가 없는 PAT입니다.",
+        "유효하지 않거나 mcp:read 스코프가 없는 인증 토큰입니다.",
       );
     }
 
