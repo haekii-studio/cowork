@@ -96,6 +96,7 @@ import type {
   RegisteredAppView,
   RevisionView,
   RoleView,
+  RoomMemoryView,
   RotatedWebhookSecretView,
   RunRoutineResultView,
   SecurityAuditLogView,
@@ -179,6 +180,7 @@ export const denQueryKeys = {
   messagingMessages: (roomId: string) => ["messaging", "messages", roomId] as const,
   messagingAttachments: (roomId: string) => ["messaging", "attachments", roomId] as const,
   messagingSchedules: (roomId: string) => ["messaging", "schedules", roomId] as const,
+  messagingRoomMemories: (roomId: string) => ["messaging", "memories", roomId] as const,
   messagingBookmarks: ["messaging", "bookmarks"] as const,
   adminMessagingPolicy: ["admin", "messaging", "policy"] as const,
   invitations: ["admin", "invitations"] as const,
@@ -1610,6 +1612,30 @@ export const denApi = {
     listSchedules: (roomId: string) =>
       apiRequest<BotScheduleView[]>(
         `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules`,
+      ),
+    listRoomMemories: (roomId: string) =>
+      apiRequest<RoomMemoryView[]>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/memories`,
+      ),
+    createRoomMemory: (
+      roomId: string,
+      payload: {
+        category: AssistantMemoryCategory;
+        content: string;
+        importance?: number;
+      },
+    ) =>
+      apiRequest<RoomMemoryView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/memories`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    deleteRoomMemory: (roomId: string, memoryId: string) =>
+      apiRequest<void>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/memories/${encodeURIComponent(memoryId)}`,
+        { method: "DELETE" },
       ),
     createSchedule: (
       roomId: string,

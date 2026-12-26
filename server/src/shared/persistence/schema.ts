@@ -278,6 +278,11 @@ export const oauthClients = pgTable(
     redirectUris: text("redirect_uris").array().notNull().default(sql`'{}'::text[]`),
     allowedOrigins: text("allowed_origins").array().notNull().default(sql`'{}'::text[]`),
     allowedScopes: text("allowed_scopes").array().notNull().default(sql`'{}'::text[]`),
+    tokenEndpointAuthMethod: text("token_endpoint_auth_method")
+      .notNull()
+      .default("client_secret_post")
+      .$type<"none" | "client_secret_post" | "client_secret_basic">(),
+    isDynamic: boolean("is_dynamic").notNull().default(false),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -990,6 +995,7 @@ export const assistantMemories = pgTable(
     id: uuid("id").primaryKey(),
     scope: text("scope").notNull().default("personal").$type<"personal" | "team" | "org">(),
     profileId: uuid("profile_id").references(() => assistantProfiles.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id").references(() => chatRooms.id, { onDelete: "cascade" }),
     ownerUserId: uuid("owner_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -1011,6 +1017,9 @@ export const assistantMemories = pgTable(
     index("idx_assistant_memories_profile_active")
       .on(t.profileId, t.importance, t.updatedAt)
       .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_assistant_memories_room_active")
+      .on(t.roomId, t.importance, t.updatedAt)
+      .where(sql`${t.deletedAt} IS NULL AND ${t.roomId} IS NOT NULL`),
   ],
 );
 
@@ -1655,7 +1664,7 @@ export const chatBotRuns = pgTable(
     botId: uuid("bot_id")
       .notNull()
       .references(() => assistantProfiles.id, { onDelete: "cascade" }),
-    triggerType: text("trigger_type").notNull().$type<"dm" | "mention" | "schedule">(),
+    triggerType: text("trigger_type").notNull().$type<"dm" | "mention" | "command" | "schedule">(),
     triggerMessageId: uuid("trigger_message_id").references(() => chatMessages.id, {
       onDelete: "set null",
     }),

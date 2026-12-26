@@ -234,6 +234,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         and(
           eq(assistantMemories.scope, "personal"),
           eq(assistantMemories.ownerUserId, ownerUserId),
+          isNull(assistantMemories.roomId),
           isNull(assistantMemories.deletedAt),
         ),
       )
@@ -279,6 +280,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         and(
           eq(assistantMemories.scope, "personal"),
           eq(assistantMemories.ownerUserId, ownerUserId),
+          isNull(assistantMemories.roomId),
           isNull(assistantMemories.deletedAt),
           or(...matchers)!,
         ),
@@ -313,6 +315,50 @@ export class DrizzleAssistantRepository implements AssistantRepository {
     return rows.map((row) => AssistantMemory.reconstitute(row));
   }
 
+  async listRoomMemories(roomId: string, limit: number): Promise<AssistantMemory[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantMemories)
+      .where(
+        and(
+          eq(assistantMemories.scope, "team"),
+          eq(assistantMemories.roomId, roomId),
+          isNull(assistantMemories.deletedAt),
+        ),
+      )
+      .orderBy(desc(assistantMemories.importance), desc(assistantMemories.updatedAt))
+      .limit(limit);
+    return rows.map((row) => AssistantMemory.reconstitute(row));
+  }
+
+  async searchRoomMemories(
+    roomId: string,
+    query: string,
+    limit: number,
+  ): Promise<AssistantMemory[]> {
+    const terms = DrizzleAssistantRepository.extractTerms(query);
+    if (terms.length === 0) {
+      return this.listRoomMemories(roomId, limit);
+    }
+    const matchers = terms.map((term) => ilike(assistantMemories.content, `%${term}%`));
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantMemories)
+      .where(
+        and(
+          eq(assistantMemories.scope, "team"),
+          eq(assistantMemories.roomId, roomId),
+          isNull(assistantMemories.deletedAt),
+          or(...matchers)!,
+        ),
+      )
+      .orderBy(desc(assistantMemories.importance), desc(assistantMemories.updatedAt))
+      .limit(limit);
+    return rows.map((row) => AssistantMemory.reconstitute(row));
+  }
+
   async saveMemory(memory: AssistantMemory): Promise<void> {
     await this.tx
       .current()
@@ -321,6 +367,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         id: memory.id,
         scope: memory.scope,
         profileId: memory.profileId,
+        roomId: memory.roomId,
         ownerUserId: memory.ownerUserId,
         category: memory.category,
         content: memory.content,
@@ -334,6 +381,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         target: assistantMemories.id,
         set: {
           profileId: memory.profileId,
+          roomId: memory.roomId,
           category: memory.category,
           content: memory.content,
           importance: memory.importance,
@@ -496,12 +544,14 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       return and(
         eq(assistantMemories.scope, "org"),
         eq(assistantMemories.profileId, params.profileId),
+        isNull(assistantMemories.roomId),
       )!;
     }
     if (params.includeLegacyUnscoped) {
       return and(
         eq(assistantMemories.scope, "personal"),
         eq(assistantMemories.ownerUserId, params.ownerUserId),
+        isNull(assistantMemories.roomId),
         or(
           eq(assistantMemories.profileId, params.profileId),
           isNull(assistantMemories.profileId),
@@ -512,6 +562,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       eq(assistantMemories.scope, "personal"),
       eq(assistantMemories.ownerUserId, params.ownerUserId),
       eq(assistantMemories.profileId, params.profileId),
+      isNull(assistantMemories.roomId),
     )!;
   }
 

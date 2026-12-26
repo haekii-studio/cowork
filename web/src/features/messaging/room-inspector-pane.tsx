@@ -21,6 +21,7 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type {
+  AssistantMemoryCategory,
   BotScheduleKind,
   ChatAttachmentView,
   ChatRoomDetailView,
@@ -32,7 +33,14 @@ import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { formatFileSize } from "@/shared/ui/rich-editor/editor-utils";
 
-type InspectorTab = "members" | "files" | "schedules";
+type InspectorTab = "members" | "files" | "schedules" | "memories";
+
+const ROOM_MEMORY_CATEGORY_LABELS: Record<AssistantMemoryCategory, string> = {
+  fact: "결정 · 사실",
+  project: "프로젝트",
+  workflow: "업무 규칙",
+  preference: "협업 방식",
+};
 
 const CRON_PRESETS = [
   { label: "평일 오전 9시 (월~금)", value: "0 9 * * 1-5" },
@@ -77,6 +85,12 @@ export function RoomInspectorPane({
   const [schedCron, setSchedCron] = useState("0 9 * * 1-5");
   const [schedRunAt, setSchedRunAt] = useState("");
 
+  // 방 공유 기억 상태 (그룹 채팅방 전용 · 개인 기억과 격리)
+  const [memFormOpen, setMemFormOpen] = useState(false);
+  const [memCategory, setMemCategory] = useState<AssistantMemoryCategory>("fact");
+  const [memContent, setMemContent] = useState("");
+  const [memImportance, setMemImportance] = useState(3);
+
   const roomBotMembers = room.members.filter((m) => m.memberType === "bot" && m.botId);
   const existingUserIds = new Set(room.members.map((m) => m.userId).filter(Boolean));
   const existingBotIds = new Set(room.members.map((m) => m.botId).filter(Boolean));
@@ -94,6 +108,43 @@ export function RoomInspectorPane({
     queryKey: denQueryKeys.messagingSchedules(room.id),
     queryFn: () => denApi.messaging.listSchedules(room.id),
     enabled: tab === "schedules",
+  });
+
+  const roomMemoriesQuery = useQuery({
+    queryKey: denQueryKeys.messagingRoomMemories(room.id),
+    queryFn: () => denApi.messaging.listRoomMemories(room.id),
+    enabled: room.kind === "group" && tab === "memories",
+  });
+
+  const createRoomMemoryMutation = useMutation({
+    mutationFn: () =>
+      denApi.messaging.createRoomMemory(room.id, {
+        category: memCategory,
+        content: memContent.trim(),
+        importance: memImportance,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoomMemories(room.id) });
+      setMemContent("");
+      setMemImportance(3);
+      setMemFormOpen(false);
+      toast.show({ title: "방 공유 기억을 저장했어요.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "공유 기억 저장 실패",
+        description: err instanceof Error ? err.message : undefined,
+        color: "danger",
+      });
+    },
+  });
+
+  const deleteRoomMemoryMutation = useMutation({
+    mutationFn: (memoryId: string) => denApi.messaging.deleteRoomMemory(room.id, memoryId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoomMemories(room.id) });
+      toast.show({ title: "방 공유 기억을 삭제했어요.", color: "neutral" });
+    },
   });
 
   const addMembersMutation = useMutation({
@@ -212,6 +263,7 @@ export function RoomInspectorPane({
             <TabsTab value="members">참여자 ({room.members.length})</TabsTab>
             <TabsTab value="files">파일</TabsTab>
             <TabsTab value="schedules">일정 ({room.scheduleCount})</TabsTab>
+            {room.kind === "group" ? <TabsTab value="memories">공유 기억</TabsTab> : null}
           </TabsList>
         </Tabs>
       </div>
@@ -344,9 +396,11 @@ export function RoomInspectorPane({
                     </span>
                     <span className="den-inspector-member-sub">
                       {m.memberType === "bot"
-                        ? m.botScope === "org"
-                          ? "조직 봇 · @멘션 응답"
-                          : "개인 봇"
+                        ? m.botHandle
+                          ? `${m.botHandle} · ${m.botScope === "org" ? "조직 에이전트" : "개인 에이전트"}`
+                          : m.botScope === "org"
+                            ? "조직 에이전트 · @멘션 응답"
+                            : "개인 에이전트"
                         : m.role === "owner"
                           ? "방장"
                           : "참여자"}
@@ -593,6 +647,131 @@ export function RoomInspectorPane({
                         color="danger"
                         aria-label="일정 삭제"
                         onClick={() => deleteScheduleMutation.mutate(sched.id)}
+                      >
+                        <Icon name="trash" size={13} />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {room.kind === "group" && tab === "memories" ? (
+          <div className="den-stack-m">
+            <div className="den-inspector-tip-box">
+              <span className="den-muted">
+                이 기억은 현재 그룹 대화방의 에이전트만 참고하며, 각 팀원의 개인 에이전트 기억과는 완전히 격리돼요.
+              </span>
+            </div>
+
+            <Button
+              variant="outlined"
+              size="s"
+              start={<Icon name="plus" size={14} />}
+              onClick={() => setMemFormOpen((v) => !v)}
+            >
+              {memFormOpen ? "입력 닫기" : "방 공유 기억 추가"}
+            </Button>
+
+            {memFormOpen ? (
+              <form
+                className="den-inspector-form-box den-stack-s"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!memContent.trim()) return;
+                  createRoomMemoryMutation.mutate();
+                }}
+              >
+                <Field label="분류">
+                  <Select
+                    variant="filled"
+                    size="s"
+                    value={memCategory}
+                    onChange={(e) => setMemCategory(e.target.value as AssistantMemoryCategory)}
+                    aria-label="공유 기억 분류"
+                  >
+                    <option value="fact">결정 · 사실</option>
+                    <option value="project">프로젝트</option>
+                    <option value="workflow">업무 규칙</option>
+                    <option value="preference">협업 방식</option>
+                  </Select>
+                </Field>
+                <Field label="중요도">
+                  <Select
+                    variant="filled"
+                    size="s"
+                    value={String(memImportance)}
+                    onChange={(e) => setMemImportance(Number(e.target.value))}
+                    aria-label="공유 기억 중요도"
+                  >
+                    <option value="5">5 (최우선)</option>
+                    <option value="4">4 (높음)</option>
+                    <option value="3">3 (보통)</option>
+                    <option value="2">2 (낮음)</option>
+                    <option value="1">1 (참고)</option>
+                  </Select>
+                </Field>
+                <Field label="기억 내용" required>
+                  <Textarea
+                    variant="filled"
+                    rows={3}
+                    placeholder="예: 이 채널의 배포 공지는 매주 목요일 오후 4시에 정리해요."
+                    value={memContent}
+                    onChange={(e) => setMemContent(e.target.value)}
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  color="brand"
+                  variant="accent"
+                  size="s"
+                  loading={createRoomMemoryMutation.isPending}
+                  disabled={!memContent.trim()}
+                >
+                  저장하기
+                </Button>
+              </form>
+            ) : null}
+
+            <Divider decorative />
+
+            {roomMemoriesQuery.isLoading ? (
+              <div className="den-inbox-center-state">
+                <Spinner size="s" label="공유 기억 불러오는 중" />
+              </div>
+            ) : (roomMemoriesQuery.data ?? []).length === 0 ? (
+              <p className="den-muted" style={{ textAlign: "center", padding: "12px 4px", margin: 0 }}>
+                아직 저장된 방 공유 기억이 없어요. 위 버튼으로 추가하거나 채팅에서 &ldquo;/기억&rdquo; 명령으로 에이전트에게 저장을 요청해 보세요.
+              </p>
+            ) : (
+              <div className="den-stack-s">
+                {(roomMemoriesQuery.data ?? []).map((mem) => (
+                  <div key={mem.id} className="den-schedule-card">
+                    <div className="den-schedule-head">
+                      <Badge size="xs" variant="outlined" color="neutral">
+                        {ROOM_MEMORY_CATEGORY_LABELS[mem.category]}
+                      </Badge>
+                      <span className="den-muted" style={{ fontSize: "11px" }}>
+                        중요도 {mem.importance}
+                      </span>
+                    </div>
+                    <p className="den-schedule-prompt">{mem.content}</p>
+                    <div className="den-schedule-actions">
+                      <span className="den-muted" style={{ fontSize: "11px", marginRight: "auto" }}>
+                        {formatRelativeDate(mem.updatedAt)}
+                      </span>
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        color="danger"
+                        aria-label="공유 기억 삭제"
+                        loading={
+                          deleteRoomMemoryMutation.isPending &&
+                          deleteRoomMemoryMutation.variables === mem.id
+                        }
+                        onClick={() => deleteRoomMemoryMutation.mutate(mem.id)}
                       >
                         <Icon name="trash" size={13} />
                       </Button>

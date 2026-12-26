@@ -61,6 +61,7 @@ interface DenChatComposerEditorProps {
   onAttachFile?: () => void;
   onOpenSchedules?: () => void;
   onResetContext?: () => void;
+  hasBot?: boolean;
 }
 
 const DenMentionNode = Node.create({
@@ -125,6 +126,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
       onAttachFile,
       onOpenSchedules,
       onResetContext,
+      hasBot = false,
     },
     ref,
   ) {
@@ -145,6 +147,58 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
 
     const allSlashCommands = useMemo<SlashCommandItem[]>(() => {
       const actions: SlashCommandItem[] = [];
+      if (hasBot) {
+        const botCommands: Array<{
+          cmd: string;
+          label: string;
+          desc: string;
+          keywords: string[];
+          icon: SlashCommandItem["icon"];
+        }> = [
+          {
+            cmd: "/요약 ",
+            label: "대화 요약 (/요약)",
+            desc: "최근 대화와 결정 사항을 요약해 달라고 요청해요",
+            keywords: ["요약", "summary", "정리"],
+            icon: "file-text",
+          },
+          {
+            cmd: "/온톨로지 ",
+            label: "온톨로지 조회 (/온톨로지)",
+            desc: "근거 entityKey와 함께 회사 지식을 찾아봐요",
+            keywords: ["온톨로지", "지식", "ontology", "검색"],
+            icon: "layers",
+          },
+          {
+            cmd: "/스킬 ",
+            label: "스킬 탐색 (/스킬)",
+            desc: "카탈로그에서 관련 스킬이나 문서를 찾아봐요",
+            keywords: ["스킬", "skill", "가이드"],
+            icon: "sparkles",
+          },
+          {
+            cmd: "/기억 ",
+            label: "방 공유 기억 (/기억)",
+            desc: "이 방의 공유 기억을 조회하거나 새 결정을 저장해요",
+            keywords: ["기억", "메모", "memory", "공유기억"],
+            icon: "bookmark",
+          },
+        ];
+        for (const item of botCommands) {
+          actions.push({
+            id: `bot-cmd-${item.cmd.trim()}`,
+            group: "action",
+            label: item.label,
+            description: item.desc,
+            keywords: item.keywords,
+            icon: item.icon,
+            badge: item.cmd.trim(),
+            run: (ed) => {
+              ed.chain().focus().insertContent(item.cmd).run();
+            },
+          });
+        }
+      }
       if (onAttachFile) {
         actions.push({
           id: "action-attach",
@@ -207,7 +261,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
       }));
 
       return [...actions, ...blocks, ...knowledge];
-    }, [entityCandidates, onAttachFile, onOpenSchedules, onResetContext]);
+    }, [entityCandidates, hasBot, onAttachFile, onOpenSchedules, onResetContext]);
 
     const filteredMentions = useMemo(() => {
       if (!activeTrigger || activeTrigger.trigger !== "@") return [];

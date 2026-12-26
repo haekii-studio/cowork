@@ -16,6 +16,8 @@ import { MESSAGING_QUERY } from "./application/messaging.query";
 import { MessagingPolicyController } from "./application/policy/messaging-policy.controller";
 import { MessagingPolicyService } from "./application/policy/messaging-policy.service";
 import { MessagingWsGateway } from "./application/realtime/messaging-ws.gateway";
+import { RoomMemoriesController } from "./application/rooms/room-memories.controller";
+import { RoomMemoriesService } from "./application/rooms/room-memories.service";
 import { RoomsController } from "./application/rooms/rooms.controller";
 import { RoomsService } from "./application/rooms/rooms.service";
 import { BotTurnOrchestrator } from "./application/runtime/bot-turn.orchestrator";
@@ -51,6 +53,7 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
   ],
   controllers: [
     RoomsController,
+    RoomMemoriesController,
     MessagesController,
     ApprovalsController,
     SchedulesController,
@@ -75,6 +78,7 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
     MessagingPresenter,
     BotTurnOrchestrator,
     RoomsService,
+    RoomMemoriesService,
     MessagesService,
     ApprovalsService,
     SchedulesService,

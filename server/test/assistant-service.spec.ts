@@ -102,6 +102,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       },
     ) => {
       if (m.deletedAt !== null) return false;
+      if (m.roomId !== null || m.scope === "team") return false;
       if (params.scope === "org") {
         return m.scope === "org" && m.profileId === params.profileId;
       }
@@ -168,6 +169,16 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         Array.from(memories.values())
           .filter((m) => matchesMemory(m, params))
           .slice(0, params.limit),
+      listRoomMemories: async (roomId, limit) =>
+        Array.from(memories.values())
+          .filter((m) => m.isRoomMemoryOf(roomId))
+          .slice(0, limit),
+      searchRoomMemories: async (roomId, query, limit) => {
+        const q = query.trim().toLowerCase();
+        return Array.from(memories.values())
+          .filter((m) => m.isRoomMemoryOf(roomId) && (!q || m.content.toLowerCase().includes(q)))
+          .slice(0, limit);
+      },
       saveMemory: async (m) => {
         memories.set(m.id, m);
       },

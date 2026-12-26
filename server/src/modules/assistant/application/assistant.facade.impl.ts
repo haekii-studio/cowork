@@ -1,7 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
-import type { AssistantFacade, BotSummary, BotTurnInput, BotTurnResult } from "../assistant.facade";
+import type {
+  AssistantFacade,
+  AssistantMemoryCategory,
+  BotSummary,
+  BotTurnInput,
+  BotTurnResult,
+  RoomMemorySummary,
+} from "../assistant.facade";
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from "../domain/assistant.repository";
 import { AssistantService } from "./chat/assistant.service";
 
@@ -31,6 +38,25 @@ export class AssistantFacadeImpl implements AssistantFacade {
 
   findReadableBot(botId: string, userId: string): Promise<BotSummary | null> {
     return this.assistantService.findReadableBotSummary(botId, userId);
+  }
+
+  listRoomMemories(roomId: string, limit?: number): Promise<RoomMemorySummary[]> {
+    return this.assistantService.listRoomMemorySummaries(roomId, limit);
+  }
+
+  createRoomMemory(params: {
+    roomId: string;
+    ownerUserId: string;
+    profileId?: string | null;
+    category: AssistantMemoryCategory;
+    content: string;
+    importance?: number;
+  }): Promise<RoomMemorySummary> {
+    return this.assistantService.createRoomMemorySummary(params);
+  }
+
+  deleteRoomMemory(roomId: string, memoryId: string): Promise<boolean> {
+    return this.assistantService.deleteRoomMemoryByRoom(roomId, memoryId);
   }
 
   runBotTurn(input: BotTurnInput): Promise<BotTurnResult> {

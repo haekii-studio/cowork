@@ -1198,6 +1198,18 @@ export interface DirectoryBotSummary {
   isDefault: boolean;
 }
 
+export interface RoomMemoryView {
+  id: string;
+  roomId: string;
+  profileId: string | null;
+  ownerUserId: string;
+  category: AssistantMemoryCategory;
+  content: string;
+  importance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MessagingDirectoryView {
   users: DirectoryUserSummary[];
   bots: DirectoryBotSummary[];
@@ -1209,6 +1221,7 @@ export interface ChatRoomMemberView {
   role: ChatMemberRole;
   userId: string | null;
   botId: string | null;
+  botHandle?: string | null;
   displayName: string;
   email: string | null;
   botScope: AssistantScope | null;

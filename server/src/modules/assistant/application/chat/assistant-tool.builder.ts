@@ -37,6 +37,7 @@ export class AssistantToolBuilder {
       profileId,
       profileScope,
       includeLegacyUnscoped,
+      roomMemoryRoomId,
     } = params;
 
     const readTools: AgentRuntimeTool[] = [
@@ -196,7 +197,9 @@ export class AssistantToolBuilder {
       },
       {
         name: "memory_search",
-        description: "현재 사용자의 개인 장기 기억에서 관련 항목을 검색합니다(본인 전용).",
+        description: roomMemoryRoomId
+          ? "현재 팀 대화방의 공유 기억에서 관련 항목을 검색합니다(개인 기억과 완전 격리)."
+          : "현재 사용자의 개인 장기 기억에서 관련 항목을 검색합니다(본인 전용).",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -210,16 +213,18 @@ export class AssistantToolBuilder {
           const q = String(args.q ?? "").trim();
           const limit = typeof args.limit === "number" ? Math.min(15, Math.max(1, args.limit)) : 8;
           const items = await this.tx.inReadTx(() =>
-            profileId && profileScope
-              ? this.repo.searchMemoriesByProfile({
-                  profileId,
-                  scope: profileScope,
-                  ownerUserId: principal.userId,
-                  includeLegacyUnscoped,
-                  query: q,
-                  limit,
-                })
-              : this.repo.searchPersonalMemories(principal.userId, q, limit),
+            roomMemoryRoomId
+              ? this.repo.searchRoomMemories(roomMemoryRoomId, q, limit)
+              : profileId && profileScope
+                ? this.repo.searchMemoriesByProfile({
+                    profileId,
+                    scope: profileScope,
+                    ownerUserId: principal.userId,
+                    includeLegacyUnscoped,
+                    query: q,
+                    limit,
+                  })
+                : this.repo.searchPersonalMemories(principal.userId, q, limit),
           );
           return items.map((m) => ({
             id: m.id,
@@ -231,7 +236,9 @@ export class AssistantToolBuilder {
       },
       {
         name: "memory_save",
-        description: "사용자의 지속적인 업무 선호·역할·프로젝트 맥락을 장기 기억에 저장합니다.",
+        description: roomMemoryRoomId
+          ? "현재 팀 대화방 참여자가 함께 참고할 결정 사항이나 맥락을 방 공유 기억에 저장합니다(개인 기억과 격리)."
+          : "사용자의 지속적인 업무 선호·역할·프로젝트 맥락을 장기 기억에 저장합니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -246,21 +253,40 @@ export class AssistantToolBuilder {
           const content = String(args.content ?? "").trim();
           const category = AssistantToolBuilder.asMemoryCategory(args.category);
           const importance = typeof args.importance === "number" ? args.importance : 3;
-          const memory = AssistantMemory.createForBot({
-            id: crypto.randomUUID(),
-            scope: profileScope === "org" ? "org" : "personal",
-            profileId: profileId ?? null,
-            ownerUserId: principal.userId,
-            category,
-            content,
-            importance,
-            sourceThreadId: threadId,
-            now: this.clock.now(),
-          });
+          const memory = roomMemoryRoomId
+            ? AssistantMemory.createRoomShared({
+                id: crypto.randomUUID(),
+                roomId: roomMemoryRoomId,
+                profileId: profileId ?? null,
+                ownerUserId: principal.userId,
+                category,
+                content,
+                importance,
+                sourceThreadId: threadId,
+                now: this.clock.now(),
+              })
+            : AssistantMemory.createForBot({
+                id: crypto.randomUUID(),
+                scope: profileScope === "org" ? "org" : "personal",
+                profileId: profileId ?? null,
+                ownerUserId: principal.userId,
+                category,
+                content,
+                importance,
+                sourceThreadId: threadId,
+                now: this.clock.now(),
+              });
           await this.tx.inWriteTx(async () => {
             await this.repo.saveMemory(memory);
           });
-          return { saved: true, id: memory.id, category: memory.category, content: memory.content };
+          return {
+            saved: true,
+            id: memory.id,
+            scope: memory.scope,
+            roomId: memory.roomId,
+            category: memory.category,
+            content: memory.content,
+          };
         },
       },
     ];
@@ -482,6 +508,7 @@ export interface CoreToolBuildParams {
   profileScope?: "personal" | "team" | "org";
   includeLegacyUnscoped?: boolean;
   includeWriteApprovalTools?: boolean;
+  roomMemoryRoomId?: string | null;
   createExternalApproval?: (proposal: {
     toolName: string;
     title: string;

@@ -151,6 +151,7 @@ export class DrizzleAssistantQuery implements AssistantQuery {
         and(
           eq(assistantMemories.scope, "personal"),
           eq(assistantMemories.ownerUserId, ownerUserId),
+          isNull(assistantMemories.roomId),
           isNull(assistantMemories.deletedAt),
         ),
       )
@@ -380,12 +381,14 @@ export class DrizzleAssistantQuery implements AssistantQuery {
       return and(
         eq(assistantMemories.scope, "org"),
         eq(assistantMemories.profileId, params.profileId),
+        isNull(assistantMemories.roomId),
       )!;
     }
     if (params.includeLegacyUnscoped) {
       return and(
         eq(assistantMemories.scope, "personal"),
         eq(assistantMemories.ownerUserId, params.ownerUserId),
+        isNull(assistantMemories.roomId),
         or(
           eq(assistantMemories.profileId, params.profileId),
           isNull(assistantMemories.profileId),
@@ -396,6 +399,7 @@ export class DrizzleAssistantQuery implements AssistantQuery {
       eq(assistantMemories.scope, "personal"),
       eq(assistantMemories.ownerUserId, params.ownerUserId),
       eq(assistantMemories.profileId, params.profileId),
+      isNull(assistantMemories.roomId),
     )!;
   }
 }

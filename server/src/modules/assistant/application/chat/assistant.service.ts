@@ -861,9 +861,23 @@ export class AssistantService {
     const lastUserMessage =
       [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
+    const isGroupRoom = input.roomKind === "group" && Boolean(input.roomId);
+    const memoryEnabled = profile.coreConnections.memory !== false;
+    const memoryMode: "personal" | "room" | "org" = isGroupRoom
+      ? "room"
+      : profile.scope === "org"
+        ? "org"
+        : "personal";
+
     const [equipments, memories, ontologyMatches] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
-      this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, lastUserMessage)),
+      memoryEnabled
+        ? this.tx.inReadTx(() =>
+            isGroupRoom
+              ? this.loadRelevantRoomMemories(input.roomId!, lastUserMessage)
+              : this.loadRelevantMemories(profile, principal.userId, lastUserMessage),
+          )
+        : Promise.resolve([]),
       this.loadRelevantOntology(lastUserMessage),
     ]);
 
@@ -879,7 +893,8 @@ export class AssistantService {
         threadId: crypto.randomUUID(),
         profileId: profile.id,
         profileScope: profile.scope,
-        includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+        includeLegacyUnscoped: !isGroupRoom && profile.scope === "personal" && profile.isDefault,
+        roomMemoryRoomId: isGroupRoom ? input.roomId! : null,
         includeWriteApprovalTools: input.allowWriteApprovals !== false,
         createExternalApproval: input.onApprovalProposal,
         onApprovalCreated: () => undefined,
@@ -917,6 +932,7 @@ export class AssistantService {
         equippedSkills,
         equippedMcpSummaries: finalMcpSummaries,
         memories,
+        memoryMode,
         relevantOntology: ontologyMatches,
         rollingSummary: input.rollingSummary ?? "",
       });
@@ -1343,6 +1359,86 @@ export class AssistantService {
     }
 
     return { equippedSkills, remoteMcpTargets, mcpSummaries };
+  }
+
+  async listRoomMemorySummaries(roomId: string, limit = 100): Promise<RoomMemorySummary[]> {
+    const items = await this.tx.inReadTx(() => this.repo.listRoomMemories(roomId, limit));
+    return items.map((m) => ({
+      id: m.id,
+      roomId: m.roomId ?? roomId,
+      profileId: m.profileId,
+      ownerUserId: m.ownerUserId,
+      category: m.category,
+      content: m.content,
+      importance: m.importance,
+      createdAt: m.createdAt.toISOString(),
+      updatedAt: m.updatedAt.toISOString(),
+    }));
+  }
+
+  async createRoomMemorySummary(params: {
+    roomId: string;
+    ownerUserId: string;
+    profileId?: string | null;
+    category: AssistantMemoryCategory;
+    content: string;
+    importance?: number;
+  }): Promise<RoomMemorySummary> {
+    const memory = AssistantMemory.createRoomShared({
+      id: crypto.randomUUID(),
+      roomId: params.roomId,
+      profileId: params.profileId ?? null,
+      ownerUserId: params.ownerUserId,
+      category: params.category,
+      content: params.content,
+      importance: params.importance,
+      now: this.clock.now(),
+    });
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveMemory(memory);
+    });
+    return {
+      id: memory.id,
+      roomId: memory.roomId ?? params.roomId,
+      profileId: memory.profileId,
+      ownerUserId: memory.ownerUserId,
+      category: memory.category,
+      content: memory.content,
+      importance: memory.importance,
+      createdAt: memory.createdAt.toISOString(),
+      updatedAt: memory.updatedAt.toISOString(),
+    };
+  }
+
+  async deleteRoomMemoryByRoom(roomId: string, memoryId: string): Promise<boolean> {
+    const memory = await this.tx.inReadTx(() => this.repo.findMemoryById(memoryId));
+    if (!memory || !memory.isRoomMemoryOf(roomId)) {
+      return false;
+    }
+    memory.softDelete(this.clock.now());
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveMemory(memory);
+    });
+    return true;
+  }
+
+  private async loadRelevantRoomMemories(
+    roomId: string,
+    queryText: string,
+  ): Promise<AssistantMemory[]> {
+    const matched = await this.repo.searchRoomMemories(roomId, queryText, 6);
+    if (matched.length >= 6) return matched;
+    const recent = await this.repo.listRoomMemories(roomId, 8);
+    const seen = new Set(matched.map((m) => m.id));
+    const merged = [...matched];
+    for (const item of recent) {
+      if (!seen.has(item.id)) {
+        merged.push(item);
+        seen.add(item.id);
+      }
+      if (merged.length >= 8) break;
+    }
+    return merged;
   }
 
   private async loadRelevantMemories(

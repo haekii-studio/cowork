@@ -70,6 +70,8 @@ export interface AssistantRepository {
     query: string;
     limit: number;
   }): Promise<AssistantMemory[]>;
+  listRoomMemories(roomId: string, limit: number): Promise<AssistantMemory[]>;
+  searchRoomMemories(roomId: string, query: string, limit: number): Promise<AssistantMemory[]>;
   saveMemory(memory: AssistantMemory): Promise<void>;
 
   findThreadById(threadId: string): Promise<AssistantThread | null>;
