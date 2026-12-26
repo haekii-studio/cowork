@@ -19,7 +19,7 @@ echo "[den] DB 마이그레이션을 실행합니다..."
 echo "[den] 백엔드(:3000)와 프론트엔드(:5173)를 동시에 실행합니다."
 (cd server && pnpm dev) &
 SERVER_PID=$!
-(cd web && pnpm dev) &
+(cd client && pnpm dev:web) &
 WEB_PID=$!
 
 trap 'kill "$SERVER_PID" "$WEB_PID" 2>/dev/null || true' EXIT INT TERM

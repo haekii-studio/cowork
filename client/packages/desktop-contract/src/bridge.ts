@@ -1,0 +1,33 @@
+import type {
+  ConnectionCatalogDocument,
+  DesktopCapabilities,
+  DesktopPlatformInfo,
+  LocalProviderSummary,
+  WindowState,
+} from "./schemas.js";
+
+/**
+ * preload 스크립트가 `window.coopDesktop`으로 노출하는 타입 안전 브릿지 계약입니다.
+ * 앱 셸과 웹 번들이 따로 갱신될 수 있으므로 추후 확장 메서드는 optional로 추가합니다.
+ */
+export interface DesktopBridge {
+  readonly capabilities: DesktopCapabilities;
+  getInfo(): Promise<DesktopPlatformInfo>;
+  openExternal(url: string): Promise<void>;
+  readonly window: {
+    minimize(): Promise<void>;
+    toggleMaximize(): Promise<WindowState>;
+    close(): Promise<void>;
+    getState(): Promise<WindowState>;
+    onStateChanged(listener: (state: WindowState) => void): () => void;
+  };
+  readonly hosts: {
+    getCatalog(): Promise<ConnectionCatalogDocument>;
+    setCatalog(catalog: ConnectionCatalogDocument): Promise<ConnectionCatalogDocument>;
+  };
+  readonly providers: {
+    list(): Promise<LocalProviderSummary[]>;
+    refresh(): Promise<LocalProviderSummary[]>;
+    onStatusChanged(listener: (providers: LocalProviderSummary[]) => void): () => void;
+  };
+}

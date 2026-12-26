@@ -4,13 +4,17 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
-# 1. 프론트엔드 빌드 (web/)
+# 1. 웹 클라이언트 빌드 (client/apps/web — 데스크톱 네이티브 바이너리 제외)
 FROM base AS web-builder
-WORKDIR /build/web
-COPY web/package.json web/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
-COPY web/ ./
-RUN pnpm build
+WORKDIR /build/client
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
+COPY client/pnpm-workspace.yaml client/package.json client/pnpm-lock.yaml ./
+COPY client/packages/desktop-contract/package.json ./packages/desktop-contract/
+COPY client/apps/web/package.json ./apps/web/
+RUN pnpm install --frozen-lockfile --filter @coop/web...
+COPY client/packages/desktop-contract ./packages/desktop-contract
+COPY client/apps/web ./apps/web
+RUN pnpm --filter @coop/web... build
 
 # 2. 백엔드 빌드 (server/)
 FROM base AS server-builder
@@ -38,7 +42,7 @@ COPY --from=server-builder /build/server/package.json ./package.json
 COPY --from=server-builder /build/server/node_modules ./node_modules
 COPY --from=server-builder /build/server/dist ./dist
 COPY --from=server-builder /build/server/drizzle ./drizzle
-COPY --from=web-builder /build/web/dist ./public
+COPY --from=web-builder /build/client/apps/web/dist ./public
 
 RUN mkdir -p /app/data/sync-cache /app/data/uploads /app/data/blobs && chown -R node:node /app/data
 USER node

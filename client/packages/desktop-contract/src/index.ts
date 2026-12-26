@@ -1,0 +1,26 @@
+export { DESKTOP_IPC_CHANNELS, type DesktopIpcChannel } from "./channels.js";
+export {
+  ConnectionCatalogDocumentSchema,
+  DesktopCapabilitiesSchema,
+  DesktopPlatformInfoSchema,
+  HostCredentialSchema,
+  HostProfileSchema,
+  LocalProviderKindSchema,
+  LocalProviderStatusSchema,
+  LocalProviderSummaryListSchema,
+  LocalProviderSummarySchema,
+  OpenExternalRequestSchema,
+  WindowStateSchema,
+  createEmptyConnectionCatalog,
+  type ConnectionCatalogDocument,
+  type DesktopCapabilities,
+  type DesktopPlatformInfo,
+  type HostCredential,
+  type HostProfile,
+  type LocalProviderKind,
+  type LocalProviderStatus,
+  type LocalProviderSummary,
+  type OpenExternalRequest,
+  type WindowState,
+} from "./schemas.js";
+export type { DesktopBridge } from "./bridge.js";

@@ -22,7 +22,7 @@ try {
 
 Write-Host "[den] 백엔드(:3000)와 프론트엔드(:5173)를 동시에 실행합니다. 종료하려면 Ctrl+C를 누르세요."
 $serverJob = Start-Process -FilePath "pnpm" -ArgumentList "dev" -WorkingDirectory "$Root\server" -NoNewWindow -PassThru
-$webJob = Start-Process -FilePath "pnpm" -ArgumentList "dev" -WorkingDirectory "$Root\web" -NoNewWindow -PassThru
+$webJob = Start-Process -FilePath "pnpm" -ArgumentList "dev:web" -WorkingDirectory "$Root\client" -NoNewWindow -PassThru
 
 try {
   Wait-Process -Id $serverJob.Id, $webJob.Id

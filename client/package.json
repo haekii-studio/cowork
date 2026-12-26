@@ -1,0 +1,20 @@
+{
+  "name": "@coop/client",
+  "version": "0.3.0-rc.1",
+  "private": true,
+  "type": "module",
+  "description": "Co-op 멀티 플랫폼 클라이언트 워크스페이스 (웹/PWA · Electron 데스크톱 · 추후 Capacitor 모바일)",
+  "scripts": {
+    "dev:web": "pnpm --filter @coop/web dev",
+    "dev:desktop": "pnpm --filter @coop/desktop dev",
+    "build:web": "pnpm --filter @coop/web... build",
+    "build:app": "pnpm --filter @coop/desktop-contract build && pnpm --filter @coop/web build:app",
+    "build:desktop": "pnpm --filter @coop/desktop... build",
+    "check:web": "pnpm --filter @coop/web... check",
+    "check:desktop": "pnpm --filter @coop/desktop... check",
+    "check": "pnpm -r check"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

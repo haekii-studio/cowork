@@ -1,0 +1,28 @@
+{
+  "name": "@coop/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Co-op Electron 데스크톱 클라이언트 셸 (커스텀 프로토콜 · 보안 저장소 · IPC · 추후 로컬 프로바이더 엔진)",
+  "main": "./dist/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.ts\"",
+    "check": "pnpm typecheck && pnpm lint && pnpm build"
+  },
+  "dependencies": {
+    "@coop/desktop-contract": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@types/node": "catalog:",
+    "electron": "^35.1.5",
+    "esbuild": "^0.25.2",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
+  }
+}
