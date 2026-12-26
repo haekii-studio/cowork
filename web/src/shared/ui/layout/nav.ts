@@ -6,11 +6,16 @@ export type NavSpace = "workspace" | "account" | "admin";
 export type DenNavPath =
   | "/"
   | "/messages"
+  | "/inbox"
+  | "/org"
   | "/explore"
   | "/notifications"
   | "/ontology"
   | "/catalog"
   | "/account"
+  | "/account/profile"
+  | "/account/notifications"
+  | "/account/chat"
   | "/account/bot"
   | "/account/display"
   | "/account/developer"
@@ -22,6 +27,7 @@ export type DenNavPath =
   | "/admin/bots"
   | "/admin/llm"
   | "/admin/branding"
+  | "/admin/messaging"
   | "/admin/mail"
   | "/admin/storage"
   | "/admin/teams"
@@ -45,9 +51,46 @@ export interface NavItem {
 }
 
 /**
- * UI v2 재구축 진행 중: 확정된 화면만 단계적으로 연결합니다.
+ * UI v2 워크스페이스 핵심 탐색 항목 (사이드바 상단 고정 · 모바일 PhoneBar · 검색용).
  */
-export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [];
+export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: "ws-messages",
+    to: "/messages",
+    matchPaths: ["/messages"],
+    label: "대화",
+    shortLabel: "대화",
+    description: "채널 · 그룹 · 다이렉트 메시지",
+    icon: "chat-round",
+  },
+  {
+    id: "ws-inbox",
+    to: "/inbox",
+    matchPaths: ["/inbox", "/notifications"],
+    label: "받은함",
+    shortLabel: "받은함",
+    description: "승인 요청 · 멘션 · 외부 제품 알림 · 저장됨",
+    icon: "bell",
+  },
+  {
+    id: "ws-org",
+    to: "/org",
+    matchPaths: ["/org"],
+    label: "조직",
+    shortLabel: "조직",
+    description: "멤버 · 에이전트 · 팀 디렉토리",
+    icon: "sprout",
+  },
+  {
+    id: "ws-apps",
+    to: "/explore",
+    matchPaths: ["/explore", "/apps"],
+    label: "제품",
+    shortLabel: "제품",
+    description: "연결된 외부 제품 실행",
+    icon: "widget-4",
+  },
+];
 
 /** 주 사이드바에서 분리된 온톨로지 항목(v2 재구축 전 비노출) */
 export const ONTOLOGY_SEARCH_NAV_ITEM: NavItem = {
@@ -59,14 +102,57 @@ export const ONTOLOGY_SEARCH_NAV_ITEM: NavItem = {
 };
 
 export const NOTIFICATIONS_NAV_ITEM: NavItem = {
-  to: "/notifications",
-  label: "알림함",
-  shortLabel: "알림",
-  description: "인앱 알림 · 채팅 멘션",
+  to: "/inbox",
+  label: "받은함",
+  shortLabel: "받은함",
+  description: "외부 제품 알림 · 멘션 · 승인 요청",
   icon: "bell",
 };
 
-export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [];
+export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: "acc-profile",
+    to: "/account",
+    exact: true,
+    matchPaths: ["/account/profile"],
+    label: "내 프로필 · 상태",
+    shortLabel: "프로필",
+    description: "표시 이름 · 직함 · 상태 프리셋 · 소속 팀",
+    icon: "user-id",
+  },
+  {
+    id: "acc-notifications",
+    to: "/account/notifications",
+    label: "알림 · 방해 금지",
+    shortLabel: "알림",
+    description: "전역 알림 수준 · 방해 금지 시간대 · 키워드",
+    icon: "bell",
+  },
+  {
+    id: "acc-chat",
+    to: "/account/chat",
+    label: "채팅 · 에이전트",
+    shortLabel: "채팅",
+    description: "전송 키 · 대화 밀도 · 에이전트 표시 · 허용 도구",
+    icon: "chat-round",
+  },
+  {
+    id: "acc-display",
+    to: "/account/display",
+    label: "화면",
+    shortLabel: "화면",
+    description: "밝기 모드 · 화면 배치 · 크기 · 크루 캐릭터",
+    icon: "palette",
+  },
+  {
+    id: "acc-developer",
+    to: "/account/developer",
+    label: "보안 · 연결 · 개발자",
+    shortLabel: "보안",
+    description: "비밀번호 · 로그인 기기 · SSO 연결 · MCP 토큰",
+    icon: "shield-lock",
+  },
+];
 
 export interface NavGroup {
   label: string;
@@ -134,6 +220,17 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
         icon: "shield-lock",
         adminOnly: true,
         requiredPermission: "roles.read",
+      },
+      {
+        id: "admin-messaging",
+        to: "/admin/messaging",
+        matchPaths: ["/admin/messaging"],
+        label: "메시징",
+        shortLabel: "메시징",
+        description: "기본 채널 · 첨부 제한 · 에이전트 승인 · 예산 정책",
+        icon: "chat-round",
+        adminOnly: true,
+        requiredPermission: "settings.read",
       },
     ],
   },
@@ -221,7 +318,11 @@ export function getSpaceTitle(space: NavSpace): string {
 }
 
 export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
-  return [...(isAdmin ? ADMIN_NAV_ITEMS.filter((item) => !item.disabled) : [])];
+  return [
+    ...WORKSPACE_NAV_ITEMS,
+    ...ACCOUNT_NAV_ITEMS,
+    ...(isAdmin ? ADMIN_NAV_ITEMS.filter((item) => !item.disabled) : []),
+  ];
 }
 
 export function findNavItemByPathname(

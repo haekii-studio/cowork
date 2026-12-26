@@ -16,13 +16,18 @@ import { Route as SetupRouteImport } from './../../pages/setup'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
 import { Route as AppExploreRouteImport } from './../../pages/_app/explore'
+import { Route as AppInboxRouteImport } from './../../pages/_app/inbox'
 import { Route as AppNotificationsRouteImport } from './../../pages/_app/notifications'
+import { Route as AppOrgRouteImport } from './../../pages/_app/org'
 import { Route as AppSearchRouteImport } from './../../pages/_app/search'
 import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
 import { Route as AppAccountBotRouteImport } from './../../pages/_app/account/bot'
+import { Route as AppAccountChatRouteImport } from './../../pages/_app/account/chat'
 import { Route as AppAccountDeveloperRouteImport } from './../../pages/_app/account/developer'
 import { Route as AppAccountDisplayRouteImport } from './../../pages/_app/account/display'
+import { Route as AppAccountNotificationsRouteImport } from './../../pages/_app/account/notifications'
+import { Route as AppAccountProfileRouteImport } from './../../pages/_app/account/profile'
 import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/index'
 import { Route as AppAdminAgentsRouteImport } from './../../pages/_app/admin/agents'
 import { Route as AppAdminAuditLogsRouteImport } from './../../pages/_app/admin/audit-logs'
@@ -33,6 +38,7 @@ import { Route as AppAdminGroupsRouteImport } from './../../pages/_app/admin/gro
 import { Route as AppAdminLlmRouteImport } from './../../pages/_app/admin/llm'
 import { Route as AppAdminMailRouteImport } from './../../pages/_app/admin/mail'
 import { Route as AppAdminMembersRouteImport } from './../../pages/_app/admin/members'
+import { Route as AppAdminMessagingRouteImport } from './../../pages/_app/admin/messaging'
 import { Route as AppAdminRolesRouteImport } from './../../pages/_app/admin/roles'
 import { Route as AppAdminSmtpRouteImport } from './../../pages/_app/admin/smtp'
 import { Route as AppAdminStorageRouteImport } from './../../pages/_app/admin/storage'
@@ -86,9 +92,19 @@ const AppExploreRoute = AppExploreRouteImport.update({
   path: '/explore',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInboxRoute = AppInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrgRoute = AppOrgRouteImport.update({
+  id: '/org',
+  path: '/org',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSearchRoute = AppSearchRouteImport.update({
@@ -111,6 +127,11 @@ const AppAccountBotRoute = AppAccountBotRouteImport.update({
   path: '/account/bot',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAccountChatRoute = AppAccountChatRouteImport.update({
+  id: '/account/chat',
+  path: '/account/chat',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAccountDeveloperRoute = AppAccountDeveloperRouteImport.update({
   id: '/account/developer',
   path: '/account/developer',
@@ -119,6 +140,16 @@ const AppAccountDeveloperRoute = AppAccountDeveloperRouteImport.update({
 const AppAccountDisplayRoute = AppAccountDisplayRouteImport.update({
   id: '/account/display',
   path: '/account/display',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountNotificationsRoute = AppAccountNotificationsRouteImport.update({
+  id: '/account/notifications',
+  path: '/account/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountProfileRoute = AppAccountProfileRouteImport.update({
+  id: '/account/profile',
+  path: '/account/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
@@ -169,6 +200,11 @@ const AppAdminMailRoute = AppAdminMailRouteImport.update({
 const AppAdminMembersRoute = AppAdminMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminMessagingRoute = AppAdminMessagingRouteImport.update({
+  id: '/messaging',
+  path: '/messaging',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminRolesRoute = AppAdminRolesRouteImport.update({
@@ -269,12 +305,17 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/explore': typeof AppExploreRoute
+  '/inbox': typeof AppInboxRoute
   '/notifications': typeof AppNotificationsRoute
+  '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/account/bot': typeof AppAccountBotRoute
+  '/account/chat': typeof AppAccountChatRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
+  '/account/notifications': typeof AppAccountNotificationsRoute
+  '/account/profile': typeof AppAccountProfileRoute
   '/admin/agents': typeof AppAdminAgentsRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/bots': typeof AppAdminBotsRoute
@@ -284,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/admin/llm': typeof AppAdminLlmRoute
   '/admin/mail': typeof AppAdminMailRoute
   '/admin/members': typeof AppAdminMembersRoute
+  '/admin/messaging': typeof AppAdminMessagingRoute
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/storage': typeof AppAdminStorageRoute
@@ -310,13 +352,18 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/explore': typeof AppExploreRoute
+  '/inbox': typeof AppInboxRoute
   '/notifications': typeof AppNotificationsRoute
+  '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/account/bot': typeof AppAccountBotRoute
+  '/account/chat': typeof AppAccountChatRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
+  '/account/notifications': typeof AppAccountNotificationsRoute
+  '/account/profile': typeof AppAccountProfileRoute
   '/admin/agents': typeof AppAdminAgentsRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/bots': typeof AppAdminBotsRoute
@@ -326,6 +373,7 @@ export interface FileRoutesByTo {
   '/admin/llm': typeof AppAdminLlmRoute
   '/admin/mail': typeof AppAdminMailRoute
   '/admin/members': typeof AppAdminMembersRoute
+  '/admin/messaging': typeof AppAdminMessagingRoute
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/smtp': typeof AppAdminSmtpRoute
   '/admin/storage': typeof AppAdminStorageRoute
@@ -355,13 +403,18 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/explore': typeof AppExploreRoute
+  '/_app/inbox': typeof AppInboxRoute
   '/_app/notifications': typeof AppNotificationsRoute
+  '/_app/org': typeof AppOrgRoute
   '/_app/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/account/bot': typeof AppAccountBotRoute
+  '/_app/account/chat': typeof AppAccountChatRoute
   '/_app/account/developer': typeof AppAccountDeveloperRoute
   '/_app/account/display': typeof AppAccountDisplayRoute
+  '/_app/account/notifications': typeof AppAccountNotificationsRoute
+  '/_app/account/profile': typeof AppAccountProfileRoute
   '/_app/admin/agents': typeof AppAdminAgentsRoute
   '/_app/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/_app/admin/bots': typeof AppAdminBotsRoute
@@ -371,6 +424,7 @@ export interface FileRoutesById {
   '/_app/admin/llm': typeof AppAdminLlmRoute
   '/_app/admin/mail': typeof AppAdminMailRoute
   '/_app/admin/members': typeof AppAdminMembersRoute
+  '/_app/admin/messaging': typeof AppAdminMessagingRoute
   '/_app/admin/roles': typeof AppAdminRolesRoute
   '/_app/admin/smtp': typeof AppAdminSmtpRoute
   '/_app/admin/storage': typeof AppAdminStorageRoute
@@ -401,12 +455,17 @@ export interface FileRouteTypes {
     | '/setup'
     | '/admin'
     | '/explore'
+    | '/inbox'
     | '/notifications'
+    | '/org'
     | '/search'
     | '/invite/$token'
     | '/account/bot'
+    | '/account/chat'
     | '/account/developer'
     | '/account/display'
+    | '/account/notifications'
+    | '/account/profile'
     | '/admin/agents'
     | '/admin/audit-logs'
     | '/admin/bots'
@@ -416,6 +475,7 @@ export interface FileRouteTypes {
     | '/admin/llm'
     | '/admin/mail'
     | '/admin/members'
+    | '/admin/messaging'
     | '/admin/roles'
     | '/admin/smtp'
     | '/admin/storage'
@@ -442,13 +502,18 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/explore'
+    | '/inbox'
     | '/notifications'
+    | '/org'
     | '/search'
     | '/invite/$token'
     | '/'
     | '/account/bot'
+    | '/account/chat'
     | '/account/developer'
     | '/account/display'
+    | '/account/notifications'
+    | '/account/profile'
     | '/admin/agents'
     | '/admin/audit-logs'
     | '/admin/bots'
@@ -458,6 +523,7 @@ export interface FileRouteTypes {
     | '/admin/llm'
     | '/admin/mail'
     | '/admin/members'
+    | '/admin/messaging'
     | '/admin/roles'
     | '/admin/smtp'
     | '/admin/storage'
@@ -486,13 +552,18 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_app/admin'
     | '/_app/explore'
+    | '/_app/inbox'
     | '/_app/notifications'
+    | '/_app/org'
     | '/_app/search'
     | '/invite/$token'
     | '/_app/'
     | '/_app/account/bot'
+    | '/_app/account/chat'
     | '/_app/account/developer'
     | '/_app/account/display'
+    | '/_app/account/notifications'
+    | '/_app/account/profile'
     | '/_app/admin/agents'
     | '/_app/admin/audit-logs'
     | '/_app/admin/bots'
@@ -502,6 +573,7 @@ export interface FileRouteTypes {
     | '/_app/admin/llm'
     | '/_app/admin/mail'
     | '/_app/admin/members'
+    | '/_app/admin/messaging'
     | '/_app/admin/roles'
     | '/_app/admin/smtp'
     | '/_app/admin/storage'
@@ -583,11 +655,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExploreRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inbox': {
+      id: '/_app/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AppInboxRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/notifications': {
       id: '/_app/notifications'
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/org': {
+      id: '/_app/org'
+      path: '/org'
+      fullPath: '/org'
+      preLoaderRoute: typeof AppOrgRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/search': {
@@ -618,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountBotRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/account/chat': {
+      id: '/_app/account/chat'
+      path: '/account/chat'
+      fullPath: '/account/chat'
+      preLoaderRoute: typeof AppAccountChatRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/account/developer': {
       id: '/_app/account/developer'
       path: '/account/developer'
@@ -630,6 +723,20 @@ declare module '@tanstack/react-router' {
       path: '/account/display'
       fullPath: '/account/display'
       preLoaderRoute: typeof AppAccountDisplayRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/notifications': {
+      id: '/_app/account/notifications'
+      path: '/account/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof AppAccountNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/profile': {
+      id: '/_app/account/profile'
+      path: '/account/profile'
+      fullPath: '/account/profile'
+      preLoaderRoute: typeof AppAccountProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/': {
@@ -700,6 +807,13 @@ declare module '@tanstack/react-router' {
       path: '/members'
       fullPath: '/admin/members'
       preLoaderRoute: typeof AppAdminMembersRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/messaging': {
+      id: '/_app/admin/messaging'
+      path: '/messaging'
+      fullPath: '/admin/messaging'
+      preLoaderRoute: typeof AppAdminMessagingRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/roles': {
@@ -841,6 +955,7 @@ interface AppAdminRouteChildren {
   AppAdminLlmRoute: typeof AppAdminLlmRoute
   AppAdminMailRoute: typeof AppAdminMailRoute
   AppAdminMembersRoute: typeof AppAdminMembersRoute
+  AppAdminMessagingRoute: typeof AppAdminMessagingRoute
   AppAdminRolesRoute: typeof AppAdminRolesRoute
   AppAdminSmtpRoute: typeof AppAdminSmtpRoute
   AppAdminStorageRoute: typeof AppAdminStorageRoute
@@ -865,6 +980,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminLlmRoute: AppAdminLlmRoute,
   AppAdminMailRoute: AppAdminMailRoute,
   AppAdminMembersRoute: AppAdminMembersRoute,
+  AppAdminMessagingRoute: AppAdminMessagingRoute,
   AppAdminRolesRoute: AppAdminRolesRoute,
   AppAdminSmtpRoute: AppAdminSmtpRoute,
   AppAdminStorageRoute: AppAdminStorageRoute,
@@ -886,12 +1002,17 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppExploreRoute: typeof AppExploreRoute
+  AppInboxRoute: typeof AppInboxRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppOrgRoute: typeof AppOrgRoute
   AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAccountBotRoute: typeof AppAccountBotRoute
+  AppAccountChatRoute: typeof AppAccountChatRoute
   AppAccountDeveloperRoute: typeof AppAccountDeveloperRoute
   AppAccountDisplayRoute: typeof AppAccountDisplayRoute
+  AppAccountNotificationsRoute: typeof AppAccountNotificationsRoute
+  AppAccountProfileRoute: typeof AppAccountProfileRoute
   AppAppsSlugRoute: typeof AppAppsSlugRoute
   AppMessagesRoomIdRoute: typeof AppMessagesRoomIdRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
@@ -905,12 +1026,17 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppExploreRoute: AppExploreRoute,
+  AppInboxRoute: AppInboxRoute,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppOrgRoute: AppOrgRoute,
   AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
   AppAccountBotRoute: AppAccountBotRoute,
+  AppAccountChatRoute: AppAccountChatRoute,
   AppAccountDeveloperRoute: AppAccountDeveloperRoute,
   AppAccountDisplayRoute: AppAccountDisplayRoute,
+  AppAccountNotificationsRoute: AppAccountNotificationsRoute,
+  AppAccountProfileRoute: AppAccountProfileRoute,
   AppAppsSlugRoute: AppAppsSlugRoute,
   AppMessagesRoomIdRoute: AppMessagesRoomIdRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,

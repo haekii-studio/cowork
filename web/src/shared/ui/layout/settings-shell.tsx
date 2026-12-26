@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useToast } from "@haekii-studio/ui-react";
 import { meQueryOptions } from "@/shared/api/den-api";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
@@ -9,7 +8,6 @@ import { Icon } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
   ADMIN_NAV_GROUPS,
-  WORKSPACE_NAV_ITEMS,
   isNavItemActive,
   type NavGroup,
   type NavItem,
@@ -63,14 +61,13 @@ export function SettingsShell({
   children,
 }: SettingsShellProps) {
   const navigate = useNavigate();
-  const toast = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: me } = useQuery(meQueryOptions());
 
   const rawGroups: readonly NavGroup[] =
     space === "admin"
       ? ADMIN_NAV_GROUPS
-      : [{ label: "내 계정", items: ACCOUNT_NAV_ITEMS }];
+      : [{ label: "내 설정", items: ACCOUNT_NAV_ITEMS }];
 
   const groups: readonly NavGroup[] = rawGroups
     .map((group) => ({
@@ -82,15 +79,8 @@ export function SettingsShell({
     .filter((group) => group.items.length > 0);
 
   const closeSettings = useCallback(() => {
-    if (WORKSPACE_NAV_ITEMS.length === 0) {
-      toast.show({
-        title: "워크스페이스 화면은 다음 단계에서 연결돼요.",
-        color: "neutral",
-      });
-      return;
-    }
-    void navigate({ to: "/" });
-  }, [navigate, toast]);
+    void navigate({ to: "/messages" });
+  }, [navigate]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -252,7 +242,7 @@ export function SettingsShell({
         >
           <div className="coop-settings-mobile-menu-head">
             <h2 className="coop-settings-mobile-menu-title">
-              {space === "admin" ? "설정" : "내 계정"}
+              {space === "admin" ? "설정" : "내 설정"}
             </h2>
             <button
               type="button"

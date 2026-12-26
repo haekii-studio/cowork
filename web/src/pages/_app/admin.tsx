@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_app/admin")({
   beforeLoad: async ({ context }) => {
     const user = await context.queryClient.ensureQueryData(meQueryOptions());
     if (!hasAnyAdminPermission(user)) {
-      throw redirect({ to: "/" });
+      throw redirect({ to: "/messages" });
     }
   },
   component: AdminLayout,

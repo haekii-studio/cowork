@@ -1,36 +1,25 @@
-import { useRef, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  Badge,
-  Button,
-  Callout,
-  Checkbox,
-  Field,
-  FieldGroup,
-  ModalDialog,
-  Spinner,
-  Table,
-  Tabs,
-  TabsList,
-  TabsTab,
-  TextField,
-  useToast,
-} from "@haekii-studio/ui-react";
-import { Icon } from "@/shared/ui/icon";
+import { Callout, Checkbox, Spinner, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
-import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { PatScope, PatView } from "@/shared/api/types";
-import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
+import { prefetchQuiet } from "@/shared/api/prefetch";
+import type { DeviceType, PatScope, PatView, UserSessionView } from "@/shared/api/types";
+import { formatRelativeDate } from "@/shared/lib/format-date";
+import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { Page } from "@/shared/ui/layout/page";
-import { FlatSection } from "@/shared/ui/layout/settings-page";
-import { StatusDotBadge } from "@/shared/ui/status-badge";
-import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
+import { Icon, type IconName } from "@/shared/ui/icon";
+import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
+import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
+
+function deviceIcon(type: DeviceType): IconName {
+  if (type === "mobile") return "smartphone";
+  if (type === "tablet") return "tablet";
+  return "monitor";
+}
 
 export const Route = createFileRoute("/_app/account/developer")({
   loader: ({ context }) =>
@@ -40,38 +29,49 @@ export const Route = createFileRoute("/_app/account/developer")({
         queryFn: () => denApi.tokens.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.projects,
-        queryFn: () => denApi.projects.list(),
+        queryKey: denQueryKeys.oauthGrants,
+        queryFn: () => denApi.oauth.listGrants(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: denQueryKeys.mySessions,
+        queryFn: () => denApi.auth.listMySessions(),
       }),
     ]),
-  component: AccountDeveloperPage,
+  component: AccountSecurityDeveloperPage,
 });
 
 const MEMBER_SCOPES: Array<{ scope: PatScope; label: string }> = [
-  { scope: "mcp:read", label: "mcp:read — MCP 기본 연결 (필수)" },
-  { scope: "ontology:read", label: "ontology:read — 회사 지식 조회" },
-  { scope: "ontology:propose", label: "ontology:propose — 회사 지식 등록 요청" },
-  { scope: "catalog:read", label: "catalog:read — 익스텐션·스킬·규칙 조회" },
-  { scope: "projects:write", label: "projects:write — 에이전트 원클릭 프로젝트 온보딩 (권장)" },
+  { scope: "mcp:read", label: "mcp:read · MCP 기본 연결 (필수)" },
+  { scope: "ontology:read", label: "ontology:read · 회사 지식 조회" },
+  { scope: "ontology:propose", label: "ontology:propose · 회사 지식 등록 요청" },
+  { scope: "catalog:read", label: "catalog:read · 익스텐션 · 스킬 · 규칙 조회" },
+  { scope: "projects:write", label: "projects:write · 프로젝트 온보딩 (권장)" },
 ];
 
 const ADMIN_EXTRA_SCOPES: Array<{ scope: PatScope; label: string }> = [
-  { scope: "ontology:write", label: "ontology:write — 회사 지식 수정 · 승인" },
-  { scope: "catalog:write", label: "catalog:write — 익스텐션 등록 · Git 동기화" },
+  { scope: "ontology:write", label: "ontology:write · 회사 지식 수정 · 승인" },
+  { scope: "catalog:write", label: "catalog:write · 익스텐션 등록 · Git 동기화" },
 ];
 
-function AccountDeveloperPage() {
+/**
+ * S-5(개인). 보안 · 연결 · 개발자 (/account/developer).
+ * 비밀번호 변경, 로그인 기기(멀티 디바이스), 연결된 외부 제품(SSO), 로컬 에이전트 MCP 토큰(PAT)을 통합 관리해요.
+ */
+function AccountSecurityDeveloperPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = isAdminRole(user.role);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const createDialogRef = useRef<HTMLDialogElement>(null);
 
-  const [tab, setTab] = useState("quickstart");
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
-  const [pendingRevokePat, setPendingRevokePat] = useState<PatView | null>(null);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const [name, setName] = useState("");
+  const [createTokenOpen, setCreateTokenOpen] = useState(false);
+  const [tokenName, setTokenName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState("90");
   const [selectedScopes, setSelectedScopes] = useState<PatScope[]>([
     "mcp:read",
@@ -81,16 +81,151 @@ function AccountDeveloperPage() {
     "projects:write",
   ]);
   const [issuedRawToken, setIssuedRawToken] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [tokenFormError, setTokenFormError] = useState<string | null>(null);
+  const [pendingRevokePat, setPendingRevokePat] = useState<PatView | null>(null);
 
+  const sessionsQuery = useQuery({
+    queryKey: denQueryKeys.mySessions,
+    queryFn: () => denApi.auth.listMySessions(),
+  });
+  const grantsQuery = useQuery({
+    queryKey: denQueryKeys.oauthGrants,
+    queryFn: () => denApi.oauth.listGrants(),
+  });
+  const tokensQuery = useQuery({
+    queryKey: denQueryKeys.tokens,
+    queryFn: () => denApi.tokens.list(),
+  });
+
+  const revokeSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => denApi.auth.revokeMySession(sessionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      toast.show({ title: "선택한 기기를 로그아웃했어요.", color: "success" });
+    },
+  });
+
+  const revokeOthersMutation = useMutation({
+    mutationFn: () => denApi.auth.revokeOtherSessions(),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      toast.show({
+        title:
+          res.revokedCount > 0
+            ? `다른 기기 ${res.revokedCount}대를 로그아웃했어요.`
+            : "로그아웃할 다른 기기가 없어요.",
+        color: "success",
+      });
+    },
+  });
+
+  const revokeGrantMutation = useMutation({
+    mutationFn: (clientId: string) => denApi.oauth.revokeGrant(clientId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
+      toast.show({ title: "외부 제품 연결을 해제했어요.", color: "success" });
+    },
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (payload: { currentPassword: string; newPassword: string }) =>
+      denApi.auth.changePassword(payload),
+    onSuccess: () => {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordError(null);
+      setPasswordOpen(false);
+      toast.show({ title: "비밀번호를 변경했어요.", color: "success" });
+    },
+    onError: (err) => {
+      setPasswordError(
+        err instanceof ProblemDetailsError ? err.message : "비밀번호를 변경하지 못했어요.",
+      );
+    },
+  });
+
+  const createTokenMutation = useMutation({
+    mutationFn: denApi.tokens.create,
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.tokens });
+      setIssuedRawToken(res.rawToken);
+      setTokenName("");
+      setTokenFormError(null);
+      setCreateTokenOpen(false);
+      toast.show({
+        title: "새 액세스 토큰을 발급했어요.",
+        description: "토큰 원문은 지금 화면에서만 1회 표시돼요.",
+        color: "success",
+      });
+    },
+    onError: (err) => {
+      setTokenFormError(
+        err instanceof ProblemDetailsError ? err.message : "토큰을 발급하지 못했어요.",
+      );
+    },
+  });
+
+  const revokeTokenMutation = useMutation({
+    mutationFn: denApi.tokens.revoke,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.tokens });
+      toast.show({ title: "토큰을 폐기했어요.", color: "neutral" });
+    },
+  });
+
+  const handlePasswordSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    if (newPassword.length < 12) {
+      setPasswordError("새 비밀번호는 12자 이상으로 입력해 주세요.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("새 비밀번호 확인이 일치하지 않아요.");
+      return;
+    }
+    changePasswordMutation.mutate({ currentPassword, newPassword });
+  };
+
+  const handleTokenSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setTokenFormError(null);
+    const days = Number.parseInt(expiresInDays, 10);
+    createTokenMutation.mutate({
+      name: tokenName.trim(),
+      scopes: selectedScopes,
+      expiresInDays: Number.isFinite(days) && days > 0 ? days : null,
+    });
+  };
+
+  const handleLogout = async () => {
+    await denApi.auth.logout();
+    queryClient.removeQueries({ queryKey: denQueryKeys.me });
+    queryClient.removeQueries({ queryKey: denQueryKeys.mySessions });
+    toast.show({ title: "로그아웃했어요.", color: "neutral" });
+    await navigate({ to: "/login" });
+  };
+
+  const toggleScope = (scope: PatScope) => {
+    setSelectedScopes((prev) =>
+      prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope],
+    );
+  };
+
+  const sessions: UserSessionView[] = sessionsQuery.data?.items ?? [];
+  const otherSessionCount = sessions.filter((s) => !s.isCurrent).length;
+  const grants = grantsQuery.data ?? [];
+  const tokens = tokensQuery.data ?? [];
   const availableScopes = isAdmin ? [...MEMBER_SCOPES, ...ADMIN_EXTRA_SCOPES] : MEMBER_SCOPES;
+
   const mcpBaseUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://den.example.com/mcp";
+    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://coop.example/mcp";
 
   const globalMcpJson = JSON.stringify(
     {
       mcpServers: {
-        den: {
+        coop: {
           type: "http",
           url: mcpBaseUrl,
           headers: {
@@ -103,550 +238,408 @@ function AccountDeveloperPage() {
     2,
   );
 
-  const claudeCliCommand = `claude mcp add --transport http --scope user den ${mcpBaseUrl} --header "Authorization: Bearer \${DEN_PAT}"`;
-  const envSetCommands = [
-    "# Windows (PowerShell — 1회 실행 후 터미널/앱 재시작)",
-    `setx DEN_PAT "${issuedRawToken ?? "den_pat_여기에_발급받은_토큰"}"`,
-    "",
-    "# macOS / Linux (~/.zshrc 또는 ~/.bashrc)",
-    `export DEN_PAT="${issuedRawToken ?? "den_pat_여기에_발급받은_토큰"}"`,
-  ].join("\n");
-
-  const tokensQuery = useQuery({
-    queryKey: denQueryKeys.tokens,
-    queryFn: () => denApi.tokens.list(),
-  });
-
-  const projectsQuery = useQuery({
-    queryKey: denQueryKeys.projects,
-    queryFn: () => denApi.projects.list(),
-    enabled: tab === "snippets",
-  });
-
-  const snippetsQuery = useQuery({
-    queryKey: denQueryKeys.projectSnippets(selectedSlug ?? ""),
-    queryFn: () => denApi.projects.snippets(selectedSlug!),
-    enabled: tab === "snippets" && selectedSlug !== null,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: denApi.tokens.create,
-    onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.tokens });
-      setIssuedRawToken(res.rawToken);
-      setName("");
-      createDialogRef.current?.close();
-      toast.show({
-        title: "새 액세스 토큰을 발급했습니다.",
-        description: "토큰 원문은 지금 화면에서만 1회 표시됩니다.",
-        color: "success",
-      });
-    },
-    onError: (err) => {
-      setFormError(err instanceof ProblemDetailsError ? err.message : "발급에 실패했습니다.");
-    },
-  });
-
-  const revokeMutation = useMutation({
-    mutationFn: denApi.tokens.revoke,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.tokens });
-      toast.show({ title: "토큰을 폐기했습니다.", color: "neutral" });
-    },
-  });
-
-  const toggleScope = (scope: PatScope) => {
-    setSelectedScopes((prev) =>
-      prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope],
-    );
-  };
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    const days = Number.parseInt(expiresInDays, 10);
-    createMutation.mutate({
-      name,
-      scopes: selectedScopes,
-      expiresInDays: Number.isFinite(days) && days > 0 ? days : null,
-    });
-  };
-
-  const tokens = tokensQuery.data ?? [];
-  const activeTokenCount = tokens.filter((t) => !t.revokedAt).length;
-  const projects = projectsQuery.data ?? [];
-
   return (
-    <Page
-      crumbs={[
-        { label: "내 계정", to: "/account" },
-        { label: "개발자 연동" },
-      ]}
-      description="내 코딩 에이전트(Claude Code · Codex · Antigravity · Cursor)에 Co-op MCP를 1회만 연결해 두면, 어느 프로젝트에서나 말 한 마디로 온보딩·규칙 검진을 실행할 수 있습니다."
-      create={
-        <Button
-          color="brand"
-          variant="accent"
-          size="s"
-          className="den-header-mobile-circle"
-          aria-label="새 토큰 발급"
-          title="새 토큰 발급"
-          start={<Icon name="plus" size={18} />}
-          onClick={() => createDialogRef.current?.showModal()}
-        >
-          <span className="den-desktop-only">새 토큰 발급</span>
-        </Button>
-      }
-      views={
-        <Tabs
-          label="개발자 연동 보기"
-          variant="plain"
-          size="m"
-          value={tab}
-          onValueChange={setTab}
-        >
-          <TabsList>
-            <TabsTab value="quickstart">빠른 시작 (1회 설정)</TabsTab>
-            <TabsTab value="tokens">액세스 토큰 ({activeTokenCount})</TabsTab>
-            <TabsTab value="snippets">프로젝트별 수동 설정</TabsTab>
-          </TabsList>
-        </Tabs>
-      }
+    <SettingsPageFrame
+      title="보안 · 연결 · 개발자"
+      mobileTitle="보안 · 연결"
+      backTo="/account"
+      description="로그인 보안, 외부 제품 SSO 권한, 로컬 코딩 에이전트 MCP 토큰을 관리해요."
     >
-      {issuedRawToken ? (
-        <div className="den-stack-s" style={{ marginBottom: "var(--hkui-sys-space-m)" }}>
-          <Callout color="warning" variant="filled-outlined">
-            <p>
-              이 토큰 원문은 보안을 위해 서버에 저장되지 않습니다. 지금 복사해{" "}
-              <code className="den-mono">DEN_PAT</code> 환경변수에 보관하세요.
-            </p>
-          </Callout>
-          <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
-        </div>
-      ) : null}
-
-      {tab === "quickstart" ? (
-        <div className="den-flat-stack">
-          <Callout color="brand" size="s">
-            <p>
-              <strong>1회 설정만으로 모든 프로젝트를 온보딩할 수 있습니다.</strong> 회사 지식
-              검색·변경 제안은 액세스 토큰만으로 전역 MCP에서 바로 사용할 수 있고, 프로젝트 동기화·배포
-              문맥 도구는 등록된 프로젝트 마커(<code className="den-mono">.den-project.json</code>)가
-              확인될 때만 열립니다.
-            </p>
-          </Callout>
-
-          <FlatSection
-            title={
-              <>
-                <Badge color="brand" variant="filled" size="xs">
-                  1단계
-                </Badge>
-                <span>액세스 토큰 발급 및 환경변수 등록 (최초 1회)</span>
-              </>
-            }
-            description={
-              <>
-                <code className="den-mono">projects:write</code> 스코프가 포함된 토큰을 1개 발급해
-                내 PC 환경변수 <code className="den-mono">DEN_PAT</code>에 저장합니다.
-              </>
-            }
-            actions={
-              activeTokenCount > 0 ? (
-                <Badge color="success" variant="filled-outlined" size="xs">
-                  활성 토큰 {activeTokenCount}개 보유 중
-                </Badge>
-              ) : (
-                <Button
-                  size="xs"
-                  color="brand"
-                  variant="accent"
-                  start={<Icon name="plus" size={14} />}
-                  onClick={() => createDialogRef.current?.showModal()}
-                >
-                  토큰 발급하기
-                </Button>
-              )
-            }
-          >
-            <CodeSnippet title="DEN_PAT 환경변수 등록" code={envSetCommands} />
-          </FlatSection>
-
-          <FlatSection
-            title={
-              <>
-                <Badge color="brand" variant="filled" size="xs">
-                  2단계
-                </Badge>
-                <span>내 코딩 에이전트에 전역 Co-op MCP 등록 (최초 1회)</span>
-              </>
-            }
-            description="사용 중인 에이전트 도구에 아래 전역 MCP 주소를 한 번만 등록해 두면 프로젝트마다 설정 파일을 직접 복사할 필요가 없습니다."
-          >
-            <div className="den-grid-two">
-              <CodeSnippet
-                title="Claude Code (터미널 1줄 등록)"
-                description="사용자 전역 범위(--scope user)로 즉시 등록"
-                code={claudeCliCommand}
-              />
-              <CodeSnippet
-                title="Cursor · Antigravity · Codex · T3 Code (JSON)"
-                description="에이전트 MCP 설정에 추가"
-                code={globalMcpJson}
-              />
-            </div>
-          </FlatSection>
-
-          <FlatSection
-            title={
-              <>
-                <Badge color="success" variant="filled" size="xs">
-                  3단계
-                </Badge>
-                <span>아무 프로젝트에서나 에이전트에게 한 마디로 온보딩</span>
-              </>
-            }
-            description={
-              <>
-                새 프로젝트든 기존 프로젝트든 에이전트 채팅창에 아래처럼 말하면 프로젝트 자동
-                등록, <code className="den-mono">.mcp.json</code> 생성, 스택 맞춤 가이드·스킬 추천과
-                설치(<code className="den-mono">.agents/context.lock.json</code> ·{" "}
-                <code className="den-mono">AGENTS.md</code>), 동기화 검증까지 자동으로 진행됩니다.
-              </>
-            }
-          >
-            <div className="den-grid-two">
-              <CodeSnippet
-                title="프로젝트 온보딩 (새/기존 저장소)"
-                description="또는 MCP 슬래시 프롬프트 den_onboard 사용"
-                code="이 프로젝트 Co-op으로 온보딩해 줘"
-              />
-              <CodeSnippet
-                title="규칙·스킬 버전 검진 및 업데이트"
-                description="또는 MCP 슬래시 프롬프트 den_doctor 사용"
-                code="이 프로젝트 Co-op 규칙 검진해 줘"
-              />
-            </div>
-            <CodeSnippet
-              title="로컬에서 개선한 스킬을 조직 표준으로 역기여"
-              description="운영자 검토 큐(/admin/governance)에 Diff 제안 자동 제출"
-              code="방금 고친 스킬을 Co-op 조직 표준으로 역기여 제안해 줘"
-            />
-          </FlatSection>
-        </div>
-      ) : tab === "tokens" ? (
-        <div className="den-stack-m">
-          {tokensQuery.isLoading ? (
-            <Spinner label="토큰 목록 불러오는 중" />
-          ) : tokens.length === 0 ? (
-            <DenEmptyState
-              stage
-              kind="empty"
-              title="발급된 액세스 토큰이 없습니다"
-              description="로컬 코딩 에이전트에서 Co-op MCP를 사용하려면 먼저 액세스 토큰을 발급하세요."
-              actions={
-                <Button
-                  color="brand"
-                  variant="accent"
-                  size="s"
-                  start={<Icon name="plus" size={14} />}
-                  onClick={() => createDialogRef.current?.showModal()}
-                >
-                  첫 토큰 발급
-                </Button>
-              }
-            />
-          ) : (
-            <div className="den-table-canvas">
-              <Table size="m">
-                <thead>
-                  <tr>
-                    <th scope="col">토큰</th>
-                    <th scope="col">상태</th>
-                    <th scope="col">만료</th>
-                    <th scope="col" data-align="end">
-                      최근 사용
-                    </th>
-                    <th scope="col" className="den-table-action-col" aria-label="작업" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {tokens.map((t) => (
-                    <tr key={t.id}>
-                      <td>
-                        <div className="den-table-entity">
-                          <div
-                            className="den-table-icon"
-                            data-tone={t.revokedAt ? "danger" : "brand"}
-                            aria-hidden="true"
-                          >
-                            <Icon name="lock" size={18} />
-                          </div>
-                          <div className="den-table-entity-text">
-                            <div className="den-table-title">{t.name}</div>
-                            <div className="den-table-sub">
-                              <span className="den-table-sub-code">{t.tokenPrefix}…</span> ·{" "}
-                              {t.scopes.join(", ")}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <StatusDotBadge color={t.revokedAt ? "danger" : "success"}>
-                          {t.revokedAt ? "폐기됨" : "활성"}
-                        </StatusDotBadge>
-                      </td>
-                      <td>
-                        <span
-                          className="den-table-cat"
-                          title={t.expiresAt ? formatFullDateTime(t.expiresAt) : undefined}
-                        >
-                          {t.expiresAt ? formatRelativeDate(t.expiresAt) : "무기한"}
-                        </span>
-                      </td>
-                      <td data-align="end">
-                        <span
-                          className="den-table-meta-rest"
-                          title={t.lastUsedAt ? formatFullDateTime(t.lastUsedAt) : undefined}
-                        >
-                          {t.lastUsedAt ? formatRelativeDate(t.lastUsedAt) : "미사용"}
-                        </span>
-                      </td>
-                      <td className="den-table-action-col">
-                        <div className="den-table-more-wrap">
-                          <TableRowMenu
-                            label={`${t.name} 토큰 작업 메뉴`}
-                            items={((): Array<TableRowMenuItem | "separator"> => {
-                              const list: Array<TableRowMenuItem | "separator"> = [
-                                {
-                                  id: "copy-prefix",
-                                  label: "접두사 복사",
-                                  icon: "copy",
-                                  onSelect: () => {
-                                    void navigator.clipboard.writeText(t.tokenPrefix);
-                                    toast.show({
-                                      title: `'${t.tokenPrefix}' 복사됨`,
-                                      color: "success",
-                                    });
-                                  },
-                                },
-                              ];
-                              if (!t.revokedAt) {
-                                list.push("separator", {
-                                  id: "revoke",
-                                  label: "토큰 폐기",
-                                  icon: "trash",
-                                  danger: true,
-                                  disabled:
-                                    revokeMutation.isPending && revokeMutation.variables === t.id,
-                                  onSelect: () => setPendingRevokePat(t),
-                                });
-                              }
-                              return list;
-                            })()}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="den-stack-m">
-          <Callout color="neutral" size="s">
-            <p>
-              전역 MCP를 쓰지 않고 특정 저장소에만 수동으로 연결하려는 경우, 아래에서 프로젝트를
-              골라 <code className="den-mono">.mcp.json</code> 또는{" "}
-              <code className="den-mono">.den-project.json</code>을 복사할 수 있습니다.
-            </p>
-          </Callout>
-
-          {projectsQuery.isLoading ? (
-            <Spinner label="프로젝트 목록 불러오는 중" />
-          ) : projects.length === 0 ? (
-            <DenEmptyState
-              stage
-              kind="empty"
-              title="연결 가능한 프로젝트가 없습니다"
-              description="빠른 시작 탭에서 전역 MCP를 연결하고 에이전트에게 'Co-op으로 온보딩해 줘'라고 요청하거나, 관리자에게 프로젝트 등록을 요청하세요."
-            />
-          ) : (
-            <div className="den-table-canvas">
-              <Table size="m">
-                <thead>
-                  <tr>
-                    <th scope="col">프로젝트</th>
-                    <th scope="col">연결 제품 지식</th>
-                    <th scope="col">공개 범위</th>
-                    <th scope="col" data-align="end">
-                      연결 설정
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {projects.map((p) => {
-                    const isSelected = selectedSlug === p.slug;
-                    const visibilityLabel =
-                      p.visibility === "public"
-                        ? "외부 공개"
-                        : p.visibility === "internal"
-                          ? "내부 전용"
-                          : "사내 전용";
-                    return (
-                      <tr
-                        key={p.id}
-                        data-interactive=""
-                        data-selected={isSelected ? "" : undefined}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement).closest("a, button")) return;
-                          setSelectedSlug(p.slug);
-                        }}
-                      >
-                        <td>
-                          <div className="den-table-entity">
-                            <div
-                              className="den-table-icon"
-                              data-tone={isSelected ? "brand" : "neutral"}
-                              aria-hidden="true"
-                            >
-                              <Icon name="folder" size={18} />
-                            </div>
-                            <div className="den-table-entity-text">
-                              <div className="den-table-title">{p.name}</div>
-                              <div className="den-table-sub">
-                                <span className="den-table-sub-code">{p.slug}</span>
-                                {p.repoSlug ? (
-                                  <>
-                                    {" · "}
-                                    <span className="den-table-sub-code">{p.repoSlug}</span>
-                                  </>
-                                ) : null}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="den-table-sub-code">{p.ontologyProductKey ?? "-"}</span>
-                        </td>
-                        <td>
-                          <span className="den-table-cat">{visibilityLabel}</span>
-                        </td>
-                        <td data-align="end">
-                          <Button
-                            size="xs"
-                            variant={isSelected ? "accent" : "filled"}
-                            color={isSelected ? "brand" : "neutral"}
-                            onClick={() => setSelectedSlug(p.slug)}
-                          >
-                            설정 코드 보기
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-            </div>
-          )}
-
-          {selectedSlug && snippetsQuery.data ? (
-            <div className="den-grid-two">
-              <CodeSnippet
-                title=".mcp.json (프로젝트별 설정)"
-                description="프로젝트 루트에 배치하고 .gitignore에 추가하세요."
-                code={JSON.stringify(snippetsQuery.data.mcpJson, null, 2)}
-              />
-              <CodeSnippet
-                title=".den-project.json (2차 가드 마커 파일)"
-                description="전역 MCP만 지원하는 도구용 프로젝트 식별 파일"
-                code={JSON.stringify(snippetsQuery.data.markerJson, null, 2)}
-              />
-            </div>
-          ) : null}
-        </div>
-      )}
-
-      <ModalDialog
-        id="create-pat-dialog"
-        ref={createDialogRef}
-        size="m"
-        label="새 액세스 토큰 발급"
-      >
-        <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">새 액세스 토큰 발급</h2>
-            <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={() => createDialogRef.current?.close()}>
-              <Icon name="close" size={16} />
-            </Button>
+      {/* 1. 비밀번호 · 기기 세션 */}
+      <section aria-label="비밀번호 및 기기" className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-4 pb-4 border-b border-surface">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <h2 className="text-[13.5px] font-medium text-normal">비밀번호 · 이메일 2단계 인증</h2>
+            <span className="text-[12.5px] text-quiet">
+              비밀번호는 12자 이상으로 안전하게 유지해요.
+            </span>
           </div>
-          {formError ? (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              className="coop-btn-secondary h-9 px-3.5"
+              onClick={() => {
+                setPasswordError(null);
+                setPasswordOpen(true);
+              }}
+            >
+              비밀번호 변경
+            </button>
+            <button
+              type="button"
+              className="coop-btn-secondary h-9 px-3.5 text-danger"
+              onClick={() => void handleLogout()}
+            >
+              로그아웃
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold tracking-[0.02em] text-quiet">
+              로그인된 기기 ({sessions.length} / {sessionsQuery.data?.maxDevices ?? 5})
+            </span>
+            {otherSessionCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => revokeOthersMutation.mutate()}
+                disabled={revokeOthersMutation.isPending}
+                className="text-[12px] font-medium text-danger hover:underline"
+              >
+                다른 기기 모두 로그아웃
+              </button>
+            ) : null}
+          </div>
+
+          {sessionsQuery.isLoading ? (
+            <div className="py-4">
+              <Spinner size="s" label="로그인된 기기 불러오는 중" />
+            </div>
+          ) : sessions.length === 0 ? (
+            <p className="text-[13px] text-quiet py-2 m-0">표시할 기기 세션이 없어요.</p>
+          ) : (
+            <div className="flex flex-col divide-y divide-surface">
+              {sessions.map((sess) => (
+                <div key={sess.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-[8px] bg-surface-lowered inline-flex items-center justify-center shrink-0 text-quiet">
+                      <Icon name={deviceIcon(sess.deviceType)} variant="duotone" size={18} />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[13.5px] font-medium text-normal truncate">
+                        {sess.deviceName}
+                      </span>
+                      <span className="text-[12px] text-quiet truncate">
+                        최근 활동 {formatRelativeDate(sess.lastSeenAt)}
+                        {sess.ipAddress ? ` · ${sess.ipAddress}` : ""}
+                      </span>
+                    </div>
+                  </div>
+                  {sess.isCurrent ? (
+                    <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-surface-lowered text-[11.5px] font-medium text-normal shrink-0">
+                      현재
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={revokeSessionMutation.isPending}
+                      onClick={() => revokeSessionMutation.mutate(sess.id)}
+                      className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                    >
+                      로그아웃
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 2. 연결된 외부 제품 (Co-op SSO) */}
+      <section
+        aria-label="연결된 외부 제품"
+        className="border-t border-surface pt-6 flex flex-col gap-3"
+      >
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+            연결된 외부 제품 (Co-op SSO)
+          </h2>
+          <p className="text-[12.5px] text-quiet">
+            내 Co-op 계정으로 연결을 승인한 제품이에요. 해제하면 토큰이 바로 폐기돼요.
+          </p>
+        </div>
+
+        {grantsQuery.isLoading ? (
+          <div className="py-4">
+            <Spinner size="s" label="연결된 제품 불러오는 중" />
+          </div>
+        ) : grants.length === 0 ? (
+          <div className="py-3 flex items-center justify-between gap-4">
+            <span className="text-[13px] text-quiet">연결된 외부 제품이 아직 없어요.</span>
+            <Link to="/explore" className="coop-btn-secondary h-8 px-3">
+              제품 보기
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col divide-y divide-surface">
+            {grants.map((grant) => (
+              <div key={grant.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[13.5px] font-medium text-normal truncate">
+                    {grant.appName}
+                  </span>
+                  <span className="text-[12px] text-quiet truncate">
+                    {grant.approvedScopes
+                      .map((scope) => OAUTH_SCOPE_MAP[scope]?.label ?? scope)
+                      .join(" · ")}{" "}
+                    스코프
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={revokeGrantMutation.isPending}
+                  onClick={() => revokeGrantMutation.mutate(grant.clientId)}
+                  className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                >
+                  연결 해제
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 3. 로컬 에이전트 MCP 토큰 (PAT) */}
+      <section
+        aria-label="로컬 에이전트 MCP 토큰"
+        className="border-t border-surface pt-6 flex flex-col gap-4"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+              로컬 에이전트 MCP 토큰 (PAT)
+            </h2>
+            <p className="text-[12.5px] text-quiet">
+              Claude Code · Codex · Cursor에서 Co-op MCP에 연결할 때 써요.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setTokenFormError(null);
+              setCreateTokenOpen(true);
+            }}
+            className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium shrink-0"
+          >
+            + 토큰 발급
+          </button>
+        </div>
+
+        {issuedRawToken ? (
+          <div className="flex flex-col gap-2">
+            <Callout color="warning" variant="filled-outlined">
+              <p>
+                토큰 원문은 지금 화면에서만 1회 표시돼요. 복사해서{" "}
+                <code className="font-mono">DEN_PAT</code> 환경변수에 보관해 주세요.
+              </p>
+            </Callout>
+            <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
+          </div>
+        ) : null}
+
+        {tokensQuery.isLoading ? (
+          <div className="py-4">
+            <Spinner size="s" label="토큰 목록 불러오는 중" />
+          </div>
+        ) : tokens.length === 0 ? (
+          <p className="text-[13px] text-quiet py-1 m-0">
+            아직 발급된 액세스 토큰이 없어요.
+          </p>
+        ) : (
+          <div className="flex flex-col divide-y divide-surface">
+            {tokens.map((t) => (
+              <div key={t.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[13.5px] font-medium text-normal truncate">{t.name}</span>
+                    <span
+                      className={
+                        t.revokedAt
+                          ? "inline-flex items-center h-5 px-1.5 rounded-[5px] bg-danger-quiet text-[11px] font-medium text-danger"
+                          : "inline-flex items-center h-5 px-1.5 rounded-[5px] bg-success-quiet text-[11px] font-medium text-success-on-quiet"
+                      }
+                    >
+                      {t.revokedAt ? "폐기됨" : "활성"}
+                    </span>
+                  </div>
+                  <span className="text-[12px] text-quiet font-mono truncate">
+                    {t.tokenPrefix}… · {t.scopes.join(", ")}
+                  </span>
+                </div>
+                {!t.revokedAt ? (
+                  <button
+                    type="button"
+                    onClick={() => setPendingRevokePat(t)}
+                    className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                  >
+                    폐기
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <CodeSnippet
+          title="전역 MCP 설정 예시 (JSON)"
+          description="로컬 코딩 에이전트 MCP 설정에 붙여 넣어 사용해요."
+          code={globalMcpJson}
+        />
+      </section>
+
+      <ResponsiveFormDialog
+        id="coop-change-password-dialog"
+        open={passwordOpen}
+        label="비밀번호 변경"
+        size="s"
+        onClose={() => setPasswordOpen(false)}
+      >
+        <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-4 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-normal m-0">비밀번호 변경</h2>
+            <button
+              type="button"
+              className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet inline-flex items-center justify-center"
+              aria-label="닫기"
+              onClick={() => setPasswordOpen(false)}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+          {passwordError ? (
             <Callout color="danger" size="s" role="alert">
-              <p>{formError}</p>
+              <p>{passwordError}</p>
             </Callout>
           ) : null}
-          <FieldGroup>
-            <div className="den-form-grid-2">
-              <Field label="토큰 이름" required>
-                <TextField
-                  variant="filled"
-                  placeholder="예: 내 노트북 코딩 에이전트"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </Field>
-              <Field label="유효 기간 (일)" description="비워 두면 무기한">
-                <TextField
-                  variant="filled"
-                  type="number"
-                  min={1}
-                  max={365}
-                  value={expiresInDays}
-                  onChange={(e) => setExpiresInDays(e.target.value)}
-                />
-              </Field>
-            </div>
-            <Field label="권한 범위" required>
-              <div className="den-stack-xs">
-                {availableScopes.map((item) => (
-                  <label
-                    key={item.scope}
-                    className="den-row"
-                    style={{ cursor: "pointer", alignItems: "center" }}
-                  >
-                    <Checkbox
-                      checked={selectedScopes.includes(item.scope)}
-                      onChange={() => toggleScope(item.scope)}
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
-              </div>
-            </Field>
-          </FieldGroup>
-          <div className="den-linear-footer">
-            <span />
-            <div className="den-row">
-              <Button type="button" variant="plain" size="s" onClick={() => createDialogRef.current?.close()}>
-                취소
-              </Button>
-              <Button
-                type="submit"
-                color="brand"
-                variant="accent"
-                size="s"
-                loading={createMutation.isPending}
-                disabled={selectedScopes.length === 0}
-              >
-                토큰 발급
-              </Button>
-            </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12.5px] font-medium text-normal">현재 비밀번호</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="coop-input"
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12.5px] font-medium text-normal">새 비밀번호 (12자 이상)</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="coop-input"
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12.5px] font-medium text-normal">새 비밀번호 확인</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="coop-input"
+              required
+            />
+          </label>
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
+            <button
+              type="button"
+              className="coop-btn-secondary h-9 px-3.5"
+              onClick={() => setPasswordOpen(false)}
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              disabled={changePasswordMutation.isPending}
+              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
+            >
+              {changePasswordMutation.isPending ? "저장 중..." : "저장"}
+            </button>
           </div>
         </form>
-      </ModalDialog>
+      </ResponsiveFormDialog>
+
+      <ResponsiveFormDialog
+        id="coop-create-pat-dialog"
+        open={createTokenOpen}
+        label="새 액세스 토큰 발급"
+        size="m"
+        onClose={() => setCreateTokenOpen(false)}
+      >
+        <form onSubmit={handleTokenSubmit} className="flex flex-col gap-4 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-normal m-0">새 액세스 토큰 발급</h2>
+            <button
+              type="button"
+              className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet inline-flex items-center justify-center"
+              aria-label="닫기"
+              onClick={() => setCreateTokenOpen(false)}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+          {tokenFormError ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{tokenFormError}</p>
+            </Callout>
+          ) : null}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-medium text-normal">토큰 이름</span>
+              <input
+                type="text"
+                placeholder="예: 내 노트북 코딩 에이전트"
+                value={tokenName}
+                onChange={(e) => setTokenName(e.target.value)}
+                className="coop-input"
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-medium text-normal">유효 기간 (일)</span>
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={expiresInDays}
+                onChange={(e) => setExpiresInDays(e.target.value)}
+                className="coop-input"
+              />
+            </label>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-[12.5px] font-medium text-normal">권한 범위</span>
+            <div className="flex flex-col gap-2">
+              {availableScopes.map((item) => (
+                <label
+                  key={item.scope}
+                  className="flex items-center gap-2.5 text-[13px] text-normal cursor-pointer"
+                >
+                  <Checkbox
+                    checked={selectedScopes.includes(item.scope)}
+                    onChange={() => toggleScope(item.scope)}
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
+            <button
+              type="button"
+              className="coop-btn-secondary h-9 px-3.5"
+              onClick={() => setCreateTokenOpen(false)}
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              disabled={createTokenMutation.isPending || selectedScopes.length === 0 || !tokenName.trim()}
+              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
+            >
+              {createTokenMutation.isPending ? "발급 중..." : "토큰 발급"}
+            </button>
+          </div>
+        </form>
+      </ResponsiveFormDialog>
 
       <ConfirmAlertDialog
         id="revoke-pat-dialog"
@@ -656,21 +649,21 @@ function AccountDeveloperPage() {
           pendingRevokePat ? (
             <>
               <strong>{pendingRevokePat.name}</strong> (
-              <code className="den-mono">{pendingRevokePat.tokenPrefix}…</code>) 토큰을 사용하는
-              코딩 에이전트의 MCP 연결이 즉시 차단됩니다.
+              <code className="font-mono">{pendingRevokePat.tokenPrefix}…</code>) 토큰을 쓰는
+              에이전트 연결이 즉시 차단돼요.
             </>
           ) : null
         }
         confirmLabel="토큰 폐기"
-        loading={revokeMutation.isPending}
+        loading={revokeTokenMutation.isPending}
         onCancel={() => setPendingRevokePat(null)}
         onConfirm={() => {
           if (!pendingRevokePat) return;
-          revokeMutation.mutate(pendingRevokePat.id, {
+          revokeTokenMutation.mutate(pendingRevokePat.id, {
             onSettled: () => setPendingRevokePat(null),
           });
         }}
       />
-    </Page>
+    </SettingsPageFrame>
   );
 }

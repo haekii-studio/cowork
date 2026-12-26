@@ -6,6 +6,7 @@ export interface ResponsiveFormDialogProps {
   id: string;
   open: boolean;
   label: string;
+  size?: "s" | "m" | "l";
   onClose: () => void;
   children: ReactNode;
 }
@@ -19,6 +20,7 @@ export function ResponsiveFormDialog({
   id,
   open,
   label,
+  size = "m",
   onClose,
   children,
 }: ResponsiveFormDialogProps) {
@@ -55,7 +57,7 @@ export function ResponsiveFormDialog({
   }
 
   return (
-    <ModalDialog id={id} ref={modalRef} label={label} onClose={onClose}>
+    <ModalDialog id={id} ref={modalRef} size={size} label={label} onClose={onClose}>
       {children}
     </ModalDialog>
   );

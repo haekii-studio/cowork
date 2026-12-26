@@ -1,778 +1,435 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  Avatar,
-  Badge,
-  Button,
-  Callout,
-  Field,
-  FieldGroup,
-  ModalDialog,
-  Spinner,
-  TextField,
-  useToast,
-} from "@haekii-studio/ui-react";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
+import {
+  saveProfilePrefs,
+  useProfilePrefs,
+  type AccountProfilePrefs,
+  type StatusPresetItem,
+} from "@/features/account/account-prefs-adapter";
+import {
+  PRESENCE_META,
+  setMyPresence,
+  useMyPresence,
+} from "@/features/workspace/presence-adapter";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import { prefetchQuiet } from "@/shared/api/prefetch";
-import type { DeviceType, UserSessionView } from "@/shared/api/types";
-import { formatRelativeDate } from "@/shared/lib/format-date";
-import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
-import { Icon, type IconName } from "@/shared/ui/icon";
-import {
-  SettingsPage,
-  SettingsRow,
-  SettingsSection,
-} from "@/shared/ui/layout/settings-page";
-import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
-
-function deviceIcon(type: DeviceType): IconName {
-  if (type === "mobile") return "smartphone";
-  if (type === "tablet") return "tablet";
-  return "monitor";
-}
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
+import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
+import { Icon } from "@/shared/ui/icon";
+import { ACCOUNT_NAV_ITEMS, type DenNavPath } from "@/shared/ui/layout/nav";
+import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 export const Route = createFileRoute("/_app/account/")({
-  loader: ({ context }) =>
-    Promise.all([
-      prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.oauthGrants,
-        queryFn: () => denApi.oauth.listGrants(),
-      }),
-      prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.mySessions,
-        queryFn: () => denApi.auth.listMySessions(),
-      }),
-    ]),
-  component: AccountProfilePage,
+  component: AccountIndexPage,
 });
 
-function AccountProfilePage() {
+const TIMEZONE_OPTIONS = [
+  "Asia/Seoul (UTC+9)",
+  "Asia/Tokyo (UTC+9)",
+  "UTC (UTC+0)",
+  "America/Los_Angeles (UTC-8)",
+  "America/New_York (UTC-5)",
+];
+
+const CLEAR_LABEL_OPTIONS = ["30분", "1시간", "2시간", "오늘 하루", "직접 해제"];
+
+/**
+ * S-1 · S-0M. 개인 설정 진입점 (/account).
+ * - 데스크톱: 내 프로필 · 상태 설정 화면
+ * - 모바일: 하단 PhoneBar 없는 그룹 카드 메뉴 (AccountMenuMobile.html)
+ */
+function AccountIndexPage() {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    return <AccountMobileMenu />;
+  }
+  return <AccountProfileStatusView />;
+}
+
+function AccountMobileMenu() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { crew } = useDenTheme();
+  const myPresence = useMyPresence();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-
-  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState("");
-  const [editingTitle, setEditingTitle] = useState(user.title ?? "");
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const passwordDialogRef = useRef<HTMLDialogElement>(null);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-
   const isAdmin = isAdminRole(user.role);
   const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
+  const roleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
 
-  const grantsQuery = useQuery({
-    queryKey: denQueryKeys.oauthGrants,
-    queryFn: () => denApi.oauth.listGrants(),
-  });
-
-  const sessionsQuery = useQuery({
-    queryKey: denQueryKeys.mySessions,
-    queryFn: () => denApi.auth.listMySessions(),
-  });
-
-  const aiUsageQuery = useQuery({
-    queryKey: denQueryKeys.myAiUsage,
-    queryFn: () => denApi.auth.getMyAiUsage(),
-  });
-
-  const updateTitleMutation = useMutation({
-    mutationFn: (title: string) => denApi.auth.updateMe({ title }),
-    onSuccess: () => {
-      setIsEditingTitle(false);
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
-      toast.show({ title: "타이틀을 저장했습니다.", color: "success" });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "타이틀 저장에 실패했습니다.",
-        color: "danger",
-      });
-    },
-  });
-
-  const revokeMutation = useMutation({
-    mutationFn: (clientId: string) => denApi.oauth.revokeGrant(clientId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
-      toast.show({ title: "인앱 계정 연결을 해제했습니다.", color: "success" });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "연결 해제에 실패했습니다.",
-        color: "danger",
-      });
-    },
-  });
-
-  const renameSessionMutation = useMutation({
-    mutationFn: ({ sessionId, deviceName }: { sessionId: string; deviceName: string }) =>
-      denApi.auth.renameMySession(sessionId, deviceName),
-    onSuccess: () => {
-      setEditingSessionId(null);
-      setEditingName("");
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
-      toast.show({ title: "기기 이름을 저장했습니다.", color: "success" });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "기기 이름 변경에 실패했습니다.",
-        color: "danger",
-      });
-    },
-  });
-
-  const revokeSessionMutation = useMutation({
-    mutationFn: (sessionId: string) => denApi.auth.revokeMySession(sessionId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
-      toast.show({ title: "선택한 기기를 로그아웃했습니다.", color: "success" });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "기기 로그아웃에 실패했습니다.",
-        color: "danger",
-      });
-    },
-  });
-
-  const revokeOthersMutation = useMutation({
-    mutationFn: () => denApi.auth.revokeOtherSessions(),
-    onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
-      toast.show({
-        title:
-          res.revokedCount > 0
-            ? `다른 기기 ${res.revokedCount}대를 모두 로그아웃했습니다.`
-            : "로그아웃할 다른 기기가 없습니다.",
-        color: "success",
-      });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "일괄 로그아웃에 실패했습니다.",
-        color: "danger",
-      });
-    },
-  });
-
-  const changePasswordMutation = useMutation({
-    mutationFn: (payload: { currentPassword: string; newPassword: string }) =>
-      denApi.auth.changePassword(payload),
-    onSuccess: () => {
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setPasswordError(null);
-      passwordDialogRef.current?.close();
-      toast.show({ title: "비밀번호를 변경했습니다.", color: "success" });
-    },
-    onError: (err) => {
-      setPasswordError(
-        err instanceof ProblemDetailsError ? err.message : "비밀번호 변경에 실패했습니다.",
-      );
-    },
-  });
-
-  const handleChangePasswordSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setPasswordError(null);
-    if (newPassword.length < 12) {
-      setPasswordError("새 비밀번호는 12자 이상으로 입력해 주세요.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError("새 비밀번호 확인이 일치하지 않습니다.");
-      return;
-    }
-    changePasswordMutation.mutate({ currentPassword, newPassword });
-  };
-
-  const handleLogout = async () => {
-    await denApi.auth.logout();
-    queryClient.removeQueries({ queryKey: denQueryKeys.me });
-    queryClient.removeQueries({ queryKey: denQueryKeys.mySessions });
-    toast.show({ title: "로그아웃했습니다.", color: "neutral" });
-    await navigate({ to: "/login" });
-  };
-
-  const grants = grantsQuery.data ?? [];
-  const sessionsData = sessionsQuery.data;
-  const sessions: UserSessionView[] = sessionsData?.items ?? [];
-  const maxDevices = sessionsData?.maxDevices ?? 5;
-  const otherSessionCount = sessions.filter((s) => !s.isCurrent).length;
+  const mobileTarget = (path: DenNavPath): DenNavPath =>
+    path === "/account" ? "/account/profile" : path;
 
   return (
-    <SettingsPage
-      crumbs={[{ label: "내 계정" }, { label: "내 정보" }]}
-      description="현재 로그인한 계정 정보, 등록된 멀티 디바이스(최대 5대) 및 연결된 인앱을 관리합니다."
-    >
-      <SettingsSection title="프로필">
-        <SettingsRow
-          label="표시 이름"
-          description="워크스페이스와 이력에 표시되는 이름입니다."
-          control={
-            <div className="den-row">
-              <Avatar src={avatarSrc} name={user.displayName} size="s" color="brand" />
-              <strong>{user.displayName}</strong>
-            </div>
-          }
-        />
-        <SettingsRow
-          label="이메일"
-          description="로그인 계정으로 사용됩니다."
-          control={<span className="den-mono">{user.email}</span>}
-        />
-        <SettingsRow
-          label="타이틀"
-          description="직함 또는 담당 업무를 자유롭게 표시합니다."
-          control={
-            isEditingTitle ? (
-              <form
-                className="den-row"
-                style={{ gap: "6px" }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  updateTitleMutation.mutate(editingTitle);
-                }}
+    <div className="coop-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
+      <header className="coop-mobile-bar" data-surface="lowered">
+        <div className="coop-mobile-bar-left">
+          <h1 className="text-[20px] leading-[26px] tracking-[-0.025em] font-bold text-normal pl-1">
+            내 설정
+          </h1>
+        </div>
+        <div className="coop-mobile-bar-right">
+          <button
+            type="button"
+            aria-label="설정 닫기"
+            onClick={() => void navigate({ to: "/messages" })}
+            className="coop-liquid-glass-btn shrink-0"
+          >
+            <Icon name="close" size={17} />
+          </button>
+        </div>
+      </header>
+
+      <div className="flex-1 pt-[68px] px-4 pb-10 flex flex-col gap-5">
+        <div className="px-1.5 flex items-center gap-3">
+          <span className="relative shrink-0">
+            <img
+              src={avatarSrc}
+              alt=""
+              className="w-11 h-11 rounded-full bg-surface border border-surface"
+            />
+            <span
+              className="absolute bottom-0 right-0 w-[11px] h-[11px] rounded-full border-2 border-[var(--hkui-sys-color-surface-lowered)]"
+              style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
+              aria-hidden="true"
+            />
+          </span>
+          <div className="flex flex-col min-w-0">
+            <span className="text-[15.5px] leading-5 font-semibold tracking-[-0.02em] text-normal truncate">
+              {user.displayName}
+            </span>
+            <span className="text-[12.5px] leading-4 text-quiet truncate">
+              {(myPresence.message || PRESENCE_META[myPresence.status].label)} · {roleLabel}
+            </span>
+          </div>
+        </div>
+
+        <section aria-label="개인 설정 메뉴" className="coop-settings-mobile-group">
+          <div className="coop-settings-mobile-card">
+            {ACCOUNT_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.id ?? item.to}
+                to={mobileTarget(item.to)}
+                className="coop-settings-mobile-row active:bg-surface-raised transition-colors"
               >
-                <TextField
-                  variant="filled"
-                  size="s"
-                  aria-label="타이틀"
-                  placeholder="예: 프로덕트 엔지니어"
-                  value={editingTitle}
-                  onChange={(e) => setEditingTitle(e.target.value)}
-                  style={{ minWidth: "150px" }}
-                />
-                <Button
-                  type="submit"
-                  color="brand"
-                  variant="accent"
-                  size="xs"
-                  loading={updateTitleMutation.isPending}
-                >
-                  저장
-                </Button>
-                <Button
-                  type="button"
-                  variant="plain"
-                  size="xs"
-                  onClick={() => {
-                    setIsEditingTitle(false);
-                    setEditingTitle(user.title ?? "");
-                  }}
-                >
-                  취소
-                </Button>
-              </form>
-            ) : (
-              <div className="den-row" style={{ gap: "8px" }}>
-                <span className={user.title ? undefined : "den-muted"}>
-                  {user.title || "미입력"}
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon name={item.icon} variant="linear" size={19} className="text-quiet shrink-0" />
+                  <span className="text-[15px] leading-5 font-medium text-normal truncate">
+                    {item.label}
+                  </span>
+                </div>
+                <span className="coop-settings-mobile-row-end" aria-hidden="true">
+                  <Icon name="chevron-right" size={16} />
                 </span>
-                <Button
-                  type="button"
-                  variant="plain"
-                  size="xs"
-                  onClick={() => {
-                    setEditingTitle(user.title ?? "");
-                    setIsEditingTitle(true);
-                  }}
-                >
-                  편집
-                </Button>
-              </div>
-            )
-          }
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {isAdmin ? (
+          <section aria-label="워크스페이스 관리" className="coop-settings-mobile-group">
+            <div className="coop-settings-mobile-card">
+              <Link
+                to="/admin"
+                className="coop-settings-mobile-row active:bg-surface-raised transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon name="settings" variant="linear" size={19} className="text-quiet shrink-0" />
+                  <span className="text-[15px] leading-5 font-medium text-normal truncate">
+                    워크스페이스 관리
+                  </span>
+                </div>
+                <span className="coop-settings-mobile-row-end" aria-hidden="true">
+                  <Icon name="chevron-right" size={16} />
+                </span>
+              </Link>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * S-1. 내 프로필 · 상태 설정 공용 본문 (데스크톱 /account · 모바일 /account/profile).
+ */
+export function AccountProfileStatusView() {
+  const { data: user } = useSuspenseQuery(meQueryOptions());
+  const { crew } = useDenTheme();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const myPresence = useMyPresence();
+  const savedPrefs = useProfilePrefs();
+
+  const [title, setTitle] = useState(user.title ?? "");
+  const [draftPrefs, setDraftPrefs] = useState<AccountProfilePrefs>(savedPrefs);
+  const [newPresetLabel, setNewPresetLabel] = useState("");
+  const [newPresetClear, setNewPresetClear] = useState("1시간");
+
+  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
+  const roleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
+
+  const isDirty =
+    title !== (user.title ?? "") ||
+    JSON.stringify(draftPrefs) !== JSON.stringify(savedPrefs);
+
+  const saveTitleMutation = useMutation({
+    mutationFn: (nextTitle: string) => denApi.auth.updateMe({ title: nextTitle }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+    },
+  });
+
+  const handleSave = async () => {
+    try {
+      if (title !== (user.title ?? "")) {
+        await saveTitleMutation.mutateAsync(title.trim());
+      }
+      saveProfilePrefs(draftPrefs);
+      toast.show({ title: "프로필과 상태 프리셋을 저장했어요.", color: "success" });
+    } catch (err) {
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    }
+  };
+
+  const handleReset = () => {
+    setTitle(user.title ?? "");
+    setDraftPrefs(savedPrefs);
+  };
+
+  const handleAddPreset = () => {
+    const label = newPresetLabel.trim();
+    if (!label) return;
+    const item: StatusPresetItem = {
+      id: `preset-${Date.now()}`,
+      label,
+      clearLabel: newPresetClear,
+    };
+    setDraftPrefs((prev) => ({
+      ...prev,
+      statusPresets: [...prev.statusPresets, item],
+    }));
+    setNewPresetLabel("");
+  };
+
+  const handleRemovePreset = (id: string) => {
+    setDraftPrefs((prev) => ({
+      ...prev,
+      statusPresets: prev.statusPresets.filter((p) => p.id !== id),
+    }));
+  };
+
+  const applyPresetNow = (preset: StatusPresetItem) => {
+    setMyPresence({ message: preset.label, clearLabel: preset.clearLabel });
+    toast.show({ title: `상태를 '${preset.label}'으로 바꿨어요.`, color: "success" });
+  };
+
+  return (
+    <SettingsPageFrame
+      title="내 프로필 · 상태"
+      mobileTitle="프로필 · 상태"
+      backTo="/account"
+      description="워크스페이스에 표시되는 프로필과 기본 상태 프리셋을 관리해요."
+      footer={
+        <DirtyActionBar
+          dirty={isDirty}
+          saving={saveTitleMutation.isPending}
+          onReset={handleReset}
+          onSave={() => void handleSave()}
         />
-        <SettingsRow
-          label="보유 역할"
-          description="관리자가 부여한 다중 역할이며 기능 스위치 권한이 합집합으로 적용됩니다."
-          control={
-            <div className="den-row" style={{ gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-              {(user.roles && user.roles.length > 0 ? user.roles : null)?.map((r) => (
-                <Badge key={r.id} color={r.isSystem && r.slug !== "member" ? "brand" : "neutral"} size="s">
-                  {r.name}
-                </Badge>
-              )) ?? (
-                <Badge color={isAdmin ? "brand" : "neutral"} size="s">
-                  {getRoleLabel(user.role)}
-                </Badge>
+      }
+    >
+      {/* 프로필 요약 */}
+      <section aria-label="기본 프로필" className="flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-4 flex-wrap pb-5 border-b border-surface">
+          <div className="flex items-center gap-4 min-w-0">
+            <span className="relative shrink-0">
+              <img
+                src={avatarSrc}
+                alt=""
+                className="w-16 h-16 rounded-full bg-surface-lowered border border-surface"
+              />
+              <span
+                className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface"
+                style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
+                aria-hidden="true"
+              />
+            </span>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-[16px] font-semibold tracking-[-0.02em] text-normal truncate">
+                {user.displayName}
+              </span>
+              <span className="text-[13px] text-quiet truncate">
+                {user.email} · {roleLabel}
+              </span>
+              {myPresence.message ? (
+                <span className="text-[12px] text-quiet truncate mt-0.5">
+                  현재 상태: {myPresence.message}
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <Link to="/account/display" className="coop-btn-secondary h-9 px-3.5 shrink-0">
+            아바타 스타일 변경
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+          <label className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">표시 이름</span>
+            <input
+              type="text"
+              value={user.displayName}
+              disabled
+              className="coop-input opacity-70"
+            />
+            <span className="text-[11.5px] text-quiet">
+              표시 이름 변경은 관리자 멤버 메뉴에서 처리해요.
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">직함 · 역할</span>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="예: 프로덕트 엔지니어"
+              className="coop-input"
+            />
+          </label>
+
+          <label className="md:col-span-2 flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">소개</span>
+            <textarea
+              rows={2}
+              value={draftPrefs.bio}
+              onChange={(e) => setDraftPrefs((prev) => ({ ...prev, bio: e.target.value }))}
+              placeholder="담당 영역이나 협업하기 편한 시간대를 짧게 적어 주세요."
+              className="coop-input !h-auto py-2.5 resize-none"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">시간대</span>
+            <select
+              value={draftPrefs.timezone}
+              onChange={(e) => setDraftPrefs((prev) => ({ ...prev, timezone: e.target.value }))}
+              className="coop-select"
+            >
+              {TIMEZONE_OPTIONS.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[13px] font-medium text-normal">소속 팀</span>
+            <div className="min-h-10 flex items-center flex-wrap gap-1.5">
+              {user.teams && user.teams.length > 0 ? (
+                user.teams.map((t) => (
+                  <span
+                    key={t.id}
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] bg-surface-lowered text-[12.5px] font-medium text-normal"
+                  >
+                    {t.name}
+                    {t.isPrimary ? (
+                      <span className="text-[11px] text-quiet">(대표)</span>
+                    ) : null}
+                  </span>
+                ))
+              ) : (
+                <span className="text-[13px] text-quiet">아직 배정된 팀이 없어요.</span>
               )}
             </div>
-          }
-        />
-        {user.teamsEnabled && user.teams && user.teams.length > 0 ? (
-          <SettingsRow
-            label="소속 팀"
-            description="결재선과 인앱 HR에 공유되는 소속 팀입니다."
-            control={
-              <div className="den-row" style={{ gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                {user.teams.map((t) => (
-                  <Badge key={t.id} color={t.isPrimary ? "brand" : "neutral"} variant={t.isPrimary ? "filled" : "outlined"} size="s">
-                    {t.name}
-                    {t.isPrimary ? " (대표)" : ""}
-                  </Badge>
-                ))}
-              </div>
-            }
-          />
-        ) : null}
-        <SettingsRow
-          label="계정 생성 시각"
-          control={
-            <span className="den-muted">{new Date(user.createdAt).toLocaleString("ko-KR")}</span>
-          }
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title="당월 AI 사용량 · 한도"
-        description="회사 공용 키(org)와 추후 데스크탑 앱 개인 키(personal)를 분리해 집계합니다."
-      >
-        {(() => {
-          const usage = aiUsageQuery.data ?? user.aiUsage;
-          if (!usage) {
-            return (
-              <SettingsRow
-                label="사용량 불러오는 중"
-                control={<Spinner size="s" label="AI 사용량 로딩 중" />}
-              />
-            );
-          }
-          const percentClamped = Math.min(100, Math.max(0, usage.usagePercent));
-          return (
-            <>
-              <SettingsRow
-                label={`회사 공용 키 (${usage.monthKey})`}
-                description={
-                  usage.monthlyTokenLimit
-                    ? `한도 ${usage.monthlyTokenLimit.toLocaleString("ko-KR")} 토큰 중 ${usage.usagePercent}% 사용${usage.quotaEnforceHardBlock ? " · 초과 시 차단" : " · 경고 알림"}`
-                    : "월간 한도 무제한"
-                }
-                control={
-                  <div className="coop-usage-right">
-                    <strong className="den-tabular">
-                      {usage.orgTotalTokens.toLocaleString("ko-KR")} 토큰
-                    </strong>
-                    {usage.status === "blocked" ? (
-                      <Badge color="danger" size="xs">
-                        차단됨
-                      </Badge>
-                    ) : usage.status === "warn_100" ? (
-                      <Badge color="danger" size="xs">
-                        한도 초과
-                      </Badge>
-                    ) : usage.status === "warn_80" ? (
-                      <Badge color="warning" size="xs">
-                        80%+
-                      </Badge>
-                    ) : null}
-                  </div>
-                }
-              />
-              {usage.monthlyTokenLimit ? (
-                <div className="coop-quota-bar-wrap">
-                  <div className="coop-quota-bar-track">
-                    <div
-                      className="coop-quota-bar-fill"
-                      data-status={usage.status}
-                      style={{ width: `${percentClamped}%` }}
-                    />
-                  </div>
-                </div>
-              ) : null}
-              <SettingsRow
-                label="개인 BYOK 키"
-                description="개인 LLM 키 사용량은 회사 한도와 분리 집계되며 차단되지 않습니다."
-                control={
-                  <span className="den-tabular den-muted">
-                    {usage.personalTotalTokens.toLocaleString("ko-KR")} 토큰
-                  </span>
-                }
-              />
-            </>
-          );
-        })()}
-      </SettingsSection>
-
-      <SettingsSection
-        title={`로그인된 기기 (${sessions.length} / ${maxDevices})`}
-        description="개인당 최대 5대까지 동시에 로그인할 수 있습니다. 6번째 기기에서 로그인할 때는 기존 기기 1대를 직접 선택해 해제해야 합니다."
-      >
-        {sessionsQuery.isLoading ? (
-          <div style={{ padding: "16px 0" }}>
-            <Spinner size="s" label="로그인된 기기 불러오는 중" />
           </div>
-        ) : sessions.length === 0 ? (
-          <SettingsRow
-            label="활성 기기 세션이 없습니다"
-            description="현재 세션 정보를 불러오지 못했습니다."
-            control={null}
-          />
-        ) : (
-          <>
-            {sessions.map((sess) => {
-              const isEditing = editingSessionId === sess.id;
-              const defaultDeviceLabel = `${sess.os} · ${sess.browser}`;
-              const hasCustomAlias = sess.deviceName.trim() !== defaultDeviceLabel;
-              const metaParts = [
-                ...(hasCustomAlias ? [defaultDeviceLabel] : []),
-                ...(sess.ipAddress ? [sess.ipAddress] : []),
-                `최근 활동 ${formatRelativeDate(sess.lastSeenAt)}`,
-                `최초 로그인 ${formatRelativeDate(sess.createdAt)}`,
-              ];
-              const menuItems: Array<TableRowMenuItem | "separator"> = [
-                {
-                  id: "rename",
-                  label: "이름 변경",
-                  icon: "edit",
-                  onSelect: () => {
-                    setEditingSessionId(sess.id);
-                    setEditingName(sess.deviceName);
-                  },
-                },
-                ...(!sess.isCurrent
-                  ? ([
-                      "separator",
-                      {
-                        id: "revoke",
-                        label: "이 기기 로그아웃",
-                        icon: "logout",
-                        danger: true,
-                        disabled: revokeSessionMutation.isPending,
-                        onSelect: () => revokeSessionMutation.mutate(sess.id),
-                      },
-                    ] as Array<TableRowMenuItem | "separator">)
-                  : []),
-              ];
-              return (
-                <SettingsRow
-                  key={sess.id}
-                  label={
-                    <span className="den-row" style={{ gap: "8px", flexWrap: "wrap" }}>
-                      <Icon name={deviceIcon(sess.deviceType)} variant="duotone" size={18} />
-                      <span>{sess.deviceName}</span>
-                      {sess.isCurrent ? (
-                        <Badge color="brand" variant="filled" size="xs">
-                          현재 이 기기
-                        </Badge>
-                      ) : null}
-                    </span>
-                  }
-                  description={
-                    isEditing ? (
-                      <form
-                        className="den-row"
-                        style={{ gap: "6px", marginTop: "6px", flexWrap: "wrap" }}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          if (!editingName.trim()) return;
-                          renameSessionMutation.mutate({
-                            sessionId: sess.id,
-                            deviceName: editingName.trim(),
-                          });
-                        }}
-                      >
-                        <TextField
-                          variant="filled"
-                          size="s"
-                          aria-label="기기 별칭"
-                          value={editingName}
-                          onChange={(e) => setEditingName(e.target.value)}
-                          placeholder="예: 회사 맥북 프로"
-                          style={{ minWidth: "180px" }}
-                        />
-                        <Button
-                          type="submit"
-                          color="brand"
-                          variant="accent"
-                          size="xs"
-                          loading={renameSessionMutation.isPending}
-                        >
-                          저장
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="plain"
-                          size="xs"
-                          onClick={() => {
-                            setEditingSessionId(null);
-                            setEditingName("");
-                          }}
-                        >
-                          취소
-                        </Button>
-                      </form>
-                    ) : (
-                      <span>{metaParts.join(" · ")}</span>
-                    )
-                  }
-                  control={
-                    !isEditing ? (
-                      <TableRowMenu
-                        label={`${sess.deviceName} 작업 메뉴`}
-                        items={menuItems}
-                      />
-                    ) : null
-                  }
-                />
-              );
-            })}
-            {otherSessionCount > 0 ? (
-              <SettingsRow
-                label={<span className="den-danger-text">다른 모든 기기 로그아웃</span>}
-                description={`현재 기기를 제외한 ${otherSessionCount}대의 활성 세션과 실시간 연결을 즉시 종료합니다.`}
-                control={
-                  <Button
-                    variant="filled"
-                    color="danger"
-                    size="s"
-                    loading={revokeOthersMutation.isPending}
-                    onClick={() => revokeOthersMutation.mutate()}
-                  >
-                    모두 해제
-                  </Button>
-                }
-              />
-            ) : null}
-          </>
-        )}
-      </SettingsSection>
+        </div>
+      </section>
 
-      <SettingsSection
-        title="연결된 인앱 (OAuth 2.0)"
-        description="내 Co-op 계정과 연결을 승인한 미니앱 목록입니다. 연결을 해제하면 발급된 액세스 토큰이 즉시 폐기됩니다."
-      >
-        {grantsQuery.isLoading ? (
-          <div style={{ padding: "16px 0" }}>
-            <Spinner size="s" label="연결된 앱 불러오는 중" />
-          </div>
-        ) : grants.length === 0 ? (
-          <SettingsRow
-            label="연결된 인앱이 없습니다"
-            description="OAuth 인증을 사용하는 인앱을 열고 연결을 허용하면 여기에 표시됩니다."
-            control={
-              <Button
-                variant="filled"
-                size="s"
-                render={<Link to="/catalog" search={{ category: "apps" }} />}
-              >
-                인앱 보기
-              </Button>
-            }
-          />
-        ) : (
-          grants.map((grant) => (
-            <SettingsRow
-              key={grant.id}
-              label={grant.appName}
-              description={
-                <span className="den-row" style={{ gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
-                  {grant.approvedScopes.map((scope) => (
-                    <Badge key={scope} variant="filled" size="xs">
-                      {OAUTH_SCOPE_MAP[scope]?.label ?? scope}
-                    </Badge>
-                  ))}
-                  <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-2xs)" }}>
-                    · {formatRelativeDate(grant.updatedAt)} 연결
-                  </span>
-                </span>
-              }
-              control={
-                <Button
-                  variant="filled"
-                  color="danger"
-                  size="xs"
-                  loading={revokeMutation.isPending}
-                  onClick={() => revokeMutation.mutate(grant.clientId)}
-                >
-                  연결 해제
-                </Button>
-              }
-            />
-          ))
-        )}
-      </SettingsSection>
+      {/* 상태 프리셋 */}
+      <section aria-label="상태 프리셋" className="border-t border-surface pt-6 flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+            상태 프리셋
+          </h2>
+          <p className="text-[12.5px] leading-4 text-quiet">
+            하단 유저 독에서 한 번에 선택할 수 있는 상태 문구예요.
+          </p>
+        </div>
 
-      <SettingsSection title="계정 도구">
-        <SettingsRow
-          label="화면 설정"
-          description="다크 모드, 화면 배치, 아트 쉐이더와 프로필 아이콘 스타일을 조정합니다."
-          control={
-            <Button
-              render={<Link to="/account/display" />}
-              variant="plain"
-              size="s"
-              end={<Icon name="chevron-right" size={14} />}
-            >
-              열기
-            </Button>
-          }
-        />
-        <SettingsRow
-          label="개발자 연동"
-          description="Claude Code · Codex · Cursor용 액세스 토큰과 프로젝트 설정 코드를 관리합니다."
-          control={
-            <Button
-              render={<Link to="/account/developer" />}
-              variant="plain"
-              size="s"
-              end={<Icon name="chevron-right" size={14} />}
-            >
-              열기
-            </Button>
-          }
-        />
-        {isAdmin ? (
-          <SettingsRow
-            label="운영 · 관리"
-            description="인앱 · 그룹 · 초대장 · SMTP · 보안 감사 로그를 관리합니다."
-            control={
-              <Button
-                render={<Link to="/admin/git" />}
-                variant="plain"
-                size="s"
-                end={<Icon name="arrow-right" size={14} />}
-              >
-                이동
-              </Button>
-            }
-          />
-        ) : null}
-      </SettingsSection>
-
-      <SettingsSection title="로그인">
-        <SettingsRow
-          label="비밀번호 변경"
-          description="초기 비밀번호를 받았거나 보안을 위해 새 비밀번호(12자 이상)로 바꿉니다."
-          control={
-            <Button
-              variant="filled"
-              size="s"
-              start={<Icon name="lock" size={15} />}
-              onClick={() => {
-                setPasswordError(null);
-                passwordDialogRef.current?.showModal();
-              }}
-            >
-              변경
-            </Button>
-          }
-        />
-        <SettingsRow
-          label="로그아웃"
-          description="이 브라우저에서 로그아웃하고 로그인 화면으로 돌아갑니다."
-          control={
-            <Button
-              variant="filled"
-              color="danger"
-              size="s"
-              start={<Icon name="logout" size={15} />}
-              onClick={() => void handleLogout()}
-            >
-              로그아웃
-            </Button>
-          }
-        />
-      </SettingsSection>
-
-      <ModalDialog
-        id="den-change-password-dialog"
-        ref={passwordDialogRef}
-        size="s"
-        label="비밀번호 변경"
-      >
-        <form className="den-dialog-content" onSubmit={handleChangePasswordSubmit}>
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">비밀번호 변경</h2>
-            <Button
-              type="button"
-              variant="plain"
-              size="xs"
-              aria-label="닫기"
-              onClick={() => passwordDialogRef.current?.close()}
-            >
-              <Icon name="close" size={16} />
-            </Button>
-          </div>
-
-          {passwordError ? (
-            <Callout color="danger" size="s" role="alert">
-              <p>{passwordError}</p>
-            </Callout>
-          ) : null}
-
-          <FieldGroup>
-            <Field label="현재 비밀번호" required>
-              <TextField
-                variant="filled"
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="새 비밀번호 (12자 이상)" required>
-              <TextField
-                variant="filled"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="새 비밀번호 확인" required>
-              <TextField
-                variant="filled"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </Field>
-          </FieldGroup>
-
-          <div className="den-linear-footer">
-            <span />
-            <div className="den-row">
-              <Button
+        <div className="flex flex-col divide-y divide-surface">
+          {draftPrefs.statusPresets.map((preset) => (
+            <div key={preset.id} className="py-3 flex items-center justify-between gap-4">
+              <button
                 type="button"
-                variant="plain"
-                size="s"
-                onClick={() => passwordDialogRef.current?.close()}
+                onClick={() => applyPresetNow(preset)}
+                className="flex flex-col items-start gap-0.5 text-left min-w-0 flex-1 group"
               >
-                취소
-              </Button>
-              <Button
-                type="submit"
-                color="brand"
-                variant="accent"
-                size="s"
-                loading={changePasswordMutation.isPending}
+                <span className="text-[13.5px] font-medium text-normal group-hover:underline">
+                  {preset.label}
+                </span>
+                <span className="text-[12px] text-quiet">자동 해제: {preset.clearLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRemovePreset(preset.id)}
+                className="text-[12px] text-quiet hover:text-danger shrink-0 px-2 py-1 rounded-[6px]"
+                aria-label={`${preset.label} 프리셋 삭제`}
               >
-                비밀번호 저장
-              </Button>
+                삭제
+              </button>
             </div>
-          </div>
-        </form>
-      </ModalDialog>
-    </SettingsPage>
+          ))}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
+          <input
+            type="text"
+            value={newPresetLabel}
+            onChange={(e) => setNewPresetLabel(e.target.value)}
+            placeholder="새 상태 문구 추가 (예: 고객 미팅 중)"
+            className="coop-input flex-1"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAddPreset();
+              }
+            }}
+          />
+          <select
+            value={newPresetClear}
+            onChange={(e) => setNewPresetClear(e.target.value)}
+            className="coop-select sm:w-[130px]"
+            aria-label="자동 해제 시간"
+          >
+            {CLEAR_LABEL_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleAddPreset}
+            disabled={!newPresetLabel.trim()}
+            className="coop-btn-secondary h-10 px-4 shrink-0 disabled:opacity-50"
+          >
+            추가
+          </button>
+        </div>
+      </section>
+    </SettingsPageFrame>
   );
 }

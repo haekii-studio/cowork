@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { meQueryOptions } from "@/shared/api/den-api";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
-import { ADMIN_NAV_GROUPS, WORKSPACE_NAV_ITEMS, type NavItem } from "@/shared/ui/layout/nav";
+import { ADMIN_NAV_GROUPS, type NavItem } from "@/shared/ui/layout/nav";
 
 export const Route = createFileRoute("/_app/admin/")({
   component: AdminSettingsIndexPage,
@@ -20,7 +19,6 @@ export const Route = createFileRoute("/_app/admin/")({
 function AdminSettingsIndexPage() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const toast = useToast();
   const branding = useWorkspaceBranding();
   const { data: me } = useQuery(meQueryOptions());
 
@@ -42,14 +40,7 @@ function AdminSettingsIndexPage() {
   }
 
   const handleClose = () => {
-    if (WORKSPACE_NAV_ITEMS.length === 0) {
-      toast.show({
-        title: "워크스페이스 화면은 다음 단계에서 연결돼요.",
-        color: "neutral",
-      });
-      return;
-    }
-    void navigate({ to: "/" });
+    void navigate({ to: "/messages" });
   };
 
   const renderRow = (item: NavItem) => {

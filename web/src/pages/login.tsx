@@ -56,7 +56,7 @@ export const Route = createFileRoute("/login")({
       // 미인증 상태에서는 로그인 화면을 그대로 표시합니다.
     }
     if (authenticated) {
-      throw redirect({ to: "/admin/branding" });
+      throw redirect({ to: "/messages" });
     }
   },
   component: LoginPage,
@@ -102,7 +102,7 @@ function LoginPage() {
       title: `${user.displayName}님, 반가워요`,
       color: "success",
     });
-    await navigate({ to: "/admin/branding" });
+    await navigate({ to: "/messages" });
   };
 
   const handleLoginOutcome = async (result: LoginResponseView) => {
