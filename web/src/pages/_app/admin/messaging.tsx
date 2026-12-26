@@ -345,12 +345,14 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
             </div>
             <div className="h-2 rounded-full bg-surface-lowered overflow-hidden">
               <div
-                className="h-full rounded-full transition-all"
-                style={{
-                  width: `${usagePercent}%`,
-                  backgroundColor:
-                    usagePercent >= 90 ? "#DC2626" : usagePercent >= 75 ? "#D97706" : "#14161B",
-                }}
+                className={`h-full rounded-full transition-all ${
+                  usagePercent >= 90
+                    ? "bg-danger"
+                    : usagePercent >= 75
+                      ? "bg-warning"
+                      : "bg-brand"
+                }`}
+                style={{ width: `${usagePercent}%` }}
               />
             </div>
           </div>
