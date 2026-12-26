@@ -1,13 +1,10 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useToast } from "@haekii-studio/ui-react";
-import {
-  saveAdminMessagingPolicy,
-  useAdminMessagingPolicy,
-  type AdminMessagingPolicy,
-} from "@/features/account/account-prefs-adapter";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import type { AdminMessagingPolicyView } from "@/shared/api/types";
 import { CoopToggle } from "@/shared/ui/coop-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
@@ -33,10 +30,63 @@ const ROLE_CANDIDATES = ["소유자", "관리자", "멤버"];
  * 기본 입실 채널, 메시지 수정·보존, 첨부 제한, 에이전트 승인 및 예산 한도를 관리해요.
  */
 function AdminMessagingPolicyPage() {
+  const policyQuery = useQuery({
+    queryKey: denQueryKeys.adminMessagingPolicy,
+    queryFn: () => denApi.adminMessaging.getPolicy(),
+  });
+
+  if (policyQuery.isLoading || !policyQuery.data) {
+    return (
+      <SettingsPageFrame
+        title="메시징 · 거버넌스"
+        mobileTitle="메시징"
+        backTo="/admin"
+        description="기본 채널, 메시지 수정·보존, 첨부 제한, 에이전트 승인 및 예산 한도를 관리해요."
+      >
+        <div className="py-16 flex justify-center">
+          <Spinner label="메시징 정책 불러오는 중" />
+        </div>
+      </SettingsPageFrame>
+    );
+  }
+
+  return (
+    <AdminMessagingPolicyEditor
+      key={policyQuery.data.updatedAt}
+      saved={policyQuery.data}
+    />
+  );
+}
+
+function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView }) {
   const toast = useToast();
-  const saved = useAdminMessagingPolicy();
-  const [draft, setDraft] = useState<AdminMessagingPolicy>(saved);
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<AdminMessagingPolicyView>(saved);
   const [addChannelId, setAddChannelId] = useState("");
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      denApi.adminMessaging.updatePolicy({
+        defaultChannelIds: draft.defaultChannelIds,
+        editWindowHours: draft.editWindowHours,
+        maxAttachmentMb: draft.maxAttachmentMb,
+        linkPreviewEnabled: draft.linkPreviewEnabled,
+        approvalRoles: draft.approvalRoles,
+        monthlyBudgetUsd: draft.monthlyBudgetUsd,
+        allowModelOverride: draft.allowModelOverride,
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(denQueryKeys.adminMessagingPolicy, updated);
+      setDraft(updated);
+      toast.show({ title: "메시징 정책을 저장했어요.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "저장에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
 
   const roomsQuery = useQuery({
     queryKey: denQueryKeys.messagingRooms,
@@ -70,8 +120,7 @@ function AdminMessagingPolicyPage() {
       : 0;
 
   const handleSave = () => {
-    saveAdminMessagingPolicy(draft);
-    toast.show({ title: "메시징 정책을 저장했어요.", color: "success" });
+    saveMutation.mutate();
   };
 
   const handleReset = () => {

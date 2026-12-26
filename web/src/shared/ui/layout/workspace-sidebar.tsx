@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
-import { useAllRoomPrefs } from "@/features/messaging/room-prefs-adapter";
+import { resolveRoomPref } from "@/features/messaging/room-prefs-adapter";
 import type { ChatRoomSummaryView, PublicBrandingView, UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
@@ -40,7 +40,6 @@ export function WorkspaceSidebar({
   onLogout,
 }: WorkspaceSidebarProps) {
   const { crew } = useDenTheme();
-  const roomPrefs = useAllRoomPrefs();
   const isAdmin = isAdminRole(user.role);
 
   const [channelsOpen, setChannelsOpen] = useState(
@@ -78,14 +77,14 @@ export function WorkspaceSidebar({
     let dmUnread = 0;
 
     for (const room of rooms) {
-      const pref = roomPrefs[room.id];
-      if (pref?.hidden || pref?.archived) continue;
+      const pref = resolveRoomPref(room);
+      if (pref.hidden || pref.archived) continue;
       if (room.kind === "group") {
         channels.push(room);
-        if (pref?.notifyMode !== "mute") chUnread += room.unreadCount;
+        if (pref.notifyMode !== "mute") chUnread += room.unreadCount;
       } else {
         dms.push(room);
-        if (pref?.notifyMode !== "mute") dmUnread += room.unreadCount;
+        if (pref.notifyMode !== "mute") dmUnread += room.unreadCount;
       }
     }
 
@@ -95,7 +94,7 @@ export function WorkspaceSidebar({
       channelUnreadSum: chUnread,
       dmUnreadSum: dmUnread,
     };
-  }, [rooms, roomPrefs]);
+  }, [rooms]);
 
   const toggleChannels = () => {
     setChannelsOpen((prev) => {
@@ -263,9 +262,9 @@ export function WorkspaceSidebar({
             ) : (
               channelGroupRooms.map((room) => {
                 const active = activeRoomId === room.id;
-                const pref = roomPrefs[room.id];
-                const roomType = pref?.roomType ?? "channel_public";
-                const isMuted = pref?.notifyMode === "mute";
+                const pref = resolveRoomPref(room);
+                const roomType = pref.roomType ?? "channel_public";
+                const isMuted = pref.notifyMode === "mute";
                 return (
                   <div
                     key={room.id}
@@ -371,8 +370,8 @@ export function WorkspaceSidebar({
             {dmRooms.map((room) => {
               const active = activeRoomId === room.id;
               const isAgent = room.kind === "bot_dm";
-              const pref = roomPrefs[room.id];
-              const isMuted = pref?.notifyMode === "mute";
+              const pref = resolveRoomPref(room);
+              const isMuted = pref.notifyMode === "mute";
               const memberAvatar = !isAgent
                 ? avatarPresetDataUri({ crew, seed: room.peerUserId ?? room.id })
                 : "";

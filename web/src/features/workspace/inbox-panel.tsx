@@ -7,7 +7,10 @@ import type { ChatApprovalView, NotificationView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { removeMessageBookmark, useSavedBookmarks } from "./bookmarks-adapter";
+import {
+  useRemoveMessageBookmark,
+  useSavedBookmarks,
+} from "./bookmarks-adapter";
 
 type InboxTab = "all" | "approvals" | "mentions" | "saved";
 
@@ -31,6 +34,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<InboxTab>("all");
   const bookmarks = useSavedBookmarks();
+  const removeMessageBookmark = useRemoveMessageBookmark();
 
   const notificationsQuery = useQuery({
     queryKey: denQueryKeys.notifications(false),

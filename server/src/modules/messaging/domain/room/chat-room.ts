@@ -1,6 +1,11 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
-import type { ChatRoomKind } from "../../messaging.facade";
+import type {
+  AgentApprovalPolicy,
+  AgentThinkingOverride,
+  ChatRoomKind,
+  ChatRoomType,
+} from "../../messaging.facade";
 
 export class ChatRoom {
   private static readonly MAX_NAME_LENGTH = 80;
@@ -12,6 +17,12 @@ export class ChatRoom {
   readonly directKey!: string | null;
   readonly name!: string;
   readonly description!: string;
+  readonly roomType!: ChatRoomType;
+  readonly defaultBotIds!: ReadonlyArray<string>;
+  readonly overrideModel!: string | null;
+  readonly overrideThinking!: AgentThinkingOverride | null;
+  readonly approvalPolicy!: AgentApprovalPolicy;
+  readonly retentionDays!: number;
   readonly createdByUserId!: string | null;
   readonly primaryBotId!: string | null;
   readonly lastSeq!: number;
@@ -53,6 +64,12 @@ export class ChatRoom {
       directKey: ChatRoom.dmDirectKey(params.userAId, params.userBId),
       name: "",
       description: "",
+      roomType: "group",
+      defaultBotIds: [],
+      overrideModel: null,
+      overrideThinking: null,
+      approvalPolicy: "read_auto",
+      retentionDays: 0,
       createdByUserId: params.createdByUserId,
       primaryBotId: null,
       lastSeq: 0,
@@ -80,6 +97,12 @@ export class ChatRoom {
       directKey: ChatRoom.botDmDirectKey(params.userId, params.botId),
       name: params.botName.trim().slice(0, ChatRoom.MAX_NAME_LENGTH),
       description: "",
+      roomType: "group",
+      defaultBotIds: [],
+      overrideModel: null,
+      overrideThinking: null,
+      approvalPolicy: "read_auto",
+      retentionDays: 0,
       createdByUserId: params.userId,
       primaryBotId: params.botId,
       lastSeq: 0,
@@ -98,6 +121,7 @@ export class ChatRoom {
     id: string;
     name: string;
     description?: string;
+    roomType?: ChatRoomType;
     createdByUserId: string;
     now: Date;
   }): ChatRoom {
@@ -117,6 +141,12 @@ export class ChatRoom {
       directKey: null,
       name,
       description,
+      roomType: params.roomType ?? "channel_public",
+      defaultBotIds: [],
+      overrideModel: null,
+      overrideThinking: null,
+      approvalPolicy: "read_auto",
+      retentionDays: 0,
       createdByUserId: params.createdByUserId,
       primaryBotId: null,
       lastSeq: 0,
@@ -136,6 +166,12 @@ export class ChatRoom {
       ...row,
       directKey: row.directKey ?? null,
       description: row.description ?? "",
+      roomType: row.roomType ?? "channel_public",
+      defaultBotIds: Array.isArray(row.defaultBotIds) ? [...row.defaultBotIds] : [],
+      overrideModel: row.overrideModel ?? null,
+      overrideThinking: row.overrideThinking ?? null,
+      approvalPolicy: row.approvalPolicy ?? "read_auto",
+      retentionDays: Number.isFinite(row.retentionDays) ? Math.max(0, row.retentionDays) : 0,
       createdByUserId: row.createdByUserId ?? null,
       primaryBotId: row.primaryBotId ?? null,
       rollingSummary: row.rollingSummary ?? "",
@@ -205,9 +241,48 @@ export class ChatRoom {
     });
   }
 
+  updateSettings(
+    patch: {
+      roomType?: ChatRoomType;
+      defaultBotIds?: ReadonlyArray<string>;
+      overrideModel?: string | null;
+      overrideThinking?: AgentThinkingOverride | null;
+      approvalPolicy?: AgentApprovalPolicy;
+      retentionDays?: number;
+    },
+    now: Date,
+  ): void {
+    this.assign({
+      roomType: patch.roomType ?? this.roomType,
+      defaultBotIds:
+        patch.defaultBotIds !== undefined
+          ? Array.from(new Set(patch.defaultBotIds.filter(Boolean)))
+          : this.defaultBotIds,
+      overrideModel:
+        patch.overrideModel !== undefined
+          ? patch.overrideModel?.trim() || null
+          : this.overrideModel,
+      overrideThinking:
+        patch.overrideThinking !== undefined ? patch.overrideThinking : this.overrideThinking,
+      approvalPolicy: patch.approvalPolicy ?? this.approvalPolicy,
+      retentionDays:
+        patch.retentionDays !== undefined
+          ? Math.max(0, Math.round(patch.retentionDays))
+          : this.retentionDays,
+      updatedAt: now,
+    });
+  }
+
   archive(now: Date): void {
     this.assign({
       archivedAt: now,
+      updatedAt: now,
+    });
+  }
+
+  unarchive(now: Date): void {
+    this.assign({
+      archivedAt: null,
       updatedAt: now,
     });
   }

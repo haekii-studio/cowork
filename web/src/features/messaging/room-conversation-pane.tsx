@@ -7,8 +7,8 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
-  toggleMessageBookmark,
   useSavedBookmarks,
+  useToggleMessageBookmark,
 } from "@/features/workspace/bookmarks-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type {
@@ -33,7 +33,7 @@ import {
 } from "@/shared/ui/rich-editor/den-chat-composer-editor";
 import { fileToBase64, readImageDimensions } from "@/shared/ui/rich-editor/editor-utils";
 import { MessageItemRow } from "./message-item-row";
-import { useRoomPref } from "./room-prefs-adapter";
+import { resolveRoomPref } from "./room-prefs-adapter";
 import type { MessagingSocketStatus } from "./use-messaging-socket";
 
 export interface LiveBotStreamState {
@@ -154,8 +154,9 @@ export function RoomConversationPane({
 }: RoomConversationPaneProps) {
   const { crew } = useDenTheme();
   const toast = useToast();
-  const pref = useRoomPref(room.id);
+  const pref = resolveRoomPref(room);
   const bookmarks = useSavedBookmarks();
+  const toggleBookmark = useToggleMessageBookmark();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<DenChatComposerHandle>(null);
@@ -423,19 +424,19 @@ export function RoomConversationPane({
 
   const handleToggleBookmark = useCallback(
     (msg: ChatMessageView) => {
-      const saved = toggleMessageBookmark({
-        messageId: msg.id,
-        roomId: room.id,
-        roomTitle: room.title,
-        senderName: msg.senderName,
-        bodyText: msg.bodyText || "첨부 파일",
-      });
-      toast.show({
-        title: saved ? "메시지를 북마크에 저장했어요." : "북마크를 해제했어요.",
-        color: "neutral",
-      });
+      const currentlySaved = bookmarkedIdSet.has(msg.id);
+      void toggleBookmark(msg.id, currentlySaved)
+        .then((saved) => {
+          toast.show({
+            title: saved ? "메시지를 북마크에 저장했어요." : "북마크를 해제했어요.",
+            color: "neutral",
+          });
+        })
+        .catch(() => {
+          toast.show({ title: "북마크를 변경하지 못했어요.", color: "danger" });
+        });
     },
-    [room.id, room.title, toast],
+    [bookmarkedIdSet, toggleBookmark, toast],
   );
 
   const hasBot = room.kind === "bot_dm" || room.botCount > 0;

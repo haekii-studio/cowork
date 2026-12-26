@@ -1,7 +1,8 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type {
+  AdminMessagingPolicyView,
   ClockFormat,
   ComposerSendKey,
   GlobalNotifyLevel,
@@ -10,6 +11,7 @@ import type {
 } from "@/shared/api/types";
 
 export type { GlobalNotifyLevel, ComposerSendKey, TimelineDensity, ClockFormat };
+export type AdminMessagingPolicy = Omit<AdminMessagingPolicyView, "updatedAt">;
 
 export interface StatusPresetItem {
   id: string;
@@ -55,17 +57,6 @@ export interface AccountChatPrefs {
   allowedTools: AllowedToolGrant[];
 }
 
-export interface AdminMessagingPolicy {
-  defaultChannelIds: string[];
-  editWindowHours: number;
-  maxAttachmentMb: number;
-  linkPreviewEnabled: boolean;
-  approvalRoles: string[];
-  monthlyBudgetUsd: number;
-  currentMonthUsageUsd: number;
-  allowModelOverride: boolean;
-}
-
 const DEFAULT_PROFILE_PREFS: AccountProfilePrefs = {
   bio: "",
   timezone: "Asia/Seoul (UTC+9)",
@@ -101,59 +92,6 @@ const DEFAULT_CHAT_PREFS: AccountChatPrefs = {
   showModelMeta: true,
   allowedTools: [],
 };
-
-const POLICY_KEY = "coop:admin-messaging-policy:v1";
-const DEFAULT_MESSAGING_POLICY: AdminMessagingPolicy = {
-  defaultChannelIds: [],
-  editWindowHours: 24,
-  maxAttachmentMb: 25,
-  linkPreviewEnabled: true,
-  approvalRoles: ["소유자", "관리자"],
-  monthlyBudgetUsd: 250,
-  currentMonthUsageUsd: 105,
-  allowModelOverride: true,
-};
-
-function makePolicyStore(key: string, fallback: AdminMessagingPolicy) {
-  let cached: AdminMessagingPolicy | null = null;
-  const listeners = new Set<() => void>();
-  const read = (): AdminMessagingPolicy => {
-    if (cached !== null) return cached;
-    if (typeof window === "undefined") return fallback;
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) {
-        cached = fallback;
-        return cached;
-      }
-      cached = { ...fallback, ...(JSON.parse(raw) as Partial<AdminMessagingPolicy>) };
-      return cached;
-    } catch {
-      cached = fallback;
-      return cached;
-    }
-  };
-  const write = (next: AdminMessagingPolicy): void => {
-    cached = next;
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // 무시
-      }
-    }
-    for (const listener of listeners) listener();
-  };
-  const subscribe = (listener: () => void): (() => void) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
-  return { read, write, subscribe };
-}
-
-const policyStore = makePolicyStore(POLICY_KEY, DEFAULT_MESSAGING_POLICY);
 
 export function useMyPreferencesQuery() {
   return useQuery({
@@ -209,7 +147,3 @@ export function useSavePreferencesMutation() {
     [mutation],
   );
 }
-
-export const saveAdminMessagingPolicy = (next: AdminMessagingPolicy) => policyStore.write(next);
-export const useAdminMessagingPolicy = () =>
-  useSyncExternalStore(policyStore.subscribe, policyStore.read, () => DEFAULT_MESSAGING_POLICY);

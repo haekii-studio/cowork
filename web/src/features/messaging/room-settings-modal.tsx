@@ -5,7 +5,7 @@ import { useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import {
-  removeMessageBookmark,
+  useRemoveMessageBookmark,
   useSavedBookmarks,
 } from "@/features/workspace/bookmarks-adapter";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
@@ -22,8 +22,7 @@ import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { formatFileSize } from "@/shared/ui/rich-editor/editor-utils";
 import {
-  updateRoomPref,
-  useRoomPref,
+  resolveRoomPref,
   type AgentApprovalPolicy,
   type RoomNotifyMode,
 } from "./room-prefs-adapter";
@@ -100,8 +99,9 @@ function RoomSettingsModalInner({
   const toast = useToast();
   const { data: me } = useQuery(meQueryOptions());
   const canManageAgents = hasPermission(me, "agents.manage");
-  const pref = useRoomPref(room.id);
+  const pref = resolveRoomPref(room);
   const bookmarks = useSavedBookmarks();
+  const removeMessageBookmark = useRemoveMessageBookmark();
 
   const roomBookmarks = useMemo(
     () => bookmarks.filter((b) => b.roomId === room.id),
@@ -182,22 +182,18 @@ function RoomSettingsModalInner({
           description: description.trim(),
           pinned,
           muted: notifyMode === "mute",
-        });
-        updateRoomPref(room.id, {
+          notifyMode,
           roomType:
             modalKind === "channel"
               ? isPrivate
                 ? "channel_private"
                 : "channel_public"
               : "group",
-          notifyMode,
         });
       } else {
         await denApi.messaging.updateRoom(room.id, {
           pinned,
           muted: notifyMode === "mute",
-        });
-        updateRoomPref(room.id, {
           notifyMode,
           ...(modalKind === "agent_dm"
             ? {
@@ -394,10 +390,19 @@ function RoomSettingsModalInner({
                       type="button"
                       className="coop-btn-secondary h-8 text-danger-on-quiet"
                       onClick={() => {
-                        updateRoomPref(room.id, { archived: true });
-                        toast.show({ title: "채널을 보관했어요.", color: "neutral" });
-                        onClose();
-                        onLeftRoom?.();
+                        void denApi.messaging
+                          .updateRoom(room.id, { archived: true })
+                          .then(async () => {
+                            await queryClient.invalidateQueries({
+                              queryKey: denQueryKeys.messagingRooms,
+                            });
+                            toast.show({ title: "채널을 보관했어요.", color: "neutral" });
+                            onClose();
+                            onLeftRoom?.();
+                          })
+                          .catch(() => {
+                            toast.show({ title: "채널을 보관하지 못했어요.", color: "danger" });
+                          });
                       }}
                     >
                       채널 보관
@@ -632,9 +637,23 @@ function RoomSettingsModalInner({
                       type="button"
                       className="coop-btn-secondary h-8"
                       onClick={() => {
-                        updateRoomPref(room.id, { roomType: "channel_private" });
-                        toast.show({ title: "비공개 채널로 전환했어요.", color: "success" });
-                        onClose();
+                        void denApi.messaging
+                          .updateRoom(room.id, { roomType: "channel_private" })
+                          .then(async () => {
+                            await Promise.all([
+                              queryClient.invalidateQueries({
+                                queryKey: denQueryKeys.messagingRooms,
+                              }),
+                              queryClient.invalidateQueries({
+                                queryKey: denQueryKeys.messagingRoom(room.id),
+                              }),
+                            ]);
+                            toast.show({ title: "비공개 채널로 전환했어요.", color: "success" });
+                            onClose();
+                          })
+                          .catch(() => {
+                            toast.show({ title: "채널 전환에 실패했어요.", color: "danger" });
+                          });
                       }}
                     >
                       채널로 전환
@@ -691,10 +710,19 @@ function RoomSettingsModalInner({
                     type="button"
                     className="coop-btn-secondary h-8"
                     onClick={() => {
-                      updateRoomPref(room.id, { hidden: true });
-                      toast.show({ title: "사이드바 목록에서 숨겼어요.", color: "neutral" });
-                      onClose();
-                      onLeftRoom?.();
+                      void denApi.messaging
+                        .updateRoom(room.id, { hidden: true })
+                        .then(async () => {
+                          await queryClient.invalidateQueries({
+                            queryKey: denQueryKeys.messagingRooms,
+                          });
+                          toast.show({ title: "사이드바 목록에서 숨겼어요.", color: "neutral" });
+                          onClose();
+                          onLeftRoom?.();
+                        })
+                        .catch(() => {
+                          toast.show({ title: "목록에서 숨기지 못했어요.", color: "danger" });
+                        });
                     }}
                   >
                     숨기기

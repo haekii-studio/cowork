@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Spinner } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
-import { useAllRoomPrefs } from "./room-prefs-adapter";
+import { resolveRoomPref } from "./room-prefs-adapter";
 import type { ChatRoomSummaryView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
@@ -32,15 +32,14 @@ export function RoomListPane({
   onOpenNewRoom,
 }: RoomListPaneProps) {
   const { crew } = useDenTheme();
-  const roomPrefs = useAllRoomPrefs();
   const [filter, setFilter] = useState<RoomFilter>("all");
   const [search, setSearch] = useState("");
 
   const filteredRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rooms.filter((r) => {
-      const pref = roomPrefs[r.id];
-      if (pref?.hidden || pref?.archived) return false;
+      const pref = resolveRoomPref(r);
+      if (pref.hidden || pref.archived) return false;
       if (filter === "channels" && r.kind !== "group") return false;
       if (filter === "dm" && r.kind === "group") return false;
       if (!q) return true;
@@ -49,7 +48,7 @@ export function RoomListPane({
         r.lastMessagePreview.toLowerCase().includes(q)
       );
     });
-  }, [rooms, roomPrefs, filter, search]);
+  }, [rooms, filter, search]);
 
   return (
     <section className="md:hidden w-full min-h-dvh bg-surface flex flex-col" aria-label="대화방 목록">
@@ -150,8 +149,8 @@ export function RoomListPane({
             {filteredRooms.map((room, idx) => {
               const selected = room.id === selectedRoomId;
               const isAgent = room.kind === "bot_dm";
-              const pref = roomPrefs[room.id];
-              const roomType = pref?.roomType ?? "channel_public";
+              const pref = resolveRoomPref(room);
+              const roomType = pref.roomType ?? "channel_public";
               return (
                 <div key={room.id}>
                   {idx > 0 ? <div className="h-px bg-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_80%,transparent)] ml-[72px] mr-5" /> : null}
@@ -217,7 +216,7 @@ export function RoomListPane({
                               ? "질문하거나 예약 작업을 맡겨 보세요"
                               : "대화를 시작해 보세요")}
                         </span>
-                        {room.unreadCount > 0 && pref?.notifyMode !== "mute" ? (
+                        {room.unreadCount > 0 && pref.notifyMode !== "mute" ? (
                           <span className="min-w-[20px] h-[18px] px-1.5 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums shrink-0">
                             {room.unreadCount > 99 ? "99+" : room.unreadCount}
                           </span>

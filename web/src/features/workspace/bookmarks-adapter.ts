@@ -1,98 +1,65 @@
-import { useSyncExternalStore } from "react";
+import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import type { ChatMessageBookmarkView } from "@/shared/api/types";
 
-export interface SavedMessageBookmark {
-  messageId: string;
-  roomId: string;
-  roomTitle: string;
-  senderName: string;
-  bodyText: string;
-  savedAt: string;
-}
+export type SavedMessageBookmark = ChatMessageBookmarkView;
 
-const STORAGE_KEY = "coop:bookmarks:v1";
 const EMPTY_BOOKMARKS: SavedMessageBookmark[] = [];
 
-let cachedBookmarks: SavedMessageBookmark[] | null = null;
-const listeners = new Set<() => void>();
-
-function readBookmarks(): SavedMessageBookmark[] {
-  if (cachedBookmarks) return cachedBookmarks;
-  if (typeof window === "undefined") return EMPTY_BOOKMARKS;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      cachedBookmarks = [];
-      return cachedBookmarks;
-    }
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) {
-      cachedBookmarks = [];
-      return cachedBookmarks;
-    }
-    cachedBookmarks = parsed.filter(
-      (item): item is SavedMessageBookmark =>
-        Boolean(
-          item &&
-            typeof item === "object" &&
-            typeof (item as SavedMessageBookmark).messageId === "string" &&
-            typeof (item as SavedMessageBookmark).roomId === "string",
-        ),
-    );
-    return cachedBookmarks;
-  } catch {
-    cachedBookmarks = [];
-    return cachedBookmarks;
-  }
-}
-
-function saveBookmarks(next: SavedMessageBookmark[]): void {
-  cachedBookmarks = next;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // 저장소 제한 환경에서는 메모리 상태만 유지합니다.
-    }
-  }
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-export function toggleMessageBookmark(entry: Omit<SavedMessageBookmark, "savedAt">): boolean {
-  const prev = readBookmarks();
-  const exists = prev.some((item) => item.messageId === entry.messageId);
-  if (exists) {
-    saveBookmarks(prev.filter((item) => item.messageId !== entry.messageId));
-    return false;
-  }
-  saveBookmarks([{ ...entry, savedAt: new Date().toISOString() }, ...prev]);
-  return true;
-}
-
-export function removeMessageBookmark(messageId: string): void {
-  const prev = readBookmarks();
-  saveBookmarks(prev.filter((item) => item.messageId !== messageId));
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  const onStorage = (ev: StorageEvent) => {
-    if (ev.key !== STORAGE_KEY) return;
-    cachedBookmarks = null;
-    listener();
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-    }
-  };
-}
-
+/**
+ * 서버 chat_message_bookmarks 목록을 구독합니다.
+ */
 export function useSavedBookmarks(): SavedMessageBookmark[] {
-  return useSyncExternalStore(subscribe, readBookmarks, () => EMPTY_BOOKMARKS);
+  const { data } = useQuery({
+    queryKey: denQueryKeys.messagingBookmarks,
+    queryFn: () => denApi.messaging.listBookmarks(),
+    staleTime: 20_000,
+  });
+  return data ?? EMPTY_BOOKMARKS;
+}
+
+export function useToggleMessageBookmark() {
+  const queryClient = useQueryClient();
+  const addMutation = useMutation({
+    mutationFn: (messageId: string) => denApi.messaging.addBookmark(messageId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingBookmarks });
+    },
+  });
+  const removeMutation = useMutation({
+    mutationFn: (messageId: string) => denApi.messaging.removeBookmark(messageId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingBookmarks });
+    },
+  });
+
+  return useCallback(
+    async (messageId: string, currentlySaved: boolean): Promise<boolean> => {
+      if (currentlySaved) {
+        await removeMutation.mutateAsync(messageId);
+        return false;
+      }
+      await addMutation.mutateAsync(messageId);
+      return true;
+    },
+    [addMutation, removeMutation],
+  );
+}
+
+export function useRemoveMessageBookmark() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (messageId: string) => denApi.messaging.removeBookmark(messageId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingBookmarks });
+    },
+  });
+
+  return useCallback(
+    (messageId: string) => {
+      mutation.mutate(messageId);
+    },
+    [mutation],
+  );
 }

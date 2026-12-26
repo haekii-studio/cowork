@@ -35,12 +35,18 @@ import type {
   ChatApprovalView,
   ChatAttachmentView,
   ChatMention,
+  ChatMessageBookmarkView,
   ChatMessagesPageView,
   ChatMessageView,
   ChatReactionSummaryView,
   ChatRoomDetailView,
   ChatRoomKind,
   ChatRoomSummaryView,
+  ChatRoomType,
+  RoomNotifyMode,
+  AgentApprovalPolicy,
+  AgentThinkingOverride,
+  AdminMessagingPolicyView,
   CreatedGitConnectionView,
   CreatedInvitationView,
   FavoriteAppItemView,
@@ -173,6 +179,8 @@ export const denQueryKeys = {
   messagingMessages: (roomId: string) => ["messaging", "messages", roomId] as const,
   messagingAttachments: (roomId: string) => ["messaging", "attachments", roomId] as const,
   messagingSchedules: (roomId: string) => ["messaging", "schedules", roomId] as const,
+  messagingBookmarks: ["messaging", "bookmarks"] as const,
+  adminMessagingPolicy: ["admin", "messaging", "policy"] as const,
   invitations: ["admin", "invitations"] as const,
   groups: ["groups"] as const,
   smtpSettings: ["admin", "smtp"] as const,
@@ -1467,6 +1475,7 @@ export const denApi = {
     listRooms: () => apiRequest<ChatRoomSummaryView[]>("/api/v1/messages/rooms"),
     createOrOpenRoom: (payload: {
       kind: ChatRoomKind;
+      roomType?: ChatRoomType;
       targetUserId?: string;
       targetBotId?: string;
       name?: string;
@@ -1482,7 +1491,21 @@ export const denApi = {
       apiRequest<ChatRoomDetailView>(`/api/v1/messages/rooms/${encodeURIComponent(roomId)}`),
     updateRoom: (
       roomId: string,
-      payload: { name?: string; description?: string; pinned?: boolean; muted?: boolean },
+      payload: {
+        name?: string;
+        description?: string;
+        roomType?: ChatRoomType;
+        pinned?: boolean;
+        muted?: boolean;
+        notifyMode?: RoomNotifyMode;
+        hidden?: boolean;
+        archived?: boolean;
+        defaultBotIds?: string[];
+        overrideModel?: string | null;
+        overrideThinking?: AgentThinkingOverride | null;
+        approvalPolicy?: AgentApprovalPolicy;
+        retentionDays?: number;
+      },
     ) =>
       apiRequest<ChatRoomDetailView>(`/api/v1/messages/rooms/${encodeURIComponent(roomId)}`, {
         method: "PATCH",
@@ -1639,5 +1662,32 @@ export const denApi = {
         `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/schedules/${encodeURIComponent(scheduleId)}/run-now`,
         { method: "POST" },
       ),
+    listBookmarks: () => apiRequest<ChatMessageBookmarkView[]>("/api/v1/messages/bookmarks"),
+    addBookmark: (messageId: string) =>
+      apiRequest<ChatMessageBookmarkView>(
+        `/api/v1/messages/bookmarks/${encodeURIComponent(messageId)}`,
+        { method: "POST" },
+      ),
+    removeBookmark: (messageId: string) =>
+      apiRequest<void>(`/api/v1/messages/bookmarks/${encodeURIComponent(messageId)}`, {
+        method: "DELETE",
+      }),
+  },
+
+  adminMessaging: {
+    getPolicy: () => apiRequest<AdminMessagingPolicyView>("/api/v1/admin/messaging/policy"),
+    updatePolicy: (payload: {
+      defaultChannelIds?: string[];
+      editWindowHours?: number;
+      maxAttachmentMb?: number;
+      linkPreviewEnabled?: boolean;
+      approvalRoles?: string[];
+      monthlyBudgetUsd?: number;
+      allowModelOverride?: boolean;
+    }) =>
+      apiRequest<AdminMessagingPolicyView>("/api/v1/admin/messaging/policy", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
   },
 };

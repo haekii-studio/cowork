@@ -3,6 +3,7 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import type {
   ChatRoomKind,
+  ChatRoomType,
   DirectoryBotSummary,
   DirectoryUserSummary,
 } from "@/shared/api/types";
@@ -20,6 +21,7 @@ interface NewRoomDialogProps {
   onClose: () => void;
   onCreate: (payload: {
     kind: ChatRoomKind;
+    roomType?: ChatRoomType;
     targetUserId?: string;
     targetBotId?: string;
     name?: string;
@@ -113,21 +115,15 @@ function NewRoomDialogInner({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-    const roomType =
+    const roomType: ChatRoomType =
       mode === "channel"
         ? isPrivateChannel
           ? "channel_private"
           : "channel_public"
         : "group";
-    // 새로 만든 방 ID를 알기 전이므로 생성 성공 시 콜백이 처리하도록 임시 힌트를 description에 섞지 않고
-    // 기본값으로 저장하거나 onCreate 직후 목록에서 구분할 수 있게 합니다.
-    try {
-      window.sessionStorage.setItem("coop:last-created-room-type", roomType);
-    } catch {
-      // 무시
-    }
     onCreate({
       kind: "group",
+      roomType,
       name: trimmed,
       description: description.trim() || undefined,
       memberUserIds: selectedUserIds,

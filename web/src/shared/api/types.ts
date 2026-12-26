@@ -1086,6 +1086,10 @@ export interface SecurityAuditLogView {
 // ============================================================================
 
 export type ChatRoomKind = "dm" | "group" | "bot_dm";
+export type ChatRoomType = "channel_public" | "channel_private" | "group";
+export type RoomNotifyMode = "all" | "mentions" | "mute";
+export type AgentApprovalPolicy = "ask_all" | "read_auto" | "trusted_read";
+export type AgentThinkingOverride = "꺼짐" | "낮음" | "보통" | "높음";
 export type ChatMemberType = "user" | "bot";
 export type ChatMemberRole = "owner" | "member";
 export type ChatSenderType = "user" | "bot" | "system";
@@ -1218,9 +1222,15 @@ export interface ChatRoomMemberView {
 export interface ChatRoomSummaryView {
   id: string;
   kind: ChatRoomKind;
+  roomType?: ChatRoomType;
   title: string;
   description: string;
   primaryBotId: string | null;
+  defaultBotIds?: string[];
+  overrideModel?: string | null;
+  overrideThinking?: AgentThinkingOverride | null;
+  approvalPolicy?: AgentApprovalPolicy;
+  retentionDays?: number;
   avatarLabel: string;
   avatarShape: string | null;
   avatarColor: string | null;
@@ -1234,9 +1244,33 @@ export interface ChatRoomSummaryView {
   unreadCount: number;
   pinned: boolean;
   muted: boolean;
+  notifyMode?: RoomNotifyMode;
+  hidden?: boolean;
+  archived?: boolean;
   lastMessagePreview: string;
   lastMessageAt: string;
   peerUserId: string | null;
+}
+
+export interface ChatMessageBookmarkView {
+  messageId: string;
+  roomId: string;
+  roomTitle: string;
+  senderName: string;
+  bodyText: string;
+  savedAt: string;
+}
+
+export interface AdminMessagingPolicyView {
+  defaultChannelIds: string[];
+  editWindowHours: number;
+  maxAttachmentMb: number;
+  linkPreviewEnabled: boolean;
+  approvalRoles: string[];
+  monthlyBudgetUsd: number;
+  currentMonthUsageUsd: number;
+  allowModelOverride: boolean;
+  updatedAt: string;
 }
 
 export interface ChatAttachmentView {

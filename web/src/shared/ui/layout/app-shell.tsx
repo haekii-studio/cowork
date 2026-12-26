@@ -11,15 +11,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { NewRoomDialog } from "@/features/messaging/new-room-dialog";
-import {
-  updateRoomPref,
-  type RoomKindOverride,
-} from "@/features/messaging/room-prefs-adapter";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { UserDock } from "@/features/workspace/user-dock";
 import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
-import type { ChatRoomKind, UserView } from "@/shared/api/types";
+import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
 import { CommandSearchModal } from "./command-search-modal";
@@ -158,6 +154,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const createRoomMutation = useMutation({
     mutationFn: (payload: {
       kind: ChatRoomKind;
+      roomType?: ChatRoomType;
       targetUserId?: string;
       targetBotId?: string;
       name?: string;
@@ -166,19 +163,6 @@ export function AppShell({ user, children }: AppShellProps) {
       memberBotIds?: string[];
     }) => denApi.messaging.createOrOpenRoom(payload),
     onSuccess: async (detail) => {
-      try {
-        const pendingType = window.sessionStorage.getItem("coop:last-created-room-type");
-        if (
-          pendingType === "channel_public" ||
-          pendingType === "channel_private" ||
-          pendingType === "group"
-        ) {
-          updateRoomPref(detail.id, { roomType: pendingType as RoomKindOverride });
-          window.sessionStorage.removeItem("coop:last-created-room-type");
-        }
-      } catch {
-        // 무시
-      }
       await queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
       setNewRoomState((prev) => ({ ...prev, open: false }));
       await navigate({ to: "/messages/$roomId", params: { roomId: detail.id } });

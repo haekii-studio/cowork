@@ -5,7 +5,7 @@ import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
-  removeMessageBookmark,
+  useRemoveMessageBookmark,
   useSavedBookmarks,
 } from "@/features/workspace/bookmarks-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
@@ -499,6 +499,7 @@ export function SearchPinsPanel({
   const queryClient = useQueryClient();
   const toast = useToast();
   const bookmarks = useSavedBookmarks();
+  const removeMessageBookmark = useRemoveMessageBookmark();
   const [tab, setTab] = useState<SearchPinsTab>(initialTab);
   const [q, setQ] = useState("");
   const [schedFormOpen, setSchedFormOpen] = useState(false);

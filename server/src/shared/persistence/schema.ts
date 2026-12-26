@@ -1465,6 +1465,18 @@ export const chatRooms = pgTable(
     directKey: text("direct_key"),
     name: text("name").notNull().default(""),
     description: text("description").notNull().default(""),
+    roomType: text("room_type")
+      .notNull()
+      .default("channel_public")
+      .$type<"channel_public" | "channel_private" | "group">(),
+    defaultBotIds: uuid("default_bot_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    overrideModel: text("override_model"),
+    overrideThinking: text("override_thinking").$type<"꺼짐" | "낮음" | "보통" | "높음" | null>(),
+    approvalPolicy: text("approval_policy")
+      .notNull()
+      .default("read_auto")
+      .$type<"ask_all" | "read_auto" | "trusted_read">(),
+    retentionDays: integer("retention_days").notNull().default(0),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -1505,6 +1517,11 @@ export const chatRoomMembers = pgTable(
     lastReadSeq: integer("last_read_seq").notNull().default(0),
     pinned: boolean("pinned").notNull().default(false),
     muted: boolean("muted").notNull().default(false),
+    notifyMode: text("notify_mode")
+      .notNull()
+      .default("mentions")
+      .$type<"all" | "mentions" | "mute">(),
+    hidden: boolean("hidden").notNull().default(false),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     leftAt: timestamp("left_at", { withTimezone: true }),
   },
@@ -1740,6 +1757,42 @@ export const botSchedules = pgTable(
   ],
 );
 
+export const chatMessageBookmarks = pgTable(
+  "chat_message_bookmarks",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.messageId] }),
+    index("idx_chat_message_bookmarks_user_saved").on(t.userId, t.savedAt),
+  ],
+);
+
+export const workspaceMessagingPolicy = pgTable("workspace_messaging_policy", {
+  id: integer("id").primaryKey(),
+  defaultChannelIds: uuid("default_channel_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  editWindowHours: integer("edit_window_hours").notNull().default(24),
+  maxAttachmentMb: integer("max_attachment_mb").notNull().default(25),
+  linkPreviewEnabled: boolean("link_preview_enabled").notNull().default(true),
+  approvalRoles: text("approval_roles")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['소유자','관리자']::text[]`),
+  monthlyBudgetUsd: integer("monthly_budget_usd").notNull().default(250),
+  allowModelOverride: boolean("allow_model_override").notNull().default(true),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const schema = {
   users,
   personalAccessTokens,
@@ -1798,6 +1851,8 @@ export const schema = {
   chatBotRuns,
   chatApprovals,
   botSchedules,
+  chatMessageBookmarks,
+  workspaceMessagingPolicy,
 };
 
 export type DenSchema = typeof schema;
