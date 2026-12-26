@@ -3684,10 +3684,12 @@
 }
 
 /* ModalDialog / AlertDialog 자체에 기본 패딩(space-l)이 있으므로 안쪽 콘텐츠에는 중복 패딩을 두지 않는다 */
+/* 열린 .hkui-modal-dialog는 grid라 자식의 기본 min-width(auto)가 한 줄 말줄임 텍스트 길이만큼 늘어난다. 0으로 풀어 창 폭 안에 맞춘다 */
 .den-dialog-content {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
+  min-width: 0;
   padding: 0;
 }
 
