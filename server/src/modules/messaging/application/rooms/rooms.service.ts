@@ -171,12 +171,12 @@ export class RoomsService {
     body: UpdateRoomRequest,
   ): Promise<ChatRoomDetailView> {
     const now = this.clock.now();
-    const memberUserIds = await this.tx.inWriteTx(async () => {
-      const room = await this.roomRepo.findById(roomId);
-      const membership = room
+    const { memberUserIds, room, membership, activeMembers } = await this.tx.inWriteTx(async () => {
+      const foundRoom = await this.roomRepo.findById(roomId);
+      const foundMembership = foundRoom
         ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
         : null;
-      if (!room || !membership) {
+      if (!foundRoom || !foundMembership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
 
@@ -186,13 +186,13 @@ export class RoomsService {
         body.notifyMode !== undefined ||
         body.hidden !== undefined
       ) {
-        membership.updatePreferences({
+        foundMembership.updatePreferences({
           pinned: body.pinned,
           muted: body.muted,
           notifyMode: body.notifyMode,
           hidden: body.hidden,
         });
-        await this.roomRepo.saveMember(membership);
+        await this.roomRepo.saveMember(foundMembership);
       }
 
       const hasInfoUpdate = body.name !== undefined || body.description !== undefined;
@@ -203,12 +203,24 @@ export class RoomsService {
         body.overrideThinking !== undefined ||
         body.approvalPolicy !== undefined ||
         body.retentionDays !== undefined;
+      const hasArchiveUpdate = body.archived !== undefined;
+
+      if (hasInfoUpdate || hasSettingsUpdate || hasArchiveUpdate) {
+        const isRoomOwner = foundMembership.role === "owner";
+        const isWorkspaceAdmin = principal.role === "owner" || principal.role === "admin";
+        if (!isRoomOwner && !isWorkspaceAdmin) {
+          throw new BusinessException(
+            MessagingErrorCode.ROOM_FORBIDDEN,
+            "방 소유자 또는 워크스페이스 관리자만 대화방 정보·설정·보관 상태를 변경할 수 있습니다.",
+          );
+        }
+      }
 
       if (hasInfoUpdate) {
-        room.updateInfo({ name: body.name, description: body.description, now });
+        foundRoom.updateInfo({ name: body.name, description: body.description, now });
       }
       if (hasSettingsUpdate) {
-        room.updateSettings(
+        foundRoom.updateSettings(
           {
             roomType: body.roomType,
             defaultBotIds: body.defaultBotIds,
@@ -221,51 +233,47 @@ export class RoomsService {
         );
       }
       if (body.archived === true) {
-        room.archive(now);
+        foundRoom.archive(now);
       } else if (body.archived === false) {
-        room.unarchive(now);
+        foundRoom.unarchive(now);
       }
-      if (hasInfoUpdate || hasSettingsUpdate || body.archived !== undefined) {
-        await this.roomRepo.saveRoom(room);
+      if (hasInfoUpdate || hasSettingsUpdate || hasArchiveUpdate) {
+        await this.roomRepo.saveRoom(foundRoom);
       }
 
-      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+      const members = await this.roomRepo.listActiveMembers(roomId);
+      const userIds = members
+        .filter((m) => m.memberType === "user" && m.userId)
+        .map((m) => m.userId!);
+      return {
+        memberUserIds: userIds,
+        room: foundRoom,
+        membership: foundMembership,
+        activeMembers: members,
+      };
     });
 
     if (body.archived === true) {
       this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId });
+      const userIds = activeMembers
+        .map((m) => m.userId)
+        .filter((id): id is string => typeof id === "string");
+      const botIds = [
+        ...(room.primaryBotId ? [room.primaryBotId] : []),
+        ...activeMembers.map((m) => m.botId).filter((id): id is string => typeof id === "string"),
+      ];
+      const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+      const summary = this.presenter.toRoomSummaryView({
+        room,
+        membership,
+        activeMembers,
+        viewerUserId: principal.userId,
+        users,
+        bots,
+      });
       return {
-        id: roomId,
-        kind: "group",
-        roomType: body.roomType ?? "channel_public",
-        title: body.name ?? "",
-        description: body.description ?? "",
-        primaryBotId: null,
-        defaultBotIds: body.defaultBotIds ?? [],
-        overrideModel: body.overrideModel ?? null,
-        overrideThinking: body.overrideThinking ?? null,
-        approvalPolicy: body.approvalPolicy ?? "read_auto",
-        retentionDays: body.retentionDays ?? 0,
-        avatarLabel: (body.name ?? "채널").slice(0, 1),
-        avatarShape: null,
-        avatarColor: null,
-        avatarUrl: null,
-        isDefaultPersonalBot: false,
-        memberCount: memberUserIds.length,
-        botCount: 0,
-        lastSeq: 0,
-        contextResetSeq: 0,
-        lastReadSeq: 0,
-        unreadCount: 0,
-        pinned: false,
-        muted: false,
-        notifyMode: body.notifyMode ?? "mentions",
-        hidden: true,
-        archived: true,
-        lastMessagePreview: "",
-        lastMessageAt: now.toISOString(),
-        peerUserId: null,
-        members: [],
+        ...summary,
+        members: this.presenter.toMemberViews(activeMembers, users, bots),
         pendingApprovals: [],
         scheduleCount: 0,
       };
@@ -280,7 +288,8 @@ export class RoomsService {
       body.overrideModel !== undefined ||
       body.overrideThinking !== undefined ||
       body.approvalPolicy !== undefined ||
-      body.retentionDays !== undefined
+      body.retentionDays !== undefined ||
+      body.archived !== undefined
     ) {
       this.broker.publishToUsers(memberUserIds, {
         type: "room.updated",

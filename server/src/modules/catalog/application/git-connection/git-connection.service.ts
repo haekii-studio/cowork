@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -74,6 +74,8 @@ import type {
 
 @Injectable()
 export class GitConnectionService {
+  private readonly logger = new Logger(GitConnectionService.name);
+
   constructor(
     @Inject(GIT_CONNECTION_REPOSITORY_TOKEN)
     private readonly gitRepo: GitConnectionRepository,
@@ -1206,8 +1208,11 @@ export class GitConnectionService {
           });
         }
         syncedCount++;
-      } catch {
+      } catch (err) {
         // 개별 저장소 폴링 오류는 다른 저장소 동기화를 방해하지 않고 다음 주기에 재시도한다.
+        this.logger.warn(
+          `Git 저장소 폴링 실패(${repo.repoFullName}): ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
 

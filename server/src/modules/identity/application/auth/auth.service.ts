@@ -30,6 +30,7 @@ import {
   USER_SESSION_REPOSITORY_TOKEN,
   type UserSessionRepository,
 } from "../../domain/session/user-session.repository";
+import { PAT_REPOSITORY_TOKEN, type PatRepository } from "../../domain/token/pat.repository";
 import { PersonalAccessToken } from "../../domain/token/personal-access-token";
 import {
   ALL_PERMISSION_KEYS,
@@ -81,6 +82,7 @@ export class AuthService {
     @Inject(USER_PREFERENCES_REPOSITORY_TOKEN)
     private readonly prefsRepo: UserPreferencesRepository,
     @Inject(USER_SESSION_REPOSITORY_TOKEN) private readonly sessionRepo: UserSessionRepository,
+    @Inject(PAT_REPOSITORY_TOKEN) private readonly patRepo: PatRepository,
     @Inject(AUTH_OTP_REPOSITORY_TOKEN) private readonly otpRepo: AuthOtpRepository,
     @Inject(OAUTH_REPOSITORY_TOKEN) private readonly oauthRepo: OAuthRepository,
     @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
@@ -281,30 +283,35 @@ export class AuthService {
     }
 
     const normalized = challenge.email.trim().toLowerCase();
-    const user = await this.tx.inWriteTx(async () => {
+    // 실패 횟수 기록이 롤백으로 유실되지 않도록 트랜잭션 커밋 뒤 예외를 발생시킵니다.
+    const outcome = await this.tx.inWriteTx(async () => {
       const otp = await this.otpRepo.findLatestActive(normalized, "login");
       if (!otp || !otp.isUsable(now)) {
-        throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+        return { kind: "invalid" as const };
       }
 
       const expectedHash = sha256Hex(`${normalized}:${code.trim()}`);
       if (!timingSafeEqualHex(otp.codeHash, expectedHash)) {
         otp.recordFailure();
         await this.otpRepo.save(otp);
-        throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+        return { kind: "invalid" as const };
       }
 
       const found = await this.userRepo.findById(challenge.uid);
       if (!found || !found.isActive) {
-        throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+        return { kind: "invalid" as const };
       }
 
       otp.markUsed(now);
       await this.otpRepo.save(otp);
-      return found;
+      return { kind: "ok" as const, user: found };
     });
 
-    return this.issueSessionOrDeviceLimit(user, device, now);
+    if (outcome.kind !== "ok") {
+      throw new BusinessException(IdentityErrorCode.INVALID_OTP);
+    }
+
+    return this.issueSessionOrDeviceLimit(outcome.user, device, now);
   }
 
   /**
@@ -443,11 +450,28 @@ export class AuthService {
           return null;
         }
         const roles = await this.roleRepo.listRolesByUserId(user.id);
-        return { user, session, roles };
+        return {
+          user,
+          session,
+          roles,
+          scopes: [...PersonalAccessToken.ALL_SCOPES],
+          allowedProjectIds: null as readonly string[] | null,
+        };
       }
 
+      if (!record.patId) return null;
+      const pat = await this.patRepo.findById(record.patId);
+      if (!pat || pat.userId !== user.id || !pat.isUsableAt(now)) {
+        return null;
+      }
       const roles = await this.roleRepo.listRolesByUserId(user.id);
-      return { user, session: null, roles };
+      return {
+        user,
+        session: null,
+        roles,
+        scopes: [...pat.scopes],
+        allowedProjectIds: pat.allowedProjectIds ? [...pat.allowedProjectIds] : null,
+      };
     });
 
     if (!result) return null;
@@ -483,8 +507,8 @@ export class AuthService {
       authType: record.authType,
       sessionId: result.session?.id,
       patId: record.patId ?? undefined,
-      scopes: [...PersonalAccessToken.ALL_SCOPES],
-      allowedProjectIds: null,
+      scopes: result.scopes,
+      allowedProjectIds: result.allowedProjectIds,
     };
   }
 

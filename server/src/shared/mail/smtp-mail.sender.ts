@@ -94,6 +94,11 @@ export class SmtpMailSender implements MailSenderPort {
   }
 
   private async deliverViaSmtp(config: LoadedSmtpConfig, message: MailMessage): Promise<void> {
+    // SMTP 명령 인젝션(CRLF)을 차단하기 위해 봉투 주소를 사전에 검증합니다.
+    if (/[\r\n]/.test(config.fromAddress) || /[\r\n]/.test(message.to)) {
+      throw new Error("SMTP 주소에 허용되지 않는 개행 문자가 포함되어 있습니다.");
+    }
+
     let socket: net.Socket | tls.TLSSocket = await new Promise((resolve, reject) => {
       const s = config.secure
         ? tls.connect({ host: config.host, port: config.port, servername: config.host })
@@ -121,12 +126,28 @@ export class SmtpMailSender implements MailSenderPort {
           cleanup();
           reject(err);
         };
+        const onEnd = () => {
+          cleanup();
+          reject(new Error("SMTP 연결이 예기치 않게 종료되었습니다."));
+        };
+        const onClose = (hadError: boolean) => {
+          cleanup();
+          reject(
+            new Error(
+              hadError ? "SMTP 연결이 오류로 종료되었습니다." : "SMTP 연결이 닫혔습니다.",
+            ),
+          );
+        };
         const cleanup = () => {
           socket.off("data", onData);
           socket.off("error", onErr);
+          socket.off("end", onEnd);
+          socket.off("close", onClose);
         };
         socket.on("data", onData);
         socket.once("error", onErr);
+        socket.once("end", onEnd);
+        socket.once("close", onClose);
       });
 
     const command = async (

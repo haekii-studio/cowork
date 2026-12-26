@@ -2,12 +2,14 @@ import crypto from "node:crypto";
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { RawData, WebSocket } from "ws";
+import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { subscribeNotificationCreated } from "../../../../shared/security/notification-event.bus";
 import { subscribeSessionRevoked } from "../../../../shared/security/session-revocation.bus";
 import {
+  HmacSessionSigner,
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
   type IdentityFacade,
@@ -29,6 +31,14 @@ import {
 export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
   private static readonly UUID_REGEX =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  private static readonly TYPING_THROTTLE_MS = 1_000;
+  private static readonly TYPING_STOP_THROTTLE_MS = 250;
+  private static readonly DESKTOP_ORIGINS = [
+    "cowork://app",
+    "cowork-dev://app",
+    "coop://app",
+    "coop-dev://app",
+  ] as const;
 
   private readonly logger = new Logger(MessagingWsGateway.name);
   private unsubscribeSessionRevoked: (() => void) | null = null;
@@ -63,49 +73,61 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
 
   registerRoute(fastify: FastifyInstance): void {
     fastify.get("/ws/messages", { websocket: true }, async (socket: WebSocket, req) => {
-      const principal = await this.authenticateUpgrade(req);
-      if (!principal) {
-        socket.close(4001, "Unauthorized");
-        return;
-      }
+      try {
+        if (!MessagingWsGateway.isAllowedOrigin(req)) {
+          socket.close(4003, "Forbidden origin");
+          return;
+        }
+        const principal = await this.authenticateUpgrade(req);
+        if (!principal) {
+          socket.close(4001, "Unauthorized");
+          return;
+        }
 
-      const connectionId = crypto.randomUUID();
-      this.broker.registerConnection({
-        connectionId,
-        userId: principal.userId,
-        sessionId: principal.sessionId ?? null,
-        sendJson: (payload) => {
-          if (socket.readyState === 1) {
-            socket.send(JSON.stringify(payload));
-          }
-        },
-        close: (code, reason) => socket.close(code, reason),
-      });
-
-      socket.send(
-        JSON.stringify({
-          type: "connected",
+        const connectionId = crypto.randomUUID();
+        const typingState = { lastStartMs: 0, lastStopMs: 0 };
+        this.broker.registerConnection({
+          connectionId,
           userId: principal.userId,
-          serverTime: this.clock.now().toISOString(),
-        }),
-      );
-
-      socket.on("message", (raw: RawData) => {
-        void this.handleClientFrame(principal, socket, raw).catch((err: unknown) => {
-          this.logger.warn(
-            `WebSocket 프레임 처리 오류 (${connectionId}): ${err instanceof Error ? err.message : String(err)}`,
-          );
+          sessionId: principal.sessionId ?? null,
+          sendJson: (payload) => {
+            if (socket.readyState === 1) {
+              socket.send(JSON.stringify(payload));
+            }
+          },
+          close: (code, reason) => socket.close(code, reason),
         });
-      });
 
-      const cleanup = () => {
-        this.broker.unregisterConnection(principal.userId, connectionId);
-      };
-      socket.on("close", cleanup);
-      socket.on("error", (err: Error) => {
-        this.logger.debug(`WebSocket 오류 (${connectionId}): ${err.message}`);
-        cleanup();
-      });
+        socket.send(
+          JSON.stringify({
+            type: "connected",
+            userId: principal.userId,
+            serverTime: this.clock.now().toISOString(),
+          }),
+        );
+
+        socket.on("message", (raw: RawData) => {
+          void this.handleClientFrame(principal, socket, raw, typingState).catch((err: unknown) => {
+            this.logger.warn(
+              `WebSocket 프레임 처리 오류 (${connectionId}): ${err instanceof Error ? err.message : String(err)}`,
+            );
+          });
+        });
+
+        const cleanup = () => {
+          this.broker.unregisterConnection(principal.userId, connectionId);
+        };
+        socket.on("close", cleanup);
+        socket.on("error", (err: Error) => {
+          this.logger.debug(`WebSocket 오류 (${connectionId}): ${err.message}`);
+          cleanup();
+        });
+      } catch (err) {
+        this.logger.warn(
+          `WebSocket 업그레이드 오류: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        socket.close(1011, "Internal server error");
+      }
     });
   }
 
@@ -126,12 +148,11 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    const cookieMap = req.cookies as Record<string, string | undefined> | undefined;
-    const sessionToken =
-      cookieMap?.cowork_session ??
-      MessagingWsGateway.extractCookieValue(req.headers.cookie, "cowork_session") ??
-      cookieMap?.den_session ??
-      MessagingWsGateway.extractCookieValue(req.headers.cookie, "den_session");
+    const parsedCookies: Record<string, string | undefined> = {
+      ...MessagingWsGateway.parseCookieHeader(req.headers.cookie),
+      ...((req.cookies as Record<string, string | undefined> | undefined) ?? {}),
+    };
+    const sessionToken = HmacSessionSigner.readSessionCookie(parsedCookies);
     if (!sessionToken) return null;
     return this.identity.authenticateSessionToken(sessionToken, req.ip ?? null);
   }
@@ -140,6 +161,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
     principal: AuthPrincipal,
     socket: WebSocket,
     raw: RawData,
+    typingState: { lastStartMs: number; lastStopMs: number },
   ): Promise<void> {
     let parsed: Record<string, unknown>;
     try {
@@ -165,6 +187,14 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
       const roomId = parsed.roomId.trim();
       if (!MessagingWsGateway.UUID_REGEX.test(roomId)) return;
       const isTyping = Boolean(parsed.isTyping);
+      const nowMs = this.clock.now().getTime();
+      if (isTyping) {
+        if (nowMs - typingState.lastStartMs < MessagingWsGateway.TYPING_THROTTLE_MS) return;
+        typingState.lastStartMs = nowMs;
+      } else {
+        if (nowMs - typingState.lastStopMs < MessagingWsGateway.TYPING_STOP_THROTTLE_MS) return;
+        typingState.lastStopMs = nowMs;
+      }
       const { member, userIds } = await this.tx.inReadTx(async () => ({
         member: await this.roomRepo.findActiveUserMember(roomId, principal.userId),
         userIds: await this.roomRepo.listActiveUserIdsInRoom(roomId),
@@ -212,14 +242,61 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private static extractCookieValue(cookieHeader: string | undefined, name: string): string | null {
-    if (!cookieHeader) return null;
+  private static isAllowedOrigin(req: FastifyRequest): boolean {
+    const rawOrigin = req.headers.origin;
+    if (typeof rawOrigin !== "string" || !rawOrigin.trim()) {
+      return true;
+    }
+    const origin = rawOrigin.trim().replace(/\/+$/, "");
+    const env = getEnv();
+    const allowed = new Set<string>([
+      ...env.WEB_ORIGIN.split(",")
+        .map((s) => s.trim().replace(/\/+$/, ""))
+        .filter(Boolean),
+      ...MessagingWsGateway.DESKTOP_ORIGINS,
+    ]);
+    try {
+      allowed.add(new URL(env.COWORK_PUBLIC_URL).origin);
+    } catch {
+      // 잘못된 환경 변수 URL은 허용 목록 추가만 생략합니다.
+    }
+    if (allowed.has(origin)) {
+      return true;
+    }
+    try {
+      const parsedOrigin = new URL(origin);
+      const reqHost = req.headers.host?.trim().toLowerCase();
+      if (
+        (parsedOrigin.protocol === "http:" || parsedOrigin.protocol === "https:") &&
+        reqHost &&
+        parsedOrigin.host.toLowerCase() === reqHost
+      ) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
+
+  private static parseCookieHeader(
+    cookieHeader: string | undefined,
+  ): Record<string, string | undefined> {
+    const out: Record<string, string | undefined> = {};
+    if (!cookieHeader) return out;
     for (const part of cookieHeader.split(";")) {
-      const [k, ...rest] = part.split("=");
-      if (k && k.trim() === name) {
-        return decodeURIComponent(rest.join("=").trim());
+      const idx = part.indexOf("=");
+      if (idx <= 0) continue;
+      const key = part.slice(0, idx).trim();
+      const rawValue = part.slice(idx + 1).trim();
+      if (!key) continue;
+      try {
+        out[key] = decodeURIComponent(rawValue);
+      } catch {
+        // 잘못 인코딩된 쿠키 값으로 WS 업그레이드 예외가 발생하지 않도록 건너뜁니다.
+        out[key] = undefined;
       }
     }
-    return null;
+    return out;
   }
 }

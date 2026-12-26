@@ -307,7 +307,7 @@ export class OAuthService {
       }
 
       const requiresSecret =
-        client.isDynamic && client.tokenEndpointAuthMethod !== "none" && client.clientSecretHash;
+        Boolean(client.clientSecretHash) && client.tokenEndpointAuthMethod !== "none";
       if (requiresSecret && !input.client_secret) {
         throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
       }

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
@@ -26,6 +26,10 @@ import {
   type ChatMessageRepository,
 } from "../../domain/message/chat-message.repository";
 import { RoomCommandPolicy } from "../../domain/message/room-command.policy";
+import {
+  WORKSPACE_MESSAGING_POLICY_REPOSITORY,
+  type WorkspaceMessagingPolicyRepository,
+} from "../../domain/policy/workspace-messaging-policy.repository";
 import {
   REALTIME_BROKER_PORT,
   type RealtimeBrokerPort,
@@ -69,6 +73,9 @@ export class MessagesService {
     @Inject(MessagingPresenter) private readonly presenter: MessagingPresenter,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional()
+    @Inject(WORKSPACE_MESSAGING_POLICY_REPOSITORY)
+    private readonly policyRepo?: WorkspaceMessagingPolicyRepository,
   ) {}
 
   async listMessages(
@@ -177,7 +184,9 @@ export class MessagesService {
 
       const attachments =
         body.attachmentIds.length > 0
-          ? await this.messageRepo.findAttachmentsByIds(roomId, body.attachmentIds)
+          ? (await this.messageRepo.findAttachmentsByIds(roomId, body.attachmentIds)).filter(
+              (a) => a.messageId === null,
+            )
           : [];
 
       const seq = await this.roomRepo.allocateNextSeq(roomId);
@@ -622,12 +631,20 @@ export class MessagesService {
   ): Promise<ChatAttachmentView> {
     await this.assertRoomMember(roomId, principal.userId);
 
+    const policy = this.policyRepo
+      ? await this.tx.inReadTx(() => this.policyRepo!.findSingleton())
+      : null;
+    const maxBytes = policy
+      ? Math.min(ChatAttachment.MAX_SIZE_BYTES, policy.maxAttachmentMb * 1024 * 1024)
+      : ChatAttachment.MAX_SIZE_BYTES;
+    const maxMb = Math.floor(maxBytes / (1024 * 1024));
+
     const stripped = body.contentBase64.replace(/^data:[^;]+;base64,/, "").trim();
     const buffer = Buffer.from(stripped, "base64");
-    if (buffer.length === 0 || buffer.length > ChatAttachment.MAX_SIZE_BYTES) {
+    if (buffer.length === 0 || buffer.length > maxBytes) {
       throw new BusinessException(
         MessagingErrorCode.ATTACHMENT_INVALID,
-        "첨부 파일 크기는 1바이트~15MB 사이여야 합니다.",
+        `첨부 파일 크기는 1바이트~${maxMb}MB 사이여야 합니다.`,
       );
     }
 

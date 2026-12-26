@@ -4,6 +4,10 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { Injectable } from "@nestjs/common";
 import { getEnv } from "../../../shared/config/env";
+import {
+  assertPublicHttpTarget,
+  parseAndValidatePublicUrl,
+} from "../../../shared/security/ssrf-guard";
 import type {
   FetchedSkillBundle,
   GitFeedFetcher,
@@ -20,14 +24,24 @@ export class GitFeedFetcherImpl implements GitFeedFetcher {
     gitRef: string;
     paths: ReadonlyArray<string>;
   }): Promise<GitFeedFetchResult> {
+    const safeUrl = parseAndValidatePublicUrl(params.repoUrl);
+    await assertPublicHttpTarget(safeUrl);
+
+    const gitRef = params.gitRef.trim();
+    if (!gitRef || gitRef.startsWith("-")) {
+      throw new Error("유효하지 않은 Git 브랜치/태그 이름입니다.");
+    }
+
     const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
-    const targetDir = path.join(workdirRoot, `${params.sourceSlug}-${Date.now()}`);
+    const safeSlug = params.sourceSlug.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 64);
+    const targetDir = path.join(workdirRoot, `${safeSlug}-${Date.now()}`);
+    const targetDirWithSep = targetDir.endsWith(path.sep) ? targetDir : `${targetDir}${path.sep}`;
 
     try {
       await GitFeedFetcherImpl.execFileAsync(
         "git",
-        ["clone", "--depth", "1", "--branch", params.gitRef, params.repoUrl, targetDir],
+        ["clone", "--depth", "1", "--branch", gitRef, "--", safeUrl.toString(), targetDir],
         { timeout: 60_000 },
       );
 
@@ -45,7 +59,10 @@ export class GitFeedFetcherImpl implements GitFeedFetcher {
 
       for (const relBase of params.paths) {
         const searchRoot = path.resolve(targetDir, relBase);
-        if (!searchRoot.startsWith(targetDir) || !fs.existsSync(searchRoot)) {
+        if (
+          (searchRoot !== targetDir && !searchRoot.startsWith(targetDirWithSep)) ||
+          !fs.existsSync(searchRoot)
+        ) {
           continue;
         }
 

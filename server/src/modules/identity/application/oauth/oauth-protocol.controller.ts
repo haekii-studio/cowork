@@ -87,9 +87,13 @@ export class OAuthProtocolController {
     const decoded = Buffer.from(value.slice(6).trim(), "base64").toString("utf8");
     const sepIndex = decoded.indexOf(":");
     if (sepIndex < 0) return null;
-    return {
-      clientId: decodeURIComponent(decoded.slice(0, sepIndex)),
-      clientSecret: decodeURIComponent(decoded.slice(sepIndex + 1)),
-    };
+    try {
+      return {
+        clientId: decodeURIComponent(decoded.slice(0, sepIndex)),
+        clientSecret: decodeURIComponent(decoded.slice(sepIndex + 1)),
+      };
+    } catch {
+      return null;
+    }
   }
 }

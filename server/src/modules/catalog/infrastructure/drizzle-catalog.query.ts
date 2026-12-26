@@ -1,7 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import { escapeLikePattern } from "../../../shared/persistence/escape-like";
 import {
   catalogBundleMembers,
   catalogEntityRefs,
@@ -66,13 +67,13 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       conditions.push(sql`${catalogItems.tags} && ${params.tags}`);
     }
     if (params.q && params.q.trim().length > 0) {
-      const pattern = `%${params.q.trim()}%`;
+      const pattern = `%${escapeLikePattern(params.q.trim())}%`;
       conditions.push(
         or(
-          ilike(catalogItems.canonicalKey, pattern),
-          ilike(catalogItems.title, pattern),
-          ilike(catalogItems.description, pattern),
-          ilike(catalogItems.searchText, pattern),
+          sql`${catalogItems.canonicalKey} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${catalogItems.title} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${catalogItems.description} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${catalogItems.searchText} ILIKE ${pattern} ESCAPE '\\'`,
         )!,
       );
     }
@@ -318,6 +319,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
   async listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]> {
     const conditions = [
       eq(catalogItems.itemType, "mcp"),
+      eq(catalogItems.status, "verified"),
       isNull(catalogItems.deletedAt),
     ];
     if (options?.publicOnly) {

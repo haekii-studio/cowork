@@ -203,7 +203,7 @@ export class SchedulesService {
       role: principal.role,
     });
 
-    schedule.recordRunResult({ status: "ok", now: this.clock.now() });
+    schedule.recordManualRunResult({ status: "ok", now: this.clock.now() });
     const memberUserIds = await this.tx.inWriteTx(async () => {
       await this.scheduleRepo.save(schedule);
       return this.roomRepo.listActiveUserIdsInRoom(roomId);

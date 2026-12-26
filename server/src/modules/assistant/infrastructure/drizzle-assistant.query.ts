@@ -262,7 +262,14 @@ export class DrizzleAssistantQuery implements AssistantQuery {
     const since = new Date(params.now.getTime() - params.windowDays * 24 * 60 * 60 * 1000);
     const memFilter = DrizzleAssistantQuery.memoryScopeFilter(params);
 
-    const [memAggRows, threadAggRows, msgRows] = await Promise.all([
+    const baseMsgFilter = and(
+      eq(assistantThreads.profileId, params.profileId),
+      isNull(assistantThreads.deletedAt),
+    );
+    const modelExpr = sql<string>`COALESCE(NULLIF(${assistantMessages.modelUsed}, ''), 'unknown')`;
+    const dateExpr = sql<string>`TO_CHAR(${assistantMessages.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+
+    const [memAggRows, threadAggRows, totalMsgRows, modelRows, dailyRows] = await Promise.all([
       this.tx
         .current()
         .select({
@@ -286,74 +293,70 @@ export class DrizzleAssistantQuery implements AssistantQuery {
       this.tx
         .current()
         .select({
-          role: assistantMessages.role,
-          modelUsed: assistantMessages.modelUsed,
-          inputTokens: assistantMessages.inputTokens,
-          outputTokens: assistantMessages.outputTokens,
-          estimatedCostUsd: assistantMessages.estimatedCostUsd,
-          createdAt: assistantMessages.createdAt,
+          messageCount: sql<number>`COUNT(*)::int`,
+          inputTokens: sql<number>`COALESCE(SUM(${assistantMessages.inputTokens}), 0)::float8`,
+          outputTokens: sql<number>`COALESCE(SUM(${assistantMessages.outputTokens}), 0)::float8`,
+          estimatedCostUsd: sql<number>`COALESCE(SUM(${assistantMessages.estimatedCostUsd}), 0)::float8`,
+        })
+        .from(assistantMessages)
+        .innerJoin(assistantThreads, eq(assistantMessages.threadId, assistantThreads.id))
+        .where(baseMsgFilter),
+      this.tx
+        .current()
+        .select({
+          model: modelExpr,
+          inputTokens: sql<number>`COALESCE(SUM(${assistantMessages.inputTokens}), 0)::float8`,
+          outputTokens: sql<number>`COALESCE(SUM(${assistantMessages.outputTokens}), 0)::float8`,
+          estimatedCostUsd: sql<number>`COALESCE(SUM(${assistantMessages.estimatedCostUsd}), 0)::float8`,
+          messageCount: sql<number>`COUNT(*)::int`,
+        })
+        .from(assistantMessages)
+        .innerJoin(assistantThreads, eq(assistantMessages.threadId, assistantThreads.id))
+        .where(and(baseMsgFilter, eq(assistantMessages.role, "assistant")))
+        .groupBy(modelExpr),
+      this.tx
+        .current()
+        .select({
+          date: dateExpr,
+          inputTokens: sql<number>`COALESCE(SUM(${assistantMessages.inputTokens}), 0)::float8`,
+          outputTokens: sql<number>`COALESCE(SUM(${assistantMessages.outputTokens}), 0)::float8`,
+          estimatedCostUsd: sql<number>`COALESCE(SUM(${assistantMessages.estimatedCostUsd}), 0)::float8`,
+          messageCount: sql<number>`COUNT(*)::int`,
         })
         .from(assistantMessages)
         .innerJoin(assistantThreads, eq(assistantMessages.threadId, assistantThreads.id))
         .where(
           and(
-            eq(assistantThreads.profileId, params.profileId),
-            isNull(assistantThreads.deletedAt),
+            baseMsgFilter,
+            eq(assistantMessages.role, "assistant"),
+            sql`${assistantMessages.createdAt} >= ${since}`,
           ),
-        ),
+        )
+        .groupBy(dateExpr)
+        .orderBy(asc(dateExpr)),
     ]);
 
-    let totalInputTokens = 0;
-    let totalOutputTokens = 0;
-    let totalEstimatedCostUsd = 0;
-    const dailyMap = new Map<string, BotDailyUsageView>();
-    const modelMap = new Map<string, BotModelUsageView>();
+    const totalRow = totalMsgRows[0];
+    const totalInputTokens = Number(totalRow?.inputTokens ?? 0);
+    const totalOutputTokens = Number(totalRow?.outputTokens ?? 0);
+    const totalEstimatedCostUsd = Number(totalRow?.estimatedCostUsd ?? 0);
 
-    for (const row of msgRows) {
-      const inp = Number(row.inputTokens ?? 0);
-      const out = Number(row.outputTokens ?? 0);
-      const cost = Number(row.estimatedCostUsd ?? 0);
-      totalInputTokens += inp;
-      totalOutputTokens += out;
-      totalEstimatedCostUsd += cost;
-
-      if (row.role === "assistant") {
-        const modelKey = row.modelUsed || "unknown";
-        const prevModel = modelMap.get(modelKey) ?? {
-          model: modelKey,
-          inputTokens: 0,
-          outputTokens: 0,
-          estimatedCostUsd: 0,
-          messageCount: 0,
-        };
-        prevModel.inputTokens += inp;
-        prevModel.outputTokens += out;
-        prevModel.estimatedCostUsd += cost;
-        prevModel.messageCount += 1;
-        modelMap.set(modelKey, prevModel);
-      }
-
-      if (row.createdAt >= since && row.role === "assistant") {
-        const dateKey = row.createdAt.toISOString().slice(0, 10);
-        const prevDay = dailyMap.get(dateKey) ?? {
-          date: dateKey,
-          inputTokens: 0,
-          outputTokens: 0,
-          estimatedCostUsd: 0,
-          messageCount: 0,
-        };
-        prevDay.inputTokens += inp;
-        prevDay.outputTokens += out;
-        prevDay.estimatedCostUsd += cost;
-        prevDay.messageCount += 1;
-        dailyMap.set(dateKey, prevDay);
-      }
-    }
-
-    const last30Days = Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date));
-    const byModel = Array.from(modelMap.values()).sort(
-      (a, b) => b.inputTokens + b.outputTokens - (a.inputTokens + a.outputTokens),
-    );
+    const last30Days: BotDailyUsageView[] = dailyRows.map((row) => ({
+      date: row.date,
+      inputTokens: Number(row.inputTokens ?? 0),
+      outputTokens: Number(row.outputTokens ?? 0),
+      estimatedCostUsd: Number(row.estimatedCostUsd ?? 0),
+      messageCount: Number(row.messageCount ?? 0),
+    }));
+    const byModel: BotModelUsageView[] = modelRows
+      .map((row) => ({
+        model: row.model,
+        inputTokens: Number(row.inputTokens ?? 0),
+        outputTokens: Number(row.outputTokens ?? 0),
+        estimatedCostUsd: Number(row.estimatedCostUsd ?? 0),
+        messageCount: Number(row.messageCount ?? 0),
+      }))
+      .sort((a, b) => b.inputTokens + b.outputTokens - (a.inputTokens + a.outputTokens));
 
     return {
       profileId: params.profileId,
@@ -362,7 +365,7 @@ export class DrizzleAssistantQuery implements AssistantQuery {
       memoryCharsUsed: Number(memAggRows[0]?.chars ?? 0),
       memoryCharsMax: UsageCostPolicy.MAX_MEMORY_CHARS,
       threadCount: Number(threadAggRows[0]?.count ?? 0),
-      messageCount: msgRows.length,
+      messageCount: Number(totalRow?.messageCount ?? 0),
       totalInputTokens,
       totalOutputTokens,
       totalEstimatedCostUsd: Math.round(totalEstimatedCostUsd * 1_000_000) / 1_000_000,

@@ -86,12 +86,19 @@ export class InvitationService {
 
       let resolvedRoleIds: string[] = [];
       let derivedRole: "owner" | "admin" | "member" = input.role;
+      const heldPermissions = new Set<string>(actor.permissions ?? []);
       if (input.roleIds && input.roleIds.length > 0) {
         const roles = await this.roleRepo.findByIds(input.roleIds);
+        if (actor.role !== "owner" && roles.some((r) => r.isOwnerSystemRole())) {
+          throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+        }
         // 초대장으로 owner 권한은 발급하지 않으며, 1인 1역할 원칙으로 첫 역할 1개만 저장합니다.
         const filtered = roles.filter((r) => !r.isOwnerSystemRole());
         const single = filtered[0];
         if (single) {
+          if (actor.role !== "owner" && single.permissions.some((key) => !heldPermissions.has(key))) {
+            throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+          }
           resolvedRoleIds = [single.id];
           derivedRole = derivePrimarySystemRole(single.isSystem ? [single.slug] : []);
         }
@@ -101,7 +108,15 @@ export class InvitationService {
           (await this.roleRepo.findBySlug(input.role)) ??
           (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
         if (fallbackRole) {
+          if (
+            actor.role !== "owner" &&
+            (fallbackRole.isOwnerSystemRole() ||
+              fallbackRole.permissions.some((key) => !heldPermissions.has(key)))
+          ) {
+            throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+          }
           resolvedRoleIds = [fallbackRole.id];
+          derivedRole = derivePrimarySystemRole(fallbackRole.isSystem ? [fallbackRole.slug] : []);
         }
       }
 
