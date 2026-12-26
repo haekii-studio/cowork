@@ -18,6 +18,7 @@ import {
 import { SecureCatalogStore, configureLinuxSecretStore } from "./secure-catalog.js";
 import { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
 import { attachWindowStatePersistence, loadWindowBounds } from "./window-state.js";
+import { computeNextZoomLevel, resolveZoomShortcutAction } from "./zoom-shortcuts.js";
 
 const devServerUrl =
   process.env.COWORK_DEV_SERVER_URL?.trim() ||
@@ -123,6 +124,16 @@ function createMainWindow(): BrowserWindow {
   win.on("leave-full-screen", () => pushWindowState(win));
   win.on("resize", () => updateMacTrafficLights(win));
   win.webContents.on("zoom-changed", () => {
+    updateMacTrafficLights(win);
+    pushWindowState(win);
+  });
+
+  win.webContents.on("before-input-event", (event, input) => {
+    const action = resolveZoomShortcutAction(input);
+    if (!action) return;
+    event.preventDefault();
+    const nextLevel = computeNextZoomLevel(win.webContents.getZoomLevel(), action);
+    win.webContents.setZoomLevel(nextLevel);
     updateMacTrafficLights(win);
     pushWindowState(win);
   });
