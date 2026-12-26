@@ -1,4 +1,98 @@
 export type UserRole = "owner" | "admin" | "member";
+export type PermissionKey =
+  | "settings.read"
+  | "settings.manage"
+  | "directory.read"
+  | "directory.manage"
+  | "roles.read"
+  | "roles.manage"
+  | "audit.read"
+  | "agents.use"
+  | "agents.manage"
+  | "apps.use"
+  | "apps.publish"
+  | "apps.approve"
+  | "knowledge.read"
+  | "knowledge.propose"
+  | "knowledge.write";
+
+export type PermissionDomainId =
+  | "settings"
+  | "directory"
+  | "roles"
+  | "audit"
+  | "agents"
+  | "apps"
+  | "knowledge";
+
+export type PermissionGroupId = "org" | "collab" | "apps" | "ontology";
+export type AiQuotaStatus = "ok" | "warn_80" | "warn_100" | "blocked";
+
+export interface PermissionLevelMeta {
+  id: string;
+  label: string;
+  keys: PermissionKey[];
+  tier: 0 | 1 | 2 | 3;
+}
+
+export interface PermissionDomainMeta {
+  id: PermissionDomainId;
+  label: string;
+  description: string;
+  icon: string;
+  levels: PermissionLevelMeta[];
+}
+
+export interface PermissionDefinition {
+  key: PermissionKey;
+  group: PermissionGroupId;
+  domain: PermissionDomainId;
+  title: string;
+  description: string;
+  implies: PermissionKey[];
+}
+
+export interface PermissionGroupMeta {
+  id: PermissionGroupId;
+  label: string;
+  description: string;
+}
+
+export interface PermissionCatalogView {
+  domains: PermissionDomainMeta[];
+  groups: PermissionGroupMeta[];
+  permissions: PermissionDefinition[];
+}
+
+export interface MemberRoleBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isSystem: boolean;
+}
+
+export interface MemberTeamBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isPrimary: boolean;
+}
+
+export interface AiUsageSummaryView {
+  monthKey: string;
+  orgInputTokens: number;
+  orgOutputTokens: number;
+  orgTotalTokens: number;
+  orgEstimatedCostUsd: number;
+  personalInputTokens: number;
+  personalOutputTokens: number;
+  personalTotalTokens: number;
+  personalEstimatedCostUsd: number;
+  monthlyTokenLimit: number | null;
+  quotaEnforceHardBlock: boolean;
+  usagePercent: number;
+  status: AiQuotaStatus;
+}
 export type OntologyNamespace =
   | "infra"
   | "secret"
@@ -45,10 +139,87 @@ export interface UserView {
   id: string;
   email: string;
   displayName: string;
+  title?: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: PresenceStatus;
+  statusMessage?: string;
+  statusClearLabel?: string;
   role: UserRole;
+  roleIds?: string[];
+  roles?: MemberRoleBadgeView[];
+  permissions?: PermissionKey[];
+  teams?: MemberTeamBadgeView[];
+  primaryTeamId?: string | null;
+  teamsEnabled?: boolean;
   isActive: boolean;
   activeSessionCount?: number;
+  monthlyTokenLimit?: number | null;
+  quotaEnforceHardBlock?: boolean;
+  aiUsage?: AiUsageSummaryView;
   createdAt: string;
+}
+
+export interface MemberDetailView extends UserView {
+  sessions: UserSessionsListView;
+  aiUsage: AiUsageSummaryView;
+  emailMfaEnabledByOrg: boolean;
+}
+
+export interface RoleView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  position: number;
+  isSystem: boolean;
+  permissions: PermissionKey[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamLeadView {
+  id: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+}
+
+export interface TeamMemberView {
+  userId: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+  isPrimary: boolean;
+}
+
+export interface TeamView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  colorHex?: string;
+  icon?: string | null;
+  parentId: string | null;
+  leadUserId: string | null;
+  leadUser: TeamLeadView | null;
+  position: number;
+  depth: number;
+  members: TeamMemberView[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamsListView {
+  teamsEnabled: boolean;
+  items: TeamView[];
 }
 
 export interface UserSessionView {
@@ -328,7 +499,7 @@ export interface McpAuditLogView {
 }
 
 export type FeedAuthorType = "user" | "agent" | "system";
-export type FeedAvatarStyle = "aura" | "pastel" | "tile";
+export type FeedAvatarStyle = "bite" | "glyph" | "aura" | "pastel" | "tile";
 export type FeedPostKind = "post" | "agent_report" | "announcement" | "approval_notice";
 export type FeedVisibility = "org" | "project" | "admin_only";
 export type FeedReactionEmoji = "thumbs_up" | "heart" | "sparkles" | "rocket" | "eyes";
@@ -447,6 +618,16 @@ export interface AssistantEquipmentView {
   createdAt: string;
 }
 
+export type AgentEngine = "builtin" | "claude_code" | "codex" | "custom_acp";
+export type AgentThinkingLevel = "꺼짐" | "낮음" | "보통" | "높음";
+export type AgentInvokeScope = "전체" | "지정 팀" | "초대 방";
+
+export interface AgentCoreConnections {
+  knowledge: boolean;
+  feed: boolean;
+  memory: boolean;
+}
+
 export interface AssistantProfileView {
   id: string;
   scope: AssistantScope;
@@ -456,6 +637,13 @@ export interface AssistantProfileView {
   avatarShape: string;
   avatarColor: string;
   avatarUrl: string | null;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
   routines: BotRoutineConfig[];
   isDefault: boolean;
   canEdit: boolean;
@@ -677,6 +865,10 @@ export type OAuthScope =
   | "identity:read"
   | "notifications:write"
   | "files:read"
+  | "identity:read"
+  | "org:read"
+  | "notifications:write"
+  | "files:read"
   | "files:write"
   | "ontology:read";
 
@@ -729,6 +921,7 @@ export interface AppSummaryView {
   sourceDisconnected?: boolean;
   sourceDisconnectedReason?: string | null;
   requestedScopes: OAuthScope[];
+  allowedRoleIds?: string[];
   allowedGroupIds: string[];
   installedScopes: AppInstallScope[];
   pinned: boolean;
@@ -832,6 +1025,8 @@ export interface UserInvitationView {
   id: string;
   email: string;
   role: UserRole;
+  roleIds?: string[];
+  teamId?: string | null;
   invitedBy: string;
   status?: "pending" | "accepted" | "revoked" | "expired";
   expiresAt: string;
@@ -849,6 +1044,7 @@ export interface CreatedInvitationView {
 export interface PublicInvitationView {
   email: string;
   role: UserRole;
+  roleNames?: string[];
   expiresAt: string;
   valid: boolean;
 }
@@ -890,6 +1086,10 @@ export interface SecurityAuditLogView {
 // ============================================================================
 
 export type ChatRoomKind = "dm" | "group" | "bot_dm";
+export type ChatRoomType = "channel_public" | "channel_private" | "group";
+export type RoomNotifyMode = "all" | "mentions" | "mute";
+export type AgentApprovalPolicy = "ask_all" | "read_auto" | "trusted_read";
+export type AgentThinkingOverride = "꺼짐" | "낮음" | "보통" | "높음";
 export type ChatMemberType = "user" | "bot";
 export type ChatMemberRole = "owner" | "member";
 export type ChatSenderType = "user" | "bot" | "system";
@@ -904,11 +1104,79 @@ export interface ChatMention {
   label: string;
 }
 
+export type PresenceStatus = "online" | "away" | "dnd" | "offline";
+export type GlobalNotifyLevel = "all" | "mentions" | "off";
+export type ComposerSendKey = "enter" | "ctrl_enter";
+export type TimelineDensity = "comfortable" | "compact";
+export type ClockFormat = "24h" | "12h";
+
+export interface UserPreferencesView {
+  bio: string;
+  timezone: string;
+  statusPresets: Array<{ id: string; label: string; clearLabel: string }>;
+  notificationPrefs: {
+    globalLevel: GlobalNotifyLevel;
+    dndEnabled: boolean;
+    dndStart: string;
+    dndEnd: string;
+    dndWeekends: boolean;
+    pushEnabled: boolean;
+    emailDigestEnabled: boolean;
+    approvalPriorityEnabled: boolean;
+    soundEnabled: boolean;
+    keywords: string[];
+  };
+  chatPrefs: {
+    sendKey: ComposerSendKey;
+    density: TimelineDensity;
+    clockFormat: ClockFormat;
+    linkPreviews: boolean;
+    codeWrap: boolean;
+    expandThinking: boolean;
+    showToolPayload: boolean;
+    showModelMeta: boolean;
+    allowedTools: Array<{
+      id: string;
+      toolName: string;
+      scopeLabel: string;
+      grantedDate: string;
+    }>;
+  };
+  presenceStatus: PresenceStatus;
+  statusMessage: string;
+  statusClearLabel: string;
+  statusUpdatedAt: string | null;
+  updatedAt: string;
+}
+
+export type StorageDriver = "local_cas" | "s3" | "r2" | "custom";
+
+export interface WorkspaceStorageView {
+  driver: StorageDriver;
+  bucket: string;
+  region: string;
+  endpoint: string;
+  accessKeyId: string;
+  hasSecretKey: boolean;
+  publicCdnUrl: string;
+  pathStyle: boolean;
+  updatedAt: string;
+}
+
+export interface TestStorageResultView {
+  ok: boolean;
+  message: string;
+}
+
 export interface DirectoryUserSummary {
   id: string;
   email: string;
   displayName: string;
+  title?: string;
   role: UserRole;
+  presenceStatus?: PresenceStatus;
+  statusMessage?: string;
+  statusClearLabel?: string;
 }
 
 export interface DirectoryBotSummary {
@@ -920,6 +1188,13 @@ export interface DirectoryBotSummary {
   avatarShape: string;
   avatarColor: string;
   avatarUrl: string | null;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
   isDefault: boolean;
 }
 
@@ -947,9 +1222,15 @@ export interface ChatRoomMemberView {
 export interface ChatRoomSummaryView {
   id: string;
   kind: ChatRoomKind;
+  roomType?: ChatRoomType;
   title: string;
   description: string;
   primaryBotId: string | null;
+  defaultBotIds?: string[];
+  overrideModel?: string | null;
+  overrideThinking?: AgentThinkingOverride | null;
+  approvalPolicy?: AgentApprovalPolicy;
+  retentionDays?: number;
   avatarLabel: string;
   avatarShape: string | null;
   avatarColor: string | null;
@@ -963,9 +1244,33 @@ export interface ChatRoomSummaryView {
   unreadCount: number;
   pinned: boolean;
   muted: boolean;
+  notifyMode?: RoomNotifyMode;
+  hidden?: boolean;
+  archived?: boolean;
   lastMessagePreview: string;
   lastMessageAt: string;
   peerUserId: string | null;
+}
+
+export interface ChatMessageBookmarkView {
+  messageId: string;
+  roomId: string;
+  roomTitle: string;
+  senderName: string;
+  bodyText: string;
+  savedAt: string;
+}
+
+export interface AdminMessagingPolicyView {
+  defaultChannelIds: string[];
+  editWindowHours: number;
+  maxAttachmentMb: number;
+  linkPreviewEnabled: boolean;
+  approvalRoles: string[];
+  monthlyBudgetUsd: number;
+  currentMonthUsageUsd: number;
+  allowModelOverride: boolean;
+  updatedAt: string;
 }
 
 export interface ChatAttachmentView {

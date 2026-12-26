@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -15,21 +14,24 @@ import type {
   ChatAttachmentView,
   ChatMention,
   ChatMessageView,
-  ChatRoomKind,
   MessagingWsEvent,
 } from "@/shared/api/types";
-import { useResizablePaneWidth } from "@/shared/lib/use-resizable-pane-width";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
-import { usePageChrome } from "@/shared/ui/layout/page-chrome";
-import { SplitResizer } from "@/shared/ui/layout/split-resizer";
+import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
-import { NewRoomDialog } from "./new-room-dialog";
 import {
   RoomConversationPane,
   type LiveBotStreamState,
 } from "./room-conversation-pane";
-import { RoomInspectorPane } from "./room-inspector-pane";
 import { RoomListPane } from "./room-list-pane";
+import { RoomSettingsModal } from "./room-settings-modal";
+import {
+  ArtifactSplitPanel,
+  ParticipantsPanel,
+  SearchPinsPanel,
+  ThreadPanel,
+  type ArtifactViewerData,
+} from "./room-side-panels";
 import { useMessagingSocket } from "./use-messaging-socket";
 
 interface MessagingWorkspaceProps {
@@ -37,16 +39,23 @@ interface MessagingWorkspaceProps {
   routeRoomId: string | null;
 }
 
+type RightPanelState =
+  | { kind: "none" }
+  | { kind: "participants" }
+  | { kind: "search"; initialTab?: "search" | "pins" | "files" | "schedules" }
+  | { kind: "thread"; messageId: string }
+  | { kind: "artifact"; artifact: ArtifactViewerData };
+
 function subscribeDesktopMedia(callback: () => void): () => void {
   if (typeof window === "undefined") return () => undefined;
-  const mq = window.matchMedia("(min-width: 960px)");
+  const mq = window.matchMedia("(min-width: 768px)");
   mq.addEventListener("change", callback);
   return () => mq.removeEventListener("change", callback);
 }
 
 function getDesktopSnapshot(): boolean {
   if (typeof window === "undefined") return true;
-  return window.matchMedia("(min-width: 960px)").matches;
+  return window.matchMedia("(min-width: 768px)").matches;
 }
 
 function getDesktopServerSnapshot(): boolean {
@@ -75,35 +84,23 @@ function mergeMessagesBySeq(
 
 export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { sidebarToggle } = usePageChrome();
+  const {
+    inboxOpen,
+    openNewRoom,
+    setInboxOpen,
+    roomSettingsRequest,
+    clearRoomSettingsRequest,
+  } = useWorkspaceShell();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const workspaceRef = useRef<HTMLDivElement>(null);
-  const [newRoomOpen, setNewRoomOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [rightPanel, setRightPanel] = useState<RightPanelState>({ kind: "none" });
+  const [desktopParticipantsAuto, setDesktopParticipantsAuto] = useState(true);
+  const [settingsRoomId, setSettingsRoomId] = useState<string | null>(null);
   const [lightboxImage, setLightboxImage] = useState<ChatAttachmentView | null>(null);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
 
-  const {
-    width: listWidth,
-    dragging: listDragging,
-    minWidth: listMinWidth,
-    maxWidth: listMaxWidth,
-    handleResizeStart: handleListResizeStart,
-    handleReset: handleListReset,
-    handleKeyDown: handleListKeyDown,
-  } = useResizablePaneWidth({
-    storageKey: "den:list-width:messages",
-    defaultWidth: 300,
-    minWidth: 240,
-    maxWidth: 460,
-    containerRef: workspaceRef,
-    minRemainingWidth: inspectorOpen ? 620 : 360,
-  });
-
-  // 방별 추가 메시지(과거 페이지 · WS 실시간 · 낙관적 전송) 및 삭제/반응 패치
   const [extraMessagesByRoom, setExtraMessagesByRoom] = useState<
     Record<string, ChatMessageView[]>
   >({});
@@ -113,13 +110,27 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const [entryReadSeqByRoom, setEntryReadSeqByRoom] = useState<Record<string, number>>({});
   const optimisticSeqRef = useRef(0);
 
-  // 실시간 봇 스트리밍 및 입력 중 표시
   const [botStreamsByRoom, setBotStreamsByRoom] = useState<
     Record<string, Record<string, LiveBotStreamState>>
   >({});
   const [typingByRoom, setTypingByRoom] = useState<
     Record<string, Record<string, { userId: string; displayName: string }>>
   >({});
+
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktopMedia,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot,
+  );
+
+  const effectiveSettingsRoomId = settingsRoomId ?? roomSettingsRequest?.roomId ?? null;
+  const showParticipants =
+    !inboxOpen &&
+    (rightPanel.kind === "participants" ||
+      (rightPanel.kind === "none" && desktopParticipantsAuto && isDesktop));
+  const showSearch = !inboxOpen && rightPanel.kind === "search";
+  const showThread = !inboxOpen && rightPanel.kind === "thread";
+  const showArtifact = !inboxOpen && rightPanel.kind === "artifact";
 
   const roomsQuery = useQuery({
     queryKey: denQueryKeys.messagingRooms,
@@ -134,13 +145,6 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   });
 
   const rooms = useMemo(() => roomsQuery.data ?? [], [roomsQuery.data]);
-
-  // 데스크탑에서 /messages 로 진입하면 최상단 방(기본 개인 봇)을 자동 표시, 모바일에서는 목록 화면 유지
-  const isDesktop = useSyncExternalStore(
-    subscribeDesktopMedia,
-    getDesktopSnapshot,
-    getDesktopServerSnapshot,
-  );
 
   const activeRoomId = useMemo(() => {
     if (routeRoomId) return routeRoomId;
@@ -159,6 +163,13 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     queryKey: denQueryKeys.messagingRoom(activeRoomId ?? "__none__"),
     queryFn: () => denApi.messaging.getRoom(activeRoomId!),
     enabled: Boolean(activeRoomId),
+    staleTime: 10_000,
+  });
+
+  const settingsRoomDetailQuery = useQuery({
+    queryKey: denQueryKeys.messagingRoom(effectiveSettingsRoomId ?? "__none__"),
+    queryFn: () => denApi.messaging.getRoom(effectiveSettingsRoomId!),
+    enabled: Boolean(effectiveSettingsRoomId),
     staleTime: 10_000,
   });
 
@@ -334,7 +345,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             return { ...prev, [ev.roomId]: roomStreams };
           });
           toast.show({
-            title: "봇 응답 오류",
+            title: "에이전트 응답 오류",
             description: ev.error,
             color: "danger",
           });
@@ -409,7 +420,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const handleSessionRevoked = useCallback(() => {
     queryClient.removeQueries({ queryKey: denQueryKeys.me });
     toast.show({
-      title: "다른 기기에서 현재 기기가 로그아웃되었습니다.",
+      title: "다른 기기에서 현재 기기가 로그아웃되었어요.",
       description: "다시 로그인해 주세요.",
       color: "warning",
     });
@@ -422,7 +433,6 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     onSessionRevoked: handleSessionRevoked,
   });
 
-  // 활성 방 진입 시 읽음 커서 자동 전송
   const latestSeqInActiveRoom = activeMessages[activeMessages.length - 1]?.seq ?? 0;
   useEffect(() => {
     if (!activeRoomId || latestSeqInActiveRoom <= 0) return;
@@ -435,25 +445,15 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     }
   }, [activeRoomId, latestSeqInActiveRoom, rooms, sendRead, queryClient]);
 
-  const createRoomMutation = useMutation({
-    mutationFn: (payload: {
-      kind: ChatRoomKind;
-      targetUserId?: string;
-      targetBotId?: string;
-      name?: string;
-      description?: string;
-      memberUserIds?: string[];
-      memberBotIds?: string[];
-    }) => denApi.messaging.createOrOpenRoom(payload),
-    onSuccess: async (detail) => {
-      await queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
-      await navigate({ to: "/messages/$roomId", params: { roomId: detail.id } });
-    },
-    onError: (err) => {
+  const resetContextMutation = useMutation({
+    mutationFn: (roomId: string) => denApi.messaging.resetContext(roomId),
+    onSuccess: (_res, roomId) => {
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(roomId) });
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(roomId) });
       toast.show({
-        title: "대화방 생성 실패",
-        description: err instanceof Error ? err.message : undefined,
-        color: "danger",
+        title: "대화 문맥을 초기화했어요.",
+        description: "이전 기록은 남고 다음 질문부터 새 문맥으로 답해요.",
+        color: "neutral",
       });
     },
   });
@@ -493,8 +493,6 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       if (!activeRoomId) return;
       const clientMsgId = crypto.randomUUID();
       const currentList = activeMessagesRef.current;
-      // 미확정 낙관적 메시지가 상대방의 동시 수신 메시지와 앞뒤 재정렬되어 가상 스크롤 높이가 겹치지 않도록
-      // 항상 확정 seq 뒤쪽의 단조 증가 임시 seq를 부여합니다.
       const maxConfirmedSeq = currentList.reduce(
         (acc, m) => (m.seq < 1_000_000 ? Math.max(acc, m.seq) : acc),
         0,
@@ -573,7 +571,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           [activeRoomId]: (prev[activeRoomId] ?? []).filter((m) => m.id !== clientMsgId),
         }));
         toast.show({
-          title: "메시지 전송 실패",
+          title: "메시지를 보내지 못했어요",
           description: err instanceof Error ? err.message : undefined,
           color: "danger",
         });
@@ -642,12 +640,12 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           };
         });
         toast.show({
-          title: decision === "approve" ? "승인 및 실행을 완료했습니다." : "승인을 거절했습니다.",
+          title: decision === "approve" ? "승인하고 실행했어요." : "승인을 거절했어요.",
           color: decision === "approve" ? "success" : "neutral",
         });
       } catch (err) {
         toast.show({
-          title: "승인 처리 실패",
+          title: "승인 처리에 실패했어요",
           description: err instanceof Error ? err.message : undefined,
           color: "danger",
         });
@@ -668,22 +666,34 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     [activeRoomId, typingByRoom],
   );
 
-  const mobileMode = routeRoomId ? "room" : "list";
+  const threadRootMessage = useMemo(() => {
+    if (rightPanel.kind !== "thread") return null;
+    return activeMessages.find((m) => m.id === rightPanel.messageId) ?? null;
+  }, [rightPanel, activeMessages]);
 
-  return (
-    <div
-      ref={workspaceRef}
-      className="den-msg-workspace"
-      data-mobile-mode={mobileMode}
-      data-inspector={inspectorOpen ? "open" : "closed"}
-      data-dragging={listDragging ? "" : undefined}
-      style={{ "--den-msg-list-width": `${listWidth}px` } as CSSProperties}
-    >
+  const threadReplies = useMemo(() => {
+    if (!threadRootMessage) return [];
+    return activeMessages.filter((m) => m.replyTo?.id === threadRootMessage.id);
+  }, [threadRootMessage, activeMessages]);
+
+  const openPanelExclusive = useCallback(
+    (next: RightPanelState) => {
+      setDesktopParticipantsAuto(false);
+      setRightPanel(next);
+      if (next.kind !== "none") {
+        setInboxOpen(false);
+      }
+    },
+    [setInboxOpen],
+  );
+
+  // 모바일 /messages (routeRoomId === null) -> 목록 전용 뷰
+  if (!isDesktop && !routeRoomId) {
+    return (
       <RoomListPane
         rooms={rooms}
         loading={roomsQuery.isLoading}
-        selectedRoomId={activeRoomId}
-        sidebarToggle={sidebarToggle}
+        selectedRoomId={null}
         onSelectRoom={(roomId) => {
           const summary = rooms.find((r) => r.id === roomId);
           if (summary) {
@@ -691,43 +701,39 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           }
           void navigate({ to: "/messages/$roomId", params: { roomId } });
         }}
-        onOpenNewRoom={() => setNewRoomOpen(true)}
+        onOpenNewRoom={() => openNewRoom("dm")}
       />
+    );
+  }
 
-      <SplitResizer
-        label="대화방 목록 너비 조절"
-        active={listDragging}
-        edge="between"
-        className="den-msg-list-resizer"
-        valueNow={listWidth}
-        valueMin={listMinWidth}
-        valueMax={listMaxWidth}
-        onResizeStart={handleListResizeStart}
-        onReset={handleListReset}
-        onKeyDown={handleListKeyDown}
-      />
-
+  return (
+    <div className="flex-1 min-w-0 min-h-0 h-full flex bg-surface overflow-hidden">
       {!activeRoomId ? (
-        <div className="den-msg-conv-pane den-desktop-only">
-          <div className="den-inbox-center-state">
-            {roomsQuery.isLoading ? (
-              <Spinner size="s" label="대화방 준비 중" />
-            ) : (
-              <DenEmptyState
-                size="m"
-                stage
-                kind="unselected"
-                title="대화방을 선택해 대화를 이어가세요"
-                description="왼쪽 목록에서 내 개인 비서, 팀원 DM 또는 그룹 대화를 선택할 수 있습니다."
-              />
-            )}
-          </div>
+        <div className="flex-1 flex items-center justify-center p-10">
+          {roomsQuery.isLoading ? (
+            <Spinner size="s" label="대화방 준비 중" />
+          ) : (
+            <DenEmptyState
+              size="m"
+              stage
+              kind="unselected"
+              title="대화방을 선택해 보세요"
+              description="왼쪽 사이드바에서 채널, 그룹 또는 다이렉트 메시지를 선택하거나 새 대화를 시작할 수 있어요."
+              actions={
+                <button
+                  type="button"
+                  className="coop-btn-secondary h-9"
+                  onClick={() => openNewRoom("channel")}
+                >
+                  새 대화 시작
+                </button>
+              }
+            />
+          )}
         </div>
       ) : roomDetailQuery.isLoading || !roomDetailQuery.data ? (
-        <div className="den-msg-conv-pane">
-          <div className="den-inbox-center-state">
-            <Spinner size="s" label="대화방 불러오는 중" />
-          </div>
+        <div className="flex-1 flex items-center justify-center">
+          <Spinner size="s" label="대화방 불러오는 중" />
         </div>
       ) : (
         <>
@@ -743,13 +749,38 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             socketStatus={socketStatus}
             activeBotStreams={activeStreams}
             typingUsers={activeTypingUsers}
-            inspectorOpen={inspectorOpen}
+            participantsOpen={showParticipants}
+            searchOpen={showSearch}
             initialLastReadSeq={entryReadSeqByRoom[activeRoomId] ?? roomDetailQuery.data.lastReadSeq}
             onBackMobile={() => {
-              setInspectorOpen(false);
+              setDesktopParticipantsAuto(false);
+              setRightPanel({ kind: "none" });
               void navigate({ to: "/messages" });
             }}
-            onToggleInspector={() => setInspectorOpen((v) => !v)}
+            onToggleParticipants={() =>
+              openPanelExclusive(showParticipants ? { kind: "none" } : { kind: "participants" })
+            }
+            onToggleSearch={() =>
+              openPanelExclusive(
+                rightPanel.kind === "search" ? { kind: "none" } : { kind: "search" },
+              )
+            }
+            onOpenSettings={() => setSettingsRoomId(activeRoomId)}
+            onOpenThread={(msg) => openPanelExclusive({ kind: "thread", messageId: msg.id })}
+            onOpenArtifact={(msg) =>
+              openPanelExclusive({
+                kind: "artifact",
+                artifact: {
+                  title: `${msg.senderName} 응답 문서`,
+                  content: msg.bodyText,
+                  createdAt: msg.createdAt,
+                },
+              })
+            }
+            onOpenSchedules={() =>
+              openPanelExclusive({ kind: "search", initialTab: "schedules" })
+            }
+            onResetContext={() => resetContextMutation.mutate(activeRoomId)}
             onLoadMoreBefore={handleLoadMoreBefore}
             onSendMessage={handleSendMessage}
             onDeleteMessage={handleDeleteMessage}
@@ -760,28 +791,73 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             onPreviewImage={setLightboxImage}
           />
 
-          {inspectorOpen ? (
-            <RoomInspectorPane
+          <ParticipantsPanel
+            open={showParticipants}
+            room={roomDetailQuery.data}
+            currentUserId={user.id}
+            directoryUsers={directoryQuery.data?.users ?? []}
+            directoryBots={directoryQuery.data?.bots ?? []}
+            onClose={() => {
+              setDesktopParticipantsAuto(false);
+              setRightPanel({ kind: "none" });
+            }}
+          />
+
+          {showSearch && rightPanel.kind === "search" ? (
+            <SearchPinsPanel
               room={roomDetailQuery.data}
-              currentUserId={user.id}
-              directoryUsers={directoryQuery.data?.users ?? []}
-              directoryBots={directoryQuery.data?.bots ?? []}
-              onClose={() => setInspectorOpen(false)}
+              messages={activeMessages}
+              initialTab={rightPanel.initialTab}
+              onClose={() => setRightPanel({ kind: "none" })}
               onPreviewImage={setLightboxImage}
+            />
+          ) : null}
+
+          {showThread && rightPanel.kind === "thread" && threadRootMessage ? (
+            <ThreadPanel
+              rootMessage={threadRootMessage}
+              replies={threadReplies}
+              onClose={() => setRightPanel({ kind: "none" })}
+              onSendReply={async (bodyText, root) => {
+                await handleSendMessage({
+                  bodyText,
+                  bodyDoc: null,
+                  mentions: [],
+                  attachmentIds: [],
+                  attachmentsPreview: [],
+                  replyTo: root,
+                });
+              }}
+            />
+          ) : null}
+
+          {showArtifact && rightPanel.kind === "artifact" ? (
+            <ArtifactSplitPanel
+              artifact={rightPanel.artifact}
+              onClose={() => setRightPanel({ kind: "none" })}
             />
           ) : null}
         </>
       )}
 
-      <NewRoomDialog
-        open={newRoomOpen}
-        currentUserId={user.id}
-        users={directoryQuery.data?.users ?? []}
-        bots={directoryQuery.data?.bots ?? []}
-        busy={createRoomMutation.isPending}
-        onClose={() => setNewRoomOpen(false)}
-        onCreate={(payload) => createRoomMutation.mutate(payload)}
-      />
+      {effectiveSettingsRoomId && settingsRoomDetailQuery.data ? (
+        <RoomSettingsModal
+          open={Boolean(effectiveSettingsRoomId)}
+          room={settingsRoomDetailQuery.data}
+          currentUserId={user.id}
+          directoryUsers={directoryQuery.data?.users ?? []}
+          directoryBots={directoryQuery.data?.bots ?? []}
+          onClose={() => {
+            setSettingsRoomId(null);
+            clearRoomSettingsRequest();
+          }}
+          onLeftRoom={() => {
+            setSettingsRoomId(null);
+            clearRoomSettingsRequest();
+            void navigate({ to: "/messages" });
+          }}
+        />
+      ) : null}
 
       <ImageLightbox attachment={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Badge,
@@ -9,14 +9,10 @@ import {
   ModalDialog,
   Select,
   Spinner,
-  Tabs,
-  TabsList,
-  TabsTab,
   Textarea,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { AdminLlmPanel, type AdminLlmPanelHandle } from "@/features/admin/admin-llm-panel";
 import { BotEditorWorkbench } from "@/features/assistant/bot-editor-workbench";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -69,44 +65,36 @@ export const Route = createFileRoute("/_app/admin/bots")({
     tab: search.tab === "bots" || search.tab === "llm" ? search.tab : undefined,
     botId: typeof search.botId === "string" ? search.botId : undefined,
   }),
+  beforeLoad: ({ search }) => {
+    if (search.tab === "llm") {
+      throw redirect({ to: "/admin/agents", search: { tab: "settings" } });
+    }
+    if (search.botId) {
+      throw redirect({ to: "/admin/agents/$botId", params: { botId: search.botId } });
+    }
+    throw redirect({ to: "/admin/agents" });
+  },
   loader: ({ context }) =>
-    Promise.all([
-      prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.assistantBots,
-        queryFn: () => denApi.assistant.listBots(),
-      }),
-      prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.llmProviders,
-        queryFn: () => denApi.llmProviders.list(),
-      }),
-    ]),
+    prefetchQuiet(context.queryClient, {
+      queryKey: denQueryKeys.assistantBots,
+      queryFn: () => denApi.assistant.listBots(),
+    }),
   component: AdminOrgBotsPage,
 });
 
 function AdminOrgBotsPage() {
-  const { tab: searchTab, botId: searchBotId } = Route.useSearch();
-  const navigate = useNavigate();
+  const { botId: searchBotId } = Route.useSearch();
   const queryClient = useQueryClient();
   const toast = useToast();
   const createDialogRef = useRef<HTMLDialogElement>(null);
-  const llmPanelRef = useRef<AdminLlmPanelHandle | null>(null);
-
-  const activeTab: "bots" | "llm" = searchTab ?? "bots";
-  const setActiveTab = (next: "bots" | "llm") => {
-    void navigate({
-      to: "/admin/bots",
-      search: next === "bots" ? (searchBotId ? { botId: searchBotId } : {}) : { tab: "llm" },
-      replace: true,
-    });
-  };
 
   const [selectedBotId, setSelectedBotId] = useState<string | null>(searchBotId ?? null);
   const [createStep, setCreateStep] = useState(0);
   const [rolePreset, setRolePreset] = useState("custom");
   const [createName, setCreateName] = useState("");
   const [createDesc, setCreateDesc] = useState("");
-  const [createShape, setCreateShape] = useState("shield");
-  const [createColor, setCreateColor] = useState("cobalt");
+  const [createShape, setCreateShape] = useState("triangle");
+  const [createColor, setCreateColor] = useState("violet");
   const [createInstructions, setCreateInstructions] = useState("");
 
   const openCreateDialog = () => {
@@ -118,11 +106,6 @@ function AdminOrgBotsPage() {
   const botsQuery = useQuery({
     queryKey: denQueryKeys.assistantBots,
     queryFn: () => denApi.assistant.listBots(),
-  });
-
-  const providersQuery = useQuery({
-    queryKey: denQueryKeys.llmProviders,
-    queryFn: () => denApi.llmProviders.list(),
   });
 
   const orgBots = useMemo(
@@ -173,120 +156,77 @@ function AdminOrgBotsPage() {
   return (
     <Page
       crumbs={[
-        { label: "운영 · 관리", to: "/admin/git" },
-        { label: "AI · 봇" },
+        { label: "봇 · AI", to: "/admin/bots" },
+        { label: "사내 봇" },
       ]}
-      maxWidth={1320}
-      description="전 직원이 함께 사용하는 조직 공용 봇과 AI 모델(LLM 프로바이더) API 키를 한곳에서 관리합니다."
-      views={
-        <Tabs
-          label="AI 및 봇 관리 보기"
-          variant="plain"
-          size="m"
-          value={activeTab}
-          onValueChange={(next) => setActiveTab(next as "bots" | "llm")}
-        >
-          <TabsList>
-            <TabsTab value="bots">조직 봇 ({orgBots.length})</TabsTab>
-            <TabsTab value="llm">AI 모델 ({providersQuery.data?.length ?? 0})</TabsTab>
-          </TabsList>
-        </Tabs>
-      }
+      maxWidth={1280}
+      description="팀원 모두가 함께 쓰는 사내 공용 봇의 캐릭터, 소개, 지침과 도구를 꾸며 보세요."
       create={
-        activeTab === "llm" ? (
-          <Button
-            color="brand"
-            variant="accent"
-            size="s"
-            className="den-header-mobile-circle"
-            aria-label="AI 서비스 추가"
-            title="AI 서비스 추가"
-            start={<Icon name="plus" size={18} />}
-            onClick={() => llmPanelRef.current?.openCreate()}
-          >
-            <span className="den-desktop-only">AI 서비스 추가</span>
-          </Button>
-        ) : (
-          <Button
-            color="brand"
-            variant="accent"
-            size="s"
-            className="den-header-mobile-circle"
-            aria-label="조직 봇 만들기"
-            title="조직 봇 만들기"
-            start={<Icon name="plus" size={18} />}
-            onClick={openCreateDialog}
-          >
-            <span className="den-desktop-only">조직 봇 만들기</span>
-          </Button>
-        )
+        <Button
+          color="brand"
+          variant="accent"
+          size="s"
+          className="den-header-mobile-circle"
+          aria-label="새 사내 봇"
+          title="새 사내 봇"
+          start={<Icon name="plus" size={18} />}
+          onClick={openCreateDialog}
+        >
+          <span className="den-desktop-only">새 사내 봇</span>
+        </Button>
       }
     >
-      {activeTab === "llm" ? (
-        <AdminLlmPanel actionRef={llmPanelRef} />
-      ) : botsQuery.isLoading ? (
+      {botsQuery.isLoading ? (
         <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
-          <Spinner label="조직 봇 목록 불러오는 중" />
+          <Spinner label="사내 봇 불러오는 중" />
         </div>
       ) : !activeBot ? (
         <DenEmptyState
           kind="empty"
-          title="등록된 조직 공용 봇이 없습니다"
-          description="온보딩 도우미, 보안 정책 검토 봇, 주간 브리핑 봇 같은 전사 공용 봇을 만들어 팀원들에게 제공해 보세요."
+          title="아직 만든 사내 봇이 없어요"
+          description="사내 가이드 안내나 반복 브리핑을 도와줄 우리 팀 대표 봇을 하나 만들어 보세요."
           actions={
             <Button
               color="brand"
               variant="accent"
               size="s"
               start={<Icon name="plus" size={14} />}
-              onClick={() => createDialogRef.current?.showModal()}
+              onClick={openCreateDialog}
             >
-              첫 조직 봇 만들기
+              첫 사내 봇 만들기
             </Button>
           }
         />
       ) : (
-        <div className="den-studio-layout">
-          <aside className="den-studio-roster" aria-label="조직 봇 목록">
-            <div className="den-studio-roster-group">
-              <div className="den-studio-roster-head">
-                <span>조직 봇 ({orgBots.length})</span>
-                <button
-                  type="button"
-                  className="den-studio-roster-add"
-                  aria-label="새 조직 봇 만들기"
-                  onClick={() => createDialogRef.current?.showModal()}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
+        <BotEditorWorkbench
+          bot={activeBot}
+          botSwitcher={
+            orgBots.length > 1 ? (
+              <div className="coop-bot-switcher" role="tablist" aria-label="사내 봇 전환">
+                {orgBots.map((bot) => (
+                  <button
+                    key={bot.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={bot.id === activeBot.id}
+                    className="coop-bot-switcher-pill"
+                    data-active={bot.id === activeBot.id ? "" : undefined}
+                    onClick={() => setSelectedBotId(bot.id)}
+                  >
+                    <BotAvatar
+                      shape={bot.avatarShape}
+                      color={bot.avatarColor}
+                      avatarUrl={bot.avatarUrl}
+                      size="xs"
+                    />
+                    <span>{bot.name}</span>
+                  </button>
+                ))}
               </div>
-              {orgBots.map((bot) => (
-                <button
-                  key={bot.id}
-                  type="button"
-                  className="den-studio-bot-item"
-                  data-active={bot.id === activeBot.id ? "" : undefined}
-                  onClick={() => setSelectedBotId(bot.id)}
-                >
-                  <BotAvatar
-                    shape={bot.avatarShape}
-                    color={bot.avatarColor}
-                    avatarUrl={bot.avatarUrl}
-                    size="s"
-                  />
-                  <div className="den-studio-bot-meta">
-                    <span className="den-studio-bot-name">{bot.name}</span>
-                    <span className="den-studio-bot-sub">
-                      {bot.description || `도구 ${bot.equipments.length} · 루틴 ${bot.routines.length}`}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </aside>
-
-          <BotEditorWorkbench bot={activeBot} onDeleted={() => setSelectedBotId(null)} />
-        </div>
+            ) : undefined
+          }
+          onDeleted={() => setSelectedBotId(null)}
+        />
       )}
 
       <ModalDialog

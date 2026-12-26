@@ -59,7 +59,7 @@ export function RoomInspectorPane({
   onClose,
   onPreviewImage,
 }: RoomInspectorPaneProps) {
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState<InspectorTab>("members");
@@ -329,7 +329,7 @@ export function RoomInspectorPane({
                   ) : (
                     <Avatar
                       src={avatarPresetDataUri({
-                        style: avatarStyle,
+                        crew,
                         seed: m.email ?? m.userId ?? m.displayName,
                       })}
                       name={m.displayName}

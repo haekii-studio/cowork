@@ -31,21 +31,42 @@ import {
   type UserSessionRepository,
 } from "../../domain/session/user-session.repository";
 import { PersonalAccessToken } from "../../domain/token/personal-access-token";
+import {
+  ALL_PERMISSION_KEYS,
+  derivePrimarySystemRole,
+  SYSTEM_ROLE_IDS,
+  type BillingSource,
+  type PermissionKey,
+} from "../../domain/role/permission-key";
+import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
+import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
+import {
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+  type UserPreferencesRepository,
+} from "../../domain/preferences/user-preferences.repository";
+import { AiQuotaPolicy } from "../../domain/user/ai-quota.policy";
 import { User } from "../../domain/user/user";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
-import type { AuthPrincipal } from "../../identity.facade";
+import type { AiQuotaCheckResult, AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { IdentityErrorCode } from "../identity.error-code";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
 import type {
+  AiUsageSummaryView,
   LoginDeviceLimitChallengeView,
   LoginMfaChallengeView,
+  MemberDetailView,
   OtpRequestResultView,
+  SetupStatusView,
   UserSessionsListView,
   UserSessionView,
   UserView,
 } from "../identity.views";
-import type { CreateUserRequest } from "./auth.requests";
+import type {
+  CreateUserRequest,
+  UpdateMemberRequest,
+  UpdateMyProfileRequest,
+} from "./auth.requests";
 
 @Injectable()
 export class AuthService {
@@ -53,6 +74,10 @@ export class AuthService {
 
   constructor(
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
+    @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
+    @Inject(TEAM_REPOSITORY_TOKEN) private readonly teamRepo: TeamRepository,
+    @Inject(USER_PREFERENCES_REPOSITORY_TOKEN)
+    private readonly prefsRepo: UserPreferencesRepository,
     @Inject(USER_SESSION_REPOSITORY_TOKEN) private readonly sessionRepo: UserSessionRepository,
     @Inject(AUTH_OTP_REPOSITORY_TOKEN) private readonly otpRepo: AuthOtpRepository,
     @Inject(OAUTH_REPOSITORY_TOKEN) private readonly oauthRepo: OAuthRepository,
@@ -87,9 +112,62 @@ export class AuthService {
         now: this.clock.now(),
       });
       await this.userRepo.save(owner);
+      const ownerRole = await this.roleRepo.findBySlug("owner");
+      if (ownerRole) {
+        await this.roleRepo.replaceUserRoles(owner.id, [ownerRole.id]);
+      }
       this.logger.log(`초기 Owner 계정을 생성했습니다: ${owner.email}`);
       return true;
     });
+  }
+
+  async getSetupStatus(): Promise<SetupStatusView> {
+    const existingCount = await this.tx.inReadTx(() => this.userRepo.countActive());
+    return { needsSetup: existingCount === 0 };
+  }
+
+  async completeInitialSetup(
+    params: { email: string; password: string; displayName: string },
+    device: ClientDeviceContext,
+  ): Promise<{ sessionToken: string; user: UserView }> {
+    const now = this.clock.now();
+    // 최초 소유자 생성은 계정이 0명일 때만 허용해, 설정 완료 후 임의 계정 탈취를 원천 차단합니다.
+    const owner = await this.tx.inWriteTx(async () => {
+      const existingCount = await this.userRepo.countActive();
+      if (existingCount > 0) {
+        throw new BusinessException(IdentityErrorCode.SETUP_ALREADY_COMPLETED);
+      }
+      const created = User.create({
+        id: crypto.randomUUID(),
+        email: params.email,
+        displayName: params.displayName,
+        passwordHash: this.passwordHasher.hash(params.password),
+        role: "owner",
+        now,
+      });
+      await this.userRepo.save(created);
+      const ownerRole = await this.roleRepo.findBySlug("owner");
+      if (ownerRole) {
+        await this.roleRepo.replaceUserRoles(created.id, [ownerRole.id]);
+      }
+      return created;
+    });
+
+    const issued = await this.issueSessionOrDeviceLimit(owner, device, now);
+    if (issued.kind !== "authenticated") {
+      throw new BusinessException(IdentityErrorCode.DEVICE_LIMIT_EXCEEDED);
+    }
+
+    await this.safeAudit({
+      actorUserId: owner.id,
+      action: "auth.initial_setup.completed",
+      targetType: "user",
+      targetId: owner.id,
+      ipAddress: device.ipAddress,
+      metadata: { email: owner.email },
+    });
+
+    return { sessionToken: issued.sessionToken, user: issued.user };
   }
 
   async login(
@@ -340,7 +418,8 @@ export class AuthService {
       if (!session.isUsable(now)) {
         return null;
       }
-      return { user, session };
+      const roles = await this.roleRepo.listRolesByUserId(user.id);
+      return { user, session, roles };
     });
 
     if (!result) return null;
@@ -352,11 +431,28 @@ export class AuthService {
         .catch(() => undefined);
     }
 
+    const primaryRole =
+      result.roles.length > 0
+        ? derivePrimarySystemRole(result.roles.filter((r) => r.isSystem).map((r) => r.slug))
+        : result.user.role;
+    const permSet = new Set<PermissionKey>();
+    if (primaryRole === "owner") {
+      for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+    } else {
+      for (const role of result.roles) {
+        for (const key of role.permissions) permSet.add(key);
+      }
+    }
+
     return {
       userId: result.user.id,
       email: result.user.email,
       displayName: result.user.displayName,
-      role: result.user.role,
+      title: result.user.title,
+      role: primaryRole,
+      roleIds: result.roles.map((r) => r.id),
+      roleSlugs: result.roles.map((r) => r.slug),
+      permissions: Array.from(permSet),
       authType: "session",
       sessionId: result.session.id,
       scopes: [...PersonalAccessToken.ALL_SCOPES],
@@ -492,16 +588,367 @@ export class AuthService {
 
   async listUsers(): Promise<UserView[]> {
     const now = this.clock.now();
+    const monthKey = AiQuotaPolicy.formatMonthKey(now);
+    const monthStart = AiQuotaPolicy.getMonthStartUtc(now);
     return this.tx.inReadTx(async () => {
       const users = await this.identityQuery.listUsers();
-      const counts = await this.sessionRepo.countActiveByUserIds(
-        users.map((u) => u.id),
-        now,
-      );
-      return users.map((u) => ({
-        ...u,
-        activeSessionCount: counts.get(u.id) ?? 0,
-      }));
+      const userIds = users.map((u) => u.id);
+      const [counts, rolesByUser, membershipsByUser, activeTeams, usageByUser] = await Promise.all([
+        this.sessionRepo.countActiveByUserIds(userIds, now),
+        this.roleRepo.listRolesByUserIds(userIds),
+        this.teamRepo.listMembershipsByUserIds(userIds),
+        this.teamRepo.listActive(),
+        this.identityQuery.getMonthlyTokenUsageByUserIds(userIds, monthStart),
+      ]);
+
+      const teamById = new Map(activeTeams.map((t) => [t.id, t]));
+      const teamsEnabled = activeTeams.length > 0;
+
+      return users.map((u) => {
+        const assignedRoles = rolesByUser.get(u.id) ?? [];
+        const memberships = (membershipsByUser.get(u.id) ?? []).filter((m) =>
+          teamById.has(m.teamId),
+        );
+        const primary = memberships.find((m) => m.isPrimary) ?? null;
+        const usage = usageByUser.get(u.id);
+        const evalRes = AiQuotaPolicy.evaluate({
+          usedOrgTokens: usage?.orgTotalTokens ?? 0,
+          monthlyTokenLimit: u.monthlyTokenLimit ?? null,
+          enforceHardBlock: Boolean(u.quotaEnforceHardBlock),
+          billingSource: "org",
+        });
+
+        return {
+          ...u,
+          roleIds: assignedRoles.map((r) => r.id),
+          roles: assignedRoles.map((r) => ({
+            id: r.id,
+            slug: r.slug,
+            name: r.name,
+            isSystem: r.isSystem,
+          })),
+          teams: memberships.map((m) => {
+            const t = teamById.get(m.teamId)!;
+            return { id: t.id, slug: t.slug, name: t.name, isPrimary: m.isPrimary };
+          }),
+          primaryTeamId: primary?.teamId ?? null,
+          teamsEnabled,
+          activeSessionCount: counts.get(u.id) ?? 0,
+          aiUsage: {
+            monthKey,
+            orgInputTokens: usage?.orgInputTokens ?? 0,
+            orgOutputTokens: usage?.orgOutputTokens ?? 0,
+            orgTotalTokens: usage?.orgTotalTokens ?? 0,
+            orgEstimatedCostUsd: usage?.orgEstimatedCostUsd ?? 0,
+            personalInputTokens: usage?.personalInputTokens ?? 0,
+            personalOutputTokens: usage?.personalOutputTokens ?? 0,
+            personalTotalTokens: usage?.personalTotalTokens ?? 0,
+            personalEstimatedCostUsd: usage?.personalEstimatedCostUsd ?? 0,
+            monthlyTokenLimit: u.monthlyTokenLimit ?? null,
+            quotaEnforceHardBlock: Boolean(u.quotaEnforceHardBlock),
+            usagePercent: evalRes.usagePercent,
+            status: evalRes.status,
+          },
+        };
+      });
+    });
+  }
+
+  async getMemberDetail(targetUserId: string): Promise<MemberDetailView> {
+    const now = this.clock.now();
+    const emailMfaEnabledByOrg = await this.mailSender.isEmailMfaRequired();
+    const monthKey = AiQuotaPolicy.formatMonthKey(now);
+    const monthStart = AiQuotaPolicy.getMonthStartUtc(now);
+
+    return this.tx.inReadTx(async () => {
+      const user = await this.userRepo.findById(targetUserId);
+      if (!user) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      const [roles, memberships, activeTeams, sessions, usageMap, presenceMap] = await Promise.all([
+        this.roleRepo.listRolesByUserId(user.id),
+        this.teamRepo.listMembershipsByUserId(user.id),
+        this.teamRepo.listActive(),
+        this.sessionRepo.listActiveByUserId(user.id, now),
+        this.identityQuery.getMonthlyTokenUsageByUserIds([user.id], monthStart),
+        this.prefsRepo.findPresenceByUserIds([user.id]),
+      ]);
+      const aiUsage = AuthService.buildAiUsageView(user, usageMap.get(user.id), monthKey);
+      const baseView = AuthService.buildEnrichedUserView({
+        user,
+        roles,
+        memberships,
+        activeTeams,
+        activeSessionCount: sessions.length,
+        aiUsage,
+        presence: presenceMap.get(user.id),
+      });
+
+      return {
+        ...baseView,
+        aiUsage,
+        emailMfaEnabledByOrg,
+        sessions: {
+          maxDevices: UserSession.MAX_ACTIVE_DEVICES,
+          items: sessions.map((s) => this.toSessionView(s, undefined)),
+        },
+      };
+    });
+  }
+
+  async updateMember(
+    actor: AuthPrincipal,
+    targetUserId: string,
+    input: UpdateMemberRequest,
+    ipAddress: string | null = null,
+  ): Promise<MemberDetailView> {
+    const now = this.clock.now();
+    await this.tx.inWriteTx(async () => {
+      const target = await this.userRepo.findById(targetUserId);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      target.updateProfile(input, now);
+      await this.userRepo.save(target);
+    });
+
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.user.updated",
+      targetType: "user",
+      targetId: targetUserId,
+      ipAddress,
+      metadata: {
+        displayName: input.displayName,
+        title: input.title,
+        phone: input.phone,
+        birthDate: input.birthDate,
+        note: input.note,
+        monthlyTokenLimit: input.monthlyTokenLimit,
+        quotaEnforceHardBlock: input.quotaEnforceHardBlock,
+      },
+    });
+
+    return this.getMemberDetail(targetUserId);
+  }
+
+  async replaceUserRoles(
+    actor: AuthPrincipal,
+    targetUserId: string,
+    roleIds: ReadonlyArray<string>,
+    ipAddress: string | null = null,
+  ): Promise<MemberDetailView> {
+    const now = this.clock.now();
+    await this.tx.inWriteTx(async () => {
+      const target = await this.userRepo.findById(targetUserId);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      const chosenId = roleIds[0] ?? SYSTEM_ROLE_IDS.member;
+      const chosenRole = await this.roleRepo.findById(chosenId);
+      if (!chosenRole) {
+        throw new BusinessException(IdentityErrorCode.ROLE_NOT_FOUND);
+      }
+
+      if (actor.role !== "owner") {
+        if (chosenRole.isOwnerSystemRole()) {
+          throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+        }
+        const held = new Set<string>(actor.permissions ?? []);
+        if (chosenRole.permissions.some((key) => !held.has(key))) {
+          throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+        }
+        if (actor.userId === targetUserId && !chosenRole.hasPermission("roles.manage")) {
+          throw new BusinessException(IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED);
+        }
+      }
+
+      const currentRoles = await this.roleRepo.listRolesByUserId(targetUserId);
+      const currentlyOwner = currentRoles.some((r) => r.isOwnerSystemRole());
+      const staysOwner = chosenRole.isOwnerSystemRole();
+
+      if (currentlyOwner && !staysOwner && target.isActive) {
+        const activeOwners = await this.roleRepo.countActiveUsersWithRoleSlug("owner");
+        if (activeOwners <= 1) {
+          throw new BusinessException(IdentityErrorCode.LAST_OWNER_REQUIRED);
+        }
+      }
+
+      // 1인 1역할 모델: 단일 역할만 부여합니다.
+      await this.roleRepo.replaceUserRoles(targetUserId, [chosenRole.id]);
+      const derived = derivePrimarySystemRole(chosenRole.isSystem ? [chosenRole.slug] : []);
+      target.syncPrimaryRole(derived, now);
+      await this.userRepo.save(target);
+    });
+
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.user.roles_updated",
+      targetType: "user",
+      targetId: targetUserId,
+      ipAddress,
+      metadata: { roleIds: [...roleIds] },
+    });
+
+    return this.getMemberDetail(targetUserId);
+  }
+
+  async replaceUserTeams(
+    actor: AuthPrincipal,
+    targetUserId: string,
+    teamIds: ReadonlyArray<string>,
+    primaryTeamId: string | null | undefined,
+    ipAddress: string | null = null,
+  ): Promise<MemberDetailView> {
+    await this.tx.inWriteTx(async () => {
+      const target = await this.userRepo.findById(targetUserId);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      const activeTeams = await this.teamRepo.listActive();
+      const validIds = new Set(activeTeams.map((t) => t.id));
+      const filtered = teamIds.filter((id) => validIds.has(id));
+      await this.teamRepo.replaceUserTeams(targetUserId, filtered, primaryTeamId ?? null);
+    });
+
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.user.teams_updated",
+      targetType: "user",
+      targetId: targetUserId,
+      ipAddress,
+      metadata: { teamIds: [...teamIds], primaryTeamId: primaryTeamId ?? null },
+    });
+
+    return this.getMemberDetail(targetUserId);
+  }
+
+  async revokeSingleUserSessionForAdmin(
+    actor: AuthPrincipal,
+    targetUserId: string,
+    sessionId: string,
+    ipAddress: string | null = null,
+  ): Promise<void> {
+    const now = this.clock.now();
+    const revoked = await this.tx.inWriteTx(async () => {
+      const session = await this.sessionRepo.findById(sessionId);
+      if (!session || session.userId !== targetUserId || session.revokedAt !== null) {
+        throw new BusinessException(IdentityErrorCode.SESSION_NOT_FOUND);
+      }
+      session.revoke("admin_revoked", now);
+      await this.sessionRepo.save(session);
+      return session;
+    });
+
+    emitSessionRevoked({ userId: targetUserId, sessionId: revoked.id });
+
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.user.session_revoked",
+      targetType: "user_session",
+      targetId: revoked.id,
+      ipAddress,
+      metadata: { targetUserId, deviceName: revoked.deviceName },
+    });
+  }
+
+  async checkAiQuota(userId: string, billingSource: BillingSource): Promise<AiQuotaCheckResult> {
+    const now = this.clock.now();
+    const monthKey = AiQuotaPolicy.formatMonthKey(now);
+    const monthStart = AiQuotaPolicy.getMonthStartUtc(now);
+    return this.tx.inReadTx(async () => {
+      const user = await this.userRepo.findById(userId);
+      const usageMap = await this.identityQuery.getMonthlyTokenUsageByUserIds([userId], monthStart);
+      const usage = usageMap.get(userId);
+      const usedOrgTokens = usage?.orgTotalTokens ?? 0;
+      const usedPersonalTokens = usage?.personalTotalTokens ?? 0;
+      const limit = user?.monthlyTokenLimit ?? null;
+      const enforce = Boolean(user?.quotaEnforceHardBlock);
+      const evaluation = AiQuotaPolicy.evaluate({
+        usedOrgTokens,
+        monthlyTokenLimit: limit,
+        enforceHardBlock: enforce,
+        billingSource,
+        lastWarn80Month: user?.quotaWarn80Month ?? null,
+        lastWarn100Month: user?.quotaWarn100Month ?? null,
+        monthKey,
+      });
+
+      return {
+        monthKey,
+        billingSource,
+        usedOrgTokens,
+        usedPersonalTokens,
+        monthlyTokenLimit: limit,
+        enforceHardBlock: enforce,
+        usagePercent: evaluation.usagePercent,
+        status: evaluation.status,
+        shouldBlock: evaluation.shouldBlock,
+        crossedWarningThreshold: evaluation.crossedWarningThreshold,
+      };
+    });
+  }
+
+  async consumeAiQuotaAlert(userId: string): Promise<AiQuotaCheckResult | null> {
+    const now = this.clock.now();
+    const monthKey = AiQuotaPolicy.formatMonthKey(now);
+    const monthStart = AiQuotaPolicy.getMonthStartUtc(now);
+    return this.tx.inWriteTx(async () => {
+      const user = await this.userRepo.findById(userId);
+      if (!user || !user.monthlyTokenLimit) return null;
+      const usageMap = await this.identityQuery.getMonthlyTokenUsageByUserIds([userId], monthStart);
+      const usage = usageMap.get(userId);
+      const usedOrgTokens = usage?.orgTotalTokens ?? 0;
+      const usedPersonalTokens = usage?.personalTotalTokens ?? 0;
+      const evaluation = AiQuotaPolicy.evaluate({
+        usedOrgTokens,
+        monthlyTokenLimit: user.monthlyTokenLimit,
+        enforceHardBlock: user.quotaEnforceHardBlock,
+        billingSource: "org",
+        lastWarn80Month: user.quotaWarn80Month,
+        lastWarn100Month: user.quotaWarn100Month,
+        monthKey,
+      });
+      if (!evaluation.crossedWarningThreshold) return null;
+
+      user.markQuotaWarned(evaluation.crossedWarningThreshold, monthKey, now);
+      await this.userRepo.save(user);
+
+      return {
+        monthKey,
+        billingSource: "org",
+        usedOrgTokens,
+        usedPersonalTokens,
+        monthlyTokenLimit: user.monthlyTokenLimit,
+        enforceHardBlock: user.quotaEnforceHardBlock,
+        usagePercent: evaluation.usagePercent,
+        status: evaluation.status,
+        shouldBlock: evaluation.shouldBlock,
+        crossedWarningThreshold: evaluation.crossedWarningThreshold,
+      };
+    });
+  }
+
+  async listAdminUserIds(): Promise<string[]> {
+    return this.tx.inReadTx(async () => {
+      const all = await this.identityQuery.listUsers();
+      const active = all.filter((u) => u.isActive);
+      const roleMap = await this.roleRepo.listRolesByUserIds(active.map((u) => u.id));
+      return active
+        .filter((u) => {
+          const roles = roleMap.get(u.id) ?? [];
+          return (
+            roles.some(
+              (r) =>
+                r.isOwnerSystemRole() ||
+                r.hasPermission("directory.manage") ||
+                r.hasPermission("roles.manage"),
+            ) ||
+            u.role === "owner" ||
+            u.role === "admin"
+          );
+        })
+        .map((u) => u.id);
     });
   }
 
@@ -515,15 +962,37 @@ export class AuthService {
       if (existing) {
         throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
       }
+
+      let resolvedRoleIds: string[] = [];
+      let derivedRole = input.role;
+      if (input.roleIds && input.roleIds.length > 0) {
+        const roles = await this.roleRepo.findByIds(input.roleIds);
+        resolvedRoleIds = roles.map((r) => r.id);
+        derivedRole = derivePrimarySystemRole(roles.filter((r) => r.isSystem).map((r) => r.slug));
+      } else {
+        const fallbackRole =
+          (await this.roleRepo.findBySlug(input.role)) ??
+          (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
+        if (fallbackRole) {
+          resolvedRoleIds = [fallbackRole.id];
+        }
+      }
+
       const user = User.create({
         id: crypto.randomUUID(),
         email: input.email,
         displayName: input.displayName,
+        title: input.title,
         passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
-        role: input.role,
+        role: derivedRole,
+        monthlyTokenLimit: input.monthlyTokenLimit ?? null,
+        quotaEnforceHardBlock: input.quotaEnforceHardBlock ?? false,
         now: this.clock.now(),
       });
       await this.userRepo.save(user);
+      if (resolvedRoleIds.length > 0) {
+        await this.roleRepo.replaceUserRoles(user.id, resolvedRoleIds);
+      }
       return user;
     });
 
@@ -561,6 +1030,13 @@ export class AuthService {
       if (isActive) {
         target.activate(now);
       } else {
+        const targetRoles = await this.roleRepo.listRolesByUserId(target.id);
+        if (target.isActive && targetRoles.some((r) => r.isOwnerSystemRole())) {
+          const activeOwners = await this.roleRepo.countActiveUsersWithRoleSlug("owner");
+          if (activeOwners <= 1) {
+            throw new BusinessException(IdentityErrorCode.LAST_OWNER_REQUIRED);
+          }
+        }
         target.deactivate(now);
         // 퇴사·잠금 시 외부 인앱 OAuth 토큰과 모든 기기 로그인 세션을 즉시 무효화합니다.
         await this.oauthRepo.revokeAllByUserId(target.id, now);
@@ -587,11 +1063,70 @@ export class AuthService {
   }
 
   async getMe(principal: AuthPrincipal): Promise<UserView> {
-    const user = await this.tx.inReadTx(() => this.userRepo.findById(principal.userId));
-    if (!user) {
-      throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
-    }
-    return this.toView(user);
+    const now = this.clock.now();
+    const monthKey = AiQuotaPolicy.formatMonthKey(now);
+    const monthStart = AiQuotaPolicy.getMonthStartUtc(now);
+    return this.tx.inReadTx(async () => {
+      const user = await this.userRepo.findById(principal.userId);
+      if (!user) {
+        throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+      }
+      const [roles, memberships, activeTeams, usageMap, presenceMap] = await Promise.all([
+        this.roleRepo.listRolesByUserId(user.id),
+        this.teamRepo.listMembershipsByUserId(user.id),
+        this.teamRepo.listActive(),
+        this.identityQuery.getMonthlyTokenUsageByUserIds([user.id], monthStart),
+        this.prefsRepo.findPresenceByUserIds([user.id]),
+      ]);
+      const aiUsage = AuthService.buildAiUsageView(user, usageMap.get(user.id), monthKey);
+      return AuthService.buildEnrichedUserView({
+        user,
+        roles,
+        memberships,
+        activeTeams,
+        aiUsage,
+        presence: presenceMap.get(user.id),
+      });
+    });
+  }
+
+  async updateMyProfile(
+    principal: AuthPrincipal,
+    input: UpdateMyProfileRequest,
+  ): Promise<UserView> {
+    const now = this.clock.now();
+    await this.tx.inWriteTx(async () => {
+      const user = await this.userRepo.findById(principal.userId);
+      if (!user || !user.isActive) {
+        throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+      }
+      user.updateProfile(
+        {
+          displayName: input.displayName,
+          title: input.title,
+          phone: input.phone,
+          birthDate: input.birthDate,
+          note: input.note,
+        },
+        now,
+      );
+      await this.userRepo.save(user);
+    });
+    return this.getMe(principal);
+  }
+
+  async getMyAiUsage(principal: AuthPrincipal): Promise<AiUsageSummaryView> {
+    const now = this.clock.now();
+    const monthKey = AiQuotaPolicy.formatMonthKey(now);
+    const monthStart = AiQuotaPolicy.getMonthStartUtc(now);
+    return this.tx.inReadTx(async () => {
+      const user = await this.userRepo.findById(principal.userId);
+      if (!user) {
+        throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+      }
+      const usageMap = await this.identityQuery.getMonthlyTokenUsageByUserIds([user.id], monthStart);
+      return AuthService.buildAiUsageView(user, usageMap.get(user.id), monthKey);
+    });
   }
 
   private async issueSessionOrDeviceLimit(
@@ -785,9 +1320,129 @@ export class AuthService {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
+      title: user.title,
+      phone: user.phone,
+      birthDate: user.birthDate,
+      note: user.note,
       role: user.role,
       isActive: user.isActive,
+      monthlyTokenLimit: user.monthlyTokenLimit,
+      quotaEnforceHardBlock: user.quotaEnforceHardBlock,
       createdAt: user.createdAt.toISOString(),
+    };
+  }
+
+  private static buildAiUsageView(
+    user: User,
+    usage:
+      | {
+          orgInputTokens: number;
+          orgOutputTokens: number;
+          orgTotalTokens: number;
+          orgEstimatedCostUsd: number;
+          personalInputTokens: number;
+          personalOutputTokens: number;
+          personalTotalTokens: number;
+          personalEstimatedCostUsd: number;
+        }
+      | undefined,
+    monthKey: string,
+  ): AiUsageSummaryView {
+    const evalRes = AiQuotaPolicy.evaluate({
+      usedOrgTokens: usage?.orgTotalTokens ?? 0,
+      monthlyTokenLimit: user.monthlyTokenLimit,
+      enforceHardBlock: user.quotaEnforceHardBlock,
+      billingSource: "org",
+    });
+    return {
+      monthKey,
+      orgInputTokens: usage?.orgInputTokens ?? 0,
+      orgOutputTokens: usage?.orgOutputTokens ?? 0,
+      orgTotalTokens: usage?.orgTotalTokens ?? 0,
+      orgEstimatedCostUsd: usage?.orgEstimatedCostUsd ?? 0,
+      personalInputTokens: usage?.personalInputTokens ?? 0,
+      personalOutputTokens: usage?.personalOutputTokens ?? 0,
+      personalTotalTokens: usage?.personalTotalTokens ?? 0,
+      personalEstimatedCostUsd: usage?.personalEstimatedCostUsd ?? 0,
+      monthlyTokenLimit: user.monthlyTokenLimit,
+      quotaEnforceHardBlock: user.quotaEnforceHardBlock,
+      usagePercent: evalRes.usagePercent,
+      status: evalRes.status,
+    };
+  }
+
+  private static buildEnrichedUserView(params: {
+    user: User;
+    roles: ReadonlyArray<{
+      id: string;
+      slug: string;
+      name: string;
+      isSystem: boolean;
+      permissions: readonly PermissionKey[];
+    }>;
+    memberships: ReadonlyArray<{ teamId: string; isPrimary: boolean }>;
+    activeTeams: ReadonlyArray<{ id: string; slug: string; name: string }>;
+    activeSessionCount?: number;
+    aiUsage: AiUsageSummaryView;
+    presence?: {
+      presenceStatus: "online" | "away" | "dnd" | "offline";
+      statusMessage: string;
+      statusClearLabel: string;
+    };
+  }): UserView {
+    const primaryRole =
+      params.roles.length > 0
+        ? derivePrimarySystemRole(params.roles.filter((r) => r.isSystem).map((r) => r.slug))
+        : params.user.role;
+    const permSet = new Set<PermissionKey>();
+    if (primaryRole === "owner") {
+      for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+    } else {
+      for (const role of params.roles) {
+        for (const key of role.permissions) permSet.add(key);
+      }
+    }
+    const teamById = new Map(params.activeTeams.map((t) => [t.id, t]));
+    const validMemberships = params.memberships.filter((m) => teamById.has(m.teamId));
+    const primaryTeam = validMemberships.find((m) => m.isPrimary) ?? null;
+
+    return {
+      id: params.user.id,
+      email: params.user.email,
+      displayName: params.user.displayName,
+      title: params.user.title,
+      phone: params.user.phone,
+      birthDate: params.user.birthDate,
+      note: params.user.note,
+      presenceStatus: params.presence?.presenceStatus ?? "online",
+      statusMessage: params.presence?.statusMessage ?? "",
+      statusClearLabel: params.presence?.statusClearLabel ?? "지우지 않음",
+      role: primaryRole,
+      roleIds: params.roles.map((r) => r.id),
+      roles: params.roles.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        isSystem: r.isSystem,
+      })),
+      permissions: Array.from(permSet),
+      teams: validMemberships.map((m) => {
+        const team = teamById.get(m.teamId)!;
+        return {
+          id: team.id,
+          slug: team.slug,
+          name: team.name,
+          isPrimary: m.isPrimary,
+        };
+      }),
+      primaryTeamId: primaryTeam?.teamId ?? null,
+      teamsEnabled: params.activeTeams.length > 0,
+      isActive: params.user.isActive,
+      activeSessionCount: params.activeSessionCount,
+      monthlyTokenLimit: params.user.monthlyTokenLimit,
+      quotaEnforceHardBlock: params.user.quotaEnforceHardBlock,
+      aiUsage: params.aiUsage,
+      createdAt: params.user.createdAt.toISOString(),
     };
   }
 

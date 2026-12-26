@@ -1,5 +1,8 @@
 export interface SendNotificationInput {
   userIds?: ReadonlyArray<string>;
+  roleIds?: ReadonlyArray<string>;
+  teamIds?: ReadonlyArray<string>;
+  /** @deprecated roleIds 별칭입니다. */
   groupIds?: ReadonlyArray<string>;
   appSlug: string | null;
   title: string;

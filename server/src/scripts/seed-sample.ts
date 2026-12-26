@@ -208,7 +208,7 @@ async function main(): Promise<void> {
 
       await feedFacade.publishSystemPost({
         authorType: "system",
-        authorName: "Co-op 본부",
+        authorName: "Co-op 워크스페이스",
         authorHandle: "@coop-hq",
         authorAvatarStyle: "aura",
         authorBadge: "공지",

@@ -24,7 +24,7 @@ import {
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   RequireScope,
   type AuthPrincipal,
 } from "../../../identity";
@@ -124,11 +124,13 @@ export class CatalogItemController {
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateCatalogItemRequest) body: CreateCatalogItemRequest,
   ): Promise<UpsertCatalogItemView> {
-    if (principal.role === "member") {
+    const canWriteVerified =
+      principal.role === "owner" || (principal.permissions ?? []).includes("knowledge.write");
+    if (!canWriteVerified) {
       if (body.status === "verified") {
         throw new BusinessException(
           CommonErrorCode.FORBIDDEN,
-          "카탈로그 verified 승인은 owner 또는 admin만 수행할 수 있습니다.",
+          "카탈로그 verified 승인은 knowledge.write 권한이 필요합니다.",
         );
       }
       return this.itemService.createItem({ ...body, status: "needs-review" }, principal.userId);
@@ -146,11 +148,13 @@ export class CatalogItemController {
     @Param("slug") slug: string,
     @ValidatedBody(UpdateCatalogItemRequest) body: UpdateCatalogItemRequest,
   ): Promise<UpsertCatalogItemView> {
-    if (principal.role === "member") {
+    const canWriteVerified =
+      principal.role === "owner" || (principal.permissions ?? []).includes("knowledge.write");
+    if (!canWriteVerified) {
       if (body.status === "verified") {
         throw new BusinessException(
           CommonErrorCode.FORBIDDEN,
-          "카탈로그 verified 승인은 owner 또는 admin만 수행할 수 있습니다.",
+          "카탈로그 verified 승인은 knowledge.write 권한이 필요합니다.",
         );
       }
       return this.itemService.updateItem(
@@ -165,7 +169,7 @@ export class CatalogItemController {
 
   @Delete("items/:itemType/:slug")
   @HttpCode(204)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
   @ApiOperation({ summary: "카탈로그 항목 소프트 삭제" })
   async remove(

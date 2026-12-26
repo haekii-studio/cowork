@@ -12,7 +12,7 @@ import { ValidatedBody, ValidatedParam, ValidatedQuery } from "../../../../share
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   RequireScope,
   type AuthPrincipal,
 } from "../../../identity";
@@ -53,7 +53,7 @@ export class ContextDeliveryController {
 
   @Post("items/:itemType/:slug/revisions")
   @HttpCode(201)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @ApiOperation({ summary: "카탈로그 항목 새 버전 발행 및 스냅샷 저장 (운영자 전용)" })
   publishRevision(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -100,7 +100,7 @@ export class ContextDeliveryController {
 
   @Post("proposals/:proposalId/approve")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @ApiOperation({ summary: "역기여 제안 승인 및 새 버전 발행 (운영자 전용)" })
   approveProposal(
     @CurrentPrincipal() principal: AuthPrincipal,
@@ -112,7 +112,7 @@ export class ContextDeliveryController {
 
   @Post("proposals/:proposalId/reject")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @ApiOperation({ summary: "역기여 제안 반려 (운영자 전용)" })
   rejectProposal(
     @CurrentPrincipal() principal: AuthPrincipal,

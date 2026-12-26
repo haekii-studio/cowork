@@ -33,20 +33,20 @@ export class RoomsController {
   constructor(@Inject(RoomsService) private readonly roomsService: RoomsService) {}
 
   @Get("directory")
-  @ApiOperation({ summary: "대화 가능한 활성 팀원 및 접근 가능 봇 목록 조회" })
+  @ApiOperation({ summary: "대화 가능한 활성 팀원 및 접근 가능 에이전트 목록 조회" })
   getDirectory(@CurrentPrincipal() principal: AuthPrincipal): Promise<MessagingDirectoryView> {
     return this.roomsService.getDirectory(principal);
   }
 
   @Get("rooms")
-  @ApiOperation({ summary: "내 대화방 목록 조회 (기본 개인 봇 상시 방 자동 보장)" })
+  @ApiOperation({ summary: "내 대화방 목록 조회 (기본 에이전트 상시 방 자동 보장)" })
   listRooms(@CurrentPrincipal() principal: AuthPrincipal): Promise<ChatRoomSummaryView[]> {
     return this.roomsService.listRooms(principal);
   }
 
   @Post("rooms")
   @HttpCode(201)
-  @ApiOperation({ summary: "1:1 DM · 봇 DM 열기(재사용) 또는 그룹 대화방 생성" })
+  @ApiOperation({ summary: "1:1 DM · 에이전트 DM 열기(재사용) 또는 그룹 대화방 생성" })
   createOrOpenRoom(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateRoomRequest) body: CreateRoomRequest,
@@ -75,7 +75,7 @@ export class RoomsController {
 
   @Post("rooms/:roomId/members")
   @HttpCode(200)
-  @ApiOperation({ summary: "그룹 대화방에 팀원 또는 봇 초대" })
+  @ApiOperation({ summary: "그룹 대화방에 멤버 또는 에이전트 초대" })
   addMembers(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("roomId") roomId: string,
@@ -108,7 +108,7 @@ export class RoomsController {
 
   @Post("rooms/:roomId/reset-context")
   @HttpCode(201)
-  @ApiOperation({ summary: "봇 대화 문맥 초기화 구분선 삽입" })
+  @ApiOperation({ summary: "에이전트 대화 문맥 초기화 구분선 삽입" })
   resetContext(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("roomId") roomId: string,

@@ -6,6 +6,8 @@ export class UserInvitation {
   readonly id!: string;
   readonly email!: string;
   readonly role!: UserRole;
+  readonly roleIds!: readonly string[];
+  readonly teamId!: string | null;
   readonly invitedBy!: string;
   readonly tokenHash!: string;
   readonly expiresAt!: Date;
@@ -21,6 +23,8 @@ export class UserInvitation {
     id: string;
     email: string;
     role: UserRole;
+    roleIds?: ReadonlyArray<string>;
+    teamId?: string | null;
     invitedBy: string;
     tokenHash: string;
     expiresAt: Date;
@@ -39,6 +43,8 @@ export class UserInvitation {
       id: params.id,
       email,
       role: params.role,
+      roleIds: Object.freeze(Array.from(new Set((params.roleIds ?? []).filter(Boolean)))),
+      teamId: params.teamId ?? null,
       invitedBy: params.invitedBy,
       tokenHash: params.tokenHash,
       expiresAt: params.expiresAt,
@@ -49,7 +55,11 @@ export class UserInvitation {
   }
 
   static reconstitute(row: EntityData<UserInvitation>): UserInvitation {
-    return new UserInvitation(row);
+    return new UserInvitation({
+      ...row,
+      roleIds: Object.freeze([...(row.roleIds ?? [])]),
+      teamId: row.teamId ?? null,
+    });
   }
 
   isPending(now: Date): boolean {

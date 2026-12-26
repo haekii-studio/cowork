@@ -1,5 +1,6 @@
+@import "tailwindcss";
 @import "@haekii-studio/ui/styles.css";
-@import "@haekii-studio/ui/themes/soft.css";
+@import "@haekii-studio/ui/tailwind.css";
 
 @layer base {
   html,
@@ -1241,6 +1242,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .den-page-scroll-body {

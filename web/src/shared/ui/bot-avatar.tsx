@@ -15,42 +15,51 @@ export interface BotShapeOption {
 }
 
 export const BOT_AVATAR_COLORS: readonly BotColorOption[] = [
-  { id: "obsidian", label: "먹색", fill: "#18191e", eye: "#ffffff" },
-  { id: "cocoa", label: "코코아", fill: "#8c5b3f", eye: "#1f140d" },
-  { id: "crimson", label: "크림슨", fill: "#e5484d", eye: "#230b0d" },
-  { id: "tangerine", label: "탠저린", fill: "#f76b15", eye: "#241004" },
-  { id: "amber", label: "앰버", fill: "#f5a524", eye: "#251803" },
-  { id: "emerald", label: "에메랄드", fill: "#34c769", eye: "#0b2414" },
-  { id: "teal", label: "틸", fill: "#28b4a6", eye: "#07211f" },
-  { id: "cobalt", label: "코발트", fill: "#3b82f6", eye: "#091834" },
-  { id: "violet", label: "바이올렛", fill: "#8b5cf6", eye: "#170c33" },
-  { id: "rose", label: "로즈", fill: "#ec4899", eye: "#2c081a" },
+  { id: "obsidian", label: "먹색", fill: "#14161B", eye: "#ffffff" },
+  { id: "cocoa", label: "코코아", fill: "#8c5b3f", eye: "#ffffff" },
+  { id: "crimson", label: "크림슨", fill: "#DC2626", eye: "#ffffff" },
+  { id: "tangerine", label: "탠저린", fill: "#f76b15", eye: "#ffffff" },
+  { id: "amber", label: "앰버", fill: "#f5a524", eye: "#14161B" },
+  { id: "emerald", label: "에메랄드", fill: "#34c769", eye: "#ffffff" },
+  { id: "teal", label: "틸", fill: "#28b4a6", eye: "#ffffff" },
+  { id: "blue", label: "블루", fill: "#2563EB", eye: "#ffffff" },
+  { id: "violet", label: "바이올렛", fill: "#7C5CE7", eye: "#ffffff" },
+  { id: "rose", label: "로즈", fill: "#ec4899", eye: "#ffffff" },
 ];
 
 export const BOT_AVATAR_SHAPES: readonly BotShapeOption[] = [
   { id: "cat", label: "고양이" },
+  { id: "bunny", label: "토끼" },
   { id: "ghost", label: "유령" },
-  { id: "wizard", label: "마법사" },
   { id: "robot", label: "로봇" },
   { id: "sprout", label: "새싹" },
-  { id: "shield", label: "방패" },
-  { id: "bulb", label: "전구" },
-  { id: "star", label: "별" },
   { id: "cloud", label: "구름" },
-  { id: "bunny", label: "토끼" },
-  { id: "rocket", label: "로켓" },
-  { id: "mug", label: "머그" },
+  { id: "star", label: "별" },
+  { id: "bulb", label: "전구" },
   { id: "triangle", label: "세모" },
+  { id: "circle", label: "동글이" },
+  { id: "blob", label: "말랑이" },
+  { id: "square", label: "네모" },
+  { id: "pill", label: "알약" },
   { id: "hexagon", label: "육각" },
   { id: "drop", label: "물방울" },
-  { id: "blob", label: "말랑이" },
+  { id: "shield", label: "방패" },
 ];
 
 function resolveColor(colorId: string | undefined): BotColorOption {
+  const normalized = colorId === "cobalt" ? "blue" : colorId;
   return (
-    BOT_AVATAR_COLORS.find((c) => c.id === colorId) ??
-    BOT_AVATAR_COLORS[5]!
+    BOT_AVATAR_COLORS.find((c) => c.id === normalized) ??
+    BOT_AVATAR_COLORS[7]!
   );
+}
+
+export function resolveBotColorHex(colorId: string | undefined): string {
+  return resolveColor(colorId).fill;
+}
+
+export function resolveBotColorLabel(colorId: string | undefined): string {
+  return resolveColor(colorId).label;
 }
 
 function renderSilhouette(shape: string, fill: string): ReactNode {
@@ -150,10 +159,16 @@ function renderSilhouette(shape: string, fill: string): ReactNode {
           />
         </>
       );
+    case "circle":
+      return <circle cx="50" cy="50" r="34" fill={fill} />;
+    case "square":
+      return <rect x="18" y="18" width="64" height="64" rx="20" fill={fill} />;
+    case "pill":
+      return <rect x="14" y="28" width="72" height="44" rx="22" fill={fill} />;
     case "triangle":
       return (
         <path
-          d="M44 20C46.8 15 53.2 15 56 20L82 68C84.8 73.2 81.1 80 75.2 80H24.8C18.9 80 15.2 73.2 18 68L44 20Z"
+          d="M44 18C46.8 13 53.2 13 56 18L82 68C84.8 73.2 81.1 80 75.2 80H24.8C18.9 80 15.2 73.2 18 68L44 18Z"
           fill={fill}
         />
       );
@@ -205,6 +220,8 @@ export interface BotAvatarProps {
   name?: string;
   size?: "xs" | "s" | "m" | "l" | "xl";
   mood?: BotAvatarMood;
+  /** 피커용 순수 실루엣(눈 생략) 모드 */
+  silhouetteOnly?: boolean;
   className?: string;
 }
 
@@ -217,23 +234,24 @@ const SIZE_PX: Record<NonNullable<BotAvatarProps["size"]>, number> = {
 };
 
 /**
- * 봇 스튜디오 및 채팅 전역에서 사용하는 벡터 봇 캐릭터 아바타.
- * 16종 모양 × 10종 색상과 대기·생각 중·기쁨 3가지 표정 애니메이션을 지원합니다.
+ * 봇 스튜디오 및 채팅 전역에서 사용하는 플랫 기하학 벡터 봇 캐릭터 아바타.
+ * 16종 모양 × 10종 색상과 기본·생각 중·완료 3가지 표정을 지원합니다.
  */
 export function BotAvatar({
-  shape = "cat",
-  color = "emerald",
+  shape = "triangle",
+  color = "violet",
   avatarUrl,
   name,
   size = "m",
   mood = "idle",
+  silhouetteOnly = false,
   className,
 }: BotAvatarProps) {
   const px = SIZE_PX[size];
   const palette = resolveColor(color);
   const eyeY = eyeVerticalOffset(shape);
-  const eyeLeftX = shape === "mug" ? 37 : 40;
-  const eyeRightX = shape === "mug" ? 53 : 60;
+  const eyeLeftX = shape === "mug" ? 41 : 49;
+  const eyeRightX = shape === "mug" ? 55 : 63;
 
   if (avatarUrl) {
     return (
@@ -261,20 +279,20 @@ export function BotAvatar({
       <svg viewBox="0 0 100 100" width={px} height={px} fill="none" className="den-bot-avatar-svg">
         {renderSilhouette(shape, palette.fill)}
 
-        {mood === "happy" ? (
-          <g className="den-bot-eyes" stroke={palette.eye} strokeWidth="6" strokeLinecap="round" fill="none">
-            <path d={`M${eyeLeftX - 7} ${eyeY + 2}C${eyeLeftX - 4} ${eyeY - 6} ${eyeLeftX + 4} ${eyeY - 6} ${eyeLeftX + 7} ${eyeY + 2}`} />
-            <path d={`M${eyeRightX - 7} ${eyeY + 2}C${eyeRightX - 4} ${eyeY - 6} ${eyeRightX + 4} ${eyeY - 6} ${eyeRightX + 7} ${eyeY + 2}`} />
+        {silhouetteOnly ? null : mood === "happy" ? (
+          <g className="den-bot-eyes" stroke={palette.eye} strokeWidth="5.5" strokeLinecap="round" fill="none">
+            <path d={`M${eyeLeftX - 5.5} ${eyeY + 1}C${eyeLeftX - 3} ${eyeY - 5} ${eyeLeftX + 3} ${eyeY - 5} ${eyeLeftX + 5.5} ${eyeY + 1}`} />
+            <path d={`M${eyeRightX - 5.5} ${eyeY + 1}C${eyeRightX - 3} ${eyeY - 5} ${eyeRightX + 3} ${eyeY - 5} ${eyeRightX + 5.5} ${eyeY + 1}`} />
           </g>
         ) : mood === "thinking" ? (
-          <g className="den-bot-eyes-thinking" fill={palette.eye}>
-            <rect x={eyeLeftX - 3.5} y={eyeY - 8} width="7" height="14" rx="3.5" />
-            <rect x={eyeRightX - 3.5} y={eyeY - 4} width="7" height="10" rx="3.5" />
+          <g className="den-bot-eyes-thinking" fill={palette.eye} transform={`rotate(-10 ${eyeLeftX + 7} ${eyeY})`}>
+            <rect x={eyeLeftX - 3} y={eyeY - 7} width="6" height="13" rx="3" />
+            <rect x={eyeRightX - 3} y={eyeY - 3.5} width="6" height="9" rx="3" />
           </g>
         ) : (
-          <g className="den-bot-eyes-idle" fill={palette.eye}>
-            <rect x={eyeLeftX - 3.5} y={eyeY - 7} width="7" height="14" rx="3.5" />
-            <rect x={eyeRightX - 3.5} y={eyeY - 7} width="7" height="14" rx="3.5" />
+          <g className="den-bot-eyes-idle" fill={palette.eye} transform={`rotate(-11 ${eyeLeftX + 7} ${eyeY})`}>
+            <rect x={eyeLeftX - 3} y={eyeY - 6.5} width="6" height="13" rx="3" />
+            <rect x={eyeRightX - 3} y={eyeY - 6.5} width="6" height="13" rx="3" />
           </g>
         )}
       </svg>

@@ -2,6 +2,7 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@ne
 import { Reflector } from "@nestjs/core";
 import { BusinessException } from "../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../shared/error/error-code";
+import type { PermissionKey } from "../domain/role/permission-key";
 import {
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
@@ -12,6 +13,7 @@ import {
 import { HmacSessionSigner } from "../infrastructure/hmac-session-signer";
 import {
   type AuthenticatedFastifyRequest,
+  REQUIRED_PERMISSIONS_KEY,
   REQUIRED_ROLES_KEY,
   REQUIRED_SCOPE_KEY,
 } from "./auth.decorators";
@@ -37,6 +39,18 @@ export class AuthGuard implements CanActivate {
     );
     if (requiredRoles && requiredRoles.length > 0 && !requiredRoles.includes(principal.role)) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN);
+    }
+
+    const requiredPermissions = this.reflector.getAllAndOverride<PermissionKey[] | undefined>(
+      REQUIRED_PERMISSIONS_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (requiredPermissions && requiredPermissions.length > 0 && principal.role !== "owner") {
+      const held = new Set<string>(principal.permissions ?? []);
+      const allowed = requiredPermissions.every((key) => held.has(key));
+      if (!allowed) {
+        throw new BusinessException(CommonErrorCode.FORBIDDEN);
+      }
     }
 
     const requiredScope = this.reflector.getAllAndOverride<PatScope | undefined>(

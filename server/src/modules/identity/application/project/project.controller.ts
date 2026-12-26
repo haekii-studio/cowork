@@ -13,7 +13,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import type { AuthPrincipal } from "../../identity.facade";
 import type { ProjectSnippetsView, ProjectView } from "../identity.views";
-import { CurrentPrincipal, RequireRoles, RequireScope } from "../auth.decorators";
+import { CurrentPrincipal, RequirePermissions, RequireScope } from "../auth.decorators";
 import { AuthGuard } from "../session.guard";
 import { CreateProjectRequest, UpdateProjectRequest } from "./project.requests";
 import { ProjectService } from "./project.service";
@@ -44,7 +44,7 @@ export class ProjectController {
 
   @Post()
   @HttpCode(201)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @RequireScope("projects:write")
   @ApiOperation({ summary: "프로젝트 화이트리스트 등록" })
   create(
@@ -56,7 +56,7 @@ export class ProjectController {
 
   @Patch(":slug")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @RequireScope("projects:write")
   @ApiOperation({ summary: "프로젝트 정보 수정" })
   update(
@@ -68,7 +68,7 @@ export class ProjectController {
 
   @Post(":slug/rotate-marker")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @RequireScope("projects:write")
   @ApiOperation({ summary: "프로젝트 루트 마커 토큰 회전" })
   rotateMarker(@Param("slug") slug: string): Promise<ProjectView> {
@@ -77,7 +77,7 @@ export class ProjectController {
 
   @Delete(":slug")
   @HttpCode(204)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("settings.manage")
   @RequireScope("projects:write")
   @ApiOperation({ summary: "프로젝트 소프트 삭제" })
   async remove(@Param("slug") slug: string): Promise<void> {

@@ -3,6 +3,7 @@ import { createZodDto } from "../../../../shared/web/zod-validation";
 
 export const oauthScopeSchema = z.enum([
   "identity:read",
+  "org:read",
   "notifications:write",
   "files:read",
   "files:write",

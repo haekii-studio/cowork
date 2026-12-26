@@ -4,7 +4,10 @@ import { AuditLog } from "../src/modules/audit/domain/audit-log";
 import { WorkspaceSmtpSettings } from "../src/modules/branding/domain/smtp-settings";
 import { AppInstallation } from "../src/modules/catalog/domain/app/app-installation";
 import { AppManifest } from "../src/modules/catalog/domain/app/app-manifest";
-import { Group } from "../src/modules/identity/domain/group/group";
+import { Role } from "../src/modules/identity/domain/role/role";
+import { Team } from "../src/modules/identity/domain/team/team";
+import { TeamHierarchyPolicy } from "../src/modules/identity/domain/team/team-hierarchy.policy";
+import { AiQuotaPolicy } from "../src/modules/identity/domain/user/ai-quota.policy";
 import { UserInvitation } from "../src/modules/identity/domain/invitation/user-invitation";
 import { OAuthClient } from "../src/modules/identity/domain/oauth/oauth-client";
 import { OAuthGrant } from "../src/modules/identity/domain/oauth/oauth-grant";
@@ -60,12 +63,13 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
     });
   });
 
-  describe("초대장(UserInvitation) 및 평면 그룹(Group)", () => {
+  describe("초대장(UserInvitation) · 역할(Role) · 팀 트리(Team) · AI 한도(AiQuotaPolicy)", () => {
     it("초대장은 만료 전 1회만 수락 가능하며 수락 후 취소할 수 없다", () => {
       const inv = UserInvitation.create({
         id: "inv-1",
         email: "newcomer@example.com",
         role: "member",
+        roleIds: ["00000000-0000-4000-8000-000000000003"],
         invitedBy: "admin-1",
         tokenHash: "tok-hash",
         expiresAt: new Date(NOW.getTime() + 60_000),
@@ -79,23 +83,117 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
       expect(() => inv.revoke(new Date(NOW.getTime() + 2_000))).toThrow(DomainRuleViolation);
     });
 
-    it("평면 그룹은 소문자 슬러그 규칙을 강제한다", () => {
-      const group = Group.create({
-        id: "grp-1",
+    it("역할은 소문자 슬러그를 강제하고 시스템 오너의 삭제·권한 축소를 차단한다", () => {
+      const customRole = Role.create({
+        id: "role-1",
         slug: "  HR-Ops ",
         name: "인사 운영",
+        permissions: ["knowledge.propose", "agents.use"],
         now: NOW,
       });
-      expect(group.slug).toBe("hr-ops");
+      expect(customRole.slug).toBe("hr-ops");
+      expect(customRole.hasPermission("knowledge.propose")).toBe(true);
+      // 상위 권한 선택 시 하위 조회 권한 자동 포함(implies)
+      expect(customRole.hasPermission("knowledge.read")).toBe(true);
+      expect(customRole.hasPermission("settings.manage")).toBe(false);
+
+      // 레거시 키 입력도 v2 15키로 무손실 변환된다
+      const legacyRole = Role.create({
+        id: "role-legacy",
+        slug: "legacy-ops",
+        name: "레거시 운영",
+        permissions: ["ontology.write", "bots.org.manage"],
+        now: NOW,
+      });
+      expect(legacyRole.hasPermission("knowledge.write")).toBe(true);
+      expect(legacyRole.hasPermission("knowledge.propose")).toBe(true);
+      expect(legacyRole.hasPermission("knowledge.read")).toBe(true);
+      expect(legacyRole.hasPermission("agents.manage")).toBe(true);
+      expect(legacyRole.hasPermission("agents.use")).toBe(true);
+
+      const ownerRole = Role.create({
+        id: "00000000-0000-4000-8000-000000000001",
+        slug: "owner",
+        name: "소유자",
+        isSystem: true,
+        permissions: [],
+        now: NOW,
+      });
+      expect(ownerRole.permissions).toHaveLength(15);
+      expect(() => ownerRole.update({ permissions: ["agents.use"] }, NOW)).toThrow(
+        DomainRuleViolation,
+      );
+      expect(() => ownerRole.softDelete(NOW)).toThrow(DomainRuleViolation);
 
       expect(() =>
-        Group.create({
-          id: "grp-2",
+        Role.create({
+          id: "role-2",
           slug: "invalid slug!",
-          name: "잘못된 그룹",
+          name: "잘못된 역할",
           now: NOW,
         }),
       ).toThrow(DomainRuleViolation);
+    });
+
+    it("팀 계층 트리는 자기 참조와 순환 구조를 차단한다", () => {
+      const root = Team.create({ id: "t-1", slug: "hq", name: "본부", now: NOW });
+      const child = Team.create({
+        id: "t-2",
+        slug: "eng",
+        name: "개발팀",
+        parentId: "t-1",
+        now: NOW,
+      });
+      const grandChild = Team.create({
+        id: "t-3",
+        slug: "fe",
+        name: "프론트엔드",
+        parentId: "t-2",
+        now: NOW,
+      });
+
+      expect(() =>
+        TeamHierarchyPolicy.assertNoCycle([root, child, grandChild], "t-1", "t-3"),
+      ).toThrow(DomainRuleViolation);
+      expect(() =>
+        TeamHierarchyPolicy.assertNoCycle([root, child, grandChild], "t-2", "t-2"),
+      ).toThrow(DomainRuleViolation);
+      expect(TeamHierarchyPolicy.flattenWithDepth([grandChild, root, child]).map((x) => x.depth)).toEqual([
+        0, 1, 2,
+      ]);
+    });
+
+    it("AI 토큰 한도는 org 키에만 하드 차단을 적용하고 personal(BYOK)은 차단하지 않는다", () => {
+      const warn80 = AiQuotaPolicy.evaluate({
+        usedOrgTokens: 85_000,
+        monthlyTokenLimit: 100_000,
+        enforceHardBlock: true,
+        billingSource: "org",
+        monthKey: "2026-12",
+      });
+      expect(warn80.status).toBe("warn_80");
+      expect(warn80.shouldBlock).toBe(false);
+      expect(warn80.crossedWarningThreshold).toBe(80);
+
+      const blockedOrg = AiQuotaPolicy.evaluate({
+        usedOrgTokens: 105_000,
+        monthlyTokenLimit: 100_000,
+        enforceHardBlock: true,
+        billingSource: "org",
+        lastWarn80Month: "2026-12",
+        monthKey: "2026-12",
+      });
+      expect(blockedOrg.status).toBe("blocked");
+      expect(blockedOrg.shouldBlock).toBe(true);
+      expect(blockedOrg.crossedWarningThreshold).toBe(100);
+
+      const personalBypass = AiQuotaPolicy.evaluate({
+        usedOrgTokens: 120_000,
+        monthlyTokenLimit: 100_000,
+        enforceHardBlock: true,
+        billingSource: "personal",
+      });
+      expect(personalBypass.shouldBlock).toBe(false);
     });
   });
 

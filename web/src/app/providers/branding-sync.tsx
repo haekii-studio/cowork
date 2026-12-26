@@ -34,7 +34,7 @@ const BOOT_BRAND_STORAGE_KEY = "den:boot-brand:v1";
 
 function persistBootBrand(branding: PublicBrandingView): void {
   try {
-    const title = branding.tagline ? `${branding.name} — ${branding.tagline}` : branding.name;
+    const title = branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name;
     localStorage.setItem(
       BOOT_BRAND_STORAGE_KEY,
       JSON.stringify({
@@ -55,7 +55,7 @@ export function BrandingHeadSync() {
   const loadedBranding = brandingQuery.data;
 
   useEffect(() => {
-    document.title = branding.tagline ? `${branding.name} — ${branding.tagline}` : branding.name;
+    document.title = branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name;
     upsertHeadMeta("theme-color", branding.themeColor);
     upsertHeadMeta("apple-mobile-web-app-title", branding.name);
     upsertHeadLink("icon", {

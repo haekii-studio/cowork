@@ -1,0 +1,319 @@
+import crypto from "node:crypto";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { BusinessException } from "../../../../shared/error/business-exception";
+import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
+import { Team } from "../../domain/team/team";
+import { TeamHierarchyPolicy } from "../../domain/team/team-hierarchy.policy";
+import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
+import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
+import type { AuthPrincipal } from "../../identity.facade";
+import { IdentityErrorCode } from "../identity.error-code";
+import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
+import type {
+  FoundationOrgMemberView,
+  FoundationOrgSnapshotView,
+  FoundationOrgTeamView,
+  TeamsListView,
+  TeamView,
+} from "../identity.views";
+import type { CreateTeamRequest, UpdateTeamRequest } from "./team.requests";
+
+@Injectable()
+export class TeamService {
+  constructor(
+    @Inject(TEAM_REPOSITORY_TOKEN) private readonly teamRepo: TeamRepository,
+    @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
+    @Inject(IDENTITY_QUERY_TOKEN) private readonly identityQuery: IdentityQuery,
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
+  ) {}
+
+  async listTeams(): Promise<TeamsListView> {
+    return this.tx.inReadTx(async () => {
+      const activeTeams = await this.teamRepo.listActive();
+      if (activeTeams.length === 0) {
+        return { teamsEnabled: false, items: [] };
+      }
+
+      const flattened = TeamHierarchyPolicy.flattenWithDepth(activeTeams);
+      const memberMap = await this.teamRepo.listMembersByTeamIds(activeTeams.map((t) => t.id));
+      const userIdSet = new Set<string>();
+      for (const t of activeTeams) {
+        if (t.leadUserId) userIdSet.add(t.leadUserId);
+      }
+      for (const rows of memberMap.values()) {
+        for (const r of rows) userIdSet.add(r.userId);
+      }
+      const userMap = await this.identityQuery.findUserSummariesByIds(Array.from(userIdSet));
+
+      const items: TeamView[] = flattened.map(({ team, depth }) => {
+        const rawMembers = memberMap.get(team.id) ?? [];
+        const members = rawMembers
+          .map((m) => {
+            const u = userMap.get(m.userId);
+            if (!u) return null;
+            return {
+              userId: u.id,
+              displayName: u.displayName,
+              email: u.email,
+              title: u.title ?? "",
+              isActive: u.isActive ?? true,
+              isPrimary: m.isPrimary,
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+          .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.displayName.localeCompare(b.displayName, "ko"));
+
+        const leadSummary = team.leadUserId ? userMap.get(team.leadUserId) : undefined;
+        return {
+          id: team.id,
+          slug: team.slug,
+          name: team.name,
+          description: team.description,
+          colorHex: team.colorHex,
+          icon: team.icon,
+          parentId: team.parentId,
+          leadUserId: team.leadUserId,
+          leadUser: leadSummary
+            ? {
+                id: leadSummary.id,
+                displayName: leadSummary.displayName,
+                email: leadSummary.email,
+                title: leadSummary.title ?? "",
+                isActive: leadSummary.isActive ?? true,
+              }
+            : null,
+          position: team.position,
+          depth,
+          members,
+          memberIds: members.map((m) => m.userId),
+          memberCount: members.length,
+          createdAt: team.createdAt.toISOString(),
+          updatedAt: team.updatedAt.toISOString(),
+        };
+      });
+
+      return { teamsEnabled: true, items };
+    });
+  }
+
+  async createTeam(input: CreateTeamRequest, actor?: AuthPrincipal): Promise<TeamView> {
+    const created = await this.tx.inWriteTx(async () => {
+      const existing = await this.teamRepo.findBySlug(input.slug);
+      if (existing) {
+        throw new BusinessException(IdentityErrorCode.TEAM_ALREADY_EXISTS);
+      }
+      if (input.parentId) {
+        const parent = await this.teamRepo.findById(input.parentId);
+        if (!parent) {
+          throw new BusinessException(
+            IdentityErrorCode.TEAM_NOT_FOUND,
+            "지정한 상위 팀을 찾을 수 없습니다.",
+          );
+        }
+      }
+      const team = Team.create({
+        id: crypto.randomUUID(),
+        slug: input.slug,
+        name: input.name,
+        description: input.description,
+        colorHex: input.colorHex,
+        icon: input.icon,
+        parentId: input.parentId ?? null,
+        leadUserId: input.leadUserId ?? null,
+        position: input.position ?? 0,
+        now: this.clock.now(),
+      });
+      await this.teamRepo.save(team);
+      return team;
+    });
+
+    await this.safeAudit({
+      actorUserId: actor?.userId ?? null,
+      action: "admin.team.created",
+      targetType: "team",
+      targetId: created.id,
+      metadata: { slug: created.slug, name: created.name, parentId: created.parentId },
+    });
+
+    const list = await this.listTeams();
+    return list.items.find((t) => t.id === created.id)!;
+  }
+
+  async updateTeam(id: string, input: UpdateTeamRequest, actor?: AuthPrincipal): Promise<TeamView> {
+    const updated = await this.tx.inWriteTx(async () => {
+      const activeTeams = await this.teamRepo.listActive();
+      const target = activeTeams.find((t) => t.id === id);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.TEAM_NOT_FOUND);
+      }
+      if (input.parentId !== undefined) {
+        if (input.parentId !== null && !activeTeams.some((t) => t.id === input.parentId)) {
+          throw new BusinessException(
+            IdentityErrorCode.TEAM_NOT_FOUND,
+            "지정한 상위 팀을 찾을 수 없습니다.",
+          );
+        }
+        TeamHierarchyPolicy.assertNoCycle(activeTeams, target.id, input.parentId);
+      }
+      target.update(input, this.clock.now());
+      await this.teamRepo.save(target);
+      return target;
+    });
+
+    await this.safeAudit({
+      actorUserId: actor?.userId ?? null,
+      action: "admin.team.updated",
+      targetType: "team",
+      targetId: updated.id,
+      metadata: {
+        slug: updated.slug,
+        name: updated.name,
+        parentId: updated.parentId,
+        leadUserId: updated.leadUserId,
+      },
+    });
+
+    const list = await this.listTeams();
+    return list.items.find((t) => t.id === updated.id)!;
+  }
+
+  async replaceMembers(
+    id: string,
+    members: ReadonlyArray<{ userId: string; isPrimary: boolean }>,
+    actor?: AuthPrincipal,
+  ): Promise<TeamView> {
+    const team = await this.tx.inWriteTx(async () => {
+      const found = await this.teamRepo.findById(id);
+      if (!found) {
+        throw new BusinessException(IdentityErrorCode.TEAM_NOT_FOUND);
+      }
+      await this.teamRepo.replaceMembers(found.id, members);
+      return found;
+    });
+
+    await this.safeAudit({
+      actorUserId: actor?.userId ?? null,
+      action: "admin.team.members_updated",
+      targetType: "team",
+      targetId: team.id,
+      metadata: { slug: team.slug, memberCount: members.length },
+    });
+
+    const list = await this.listTeams();
+    return list.items.find((t) => t.id === team.id)!;
+  }
+
+  async deleteTeam(id: string, actor?: AuthPrincipal): Promise<void> {
+    const now = this.clock.now();
+    const deleted = await this.tx.inWriteTx(async () => {
+      const found = await this.teamRepo.findById(id);
+      if (!found) {
+        throw new BusinessException(IdentityErrorCode.TEAM_NOT_FOUND);
+      }
+      // 하위 팀이 고아가 되지 않도록 삭제 팀의 상위 팀으로 승격 연결합니다.
+      await this.teamRepo.reparentChildren(found.id, found.parentId, now);
+      found.softDelete(now);
+      await this.teamRepo.save(found);
+      return found;
+    });
+
+    await this.safeAudit({
+      actorUserId: actor?.userId ?? null,
+      action: "admin.team.deleted",
+      targetType: "team",
+      targetId: deleted.id,
+      metadata: { slug: deleted.slug },
+    });
+  }
+
+  async listTeamMemberUserIds(teamIds: ReadonlyArray<string>): Promise<string[]> {
+    if (teamIds.length === 0) return [];
+    const map = await this.tx.inReadTx(() => this.teamRepo.listMembersByTeamIds(teamIds));
+    const unique = new Set<string>();
+    for (const rows of map.values()) {
+      for (const row of rows) unique.add(row.userId);
+    }
+    return Array.from(unique);
+  }
+
+  /**
+   * 외부 인앱(org:read 스코프)에 멤버 목록·팀 트리·대표 소속 팀을 제공합니다.
+   */
+  async getFoundationOrgSnapshot(): Promise<FoundationOrgSnapshotView> {
+    return this.tx.inReadTx(async () => {
+      const [usersList, activeTeams] = await Promise.all([
+        this.identityQuery.listUsers(),
+        this.teamRepo.listActive(),
+      ]);
+
+      const userIds = usersList.map((u) => u.id);
+      const [rolesByUser, membershipsByUser, teamMemberMap] = await Promise.all([
+        this.roleRepo.listRolesByUserIds(userIds),
+        this.teamRepo.listMembershipsByUserIds(userIds),
+        this.teamRepo.listMembersByTeamIds(activeTeams.map((t) => t.id)),
+      ]);
+
+      const activeById = new Map(usersList.map((u) => [u.id, u.isActive]));
+
+      const members: FoundationOrgMemberView[] = usersList.map((u) => {
+        const assignedRoles = rolesByUser.get(u.id) ?? [];
+        const memberships = membershipsByUser.get(u.id) ?? [];
+        const primary = memberships.find((m) => m.isPrimary) ?? null;
+        return {
+          id: u.id,
+          name: u.displayName,
+          displayName: u.displayName,
+          email: u.email,
+          title: u.title,
+          status: u.isActive ? "active" : "inactive",
+          isActive: u.isActive,
+          roleIds: assignedRoles.map((r) => r.id),
+          roles: assignedRoles.map((r) => r.slug),
+          primaryTeamId: primary?.teamId ?? null,
+          teamIds: memberships.map((m) => m.teamId),
+        };
+      });
+
+      const flattened = TeamHierarchyPolicy.flattenWithDepth(activeTeams);
+      const teams: FoundationOrgTeamView[] = flattened.map(({ team }) => ({
+        id: team.id,
+        slug: team.slug,
+        name: team.name,
+        description: team.description,
+        colorHex: team.colorHex,
+        icon: team.icon,
+        parentId: team.parentId,
+        leadUserId: team.leadUserId,
+        leadUserActive: team.leadUserId ? (activeById.get(team.leadUserId) ?? false) : null,
+        position: team.position,
+        memberCount: (teamMemberMap.get(team.id) ?? []).length,
+      }));
+
+      return {
+        teamsEnabled: activeTeams.length > 0,
+        members,
+        teams,
+      };
+    });
+  }
+
+  private async safeAudit(input: {
+    actorUserId?: string | null;
+    action: string;
+    targetType?: string | null;
+    targetId?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<void> {
+    if (!this.audit) return;
+    try {
+      await this.audit.record(input);
+    } catch {
+      // 감사 로그 실패가 팀 관리 흐름을 중단시키지 않도록 보호합니다.
+    }
+  }
+}

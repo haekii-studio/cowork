@@ -11,9 +11,15 @@ export interface OAuthScopeMeta {
 export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   {
     scope: "identity:read",
-    label: "내 프로필 · 그룹 정보 읽기",
-    description: "이름, 이메일, 역할과 소속 그룹 목록을 확인합니다.",
+    label: "내 프로필 · 역할 정보 읽기",
+    description: "이름, 이메일, 타이틀, 보유 역할과 대표 소속 팀을 확인합니다.",
     icon: "user",
+  },
+  {
+    scope: "org:read",
+    label: "조직 멤버 · 팀 트리 읽기",
+    description: "멤버 목록(이름·이메일·타이틀·상태)과 팀 트리·리더 정보를 조회합니다.",
+    icon: "users",
   },
   {
     scope: "notifications:write",

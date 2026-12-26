@@ -132,6 +132,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
       mcpUrl: mcpUrl.trim() ? mcpUrl.trim() : null,
       authMode,
       requestedScopes: authMode === "oauth" ? Array.from(scopes) : [],
+      allowedRoleIds: Array.from(allowedGroupIds),
       allowedGroupIds: Array.from(allowedGroupIds),
       installForOrg,
       pinned,
@@ -412,8 +413,8 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
             <FieldGroup>
               {groups.length > 0 ? (
                 <Field
-                  label="접근 허용 그룹 (선택)"
-                  description="비워 두면 모든 워크스페이스 구성원이 사용할 수 있습니다."
+                  label="접근 허용 역할 (선택)"
+                  description="비워 두면 모든 워크스페이스 멤버가 사용할 수 있습니다."
                 >
                   {allowedGroupIds.size > 0 ? (
                     <div className="den-combo-chips">
@@ -437,8 +438,8 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                   <Combobox
                     variant="filled"
                     size="s"
-                    label="접근 허용 그룹 검색 및 추가"
-                    placeholder="그룹 이름으로 검색해 추가..."
+                    label="접근 허용 역할 검색 및 추가"
+                    placeholder="역할 이름으로 검색해 추가..."
                     value={groupPickerValue}
                     options={groups
                       .filter((g) => !allowedGroupIds.has(g.id))

@@ -1,4 +1,8 @@
 import type {
+  AgentCoreConnections,
+  AgentEngine,
+  AgentInvokeScope,
+  AgentThinkingLevel,
   AssistantApprovalStatus,
   AssistantEquipmentType,
   AssistantMemoryCategory,
@@ -60,6 +64,13 @@ export interface AssistantProfileView {
   avatarShape: string;
   avatarColor: string;
   avatarUrl: string | null;
+  handle: string | null;
+  engine: AgentEngine;
+  acpEndpoint: string;
+  thinkingLevel: AgentThinkingLevel;
+  invokeScope: AgentInvokeScope;
+  coreConnections: AgentCoreConnections;
+  disabledEquipmentKeys: string[];
   routines: BotRoutineConfig[];
   isDefault: boolean;
   canEdit: boolean;

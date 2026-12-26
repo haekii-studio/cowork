@@ -1,6 +1,8 @@
 import type { AssistantToolCallRecord, BotSummary } from "../../assistant";
 import type { UserSummary } from "../../identity";
 import type {
+  AgentApprovalPolicy,
+  AgentThinkingOverride,
   BotScheduleKind,
   BotScheduleLastStatus,
   ChatApprovalStatus,
@@ -9,7 +11,9 @@ import type {
   ChatMention,
   ChatMessageKind,
   ChatRoomKind,
+  ChatRoomType,
   ChatSenderType,
+  RoomNotifyMode,
 } from "../messaging.facade";
 
 export interface MessagingDirectoryView {
@@ -36,9 +40,15 @@ export interface ChatRoomMemberView {
 export interface ChatRoomSummaryView {
   id: string;
   kind: ChatRoomKind;
+  roomType: ChatRoomType;
   title: string;
   description: string;
   primaryBotId: string | null;
+  defaultBotIds: string[];
+  overrideModel: string | null;
+  overrideThinking: AgentThinkingOverride | null;
+  approvalPolicy: AgentApprovalPolicy;
+  retentionDays: number;
   avatarLabel: string;
   avatarShape: string | null;
   avatarColor: string | null;
@@ -52,6 +62,9 @@ export interface ChatRoomSummaryView {
   unreadCount: number;
   pinned: boolean;
   muted: boolean;
+  notifyMode: RoomNotifyMode;
+  hidden: boolean;
+  archived: boolean;
   lastMessagePreview: string;
   lastMessageAt: string;
   peerUserId: string | null;
@@ -166,5 +179,26 @@ export interface BotScheduleView {
   lastError: string | null;
   notifyOnComplete: boolean;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatMessageBookmarkView {
+  messageId: string;
+  roomId: string;
+  roomTitle: string;
+  senderName: string;
+  bodyText: string;
+  savedAt: string;
+}
+
+export interface AdminMessagingPolicyView {
+  defaultChannelIds: string[];
+  editWindowHours: number;
+  maxAttachmentMb: number;
+  linkPreviewEnabled: boolean;
+  approvalRoles: string[];
+  monthlyBudgetUsd: number;
+  currentMonthUsageUsd: number;
+  allowModelOverride: boolean;
   updatedAt: string;
 }

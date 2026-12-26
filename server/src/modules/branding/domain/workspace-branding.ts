@@ -8,7 +8,7 @@ import type { EntityData } from "../../../shared/domain/entity-data";
 export class WorkspaceBranding {
   static readonly SINGLETON_ID = "default";
   static readonly DEFAULT_NAME = "Co-op";
-  static readonly DEFAULT_TAGLINE = "AI 회사 본부 · 온톨로지 · 마켓스토어";
+  static readonly DEFAULT_TAGLINE = "팀의 대화와 사내 앱이 모이는 공간";
   static readonly DEFAULT_THEME_COLOR = "#111318";
   private static readonly HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 

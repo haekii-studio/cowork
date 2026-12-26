@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -12,7 +12,15 @@ import {
   type CatalogItemDetail,
 } from "../../../catalog";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
-import type { AuthPrincipal } from "../../../identity";
+import {
+  IDENTITY_FACADE_TOKEN,
+  type AuthPrincipal,
+  type IdentityFacade,
+} from "../../../identity";
+import {
+  NOTIFICATIONS_FACADE_TOKEN,
+  type NotificationsFacade,
+} from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type {
   AssistantToolCallRecord,
@@ -81,6 +89,10 @@ export class AssistantService {
     @Inject(FEED_FACADE_TOKEN) private readonly feed: FeedFacade,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(IDENTITY_FACADE_TOKEN) private readonly identity?: IdentityFacade,
+    @Optional()
+    @Inject(NOTIFICATIONS_FACADE_TOKEN)
+    private readonly notifications?: NotificationsFacade,
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
@@ -115,7 +127,7 @@ export class AssistantService {
       if (existingPersonal) {
         throw new BusinessException(
           AssistantErrorCode.BOT_FORBIDDEN,
-          "개인 봇은 사용자당 1개만 사용할 수 있습니다. 내 봇 설정에서 기존 비서를 꾸며 사용해 주세요.",
+          "기본 에이전트는 사용자당 1개만 사용할 수 있습니다. 기존 기본 에이전트를 설정하거나 워크스페이스 에이전트를 추가해 주세요.",
         );
       }
     }
@@ -123,7 +135,7 @@ export class AssistantService {
     if (body.scope === "org" && principal.role !== "owner" && principal.role !== "admin") {
       throw new BusinessException(
         AssistantErrorCode.BOT_FORBIDDEN,
-        "조직 봇은 owner 또는 admin만 생성할 수 있습니다.",
+        "워크스페이스 에이전트는 권한이 있는 관리자만 생성할 수 있습니다.",
       );
     }
 
@@ -145,6 +157,13 @@ export class AssistantService {
       avatarShape: body.avatarShape,
       avatarColor: body.avatarColor,
       avatarUrl: body.avatarUrl ?? null,
+      handle: body.handle ?? null,
+      engine: body.engine,
+      acpEndpoint: body.acpEndpoint,
+      thinkingLevel: body.thinkingLevel,
+      invokeScope: body.invokeScope,
+      coreConnections: body.coreConnections,
+      disabledEquipmentKeys: body.disabledEquipmentKeys,
       systemInstructions: body.systemInstructions,
       preferredProviderId: body.preferredProviderId ?? null,
       preferredModel: body.preferredModel ?? null,
@@ -181,6 +200,13 @@ export class AssistantService {
       avatarShape: body.avatarShape,
       avatarColor: body.avatarColor,
       avatarUrl: body.avatarUrl,
+      handle: body.handle,
+      engine: body.engine,
+      acpEndpoint: body.acpEndpoint,
+      thinkingLevel: body.thinkingLevel,
+      invokeScope: body.invokeScope,
+      coreConnections: body.coreConnections,
+      disabledEquipmentKeys: body.disabledEquipmentKeys,
       routines: body.routines,
       systemInstructions: body.systemInstructions,
       preferredProviderId: body.preferredProviderId,
@@ -249,7 +275,7 @@ export class AssistantService {
     if (body.itemType === "skill" && detail.runtime === "workspace") {
       throw new BusinessException(
         AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
-        "코딩 에이전트 전용 스킬은 웹 AI 비서에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
+        "코딩 에이전트 전용 스킬은 워크스페이스 에이전트에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
       );
     }
 
@@ -557,6 +583,15 @@ export class AssistantService {
         : await this.ensurePersonalProfile(principal);
 
     const llm = await this.resolveLlmConfigOrThrow(profile);
+    if (this.identity) {
+      const quota = await this.identity.checkAiQuota(principal.userId, "org");
+      if (quota.shouldBlock) {
+        throw new BusinessException(
+          AssistantErrorCode.QUOTA_EXCEEDED,
+          `이번 달 회사 공용 AI 토큰 한도(${quota.monthlyTokenLimit?.toLocaleString("ko-KR")} 토큰)를 초과했습니다. 관리자에게 한도 조정을 요청하세요.`,
+        );
+      }
+    }
     return { profile, thread, llm };
   }
 
@@ -748,6 +783,8 @@ export class AssistantService {
         return record;
       });
 
+      await this.dispatchAiQuotaAlertsIfNeeded(principal.userId, principal.displayName);
+
       options.onEvent("done", {
         threadTitle: thread.title,
         message: AssistantService.toMessageView(savedAssistant),
@@ -812,6 +849,15 @@ export class AssistantService {
     }
 
     const llm = await this.resolveLlmConfigOrThrow(profile);
+    if (this.identity) {
+      const quota = await this.identity.checkAiQuota(principal.userId, "org");
+      if (quota.shouldBlock) {
+        throw new BusinessException(
+          AssistantErrorCode.QUOTA_EXCEEDED,
+          `이번 달 회사 공용 AI 토큰 한도(${quota.monthlyTokenLimit?.toLocaleString("ko-KR")} 토큰)를 초과했습니다. 관리자에게 한도 조정을 요청하세요.`,
+        );
+      }
+    }
     const lastUserMessage =
       [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
@@ -939,6 +985,8 @@ export class AssistantService {
         outputTokens,
       });
 
+      await this.dispatchAiQuotaAlertsIfNeeded(principal.userId, principal.displayName);
+
       return {
         text: contentToSave,
         toolCalls: Array.from(toolCallsById.values()),
@@ -1027,6 +1075,13 @@ export class AssistantService {
       avatarShape: profile.avatarShape,
       avatarColor: profile.avatarColor,
       avatarUrl: profile.avatarUrl,
+      handle: profile.handle,
+      engine: profile.engine,
+      acpEndpoint: profile.acpEndpoint,
+      thinkingLevel: profile.thinkingLevel,
+      invokeScope: profile.invokeScope,
+      coreConnections: { ...profile.coreConnections },
+      disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
       routines: [...profile.routines],
       isDefault: profile.isDefault,
       canEdit: canManage,
@@ -1417,8 +1472,35 @@ export class AssistantService {
       avatarShape: profile.avatarShape,
       avatarColor: profile.avatarColor,
       avatarUrl: profile.avatarUrl,
+      handle: profile.handle,
+      engine: profile.engine,
+      acpEndpoint: profile.acpEndpoint,
+      thinkingLevel: profile.thinkingLevel,
+      invokeScope: profile.invokeScope,
+      coreConnections: { ...profile.coreConnections },
+      disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
       isDefault: profile.isDefault,
     };
+  }
+
+  private async dispatchAiQuotaAlertsIfNeeded(userId: string, displayName: string): Promise<void> {
+    if (!this.identity || !this.notifications) return;
+    try {
+      const alert = await this.identity.consumeAiQuotaAlert(userId);
+      if (!alert || !alert.crossedWarningThreshold) return;
+      const adminIds = await this.identity.listAdminUserIds();
+      const recipients = Array.from(new Set([userId, ...adminIds]));
+      const percentLabel = `${alert.crossedWarningThreshold}%`;
+      await this.notifications.send({
+        userIds: recipients,
+        appSlug: null,
+        title: `월간 AI 토큰 사용량 ${percentLabel} 도달 (${displayName})`,
+        body: `${alert.monthKey} 기준 ${alert.usedOrgTokens.toLocaleString("ko-KR")} / ${(alert.monthlyTokenLimit ?? 0).toLocaleString("ko-KR")} 토큰(${alert.usagePercent}%)을 사용했습니다.${alert.enforceHardBlock ? " 100% 도달 시 회사 공용 키 호출이 차단됩니다." : ""}`,
+        deepLinkPath: "/account",
+      });
+    } catch {
+      // 알림 발송 실패가 AI 응답 흐름을 중단시키지 않도록 보호합니다.
+    }
   }
 
   private static toApprovalView(approval: AssistantApproval): AssistantApprovalView {

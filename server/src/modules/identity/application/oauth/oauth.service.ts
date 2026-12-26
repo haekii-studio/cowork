@@ -5,7 +5,6 @@ import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
-import { GROUP_REPOSITORY_TOKEN, type GroupRepository } from "../../domain/group/group.repository";
 import { OAuthClient } from "../../domain/oauth/oauth-client";
 import { OAuthGrant } from "../../domain/oauth/oauth-grant";
 import { OAuthToken } from "../../domain/oauth/oauth-token";
@@ -16,6 +15,13 @@ import {
   timingSafeEqualHex,
   verifyPkceS256,
 } from "../../domain/oauth/pkce.policy";
+import {
+  ALL_PERMISSION_KEYS,
+  derivePrimarySystemRole,
+  type PermissionKey,
+} from "../../domain/role/permission-key";
+import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
+import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
 import type {
   AuthPrincipal,
@@ -37,7 +43,8 @@ export class OAuthService {
   constructor(
     @Inject(OAUTH_REPOSITORY_TOKEN) private readonly oauthRepo: OAuthRepository,
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
-    @Inject(GROUP_REPOSITORY_TOKEN) private readonly groupRepo: GroupRepository,
+    @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
+    @Inject(TEAM_REPOSITORY_TOKEN) private readonly teamRepo: TeamRepository,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
   ) {}
@@ -183,7 +190,6 @@ export class OAuthService {
         throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
       }
 
-      // 클라이언트 시크릿이 전달되면 해시를 엄격 검증합니다(공개 PKCE 클라이언트와 서버 기밀 클라이언트 모두 수용).
       if (input.client_secret && client.clientSecretHash) {
         if (!timingSafeEqualHex(client.clientSecretHash, sha256Hex(input.client_secret))) {
           throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
@@ -201,10 +207,17 @@ export class OAuthService {
         if (!codeToken || codeToken.tokenType !== "code" || !codeToken.isValid(now)) {
           throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
         }
-        if (!codeToken.pkceChallenge || !verifyPkceS256(input.code_verifier, codeToken.pkceChallenge)) {
+        if (
+          !codeToken.pkceChallenge ||
+          !verifyPkceS256(input.code_verifier, codeToken.pkceChallenge)
+        ) {
           throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
         }
-        if (codeToken.redirectUri && input.redirect_uri && codeToken.redirectUri !== input.redirect_uri) {
+        if (
+          codeToken.redirectUri &&
+          input.redirect_uri &&
+          codeToken.redirectUri !== input.redirect_uri
+        ) {
           throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
         }
 
@@ -223,7 +236,6 @@ export class OAuthService {
         return this.issueTokenPair(grant.id, codeToken.scopes, issuer, now);
       }
 
-      // refresh_token 회전 발급
       if (!input.refresh_token) {
         throw new BusinessException(
           IdentityErrorCode.OAUTH_INVALID_REQUEST,
@@ -266,7 +278,35 @@ export class OAuthService {
       const user = await this.userRepo.findById(grant.userId);
       if (!user || !user.isActive) return null;
 
-      const groups = await this.groupRepo.listGroupSlugsByUserId(user.id);
+      const [assignedRoles, memberships, activeTeams] = await Promise.all([
+        this.roleRepo.listRolesByUserId(user.id),
+        this.teamRepo.listMembershipsByUserId(user.id),
+        this.teamRepo.listActive(),
+      ]);
+
+      const roleIds = assignedRoles.map((r) => r.id);
+      const roleSlugs = assignedRoles.map((r) => r.slug);
+      const primaryRole =
+        assignedRoles.length > 0
+          ? derivePrimarySystemRole(
+              assignedRoles.filter((r) => r.isSystem).map((r) => r.slug),
+            )
+          : user.role;
+
+      const permSet = new Set<PermissionKey>();
+      if (primaryRole === "owner") {
+        for (const p of ALL_PERMISSION_KEYS) permSet.add(p);
+      } else {
+        for (const r of assignedRoles) {
+          for (const p of r.permissions) permSet.add(p);
+        }
+      }
+
+      const teamById = new Map(activeTeams.map((t) => [t.id, t]));
+      const validMemberships = memberships.filter((m) => teamById.has(m.teamId));
+      const primaryMembership = validMemberships.find((m) => m.isPrimary) ?? null;
+      const primaryTeam = primaryMembership ? teamById.get(primaryMembership.teamId) ?? null : null;
+
       return {
         tokenId: token.id,
         grantId: grant.id,
@@ -275,8 +315,15 @@ export class OAuthService {
         userId: user.id,
         email: user.email,
         displayName: user.displayName,
-        role: user.role,
-        groups,
+        title: user.title,
+        role: primaryRole,
+        roleIds,
+        roles: roleSlugs,
+        permissions: Array.from(permSet),
+        primaryTeamId: primaryTeam?.id ?? null,
+        primaryTeamSlug: primaryTeam?.slug ?? null,
+        teamIds: validMemberships.map((m) => m.teamId),
+        groups: roleSlugs,
         scopes: [...token.scopes],
       };
     });
@@ -288,7 +335,14 @@ export class OAuthService {
       iss: getEnv().DEN_PUBLIC_URL.replace(/\/+$/, ""),
       email: oauth.email,
       displayName: oauth.displayName,
+      title: oauth.title,
       role: oauth.role,
+      roles: [...oauth.roles],
+      roleIds: [...oauth.roleIds],
+      permissions: [...oauth.permissions],
+      primaryTeamId: oauth.primaryTeamId,
+      primaryTeamSlug: oauth.primaryTeamSlug,
+      teamIds: [...oauth.teamIds],
       groups: [...oauth.groups],
     };
   }
