@@ -12,5 +12,6 @@ export {
   type BotTurnInput,
   type BotTurnResult,
   type LlmProviderType,
+  type RoomMemorySummary,
 } from "./assistant.facade";
 export { AssistantModule } from "./assistant.module";

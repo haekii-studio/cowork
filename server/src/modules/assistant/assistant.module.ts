@@ -20,6 +20,8 @@ import { AiSdkMcpClient } from "./infrastructure/ai-sdk-mcp.client";
 import { DrizzleAssistantQuery } from "./infrastructure/drizzle-assistant.query";
 import { DrizzleAssistantRepository } from "./infrastructure/drizzle-assistant.repository";
 import { DrizzleLlmProviderRepository } from "./infrastructure/drizzle-llm-provider.repository";
+import { ExternalAcpAgentRuntime } from "./infrastructure/external-acp-agent.runtime";
+import { RoutingAgentRuntime } from "./infrastructure/routing-agent.runtime";
 import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
 
 @Module({
@@ -29,7 +31,9 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     { provide: LLM_PROVIDER_REPOSITORY, useClass: DrizzleLlmProviderRepository },
     { provide: ASSISTANT_REPOSITORY, useClass: DrizzleAssistantRepository },
     { provide: ASSISTANT_QUERY, useClass: DrizzleAssistantQuery },
-    { provide: AGENT_RUNTIME_PORT, useClass: VercelAiAgentRuntime },
+    VercelAiAgentRuntime,
+    ExternalAcpAgentRuntime,
+    { provide: AGENT_RUNTIME_PORT, useClass: RoutingAgentRuntime },
     { provide: EXTERNAL_MCP_CLIENT_PORT, useClass: AiSdkMcpClient },
     AssistantToolBuilder,
     LlmProviderService,

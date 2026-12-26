@@ -23,14 +23,17 @@ import {
 } from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type {
+  AssistantMemoryCategory,
   AssistantToolCallRecord,
   BotSummary,
   BotTurnInput,
   BotTurnResult,
   LlmProviderType,
+  RoomMemorySummary,
 } from "../../assistant.facade";
 import {
   AGENT_RUNTIME_PORT,
+  type AgentExternalWorkerConfig,
   type AgentLlmConfig,
   type AgentRuntimePort,
   type AgentRuntimeTool,
@@ -410,7 +413,7 @@ export class AssistantService {
       throw new BusinessException(AssistantErrorCode.ROUTINE_NOT_FOUND);
     }
 
-    const llm = await this.resolveLlmConfigOrThrow(profile);
+    const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
     const [equipments, memories, ontologyMatches] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
       this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, routine.prompt)),
@@ -453,6 +456,8 @@ export class AssistantService {
 
       for await (const event of this.runtime.streamTurn({
         llm,
+        externalWorker,
+        thinkingLevel: profile.thinkingLevel,
         instructions,
         messages: [{ role: "user", content: routine.prompt }],
         tools: mergedTools,
@@ -582,8 +587,8 @@ export class AssistantService {
         ? foundProfile
         : await this.ensurePersonalProfile(principal);
 
-    const llm = await this.resolveLlmConfigOrThrow(profile);
-    if (this.identity) {
+    const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
+    if (this.identity && !externalWorker) {
       const quota = await this.identity.checkAiQuota(principal.userId, "org");
       if (quota.shouldBlock) {
         throw new BusinessException(
@@ -592,7 +597,7 @@ export class AssistantService {
         );
       }
     }
-    return { profile, thread, llm };
+    return { profile, thread, llm, externalWorker };
   }
 
   async streamTurn(
@@ -601,7 +606,7 @@ export class AssistantService {
     userContent: string,
     options: StreamTurnOptions,
   ): Promise<void> {
-    const { profile, thread, llm } = prepared;
+    const { profile, thread, llm, externalWorker } = prepared;
     const now = this.clock.now();
     const userMessageId = crypto.randomUUID();
 
@@ -693,6 +698,8 @@ export class AssistantService {
 
       for await (const event of this.runtime.streamTurn({
         llm,
+        externalWorker,
+        thinkingLevel: profile.thinkingLevel,
         instructions,
         messages: window.recentMessages,
         tools: mergedTools,
@@ -751,12 +758,16 @@ export class AssistantService {
         reportedOutputTokens > 0
           ? reportedOutputTokens
           : UsageCostPolicy.estimateTokensFromText(contentToSave);
-      const modelUsed = `${llm.providerType}/${llm.model}`;
-      const estimatedCostUsd = UsageCostPolicy.estimateCostUsd({
-        model: llm.model,
-        inputTokens,
-        outputTokens,
-      });
+      const modelUsed = externalWorker
+        ? `${externalWorker.engine}/acp`
+        : `${llm!.providerType}/${llm!.model}`;
+      const estimatedCostUsd = externalWorker
+        ? 0
+        : UsageCostPolicy.estimateCostUsd({
+            model: llm!.model,
+            inputTokens,
+            outputTokens,
+          });
 
       const savedAssistant = await this.tx.inWriteTx(async () => {
         const seq = await this.repo.getNextMessageSeq(thread.id);
@@ -848,8 +859,8 @@ export class AssistantService {
       throw new BusinessException(AssistantErrorCode.BOT_NOT_FOUND);
     }
 
-    const llm = await this.resolveLlmConfigOrThrow(profile);
-    if (this.identity) {
+    const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
+    if (this.identity && !externalWorker) {
       const quota = await this.identity.checkAiQuota(principal.userId, "org");
       if (quota.shouldBlock) {
         throw new BusinessException(
@@ -944,6 +955,8 @@ export class AssistantService {
 
       for await (const event of this.runtime.streamTurn({
         llm,
+        externalWorker,
+        thinkingLevel: profile.thinkingLevel,
         instructions,
         messages: input.messages.slice(-ContextBudgetPolicy.RECENT_MESSAGE_WINDOW),
         tools: mergedTools,
@@ -994,12 +1007,16 @@ export class AssistantService {
         reportedOutputTokens > 0
           ? reportedOutputTokens
           : UsageCostPolicy.estimateTokensFromText(contentToSave);
-      const modelUsed = `${llm.providerType}/${llm.model}`;
-      const estimatedCostUsd = UsageCostPolicy.estimateCostUsd({
-        model: llm.model,
-        inputTokens,
-        outputTokens,
-      });
+      const modelUsed = externalWorker
+        ? `${externalWorker.engine}/acp`
+        : `${llm!.providerType}/${llm!.model}`;
+      const estimatedCostUsd = externalWorker
+        ? 0
+        : UsageCostPolicy.estimateCostUsd({
+            model: llm!.model,
+            inputTokens,
+            outputTokens,
+          });
 
       await this.dispatchAiQuotaAlertsIfNeeded(principal.userId, principal.displayName);
 
@@ -1165,6 +1182,45 @@ export class AssistantService {
     return created;
   }
 
+  private async resolveRuntimeConfigOrThrow(profile: AssistantProfile): Promise<{
+    llm: AgentLlmConfig | null;
+    externalWorker: AgentExternalWorkerConfig | null;
+  }> {
+    if (profile.engine !== "builtin") {
+      const endpoint = profile.acpEndpoint.trim();
+      if (!endpoint) {
+        throw new BusinessException(
+          AssistantErrorCode.LLM_NOT_CONFIGURED,
+          `외부 워커(${profile.engine})의 ACP 엔드포인트 URL이 설정되지 않았습니다.`,
+        );
+      }
+      let parsed: URL;
+      try {
+        parsed = new URL(endpoint);
+      } catch {
+        throw new BusinessException(
+          AssistantErrorCode.LLM_NOT_CONFIGURED,
+          "외부 워커 ACP 엔드포인트 URL 형식이 올바르지 않습니다.",
+        );
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new BusinessException(
+          AssistantErrorCode.LLM_NOT_CONFIGURED,
+          "외부 워커 ACP 엔드포인트는 http 또는 https 프로토콜만 지원합니다.",
+        );
+      }
+      return {
+        llm: null,
+        externalWorker: {
+          engine: profile.engine,
+          endpoint: parsed.toString(),
+        },
+      };
+    }
+    const llm = await this.resolveLlmConfigOrThrow(profile);
+    return { llm, externalWorker: null };
+  }
+
   private async resolveLlmConfigOrThrow(profile: AssistantProfile): Promise<AgentLlmConfig> {
     const providers = await this.tx.inReadTx(() => this.providerRepo.listActive());
     const enabledProviders = providers.filter((p) => p.enabled);
@@ -1215,6 +1271,17 @@ export class AssistantService {
       enabled: boolean;
     }>,
   ): ActiveLlmStatusView {
+    if (profile.engine !== "builtin") {
+      const endpoint = profile.acpEndpoint.trim();
+      return {
+        configured: Boolean(endpoint),
+        source: endpoint ? "env" : "none",
+        providerId: null,
+        providerName: endpoint ? `외부 ACP 워커 (${profile.engine})` : null,
+        providerType: null,
+        model: endpoint ? `${profile.engine}/acp` : null,
+      };
+    }
     const enabled = providers.filter((p) => p.enabled);
     const chosen =
       (profile.preferredProviderId
@@ -1619,7 +1686,8 @@ export class AssistantService {
 export interface PreparedStreamContext {
   profile: AssistantProfile;
   thread: AssistantThread;
-  llm: AgentLlmConfig;
+  llm: AgentLlmConfig | null;
+  externalWorker: AgentExternalWorkerConfig | null;
 }
 
 export interface StreamTurnOptions {
