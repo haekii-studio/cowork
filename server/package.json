@@ -1,6 +1,6 @@
 {
   "name": "@den/server",
-  "version": "0.1.0",
+  "version": "0.3.0-rc.1",
   "private": true,
   "description": "Den 백엔드 API · 온톨로지 · 마켓스토어 · Remote MCP 서버",
   "scripts": {

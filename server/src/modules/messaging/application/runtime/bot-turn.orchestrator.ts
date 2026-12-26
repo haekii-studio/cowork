@@ -71,6 +71,7 @@ export class BotTurnOrchestrator {
     actor: UserSummary;
     triggerType: Exclude<ChatBotTriggerType, "schedule">;
     triggerMessageId: string;
+    commandDirective?: string | null;
   }): void {
     void this.executeBotTurn({
       roomId: params.roomId,
@@ -78,6 +79,7 @@ export class BotTurnOrchestrator {
       actor: params.actor,
       triggerType: params.triggerType,
       triggerMessageId: params.triggerMessageId,
+      commandDirective: params.commandDirective ?? null,
       scheduleId: null,
       overridePrompt: null,
       notifyOnComplete: false,
@@ -102,6 +104,7 @@ export class BotTurnOrchestrator {
       actor: owner,
       triggerType: "schedule",
       triggerMessageId: null,
+      commandDirective: null,
       scheduleId: schedule.id,
       overridePrompt: `[예약 일정: ${schedule.title}]\n${schedule.prompt}`,
       notifyOnComplete: schedule.notifyOnComplete,
@@ -115,6 +118,7 @@ export class BotTurnOrchestrator {
     actor: UserSummary;
     triggerType: ChatBotTriggerType;
     triggerMessageId: string | null;
+    commandDirective: string | null;
     scheduleId: string | null;
     overridePrompt: string | null;
     notifyOnComplete: boolean;
@@ -217,6 +221,7 @@ export class BotTurnOrchestrator {
       room.kind === "group"
         ? `현재 대화방은 팀 그룹 채팅방("${room.name}")입니다. 여러 팀원이 함께 보고 있으므로 간결하고 구조적으로 답변하세요.`
         : `현재 대화방은 ${params.actor.displayName}님과의 1:1 상시 대화방입니다.`,
+      ...(params.commandDirective ? [`실행 명령 지시: ${params.commandDirective}`] : []),
       "사용자가 특정 시각이나 반복 주기로 미리 실행해 달라고 부탁하면 schedule_create 도구를 사용해 일정을 등록하고 결과를 안내하세요.",
       `현재 기준 시각(UTC): ${startedAt.toISOString()} (기본 사용자 타임존: Asia/Seoul).`,
     ];
@@ -224,6 +229,8 @@ export class BotTurnOrchestrator {
     try {
       const turnResult = await this.assistant.runBotTurn({
         botId: bot.id,
+        roomId: room.id,
+        roomKind: room.kind,
         actor: {
           userId: params.actor.id,
           email: params.actor.email,

@@ -23,14 +23,17 @@ import {
 } from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type {
+  AssistantMemoryCategory,
   AssistantToolCallRecord,
   BotSummary,
   BotTurnInput,
   BotTurnResult,
   LlmProviderType,
+  RoomMemorySummary,
 } from "../../assistant.facade";
 import {
   AGENT_RUNTIME_PORT,
+  type AgentExternalWorkerConfig,
   type AgentLlmConfig,
   type AgentRuntimePort,
   type AgentRuntimeTool,
@@ -410,7 +413,7 @@ export class AssistantService {
       throw new BusinessException(AssistantErrorCode.ROUTINE_NOT_FOUND);
     }
 
-    const llm = await this.resolveLlmConfigOrThrow(profile);
+    const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
     const [equipments, memories, ontologyMatches] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
       this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, routine.prompt)),
@@ -453,6 +456,8 @@ export class AssistantService {
 
       for await (const event of this.runtime.streamTurn({
         llm,
+        externalWorker,
+        thinkingLevel: profile.thinkingLevel,
         instructions,
         messages: [{ role: "user", content: routine.prompt }],
         tools: mergedTools,
@@ -582,8 +587,8 @@ export class AssistantService {
         ? foundProfile
         : await this.ensurePersonalProfile(principal);
 
-    const llm = await this.resolveLlmConfigOrThrow(profile);
-    if (this.identity) {
+    const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
+    if (this.identity && !externalWorker) {
       const quota = await this.identity.checkAiQuota(principal.userId, "org");
       if (quota.shouldBlock) {
         throw new BusinessException(
@@ -592,7 +597,7 @@ export class AssistantService {
         );
       }
     }
-    return { profile, thread, llm };
+    return { profile, thread, llm, externalWorker };
   }
 
   async streamTurn(
@@ -601,7 +606,7 @@ export class AssistantService {
     userContent: string,
     options: StreamTurnOptions,
   ): Promise<void> {
-    const { profile, thread, llm } = prepared;
+    const { profile, thread, llm, externalWorker } = prepared;
     const now = this.clock.now();
     const userMessageId = crypto.randomUUID();
 
@@ -693,6 +698,8 @@ export class AssistantService {
 
       for await (const event of this.runtime.streamTurn({
         llm,
+        externalWorker,
+        thinkingLevel: profile.thinkingLevel,
         instructions,
         messages: window.recentMessages,
         tools: mergedTools,
@@ -751,12 +758,16 @@ export class AssistantService {
         reportedOutputTokens > 0
           ? reportedOutputTokens
           : UsageCostPolicy.estimateTokensFromText(contentToSave);
-      const modelUsed = `${llm.providerType}/${llm.model}`;
-      const estimatedCostUsd = UsageCostPolicy.estimateCostUsd({
-        model: llm.model,
-        inputTokens,
-        outputTokens,
-      });
+      const modelUsed = externalWorker
+        ? `${externalWorker.engine}/acp`
+        : `${llm!.providerType}/${llm!.model}`;
+      const estimatedCostUsd = externalWorker
+        ? 0
+        : UsageCostPolicy.estimateCostUsd({
+            model: llm!.model,
+            inputTokens,
+            outputTokens,
+          });
 
       const savedAssistant = await this.tx.inWriteTx(async () => {
         const seq = await this.repo.getNextMessageSeq(thread.id);
@@ -848,8 +859,8 @@ export class AssistantService {
       throw new BusinessException(AssistantErrorCode.BOT_NOT_FOUND);
     }
 
-    const llm = await this.resolveLlmConfigOrThrow(profile);
-    if (this.identity) {
+    const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
+    if (this.identity && !externalWorker) {
       const quota = await this.identity.checkAiQuota(principal.userId, "org");
       if (quota.shouldBlock) {
         throw new BusinessException(
@@ -861,9 +872,23 @@ export class AssistantService {
     const lastUserMessage =
       [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
+    const isGroupRoom = input.roomKind === "group" && Boolean(input.roomId);
+    const memoryEnabled = profile.coreConnections.memory !== false;
+    const memoryMode: "personal" | "room" | "org" = isGroupRoom
+      ? "room"
+      : profile.scope === "org"
+        ? "org"
+        : "personal";
+
     const [equipments, memories, ontologyMatches] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
-      this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, lastUserMessage)),
+      memoryEnabled
+        ? this.tx.inReadTx(() =>
+            isGroupRoom
+              ? this.loadRelevantRoomMemories(input.roomId!, lastUserMessage)
+              : this.loadRelevantMemories(profile, principal.userId, lastUserMessage),
+          )
+        : Promise.resolve([]),
       this.loadRelevantOntology(lastUserMessage),
     ]);
 
@@ -879,7 +904,8 @@ export class AssistantService {
         threadId: crypto.randomUUID(),
         profileId: profile.id,
         profileScope: profile.scope,
-        includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+        includeLegacyUnscoped: !isGroupRoom && profile.scope === "personal" && profile.isDefault,
+        roomMemoryRoomId: isGroupRoom ? input.roomId! : null,
         includeWriteApprovalTools: input.allowWriteApprovals !== false,
         createExternalApproval: input.onApprovalProposal,
         onApprovalCreated: () => undefined,
@@ -917,6 +943,7 @@ export class AssistantService {
         equippedSkills,
         equippedMcpSummaries: finalMcpSummaries,
         memories,
+        memoryMode,
         relevantOntology: ontologyMatches,
         rollingSummary: input.rollingSummary ?? "",
       });
@@ -928,6 +955,8 @@ export class AssistantService {
 
       for await (const event of this.runtime.streamTurn({
         llm,
+        externalWorker,
+        thinkingLevel: profile.thinkingLevel,
         instructions,
         messages: input.messages.slice(-ContextBudgetPolicy.RECENT_MESSAGE_WINDOW),
         tools: mergedTools,
@@ -978,12 +1007,16 @@ export class AssistantService {
         reportedOutputTokens > 0
           ? reportedOutputTokens
           : UsageCostPolicy.estimateTokensFromText(contentToSave);
-      const modelUsed = `${llm.providerType}/${llm.model}`;
-      const estimatedCostUsd = UsageCostPolicy.estimateCostUsd({
-        model: llm.model,
-        inputTokens,
-        outputTokens,
-      });
+      const modelUsed = externalWorker
+        ? `${externalWorker.engine}/acp`
+        : `${llm!.providerType}/${llm!.model}`;
+      const estimatedCostUsd = externalWorker
+        ? 0
+        : UsageCostPolicy.estimateCostUsd({
+            model: llm!.model,
+            inputTokens,
+            outputTokens,
+          });
 
       await this.dispatchAiQuotaAlertsIfNeeded(principal.userId, principal.displayName);
 
@@ -1149,6 +1182,45 @@ export class AssistantService {
     return created;
   }
 
+  private async resolveRuntimeConfigOrThrow(profile: AssistantProfile): Promise<{
+    llm: AgentLlmConfig | null;
+    externalWorker: AgentExternalWorkerConfig | null;
+  }> {
+    if (profile.engine !== "builtin") {
+      const endpoint = profile.acpEndpoint.trim();
+      if (!endpoint) {
+        throw new BusinessException(
+          AssistantErrorCode.LLM_NOT_CONFIGURED,
+          `외부 워커(${profile.engine})의 ACP 엔드포인트 URL이 설정되지 않았습니다.`,
+        );
+      }
+      let parsed: URL;
+      try {
+        parsed = new URL(endpoint);
+      } catch {
+        throw new BusinessException(
+          AssistantErrorCode.LLM_NOT_CONFIGURED,
+          "외부 워커 ACP 엔드포인트 URL 형식이 올바르지 않습니다.",
+        );
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new BusinessException(
+          AssistantErrorCode.LLM_NOT_CONFIGURED,
+          "외부 워커 ACP 엔드포인트는 http 또는 https 프로토콜만 지원합니다.",
+        );
+      }
+      return {
+        llm: null,
+        externalWorker: {
+          engine: profile.engine,
+          endpoint: parsed.toString(),
+        },
+      };
+    }
+    const llm = await this.resolveLlmConfigOrThrow(profile);
+    return { llm, externalWorker: null };
+  }
+
   private async resolveLlmConfigOrThrow(profile: AssistantProfile): Promise<AgentLlmConfig> {
     const providers = await this.tx.inReadTx(() => this.providerRepo.listActive());
     const enabledProviders = providers.filter((p) => p.enabled);
@@ -1199,6 +1271,17 @@ export class AssistantService {
       enabled: boolean;
     }>,
   ): ActiveLlmStatusView {
+    if (profile.engine !== "builtin") {
+      const endpoint = profile.acpEndpoint.trim();
+      return {
+        configured: Boolean(endpoint),
+        source: endpoint ? "env" : "none",
+        providerId: null,
+        providerName: endpoint ? `외부 ACP 워커 (${profile.engine})` : null,
+        providerType: null,
+        model: endpoint ? `${profile.engine}/acp` : null,
+      };
+    }
     const enabled = providers.filter((p) => p.enabled);
     const chosen =
       (profile.preferredProviderId
@@ -1343,6 +1426,86 @@ export class AssistantService {
     }
 
     return { equippedSkills, remoteMcpTargets, mcpSummaries };
+  }
+
+  async listRoomMemorySummaries(roomId: string, limit = 100): Promise<RoomMemorySummary[]> {
+    const items = await this.tx.inReadTx(() => this.repo.listRoomMemories(roomId, limit));
+    return items.map((m) => ({
+      id: m.id,
+      roomId: m.roomId ?? roomId,
+      profileId: m.profileId,
+      ownerUserId: m.ownerUserId,
+      category: m.category,
+      content: m.content,
+      importance: m.importance,
+      createdAt: m.createdAt.toISOString(),
+      updatedAt: m.updatedAt.toISOString(),
+    }));
+  }
+
+  async createRoomMemorySummary(params: {
+    roomId: string;
+    ownerUserId: string;
+    profileId?: string | null;
+    category: AssistantMemoryCategory;
+    content: string;
+    importance?: number;
+  }): Promise<RoomMemorySummary> {
+    const memory = AssistantMemory.createRoomShared({
+      id: crypto.randomUUID(),
+      roomId: params.roomId,
+      profileId: params.profileId ?? null,
+      ownerUserId: params.ownerUserId,
+      category: params.category,
+      content: params.content,
+      importance: params.importance,
+      now: this.clock.now(),
+    });
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveMemory(memory);
+    });
+    return {
+      id: memory.id,
+      roomId: memory.roomId ?? params.roomId,
+      profileId: memory.profileId,
+      ownerUserId: memory.ownerUserId,
+      category: memory.category,
+      content: memory.content,
+      importance: memory.importance,
+      createdAt: memory.createdAt.toISOString(),
+      updatedAt: memory.updatedAt.toISOString(),
+    };
+  }
+
+  async deleteRoomMemoryByRoom(roomId: string, memoryId: string): Promise<boolean> {
+    const memory = await this.tx.inReadTx(() => this.repo.findMemoryById(memoryId));
+    if (!memory || !memory.isRoomMemoryOf(roomId)) {
+      return false;
+    }
+    memory.softDelete(this.clock.now());
+    await this.tx.inWriteTx(async () => {
+      await this.repo.saveMemory(memory);
+    });
+    return true;
+  }
+
+  private async loadRelevantRoomMemories(
+    roomId: string,
+    queryText: string,
+  ): Promise<AssistantMemory[]> {
+    const matched = await this.repo.searchRoomMemories(roomId, queryText, 6);
+    if (matched.length >= 6) return matched;
+    const recent = await this.repo.listRoomMemories(roomId, 8);
+    const seen = new Set(matched.map((m) => m.id));
+    const merged = [...matched];
+    for (const item of recent) {
+      if (!seen.has(item.id)) {
+        merged.push(item);
+        seen.add(item.id);
+      }
+      if (merged.length >= 8) break;
+    }
+    return merged;
   }
 
   private async loadRelevantMemories(
@@ -1523,7 +1686,8 @@ export class AssistantService {
 export interface PreparedStreamContext {
   profile: AssistantProfile;
   thread: AssistantThread;
-  llm: AgentLlmConfig;
+  llm: AgentLlmConfig | null;
+  externalWorker: AgentExternalWorkerConfig | null;
 }
 
 export interface StreamTurnOptions {

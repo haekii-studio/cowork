@@ -1,10 +1,16 @@
-import type { LlmProviderType } from "../assistant.facade";
+import type { AgentEngine, AgentThinkingLevel, LlmProviderType } from "../assistant.facade";
 
 export interface AgentLlmConfig {
   providerType: LlmProviderType;
   model: string;
   apiKey: string;
   baseUrl?: string | null;
+}
+
+export interface AgentExternalWorkerConfig {
+  engine: Exclude<AgentEngine, "builtin">;
+  endpoint: string;
+  bearerToken?: string | null;
 }
 
 export interface AgentConversationMessage {
@@ -45,7 +51,9 @@ export type AgentStreamEvent =
     };
 
 export interface AgentTurnRequest {
-  llm: AgentLlmConfig;
+  llm: AgentLlmConfig | null;
+  externalWorker?: AgentExternalWorkerConfig | null;
+  thinkingLevel?: AgentThinkingLevel;
   instructions: string;
   messages: ReadonlyArray<AgentConversationMessage>;
   tools: ReadonlyArray<AgentRuntimeTool>;
@@ -56,7 +64,7 @@ export interface AgentTurnRequest {
 
 /**
  * 프로바이더 중립 내부 에이전트 런타임 포트.
- * 기본 구현체는 Vercel AI SDK 어댑터이며, 추후 Pi · Hermes 워커 어댑터로 교체·확장할 수 있습니다.
+ * 기본 구현체는 Vercel AI SDK 어댑터이며, 외부 ACP 워커(Pi · Hermes · Claude Code · Codex 등) 어댑터로 라우팅할 수 있습니다.
  */
 export interface AgentRuntimePort {
   streamTurn(request: AgentTurnRequest): AsyncIterable<AgentStreamEvent>;

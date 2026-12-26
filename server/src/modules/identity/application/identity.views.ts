@@ -269,6 +269,48 @@ export interface OAuthTokenView {
   iss: string;
 }
 
+export interface OAuthDynamicClientView {
+  client_id: string;
+  client_secret?: string;
+  client_id_issued_at: number;
+  client_name: string;
+  redirect_uris: string[];
+  grant_types: string[];
+  response_types: string[];
+  token_endpoint_auth_method: "none" | "client_secret_post" | "client_secret_basic";
+  scope: string;
+}
+
+export interface OAuthClientPreviewView {
+  clientId: string;
+  name: string;
+  appSlug: string;
+  redirectUris: string[];
+  allowedScopes: OAuthScope[];
+  isDynamic: boolean;
+}
+
+export interface OAuthAuthorizationServerMetadataView {
+  issuer: string;
+  authorization_endpoint: string;
+  token_endpoint: string;
+  revocation_endpoint: string;
+  registration_endpoint: string;
+  response_types_supported: string[];
+  grant_types_supported: string[];
+  code_challenge_methods_supported: string[];
+  token_endpoint_auth_methods_supported: string[];
+  scopes_supported: OAuthScope[];
+}
+
+export interface OAuthProtectedResourceMetadataView {
+  resource: string;
+  authorization_servers: string[];
+  bearer_methods_supported: string[];
+  scopes_supported: OAuthScope[];
+  resource_documentation?: string;
+}
+
 export interface OAuthUserInfoView {
   sub: string;
   iss: string;

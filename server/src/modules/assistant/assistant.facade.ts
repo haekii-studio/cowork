@@ -67,6 +67,8 @@ export interface BotTurnApprovalProposal {
 
 export interface BotTurnInput {
   botId: string;
+  roomId?: string;
+  roomKind?: "dm" | "group" | "bot_dm";
   actor: {
     userId: string;
     email: string;
@@ -94,12 +96,34 @@ export interface BotTurnResult {
   estimatedCostUsd: number;
 }
 
+export interface RoomMemorySummary {
+  id: string;
+  roomId: string;
+  profileId: string | null;
+  ownerUserId: string;
+  category: AssistantMemoryCategory;
+  content: string;
+  importance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AssistantFacade {
   countPendingApprovalsForUser(userId: string): Promise<number>;
   ensurePersonalBot(actor: { userId: string; displayName: string }): Promise<BotSummary>;
   listAccessibleBots(userId: string): Promise<BotSummary[]>;
   findBotsByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>>;
   findReadableBot(botId: string, userId: string): Promise<BotSummary | null>;
+  listRoomMemories(roomId: string, limit?: number): Promise<RoomMemorySummary[]>;
+  createRoomMemory(params: {
+    roomId: string;
+    ownerUserId: string;
+    profileId?: string | null;
+    category: AssistantMemoryCategory;
+    content: string;
+    importance?: number;
+  }): Promise<RoomMemorySummary>;
+  deleteRoomMemory(roomId: string, memoryId: string): Promise<boolean>;
   runBotTurn(input: BotTurnInput): Promise<BotTurnResult>;
 }
 

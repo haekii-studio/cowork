@@ -2,9 +2,11 @@ import { All, Controller, Get, Inject, Req, Res, UseGuards } from "@nestjs/commo
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { getEnv } from "../../../shared/config/env";
+import { BusinessException } from "../../../shared/error/business-exception";
 import { getCurrentTraceId } from "../../../shared/web/trace-id.context";
 import { ValidatedQuery } from "../../../shared/web/zod-validation";
-import { AuthGuard, RequirePermissions } from "../../identity";
+import { AuthGuard, MCP_OAUTH_SCOPES, RequirePermissions } from "../../identity";
 import { McpGuardService } from "./mcp-guard.service";
 import { McpServerFactory } from "./mcp-server.factory";
 import { McpAuditLogsQuery } from "./mcp.requests";
@@ -25,12 +27,24 @@ export class McpController {
   async handleMcp(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     const started = Date.now();
     const query = req.query as Record<string, string | undefined>;
-    const mcpContext = await this.guardService.authenticateAndBindRequest({
-      authHeader: McpController.firstHeader(req.headers.authorization),
-      queryProjectSlug: query.project,
-      headerProjectSlug: McpController.firstHeader(req.headers["x-den-project"]),
-      headerMarkerToken: McpController.firstHeader(req.headers["x-den-project-marker"]),
-    });
+    let mcpContext;
+    try {
+      mcpContext = await this.guardService.authenticateAndBindRequest({
+        authHeader: McpController.firstHeader(req.headers.authorization),
+        queryProjectSlug: query.project,
+        headerProjectSlug: McpController.firstHeader(req.headers["x-den-project"]),
+        headerMarkerToken: McpController.firstHeader(req.headers["x-den-project-marker"]),
+      });
+    } catch (err) {
+      if (err instanceof BusinessException && err.errorCode.httpStatus === 401) {
+        const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+        reply.header(
+          "WWW-Authenticate",
+          `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource", scope="${MCP_OAUTH_SCOPES.join(" ")}"`,
+        );
+      }
+      throw err;
+    }
 
     const bodyMethod =
       req.body && typeof req.body === "object" && "method" in (req.body as Record<string, unknown>)

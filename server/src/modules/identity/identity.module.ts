@@ -6,6 +6,7 @@ import { IDENTITY_QUERY_TOKEN } from "./application/identity.query";
 import { InvitationController } from "./application/invitation/invitation.controller";
 import { InvitationService } from "./application/invitation/invitation.service";
 import { OAuthScopeGuard } from "./application/oauth-scope.guard";
+import { OAuthProtocolController } from "./application/oauth/oauth-protocol.controller";
 import { OAuthController } from "./application/oauth/oauth.controller";
 import { OAuthService } from "./application/oauth/oauth.service";
 import { FoundationOrgController } from "./application/org/foundation-org.controller";
@@ -57,6 +58,7 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
     TeamController,
     FoundationOrgController,
     OAuthController,
+    OAuthProtocolController,
     PatController,
     ProjectController,
   ],

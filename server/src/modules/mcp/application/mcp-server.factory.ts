@@ -24,7 +24,7 @@ export class McpServerFactory {
     const server = new McpServer(
       {
         name: "den",
-        version: "0.2.0",
+        version: "0.3.0-rc.1",
       },
       {
         instructions,
@@ -41,7 +41,7 @@ export class McpServerFactory {
     if (!ctx.boundProject) {
       return [
         "Co-op Remote MCP 서버에 전역 모드로 연결되었습니다.",
-        "1. 회사 공통 온톨로지·마켓스토어 조회 및 초안 제안(`ontology_search`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT만으로 즉시 호출할 수 있습니다.",
+        "1. 회사 공통 온톨로지·마켓스토어 조회 및 초안 제안(`ontology_search`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT 또는 OAuth 2.1 토큰으로 즉시 호출할 수 있습니다.",
         "2. 프로젝트 파일 동기화(`den_project_context`, `den_recommend_context`, `den_pull_context`, `den_check_drift`, `den_freeze_context`, `den_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.den-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
         "3. 사용자가 명시적으로 'Co-op으로 온보딩해 줘'(또는 'Den으로 온보딩해 줘')라고 요청한 경우 현재 저장소를 파악한 뒤 `den_init_project`를 호출하세요.",
       ].join("\n");

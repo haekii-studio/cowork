@@ -21,6 +21,7 @@ import { Route as AppNotificationsRouteImport } from './../../pages/_app/notific
 import { Route as AppOrgRouteImport } from './../../pages/_app/org'
 import { Route as AppSearchRouteImport } from './../../pages/_app/search'
 import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
+import { Route as OauthAuthorizeRouteImport } from './../../pages/oauth/authorize'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
 import { Route as AppAccountBotRouteImport } from './../../pages/_app/account/bot'
 import { Route as AppAccountChatRouteImport } from './../../pages/_app/account/chat'
@@ -115,6 +116,11 @@ const AppSearchRoute = AppSearchRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
   '/account/bot': typeof AppAccountBotRoute
   '/account/chat': typeof AppAccountChatRoute
   '/account/developer': typeof AppAccountDeveloperRoute
@@ -357,6 +364,7 @@ export interface FileRoutesByTo {
   '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
   '/': typeof AppIndexRoute
   '/account/bot': typeof AppAccountBotRoute
   '/account/chat': typeof AppAccountChatRoute
@@ -408,6 +416,7 @@ export interface FileRoutesById {
   '/_app/org': typeof AppOrgRoute
   '/_app/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/account/bot': typeof AppAccountBotRoute
   '/_app/account/chat': typeof AppAccountChatRoute
@@ -460,6 +469,7 @@ export interface FileRouteTypes {
     | '/org'
     | '/search'
     | '/invite/$token'
+    | '/oauth/authorize'
     | '/account/bot'
     | '/account/chat'
     | '/account/developer'
@@ -507,6 +517,7 @@ export interface FileRouteTypes {
     | '/org'
     | '/search'
     | '/invite/$token'
+    | '/oauth/authorize'
     | '/'
     | '/account/bot'
     | '/account/chat'
@@ -557,6 +568,7 @@ export interface FileRouteTypes {
     | '/_app/org'
     | '/_app/search'
     | '/invite/$token'
+    | '/oauth/authorize'
     | '/_app/'
     | '/_app/account/bot'
     | '/_app/account/chat'
@@ -602,6 +614,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   SetupRoute: typeof SetupRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -688,6 +701,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/account/': {
@@ -1055,6 +1075,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   SetupRoute: SetupRoute,
   InviteTokenRoute: InviteTokenRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

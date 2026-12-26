@@ -25,6 +25,7 @@ import {
   CHAT_MESSAGE_REPOSITORY,
   type ChatMessageRepository,
 } from "../../domain/message/chat-message.repository";
+import { RoomCommandPolicy } from "../../domain/message/room-command.policy";
 import {
   REALTIME_BROKER_PORT,
   type RealtimeBrokerPort,
@@ -294,26 +295,30 @@ export class MessagesService {
         });
       }
     } else if (writeResult.room.kind === "group" && activeBotIds.length > 0) {
-      const triggeredBots = new Set<string>();
-      for (const mention of body.mentions) {
-        if (mention.kind === "bot" && activeBotIds.includes(mention.id)) {
-          triggeredBots.add(mention.id);
-        }
-      }
-      // 텍스트 내 @봇이름 직접 입력도 인식해 멘션 팝업 없이 타이핑해도 봇이 응답하도록 지원합니다.
-      for (const botId of activeBotIds) {
-        const botName = bots.get(botId)?.name;
-        if (botName && writeResult.message.bodyText.includes(`@${botName}`)) {
-          triggeredBots.add(botId);
-        }
-      }
-      for (const botId of triggeredBots) {
+      const botCandidates = activeBotIds
+        .map((id) => bots.get(id))
+        .filter((b): b is NonNullable<typeof b> => Boolean(b))
+        .map((b) => ({
+          id: b.id,
+          name: b.name,
+          handle: b.handle,
+          scope: b.scope,
+        }));
+      const triggers = RoomCommandPolicy.resolveGroupBotTriggers({
+        bodyText: writeResult.message.bodyText,
+        mentions: body.mentions,
+        bots: botCandidates,
+        primaryBotId: writeResult.room.primaryBotId,
+        defaultBotIds: writeResult.room.defaultBotIds,
+      });
+      for (const trigger of triggers) {
         this.botOrchestrator.triggerReplyInBackground({
           roomId,
-          botId,
+          botId: trigger.botId,
           actor: actorSummary,
-          triggerType: "mention",
+          triggerType: trigger.triggerType,
           triggerMessageId: writeResult.message.id,
+          commandDirective: trigger.commandDirective,
         });
       }
     }

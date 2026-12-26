@@ -45,6 +45,24 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
     description: "회사 제품, 정책, 용어 등 온톨로지 정보를 조회합니다.",
     icon: "layers",
   },
+  {
+    scope: "ontology:propose",
+    label: "온톨로지 변경 초안 제안",
+    description: "검토 대기(needs-review) 초안 리비전을 제안합니다.",
+    icon: "edit",
+  },
+  {
+    scope: "catalog:read",
+    label: "마켓 카탈로그 · 스킬 읽기",
+    description: "승인된 스킬, MCP 명세, 번들 목록을 탐색합니다.",
+    icon: "grid",
+  },
+  {
+    scope: "mcp:read",
+    label: "Remote MCP 연결",
+    description: "외부 개발자 에이전트가 Co-op Remote MCP 서버(/mcp)에 연결합니다.",
+    icon: "bolt",
+  },
 ];
 
 export const OAUTH_SCOPE_MAP: Readonly<Record<OAuthScope, OAuthScopeMeta>> =

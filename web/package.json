@@ -1,6 +1,6 @@
 {
   "name": "@den/web",
-  "version": "0.1.0",
+  "version": "0.3.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Den 웹 · PWA 클라이언트 (React 19 · Haekii UI · TanStack Router/Query)",

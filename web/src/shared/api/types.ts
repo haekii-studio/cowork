@@ -863,14 +863,14 @@ export interface CatalogProposalDetailView extends CatalogProposalSummaryView {
 
 export type OAuthScope =
   | "identity:read"
-  | "notifications:write"
-  | "files:read"
-  | "identity:read"
   | "org:read"
   | "notifications:write"
   | "files:read"
   | "files:write"
-  | "ontology:read";
+  | "ontology:read"
+  | "ontology:propose"
+  | "catalog:read"
+  | "mcp:read";
 
 export type AppAuthMode = "none" | "oauth";
 export type AppInstallScope = "org" | "personal";
@@ -972,7 +972,17 @@ export interface OAuthAuthorizeDecidePayload {
   codeChallenge: string;
   codeChallengeMethod?: "S256";
   redirectUri?: string;
+  resource?: string;
   approve: boolean;
+}
+
+export interface OAuthClientPreviewView {
+  clientId: string;
+  name: string;
+  appSlug: string;
+  redirectUris: string[];
+  allowedScopes: OAuthScope[];
+  isDynamic: boolean;
 }
 
 export interface OAuthAuthorizeDecideView {
@@ -1198,6 +1208,18 @@ export interface DirectoryBotSummary {
   isDefault: boolean;
 }
 
+export interface RoomMemoryView {
+  id: string;
+  roomId: string;
+  profileId: string | null;
+  ownerUserId: string;
+  category: AssistantMemoryCategory;
+  content: string;
+  importance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MessagingDirectoryView {
   users: DirectoryUserSummary[];
   bots: DirectoryBotSummary[];
@@ -1209,6 +1231,7 @@ export interface ChatRoomMemberView {
   role: ChatMemberRole;
   userId: string | null;
   botId: string | null;
+  botHandle?: string | null;
   displayName: string;
   email: string | null;
   botScope: AssistantScope | null;

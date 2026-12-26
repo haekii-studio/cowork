@@ -27,6 +27,7 @@ export interface ChatRoomMemberView {
   role: ChatMemberRole;
   userId: string | null;
   botId: string | null;
+  botHandle: string | null;
   displayName: string;
   email: string | null;
   botScope: "personal" | "team" | "org" | null;

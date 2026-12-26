@@ -220,7 +220,7 @@ export function RoomConversationPane({
         kind: "bot",
         id: m.botId!,
         label: m.displayName,
-        subtitle: "에이전트",
+        subtitle: m.botHandle ? `${m.botHandle} · 에이전트` : "에이전트",
         avatarShape: m.avatarShape,
         avatarColor: m.avatarColor,
       }));
@@ -901,6 +901,7 @@ export function RoomConversationPane({
               onAttachFile={openFilePicker}
               onOpenSchedules={hasBot ? onOpenSchedules : undefined}
               onResetContext={hasBot ? onResetContext : undefined}
+              hasBot={hasBot}
             />
           </div>
 

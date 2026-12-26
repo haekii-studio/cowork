@@ -14,6 +14,7 @@ import type { AuthPrincipal, OAuthAccessContext } from "../../identity.facade";
 import { CurrentOAuthContext, CurrentPrincipal, RequireOAuthScopes } from "../auth.decorators";
 import type {
   OAuthAuthorizeDecideView,
+  OAuthClientPreviewView,
   OAuthGrantView,
   OAuthTokenView,
   OAuthUserInfoView,
@@ -31,6 +32,13 @@ import { OAuthService } from "./oauth.service";
 @Controller("api/v1/oauth")
 export class OAuthController {
   constructor(@Inject(OAuthService) private readonly oauthService: OAuthService) {}
+
+  @Get("clients/:clientId")
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: "OAuth 동의 화면용 클라이언트 정보 조회" })
+  getClientPreview(@Param("clientId") clientId: string): Promise<OAuthClientPreviewView> {
+    return this.oauthService.getClientPreview(clientId);
+  }
 
   @Post("authorize/decide")
   @HttpCode(200)

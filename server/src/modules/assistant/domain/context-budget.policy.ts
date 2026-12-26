@@ -16,6 +16,7 @@ export class ContextBudgetPolicy {
   static buildInstructions(input: ContextInstructionsInput): string {
     const sections: string[] = [];
 
+    const memoryMode = input.memoryMode ?? "personal";
     sections.push(
       [
         `당신은 Co-op 워크스페이스의 업무 에이전트("${input.assistantName}")입니다.`,
@@ -25,7 +26,9 @@ export class ContextBudgetPolicy {
         "- 회사 인프라·정책·제품·시크릿 위치표 질문은 추측하지 말고 ontology_search / ontology_get / ontology_impact 도구로 확인해 근거 ID(entityKey)를 함께 밝힙니다.",
         "- 시크릿 실물 값(API 키·비밀번호·토큰)을 생성하거나 노출하지 않습니다.",
         "- 장착된 스킬의 상세 절차가 필요할 때만 catalog_get_skill 도구로 본문을 읽어 적용합니다(점진적 공개).",
-        "- 사용자의 지속적인 업무 선호·역할·프로젝트 맥락이 새로 드러나면 memory_save 도구로 개인 기억에 저장할 수 있습니다.",
+        memoryMode === "room"
+          ? "- 현재 대화방은 팀 공유 채팅방입니다. 이 방의 공유 기억만 사용하고, 호출자 개인의 기억이나 개인 대화 맥락은 절대 추측하거나 노출하지 않습니다. 팀이 함께 기억할 결정 사항은 memory_save로 방 공유 기억에 저장하세요."
+          : "- 사용자의 지속적인 업무 선호·역할·프로젝트 맥락이 새로 드러나면 memory_save 도구로 개인 기억에 저장할 수 있습니다.",
         "- 회사 데이터에 영향을 주는 쓰기 도구(ontology_propose_change, feed_publish_post)는 호출 시 승인 카드가 생성되며, 사용자가 승인해야 실제 반영됩니다.",
       ].join("\n"),
     );
@@ -54,7 +57,13 @@ export class ContextBudgetPolicy {
       const memLines = input.memories.map(
         (m) => `- [${m.category}, 중요도 ${m.importance}] ${m.content}`,
       );
-      sections.push(`## 개인 장기 기억 (소유자 본인 전용)\n${memLines.join("\n")}`);
+      const memHeading =
+        memoryMode === "room"
+          ? "## 대화방 공유 기억 (이 팀 채팅방 참여자 공유 · 개인 기억과 격리)"
+          : memoryMode === "org"
+            ? "## 조직 공용 에이전트 기억"
+            : "## 개인 장기 기억 (소유자 본인 전용)";
+      sections.push(`${memHeading}\n${memLines.join("\n")}`);
     }
 
     if (input.relevantOntology.length > 0) {
@@ -150,6 +159,7 @@ export interface ContextInstructionsInput {
     status: string;
   }>;
   memories: ReadonlyArray<Pick<AssistantMemory, "category" | "importance" | "content">>;
+  memoryMode?: "personal" | "room" | "org";
   relevantOntology: ReadonlyArray<{
     entityKey: string;
     title: string;

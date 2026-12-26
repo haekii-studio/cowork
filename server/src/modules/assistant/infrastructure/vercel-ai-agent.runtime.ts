@@ -29,6 +29,9 @@ import { ContextBudgetPolicy } from "../domain/context-budget.policy";
 @Injectable()
 export class VercelAiAgentRuntime implements AgentRuntimePort {
   async *streamTurn(request: AgentTurnRequest): AsyncIterable<AgentStreamEvent> {
+    if (!request.llm) {
+      throw new Error("내장 에이전트 런타임 실행에는 LLM 설정이 필요합니다.");
+    }
     const model = VercelAiAgentRuntime.createLanguageModel(request.llm);
     const maxOutputChars = request.maxToolOutputChars ?? ContextBudgetPolicy.MAX_TOOL_OUTPUT_CHARS;
 

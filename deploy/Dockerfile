@@ -40,7 +40,7 @@ COPY --from=server-builder /build/server/dist ./dist
 COPY --from=server-builder /build/server/drizzle ./drizzle
 COPY --from=web-builder /build/web/dist ./public
 
-RUN mkdir -p /app/data/sync-cache /app/data/uploads && chown -R node:node /app/data
+RUN mkdir -p /app/data/sync-cache /app/data/uploads /app/data/blobs && chown -R node:node /app/data
 USER node
 
 EXPOSE 3000
