@@ -6,6 +6,13 @@ import { Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import { ComposerModelPicker } from "@/features/local-providers/composer-model-picker";
+import type {
+  ComposerModelSelection,
+  FailedLocalSyncItem,
+  LocalTurnStreamState,
+} from "@/features/local-providers/local-provider-store";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import {
   useSavedBookmarks,
   useToggleMessageBookmark,
@@ -81,6 +88,17 @@ interface RoomConversationPaneProps {
   approvalBusyId: string | null;
   onTypingChange: (isTyping: boolean) => void;
   onPreviewImage: (attachment: ChatAttachmentView) => void;
+  modelSelection?: ComposerModelSelection;
+  onChangeModelSelection?: (next: ComposerModelSelection) => void;
+  localStream?: LocalTurnStreamState | null;
+  failedLocalSyncs?: ReadonlyArray<FailedLocalSyncItem>;
+  onCancelLocalTurn?: (runId: string) => void;
+  onRespondLocalApproval?: (
+    runId: string,
+    requestId: string,
+    decision: "approve" | "approve_session" | "reject",
+  ) => void;
+  onRetryLocalSync?: (item: FailedLocalSyncItem) => void;
 }
 
 function formatKoreanDateHeader(iso: string): string {
@@ -151,6 +169,13 @@ export function RoomConversationPane({
   approvalBusyId,
   onTypingChange,
   onPreviewImage,
+  modelSelection,
+  onChangeModelSelection,
+  localStream,
+  failedLocalSyncs,
+  onCancelLocalTurn,
+  onRespondLocalApproval,
+  onRetryLocalSync,
 }: RoomConversationPaneProps) {
   const { crew } = useDenTheme();
   const toast = useToast();
@@ -833,6 +858,66 @@ export function RoomConversationPane({
                     <span />
                   </div>
                 )}
+
+                {localStream && stream.runId === localStream.runId && localStream.pendingApproval ? (
+                  <div className="mt-2 p-3 rounded-[10px] bg-surface-raised border border-surface flex flex-col gap-2 max-w-[520px]">
+                    <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-normal">
+                      <Icon name="shield" size={14} className="text-warning-on-quiet shrink-0" />
+                      <span>{localStream.pendingApproval.title}</span>
+                    </div>
+                    <p className="text-[12px] text-quiet m-0">
+                      {localStream.pendingApproval.summary}
+                    </p>
+                    {localStream.pendingApproval.inputPreview ? (
+                      <pre className="m-0 p-2 rounded-[6px] bg-surface-lowered text-[11px] font-mono text-normal overflow-x-auto max-h-[120px]">
+                        {localStream.pendingApproval.inputPreview}
+                      </pre>
+                    ) : null}
+                    <div className="flex items-center gap-2 pt-1 flex-wrap">
+                      <button
+                        type="button"
+                        className="h-7 px-3 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12px] font-medium"
+                        onClick={() =>
+                          onRespondLocalApproval?.(
+                            localStream.pendingApproval!.runId,
+                            localStream.pendingApproval!.requestId,
+                            "approve",
+                          )
+                        }
+                      >
+                        허용
+                      </button>
+                      {localStream.pendingApproval.allowSession ? (
+                        <button
+                          type="button"
+                          className="coop-btn-secondary h-7 px-3 text-[12px]"
+                          onClick={() =>
+                            onRespondLocalApproval?.(
+                              localStream.pendingApproval!.runId,
+                              localStream.pendingApproval!.requestId,
+                              "approve_session",
+                            )
+                          }
+                        >
+                          이번 대화 허용
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="coop-btn-secondary h-7 px-3 text-[12px] text-danger"
+                        onClick={() =>
+                          onRespondLocalApproval?.(
+                            localStream.pendingApproval!.runId,
+                            localStream.pendingApproval!.requestId,
+                            "reject",
+                          )
+                        }
+                      >
+                        거절
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           ))}
@@ -852,6 +937,30 @@ export function RoomConversationPane({
 
       {/* 하단 컴포저 (데스크톱 max-w-[720px] 중앙 정렬) */}
       <div className="px-3 md:px-6 pb-4 md:pb-5 pt-2 shrink-0 bg-surface">
+        {failedLocalSyncs && failedLocalSyncs.length > 0 ? (
+          <div className="max-w-[720px] mx-auto w-full mb-2 flex flex-col gap-1.5">
+            {failedLocalSyncs.map((item) => (
+              <div
+                key={item.runId}
+                className="px-3 py-2 rounded-[10px] bg-warning-quiet border border-surface flex items-center justify-between gap-3 text-[12px]"
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0 text-warning-on-quiet">
+                  <Icon name="warning" size={14} className="shrink-0" />
+                  <span className="truncate">
+                    호스트 스레드 동기화 실패 ({item.providerLabel} · {item.modelId})
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="coop-btn-secondary h-7 px-2.5 text-[11.5px] shrink-0"
+                  onClick={() => onRetryLocalSync?.(item)}
+                >
+                  다시 시도
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="max-w-[720px] mx-auto w-full rounded-[14px] bg-surface-raised border border-surface focus-within:bg-surface focus-within:border-brand/45 focus-within:ring-2 focus-within:ring-brand/8 transition-all">
           {replyTo ? (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-surface/80 text-[12px]">
@@ -955,19 +1064,42 @@ export function RoomConversationPane({
               </Tooltip>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <span className="hidden sm:inline text-[11px] text-quiet/75">
-                Enter 전송 · Shift+Enter 줄바꿈
-              </span>
-              <button
-                type="button"
-                className="w-8 h-8 rounded-full bg-brand hover:opacity-90 text-brand-on-loud inline-flex items-center justify-center disabled:opacity-35 transition-colors shrink-0"
-                aria-label="메시지 전송"
-                disabled={!canSend}
-                onClick={() => composerRef.current?.submit()}
-              >
-                <Icon name="send" size={15} />
-              </button>
+            <div className="flex items-center gap-2">
+              {isDesktopRuntime() &&
+              room.kind === "bot_dm" &&
+              modelSelection &&
+              onChangeModelSelection ? (
+                <ComposerModelPicker
+                  serverModelLabel={room.overrideModel ?? `${room.title} (서버 기본)`}
+                  selection={modelSelection}
+                  disabled={Boolean(localStream)}
+                  onSelect={onChangeModelSelection}
+                />
+              ) : (
+                <span className="hidden sm:inline text-[11px] text-quiet/75">
+                  Enter 전송 · Shift+Enter 줄바꿈
+                </span>
+              )}
+              {localStream ? (
+                <button
+                  type="button"
+                  className="w-8 h-8 rounded-full bg-danger-quiet hover:opacity-90 text-danger inline-flex items-center justify-center transition-colors shrink-0"
+                  aria-label="응답 중지"
+                  onClick={() => onCancelLocalTurn?.(localStream.runId)}
+                >
+                  <Icon name="stop" size={14} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="w-8 h-8 rounded-full bg-brand hover:opacity-90 text-brand-on-loud inline-flex items-center justify-center disabled:opacity-35 transition-colors shrink-0"
+                  aria-label="메시지 전송"
+                  disabled={!canSend}
+                  onClick={() => composerRef.current?.submit()}
+                >
+                  <Icon name="send" size={15} />
+                </button>
+              )}
             </div>
           </div>
         </div>

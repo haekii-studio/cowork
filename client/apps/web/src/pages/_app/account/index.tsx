@@ -20,6 +20,7 @@ import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { ACCOUNT_NAV_ITEMS, type DenNavPath } from "@/shared/ui/layout/nav";
@@ -110,7 +111,7 @@ function AccountMobileMenu() {
 
         <section aria-label="개인 설정 메뉴" className="coop-settings-mobile-group">
           <div className="coop-settings-mobile-card">
-            {ACCOUNT_NAV_ITEMS.map((item) => (
+            {ACCOUNT_NAV_ITEMS.filter((item) => !item.desktopOnly || isDesktopRuntime()).map((item) => (
               <Link
                 key={item.id ?? item.to}
                 to={mobileTarget(item.to)}

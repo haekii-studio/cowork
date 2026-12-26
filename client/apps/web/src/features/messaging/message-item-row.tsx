@@ -260,9 +260,15 @@ export function MessageItemRow({
                     {optimistic ? "전송 중..." : formatClockTime(message.createdAt)}
                   </time>
                   {message.modelUsed ? (
-                    <span className="text-[11px] text-quiet/75 font-mono">
-                      {message.modelUsed}
-                    </span>
+                    message.modelUsed.startsWith("local:") ? (
+                      <span className="inline-flex items-center gap-1 h-4 px-1.5 rounded-[4px] bg-surface-lowered text-[10.5px] font-mono text-quiet">
+                        로컬 · {message.modelUsed.slice("local:".length)}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-quiet/75 font-mono">
+                        {message.modelUsed}
+                      </span>
+                    )
                   ) : null}
                 </div>
               ) : null}

@@ -1396,6 +1396,12 @@ export interface ChatMessagesPageView {
   newestSeq: number | null;
 }
 
+export interface SyncLocalRunResultView {
+  userMessage: ChatMessageView;
+  assistantMessage: ChatMessageView;
+  duplicate: boolean;
+}
+
 export interface ChatRoomDetailView extends ChatRoomSummaryView {
   members: ChatRoomMemberView[];
   pendingApprovals: ChatApprovalView[];

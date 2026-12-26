@@ -5,6 +5,7 @@ import { meQueryOptions } from "@/shared/api/den-api";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
@@ -70,11 +71,14 @@ export function SettingsShell({
       ? ADMIN_NAV_GROUPS
       : [{ label: "내 설정", items: ACCOUNT_NAV_ITEMS }];
 
+  const desktop = isDesktopRuntime();
   const groups: readonly NavGroup[] = rawGroups
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => !item.requiredPermission || hasPermission(me, item.requiredPermission),
+        (item) =>
+          (!item.desktopOnly || desktop) &&
+          (!item.requiredPermission || hasPermission(me, item.requiredPermission)),
       ),
     }))
     .filter((group) => group.items.length > 0);

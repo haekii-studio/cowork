@@ -1,3 +1,4 @@
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import type { PermissionKey } from "@/shared/api/types";
 import type { IconName } from "@/shared/ui/icon";
 
@@ -19,6 +20,8 @@ export type DenNavPath =
   | "/account/bot"
   | "/account/display"
   | "/account/developer"
+  | "/account/local-providers"
+  | "/account/mcp"
   | "/admin"
   | "/admin/git"
   | "/admin/agents"
@@ -45,6 +48,7 @@ export interface NavItem {
   icon: IconName;
   exact?: boolean;
   adminOnly?: boolean;
+  desktopOnly?: boolean;
   requiredPermission?: PermissionKey;
   disabled?: boolean;
   soonLabel?: string;
@@ -151,6 +155,24 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "보안",
     description: "비밀번호 · 로그인 기기 · SSO 연결 · MCP 토큰",
     icon: "shield-lock",
+  },
+  {
+    id: "acc-local-providers",
+    to: "/account/local-providers",
+    label: "로컬 프로바이더",
+    shortLabel: "프로바이더",
+    description: "Claude · Codex · Antigravity CLI 연결 및 다중 계정 관리",
+    icon: "cpu-bolt",
+    desktopOnly: true,
+  },
+  {
+    id: "acc-local-mcp",
+    to: "/account/mcp",
+    label: "도구 / MCP",
+    shortLabel: "MCP",
+    description: "로컬 에이전트 MCP 자동 탐색 및 가져오기",
+    icon: "plug",
+    desktopOnly: true,
   },
 ];
 
@@ -318,9 +340,10 @@ export function getSpaceTitle(space: NavSpace): string {
 }
 
 export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
+  const desktop = isDesktopRuntime();
   return [
     ...WORKSPACE_NAV_ITEMS,
-    ...ACCOUNT_NAV_ITEMS,
+    ...ACCOUNT_NAV_ITEMS.filter((item) => !item.desktopOnly || desktop),
     ...(isAdmin ? ADMIN_NAV_ITEMS.filter((item) => !item.disabled) : []),
   ];
 }

@@ -28,6 +28,8 @@ import { Route as AppAccountBotRouteImport } from './../../pages/_app/account/bo
 import { Route as AppAccountChatRouteImport } from './../../pages/_app/account/chat'
 import { Route as AppAccountDeveloperRouteImport } from './../../pages/_app/account/developer'
 import { Route as AppAccountDisplayRouteImport } from './../../pages/_app/account/display'
+import { Route as AppAccountLocalProvidersRouteImport } from './../../pages/_app/account/local-providers'
+import { Route as AppAccountMcpRouteImport } from './../../pages/_app/account/mcp'
 import { Route as AppAccountNotificationsRouteImport } from './../../pages/_app/account/notifications'
 import { Route as AppAccountProfileRouteImport } from './../../pages/_app/account/profile'
 import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/index'
@@ -152,6 +154,17 @@ const AppAccountDeveloperRoute = AppAccountDeveloperRouteImport.update({
 const AppAccountDisplayRoute = AppAccountDisplayRouteImport.update({
   id: '/account/display',
   path: '/account/display',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountLocalProvidersRoute =
+  AppAccountLocalProvidersRouteImport.update({
+    id: '/account/local-providers',
+    path: '/account/local-providers',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppAccountMcpRoute = AppAccountMcpRouteImport.update({
+  id: '/account/mcp',
+  path: '/account/mcp',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAccountNotificationsRoute = AppAccountNotificationsRouteImport.update({
@@ -328,6 +341,8 @@ export interface FileRoutesByFullPath {
   '/account/chat': typeof AppAccountChatRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
+  '/account/local-providers': typeof AppAccountLocalProvidersRoute
+  '/account/mcp': typeof AppAccountMcpRoute
   '/account/notifications': typeof AppAccountNotificationsRoute
   '/account/profile': typeof AppAccountProfileRoute
   '/admin/agents': typeof AppAdminAgentsRoute
@@ -378,6 +393,8 @@ export interface FileRoutesByTo {
   '/account/chat': typeof AppAccountChatRoute
   '/account/developer': typeof AppAccountDeveloperRoute
   '/account/display': typeof AppAccountDisplayRoute
+  '/account/local-providers': typeof AppAccountLocalProvidersRoute
+  '/account/mcp': typeof AppAccountMcpRoute
   '/account/notifications': typeof AppAccountNotificationsRoute
   '/account/profile': typeof AppAccountProfileRoute
   '/admin/agents': typeof AppAdminAgentsRoute
@@ -431,6 +448,8 @@ export interface FileRoutesById {
   '/_app/account/chat': typeof AppAccountChatRoute
   '/_app/account/developer': typeof AppAccountDeveloperRoute
   '/_app/account/display': typeof AppAccountDisplayRoute
+  '/_app/account/local-providers': typeof AppAccountLocalProvidersRoute
+  '/_app/account/mcp': typeof AppAccountMcpRoute
   '/_app/account/notifications': typeof AppAccountNotificationsRoute
   '/_app/account/profile': typeof AppAccountProfileRoute
   '/_app/admin/agents': typeof AppAdminAgentsRoute
@@ -484,6 +503,8 @@ export interface FileRouteTypes {
     | '/account/chat'
     | '/account/developer'
     | '/account/display'
+    | '/account/local-providers'
+    | '/account/mcp'
     | '/account/notifications'
     | '/account/profile'
     | '/admin/agents'
@@ -534,6 +555,8 @@ export interface FileRouteTypes {
     | '/account/chat'
     | '/account/developer'
     | '/account/display'
+    | '/account/local-providers'
+    | '/account/mcp'
     | '/account/notifications'
     | '/account/profile'
     | '/admin/agents'
@@ -586,6 +609,8 @@ export interface FileRouteTypes {
     | '/_app/account/chat'
     | '/_app/account/developer'
     | '/_app/account/display'
+    | '/_app/account/local-providers'
+    | '/_app/account/mcp'
     | '/_app/account/notifications'
     | '/_app/account/profile'
     | '/_app/admin/agents'
@@ -763,6 +788,20 @@ declare module '@tanstack/react-router' {
       path: '/account/display'
       fullPath: '/account/display'
       preLoaderRoute: typeof AppAccountDisplayRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/local-providers': {
+      id: '/_app/account/local-providers'
+      path: '/account/local-providers'
+      fullPath: '/account/local-providers'
+      preLoaderRoute: typeof AppAccountLocalProvidersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/mcp': {
+      id: '/_app/account/mcp'
+      path: '/account/mcp'
+      fullPath: '/account/mcp'
+      preLoaderRoute: typeof AppAccountMcpRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/account/notifications': {
@@ -1051,6 +1090,8 @@ interface AppRouteChildren {
   AppAccountChatRoute: typeof AppAccountChatRoute
   AppAccountDeveloperRoute: typeof AppAccountDeveloperRoute
   AppAccountDisplayRoute: typeof AppAccountDisplayRoute
+  AppAccountLocalProvidersRoute: typeof AppAccountLocalProvidersRoute
+  AppAccountMcpRoute: typeof AppAccountMcpRoute
   AppAccountNotificationsRoute: typeof AppAccountNotificationsRoute
   AppAccountProfileRoute: typeof AppAccountProfileRoute
   AppAppsSlugRoute: typeof AppAppsSlugRoute
@@ -1075,6 +1116,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountChatRoute: AppAccountChatRoute,
   AppAccountDeveloperRoute: AppAccountDeveloperRoute,
   AppAccountDisplayRoute: AppAccountDisplayRoute,
+  AppAccountLocalProvidersRoute: AppAccountLocalProvidersRoute,
+  AppAccountMcpRoute: AppAccountMcpRoute,
   AppAccountNotificationsRoute: AppAccountNotificationsRoute,
   AppAccountProfileRoute: AppAccountProfileRoute,
   AppAppsSlugRoute: AppAppsSlugRoute,

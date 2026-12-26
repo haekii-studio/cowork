@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
+import { initLocalProvidersBridge } from "@/features/local-providers/local-provider-store";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import {
   setBackgroundHostState,
@@ -52,9 +53,12 @@ export function DesktopHostBridgeSync() {
       })();
     });
 
+    const unsubProviders = initLocalProvidersBridge();
+
     return () => {
       unsubBg?.();
       unsubActivated?.();
+      unsubProviders();
     };
   }, [navigate, toast]);
 

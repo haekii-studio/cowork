@@ -39,6 +39,7 @@ import { MESSAGING_QUERY, type MessagingQuery } from "../messaging.query";
 import type {
   ListMessagesQuery,
   SendMessageRequest,
+  SyncLocalRunRequest,
   ToggleReactionRequest,
   UploadAttachmentRequest,
 } from "../messaging.requests";
@@ -47,6 +48,7 @@ import type {
   ChatMessagesPageView,
   ChatMessageView,
   ChatReactionSummaryView,
+  SyncLocalRunResultView,
 } from "../messaging.views";
 import { BotTurnOrchestrator } from "../runtime/bot-turn.orchestrator";
 import { MessagingPresenter } from "../runtime/messaging-presenter";
@@ -347,6 +349,173 @@ export class MessagesService {
     }
 
     return view!;
+  }
+
+  /**
+   * 데스크톱 로컬 프로바이더에서 실행을 마친 질문·응답 쌍을 1:1 에이전트 대화방에 멱등 저장합니다.
+   * 서버 봇 자동 응답은 중복 실행되지 않도록 의도적으로 트리거하지 않습니다.
+   */
+  async syncLocalRun(
+    principal: AuthPrincipal,
+    roomId: string,
+    body: SyncLocalRunRequest,
+  ): Promise<SyncLocalRunResultView> {
+    const now = this.clock.now();
+    const userClientMsgId = `local-run-user:${body.clientRunId}`;
+    const botClientMsgId = `local-run-bot:${body.clientRunId}`;
+
+    const writeResult = await this.tx.inWriteTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      const membership = room
+        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        : null;
+      if (!room || !membership) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+      if (room.kind !== "bot_dm") {
+        throw new BusinessException(
+          MessagingErrorCode.MESSAGE_FORBIDDEN,
+          "로컬 프로바이더 대화 동기화는 1:1 에이전트 대화방에서만 지원됩니다.",
+        );
+      }
+
+      const [existingUser, existingBot] = await Promise.all([
+        this.messageRepo.findMessageByClientId(roomId, userClientMsgId),
+        this.messageRepo.findMessageByClientId(roomId, botClientMsgId),
+      ]);
+      const activeMembers = await this.roomRepo.listActiveMembers(roomId);
+      if (existingUser && existingBot) {
+        return {
+          duplicate: true,
+          userMessage: existingUser,
+          assistantMessage: existingBot,
+          replyTarget: null as ChatMessage | null,
+          activeMembers,
+        };
+      }
+
+      const replyTarget = body.replyToMessageId
+        ? await this.messageRepo.findMessageById(body.replyToMessageId)
+        : null;
+      // 타 대화방 메시지를 답장 대상으로 인용해 원문이 노출되는 IDOR를 차단합니다.
+      if (body.replyToMessageId && (!replyTarget || replyTarget.roomId !== roomId)) {
+        throw new BusinessException(
+          MessagingErrorCode.MESSAGE_NOT_FOUND,
+          "답장 대상 메시지를 이 대화방에서 찾을 수 없습니다.",
+        );
+      }
+
+      const activeBotIds = activeMembers
+        .filter((m) => m.memberType === "bot" && m.botId)
+        .map((m) => m.botId!);
+      const primaryBotId = room.primaryBotId ?? activeBotIds[0] ?? null;
+
+      const userSeq = await this.roomRepo.allocateNextSeq(roomId);
+      const userMessage = ChatMessage.create({
+        id: crypto.randomUUID(),
+        roomId,
+        seq: userSeq,
+        clientMsgId: userClientMsgId,
+        senderType: "user",
+        senderUserId: principal.userId,
+        messageKind: "text",
+        bodyText: body.promptText,
+        replyToMessageId: body.replyToMessageId ?? null,
+        now,
+      });
+
+      const botSeq = await this.roomRepo.allocateNextSeq(roomId);
+      const mappedToolCalls = body.toolCalls.map((call) => ({
+        callId: call.callId,
+        toolName: call.toolName,
+        source: "mcp" as const,
+        args: call.inputPreview ? { preview: call.inputPreview } : {},
+        resultPreview: call.outputPreview ?? call.summary ?? "",
+        status:
+          call.status === "failed"
+            ? ("error" as const)
+            : ("ok" as const),
+      }));
+
+      const assistantMessage = ChatMessage.create({
+        id: crypto.randomUUID(),
+        roomId,
+        seq: botSeq,
+        clientMsgId: botClientMsgId,
+        senderType: "bot",
+        senderBotId: primaryBotId,
+        messageKind: "text",
+        bodyText: body.replyText,
+        replyToMessageId: null,
+        toolCalls: mappedToolCalls,
+        modelUsed: `local:${body.providerKind}/${body.modelId}`,
+        now,
+      });
+
+      await this.messageRepo.saveMessage(userMessage);
+      await this.messageRepo.saveMessage(assistantMessage);
+
+      room.recordMessage(botSeq, assistantMessage.previewText(0), now);
+      await this.roomRepo.saveRoom(room);
+      membership.markRead(botSeq);
+      await this.roomRepo.saveMember(membership);
+
+      return {
+        duplicate: false,
+        userMessage,
+        assistantMessage,
+        replyTarget,
+        activeMembers,
+      };
+    });
+
+    const userIds = [
+      principal.userId,
+      ...(writeResult.replyTarget?.senderUserId ? [writeResult.replyTarget.senderUserId] : []),
+    ];
+    const botIds = [
+      ...(writeResult.assistantMessage.senderBotId ? [writeResult.assistantMessage.senderBotId] : []),
+      ...(writeResult.replyTarget?.senderBotId ? [writeResult.replyTarget.senderBotId] : []),
+    ];
+    const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+
+    const replyMap = new Map<string, ChatMessage>();
+    if (writeResult.replyTarget) {
+      replyMap.set(writeResult.replyTarget.id, writeResult.replyTarget);
+    }
+
+    const [userView, assistantView] = this.presenter.toMessageViews({
+      messages: [writeResult.userMessage, writeResult.assistantMessage],
+      viewerUserId: principal.userId,
+      users,
+      bots,
+      attachmentsByMessageId: new Map(),
+      reactionsByMessageId: new Map(),
+      approvalsByMessageId: new Map(),
+      replyTargetsById: replyMap,
+    });
+
+    if (!writeResult.duplicate) {
+      const memberUserIds = writeResult.activeMembers
+        .filter((m) => m.memberType === "user" && m.userId)
+        .map((m) => m.userId!);
+      this.broker.publishToUsers(memberUserIds, {
+        type: "message.created",
+        roomId,
+        message: userView,
+      });
+      this.broker.publishToUsers(memberUserIds, {
+        type: "message.created",
+        roomId,
+        message: assistantView,
+      });
+    }
+
+    return {
+      userMessage: userView!,
+      assistantMessage: assistantView!,
+      duplicate: writeResult.duplicate,
+    };
   }
 
   async deleteMessage(

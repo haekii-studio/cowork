@@ -50,6 +50,7 @@ import type {
   ChatRoomKind,
   ChatRoomSummaryView,
   ChatRoomType,
+  SyncLocalRunResultView,
   RoomNotifyMode,
   AgentApprovalPolicy,
   AgentThinkingOverride,
@@ -1596,6 +1597,33 @@ export const denApi = {
     ) =>
       apiRequest<ChatMessageView>(
         `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    syncLocalRun: (
+      roomId: string,
+      payload: {
+        clientRunId: string;
+        providerKind: "claude" | "codex" | "antigravity";
+        providerLabel: string;
+        modelId: string;
+        promptText: string;
+        replyText: string;
+        replyToMessageId?: string | null;
+        toolCalls: Array<{
+          callId: string;
+          toolName: string;
+          status: "running" | "completed" | "failed";
+          summary?: string;
+          inputPreview?: string;
+          outputPreview?: string;
+        }>;
+      },
+    ) =>
+      apiRequest<SyncLocalRunResultView>(
+        `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/local-runs`,
         {
           method: "POST",
           body: JSON.stringify(payload),
