@@ -10,7 +10,7 @@ import { OAuthScopeGuard } from "../oauth-scope.guard";
 import { TeamService } from "../team/team.service";
 
 /**
- * 외부 인앱(호호코워크 등)에 조직 멤버·팀 트리·대표 소속 팀을 제공하는 파운데이션 API입니다.
+ * 외부 연결 앱에 조직 멤버·팀 트리·대표 소속 팀을 제공하는 파운데이션 API입니다.
  */
 @ApiTags("foundation-org")
 @Controller("api/v1/foundation/org")

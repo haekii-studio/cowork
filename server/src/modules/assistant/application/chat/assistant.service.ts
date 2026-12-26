@@ -127,7 +127,7 @@ export class AssistantService {
       if (existingPersonal) {
         throw new BusinessException(
           AssistantErrorCode.BOT_FORBIDDEN,
-          "개인 봇은 사용자당 1개만 사용할 수 있습니다. 내 봇 설정에서 기존 비서를 꾸며 사용해 주세요.",
+          "기본 에이전트는 사용자당 1개만 사용할 수 있습니다. 기존 기본 에이전트를 설정하거나 워크스페이스 에이전트를 추가해 주세요.",
         );
       }
     }
@@ -135,7 +135,7 @@ export class AssistantService {
     if (body.scope === "org" && principal.role !== "owner" && principal.role !== "admin") {
       throw new BusinessException(
         AssistantErrorCode.BOT_FORBIDDEN,
-        "조직 봇은 owner 또는 admin만 생성할 수 있습니다.",
+        "워크스페이스 에이전트는 권한이 있는 관리자만 생성할 수 있습니다.",
       );
     }
 
@@ -261,7 +261,7 @@ export class AssistantService {
     if (body.itemType === "skill" && detail.runtime === "workspace") {
       throw new BusinessException(
         AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
-        "코딩 에이전트 전용 스킬은 웹 AI 비서에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
+        "코딩 에이전트 전용 스킬은 워크스페이스 에이전트에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
       );
     }
 

@@ -35,15 +35,12 @@ export class AssistantProfile {
     displayName?: string;
     now: Date;
   }): AssistantProfile {
-    const baseName = params.displayName?.trim()
-      ? `${params.displayName.trim()}의 개인 비서`
-      : "Co-op 개인 비서";
     return new AssistantProfile({
       id: params.id,
       scope: "personal",
       ownerUserId: params.ownerUserId,
-      name: baseName.slice(0, AssistantProfile.MAX_NAME_LENGTH),
-      description: "회사 지식과 내 기억을 바탕으로 업무를 돕는 1:1 개인 비서",
+      name: "Co-op 에이전트",
+      description: "워크스페이스 지식과 대화 맥락을 바탕으로 업무를 돕는 기본 에이전트",
       avatarShape: "cat",
       avatarColor: "emerald",
       avatarUrl: null,
@@ -81,12 +78,12 @@ export class AssistantProfile {
 
     if (!name || name.length > AssistantProfile.MAX_NAME_LENGTH) {
       throw new DomainRuleViolation(
-        `봇 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
+        `에이전트 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
       );
     }
     if (description.length > AssistantProfile.MAX_DESCRIPTION_LENGTH) {
       throw new DomainRuleViolation(
-        `봇 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
+        `에이전트 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
       );
     }
     if (systemInstructions.length > AssistantProfile.MAX_INSTRUCTIONS_LENGTH) {
@@ -173,17 +170,17 @@ export class AssistantProfile {
 
     if (!nextName || nextName.length > AssistantProfile.MAX_NAME_LENGTH) {
       throw new DomainRuleViolation(
-        `비서 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
+        `에이전트 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
       );
     }
     if (nextDesc.length > AssistantProfile.MAX_DESCRIPTION_LENGTH) {
       throw new DomainRuleViolation(
-        `봇 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
+        `에이전트 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
       );
     }
     if (nextInstructions.length > AssistantProfile.MAX_INSTRUCTIONS_LENGTH) {
       throw new DomainRuleViolation(
-        `개인 지침은 최대 ${AssistantProfile.MAX_INSTRUCTIONS_LENGTH}자까지 입력할 수 있습니다.`,
+        `응답 지침은 최대 ${AssistantProfile.MAX_INSTRUCTIONS_LENGTH}자까지 입력할 수 있습니다.`,
       );
     }
     if (nextModel && nextModel.length > 120) {
@@ -227,7 +224,7 @@ export class AssistantProfile {
 
   softDelete(now: Date): void {
     if (this.scope === "personal" && this.isDefault) {
-      throw new DomainRuleViolation("기본 개인 비서는 삭제할 수 없습니다.");
+      throw new DomainRuleViolation("기본 에이전트는 삭제할 수 없습니다.");
     }
     this.assign({ deletedAt: now, updatedAt: now });
   }
@@ -237,7 +234,7 @@ export class AssistantProfile {
   ): ReadonlyArray<BotRoutineConfig> {
     if (routines.length > AssistantProfile.MAX_ROUTINES) {
       throw new DomainRuleViolation(
-        `루틴은 봇당 최대 ${AssistantProfile.MAX_ROUTINES}개까지 등록할 수 있습니다.`,
+        `루틴은 에이전트당 최대 ${AssistantProfile.MAX_ROUTINES}개까지 등록할 수 있습니다.`,
       );
     }
     return routines.map((r) => ({

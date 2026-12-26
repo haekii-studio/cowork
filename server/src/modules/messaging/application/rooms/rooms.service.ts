@@ -218,7 +218,7 @@ export class RoomsService {
     if (room.kind !== "group") {
       throw new BusinessException(
         MessagingErrorCode.ROOM_FORBIDDEN,
-        "그룹 대화방에만 참여자나 봇을 초대할 수 있습니다.",
+        "그룹 대화방에만 참여자나 에이전트를 초대할 수 있습니다.",
       );
     }
 
@@ -334,7 +334,7 @@ export class RoomsService {
       if (!isSelf && !isRoomOwner && principal.role !== "owner" && principal.role !== "admin") {
         throw new BusinessException(
           MessagingErrorCode.ROOM_FORBIDDEN,
-          "방 소유자만 다른 참여자나 봇을 내보낼 수 있습니다.",
+          "방 소유자만 다른 참여자나 에이전트를 내보낼 수 있습니다.",
         );
       }
 
@@ -422,7 +422,7 @@ export class RoomsService {
         seq,
         senderType: "system",
         messageKind: "context_reset",
-        bodyText: `${principal.displayName}님이 봇 대화 문맥을 초기화했습니다. 이후 메시지는 새 문맥으로 처리됩니다.`,
+        bodyText: `${principal.displayName}님이 에이전트 대화 문맥을 초기화했습니다. 이후 메시지는 새 문맥으로 처리됩니다.`,
         now,
       });
       await this.messageRepo.saveMessage(divider);

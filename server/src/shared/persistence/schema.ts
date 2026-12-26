@@ -903,7 +903,7 @@ export const assistantProfiles = pgTable(
     ownerUserId: uuid("owner_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    name: text("name").notNull().default("Den 개인 비서"),
+    name: text("name").notNull().default("Co-op 에이전트"),
     description: text("description").notNull().default(""),
     avatarShape: text("avatar_shape").notNull().default("cat"),
     avatarColor: text("avatar_color").notNull().default("emerald"),
@@ -1082,8 +1082,8 @@ export const assistantApprovals = pgTable(
 
 export const workspaceBranding = pgTable("workspace_branding", {
   id: text("id").primaryKey(),
-  name: text("name").notNull().default("Den"),
-  tagline: text("tagline").notNull().default("AI 회사 본부 · 온톨로지 · 마켓스토어"),
+  name: text("name").notNull().default("Co-op"),
+  tagline: text("tagline").notNull().default("팀의 대화와 사내 앱이 모이는 공간"),
   themeColor: text("theme_color").notNull().default("#111318"),
   logoVersion: integer("logo_version").notNull().default(0),
   logoFile: text("logo_file"),

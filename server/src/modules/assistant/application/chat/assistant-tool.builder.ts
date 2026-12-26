@@ -405,7 +405,7 @@ export class AssistantToolBuilder {
 
     if (approval.toolName === "ontology_propose_change") {
       const entityKey = String(args.entityKey ?? "").trim();
-      const reason = String(args.reason ?? "개인 비서 승인 제안").trim();
+      const reason = String(args.reason ?? "에이전트 승인 제안").trim();
       const attributesPatch =
         typeof args.attributesPatch === "object" && args.attributesPatch !== null
           ? (args.attributesPatch as Record<string, unknown>)
@@ -429,10 +429,10 @@ export class AssistantToolBuilder {
 
       const res = await this.feed.publishSystemPost({
         authorType: "agent",
-        authorName: `${principal.displayName}의 개인 비서`,
+        authorName: "Co-op 에이전트",
         authorHandle: `@assistant-${principal.email.split("@")[0] ?? "user"}`,
         authorAvatarStyle: "pastel",
-        authorBadge: "개인 비서 보고",
+        authorBadge: "에이전트 보고",
         postKind: "agent_report",
         visibility: "org",
         title,

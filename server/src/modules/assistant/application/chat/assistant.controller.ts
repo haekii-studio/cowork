@@ -45,14 +45,14 @@ export class AssistantController {
   constructor(@Inject(AssistantService) private readonly service: AssistantService) {}
 
   @Get("bots")
-  @ApiOperation({ summary: "사용 가능한 개인 봇 및 조직 봇 목록 조회" })
+  @ApiOperation({ summary: "사용 가능한 기본 및 워크스페이스 에이전트 목록 조회" })
   listBots(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantProfileView[]> {
     return this.service.listBots(principal);
   }
 
   @Post("bots")
   @HttpCode(201)
-  @ApiOperation({ summary: "새 개인 봇 또는 조직 봇(관리자 전용) 생성" })
+  @ApiOperation({ summary: "새 에이전트(기본 또는 워크스페이스 에이전트) 생성" })
   createBot(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateBotRequest) body: CreateBotRequest,
@@ -82,7 +82,7 @@ export class AssistantController {
 
   @Delete("bots/:botId")
   @HttpCode(204)
-  @ApiOperation({ summary: "봇 소프트 삭제 (기본 개인 봇은 삭제 불가)" })
+  @ApiOperation({ summary: "에이전트 소프트 삭제 (기본 에이전트는 삭제 불가)" })
   async deleteBot(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("botId") botId: string,
@@ -153,14 +153,14 @@ export class AssistantController {
   }
 
   @Get("profile")
-  @ApiOperation({ summary: "기본 개인 비서 프로필 · 활성 LLM 상태 · 장착 목록 조회" })
+  @ApiOperation({ summary: "기본 에이전트 프로필 · 활성 LLM 상태 · 장착 목록 조회" })
   getProfile(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantProfileView> {
     return this.service.getProfile(principal);
   }
 
   @Patch("profile")
   @HttpCode(200)
-  @ApiOperation({ summary: "기본 개인 비서 이름 · 개인 지침 · 선호 LLM 모델 수정" })
+  @ApiOperation({ summary: "기본 에이전트 이름 · 응답 지침 · 선호 LLM 모델 수정" })
   updateProfile(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(UpdateAssistantProfileRequest) body: UpdateAssistantProfileRequest,
@@ -170,7 +170,7 @@ export class AssistantController {
 
   @Post("equipments")
   @HttpCode(201)
-  @ApiOperation({ summary: "기본 개인 비서에 마켓스토어 스킬 또는 승인 원격 MCP 장착" })
+  @ApiOperation({ summary: "기본 에이전트에 마켓스토어 스킬 또는 승인 원격 MCP 장착" })
   equip(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(EquipCatalogItemRequest) body: EquipCatalogItemRequest,
@@ -180,7 +180,7 @@ export class AssistantController {
 
   @Delete("equipments/:canonicalKey")
   @HttpCode(200)
-  @ApiOperation({ summary: "기본 개인 비서에 장착된 스킬 또는 원격 MCP 해제" })
+  @ApiOperation({ summary: "기본 에이전트에 장착된 스킬 또는 원격 MCP 해제" })
   unequip(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("canonicalKey") canonicalKey: string,
@@ -189,14 +189,14 @@ export class AssistantController {
   }
 
   @Get("memories")
-  @ApiOperation({ summary: "기본 개인 비서의 개인 장기 기억 목록 조회 (본인 전용)" })
+  @ApiOperation({ summary: "기본 에이전트의 장기 기억 목록 조회 (본인 전용)" })
   listMemories(@CurrentPrincipal() principal: AuthPrincipal): Promise<AssistantMemoryView[]> {
     return this.service.listMemories(principal);
   }
 
   @Post("memories")
   @HttpCode(201)
-  @ApiOperation({ summary: "기본 개인 비서의 개인 장기 기억 항목 수동 추가 (본인 전용)" })
+  @ApiOperation({ summary: "기본 에이전트의 장기 기억 항목 수동 추가 (본인 전용)" })
   createMemory(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateMemoryRequest) body: CreateMemoryRequest,
