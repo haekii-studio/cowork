@@ -4,7 +4,7 @@ import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   RequireScope,
   type AuthPrincipal,
 } from "../../../identity";
@@ -22,7 +22,7 @@ export class FeedSourceController {
   constructor(@Inject(FeedSourceService) private readonly feedService: FeedSourceService) {}
 
   @Get()
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.read")
   @RequireScope("catalog:read")
   @ApiOperation({ summary: "단방향 공개/제품 피드 소스 목록 조회 (관리자 전용)" })
   list(): Promise<FeedSourceView[]> {
@@ -31,7 +31,7 @@ export class FeedSourceController {
 
   @Post()
   @HttpCode(201)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
   @ApiOperation({ summary: "단방향 수집 피드 소스 등록" })
   create(@ValidatedBody(CreateFeedSourceRequest) body: CreateFeedSourceRequest): Promise<FeedSourceView> {
@@ -40,7 +40,7 @@ export class FeedSourceController {
 
   @Post(":slug/sync")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
   @ApiOperation({ summary: "지정 피드 소스 단방향(Public -> Private) 즉시 동기화 실행" })
   sync(
@@ -52,7 +52,7 @@ export class FeedSourceController {
 
   @Patch(":slug")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
   @ApiOperation({ summary: "공개 피드 소스 활성/비활성 전환" })
   update(
@@ -64,7 +64,7 @@ export class FeedSourceController {
 
   @Delete(":slug")
   @HttpCode(204)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
   @ApiOperation({ summary: "피드 소스 소프트 삭제" })
   async remove(@Param("slug") slug: string): Promise<void> {

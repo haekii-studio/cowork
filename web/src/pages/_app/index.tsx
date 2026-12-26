@@ -50,7 +50,7 @@ type VisibilityFilter = "all" | FeedVisibility;
 function FeedHomePage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { openSearch } = usePageChrome();
-  const { avatarStyle } = useDenTheme();
+  const { crew } = useDenTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const isAdmin = isAdminRole(user.role);
@@ -90,8 +90,8 @@ function FeedHomePage() {
   });
 
   const myAvatarSrc = useMemo(
-    () => avatarPresetDataUri({ style: avatarStyle, seed: user.id }),
-    [avatarStyle, user.id],
+    () => avatarPresetDataUri({ crew, seed: user.id }),
+    [crew, user.id],
   );
 
   const reactionMutation = useMutation({

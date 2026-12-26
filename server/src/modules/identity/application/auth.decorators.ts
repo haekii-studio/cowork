@@ -2,6 +2,7 @@ import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestj
 import type { FastifyRequest } from "fastify";
 import { BusinessException } from "../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../shared/error/error-code";
+import type { PermissionKey } from "../domain/role/permission-key";
 import type {
   AuthPrincipal,
   OAuthAccessContext,
@@ -11,6 +12,7 @@ import type {
 } from "../identity.facade";
 
 export const REQUIRED_ROLES_KEY = "den:required_roles";
+export const REQUIRED_PERMISSIONS_KEY = "den:required_permissions";
 export const REQUIRED_SCOPE_KEY = "den:required_scope";
 export const REQUIRED_OAUTH_SCOPES_KEY = "den:required_oauth_scopes";
 
@@ -20,6 +22,8 @@ export interface AuthenticatedFastifyRequest extends FastifyRequest {
 }
 
 export const RequireRoles = (...roles: UserRole[]) => SetMetadata(REQUIRED_ROLES_KEY, roles);
+export const RequirePermissions = (...permissions: PermissionKey[]) =>
+  SetMetadata(REQUIRED_PERMISSIONS_KEY, permissions);
 export const RequireScope = (scope: PatScope) => SetMetadata(REQUIRED_SCOPE_KEY, scope);
 export const RequireOAuthScopes = (...scopes: OAuthScope[]) =>
   SetMetadata(REQUIRED_OAUTH_SCOPES_KEY, scopes);

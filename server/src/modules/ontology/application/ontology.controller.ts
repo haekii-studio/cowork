@@ -18,7 +18,7 @@ import { ValidatedBody, ValidatedQuery } from "../../../shared/web/zod-validatio
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   RequireScope,
   type AuthPrincipal,
 } from "../../identity";
@@ -81,11 +81,13 @@ export class OntologyController {
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedBody(CreateOntologyRequest) body: CreateOntologyRequest,
   ): Promise<OntologyEntityDetail> {
-    if (principal.role === "member") {
+    const canWriteVerified =
+      principal.role === "owner" || (principal.permissions ?? []).includes("knowledge.write");
+    if (!canWriteVerified) {
       if (body.status === "verified") {
         throw new BusinessException(
           CommonErrorCode.FORBIDDEN,
-          "레이어 1 verified 상태 지정은 owner 또는 admin만 수행할 수 있습니다.",
+          "레이어 1 verified 상태 지정은 knowledge.write 권한이 필요합니다.",
         );
       }
       return this.service.createEntity({ ...body, status: "needs-review" }, principal.userId);
@@ -102,11 +104,13 @@ export class OntologyController {
     @Param("entityKey") entityKey: string,
     @ValidatedBody(UpdateOntologyRequest) body: UpdateOntologyRequest,
   ): Promise<OntologyEntityDetail> {
-    if (principal.role === "member") {
+    const canWriteVerified =
+      principal.role === "owner" || (principal.permissions ?? []).includes("knowledge.write");
+    if (!canWriteVerified) {
       if (body.status === "verified") {
         throw new BusinessException(
           CommonErrorCode.FORBIDDEN,
-          "레이어 1 verified 승인은 owner 또는 admin만 수행할 수 있습니다.",
+          "레이어 1 verified 승인은 knowledge.write 권한이 필요합니다.",
         );
       }
       return this.service.updateEntity(
@@ -120,7 +124,7 @@ export class OntologyController {
 
   @Post("entities/:entityKey/approve")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("ontology:write")
   @ApiOperation({ summary: "레이어 1 엔티티 verified 승인 전환" })
   approve(
@@ -139,7 +143,7 @@ export class OntologyController {
 
   @Post("entities/:entityKey/rollback")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("ontology:write")
   @ApiOperation({ summary: "특정 리비전 상태로 롤백" })
   rollback(
@@ -163,7 +167,7 @@ export class OntologyController {
 
   @Delete("entities/:entityKey")
   @HttpCode(204)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("ontology:write")
   @ApiOperation({ summary: "레이어 1 엔티티 소프트 삭제" })
   async remove(
@@ -175,7 +179,7 @@ export class OntologyController {
 
   @Post("import/yaml")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("knowledge.write")
   @RequireScope("ontology:write")
   @ApiOperation({ summary: "구 hq map/*.yaml 포맷 시드 일괄 임포트" })
   importYaml(

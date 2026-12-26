@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Avatar,
-  Badge,
-  Button,
-  Spinner,
-  TextField,
-  Tooltip,
-  useToast,
-} from "@haekii-studio/ui-react";
+import { useQuery } from "@tanstack/react-query";
+import { Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import {
+  useSavedBookmarks,
+  useToggleMessageBookmark,
+} from "@/features/workspace/bookmarks-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type {
   AssistantToolCallRecord,
@@ -37,6 +33,7 @@ import {
 } from "@/shared/ui/rich-editor/den-chat-composer-editor";
 import { fileToBase64, readImageDimensions } from "@/shared/ui/rich-editor/editor-utils";
 import { MessageItemRow } from "./message-item-row";
+import { resolveRoomPref } from "./room-prefs-adapter";
 import type { MessagingSocketStatus } from "./use-messaging-socket";
 
 export interface LiveBotStreamState {
@@ -58,10 +55,17 @@ interface RoomConversationPaneProps {
   socketStatus: MessagingSocketStatus;
   activeBotStreams: ReadonlyArray<LiveBotStreamState>;
   typingUsers: ReadonlyArray<{ userId: string; displayName: string }>;
-  inspectorOpen: boolean;
+  participantsOpen: boolean;
+  searchOpen: boolean;
   initialLastReadSeq: number;
   onBackMobile: () => void;
-  onToggleInspector: () => void;
+  onToggleParticipants: () => void;
+  onToggleSearch: () => void;
+  onOpenSettings: () => void;
+  onOpenThread: (message: ChatMessageView) => void;
+  onOpenArtifact: (message: ChatMessageView) => void;
+  onOpenSchedules: () => void;
+  onResetContext: () => void;
   onLoadMoreBefore: () => Promise<void>;
   onSendMessage: (payload: {
     bodyText: string;
@@ -82,13 +86,16 @@ interface RoomConversationPaneProps {
 function formatKoreanDateHeader(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const ymd = new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
+  const now = new Date();
+  const isToday =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  const md = new Intl.DateTimeFormat("ko-KR", {
     month: "long",
     day: "numeric",
   }).format(date);
-  const weekday = new Intl.DateTimeFormat("ko-KR", { weekday: "short" }).format(date);
-  return `${ymd} (${weekday})`;
+  return isToday ? `오늘 · ${md}` : md;
 }
 
 function isSameCalendarDay(aIso: string, bIso: string): boolean {
@@ -125,10 +132,17 @@ export function RoomConversationPane({
   socketStatus,
   activeBotStreams,
   typingUsers,
-  inspectorOpen,
+  participantsOpen,
+  searchOpen,
   initialLastReadSeq,
   onBackMobile,
-  onToggleInspector,
+  onToggleParticipants,
+  onToggleSearch,
+  onOpenSettings,
+  onOpenThread,
+  onOpenArtifact,
+  onOpenSchedules,
+  onResetContext,
   onLoadMoreBefore,
   onSendMessage,
   onDeleteMessage,
@@ -138,9 +152,11 @@ export function RoomConversationPane({
   onTypingChange,
   onPreviewImage,
 }: RoomConversationPaneProps) {
-  const { avatarStyle } = useDenTheme();
-  const queryClient = useQueryClient();
+  const { crew } = useDenTheme();
   const toast = useToast();
+  const pref = resolveRoomPref(room);
+  const bookmarks = useSavedBookmarks();
+  const toggleBookmark = useToggleMessageBookmark();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<DenChatComposerHandle>(null);
@@ -150,12 +166,47 @@ export function RoomConversationPane({
   const [showFormatBar, setShowFormatBar] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessageView | null>(null);
   const [stagedUploads, setStagedUploads] = useState<StagedUploadItem[]>([]);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [activeTouchMsgId, setActiveTouchMsgId] = useState<string | null>(null);
 
-  // '/' 슬래시 명령어 온톨로지 지식 참조 후보 로드 (캐시 재사용)
+  const roomBookmarks = useMemo(
+    () => bookmarks.filter((b) => b.roomId === room.id),
+    [bookmarks, room.id],
+  );
+  const bookmarkedIdSet = useMemo(
+    () => new Set(roomBookmarks.map((b) => b.messageId)),
+    [roomBookmarks],
+  );
+
+  // 답글 집계 (스레드 요약 행 표시)
+  const replyStatsByRootId = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        count: number;
+        lastAt: string;
+        participants: Array<{ name: string; seed: string; isBot: boolean }>;
+      }
+    >();
+    for (const m of messages) {
+      if (!m.replyTo || m.deleted) continue;
+      const rootId = m.replyTo.id;
+      const entry = map.get(rootId) ?? { count: 0, lastAt: m.createdAt, participants: [] };
+      entry.count += 1;
+      entry.lastAt = m.createdAt;
+      const seed = m.senderUserId ?? m.senderBotId ?? m.senderName;
+      if (!entry.participants.some((p) => p.seed === seed)) {
+        entry.participants.push({
+          name: m.senderName,
+          seed,
+          isBot: m.senderType === "bot",
+        });
+      }
+      map.set(rootId, entry);
+    }
+    return map;
+  }, [messages]);
+
   const ontologySuggestQuery = useQuery({
     queryKey: denQueryKeys.ontologyList({ size: 40 }),
     queryFn: () => denApi.ontology.list({ size: 40 }),
@@ -169,7 +220,7 @@ export function RoomConversationPane({
         kind: "bot",
         id: m.botId!,
         label: m.displayName,
-        subtitle: m.botScope === "org" ? "조직 봇" : "개인 봇",
+        subtitle: "에이전트",
         avatarShape: m.avatarShape,
         avatarColor: m.avatarColor,
       }));
@@ -193,36 +244,24 @@ export function RoomConversationPane({
     }));
   }, [ontologySuggestQuery.data]);
 
-  const visibleMessages = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return messages;
-    return messages.filter(
-      (m) =>
-        m.bodyText.toLowerCase().includes(q) ||
-        m.senderName.toLowerCase().includes(q) ||
-        m.attachments.some((a) => a.fileName.toLowerCase().includes(q)),
-    );
-  }, [messages, searchQuery]);
-
   const firstUnreadId = useMemo(() => {
     if (initialLastReadSeq <= 0) return null;
-    const found = visibleMessages.find(
+    const found = messages.find(
       (m) => m.seq > initialLastReadSeq && m.senderUserId !== user.id,
     );
     return found?.id ?? null;
-  }, [visibleMessages, initialLastReadSeq, user.id]);
+  }, [messages, initialLastReadSeq, user.id]);
 
   const getItemKey = useCallback(
     (index: number) => {
-      const m = visibleMessages[index];
-      // 낙관적 전송 -> 서버 확정 전환 시에도 키가 유지되어 DOM 언마운트·높이 오차를 막습니다.
+      const m = messages[index];
       return m ? (m.clientMsgId ?? m.id) : index;
     },
-    [visibleMessages],
+    [messages],
   );
 
   const virtualizer = useVirtualizer({
-    count: visibleMessages.length,
+    count: messages.length,
     getScrollElement: () => scrollRef.current,
     getItemKey,
     estimateSize: () => 84,
@@ -237,8 +276,7 @@ export function RoomConversationPane({
     setShowScrollBottom(false);
   }, []);
 
-  // 새 메시지 또는 봇 스트리밍 시 하단 고정 상태라면 자동 스크롤
-  const lastMsgKey = visibleMessages[visibleMessages.length - 1]?.id ?? "";
+  const lastMsgKey = messages[messages.length - 1]?.id ?? "";
   const streamTextLen = activeBotStreams.reduce((acc, s) => acc + s.text.length, 0);
 
   useEffect(() => {
@@ -253,8 +291,8 @@ export function RoomConversationPane({
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const isNearBottom = distanceFromBottom < 120;
     stuckToBottomRef.current = isNearBottom;
-    setShowScrollBottom(!isNearBottom && visibleMessages.length > 8);
-  }, [visibleMessages.length]);
+    setShowScrollBottom(!isNearBottom && messages.length > 8);
+  }, [messages.length]);
 
   const handleLoadOlder = useCallback(async () => {
     const el = scrollRef.current;
@@ -269,15 +307,13 @@ export function RoomConversationPane({
     });
   }, [onLoadMoreBefore]);
 
-  // 파일 업로드 (react-dropzone + 클립보드 붙여넣기 공용)
   const enqueueFiles = useCallback(
     async (files: File[]) => {
-      if (files.length === 0) return;
       for (const file of files) {
         if (file.size > 15 * 1024 * 1024) {
           toast.show({
             title: "파일 크기 초과",
-            description: `'${file.name}'은(는) 최대 15MB까지 첨부할 수 있습니다.`,
+            description: `'${file.name}'은(는) 최대 15MB까지 첨부할 수 있어요.`,
             color: "warning",
           });
           continue;
@@ -347,35 +383,6 @@ export function RoomConversationPane({
     },
   });
 
-  const pinMutation = useMutation({
-    mutationFn: () => denApi.messaging.updateRoom(room.id, { pinned: !room.pinned }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-    },
-  });
-
-  const muteMutation = useMutation({
-    mutationFn: () => denApi.messaging.updateRoom(room.id, { muted: !room.muted }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-    },
-  });
-
-  const resetContextMutation = useMutation({
-    mutationFn: () => denApi.messaging.resetContext(room.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-      toast.show({
-        title: "봇 문맥을 초기화했습니다.",
-        description: "이전 화면 기록은 남고, 다음 질문부터 새 문맥으로 답합니다.",
-        color: "neutral",
-      });
-    },
-  });
-
   const readyUploads = stagedUploads.filter((u) => u.status === "ready" && u.uploaded);
   const uploadingCount = stagedUploads.filter((u) => u.status === "uploading").length;
   const canSend = (!composerEmpty || readyUploads.length > 0) && uploadingCount === 0;
@@ -415,247 +422,275 @@ export function RoomConversationPane({
     [uploadingCount, stagedUploads, replyTo, onSendMessage],
   );
 
-  const hasBot = room.kind === "bot_dm" || room.botCount > 0;
+  const handleToggleBookmark = useCallback(
+    (msg: ChatMessageView) => {
+      const currentlySaved = bookmarkedIdSet.has(msg.id);
+      void toggleBookmark(msg.id, currentlySaved)
+        .then((saved) => {
+          toast.show({
+            title: saved ? "메시지를 북마크에 저장했어요." : "북마크를 해제했어요.",
+            color: "neutral",
+          });
+        })
+        .catch(() => {
+          toast.show({ title: "북마크를 변경하지 못했어요.", color: "danger" });
+        });
+    },
+    [bookmarkedIdSet, toggleBookmark, toast],
+  );
 
-  const handleOpenSchedules = useCallback(() => {
-    if (!inspectorOpen) {
-      onToggleInspector();
-    }
-    toast.show({
-      title: "봇 예약 일정",
-      description: "우측 정보 패널에서 일정을 관리하거나 채팅으로 자연어 예약 요청을 보낼 수 있습니다.",
-      color: "neutral",
-    });
-  }, [inspectorOpen, onToggleInspector, toast]);
+  const hasBot = room.kind === "bot_dm" || room.botCount > 0;
+  const roomType = pref.roomType ?? (room.kind === "group" ? "channel_public" : "group");
+
   const headerSubtitle = useMemo(() => {
     if (typingUsers.length > 0) {
-      const names = typingUsers.map((t) => t.displayName).join(", ");
-      return `${names}님이 입력 중...`;
+      return `${typingUsers.map((t) => t.displayName).join(", ")}님이 입력 중...`;
     }
     if (room.kind === "bot_dm") {
-      return room.isDefaultPersonalBot ? "내 1:1 개인 비서 · 상시 대화방" : "조직 AI 봇 · 상시 대화방";
+      return room.description || "워크스페이스 에이전트";
     }
     if (room.kind === "group") {
-      return room.botCount > 0
-        ? `참여자 ${room.memberCount}명 (봇 ${room.botCount}개 · @멘션 호출)`
-        : `그룹 대화 · 참여자 ${room.memberCount}명`;
+      return room.description || `참여자 ${room.memberCount}명`;
     }
-    return "1:1 다이렉트 메시지";
+    return "1:1 대화";
   }, [typingUsers, room]);
 
   return (
     <section
-      {...getRootProps({ className: "den-msg-conv-pane" })}
+      {...getRootProps({ className: "relative flex-1 min-w-0 h-full flex flex-col bg-surface" })}
       aria-label={`${room.title} 대화`}
     >
       <input {...getInputProps()} />
 
       {isDragActive ? (
-        <div className="den-msg-drop-overlay" aria-hidden="true">
-          <div className="coop-dropzone-bezel" data-dragging="">
-            <div className="coop-dropzone-inner">
-              <span className="coop-dropzone-icon">
-                <Icon name="upload" variant="duotone" size={26} />
-              </span>
-              <div className="coop-dropzone-copy">
-                <strong className="coop-dropzone-title">파일을 놓아 바로 첨부하세요</strong>
-                <span className="coop-dropzone-desc">
-                  이미지 · 오디오 · PDF · 문서 파일 (최대 15MB)
-                </span>
-              </div>
-            </div>
+        <div
+          className="absolute inset-0 z-30 bg-surface/85 backdrop-blur-sm flex items-center justify-center p-8"
+          aria-hidden="true"
+        >
+          <div className="rounded-[16px] border border-brand/25 bg-surface-raised px-10 py-8 text-center flex flex-col items-center gap-2">
+            <Icon name="upload" variant="duotone" size={28} className="text-normal" />
+            <strong className="text-[15px] font-semibold text-normal">
+              파일을 놓아 바로 첨부하세요
+            </strong>
+            <span className="text-[12.5px] text-quiet">
+              이미지 · PDF · 문서 파일 (최대 15MB)
+            </span>
           </div>
         </div>
       ) : null}
 
-      {/* 상단 대화방 헤더 (데스크탑 풀블리드 + 모바일 뒤로가기 통합) */}
-      <header className="den-msg-conv-head">
-        <div className="den-msg-conv-head-left">
-          <Button
-            variant="plain"
-            size="s"
-            className="den-header-icon-btn den-mobile-only"
-            aria-label="대화방 목록으로 돌아가기"
+      {/* 모바일 플로팅 유리 헤더 */}
+      <header className="coop-mobile-bar">
+        <div className="coop-mobile-bar-left">
+          <button
+            type="button"
+            className="coop-liquid-glass-btn"
+            aria-label="대화 목록으로 돌아가기"
             onClick={onBackMobile}
           >
-            <Icon name="chevron-left" size={20} />
-          </Button>
+            <Icon name="arrow-left" size={17} />
+          </button>
+        </div>
 
+        <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center min-w-0 max-w-[168px] pointer-events-none">
+          <span className="text-[14.5px] font-semibold tracking-[-0.02em] text-normal truncate">
+            {room.kind === "group" && roomType !== "group" ? `# ${room.title}` : room.title}
+          </span>
+          <span className="text-[11px] text-quiet truncate">{headerSubtitle}</span>
+        </div>
+
+        <div className="coop-mobile-bar-right">
+          <button
+            type="button"
+            className="coop-liquid-glass-btn"
+            aria-label="대화 설정"
+            onClick={onOpenSettings}
+          >
+            <Icon name="settings" size={16} />
+          </button>
+          <button
+            type="button"
+            className="coop-liquid-glass-btn"
+            aria-label="참여자 목록 열기"
+            onClick={onToggleParticipants}
+          >
+            <Icon name="users" size={16} />
+          </button>
+        </div>
+      </header>
+
+      {/* 데스크톱 56px 헤더 */}
+      <header className="hidden md:flex h-14 px-6 border-b border-surface items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           {room.kind === "bot_dm" ? (
-            <BotAvatar
-              shape={room.avatarShape ?? "cat"}
-              color={room.avatarColor ?? "emerald"}
-              avatarUrl={room.avatarUrl}
-              size="s"
-            />
+            <span className="w-7 h-7 rounded-[7px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
+              <BotAvatar
+                shape={room.avatarShape ?? "robot"}
+                color={room.avatarColor ?? "blue"}
+                avatarUrl={room.avatarUrl}
+                size="xs"
+                className="!w-5 !h-5"
+              />
+            </span>
           ) : room.kind === "group" ? (
-            <span className="den-msg-group-badge den-msg-group-badge-s" aria-hidden="true">
-              <Icon name="users" variant="duotone" size={16} />
+            <span className="text-normal inline-flex shrink-0">
+              <Icon
+                name={
+                  roomType === "channel_private"
+                    ? "lock"
+                    : roomType === "group"
+                      ? "users"
+                      : "hashtag"
+                }
+                variant="duotone"
+                size={18}
+              />
             </span>
           ) : (
-            <Avatar
-              src={avatarPresetDataUri({
-                style: avatarStyle,
-                seed: room.peerUserId ?? room.title,
-              })}
-              name={room.title}
-              size="s"
-              color="brand"
+            <img
+              src={avatarPresetDataUri({ crew, seed: room.peerUserId ?? room.title })}
+              alt=""
+              className="w-7 h-7 rounded-full bg-surface-lowered shrink-0"
             />
           )}
 
-          <div className="den-msg-conv-title-wrap">
-            <div className="den-msg-conv-title-row">
-              <h2 className="den-msg-conv-title">{room.title}</h2>
-              {socketStatus === "reconnecting" ? (
-                <Badge color="warning" variant="outlined" size="xs">
-                  재연결 중
-                </Badge>
-              ) : null}
-            </div>
-            <span className="den-msg-conv-sub" data-typing={typingUsers.length > 0 ? "" : undefined}>
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-[15.5px] font-semibold tracking-[-0.02em] text-normal m-0 truncate">
+              {room.title}
+            </h1>
+            {room.kind === "bot_dm" ? (
+              <span className="coop-ai-tag" aria-label="에이전트">
+                AI
+              </span>
+            ) : null}
+            {socketStatus === "reconnecting" ? (
+              <span className="px-1.5 py-[1px] rounded-[4px] bg-warning-quiet text-warning-on-quiet text-[10.5px] font-medium shrink-0">
+                재연결 중
+              </span>
+            ) : null}
+            <span className="text-[12.5px] text-quiet truncate hidden lg:inline">
               {headerSubtitle}
             </span>
           </div>
         </div>
 
-        <div className="den-msg-conv-head-right">
-          <Tooltip content="대화 내 검색">
-            <Button
-              variant="plain"
-              size="s"
-              className="den-header-icon-btn"
-              aria-label="대화 내 검색"
+        <div className="flex items-center gap-1 shrink-0">
+          <Tooltip content="대화 검색 · 고정 · 파일">
+            <button
+              type="button"
+              className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
+                searchOpen
+                  ? "bg-neutral-quiet text-normal"
+                  : "text-quiet hover:bg-surface-lowered hover:text-normal"
+              }`}
+              aria-label="대화 검색 및 고정"
               aria-pressed={searchOpen}
-              onClick={() => {
-                setSearchOpen((v) => !v);
-                if (searchOpen) setSearchQuery("");
-              }}
+              onClick={onToggleSearch}
             >
-              <Icon name="search" size={17} />
-            </Button>
+              <Icon name="search" variant={searchOpen ? "duotone" : "linear"} size={17} />
+            </button>
           </Tooltip>
 
           {hasBot ? (
-            <Tooltip content="봇 문맥 초기화 (이력은 유지)">
-              <Button
-                variant="plain"
-                size="s"
-                className="den-header-icon-btn den-desktop-only"
-                aria-label="봇 문맥 초기화"
-                loading={resetContextMutation.isPending}
-                onClick={() => resetContextMutation.mutate()}
+            <Tooltip content="문맥 초기화">
+              <button
+                type="button"
+                className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-lowered hover:text-normal transition-colors"
+                aria-label="문맥 초기화"
+                onClick={onResetContext}
               >
-                <Icon name="refresh" size={17} />
-              </Button>
+                <Icon name="refresh" size={16} />
+              </button>
             </Tooltip>
           ) : null}
 
-          <Tooltip content={room.pinned ? "상단 고정 해제" : "목록 상단 고정"}>
-            <Button
-              variant="plain"
-              size="s"
-              className="den-header-icon-btn den-desktop-only"
-              aria-label={room.pinned ? "상단 고정 해제" : "목록 상단 고정"}
-              onClick={() => pinMutation.mutate()}
+          <Tooltip content={participantsOpen ? "참여자 패널 닫기" : "참여자 보기"}>
+            <button
+              type="button"
+              className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
+                participantsOpen
+                  ? "bg-neutral-quiet text-normal"
+                  : "text-quiet hover:bg-surface-lowered hover:text-normal"
+              }`}
+              aria-label="참여자 패널"
+              aria-pressed={participantsOpen}
+              onClick={onToggleParticipants}
             >
-              <Icon name="pin" variant={room.pinned ? "duotone" : "linear"} size={17} />
-            </Button>
+              <Icon name="users" variant={participantsOpen ? "duotone" : "linear"} size={17} />
+            </button>
           </Tooltip>
 
-          <Tooltip content={room.muted ? "알림 켜기" : "알림 끄기"}>
-            <Button
-              variant="plain"
-              size="s"
-              className="den-header-icon-btn den-desktop-only"
-              aria-label={room.muted ? "알림 켜기" : "알림 끄기"}
-              onClick={() => muteMutation.mutate()}
+          <Tooltip content="대화 설정">
+            <button
+              type="button"
+              className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-lowered hover:text-normal transition-colors"
+              aria-label="대화 설정"
+              onClick={onOpenSettings}
             >
-              <Icon name={room.muted ? "bell-off" : "bell"} size={17} />
-            </Button>
-          </Tooltip>
-
-          <Tooltip content={inspectorOpen ? "정보 패널 닫기" : "참여자 · 파일 · 일정 보기"}>
-            <Button
-              variant={inspectorOpen ? "filled" : "plain"}
-              size="s"
-              className="den-header-icon-btn"
-              aria-label="참여자·파일·일정 패널"
-              aria-pressed={inspectorOpen}
-              onClick={onToggleInspector}
-            >
-              <Icon name="info" variant={inspectorOpen ? "duotone" : "linear"} size={17} />
-            </Button>
+              <Icon name="settings" size={16} />
+            </button>
           </Tooltip>
         </div>
       </header>
 
-      {searchOpen ? (
-        <div className="den-msg-search-strip">
-          <TextField
-            variant="filled"
-            size="s"
-            placeholder="이 대화방의 메시지 · 파일명 검색..."
-            start={<Icon name="search" size={14} />}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <Button
-            variant="plain"
-            size="xs"
-            onClick={() => {
-              setSearchQuery("");
-              setSearchOpen(false);
-            }}
-          >
-            닫기
-          </Button>
+      {/* 채널 북마크 바 (북마크가 있을 때만 얇게 표시) */}
+      {roomBookmarks.length > 0 ? (
+        <div className="hidden md:flex h-9 px-6 border-b border-surface/80 items-center gap-2 overflow-x-auto shrink-0 bg-surface-raised/60">
+          {roomBookmarks.slice(0, 4).map((bm) => (
+            <button
+              key={bm.messageId}
+              type="button"
+              className="h-6 px-2.5 rounded-full bg-surface border border-surface hover:border-neutral-normal inline-flex items-center gap-1.5 text-[11.5px] text-normal shrink-0 max-w-[200px]"
+              onClick={onToggleSearch}
+            >
+              <Icon name="bookmark" size={11} className="text-quiet shrink-0" />
+              <span className="truncate">{bm.bodyText}</span>
+            </button>
+          ))}
         </div>
       ) : null}
 
-      {/* 가상 스크롤 타임라인 */}
+      {/* 가상 스크롤 타임라인 (데스크톱 max-w-[720px] 중앙 정렬) */}
       <div
         ref={scrollRef}
-        className="den-msg-timeline"
+        className="relative flex-1 min-h-0 overflow-y-auto pt-14 md:pt-4 pb-4 px-4 md:px-6"
         onScroll={handleScroll}
         role="log"
         aria-live="polite"
       >
-        <div className="den-msg-timeline-inner">
-          {hasMoreBefore && !searchQuery.trim() ? (
-            <div className="den-msg-load-more">
-              <Button
-                variant="outlined"
-                size="xs"
-                loading={loadingMoreBefore}
+        <div className="max-w-[720px] mx-auto w-full">
+          {hasMoreBefore ? (
+            <div className="flex justify-center mb-3">
+              <button
+                type="button"
+                className="coop-btn-secondary h-8"
+                disabled={loadingMoreBefore}
                 onClick={() => void handleLoadOlder()}
               >
-                이전 메시지 더 보기
-              </Button>
+                {loadingMoreBefore ? "불러오는 중..." : "이전 메시지 더 보기"}
+              </button>
             </div>
           ) : null}
 
           {loadingMessages ? (
-            <div className="den-inbox-center-state">
+            <div className="py-16 flex justify-center">
               <Spinner size="s" label="메시지 불러오는 중" />
             </div>
-          ) : visibleMessages.length === 0 ? (
-            <div className="den-inbox-center-state">
+          ) : messages.length === 0 ? (
+            <div className="py-16">
               <DenEmptyState
                 size="s"
-                kind={searchQuery.trim() ? "search" : "empty"}
+                kind="empty"
                 title={
-                  searchQuery.trim()
-                    ? "일치하는 메시지가 없습니다"
-                    : room.kind === "bot_dm"
-                      ? `${room.title}와 대화를 시작해 보세요`
-                      : "아직 주고받은 메시지가 없습니다"
+                  room.kind === "bot_dm"
+                    ? `${room.title}와 대화를 시작해 보세요`
+                    : "아직 주고받은 메시지가 없어요"
                 }
                 description={
                   room.kind === "bot_dm"
-                    ? "회사 온톨로지 질문, 문서 요약, 또는 '매일 오전 9시에 브리핑해 줘' 같은 자율 일정 예약까지 모두 가능합니다."
+                    ? "워크스페이스 문서 질문, 요약, 예약 작업 요청을 편하게 남겨 보세요."
                     : room.kind === "group" && room.botCount > 0
-                      ? "팀원들과 대화하다가 @봇이름을 멘션하면 봇이 바로 참여합니다."
+                      ? "대화 중 @에이전트를 멘션하면 바로 참여해요."
                       : "아래 입력창에 첫 메시지를 남기거나 파일을 끌어다 놓아 보세요."
                 }
               />
@@ -669,13 +704,14 @@ export function RoomConversationPane({
               }}
             >
               {virtualizer.getVirtualItems().map((virtualRow) => {
-                const msg = visibleMessages[virtualRow.index]!;
-                const prev = virtualRow.index > 0 ? visibleMessages[virtualRow.index - 1] : undefined;
+                const msg = messages[virtualRow.index]!;
+                const prev = virtualRow.index > 0 ? messages[virtualRow.index - 1] : undefined;
                 const dateDividerLabel =
                   !prev || !isSameCalendarDay(prev.createdAt, msg.createdAt)
                     ? formatKoreanDateHeader(msg.createdAt)
                     : null;
                 const grouped = !dateDividerLabel && canGroupMessages(prev, msg);
+                const replyStats = replyStatsByRootId.get(msg.id);
 
                 return (
                   <div
@@ -697,9 +733,13 @@ export function RoomConversationPane({
                       dateDividerLabel={dateDividerLabel}
                       showUnreadDivider={msg.id === firstUnreadId}
                       optimistic={optimisticIds.has(msg.id)}
+                      bookmarked={bookmarkedIdSet.has(msg.id)}
+                      replyCount={replyStats?.count ?? 0}
+                      lastReplyAt={replyStats?.lastAt}
+                      replyParticipants={replyStats?.participants}
                       touchActionsOpen={activeTouchMsgId === msg.id}
                       onToggleTouchActions={() =>
-                        setActiveTouchMsgId((prev) => (prev === msg.id ? null : msg.id))
+                        setActiveTouchMsgId((prevId) => (prevId === msg.id ? null : msg.id))
                       }
                       approvalBusyId={approvalBusyId}
                       onReply={(target) => {
@@ -707,6 +747,15 @@ export function RoomConversationPane({
                         setReplyTo(target);
                         composerRef.current?.focus();
                       }}
+                      onOpenThread={(target) => {
+                        setActiveTouchMsgId(null);
+                        onOpenThread(target);
+                      }}
+                      onToggleBookmark={(target) => {
+                        setActiveTouchMsgId(null);
+                        handleToggleBookmark(target);
+                      }}
+                      onOpenArtifact={onOpenArtifact}
                       onToggleReaction={(id, emoji) => {
                         setActiveTouchMsgId(null);
                         onToggleReaction(id, emoji);
@@ -724,40 +773,61 @@ export function RoomConversationPane({
             </div>
           )}
 
-          {/* 실시간 봇 스트리밍 말풍선 */}
+          {/* 실시간 에이전트 스트리밍 (통합 세로 타임라인 스텝퍼) */}
           {activeBotStreams.map((stream) => (
-            <div key={stream.runId} className="den-msg-item den-msg-item-streaming" data-bot="">
-              <div className="den-msg-gutter">
+            <div key={stream.runId} className="flex items-start gap-3 py-2 px-2 -mx-2 mt-1">
+              <span className="w-8 h-8 rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
                 <BotAvatar
-                  shape={room.avatarShape ?? "cat"}
-                  color={room.avatarColor ?? "emerald"}
+                  shape={room.avatarShape ?? "robot"}
+                  color={room.avatarColor ?? "blue"}
                   avatarUrl={room.avatarUrl}
-                  size="s"
+                  size="xs"
+                  mood="thinking"
+                  className="!w-[26px] !h-[26px]"
                 />
-              </div>
-              <div className="den-msg-content">
-                <div className="den-msg-meta-row">
-                  <span className="den-msg-sender">{stream.botName}</span>
-                  <Badge color="brand" variant="filled" size="xs">
-                    응답 생성 중...
-                  </Badge>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span className="text-[14px] font-semibold text-normal">
+                    {stream.botName}
+                  </span>
+                  <span className="coop-ai-tag" aria-label="에이전트">
+                    AI
+                  </span>
+                  <span className="text-[11.5px] text-quiet ml-1">
+                    {stream.toolCalls.length > 0
+                      ? `도구 ${stream.toolCalls.length}개 실행 중...`
+                      : "생각하는 중..."}
+                  </span>
                 </div>
+
                 {stream.toolCalls.length > 0 ? (
-                  <div className="den-msg-live-tools">
+                  <div className="my-1.5 ml-2 pl-4 border-l border-surface flex flex-col gap-1.5 text-[12px]">
                     {stream.toolCalls.map((tc) => (
-                      <span key={tc.callId} className="den-msg-live-tool-chip">
-                        <Icon name="sparkles" size={12} />
-                        <span className="den-mono">{tc.toolName}</span>
-                      </span>
+                      <div key={tc.callId} className="relative flex items-center gap-2">
+                        <span
+                          className="absolute -left-[20.5px] w-2 h-2 rounded-full border-2 border-[var(--hkui-sys-color-surface-default)]"
+                          style={{
+                            backgroundColor:
+                              tc.status === "error"
+                                ? "#DC2626"
+                                : tc.status === "approval_required"
+                                  ? "#D97706"
+                                  : "#16A34A",
+                          }}
+                        />
+                        <span className="font-mono text-normal">{tc.toolName}</span>
+                      </div>
                     ))}
                   </div>
                 ) : null}
+
                 {stream.text ? (
                   <div className="den-msg-prose">
                     <ChatMarkdown content={stream.text} />
                   </div>
                 ) : (
-                  <div className="den-msg-thinking-dots" aria-label="생각 중">
+                  <div className="den-msg-thinking-dots" aria-label="응답 준비 중">
                     <span />
                     <span />
                     <span />
@@ -771,7 +841,7 @@ export function RoomConversationPane({
         {showScrollBottom ? (
           <button
             type="button"
-            className="den-msg-jump-bottom"
+            className="fixed md:sticky bottom-24 md:bottom-2 left-1/2 -translate-x-1/2 h-8 px-3.5 rounded-full coop-liquid-glass-capsule text-[12px] font-medium text-normal inline-flex items-center gap-1 z-20"
             onClick={() => scrollToBottom("smooth")}
           >
             <Icon name="chevron-down" size={14} />
@@ -780,19 +850,23 @@ export function RoomConversationPane({
         ) : null}
       </div>
 
-      {/* 하단 컴포저 (답장 배너 · 첨부 큐 · Tiptap 3 입력창 · 동작 막대) */}
-      <div className="den-msg-composer-wrap">
-        <div className="den-msg-composer-box">
+      {/* 하단 컴포저 (데스크톱 max-w-[720px] 중앙 정렬) */}
+      <div className="px-3 md:px-6 pb-4 md:pb-5 pt-2 shrink-0 bg-surface">
+        <div className="max-w-[720px] mx-auto w-full rounded-[14px] bg-surface-raised border border-surface focus-within:bg-surface focus-within:border-brand/45 focus-within:ring-2 focus-within:ring-brand/8 transition-all">
           {replyTo ? (
-            <div className="den-msg-reply-banner">
-              <div className="den-msg-reply-banner-text">
-                <Icon name="reply" size={13} />
-                <strong>{replyTo.senderName}님에게 답장</strong>
-                <span>{replyTo.bodyText || "첨부 파일"}</span>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-surface/80 text-[12px]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Icon name="reply" size={13} className="text-quiet shrink-0" />
+                <strong className="text-normal shrink-0">
+                  {replyTo.senderName}님에게 답장
+                </strong>
+                <span className="text-quiet truncate">
+                  {replyTo.bodyText || "첨부 파일"}
+                </span>
               </div>
               <button
                 type="button"
-                className="den-attach-chip-remove"
+                className="text-quiet hover:text-normal"
                 aria-label="답장 취소"
                 onClick={() => setReplyTo(null)}
               >
@@ -807,91 +881,92 @@ export function RoomConversationPane({
             onAddMore={openFilePicker}
           />
 
-          <DenChatComposerEditor
-            ref={composerRef}
-            showToolbar={showFormatBar}
-            mentionCandidates={mentionCandidates}
-            entityCandidates={entityCandidates}
-            placeholder={
-              room.kind === "bot_dm"
-                ? `${room.title}에게 질문하거나 /명령어로 서식·일정을 입력해 보세요...`
-                : room.kind === "dm"
-                  ? `${room.title}에게 메시지 보내기... (/명령어)`
+          <div className="px-2 pt-1.5">
+            <DenChatComposerEditor
+              ref={composerRef}
+              showToolbar={showFormatBar}
+              mentionCandidates={mentionCandidates}
+              entityCandidates={entityCandidates}
+              placeholder={
+                room.kind === "bot_dm"
+                  ? `${room.title}에게 질문하거나 /명령어로 작업해 보세요`
                   : room.botCount > 0
-                    ? `${room.title}에 메시지 보내기... (@멘션 · /명령어)`
-                    : `${room.title}에 메시지 보내기... (/명령어)`
-            }
-            onSubmit={(payload) => void handleSubmitPayload(payload)}
-            onPasteFiles={(files) => void enqueueFiles(files)}
-            onTypingChange={onTypingChange}
-            onEmptyChange={setComposerEmpty}
-            onAttachFile={openFilePicker}
-            onOpenSchedules={hasBot ? handleOpenSchedules : undefined}
-            onResetContext={hasBot ? () => resetContextMutation.mutate() : undefined}
-          />
+                    ? `${room.title}에 메시지 입력 (@ 에이전트 · / 명령어)`
+                    : `${room.title}에 메시지 입력 (/ 명령어)`
+              }
+              onSubmit={(payload) => void handleSubmitPayload(payload)}
+              onPasteFiles={(files) => void enqueueFiles(files)}
+              onTypingChange={onTypingChange}
+              onEmptyChange={setComposerEmpty}
+              onAttachFile={openFilePicker}
+              onOpenSchedules={hasBot ? onOpenSchedules : undefined}
+              onResetContext={hasBot ? onResetContext : undefined}
+            />
+          </div>
 
-          <div className="den-msg-composer-bar">
-            <div className="den-msg-composer-left">
+          <div className="flex items-center justify-between px-2.5 pb-2 pt-1">
+            <div className="flex items-center gap-0.5">
               <Tooltip content="파일 · 이미지 첨부">
                 <button
                   type="button"
-                  className="den-composer-icon-btn"
+                  className="w-8 h-8 rounded-[7px] hover:bg-neutral-quiet text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="파일 첨부"
                   onClick={openFilePicker}
                 >
-                  <Icon name="paperclip" size={17} />
+                  <Icon name="paperclip" size={16} />
                 </button>
               </Tooltip>
               <Tooltip content={showFormatBar ? "서식 도구 숨기기" : "서식 도구 보기"}>
                 <button
                   type="button"
-                  className="den-composer-icon-btn"
-                  data-active={showFormatBar ? "" : undefined}
+                  className={`w-8 h-8 rounded-[7px] text-[12px] font-semibold inline-flex items-center justify-center ${
+                    showFormatBar
+                      ? "bg-neutral-quiet text-normal"
+                      : "text-quiet hover:bg-neutral-quiet hover:text-normal"
+                  }`}
                   aria-label="텍스트 서식 도구"
                   onClick={() => setShowFormatBar((v) => !v)}
                 >
-                  <span style={{ fontSize: "12px", fontWeight: 700 }}>Aa</span>
+                  Aa
                 </button>
               </Tooltip>
               {mentionCandidates.length > 0 ? (
-                <Tooltip content="팀원 · 봇 멘션 (@)">
+                <Tooltip content="멘션 (@)">
                   <button
                     type="button"
-                    className="den-composer-icon-btn"
+                    className="w-8 h-8 rounded-[7px] hover:bg-neutral-quiet text-quiet hover:text-normal inline-flex items-center justify-center"
                     aria-label="멘션 삽입"
                     onClick={() => composerRef.current?.insertTrigger("@")}
                   >
-                    <Icon name="mention" size={17} />
+                    <Icon name="mention" size={16} />
                   </button>
                 </Tooltip>
               ) : null}
-              <Tooltip content="슬래시 명령어 · 서식 · 지식 참조 (/)">
+              <Tooltip content="슬래시 명령어 (/)">
                 <button
                   type="button"
-                  className="den-composer-icon-btn"
+                  className="w-8 h-8 rounded-[7px] hover:bg-neutral-quiet text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="슬래시 명령어"
                   onClick={() => composerRef.current?.insertTrigger("/")}
                 >
-                  <Icon name="slash" size={17} />
+                  <Icon name="slash" size={16} />
                 </button>
               </Tooltip>
             </div>
 
-            <div className="den-msg-composer-right">
-              <span className="den-msg-composer-hint den-desktop-only">
-                Enter 전송 · / 명령어 · Shift+Enter 줄바꿈
+            <div className="flex items-center gap-2.5">
+              <span className="hidden sm:inline text-[11px] text-quiet/75">
+                Enter 전송 · Shift+Enter 줄바꿈
               </span>
-              <Button
-                variant="accent"
-                color="brand"
-                size="s"
-                className="den-msg-send-btn"
+              <button
+                type="button"
+                className="w-8 h-8 rounded-full bg-brand hover:opacity-90 text-brand-on-loud inline-flex items-center justify-center disabled:opacity-35 transition-colors shrink-0"
                 aria-label="메시지 전송"
                 disabled={!canSend}
                 onClick={() => composerRef.current?.submit()}
               >
-                <Icon name="send" size={16} />
-              </Button>
+                <Icon name="send" size={15} />
+              </button>
             </div>
           </div>
         </div>

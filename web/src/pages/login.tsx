@@ -1,7 +1,7 @@
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Callout, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -13,21 +13,8 @@ import type {
   UserView,
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
-import { BrandMark } from "@/shared/ui/brand-mark";
-import { DitherArtwork } from "@/shared/ui/dither-artwork";
+import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon, type IconName } from "@/shared/ui/icon";
-
-const MOBILE_QUERY = "(max-width: 767px)";
-
-function subscribeMobileViewport(listener: () => void): () => void {
-  const mql = window.matchMedia(MOBILE_QUERY);
-  mql.addEventListener("change", listener);
-  return () => mql.removeEventListener("change", listener);
-}
-
-function getMobileViewportSnapshot(): boolean {
-  return window.matchMedia(MOBILE_QUERY).matches;
-}
 
 function deviceTypeIcon(type: DeviceType): IconName {
   if (type === "mobile") return "smartphone";
@@ -36,10 +23,24 @@ function deviceTypeIcon(type: DeviceType): IconName {
 }
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { mfa?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { mfa?: string; preview?: string } => ({
     mfa: String(search.mfa ?? "") === "1" ? "1" : undefined,
+    preview: String(search.preview ?? "") === "1" ? "1" : undefined,
   }),
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, search }) => {
+    if (search.preview === "1") {
+      return;
+    }
+    let needsSetup = false;
+    try {
+      const status = await denApi.auth.setupStatus();
+      needsSetup = status.needsSetup;
+    } catch {
+      // 서버 일시 오류 시 로그인 화면을 그대로 엽니다.
+    }
+    if (needsSetup) {
+      throw redirect({ to: "/setup" });
+    }
     const existingState = context.queryClient.getQueryState(denQueryKeys.me);
     if (
       existingState?.status === "error" &&
@@ -61,17 +62,16 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
+/**
+ * 로그인 화면 (/login, Stitch V2 3 / 3-M).
+ * 비밀번호 로그인, 이메일 6자리 MFA 인증, 기기 한도 초과 세션 선택 흐름을 모두 유지합니다.
+ */
 function LoginPage() {
   const { mfa: previewMfa } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
-  const isMobile = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -99,7 +99,7 @@ function LoginPage() {
   const finishLogin = async (user: UserView) => {
     queryClient.setQueryData(denQueryKeys.me, user);
     toast.show({
-      title: `${user.displayName}님, 환영합니다.`,
+      title: `${user.displayName}님, 반가워요`,
       color: "success",
     });
     await navigate({ to: "/messages" });
@@ -114,7 +114,7 @@ function LoginPage() {
         setMfaNotice(`개발 환경 2단계 인증 코드: ${result.devCode}`);
       } else {
         setMfaNotice(
-          `${result.email}로 6자리 2단계 인증 코드를 보냈습니다. 5분 안에 입력해 주세요.`,
+          `${result.email}로 6자리 2단계 인증 코드를 보냈어요. 5분 안에 입력해 주세요.`,
         );
       }
       return;
@@ -122,7 +122,6 @@ function LoginPage() {
     if ("deviceLimitExceeded" in result && result.deviceLimitExceeded) {
       setMfaChallenge(null);
       setDeviceChallenge(result);
-      // 가장 오래 활동이 없었던 기기를 기본 선택으로 제안합니다.
       const oldest = result.activeSessions[result.activeSessions.length - 1];
       setSelectedRevokeId(oldest?.id ?? "");
       return;
@@ -142,7 +141,7 @@ function LoginPage() {
       setErrorMessage(
         err instanceof ProblemDetailsError
           ? err.message
-          : "로그인에 실패했습니다. 서버 연결을 확인하세요.",
+          : "로그인에 실패했어요. 서버 연결을 확인해 주세요.",
       );
     } finally {
       setSubmitting(false);
@@ -161,7 +160,7 @@ function LoginPage() {
       setErrorMessage(
         err instanceof ProblemDetailsError
           ? err.message
-          : "2단계 인증 코드가 올바르지 않거나 만료되었습니다.",
+          : "2단계 인증 코드가 올바르지 않거나 만료됐어요.",
       );
     } finally {
       setSubmitting(false);
@@ -183,7 +182,7 @@ function LoginPage() {
       setErrorMessage(
         err instanceof ProblemDetailsError
           ? err.message
-          : "기기 해제 및 로그인 처리에 실패했습니다.",
+          : "기기 해제 및 로그인 처리에 실패했어요.",
       );
     } finally {
       setSubmitting(false);
@@ -198,12 +197,12 @@ function LoginPage() {
       const res = await denApi.auth.resendMfa(mfaChallenge.mfaToken);
       setMfaNotice(
         res.devCode
-          ? `새 인증 코드가 발급되었습니다: ${res.devCode}`
-          : `${mfaChallenge.email}로 새 6자리 인증 코드를 다시 보냈습니다.`,
+          ? `새 인증 코드가 발급됐어요: ${res.devCode}`
+          : `${mfaChallenge.email}로 새 6자리 인증 코드를 다시 보냈어요.`,
       );
     } catch (err) {
       setErrorMessage(
-        err instanceof ProblemDetailsError ? err.message : "인증 코드 재발송에 실패했습니다.",
+        err instanceof ProblemDetailsError ? err.message : "인증 코드 재발송에 실패했어요.",
       );
     } finally {
       setResending(false);
@@ -211,262 +210,232 @@ function LoginPage() {
   };
 
   return (
-    <main className="den-login-wrap">
-      <div className="den-login-backdrop" aria-hidden="true" />
-      <div className="den-login-scrim" aria-hidden="true" />
-
-      <section
-        className="den-login-stage"
-        data-mode={deviceChallenge ? "device-limit" : mfaChallenge ? "mfa" : "password"}
-        aria-label={`${branding.name} 로그인`}
-      >
-        <div className="den-login-art-pane" aria-hidden="true">
-          <DitherArtwork
-            src="/brand/login-art.webp"
-            dominantColor="#3f86c6"
-            pixelSize={2}
-            focalX={0.5}
-            focalY={isMobile ? 0.94 : 0.62}
-            fadeBottom={isMobile}
-            className="den-login-art-dither"
-          />
+    <EntryStageShell
+      ariaLabel="로그인"
+      tall
+      centerContent={!deviceChallenge && !mfaChallenge}
+      mobileBannerHeight={256}
+      mobileOverlapClass="-mt-6"
+      footer={
+        <div className="flex items-center gap-2 shrink-0">
+          <CoopEntryBrandMark branding={branding} />
+          <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
         </div>
+      }
+    >
+      <header className="flex flex-col gap-1.5">
+        <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.025em] text-normal break-keep text-balance">
+          {deviceChallenge ? (
+            "해제할 기존 기기 1대를 골라 주세요"
+          ) : mfaChallenge ? (
+            <>
+              이메일로 도착한
+              <br />
+              6자리 코드를 입력해 주세요
+            </>
+          ) : (
+            "다시 만나서 반가워요"
+          )}
+        </h1>
+        {deviceChallenge ? (
+          <p className="text-[14px] leading-5 text-quiet break-keep">
+            최대 {deviceChallenge.maxDevices}대 동시 로그인 · 현재 접속:{" "}
+            <strong className="font-medium text-normal">
+              {deviceChallenge.currentDevice.deviceName}
+            </strong>
+          </p>
+        ) : !mfaChallenge ? (
+          <p className="text-[14px] leading-5 text-quiet">팀원들이 기다리고 있어요</p>
+        ) : null}
+      </header>
 
-        <div className="den-login-form-pane">
-          <div className={deviceChallenge ? "den-stack-m" : "den-stack-l"}>
-            <header className="den-login-header">
-              <p className="den-login-eyebrow">
-                {deviceChallenge
-                  ? `기기 한도 도달 · ${deviceChallenge.activeSessions.length}/${deviceChallenge.maxDevices}대 사용 중`
-                  : mfaChallenge
-                    ? "2단계 이메일 인증"
-                    : `${branding.name} 로그인`}
-              </p>
-              <h1
-                className={
-                  deviceChallenge ? "den-login-headline den-login-headline-compact" : "den-login-headline"
-                }
-              >
-                {deviceChallenge ? (
-                  "해제할 기존 기기 1대를 고르세요"
-                ) : mfaChallenge ? (
-                  <>
-                    이메일로 도착한
-                    <br />
-                    6자리 코드를 입력하세요
-                  </>
-                ) : (
-                  <>
-                    팀의 지식과 업무 앱이
-                    <br />
-                    함께 움직이는 본부
-                  </>
-                )}
-              </h1>
-              {deviceChallenge ? (
-                <p className="den-login-sub-note">
-                  최대 {deviceChallenge.maxDevices}대 동시 로그인 · 현재 접속:{" "}
-                  <strong>{deviceChallenge.currentDevice.deviceName}</strong>
-                </p>
-              ) : null}
-            </header>
+      {deviceChallenge ? (
+        <form className="flex flex-col gap-4" onSubmit={(e) => void handleResolveDeviceLimit(e)}>
+          {errorMessage ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{errorMessage}</p>
+            </Callout>
+          ) : null}
 
-            {deviceChallenge ? (
-              <form className="den-login-form" onSubmit={(e) => void handleResolveDeviceLimit(e)}>
-                {errorMessage ? (
-                  <Callout color="danger" size="s" role="alert">
-                    <p>{errorMessage}</p>
-                  </Callout>
-                ) : null}
-
-                <div
-                  className="den-device-pick-list"
-                  role="radiogroup"
-                  aria-label="해제할 기존 로그인 기기 선택"
-                >
-                  {deviceChallenge.activeSessions.map((sess) => {
-                    const selected = selectedRevokeId === sess.id;
-                    return (
-                      <button
-                        key={sess.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        className="den-device-pick-row"
-                        data-selected={selected ? "" : undefined}
-                        onClick={() => setSelectedRevokeId(sess.id)}
-                      >
-                        <span className="den-device-pick-icon" aria-hidden="true">
-                          <Icon name={deviceTypeIcon(sess.deviceType)} variant="duotone" size={16} />
-                        </span>
-                        <span className="den-device-pick-meta">
-                          <span className="den-device-pick-name">{sess.deviceName}</span>
-                          <span className="den-device-pick-sub">
-                            {sess.ipAddress ? `${sess.ipAddress} · ` : ""}
-                            {formatRelativeDate(sess.lastSeenAt)}
-                          </span>
-                        </span>
-                        <Badge color={selected ? "danger" : "neutral"} variant="outlined" size="xs">
-                          {selected ? "해제" : "유지"}
-                        </Badge>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <Button
-                  type="submit"
-                  color="brand"
-                  variant="accent"
-                  size="m"
-                  disabled={!selectedRevokeId}
-                  loading={submitting}
-                  className="den-login-submit"
-                >
-                  선택한 기기 해제하고 로그인
-                </Button>
-
-                <Button
+          <div
+            className="flex flex-col gap-2"
+            role="radiogroup"
+            aria-label="해제할 기존 로그인 기기 선택"
+          >
+            {deviceChallenge.activeSessions.map((sess) => {
+              const selected = selectedRevokeId === sess.id;
+              return (
+                <button
+                  key={sess.id}
                   type="button"
-                  variant="plain"
-                  size="xs"
-                  start={<Icon name="arrow-left" size={14} />}
-                  onClick={() => {
-                    setDeviceChallenge(null);
-                    setSelectedRevokeId("");
-                    setErrorMessage(null);
-                  }}
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setSelectedRevokeId(sess.id)}
+                  className={`flex items-center gap-3 px-3.5 py-3 rounded-field text-left border transition-colors ${
+                    selected
+                      ? "bg-danger-quiet/55 border-danger/40"
+                      : "bg-surface-lowered border-transparent hover:bg-neutral-quiet/70"
+                  }`}
                 >
-                  로그인 화면으로 돌아가기
-                </Button>
-              </form>
-            ) : mfaChallenge ? (
-              <form className="den-login-form" onSubmit={(e) => void handleVerifyMfa(e)}>
-                {errorMessage ? (
-                  <Callout color="danger" size="s" role="alert">
-                    <p>{errorMessage}</p>
-                  </Callout>
-                ) : null}
-
-                <Callout color="brand" size="s">
-                  <p>
-                    {mfaNotice ??
-                      `${mfaChallenge.email}로 6자리 2단계 인증 코드를 보냈습니다. 5분 안에 입력해 주세요.`}
-                  </p>
-                </Callout>
-
-                <TextField
-                  type="text"
-                  inputMode="numeric"
-                  variant="filled"
-                  size="m"
-                  aria-label="6자리 이메일 인증 코드"
-                  autoComplete="one-time-code"
-                  placeholder="6자리 숫자 코드 (예: 482910)"
-                  maxLength={6}
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  required
-                />
-
-                <Button
-                  type="submit"
-                  color="brand"
-                  variant="accent"
-                  size="m"
-                  loading={submitting}
-                  className="den-login-submit"
-                >
-                  인증하고 로그인
-                </Button>
-
-                <div className="den-row-between">
-                  <Button
-                    type="button"
-                    variant="plain"
-                    size="xs"
-                    start={<Icon name="arrow-left" size={14} />}
-                    onClick={() => {
-                      setMfaChallenge(null);
-                      setMfaCode("");
-                      setMfaNotice(null);
-                      setErrorMessage(null);
-                    }}
+                  <span className="w-8 h-8 rounded-selector bg-surface flex items-center justify-center text-quiet shrink-0">
+                    <Icon name={deviceTypeIcon(sess.deviceType)} variant="duotone" size={16} />
+                  </span>
+                  <span className="flex flex-col min-w-0 flex-1">
+                    <span className="text-[13.5px] font-medium text-normal truncate">
+                      {sess.deviceName}
+                    </span>
+                    <span className="text-[12px] text-quiet truncate">
+                      {sess.ipAddress ? `${sess.ipAddress} · ` : ""}
+                      {formatRelativeDate(sess.lastSeenAt)}
+                    </span>
+                  </span>
+                  <span
+                    className={`text-[11px] font-medium px-2 py-0.5 rounded-selector shrink-0 ${
+                      selected
+                        ? "bg-danger-quiet text-danger-on-quiet"
+                        : "bg-surface text-quiet"
+                    }`}
                   >
-                    비밀번호 입력으로 돌아가기
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="plain"
-                    size="xs"
-                    loading={resending}
-                    onClick={() => void handleResendMfa()}
-                  >
-                    코드 다시 보내기
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <form className="den-login-form" onSubmit={(e) => void handlePasswordSubmit(e)}>
-                {errorMessage ? (
-                  <Callout color="danger" size="s" role="alert">
-                    <p>{errorMessage}</p>
-                  </Callout>
-                ) : null}
-
-                <TextField
-                  type="email"
-                  variant="filled"
-                  size="m"
-                  aria-label="이메일"
-                  autoComplete="email"
-                  placeholder="이메일 입력 (name@company.com)"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-
-                <TextField
-                  type="password"
-                  variant="filled"
-                  size="m"
-                  aria-label="비밀번호"
-                  autoComplete="current-password"
-                  placeholder="비밀번호 입력"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-
-                <Button
-                  type="submit"
-                  color="brand"
-                  variant="accent"
-                  size="m"
-                  loading={submitting}
-                  className="den-login-submit"
-                >
-                  계속하기
-                </Button>
-
-                <p className="den-login-help">
-                  계정 초대나 비밀번호 재설정은 워크스페이스 관리자에게 문의하세요.
-                </p>
-              </form>
-            )}
+                    {selected ? "해제" : "유지"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <footer className="den-login-brand-foot">
-            <BrandMark branding={branding} size="m" />
-            <div>
-              <div className="den-login-brand-name">{branding.name}</div>
-              {branding.tagline ? (
-                <div className="den-login-brand-tagline">{branding.tagline}</div>
-              ) : null}
-            </div>
-          </footer>
-        </div>
-      </section>
-    </main>
+          <button
+            type="submit"
+            disabled={!selectedRevokeId || submitting}
+            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed"
+          >
+            {submitting ? "처리 중..." : "선택한 기기 해제하고 로그인"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDeviceChallenge(null);
+              setSelectedRevokeId("");
+              setErrorMessage(null);
+            }}
+            className="inline-flex items-center justify-center gap-1 text-[13px] text-quiet hover:text-normal transition-colors"
+          >
+            <Icon name="arrow-left" size={14} />
+            <span>로그인 화면으로 돌아가기</span>
+          </button>
+        </form>
+      ) : mfaChallenge ? (
+        <form className="flex flex-col gap-4" onSubmit={(e) => void handleVerifyMfa(e)}>
+          {errorMessage ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{errorMessage}</p>
+            </Callout>
+          ) : null}
+
+          <div className="rounded-field bg-surface-lowered px-3.5 py-3 text-[13px] leading-5 text-normal">
+            {mfaNotice ??
+              `${mfaChallenge.email}로 6자리 2단계 인증 코드를 보냈어요. 5분 안에 입력해 주세요.`}
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="sr-only">6자리 이메일 인증 코드</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="6자리 숫자 코드"
+              className="coop-input h-12 md:h-11 px-4 font-mono tracking-[0.14em]"
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              required
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed"
+          >
+            {submitting ? "확인 중..." : "인증하고 로그인"}
+          </button>
+
+          <div className="flex items-center justify-between gap-2 text-[12.5px]">
+            <button
+              type="button"
+              onClick={() => {
+                setMfaChallenge(null);
+                setMfaCode("");
+                setMfaNotice(null);
+                setErrorMessage(null);
+              }}
+              className="inline-flex items-center gap-1 text-quiet hover:text-normal transition-colors"
+            >
+              <Icon name="arrow-left" size={14} />
+              <span>비밀번호 입력으로 돌아가기</span>
+            </button>
+            <button
+              type="button"
+              disabled={resending}
+              onClick={() => void handleResendMfa()}
+              className="text-normal font-medium hover:underline disabled:opacity-50"
+            >
+              {resending ? "발송 중..." : "코드 다시 보내기"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <form className="flex flex-col gap-3.5 md:gap-4" onSubmit={(e) => void handlePasswordSubmit(e)}>
+          {errorMessage ? (
+            <Callout color="danger" size="s" role="alert">
+              <p>{errorMessage}</p>
+            </Callout>
+          ) : null}
+
+          <label className="flex flex-col">
+            <span className="sr-only">이메일</span>
+            <input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              aria-label="이메일"
+              placeholder="name@company.com"
+              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+
+          <label className="flex flex-col">
+            <span className="sr-only">비밀번호</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              aria-label="비밀번호"
+              placeholder="비밀번호"
+              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+
+          <div className="flex flex-col gap-3 pt-1.5 md:pt-1">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              {submitting ? "로그인 중..." : "계속하기"}
+            </button>
+
+            <p className="text-[12px] text-quiet text-center break-keep">
+              계정 문의는 관리자에게 해주세요.
+            </p>
+          </div>
+        </form>
+      )}
+    </EntryStageShell>
   );
 }

@@ -113,6 +113,7 @@ export class DrizzleAppRepository implements AppRepository {
         oauthClientId: manifest.oauthClientId,
         requestedScopes: [...manifest.requestedScopes],
         allowedGroupIds: [...manifest.allowedGroupIds],
+        allowedRoleIds: [...manifest.allowedGroupIds],
         capabilities: [...manifest.capabilities],
         approvalStatus: manifest.approvalStatus,
         pendingManifestJson: pendingJson,
@@ -133,6 +134,7 @@ export class DrizzleAppRepository implements AppRepository {
           oauthClientId: manifest.oauthClientId,
           requestedScopes: [...manifest.requestedScopes],
           allowedGroupIds: [...manifest.allowedGroupIds],
+          allowedRoleIds: [...manifest.allowedGroupIds],
           capabilities: [...manifest.capabilities],
           approvalStatus: manifest.approvalStatus,
           pendingManifestJson: pendingJson,
@@ -324,7 +326,10 @@ export class DrizzleAppRepository implements AppRepository {
       authMode: row.authMode,
       oauthClientId: row.oauthClientId,
       requestedScopes: (row.requestedScopes ?? []) as OAuthScope[],
-      allowedGroupIds: row.allowedGroupIds ?? [],
+      allowedGroupIds:
+        row.allowedRoleIds && row.allowedRoleIds.length > 0
+          ? row.allowedRoleIds
+          : (row.allowedGroupIds ?? []),
       capabilities: ((row.capabilities ?? ["ui"]) as AppCapability[]),
       approvalStatus: row.approvalStatus ?? "approved",
       pendingManifestJson:

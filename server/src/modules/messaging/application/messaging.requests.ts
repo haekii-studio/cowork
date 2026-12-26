@@ -4,6 +4,7 @@ import { createZodDto } from "../../../shared/web/zod-validation";
 export class CreateRoomRequest extends createZodDto(
   z.object({
     kind: z.enum(["dm", "group", "bot_dm"]),
+    roomType: z.enum(["channel_public", "channel_private", "group"]).optional(),
     targetUserId: z.string().uuid().optional(),
     targetBotId: z.string().uuid().optional(),
     name: z.string().trim().min(1).max(80).optional(),
@@ -17,8 +18,17 @@ export class UpdateRoomRequest extends createZodDto(
   z.object({
     name: z.string().trim().min(1).max(80).optional(),
     description: z.string().trim().max(300).optional(),
+    roomType: z.enum(["channel_public", "channel_private", "group"]).optional(),
     pinned: z.boolean().optional(),
     muted: z.boolean().optional(),
+    notifyMode: z.enum(["all", "mentions", "mute"]).optional(),
+    hidden: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    defaultBotIds: z.array(z.string().uuid()).max(20).optional(),
+    overrideModel: z.string().trim().max(120).nullable().optional(),
+    overrideThinking: z.enum(["꺼짐", "낮음", "보통", "높음"]).nullable().optional(),
+    approvalPolicy: z.enum(["ask_all", "read_auto", "trusted_read"]).optional(),
+    retentionDays: z.coerce.number().int().min(0).max(3650).optional(),
   }),
 ) {}
 

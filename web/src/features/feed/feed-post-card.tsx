@@ -4,6 +4,7 @@ import { Avatar, Badge, Button, Card, Tooltip } from "@haekii-studio/ui-react";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
+import { useDenTheme } from "@/app/providers/theme-store";
 import type { FeedPostView, FeedReactionEmoji } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 
@@ -51,15 +52,23 @@ export function FeedPostCard({
   onDelete,
   busy = false,
 }: FeedPostCardProps) {
+  const { crew } = useDenTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const resolvedCrew =
+    post.authorAvatarStyle === "glyph"
+      ? "glyph"
+      : post.authorAvatarStyle === "bite"
+        ? "bite"
+        : crew;
 
   const avatarSrc = useMemo(
     () =>
       avatarPresetDataUri({
-        style: post.authorAvatarStyle,
+        crew: resolvedCrew,
         seed: post.authorHandle || post.authorName,
       }),
-    [post.authorAvatarStyle, post.authorHandle, post.authorName],
+    [resolvedCrew, post.authorHandle, post.authorName],
   );
 
   const reactionMap = useMemo(() => {

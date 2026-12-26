@@ -132,7 +132,7 @@ export class MessagingPresenter {
         role: m.role,
         userId: null,
         botId: m.botId,
-        displayName: bot?.name ?? "Co-op 봇",
+        displayName: bot?.name ?? "Co-op 에이전트",
         email: null,
         botScope: bot?.scope ?? null,
         avatarShape: bot?.avatarShape ?? "cat",
@@ -165,7 +165,7 @@ export class MessagingPresenter {
     if (room.kind === "bot_dm") {
       const botId = room.primaryBotId ?? botMembers[0]?.botId ?? null;
       const bot = botId ? bots.get(botId) : undefined;
-      title = bot?.name ?? (room.name || "내 개인 비서");
+      title = bot?.name ?? (room.name || "Co-op 에이전트");
       avatarLabel = title.slice(0, 1);
       avatarShape = bot?.avatarShape ?? "cat";
       avatarColor = bot?.avatarColor ?? "emerald";
@@ -189,9 +189,15 @@ export class MessagingPresenter {
     return {
       id: room.id,
       kind: room.kind,
+      roomType: room.roomType,
       title,
       description: room.description,
       primaryBotId: room.primaryBotId,
+      defaultBotIds: [...room.defaultBotIds],
+      overrideModel: room.overrideModel,
+      overrideThinking: room.overrideThinking,
+      approvalPolicy: room.approvalPolicy,
+      retentionDays: room.retentionDays,
       avatarLabel,
       avatarShape,
       avatarColor,
@@ -205,6 +211,9 @@ export class MessagingPresenter {
       unreadCount,
       pinned: membership.pinned,
       muted: membership.muted,
+      notifyMode: membership.notifyMode,
+      hidden: membership.hidden,
+      archived: room.archivedAt !== null,
       lastMessagePreview: room.lastMessagePreview,
       lastMessageAt: room.lastMessageAt.toISOString(),
       peerUserId,
@@ -308,7 +317,7 @@ export class MessagingPresenter {
     if (msg.senderType === "bot" && msg.senderBotId) {
       const bot = bots.get(msg.senderBotId);
       return {
-        name: bot?.name ?? "Co-op 봇",
+        name: bot?.name ?? "Co-op 에이전트",
         avatarShape: bot?.avatarShape ?? "cat",
         avatarColor: bot?.avatarColor ?? "emerald",
         avatarUrl: bot?.avatarUrl ?? null,

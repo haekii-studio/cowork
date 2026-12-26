@@ -180,21 +180,108 @@ export class RoomsService {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
 
-      if (body.pinned !== undefined || body.muted !== undefined) {
-        membership.updatePreferences({ pinned: body.pinned, muted: body.muted });
+      if (
+        body.pinned !== undefined ||
+        body.muted !== undefined ||
+        body.notifyMode !== undefined ||
+        body.hidden !== undefined
+      ) {
+        membership.updatePreferences({
+          pinned: body.pinned,
+          muted: body.muted,
+          notifyMode: body.notifyMode,
+          hidden: body.hidden,
+        });
         await this.roomRepo.saveMember(membership);
       }
 
-      if (body.name !== undefined || body.description !== undefined) {
+      const hasInfoUpdate = body.name !== undefined || body.description !== undefined;
+      const hasSettingsUpdate =
+        body.roomType !== undefined ||
+        body.defaultBotIds !== undefined ||
+        body.overrideModel !== undefined ||
+        body.overrideThinking !== undefined ||
+        body.approvalPolicy !== undefined ||
+        body.retentionDays !== undefined;
+
+      if (hasInfoUpdate) {
         room.updateInfo({ name: body.name, description: body.description, now });
+      }
+      if (hasSettingsUpdate) {
+        room.updateSettings(
+          {
+            roomType: body.roomType,
+            defaultBotIds: body.defaultBotIds,
+            overrideModel: body.overrideModel,
+            overrideThinking: body.overrideThinking,
+            approvalPolicy: body.approvalPolicy,
+            retentionDays: body.retentionDays,
+          },
+          now,
+        );
+      }
+      if (body.archived === true) {
+        room.archive(now);
+      } else if (body.archived === false) {
+        room.unarchive(now);
+      }
+      if (hasInfoUpdate || hasSettingsUpdate || body.archived !== undefined) {
         await this.roomRepo.saveRoom(room);
       }
 
       return this.roomRepo.listActiveUserIdsInRoom(roomId);
     });
 
+    if (body.archived === true) {
+      this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId });
+      return {
+        id: roomId,
+        kind: "group",
+        roomType: body.roomType ?? "channel_public",
+        title: body.name ?? "",
+        description: body.description ?? "",
+        primaryBotId: null,
+        defaultBotIds: body.defaultBotIds ?? [],
+        overrideModel: body.overrideModel ?? null,
+        overrideThinking: body.overrideThinking ?? null,
+        approvalPolicy: body.approvalPolicy ?? "read_auto",
+        retentionDays: body.retentionDays ?? 0,
+        avatarLabel: (body.name ?? "채널").slice(0, 1),
+        avatarShape: null,
+        avatarColor: null,
+        avatarUrl: null,
+        isDefaultPersonalBot: false,
+        memberCount: memberUserIds.length,
+        botCount: 0,
+        lastSeq: 0,
+        contextResetSeq: 0,
+        lastReadSeq: 0,
+        unreadCount: 0,
+        pinned: false,
+        muted: false,
+        notifyMode: body.notifyMode ?? "mentions",
+        hidden: true,
+        archived: true,
+        lastMessagePreview: "",
+        lastMessageAt: now.toISOString(),
+        peerUserId: null,
+        members: [],
+        pendingApprovals: [],
+        scheduleCount: 0,
+      };
+    }
+
     const detail = await this.getRoomDetail(principal, roomId);
-    if (body.name !== undefined || body.description !== undefined) {
+    if (
+      body.name !== undefined ||
+      body.description !== undefined ||
+      body.roomType !== undefined ||
+      body.defaultBotIds !== undefined ||
+      body.overrideModel !== undefined ||
+      body.overrideThinking !== undefined ||
+      body.approvalPolicy !== undefined ||
+      body.retentionDays !== undefined
+    ) {
       this.broker.publishToUsers(memberUserIds, {
         type: "room.updated",
         roomId,
@@ -218,7 +305,7 @@ export class RoomsService {
     if (room.kind !== "group") {
       throw new BusinessException(
         MessagingErrorCode.ROOM_FORBIDDEN,
-        "그룹 대화방에만 참여자나 봇을 초대할 수 있습니다.",
+        "그룹 대화방에만 참여자나 에이전트를 초대할 수 있습니다.",
       );
     }
 
@@ -334,7 +421,7 @@ export class RoomsService {
       if (!isSelf && !isRoomOwner && principal.role !== "owner" && principal.role !== "admin") {
         throw new BusinessException(
           MessagingErrorCode.ROOM_FORBIDDEN,
-          "방 소유자만 다른 참여자나 봇을 내보낼 수 있습니다.",
+          "방 소유자만 다른 참여자나 에이전트를 내보낼 수 있습니다.",
         );
       }
 
@@ -422,7 +509,7 @@ export class RoomsService {
         seq,
         senderType: "system",
         messageKind: "context_reset",
-        bodyText: `${principal.displayName}님이 봇 대화 문맥을 초기화했습니다. 이후 메시지는 새 문맥으로 처리됩니다.`,
+        bodyText: `${principal.displayName}님이 에이전트 대화 문맥을 초기화했습니다. 이후 메시지는 새 문맥으로 처리됩니다.`,
         now,
       });
       await this.messageRepo.saveMessage(divider);
@@ -519,6 +606,9 @@ export class RoomsService {
               now,
             }),
           );
+        } else if (myMembership.hidden) {
+          myMembership.updatePreferences({ hidden: false });
+          await this.roomRepo.saveMember(myMembership);
         }
         return existing.id;
       }
@@ -578,7 +668,17 @@ export class RoomsService {
 
     const roomId = await this.tx.inWriteTx(async () => {
       const existing = await this.roomRepo.findByDirectKey(directKey);
-      if (existing) return existing.id;
+      if (existing) {
+        const myMembership = await this.roomRepo.findActiveUserMember(
+          existing.id,
+          principal.userId,
+        );
+        if (myMembership?.hidden) {
+          myMembership.updatePreferences({ hidden: false });
+          await this.roomRepo.saveMember(myMembership);
+        }
+        return existing.id;
+      }
 
       const room = ChatRoom.createBotDm({
         id: crypto.randomUUID(),
@@ -634,6 +734,7 @@ export class RoomsService {
       id: crypto.randomUUID(),
       name: body.name ?? "새 그룹 대화",
       description: body.description,
+      roomType: body.roomType ?? "channel_public",
       createdByUserId: principal.userId,
       now,
     });

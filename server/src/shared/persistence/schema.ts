@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   doublePrecision,
   index,
@@ -24,9 +25,17 @@ export const users = pgTable(
     id: uuid("id").primaryKey(),
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
+    title: text("title").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    birthDate: text("birth_date").notNull().default(""),
+    note: text("note").notNull().default(""),
     passwordHash: text("password_hash"),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
     isActive: boolean("is_active").notNull().default(true),
+    monthlyTokenLimit: bigint("monthly_token_limit", { mode: "number" }),
+    quotaEnforceHardBlock: boolean("quota_enforce_hard_block").notNull().default(false),
+    quotaWarn80Month: text("quota_warn_80_month"),
+    quotaWarn100Month: text("quota_warn_100_month"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -137,6 +146,8 @@ export const userInvitations = pgTable(
     id: uuid("id").primaryKey(),
     email: text("email").notNull(),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
+    roleIds: uuid("role_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
     invitedBy: uuid("invited_by")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -154,38 +165,88 @@ export const userInvitations = pgTable(
   ],
 );
 
-export const groups = pgTable(
-  "groups",
+export const roles = pgTable(
+  "roles",
   {
     id: uuid("id").primaryKey(),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    position: integer("position").notNull().default(0),
+    isSystem: boolean("is_system").notNull().default(false),
+    permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("uq_groups_slug_active")
+    uniqueIndex("uq_roles_slug_active")
       .on(t.slug)
       .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 
-export const groupMembers = pgTable(
-  "group_members",
+export const userRoles = pgTable(
+  "user_roles",
   {
-    groupId: uuid("group_id")
-      .notNull()
-      .references(() => groups.id, { onDelete: "cascade" }),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.groupId, t.userId] }),
-    index("idx_group_members_user_id").on(t.userId),
+    primaryKey({ columns: [t.userId, t.roleId] }),
+    index("idx_user_roles_role_id").on(t.roleId),
+  ],
+);
+
+export const teams = pgTable(
+  "teams",
+  {
+    id: uuid("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    colorHex: text("color_hex").notNull().default("#2563EB"),
+    icon: text("icon"),
+    parentId: uuid("parent_id"),
+    leadUserId: uuid("lead_user_id").references(() => users.id, { onDelete: "set null" }),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_teams_slug_active")
+      .on(t.slug)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_teams_parent_position")
+      .on(t.parentId, t.position)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.teamId, t.userId] }),
+    uniqueIndex("uq_team_members_primary_user")
+      .on(t.userId)
+      .where(sql`${t.isPrimary} = true`),
+    index("idx_team_members_user_id").on(t.userId),
   ],
 );
 
@@ -848,11 +909,33 @@ export const assistantProfiles = pgTable(
     ownerUserId: uuid("owner_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    name: text("name").notNull().default("Den 개인 비서"),
+    name: text("name").notNull().default("Co-op 에이전트"),
     description: text("description").notNull().default(""),
     avatarShape: text("avatar_shape").notNull().default("cat"),
     avatarColor: text("avatar_color").notNull().default("emerald"),
     avatarUrl: text("avatar_url"),
+    handle: text("handle"),
+    engine: text("engine")
+      .notNull()
+      .default("builtin")
+      .$type<"builtin" | "claude_code" | "codex" | "custom_acp">(),
+    acpEndpoint: text("acp_endpoint").notNull().default(""),
+    thinkingLevel: text("thinking_level")
+      .notNull()
+      .default("보통")
+      .$type<"꺼짐" | "낮음" | "보통" | "높음">(),
+    invokeScope: text("invoke_scope")
+      .notNull()
+      .default("전체")
+      .$type<"전체" | "지정 팀" | "초대 방">(),
+    coreConnectionsJson: jsonb("core_connections_json")
+      .$type<{ knowledge: boolean; feed: boolean; memory: boolean }>()
+      .notNull()
+      .default({ knowledge: true, feed: true, memory: true }),
+    disabledEquipmentKeys: text("disabled_equipment_keys")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     routines: jsonb("routines")
       .$type<
         Array<{
@@ -980,6 +1063,10 @@ export const assistantMessages = pgTable(
       .notNull()
       .default([]),
     modelUsed: text("model_used"),
+    billingSource: text("billing_source")
+      .notNull()
+      .default("org")
+      .$type<"org" | "personal">(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
     estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
@@ -1023,8 +1110,8 @@ export const assistantApprovals = pgTable(
 
 export const workspaceBranding = pgTable("workspace_branding", {
   id: text("id").primaryKey(),
-  name: text("name").notNull().default("Den"),
-  tagline: text("tagline").notNull().default("AI 회사 본부 · 온톨로지 · 마켓스토어"),
+  name: text("name").notNull().default("Co-op"),
+  tagline: text("tagline").notNull().default("팀의 대화와 사내 앱이 모이는 공간"),
   themeColor: text("theme_color").notNull().default("#111318"),
   logoVersion: integer("logo_version").notNull().default(0),
   logoFile: text("logo_file"),
@@ -1050,6 +1137,103 @@ export const workspaceSmtpSettings = pgTable("workspace_smtp_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const workspaceStorageSettings = pgTable("workspace_storage_settings", {
+  id: integer("id").primaryKey(),
+  driver: text("driver")
+    .notNull()
+    .default("local_cas")
+    .$type<"local_cas" | "s3" | "r2" | "custom">(),
+  bucket: text("bucket").notNull().default(""),
+  region: text("region").notNull().default("auto"),
+  endpoint: text("endpoint").notNull().default(""),
+  accessKeyId: text("access_key_id").notNull().default(""),
+  secretAccessKeyEncrypted: text("secret_access_key_encrypted"),
+  publicCdnUrl: text("public_cdn_url").notNull().default(""),
+  pathStyle: boolean("path_style").notNull().default(false),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  bio: text("bio").notNull().default(""),
+  timezone: text("timezone").notNull().default("Asia/Seoul (UTC+9)"),
+  statusPresetsJson: jsonb("status_presets_json")
+    .$type<Array<{ id: string; label: string; clearLabel: string }>>()
+    .notNull()
+    .default([
+      { id: "focus", label: "집중 작업 중", clearLabel: "2시간" },
+      { id: "meeting", label: "회의 중", clearLabel: "1시간" },
+      { id: "lunch", label: "점심 식사", clearLabel: "1시간" },
+      { id: "vacation", label: "휴가 중", clearLabel: "직접 해제" },
+    ]),
+  notificationPrefsJson: jsonb("notification_prefs_json")
+    .$type<{
+      globalLevel: "all" | "mentions" | "off";
+      dndEnabled: boolean;
+      dndStart: string;
+      dndEnd: string;
+      dndWeekends: boolean;
+      pushEnabled: boolean;
+      emailDigestEnabled: boolean;
+      approvalPriorityEnabled: boolean;
+      soundEnabled: boolean;
+      keywords: string[];
+    }>()
+    .notNull()
+    .default({
+      globalLevel: "mentions",
+      dndEnabled: true,
+      dndStart: "19:00",
+      dndEnd: "09:00",
+      dndWeekends: true,
+      pushEnabled: true,
+      emailDigestEnabled: true,
+      approvalPriorityEnabled: true,
+      soundEnabled: false,
+      keywords: ["장애", "배포", "긴급"],
+    }),
+  chatPrefsJson: jsonb("chat_prefs_json")
+    .$type<{
+      sendKey: "enter" | "ctrl_enter";
+      density: "comfortable" | "compact";
+      clockFormat: "24h" | "12h";
+      linkPreviews: boolean;
+      codeWrap: boolean;
+      expandThinking: boolean;
+      showToolPayload: boolean;
+      showModelMeta: boolean;
+      allowedTools: Array<{
+        id: string;
+        toolName: string;
+        scopeLabel: string;
+        grantedDate: string;
+      }>;
+    }>()
+    .notNull()
+    .default({
+      sendKey: "enter",
+      density: "comfortable",
+      clockFormat: "24h",
+      linkPreviews: true,
+      codeWrap: true,
+      expandThinking: false,
+      showToolPayload: true,
+      showModelMeta: true,
+      allowedTools: [],
+    }),
+  presenceStatus: text("presence_status")
+    .notNull()
+    .default("online")
+    .$type<"online" | "away" | "dnd" | "offline">(),
+  statusMessage: text("status_message").notNull().default(""),
+  statusClearLabel: text("status_clear_label").notNull().default("지우지 않음"),
+  statusUpdatedAt: timestamp("status_updated_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // ============================================================================
 // 7. 인앱 플랫폼 · 파운데이션 테이블 (ADR 0007)
 // ============================================================================
@@ -1066,6 +1250,7 @@ export const appManifests = pgTable("app_manifests", {
   oauthClientId: text("oauth_client_id"),
   requestedScopes: text("requested_scopes").array().notNull().default(sql`'{}'::text[]`),
   allowedGroupIds: uuid("allowed_group_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  allowedRoleIds: uuid("allowed_role_ids").array().notNull().default(sql`'{}'::uuid[]`),
   capabilities: text("capabilities")
     .array()
     .notNull()
@@ -1280,6 +1465,18 @@ export const chatRooms = pgTable(
     directKey: text("direct_key"),
     name: text("name").notNull().default(""),
     description: text("description").notNull().default(""),
+    roomType: text("room_type")
+      .notNull()
+      .default("channel_public")
+      .$type<"channel_public" | "channel_private" | "group">(),
+    defaultBotIds: uuid("default_bot_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    overrideModel: text("override_model"),
+    overrideThinking: text("override_thinking").$type<"꺼짐" | "낮음" | "보통" | "높음" | null>(),
+    approvalPolicy: text("approval_policy")
+      .notNull()
+      .default("read_auto")
+      .$type<"ask_all" | "read_auto" | "trusted_read">(),
+    retentionDays: integer("retention_days").notNull().default(0),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -1320,6 +1517,11 @@ export const chatRoomMembers = pgTable(
     lastReadSeq: integer("last_read_seq").notNull().default(0),
     pinned: boolean("pinned").notNull().default(false),
     muted: boolean("muted").notNull().default(false),
+    notifyMode: text("notify_mode")
+      .notNull()
+      .default("mentions")
+      .$type<"all" | "mentions" | "mute">(),
+    hidden: boolean("hidden").notNull().default(false),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     leftAt: timestamp("left_at", { withTimezone: true }),
   },
@@ -1466,6 +1668,10 @@ export const chatBotRuns = pgTable(
       .default("running")
       .$type<"running" | "completed" | "failed" | "cancelled">(),
     modelUsed: text("model_used"),
+    billingSource: text("billing_source")
+      .notNull()
+      .default("org")
+      .$type<"org" | "personal">(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
     estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
@@ -1551,14 +1757,52 @@ export const botSchedules = pgTable(
   ],
 );
 
+export const chatMessageBookmarks = pgTable(
+  "chat_message_bookmarks",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.messageId] }),
+    index("idx_chat_message_bookmarks_user_saved").on(t.userId, t.savedAt),
+  ],
+);
+
+export const workspaceMessagingPolicy = pgTable("workspace_messaging_policy", {
+  id: integer("id").primaryKey(),
+  defaultChannelIds: uuid("default_channel_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  editWindowHours: integer("edit_window_hours").notNull().default(24),
+  maxAttachmentMb: integer("max_attachment_mb").notNull().default(25),
+  linkPreviewEnabled: boolean("link_preview_enabled").notNull().default(true),
+  approvalRoles: text("approval_roles")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['소유자','관리자']::text[]`),
+  monthlyBudgetUsd: integer("monthly_budget_usd").notNull().default(250),
+  allowModelOverride: boolean("allow_model_override").notNull().default(true),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const schema = {
   users,
   personalAccessTokens,
   projects,
   projectMembers,
   userInvitations,
-  groups,
-  groupMembers,
+  roles,
+  userRoles,
+  teams,
+  teamMembers,
   authOtps,
   oauthClients,
   oauthGrants,
@@ -1591,6 +1835,8 @@ export const schema = {
   assistantApprovals,
   workspaceBranding,
   workspaceSmtpSettings,
+  workspaceStorageSettings,
+  userPreferences,
   notifications,
   storageBlobs,
   storageBlobVariants,
@@ -1605,6 +1851,8 @@ export const schema = {
   chatBotRuns,
   chatApprovals,
   botSchedules,
+  chatMessageBookmarks,
+  workspaceMessagingPolicy,
 };
 
 export type DenSchema = typeof schema;

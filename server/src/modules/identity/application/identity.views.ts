@@ -1,14 +1,161 @@
 import type { OAuthScope, PatScope, ProjectVisibility, UserRole } from "../identity.facade";
+import type { PermissionKey } from "../domain/role/permission-key";
 import type { DeviceType } from "../domain/session/device-agent.policy";
+import type { AiQuotaStatus } from "../domain/user/ai-quota.policy";
+
+export interface SetupStatusView {
+  needsSetup: boolean;
+}
+
+export interface MemberRoleBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isSystem: boolean;
+}
+
+export interface MemberTeamBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isPrimary: boolean;
+}
+
+export interface AiUsageSummaryView {
+  monthKey: string;
+  orgInputTokens: number;
+  orgOutputTokens: number;
+  orgTotalTokens: number;
+  orgEstimatedCostUsd: number;
+  personalInputTokens: number;
+  personalOutputTokens: number;
+  personalTotalTokens: number;
+  personalEstimatedCostUsd: number;
+  monthlyTokenLimit: number | null;
+  quotaEnforceHardBlock: boolean;
+  usagePercent: number;
+  status: AiQuotaStatus;
+}
 
 export interface UserView {
   id: string;
   email: string;
   displayName: string;
+  title: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: "online" | "away" | "dnd" | "offline";
+  statusMessage?: string;
+  statusClearLabel?: string;
   role: UserRole;
+  roleIds?: string[];
+  roles?: MemberRoleBadgeView[];
+  permissions?: PermissionKey[];
+  teams?: MemberTeamBadgeView[];
+  primaryTeamId?: string | null;
+  teamsEnabled?: boolean;
   isActive: boolean;
   activeSessionCount?: number;
+  monthlyTokenLimit?: number | null;
+  quotaEnforceHardBlock?: boolean;
+  aiUsage?: AiUsageSummaryView;
   createdAt: string;
+}
+
+export interface MemberDetailView extends UserView {
+  sessions: UserSessionsListView;
+  aiUsage: AiUsageSummaryView;
+  emailMfaEnabledByOrg: boolean;
+}
+
+export interface RoleView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  position: number;
+  isSystem: boolean;
+  permissions: PermissionKey[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamLeadView {
+  id: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+}
+
+export interface TeamMemberView {
+  userId: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+  isPrimary: boolean;
+}
+
+export interface TeamView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  colorHex: string;
+  icon: string | null;
+  parentId: string | null;
+  leadUserId: string | null;
+  leadUser: TeamLeadView | null;
+  position: number;
+  depth: number;
+  members: TeamMemberView[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamsListView {
+  teamsEnabled: boolean;
+  items: TeamView[];
+}
+
+export interface FoundationOrgMemberView {
+  id: string;
+  name: string;
+  displayName: string;
+  email: string;
+  title: string;
+  status: "active" | "inactive";
+  isActive: boolean;
+  roleIds: string[];
+  roles: string[];
+  primaryTeamId: string | null;
+  teamIds: string[];
+}
+
+export interface FoundationOrgTeamView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  colorHex: string;
+  icon: string | null;
+  parentId: string | null;
+  leadUserId: string | null;
+  leadUserActive: boolean | null;
+  position: number;
+  memberCount: number;
+}
+
+export interface FoundationOrgSnapshotView {
+  teamsEnabled: boolean;
+  members: FoundationOrgMemberView[];
+  teams: FoundationOrgTeamView[];
 }
 
 export interface UserSessionView {
@@ -69,6 +216,8 @@ export interface InvitationView {
   id: string;
   email: string;
   role: UserRole;
+  roleIds: string[];
+  teamId: string | null;
   invitedBy: string;
   status: "pending" | "accepted" | "revoked" | "expired";
   expiresAt: string;
@@ -86,19 +235,9 @@ export interface CreatedInvitationView {
 export interface InvitationPreviewView {
   email: string;
   role: UserRole;
+  roleNames: string[];
   expiresAt: string;
   valid: boolean;
-}
-
-export interface GroupView {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
-  memberIds: string[];
-  memberCount: number;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface OAuthGrantView {
@@ -135,7 +274,21 @@ export interface OAuthUserInfoView {
   iss: string;
   email: string;
   displayName: string;
+  title: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: "online" | "away" | "dnd" | "offline";
+  statusMessage?: string;
+  statusClearLabel?: string;
   role: UserRole;
+  roles: string[];
+  roleIds: string[];
+  permissions: PermissionKey[];
+  primaryTeamId: string | null;
+  primaryTeamSlug: string | null;
+  teamIds: string[];
+  /** @deprecated roles 별칭입니다. */
   groups: string[];
 }
 

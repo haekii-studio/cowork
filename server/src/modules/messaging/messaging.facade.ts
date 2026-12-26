@@ -1,4 +1,8 @@
 export type ChatRoomKind = "dm" | "group" | "bot_dm";
+export type ChatRoomType = "channel_public" | "channel_private" | "group";
+export type RoomNotifyMode = "all" | "mentions" | "mute";
+export type AgentApprovalPolicy = "ask_all" | "read_auto" | "trusted_read";
+export type AgentThinkingOverride = "꺼짐" | "낮음" | "보통" | "높음";
 export type ChatMemberType = "user" | "bot";
 export type ChatMemberRole = "owner" | "member";
 export type ChatSenderType = "user" | "bot" | "system";

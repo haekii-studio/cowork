@@ -1,3 +1,6 @@
+import type { BillingSource, PermissionKey } from "./domain/role/permission-key";
+import type { AiQuotaStatus } from "./domain/user/ai-quota.policy";
+
 export type UserRole = "owner" | "admin" | "member";
 export type ProjectVisibility = "public" | "private" | "internal";
 export type PatScope =
@@ -11,6 +14,7 @@ export type PatScope =
 
 export type OAuthScope =
   | "identity:read"
+  | "org:read"
   | "notifications:write"
   | "files:read"
   | "files:write"
@@ -18,6 +22,7 @@ export type OAuthScope =
 
 export const ALL_OAUTH_SCOPES: readonly OAuthScope[] = [
   "identity:read",
+  "org:read",
   "notifications:write",
   "files:read",
   "files:write",
@@ -28,7 +33,11 @@ export interface AuthPrincipal {
   userId: string;
   email: string;
   displayName: string;
+  title?: string;
   role: UserRole;
+  roleIds?: ReadonlyArray<string>;
+  roleSlugs?: ReadonlyArray<string>;
+  permissions?: ReadonlyArray<PermissionKey>;
   authType: "session" | "pat";
   sessionId?: string;
   patId?: string;
@@ -44,7 +53,15 @@ export interface OAuthAccessContext {
   userId: string;
   email: string;
   displayName: string;
+  title: string;
   role: UserRole;
+  roleIds: ReadonlyArray<string>;
+  roles: ReadonlyArray<string>;
+  permissions: ReadonlyArray<PermissionKey>;
+  primaryTeamId: string | null;
+  primaryTeamSlug: string | null;
+  teamIds: ReadonlyArray<string>;
+  /** @deprecated roles 별칭입니다. 하위 호환용으로 유지됩니다. */
   groups: ReadonlyArray<string>;
   scopes: ReadonlyArray<OAuthScope>;
 }
@@ -61,7 +78,21 @@ export interface UserSummary {
   id: string;
   email: string;
   displayName: string;
+  title?: string;
   role: UserRole;
+  isActive?: boolean;
+  presenceStatus?: "online" | "away" | "dnd" | "offline";
+  statusMessage?: string;
+  statusClearLabel?: string;
+}
+
+export interface RoleSummary {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  isSystem: boolean;
+  permissions: PermissionKey[];
 }
 
 export interface GroupSummary {
@@ -69,6 +100,19 @@ export interface GroupSummary {
   slug: string;
   name: string;
   description: string;
+}
+
+export interface AiQuotaCheckResult {
+  monthKey: string;
+  billingSource: BillingSource;
+  usedOrgTokens: number;
+  usedPersonalTokens: number;
+  monthlyTokenLimit: number | null;
+  enforceHardBlock: boolean;
+  usagePercent: number;
+  status: AiQuotaStatus;
+  shouldBlock: boolean;
+  crossedWarningThreshold: 80 | 100 | null;
 }
 
 export interface ProjectSummary {
@@ -116,9 +160,19 @@ export interface IdentityFacade {
     allowedScopes: ReadonlyArray<OAuthScope>;
     isActive: boolean;
   }): Promise<void>;
+  listUserRoleIds(userId: string): Promise<string[]>;
+  listUserRoleSlugs(userId: string): Promise<string[]>;
+  listRoleMemberUserIds(roleIds: ReadonlyArray<string>): Promise<string[]>;
+  listTeamMemberUserIds(teamIds: ReadonlyArray<string>): Promise<string[]>;
+  /** @deprecated listUserRoleIds의 하위 호환 별칭입니다. */
   listUserGroupIds(userId: string): Promise<string[]>;
+  /** @deprecated listUserRoleSlugs의 하위 호환 별칭입니다. */
   listUserGroupSlugs(userId: string): Promise<string[]>;
+  /** @deprecated listRoleMemberUserIds의 하위 호환 별칭입니다. */
   listGroupMemberUserIds(groupIds: ReadonlyArray<string>): Promise<string[]>;
+  checkAiQuota(userId: string, billingSource: BillingSource): Promise<AiQuotaCheckResult>;
+  consumeAiQuotaAlert(userId: string): Promise<AiQuotaCheckResult | null>;
+  listAdminUserIds(): Promise<string[]>;
   resolveAuthorizedProject(params: {
     principal: AuthPrincipal;
     projectSlug: string;

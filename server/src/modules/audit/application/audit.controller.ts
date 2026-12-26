@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ValidatedQuery } from "../../../shared/web/zod-validation";
-import { AuthGuard, RequireRoles } from "../../identity";
+import { AuthGuard, RequirePermissions } from "../../identity";
 import { ListAuditLogsQuery } from "./audit.requests";
 import { AuditService } from "./audit.service";
 import type { AuditLogView } from "./audit.views";
@@ -9,7 +9,7 @@ import type { AuditLogView } from "./audit.views";
 @ApiTags("admin-audit")
 @Controller("api/v1/admin/audit-logs")
 @UseGuards(AuthGuard)
-@RequireRoles("owner", "admin")
+@RequirePermissions("audit.read")
 export class AuditController {
   constructor(@Inject(AuditService) private readonly service: AuditService) {}
 

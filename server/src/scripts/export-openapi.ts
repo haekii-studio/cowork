@@ -22,7 +22,7 @@ async function main(): Promise<void> {
   try {
     const config = new DocumentBuilder()
       .setTitle("Co-op API")
-      .setDescription("셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP API")
+      .setDescription("셀프호스트 팀 워크스페이스 · 온톨로지 허브 · 에이전트 · Remote MCP API")
       .setVersion("0.1.0")
       .addBearerAuth()
       .addCookieAuth("den_session")

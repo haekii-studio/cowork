@@ -1,6 +1,13 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
-import type { AssistantScope, BotRoutineConfig } from "../../assistant.facade";
+import type {
+  AgentCoreConnections,
+  AgentEngine,
+  AgentInvokeScope,
+  AgentThinkingLevel,
+  AssistantScope,
+  BotRoutineConfig,
+} from "../../assistant.facade";
 
 export class AssistantProfile {
   private static readonly MAX_NAME_LENGTH = 80;
@@ -16,6 +23,13 @@ export class AssistantProfile {
   readonly avatarShape!: string;
   readonly avatarColor!: string;
   readonly avatarUrl!: string | null;
+  readonly handle!: string | null;
+  readonly engine!: AgentEngine;
+  readonly acpEndpoint!: string;
+  readonly thinkingLevel!: AgentThinkingLevel;
+  readonly invokeScope!: AgentInvokeScope;
+  readonly coreConnections!: AgentCoreConnections;
+  readonly disabledEquipmentKeys!: ReadonlyArray<string>;
   readonly routines!: ReadonlyArray<BotRoutineConfig>;
   readonly isDefault!: boolean;
   readonly systemInstructions!: string;
@@ -35,18 +49,22 @@ export class AssistantProfile {
     displayName?: string;
     now: Date;
   }): AssistantProfile {
-    const baseName = params.displayName?.trim()
-      ? `${params.displayName.trim()}의 개인 비서`
-      : "Co-op 개인 비서";
     return new AssistantProfile({
       id: params.id,
       scope: "personal",
       ownerUserId: params.ownerUserId,
-      name: baseName.slice(0, AssistantProfile.MAX_NAME_LENGTH),
-      description: "회사 지식과 내 기억을 바탕으로 업무를 돕는 1:1 개인 비서",
+      name: "Co-op 에이전트",
+      description: "워크스페이스 지식과 대화 맥락을 바탕으로 업무를 돕는 기본 에이전트",
       avatarShape: "cat",
       avatarColor: "emerald",
       avatarUrl: null,
+      handle: "@coop-agent",
+      engine: "builtin",
+      acpEndpoint: "",
+      thinkingLevel: "보통",
+      invokeScope: "전체",
+      coreConnections: { knowledge: true, feed: true, memory: true },
+      disabledEquipmentKeys: [],
       routines: [],
       isDefault: true,
       systemInstructions: "",
@@ -67,6 +85,13 @@ export class AssistantProfile {
     avatarShape?: string;
     avatarColor?: string;
     avatarUrl?: string | null;
+    handle?: string | null;
+    engine?: AgentEngine;
+    acpEndpoint?: string;
+    thinkingLevel?: AgentThinkingLevel;
+    invokeScope?: AgentInvokeScope;
+    coreConnections?: Partial<AgentCoreConnections>;
+    disabledEquipmentKeys?: ReadonlyArray<string>;
     systemInstructions?: string;
     preferredProviderId?: string | null;
     preferredModel?: string | null;
@@ -81,12 +106,12 @@ export class AssistantProfile {
 
     if (!name || name.length > AssistantProfile.MAX_NAME_LENGTH) {
       throw new DomainRuleViolation(
-        `봇 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
+        `에이전트 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
       );
     }
     if (description.length > AssistantProfile.MAX_DESCRIPTION_LENGTH) {
       throw new DomainRuleViolation(
-        `봇 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
+        `에이전트 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
       );
     }
     if (systemInstructions.length > AssistantProfile.MAX_INSTRUCTIONS_LENGTH) {
@@ -109,6 +134,17 @@ export class AssistantProfile {
       avatarShape: params.avatarShape?.trim() || (params.scope === "org" ? "shield" : "cat"),
       avatarColor: params.avatarColor?.trim() || (params.scope === "org" ? "cobalt" : "emerald"),
       avatarUrl: params.avatarUrl?.trim() || null,
+      handle: AssistantProfile.normalizeHandle(params.handle),
+      engine: params.engine ?? "builtin",
+      acpEndpoint: (params.acpEndpoint ?? "").trim().slice(0, 512),
+      thinkingLevel: params.thinkingLevel ?? "보통",
+      invokeScope: params.invokeScope ?? "전체",
+      coreConnections: {
+        knowledge: params.coreConnections?.knowledge ?? true,
+        feed: params.coreConnections?.feed ?? true,
+        memory: params.coreConnections?.memory ?? true,
+      },
+      disabledEquipmentKeys: AssistantProfile.normalizeDisabledKeys(params.disabledEquipmentKeys),
       routines,
       isDefault: Boolean(params.isDefault),
       systemInstructions,
@@ -127,6 +163,19 @@ export class AssistantProfile {
       avatarShape: row.avatarShape || "cat",
       avatarColor: row.avatarColor || "emerald",
       avatarUrl: row.avatarUrl ?? null,
+      handle: row.handle ?? null,
+      engine: row.engine ?? "builtin",
+      acpEndpoint: row.acpEndpoint ?? "",
+      thinkingLevel: row.thinkingLevel ?? "보통",
+      invokeScope: row.invokeScope ?? "전체",
+      coreConnections: {
+        knowledge: row.coreConnections?.knowledge ?? true,
+        feed: row.coreConnections?.feed ?? true,
+        memory: row.coreConnections?.memory ?? true,
+      },
+      disabledEquipmentKeys: Array.isArray(row.disabledEquipmentKeys)
+        ? [...row.disabledEquipmentKeys]
+        : [],
       routines: Array.isArray(row.routines) ? row.routines : [],
       isDefault: Boolean(row.isDefault),
       deletedAt: row.deletedAt ?? null,
@@ -153,6 +202,13 @@ export class AssistantProfile {
     avatarShape?: string;
     avatarColor?: string;
     avatarUrl?: string | null;
+    handle?: string | null;
+    engine?: AgentEngine;
+    acpEndpoint?: string;
+    thinkingLevel?: AgentThinkingLevel;
+    invokeScope?: AgentInvokeScope;
+    coreConnections?: Partial<AgentCoreConnections>;
+    disabledEquipmentKeys?: ReadonlyArray<string>;
     routines?: ReadonlyArray<BotRoutineConfig>;
     systemInstructions?: string;
     preferredProviderId?: string | null;
@@ -173,17 +229,17 @@ export class AssistantProfile {
 
     if (!nextName || nextName.length > AssistantProfile.MAX_NAME_LENGTH) {
       throw new DomainRuleViolation(
-        `비서 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
+        `에이전트 이름은 1~${AssistantProfile.MAX_NAME_LENGTH}자여야 합니다.`,
       );
     }
     if (nextDesc.length > AssistantProfile.MAX_DESCRIPTION_LENGTH) {
       throw new DomainRuleViolation(
-        `봇 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
+        `에이전트 소개는 최대 ${AssistantProfile.MAX_DESCRIPTION_LENGTH}자까지 입력할 수 있습니다.`,
       );
     }
     if (nextInstructions.length > AssistantProfile.MAX_INSTRUCTIONS_LENGTH) {
       throw new DomainRuleViolation(
-        `개인 지침은 최대 ${AssistantProfile.MAX_INSTRUCTIONS_LENGTH}자까지 입력할 수 있습니다.`,
+        `응답 지침은 최대 ${AssistantProfile.MAX_INSTRUCTIONS_LENGTH}자까지 입력할 수 있습니다.`,
       );
     }
     if (nextModel && nextModel.length > 120) {
@@ -208,6 +264,29 @@ export class AssistantProfile {
           : this.avatarColor,
       avatarUrl:
         params.avatarUrl !== undefined ? params.avatarUrl?.trim() || null : this.avatarUrl,
+      handle:
+        params.handle !== undefined
+          ? AssistantProfile.normalizeHandle(params.handle)
+          : this.handle,
+      engine: params.engine ?? this.engine,
+      acpEndpoint:
+        params.acpEndpoint !== undefined
+          ? params.acpEndpoint.trim().slice(0, 512)
+          : this.acpEndpoint,
+      thinkingLevel: params.thinkingLevel ?? this.thinkingLevel,
+      invokeScope: params.invokeScope ?? this.invokeScope,
+      coreConnections:
+        params.coreConnections !== undefined
+          ? {
+              knowledge: params.coreConnections.knowledge ?? this.coreConnections.knowledge,
+              feed: params.coreConnections.feed ?? this.coreConnections.feed,
+              memory: params.coreConnections.memory ?? this.coreConnections.memory,
+            }
+          : this.coreConnections,
+      disabledEquipmentKeys:
+        params.disabledEquipmentKeys !== undefined
+          ? AssistantProfile.normalizeDisabledKeys(params.disabledEquipmentKeys)
+          : this.disabledEquipmentKeys,
       routines: nextRoutines,
       systemInstructions: nextInstructions,
       preferredProviderId:
@@ -227,7 +306,7 @@ export class AssistantProfile {
 
   softDelete(now: Date): void {
     if (this.scope === "personal" && this.isDefault) {
-      throw new DomainRuleViolation("기본 개인 비서는 삭제할 수 없습니다.");
+      throw new DomainRuleViolation("기본 에이전트는 삭제할 수 없습니다.");
     }
     this.assign({ deletedAt: now, updatedAt: now });
   }
@@ -237,7 +316,7 @@ export class AssistantProfile {
   ): ReadonlyArray<BotRoutineConfig> {
     if (routines.length > AssistantProfile.MAX_ROUTINES) {
       throw new DomainRuleViolation(
-        `루틴은 봇당 최대 ${AssistantProfile.MAX_ROUTINES}개까지 등록할 수 있습니다.`,
+        `루틴은 에이전트당 최대 ${AssistantProfile.MAX_ROUTINES}개까지 등록할 수 있습니다.`,
       );
     }
     return routines.map((r) => ({
@@ -249,6 +328,22 @@ export class AssistantProfile {
       enabled: Boolean(r.enabled),
       lastRunAt: r.lastRunAt ?? null,
     }));
+  }
+
+  private static normalizeHandle(raw: string | null | undefined): string | null {
+    if (!raw) return null;
+    const cleaned = raw
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return cleaned ? `@${cleaned.slice(0, 48)}` : null;
+  }
+
+  private static normalizeDisabledKeys(keys?: ReadonlyArray<string>): string[] {
+    if (!keys || keys.length === 0) return [];
+    return Array.from(new Set(keys.map((k) => k.trim()).filter(Boolean))).slice(0, 100);
   }
 
   private assign(patch: Partial<EntityData<AssistantProfile>>): void {

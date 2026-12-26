@@ -167,9 +167,9 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
   return (
     <div className="den-stack-m">
       <Callout color="brand" variant="filled-outlined" size="s">
-        <strong>안전한 API 키 보관</strong>
+        <strong>회사 공용 키 한 번으로 모든 봇이 동작해요</strong>
         <p>
-          등록한 API 키는 AES-256-GCM으로 암호화해 저장하며, 저장 후에는 마스킹 힌트만 표시됩니다.
+          등록한 API 키는 AES-256-GCM으로 암호화해 보관하며, 저장 후에는 마스킹 힌트만 보여요.
         </p>
       </Callout>
 

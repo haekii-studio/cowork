@@ -14,7 +14,7 @@ import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   type AuthPrincipal,
 } from "../../../identity";
 import type { LlmProviderView } from "../assistant.views";
@@ -24,7 +24,7 @@ import { LlmProviderService } from "./llm-provider.service";
 @ApiTags("admin-llm-providers")
 @Controller("api/v1/admin/llm-providers")
 @UseGuards(AuthGuard)
-@RequireRoles("owner", "admin")
+@RequirePermissions("agents.manage")
 export class LlmProviderController {
   constructor(@Inject(LlmProviderService) private readonly service: LlmProviderService) {}
 

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { createBootCoverMarkup, createBootInitScript } from "@haekii-studio/ui/core/boot-cover";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -8,7 +9,7 @@ import { VitePWA } from "vite-plugin-pwa";
 function bootCoverPlugin(): Plugin {
   const cover = createBootCoverMarkup();
   const initScript = createBootInitScript({
-    theme: "soft",
+    theme: "neutral",
     schemeStorageKey: "den:hkui:color-scheme",
     scaleStorageKey: "den:hkui:scale",
     brandStorageKey: "den:boot-brand:v1",
@@ -41,6 +42,7 @@ export default defineConfig({
       autoCodeSplitting: true,
     }),
     react(),
+    tailwindcss(),
     bootCoverPlugin(),
     VitePWA({
       registerType: "autoUpdate",

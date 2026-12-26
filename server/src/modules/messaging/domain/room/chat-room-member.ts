@@ -1,5 +1,5 @@
 import type { EntityData } from "../../../../shared/domain/entity-data";
-import type { ChatMemberRole, ChatMemberType } from "../../messaging.facade";
+import type { ChatMemberRole, ChatMemberType, RoomNotifyMode } from "../../messaging.facade";
 
 export class ChatRoomMember {
   readonly id!: string;
@@ -11,6 +11,8 @@ export class ChatRoomMember {
   readonly lastReadSeq!: number;
   readonly pinned!: boolean;
   readonly muted!: boolean;
+  readonly notifyMode!: RoomNotifyMode;
+  readonly hidden!: boolean;
   readonly joinedAt!: Date;
   readonly leftAt!: Date | null;
 
@@ -36,6 +38,8 @@ export class ChatRoomMember {
       lastReadSeq: 0,
       pinned: Boolean(params.pinned),
       muted: false,
+      notifyMode: "mentions",
+      hidden: false,
       joinedAt: params.now,
       leftAt: null,
     });
@@ -57,6 +61,8 @@ export class ChatRoomMember {
       lastReadSeq: 0,
       pinned: false,
       muted: false,
+      notifyMode: "mentions",
+      hidden: false,
       joinedAt: params.now,
       leftAt: null,
     });
@@ -67,6 +73,8 @@ export class ChatRoomMember {
       ...row,
       userId: row.userId ?? null,
       botId: row.botId ?? null,
+      notifyMode: row.notifyMode ?? (row.muted ? "mute" : "mentions"),
+      hidden: Boolean(row.hidden),
       leftAt: row.leftAt ?? null,
     });
   }
@@ -81,10 +89,30 @@ export class ChatRoomMember {
     }
   }
 
-  updatePreferences(params: { pinned?: boolean; muted?: boolean }): void {
+  updatePreferences(params: {
+    pinned?: boolean;
+    muted?: boolean;
+    notifyMode?: RoomNotifyMode;
+    hidden?: boolean;
+  }): void {
+    let nextNotifyMode: RoomNotifyMode = this.notifyMode;
+    let nextMuted: boolean = this.muted;
+    if (params.notifyMode !== undefined) {
+      nextNotifyMode = params.notifyMode;
+      nextMuted = params.notifyMode === "mute";
+    } else if (params.muted !== undefined) {
+      nextMuted = params.muted;
+      nextNotifyMode = params.muted
+        ? "mute"
+        : this.notifyMode === "mute"
+          ? "mentions"
+          : this.notifyMode;
+    }
     this.assign({
       pinned: params.pinned !== undefined ? params.pinned : this.pinned,
-      muted: params.muted !== undefined ? params.muted : this.muted,
+      muted: nextMuted,
+      notifyMode: nextNotifyMode,
+      hidden: params.hidden !== undefined ? params.hidden : this.hidden,
     });
   }
 

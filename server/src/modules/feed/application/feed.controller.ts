@@ -17,7 +17,7 @@ import { ValidatedBody, ValidatedQuery } from "../../../shared/web/zod-validatio
 import {
   AuthGuard,
   CurrentPrincipal,
-  RequireRoles,
+  RequirePermissions,
   type AuthPrincipal,
 } from "../../identity";
 import type { FeedLinkPreview } from "../feed.facade";
@@ -70,7 +70,7 @@ export class FeedController {
 
   @Patch("posts/:postId/pin")
   @HttpCode(200)
-  @RequireRoles("owner", "admin")
+  @RequirePermissions("agents.manage")
   @ApiOperation({ summary: "게시물 상단 고정 전환 (관리자 전용)" })
   setPinned(
     @CurrentPrincipal() principal: AuthPrincipal,

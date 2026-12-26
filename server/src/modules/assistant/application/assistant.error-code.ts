@@ -41,7 +41,7 @@ export const AssistantErrorCode = {
     code: "ASSISTANT_EQUIPMENT_UNSUPPORTED",
     httpStatus: 400,
     defaultMessage:
-      "개인 비서에는 스킬 또는 승인된(verified) 원격 HTTP/SSE MCP만 장착할 수 있습니다. stdio MCP는 Phase 3 샌드박스 워커에서 지원합니다.",
+      "에이전트에는 스킬 또는 승인된(verified) 원격 HTTP/SSE MCP만 장착할 수 있습니다. stdio MCP는 Phase 3 샌드박스 워커에서 지원합니다.",
   },
   RUNTIME_FAILED: {
     code: "ASSISTANT_RUNTIME_FAILED",
@@ -51,16 +51,21 @@ export const AssistantErrorCode = {
   BOT_NOT_FOUND: {
     code: "ASSISTANT_BOT_NOT_FOUND",
     httpStatus: 404,
-    defaultMessage: "요청한 봇을 찾을 수 없습니다.",
+    defaultMessage: "요청한 에이전트를 찾을 수 없습니다.",
   },
   BOT_FORBIDDEN: {
     code: "ASSISTANT_BOT_FORBIDDEN",
     httpStatus: 403,
-    defaultMessage: "이 봇을 생성하거나 수정할 권한이 없습니다.",
+    defaultMessage: "이 에이전트를 생성하거나 수정할 권한이 없습니다.",
   },
   ROUTINE_NOT_FOUND: {
     code: "ASSISTANT_ROUTINE_NOT_FOUND",
     httpStatus: 404,
-    defaultMessage: "실행할 봇 루틴을 찾을 수 없습니다.",
+    defaultMessage: "실행할 에이전트 루틴을 찾을 수 없습니다.",
+  },
+  QUOTA_EXCEEDED: {
+    code: "ASSISTANT_QUOTA_EXCEEDED",
+    httpStatus: 429,
+    defaultMessage: "이번 달 회사 공용 AI 토큰 한도를 초과했습니다. 관리자에게 한도 조정을 요청하세요.",
   },
 } as const satisfies Record<string, ErrorCode>;

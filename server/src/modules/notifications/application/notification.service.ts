@@ -87,6 +87,8 @@ export class NotificationService {
   ): Promise<SendNotificationView> {
     return this.send({
       userIds: body.userIds,
+      roleIds: body.roleIds,
+      teamIds: body.teamIds,
       groupIds: body.groupIds,
       appSlug: oauth.appSlug,
       title: body.title,
@@ -97,12 +99,15 @@ export class NotificationService {
 
   async send(input: SendNotificationInput): Promise<SendNotificationResult> {
     const directIds = input.userIds ?? [];
-    const groupIds = input.groupIds ?? [];
+    const roleIds = Array.from(new Set([...(input.roleIds ?? []), ...(input.groupIds ?? [])]));
+    const teamIds = input.teamIds ?? [];
 
-    const groupMemberIds =
-      groupIds.length > 0 ? await this.identityFacade.listGroupMemberUserIds(groupIds) : [];
+    const [roleMemberIds, teamMemberIds] = await Promise.all([
+      roleIds.length > 0 ? this.identityFacade.listRoleMemberUserIds(roleIds) : Promise.resolve([]),
+      teamIds.length > 0 ? this.identityFacade.listTeamMemberUserIds(teamIds) : Promise.resolve([]),
+    ]);
 
-    const uniqueUserIds = [...new Set([...directIds, ...groupMemberIds])];
+    const uniqueUserIds = [...new Set([...directIds, ...roleMemberIds, ...teamMemberIds])];
     if (uniqueUserIds.length === 0) {
       return { recipientCount: 0, notificationIds: [] };
     }

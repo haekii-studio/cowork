@@ -18,7 +18,7 @@ export class ContextBudgetPolicy {
 
     sections.push(
       [
-        `당신은 Co-op 플랫폼의 사원 전용 1:1 개인 비서("${input.assistantName}")입니다.`,
+        `당신은 Co-op 워크스페이스의 업무 에이전트("${input.assistantName}")입니다.`,
         `현재 대화 상대: ${input.userDisplayName} (역할: ${input.userRole}).`,
         "핵심 원칙:",
         "- 한국어로 간결하고 명확하게 답변합니다.",
@@ -31,7 +31,7 @@ export class ContextBudgetPolicy {
     );
 
     if (input.customInstructions.trim()) {
-      sections.push(`## 사용자 지정 비서 지침\n${input.customInstructions.trim()}`);
+      sections.push(`## 사용자 지정 에이전트 지침\n${input.customInstructions.trim()}`);
     }
 
     if (input.equippedSkills.length > 0) {
@@ -100,7 +100,7 @@ export class ContextBudgetPolicy {
     }
 
     const appendedLines = newlyCompacted.map((m) => {
-      const speaker = m.role === "user" ? "사용자" : "비서";
+      const speaker = m.role === "user" ? "사용자" : "에이전트";
       const snippet = m.content.replace(/\s+/g, " ").trim().slice(0, 180);
       return `- ${speaker}: ${snippet}${m.content.length > 180 ? "…" : ""}`;
     });

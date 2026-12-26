@@ -7,10 +7,14 @@ import { OntologyModule } from "../ontology";
 import { StorageModule } from "../storage";
 import { ApprovalsController } from "./application/approvals/approvals.controller";
 import { ApprovalsService } from "./application/approvals/approvals.service";
+import { BookmarksController } from "./application/bookmarks/bookmarks.controller";
+import { BookmarksService } from "./application/bookmarks/bookmarks.service";
 import { MessagesController } from "./application/messages/messages.controller";
 import { MessagesService } from "./application/messages/messages.service";
 import { MessagingFacadeImpl } from "./application/messaging.facade.impl";
 import { MESSAGING_QUERY } from "./application/messaging.query";
+import { MessagingPolicyController } from "./application/policy/messaging-policy.controller";
+import { MessagingPolicyService } from "./application/policy/messaging-policy.service";
 import { MessagingWsGateway } from "./application/realtime/messaging-ws.gateway";
 import { RoomsController } from "./application/rooms/rooms.controller";
 import { RoomsService } from "./application/rooms/rooms.service";
@@ -19,16 +23,20 @@ import { MessagingPresenter } from "./application/runtime/messaging-presenter";
 import { SchedulesController } from "./application/schedules/schedules.controller";
 import { SchedulesService } from "./application/schedules/schedules.service";
 import { CHAT_APPROVAL_REPOSITORY } from "./domain/approval/chat-approval.repository";
+import { CHAT_MESSAGE_BOOKMARK_REPOSITORY } from "./domain/bookmark/chat-message-bookmark.repository";
 import { CHAT_MESSAGE_REPOSITORY } from "./domain/message/chat-message.repository";
+import { WORKSPACE_MESSAGING_POLICY_REPOSITORY } from "./domain/policy/workspace-messaging-policy.repository";
 import { REALTIME_BROKER_PORT } from "./domain/ports/realtime-broker.port";
 import { CHAT_ROOM_REPOSITORY } from "./domain/room/chat-room.repository";
 import { BOT_SCHEDULE_REPOSITORY } from "./domain/schedule/bot-schedule.repository";
 import { BotScheduleRunner } from "./infrastructure/bot-schedule.runner";
 import { DrizzleBotScheduleRepository } from "./infrastructure/drizzle-bot-schedule.repository";
 import { DrizzleChatApprovalRepository } from "./infrastructure/drizzle-chat-approval.repository";
+import { DrizzleChatMessageBookmarkRepository } from "./infrastructure/drizzle-chat-message-bookmark.repository";
 import { DrizzleChatMessageRepository } from "./infrastructure/drizzle-chat-message.repository";
 import { DrizzleChatRoomRepository } from "./infrastructure/drizzle-chat-room.repository";
 import { DrizzleMessagingQuery } from "./infrastructure/drizzle-messaging.query";
+import { DrizzleWorkspaceMessagingPolicyRepository } from "./infrastructure/drizzle-workspace-messaging-policy.repository";
 import { InMemoryRealtimeBroker } from "./infrastructure/in-memory-realtime.broker";
 import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
 
@@ -41,12 +49,27 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
     OntologyModule,
     FeedModule,
   ],
-  controllers: [RoomsController, MessagesController, ApprovalsController, SchedulesController],
+  controllers: [
+    RoomsController,
+    MessagesController,
+    ApprovalsController,
+    SchedulesController,
+    BookmarksController,
+    MessagingPolicyController,
+  ],
   providers: [
     { provide: CHAT_ROOM_REPOSITORY, useClass: DrizzleChatRoomRepository },
     { provide: CHAT_MESSAGE_REPOSITORY, useClass: DrizzleChatMessageRepository },
     { provide: CHAT_APPROVAL_REPOSITORY, useClass: DrizzleChatApprovalRepository },
     { provide: BOT_SCHEDULE_REPOSITORY, useClass: DrizzleBotScheduleRepository },
+    {
+      provide: CHAT_MESSAGE_BOOKMARK_REPOSITORY,
+      useClass: DrizzleChatMessageBookmarkRepository,
+    },
+    {
+      provide: WORKSPACE_MESSAGING_POLICY_REPOSITORY,
+      useClass: DrizzleWorkspaceMessagingPolicyRepository,
+    },
     { provide: MESSAGING_QUERY, useClass: DrizzleMessagingQuery },
     { provide: REALTIME_BROKER_PORT, useClass: InMemoryRealtimeBroker },
     MessagingPresenter,
@@ -55,6 +78,8 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
     MessagesService,
     ApprovalsService,
     SchedulesService,
+    BookmarksService,
+    MessagingPolicyService,
     MessagingWsGateway,
     BotScheduleRunner,
     { provide: MESSAGING_FACADE_TOKEN, useClass: MessagingFacadeImpl },

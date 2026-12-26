@@ -161,8 +161,8 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
         actions.push({
           id: "action-schedule",
           group: "action",
-          label: "봇 일정 예약",
-          description: "정기 보고·알림 일정을 확인하거나 새로 예약합니다",
+          label: "예약 작업",
+          description: "정기 보고 · 알림 일정을 확인하거나 새로 예약해요",
           keywords: ["일정", "스케줄", "예약", "알림", "schedule", "cron", "remind"],
           icon: "calendar",
           badge: "/일정",
@@ -173,8 +173,8 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
         actions.push({
           id: "action-reset",
           group: "action",
-          label: "봇 문맥 초기화",
-          description: "대화 이력은 남기고 AI 봇 문맥을 새로 시작합니다",
+          label: "대화 문맥 초기화",
+          description: "이전 기록은 남기고 에이전트 문맥을 새로 시작해요",
           keywords: ["초기화", "리셋", "새대화", "reset", "clear"],
           icon: "refresh",
           badge: "/초기화",
@@ -513,10 +513,10 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
 
     return (
       <div ref={wrapRef} className="den-chat-editor-wrap">
-        {/* '@' 팀원 · 봇 멘션 팝업 */}
+        {/* '@' 멤버 · 에이전트 멘션 팝업 */}
         {activeTrigger?.trigger === "@" && filteredMentions.length > 0 ? (
           <div className="den-mention-popup" role="listbox" aria-label="멘션 후보">
-            <div className="den-mention-popup-head">팀원 · 봇 멘션</div>
+            <div className="den-mention-popup-head">멤버 · 에이전트 멘션</div>
             {filteredMentions.map((cand, idx) => (
               <button
                 key={`${cand.kind}-${cand.id}`}
@@ -549,7 +549,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                   ) : null}
                 </span>
                 <span className="den-mention-popup-badge">
-                  {cand.kind === "bot" ? "봇" : "팀원"}
+                  {cand.kind === "bot" ? "AI" : "멤버"}
                 </span>
               </button>
             ))}
@@ -575,7 +575,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
           overlapFallback="above-container"
         />
 
-        {/* Aa 토글 서식 바 (호호코워크급 풀 서식 지원) */}
+        {/* Aa 토글 서식 바 (전체 리치 서식 지원) */}
         {showToolbar && editor ? (
           <div className="den-composer-format-bar" role="toolbar" aria-label="채팅 서식">
             {toolbarLinkOpen ? (
