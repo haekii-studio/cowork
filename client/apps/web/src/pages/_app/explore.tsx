@@ -718,7 +718,6 @@ function AppsWorkspacePage() {
               <div className="cowork-explore-launcher-search">
                 <TextField
                   variant="filled"
-                  size="s"
                   aria-label="설치된 앱 검색"
                   placeholder="앱 이름 또는 태그 검색..."
                   start={<Icon name="search" size={14} />}

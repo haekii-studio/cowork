@@ -307,7 +307,7 @@ function NotificationsPage() {
           ) : filteredItems.length === 0 ? (
             <div className="cowork-inbox-center-state">
               <CoworkEmptyState
-                size="s"
+                size="m"
                 hideIllustration="desktop"
                 kind={searchText.trim() ? "search" : "all-done"}
                 title={

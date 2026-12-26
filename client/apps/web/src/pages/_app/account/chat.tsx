@@ -102,8 +102,8 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                   onClick={() => setDraft((prev) => ({ ...prev, sendKey: opt.id }))}
                   className={
                     active
-                      ? "h-7 px-3 rounded-[6px] bg-surface text-normal text-[12.5px] font-medium border border-surface"
-                      : "h-7 px-3 rounded-[6px] text-quiet hover:text-normal text-[12.5px] font-medium"
+                      ? "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] bg-surface text-normal text-[13px] md:text-[12.5px] font-medium border border-surface"
+                      : "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] text-quiet hover:text-normal text-[13px] md:text-[12.5px] font-medium"
                   }
                 >
                   {opt.label}
@@ -136,8 +136,8 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                   onClick={() => setDraft((prev) => ({ ...prev, density: opt.id }))}
                   className={
                     active
-                      ? "h-7 px-3 rounded-[6px] bg-surface text-normal text-[12.5px] font-medium border border-surface"
-                      : "h-7 px-3 rounded-[6px] text-quiet hover:text-normal text-[12.5px] font-medium"
+                      ? "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] bg-surface text-normal text-[13px] md:text-[12.5px] font-medium border border-surface"
+                      : "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] text-quiet hover:text-normal text-[13px] md:text-[12.5px] font-medium"
                   }
                 >
                   {opt.label}
@@ -168,8 +168,8 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                   onClick={() => setDraft((prev) => ({ ...prev, clockFormat: opt.id }))}
                   className={
                     active
-                      ? "h-7 px-3 rounded-[6px] bg-surface text-normal text-[12.5px] font-medium border border-surface"
-                      : "h-7 px-3 rounded-[6px] text-quiet hover:text-normal text-[12.5px] font-medium"
+                      ? "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] bg-surface text-normal text-[13px] md:text-[12.5px] font-medium border border-surface"
+                      : "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] text-quiet hover:text-normal text-[13px] md:text-[12.5px] font-medium"
                   }
                 >
                   {opt.label}

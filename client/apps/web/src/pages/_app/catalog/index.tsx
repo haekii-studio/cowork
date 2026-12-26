@@ -520,7 +520,7 @@ function ExtensionsPage() {
             <div className="cowork-ext-subfilter-bar">
               <SegmentedControl
                 label="앱 능력 필터"
-                size="xs"
+                size="s"
                 fit="content"
                 value={capabilityFilter}
                 onValueChange={(v) => setCapabilityFilter(v as CapabilityFilter)}
@@ -611,7 +611,7 @@ function ExtensionsPage() {
             <div className="cowork-ext-subfilter-bar">
               <SegmentedControl
                 label="실행 환경 필터"
-                size="xs"
+                size="s"
                 fit="content"
                 value={runtimeFilter}
                 onValueChange={(v) => setRuntimeFilter(v as "all" | CatalogRuntime)}

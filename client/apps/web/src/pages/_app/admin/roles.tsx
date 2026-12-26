@@ -180,7 +180,7 @@ function AdminRolesPage() {
   };
 
   const viewTabs = (mobile: boolean) => {
-    const h = mobile ? "h-8 px-2.5 text-[12px]" : "h-8 px-3 text-[12.5px]";
+    const h = mobile ? "h-9 px-3 text-[13px]" : "h-8 px-3 text-[12.5px]";
     const isList = viewMode === "list";
     return (
       <div

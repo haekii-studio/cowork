@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useToast } from "@haekii-studio/ui-react";
+import { TimePicker, useToast } from "@haekii-studio/ui-react";
 import {
+  extractChatPrefs,
   extractNotifyPrefs,
   useMyPreferencesQuery,
   useSavePreferencesMutation,
   type AccountNotificationPrefs,
+  type ClockFormat,
   type GlobalNotifyLevel,
 } from "@/features/account/account-prefs-adapter";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
@@ -47,15 +49,23 @@ const GLOBAL_NOTIFY_OPTIONS: ReadonlyArray<{
 function AccountNotificationsPage() {
   const prefsQuery = useMyPreferencesQuery();
   const saved = extractNotifyPrefs(prefsQuery.data);
+  const { clockFormat } = extractChatPrefs(prefsQuery.data);
   return (
     <AccountNotificationsEditor
       key={prefsQuery.data?.updatedAt ?? "loading"}
       saved={saved}
+      clockFormat={clockFormat}
     />
   );
 }
 
-function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs }) {
+function AccountNotificationsEditor({
+  saved,
+  clockFormat,
+}: {
+  saved: AccountNotificationPrefs;
+  clockFormat: ClockFormat;
+}) {
   const toast = useToast();
   const savePreferences = useSavePreferencesMutation();
   const [draft, setDraft] = useState<AccountNotificationPrefs>(saved);
@@ -172,21 +182,21 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
               <span className="text-[13px] font-medium text-normal w-[108px] shrink-0">
                 평일 무음 시간
               </span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="time"
+              <div className="flex flex-wrap items-center gap-2">
+                <TimePicker
                   value={draft.dndStart}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, dndStart: e.target.value }))}
-                  className="cowork-input !h-9 w-[124px] font-mono !text-[13px]"
-                  aria-label="방해 금지 시작 시간"
+                  onValueChange={(next) => setDraft((prev) => ({ ...prev, dndStart: next }))}
+                  hourCycle={clockFormat === "24h" ? "24" : "12"}
+                  label="방해 금지 시작 시간"
+                  className="w-[152px] shrink-0"
                 />
                 <span className="text-quiet text-[13px]">~</span>
-                <input
-                  type="time"
+                <TimePicker
                   value={draft.dndEnd}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, dndEnd: e.target.value }))}
-                  className="cowork-input !h-9 w-[124px] font-mono !text-[13px]"
-                  aria-label="방해 금지 종료 시간"
+                  onValueChange={(next) => setDraft((prev) => ({ ...prev, dndEnd: next }))}
+                  hourCycle={clockFormat === "24h" ? "24" : "12"}
+                  label="방해 금지 종료 시간"
+                  className="w-[152px] shrink-0"
                 />
               </div>
             </div>
@@ -277,16 +287,16 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
           {draft.keywords.map((word) => (
             <span
               key={word}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface-lowered text-[13px] font-medium text-normal"
+              className="inline-flex items-center gap-1 h-9 md:h-8 pl-3 pr-1.5 rounded-full bg-surface-lowered text-[13px] font-medium text-normal"
             >
               <span>{word}</span>
               <button
                 type="button"
                 aria-label={`${word} 키워드 삭제`}
                 onClick={() => removeKeyword(word)}
-                className="text-quiet hover:text-normal inline-flex items-center"
+                className="w-7 h-7 rounded-full text-quiet hover:text-normal hover:bg-neutral-quiet inline-flex items-center justify-center transition-colors"
               >
-                <Icon name="close" size={12} />
+                <Icon name="close" size={13} />
               </button>
             </span>
           ))}
@@ -298,7 +308,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
             placeholder="새 키워드 입력"
-            className="cowork-input flex-1 !h-9"
+            className="cowork-input flex-1"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -310,7 +320,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
             type="button"
             onClick={addKeyword}
             disabled={!keywordInput.trim()}
-            className="cowork-btn-secondary h-9 px-3.5 shrink-0 disabled:opacity-50"
+            className="cowork-btn-secondary px-3.5 shrink-0 disabled:opacity-50"
           >
             + 추가
           </button>

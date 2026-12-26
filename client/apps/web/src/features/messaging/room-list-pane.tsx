@@ -108,7 +108,7 @@ export function RoomListPane({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  className={`h-8 px-3 rounded-full text-[12px] font-medium ${
+                  className={`h-9 px-3.5 rounded-full text-[13px] font-medium ${
                     active ? "bg-brand text-brand-on-loud" : "bg-surface-lowered text-quiet"
                   }`}
                   onClick={() => setFilter(opt.value)}
@@ -127,7 +127,7 @@ export function RoomListPane({
         ) : filteredRooms.length === 0 ? (
           <div className="px-5 py-10">
             <CoworkEmptyState
-              size="s"
+              size="m"
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "일치하는 대화가 없어요" : "아직 대화가 없어요"}
               description="오른쪽 위 + 버튼으로 채널이나 다이렉트 대화를 시작해 보세요."

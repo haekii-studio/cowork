@@ -431,7 +431,7 @@ function AccountProfileStatusEditor({
             value={newPresetLabel}
             onChange={(e) => setNewPresetLabel(e.target.value)}
             placeholder="새 상태 문구 추가 (예: 고객 미팅 중)"
-            className="cowork-input flex-1"
+            className="cowork-input sm:flex-1"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();

@@ -2860,31 +2860,21 @@
     flex: none;
     justify-content: flex-start;
     align-items: center;
-    flex-wrap: nowrap;
-    width: calc(100% + var(--hkui-sys-space-s) * 2);
-    max-width: calc(100% + var(--hkui-sys-space-s) * 2);
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    overflow: visible;
     gap: var(--hkui-sys-space-2xs);
-    margin-inline: calc(var(--hkui-sys-space-s) * -1);
-    padding-inline: var(--hkui-sys-space-s);
     padding-bottom: 2px;
-  }
-
-  .cowork-table-ctrl-rail::-webkit-scrollbar {
-    display: none;
   }
 
   .cowork-table-ctrl-left,
   .cowork-table-ctrl-right {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     align-items: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: var(--hkui-sys-space-2xs);
   }
 
@@ -6757,6 +6747,14 @@
 }
 
 @media (max-width: 767px) {
+  .cowork-store-shell {
+    gap: 1.25rem;
+  }
+
+  .cowork-store-hero {
+    padding: var(--hkui-sys-space-m) 0 var(--hkui-sys-space-xs);
+  }
+
   .cowork-store-hero-search {
     flex: 1 1 100%;
     width: 100%;

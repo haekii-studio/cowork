@@ -48,6 +48,7 @@ export function Icon({
 
 const CORE_SLOT_MAP: Readonly<Record<IconSlot, IconName>> = {
   calendar: "calendar",
+  clock: "clock",
   close: "close",
   check: "check",
   "chevron-down": "chevron-down",
@@ -60,7 +61,7 @@ const CORE_SLOT_MAP: Readonly<Record<IconSlot, IconName>> = {
 };
 
 /**
- * `@haekii-studio/ui/core/icons`의 `configureIcons()`에 전달할 Solar 기반 10종 코어 아이콘 맵.
+ * `@haekii-studio/ui/core/icons`의 `configureIcons()`에 전달할 Solar 기반 11종 코어 아이콘 맵.
  */
 export function solarCoreIcons(variant: IconVariant = "duotone"): Record<IconSlot, string> {
   const result = {} as Record<IconSlot, string>;

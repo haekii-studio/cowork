@@ -524,7 +524,7 @@ function AdminTeamsPage() {
                     key={tpl.slug}
                     type="button"
                     onClick={() => openCreateModal({ preset: tpl })}
-                    className="h-8 px-2.5 md:px-3 rounded-full bg-surface-lowered hover:bg-neutral-quiet text-normal text-[12px] font-medium transition-colors inline-flex items-center gap-1.5"
+                    className="h-9 md:h-8 px-3 rounded-full bg-surface-lowered hover:bg-neutral-quiet text-normal text-[13px] md:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5"
                   >
                     <span
                       className="w-2 h-2 rounded-full shrink-0"

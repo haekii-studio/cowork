@@ -295,7 +295,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
       {isEmpty && !notificationsQuery.isLoading ? (
         <div className="py-10">
           <CoworkEmptyState
-            size="s"
+            size="m"
             kind={activeTab === "saved" ? "empty" : "all-done"}
             title={
               activeTab === "saved"
@@ -346,7 +346,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
+                  className={`h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
                     selected
                       ? "bg-brand text-brand-on-loud"
                       : "bg-surface-lowered text-quiet"

@@ -325,7 +325,7 @@ function OrgDirectoryPage() {
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    className={`h-8 px-3.5 rounded-full text-[12.5px] font-medium transition-colors ${
+                    className={`h-9 px-4 rounded-full text-[13px] font-medium transition-colors ${
                       active ? "bg-brand text-brand-on-loud" : "bg-surface-lowered text-quiet"
                     }`}
                     onClick={() => setTab(item.id)}
@@ -345,7 +345,7 @@ function OrgDirectoryPage() {
             memberRows.length === 0 ? (
               <div className="px-5 py-10">
                 <CoworkEmptyState
-                  size="s"
+                  size="m"
                   kind={search.trim() ? "search" : "empty"}
                   title="일치하는 멤버가 없어요"
                   description="다른 이름이나 팀으로 검색해 보세요."
@@ -398,7 +398,7 @@ function OrgDirectoryPage() {
             filteredAgents.length === 0 ? (
               <div className="px-5 py-10">
                 <CoworkEmptyState
-                  size="s"
+                  size="m"
                   kind={search.trim() ? "search" : "empty"}
                   title="일치하는 에이전트가 없어요"
                   description="워크스페이스에 등록된 에이전트가 여기 표시돼요."
@@ -454,7 +454,7 @@ function OrgDirectoryPage() {
           ) : filteredTeams.length === 0 ? (
             <div className="px-5 py-10">
               <CoworkEmptyState
-                size="s"
+                size="m"
                 kind={search.trim() ? "search" : "empty"}
                 title="등록된 팀이 없어요"
                 description="관리자 설정에서 팀을 추가하면 이곳에 나타나요."

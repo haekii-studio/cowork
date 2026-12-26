@@ -776,8 +776,8 @@ function AdminMembersPage() {
                     onClick={() => setStatusFilter(opt.id)}
                     className={
                       active
-                        ? "h-7 px-2.5 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium"
-                        : "h-7 px-2.5 rounded-full text-quiet text-[12px] font-medium"
+                        ? "h-9 px-3 rounded-full bg-neutral-quiet text-normal text-[13px] font-medium"
+                        : "h-9 px-3 rounded-full text-quiet text-[13px] font-medium"
                     }
                   >
                     {opt.label}
@@ -792,7 +792,7 @@ function AdminMembersPage() {
               <button
                 type="button"
                 onClick={handleMobileSortCycle}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
+                className="inline-flex items-center gap-1 h-9 px-3 rounded-selector bg-brand-quiet text-normal text-[13px] font-medium shrink-0"
               >
                 <span>{sortKey ? SORT_LABELS[sortKey] : "기본"}</span>
                 {sortKey && sortDir !== "none" ? (

@@ -138,7 +138,7 @@ function OntologyReadOnlyListPage() {
       description="사내 Git 저장소(ontology/**/*.yaml)에서 자동 동기화되는 회사 제품·인프라·정책 관계 및 영향도 인덱스입니다."
       actions={
         <div className="cowork-row" style={{ gap: "8px" }}>
-          <Badge variant="outlined" size="xs">
+          <Badge variant="outlined" size="xs" className="cowork-desktop-only">
             Git 읽기 전용
           </Badge>
           {isAdmin ? (
@@ -281,7 +281,7 @@ function OntologyReadOnlyListPage() {
                 <tr className="cowork-table-empty-row">
                   <td colSpan={5} className="cowork-table-empty-cell">
                     <CoworkEmptyState
-                      size="s"
+                      size="m"
                       kind={hasAnyFilter ? "search" : "empty"}
                       title={
                         hasAnyFilter
