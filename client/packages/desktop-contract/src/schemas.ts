@@ -5,6 +5,7 @@ export const DesktopCapabilitiesSchema = z.object({
   localProviders: z.boolean(),
   customWindowChrome: z.boolean(),
   secureStorage: z.boolean(),
+  autoUpdate: z.boolean().default(false),
 });
 
 export type DesktopCapabilities = z.infer<typeof DesktopCapabilitiesSchema>;
@@ -26,6 +27,12 @@ export const WindowStateSchema = z.object({
 });
 
 export type WindowState = z.infer<typeof WindowStateSchema>;
+
+export const WindowTitleBarOverlayRequestSchema = z.object({
+  scheme: z.enum(["light", "dark"]),
+});
+
+export type WindowTitleBarOverlayRequest = z.infer<typeof WindowTitleBarOverlayRequestSchema>;
 
 function isHttpOrHttpsUrl(value: string): boolean {
   return /^https?:\/\//i.test(value.trim());
@@ -636,3 +643,120 @@ export const RemoveLocalMcpServerRequestSchema = z.object({
 });
 
 export type RemoveLocalMcpServerRequest = z.infer<typeof RemoveLocalMcpServerRequestSchema>;
+
+// --- 데스크톱 앱 & 로컬 프로바이더 자동 업데이트 계약 ---
+
+export const UpdateChannelSchema = z.enum(["stable", "prerelease"]);
+
+export type UpdateChannel = z.infer<typeof UpdateChannelSchema>;
+
+export const DesktopUpdaterSettingsSchema = z.object({
+  autoCheck: z.boolean(),
+  autoDownload: z.boolean(),
+  channel: UpdateChannelSchema,
+  autoUpdateProviders: z.boolean(),
+});
+
+export type DesktopUpdaterSettings = z.infer<typeof DesktopUpdaterSettingsSchema>;
+
+export const UpdaterUpdateSettingsRequestSchema = DesktopUpdaterSettingsSchema.partial();
+
+export type UpdaterUpdateSettingsRequest = z.infer<typeof UpdaterUpdateSettingsRequestSchema>;
+
+export const AppUpdateStatusSchema = z.enum([
+  "idle",
+  "unsupported",
+  "checking",
+  "up_to_date",
+  "available",
+  "downloading",
+  "downloaded",
+  "error",
+]);
+
+export type AppUpdateStatus = z.infer<typeof AppUpdateStatusSchema>;
+
+export const AppUpdateStateSchema = z.object({
+  status: AppUpdateStatusSchema,
+  currentVersion: z.string(),
+  availableVersion: z.string().nullable(),
+  releaseNotes: z.string().nullable(),
+  releaseUrl: z.string().nullable(),
+  publishedAt: z.string().nullable(),
+  downloadPercent: z.number().min(0).max(100).nullable(),
+  transferredBytes: z.number().nonnegative().nullable(),
+  totalBytes: z.number().nonnegative().nullable(),
+  bytesPerSecond: z.number().nonnegative().nullable(),
+  canAutoInstall: z.boolean(),
+  unsupportedReason: z.string().nullable(),
+  checkedAt: z.string().datetime().nullable(),
+  errorMessage: z.string().nullable(),
+});
+
+export type AppUpdateState = z.infer<typeof AppUpdateStateSchema>;
+
+export const ProviderInstallMethodSchema = z.enum([
+  "native",
+  "npm",
+  "pnpm",
+  "bun",
+  "brew",
+  "unknown",
+]);
+
+export type ProviderInstallMethod = z.infer<typeof ProviderInstallMethodSchema>;
+
+export const ProviderUpdateStatusSchema = z.enum([
+  "idle",
+  "checking",
+  "up_to_date",
+  "update_available",
+  "updating",
+  "updated",
+  "self_managed",
+  "not_installed",
+  "error",
+]);
+
+export type ProviderUpdateStatus = z.infer<typeof ProviderUpdateStatusSchema>;
+
+export const ProviderUpdateItemSchema = z.object({
+  kind: LocalProviderKindSchema,
+  label: z.string().min(1),
+  installed: z.boolean(),
+  currentVersion: z.string().nullable(),
+  latestVersion: z.string().nullable(),
+  minVersion: z.string().nullable(),
+  status: ProviderUpdateStatusSchema,
+  installMethod: ProviderInstallMethodSchema,
+  updateCommand: z.string().nullable(),
+  canAutoUpdate: z.boolean(),
+  lastOutput: z.string().nullable(),
+  errorMessage: z.string().nullable(),
+  checkedAt: z.string().datetime().nullable(),
+});
+
+export type ProviderUpdateItem = z.infer<typeof ProviderUpdateItemSchema>;
+
+export const DesktopUpdaterSnapshotSchema = z.object({
+  settings: DesktopUpdaterSettingsSchema,
+  app: AppUpdateStateSchema,
+  providers: z.record(LocalProviderKindSchema, ProviderUpdateItemSchema),
+  updatingAll: z.boolean(),
+});
+
+export type DesktopUpdaterSnapshot = z.infer<typeof DesktopUpdaterSnapshotSchema>;
+
+export const UpdaterCheckRequestSchema = z
+  .object({
+    force: z.boolean().optional(),
+  })
+  .optional();
+
+export type UpdaterCheckRequest = z.infer<typeof UpdaterCheckRequestSchema>;
+
+export const UpdaterUpdateProviderRequestSchema = z.object({
+  kind: LocalProviderKindSchema,
+});
+
+export type UpdaterUpdateProviderRequest = z.infer<typeof UpdaterUpdateProviderRequestSchema>;

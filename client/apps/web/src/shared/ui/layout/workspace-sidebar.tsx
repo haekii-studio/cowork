@@ -8,6 +8,10 @@ import {
 } from "@/features/hosts/host-catalog-store";
 import { HostSwitcherMenuSection } from "@/features/hosts/host-switcher";
 import { resolveRoomPref } from "@/features/messaging/room-prefs-adapter";
+import {
+  getPendingUpdateSummary,
+  useDesktopUpdaterState,
+} from "@/features/updater/desktop-updater-store";
 import type { ChatRoomSummaryView, PublicBrandingView, UserView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { isAdminRole } from "@/shared/lib/permissions";
@@ -47,6 +51,8 @@ export function WorkspaceSidebar({
 }: WorkspaceSidebarProps) {
   const { crew } = useDenTheme();
   const { catalog, backgroundState } = useHostCatalogState();
+  const updaterSnapshot = useDesktopUpdaterState();
+  const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
   const bgUnreadTotal = getBackgroundUnreadTotal(backgroundState, catalog.activeConnectionId);
   const isAdmin = isAdminRole(user.role);
 
@@ -146,7 +152,7 @@ export function WorkspaceSidebar({
 
         {wsMenuOpen ? (
           <div
-            className="absolute left-0 top-12 z-40 w-[232px] coop-menu-popover"
+            className="absolute left-0 top-12 z-40 min-w-[232px] w-[min(280px,calc(100%-4px))] coop-menu-popover"
             role="menu"
             aria-label="워크스페이스 메뉴"
           >
@@ -180,6 +186,22 @@ export function WorkspaceSidebar({
               <Icon name="compass" size={15} className="text-quiet" />
               <span>제품 · 스킬 · MCP 탐색</span>
             </Link>
+            {pendingUpdates.total > 0 ? (
+              <Link
+                to="/account/updates"
+                className="coop-menu-item justify-between"
+                role="menuitem"
+                onClick={() => setWsMenuOpen(false)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Icon name="download" size={15} className="text-quiet" />
+                  <span>업데이트 가능</span>
+                </span>
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums">
+                  {pendingUpdates.total}
+                </span>
+              </Link>
+            ) : null}
             <div className="h-px bg-[var(--hkui-sys-color-surface-border)] my-1 mx-1.5" />
             <button
               type="button"

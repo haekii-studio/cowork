@@ -12,6 +12,8 @@ interface StoredWindowBounds {
 
 const DEFAULT_WIDTH = 1360;
 const DEFAULT_HEIGHT = 860;
+const MIN_WINDOW_WIDTH = 520;
+const MIN_WINDOW_HEIGHT = 600;
 const MIN_VISIBLE_PX = 80;
 
 function intersectsAnyDisplay(bounds: Rectangle): boolean {
@@ -31,9 +33,13 @@ export function loadWindowBounds(filePath: string): StoredWindowBounds {
   try {
     const raw = JSON.parse(fs.readFileSync(filePath, "utf8")) as Partial<StoredWindowBounds>;
     const width =
-      typeof raw.width === "number" && raw.width >= 640 ? Math.round(raw.width) : DEFAULT_WIDTH;
+      typeof raw.width === "number" && raw.width >= 200
+        ? Math.max(MIN_WINDOW_WIDTH, Math.round(raw.width))
+        : DEFAULT_WIDTH;
     const height =
-      typeof raw.height === "number" && raw.height >= 480 ? Math.round(raw.height) : DEFAULT_HEIGHT;
+      typeof raw.height === "number" && raw.height >= 200
+        ? Math.max(MIN_WINDOW_HEIGHT, Math.round(raw.height))
+        : DEFAULT_HEIGHT;
 
     if (
       typeof raw.x === "number" &&

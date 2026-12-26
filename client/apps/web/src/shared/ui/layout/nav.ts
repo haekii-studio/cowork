@@ -22,6 +22,7 @@ export type DenNavPath =
   | "/account/developer"
   | "/account/local-providers"
   | "/account/mcp"
+  | "/account/updates"
   | "/admin"
   | "/admin/git"
   | "/admin/agents"
@@ -172,6 +173,15 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "MCP",
     description: "로컬 에이전트 MCP 자동 탐색 및 가져오기",
     icon: "plug",
+    desktopOnly: true,
+  },
+  {
+    id: "acc-updates",
+    to: "/account/updates",
+    label: "업데이트",
+    shortLabel: "업데이트",
+    description: "데스크톱 앱 및 로컬 프로바이더 CLI 자동 업데이트",
+    icon: "download",
     desktopOnly: true,
   },
 ];

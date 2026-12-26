@@ -64,7 +64,59 @@ export interface LocalProviderDriver {
   probe(instance: StoredProviderInstance, options?: { force?: boolean }): Promise<ProviderProbeResult>;
   startLogin(ctx: LoginFlowContext): Promise<ActiveLoginHandle>;
   runTurn(ctx: RunTurnContext): Promise<void>;
+  prepareForUpdate?(): Promise<void>;
   dispose(): Promise<void>;
+}
+
+interface ParsedSemver {
+  core: [number, number, number];
+  prerelease: string[];
+}
+
+function parseSemver(raw: string): ParsedSemver | null {
+  const clean = raw.trim().replace(/^v/i, "").split("+")[0] ?? "";
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(clean);
+  if (!match) return null;
+  return {
+    core: [Number(match[1]), Number(match[2]), Number(match[3])],
+    prerelease: match[4] ? match[4].split(".") : [],
+  };
+}
+
+/**
+ * semver 전체(major.minor.patch + 프리릴리즈) 비교.
+ * 정식판(프리릴리즈 없음)은 같은 core의 프리릴리즈보다 높게 평가됩니다.
+ */
+export function compareSemver(left: string, right: string): number | null {
+  const a = parseSemver(left);
+  const b = parseSemver(right);
+  if (!a || !b) return null;
+  for (let i = 0; i < 3; i += 1) {
+    if (a.core[i]! !== b.core[i]!) return a.core[i]! - b.core[i]!;
+  }
+  const aPre = a.prerelease;
+  const bPre = b.prerelease;
+  if (aPre.length === 0 && bPre.length === 0) return 0;
+  if (aPre.length === 0) return 1;
+  if (bPre.length === 0) return -1;
+  const len = Math.max(aPre.length, bPre.length);
+  for (let i = 0; i < len; i += 1) {
+    const ai = aPre[i];
+    const bi = bPre[i];
+    if (ai === undefined) return -1;
+    if (bi === undefined) return 1;
+    const aNum = /^\d+$/.test(ai);
+    const bNum = /^\d+$/.test(bi);
+    if (aNum && bNum) {
+      const diff = Number(ai) - Number(bi);
+      if (diff !== 0) return diff;
+    } else if (aNum !== bNum) {
+      return aNum ? -1 : 1;
+    } else if (ai !== bi) {
+      return ai < bi ? -1 : 1;
+    }
+  }
+  return 0;
 }
 
 /**

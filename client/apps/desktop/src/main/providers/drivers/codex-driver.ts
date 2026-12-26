@@ -648,6 +648,10 @@ export class CodexProviderDriver implements LocalProviderDriver {
     }
   }
 
+  async prepareForUpdate(): Promise<void> {
+    await this.pool.evict();
+  }
+
   async dispose(): Promise<void> {
     await this.pool.dispose();
   }

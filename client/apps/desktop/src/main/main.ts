@@ -16,6 +16,7 @@ import {
   registerPrivilegedSchemes,
 } from "./protocol.js";
 import { SecureCatalogStore, configureLinuxSecretStore } from "./secure-catalog.js";
+import { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
 import { attachWindowStatePersistence, loadWindowBounds } from "./window-state.js";
 
 const devServerUrl = process.env.COOP_DEV_SERVER_URL?.trim() || null;
@@ -23,8 +24,8 @@ const isDev = Boolean(devServerUrl);
 const appScheme = getAppScheme(isDev);
 const appOriginUrl = getAppOriginUrl(isDev);
 
-const WORKSPACE_TITLEBAR_HEIGHT = 40;
-const MAC_TITLEBAR_HEIGHT = 52;
+const WORKSPACE_TITLEBAR_HEIGHT = 36;
+const MAC_TITLEBAR_HEIGHT = 36;
 
 // app.whenReady() 전에 반드시 동기 실행
 registerPrivilegedSchemes();
@@ -75,7 +76,7 @@ function createMainWindow(): BrowserWindow {
     y: bounds.y,
     width: bounds.width,
     height: bounds.height,
-    minWidth: 900,
+    minWidth: 520,
     minHeight: 600,
     show: false,
     backgroundColor: "#14161b",
@@ -87,7 +88,7 @@ function createMainWindow(): BrowserWindow {
           titleBarOverlay: {
             // Linux에서 완전 투명(#00000000)은 버그가 있어 최소 알파값을 사용합니다.
             color: isLinux ? "#01000000" : "#00000000",
-            symbolColor: "#9ca3af",
+            symbolColor: "#d4d4dc",
             height: WORKSPACE_TITLEBAR_HEIGHT,
           },
         }),
@@ -183,6 +184,22 @@ if (gotSingleInstanceLock) {
       },
     });
 
+    const updater = new DesktopUpdaterCoordinator({
+      userDataDir,
+      currentVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
+      providerRegistry,
+      processTracker,
+      onStateChanged: (snapshot) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.updaterStateChanged, snapshot);
+      },
+      beforeQuitAndInstall: async () => {
+        backgroundMonitor.dispose();
+        await providerRegistry.dispose();
+        await processTracker.dispose();
+      },
+    });
+
     const [initialCatalog] = await Promise.all([catalogStore.load(), providerStore.load()]);
 
     installRemoteHeaderFilter(session.defaultSession, appScheme, devServerUrl);
@@ -200,6 +217,7 @@ if (gotSingleInstanceLock) {
       hostGuard,
       backgroundMonitor,
       providerRegistry,
+      updater,
     });
 
     mainWindow = createMainWindow();
@@ -207,8 +225,10 @@ if (gotSingleInstanceLock) {
 
     // UI 첫 렌더를 막지 않도록 초기 로컬 프로바이더 진단은 비동기로 수행합니다.
     void providerRegistry.refresh({ force: false });
+    updater.startScheduler();
 
     app.on("before-quit", () => {
+      updater.dispose();
       backgroundMonitor.dispose();
       void providerRegistry.dispose().finally(() => {
         void processTracker.dispose();

@@ -1,0 +1,58 @@
+appId: org.haekii.coop.desktop
+productName: Co-op
+copyright: Copyright © Haekii Studio
+npmRebuild: false
+
+directories:
+  output: release
+
+files:
+  - dist/**
+  - package.json
+
+extraResources:
+  - from: ../web/dist
+    to: web
+
+artifactName: "${productName}-${version}-${os}-${arch}.${ext}"
+
+publish:
+  provider: github
+  owner: haekii-studio
+  repo: co-op
+
+generateUpdatesFilesForAllChannels: true
+
+win:
+  icon: ../web/public/brand/default-icon-512.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+mac:
+  icon: ../web/public/brand/default-icon-512.png
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+
+linux:
+  icon: ../web/public/brand/default-icon-512.png
+  category: Network
+  target:
+    - target: AppImage
+      arch:
+        - x64

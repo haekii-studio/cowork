@@ -32,6 +32,7 @@ import { Route as AppAccountLocalProvidersRouteImport } from './../../pages/_app
 import { Route as AppAccountMcpRouteImport } from './../../pages/_app/account/mcp'
 import { Route as AppAccountNotificationsRouteImport } from './../../pages/_app/account/notifications'
 import { Route as AppAccountProfileRouteImport } from './../../pages/_app/account/profile'
+import { Route as AppAccountUpdatesRouteImport } from './../../pages/_app/account/updates'
 import { Route as AppAdminIndexRouteImport } from './../../pages/_app/admin/index'
 import { Route as AppAdminAgentsRouteImport } from './../../pages/_app/admin/agents'
 import { Route as AppAdminAuditLogsRouteImport } from './../../pages/_app/admin/audit-logs'
@@ -175,6 +176,11 @@ const AppAccountNotificationsRoute = AppAccountNotificationsRouteImport.update({
 const AppAccountProfileRoute = AppAccountProfileRouteImport.update({
   id: '/account/profile',
   path: '/account/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountUpdatesRoute = AppAccountUpdatesRouteImport.update({
+  id: '/account/updates',
+  path: '/account/updates',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/account/mcp': typeof AppAccountMcpRoute
   '/account/notifications': typeof AppAccountNotificationsRoute
   '/account/profile': typeof AppAccountProfileRoute
+  '/account/updates': typeof AppAccountUpdatesRoute
   '/admin/agents': typeof AppAdminAgentsRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/bots': typeof AppAdminBotsRoute
@@ -397,6 +404,7 @@ export interface FileRoutesByTo {
   '/account/mcp': typeof AppAccountMcpRoute
   '/account/notifications': typeof AppAccountNotificationsRoute
   '/account/profile': typeof AppAccountProfileRoute
+  '/account/updates': typeof AppAccountUpdatesRoute
   '/admin/agents': typeof AppAdminAgentsRoute
   '/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/admin/bots': typeof AppAdminBotsRoute
@@ -452,6 +460,7 @@ export interface FileRoutesById {
   '/_app/account/mcp': typeof AppAccountMcpRoute
   '/_app/account/notifications': typeof AppAccountNotificationsRoute
   '/_app/account/profile': typeof AppAccountProfileRoute
+  '/_app/account/updates': typeof AppAccountUpdatesRoute
   '/_app/admin/agents': typeof AppAdminAgentsRoute
   '/_app/admin/audit-logs': typeof AppAdminAuditLogsRoute
   '/_app/admin/bots': typeof AppAdminBotsRoute
@@ -507,6 +516,7 @@ export interface FileRouteTypes {
     | '/account/mcp'
     | '/account/notifications'
     | '/account/profile'
+    | '/account/updates'
     | '/admin/agents'
     | '/admin/audit-logs'
     | '/admin/bots'
@@ -559,6 +569,7 @@ export interface FileRouteTypes {
     | '/account/mcp'
     | '/account/notifications'
     | '/account/profile'
+    | '/account/updates'
     | '/admin/agents'
     | '/admin/audit-logs'
     | '/admin/bots'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/_app/account/mcp'
     | '/_app/account/notifications'
     | '/_app/account/profile'
+    | '/_app/account/updates'
     | '/_app/admin/agents'
     | '/_app/admin/audit-logs'
     | '/_app/admin/bots'
@@ -816,6 +828,13 @@ declare module '@tanstack/react-router' {
       path: '/account/profile'
       fullPath: '/account/profile'
       preLoaderRoute: typeof AppAccountProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/updates': {
+      id: '/_app/account/updates'
+      path: '/account/updates'
+      fullPath: '/account/updates'
+      preLoaderRoute: typeof AppAccountUpdatesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/': {
@@ -1094,6 +1113,7 @@ interface AppRouteChildren {
   AppAccountMcpRoute: typeof AppAccountMcpRoute
   AppAccountNotificationsRoute: typeof AppAccountNotificationsRoute
   AppAccountProfileRoute: typeof AppAccountProfileRoute
+  AppAccountUpdatesRoute: typeof AppAccountUpdatesRoute
   AppAppsSlugRoute: typeof AppAppsSlugRoute
   AppMessagesRoomIdRoute: typeof AppMessagesRoomIdRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
@@ -1120,6 +1140,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountMcpRoute: AppAccountMcpRoute,
   AppAccountNotificationsRoute: AppAccountNotificationsRoute,
   AppAccountProfileRoute: AppAccountProfileRoute,
+  AppAccountUpdatesRoute: AppAccountUpdatesRoute,
   AppAppsSlugRoute: AppAppsSlugRoute,
   AppMessagesRoomIdRoute: AppMessagesRoomIdRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,

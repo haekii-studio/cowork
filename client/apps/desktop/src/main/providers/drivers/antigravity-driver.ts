@@ -743,6 +743,10 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
     }
   }
 
+  async prepareForUpdate(): Promise<void> {
+    this.versionCache.clear();
+  }
+
   async dispose(): Promise<void> {
     // 턴 단위 종료 시 프로세스 트리를 정리합니다.
   }

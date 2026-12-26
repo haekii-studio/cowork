@@ -2,6 +2,10 @@ import { memo, useState } from "react";
 import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderAuthMethod, LocalProviderSummary } from "@coop/desktop-contract";
 import { getActiveHostProfile } from "@/features/hosts/host-catalog-store";
+import {
+  updateLocalProviderCli,
+  useProviderUpdateItem,
+} from "@/features/updater/desktop-updater-store";
 import { getDesktopBridge, isDesktopRuntime, openExternalUrl } from "@/shared/platform/runtime";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { CoopToggle } from "@/shared/ui/coop-toggle";
@@ -289,6 +293,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
 }) {
   const toast = useToast();
   const loginState = useLocalProviderLoginState(provider.instanceId);
+  const updateItem = useProviderUpdateItem(provider.kind);
 
   const [label, setLabel] = useState(provider.label);
   const [binaryPath, setBinaryPath] = useState(provider.binaryPath);
@@ -459,6 +464,11 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               {provider.authLabel ? (
                 <span className="text-[12px] text-quiet">· {provider.authLabel}</span>
               ) : null}
+              {updateItem?.status === "update_available" ? (
+                <span className="inline-flex items-center h-5 px-2 rounded-full text-[11px] font-medium bg-warning-quiet text-warning-on-quiet">
+                  {updateItem.latestVersion ? `v${updateItem.latestVersion} 업데이트 가능` : "업데이트 가능"}
+                </span>
+              ) : null}
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <span className="text-[12px] text-quiet font-mono">{provider.instanceId}</span>
@@ -477,6 +487,24 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 )
               }
             />
+            {updateItem?.canAutoUpdate &&
+            (updateItem.status === "update_available" ||
+              updateItem.status === "updating" ||
+              provider.status === "outdated") ? (
+              <button
+                type="button"
+                className="coop-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
+                disabled={updateItem.status === "updating"}
+                onClick={() => void updateLocalProviderCli(provider.kind)}
+              >
+                {updateItem.status === "updating" ? (
+                  <Spinner size="s" label="업데이트 중" />
+                ) : (
+                  <Icon name="download" size={13} />
+                )}
+                <span>{updateItem.status === "updating" ? "업데이트 중" : "업데이트"}</span>
+              </button>
+            ) : null}
             {provider.status === "unauthenticated" || provider.status === "ready" ? (
               <button
                 type="button"

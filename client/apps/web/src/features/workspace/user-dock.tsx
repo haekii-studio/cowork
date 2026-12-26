@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
+import {
+  getPendingUpdateSummary,
+  installAppUpdate,
+  useDesktopUpdaterState,
+} from "@/features/updater/desktop-updater-store";
 import type { UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
@@ -37,6 +42,8 @@ export function UserDock({
   onLogout,
 }: UserDockProps) {
   const { crew } = useDenTheme();
+  const updaterSnapshot = useDesktopUpdaterState();
+  const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
   const presence = useMyPresence();
   const updateMyPresence = useUpdateMyPresence();
   const isAdmin = isAdminRole(user.role);
@@ -158,6 +165,31 @@ export function UserDock({
             <Icon name="user-id" size={15} className="text-quiet" />
             <span>내 계정 설정</span>
           </Link>
+          {pendingUpdates.appDownloaded ? (
+            <button
+              type="button"
+              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal bg-brand-quiet hover:opacity-90 font-medium text-left"
+              onClick={() => {
+                setPopoverOpen(false);
+                void installAppUpdate();
+              }}
+            >
+              <Icon name="download" size={15} />
+              <span>재시작하여 업데이트 설치</span>
+            </button>
+          ) : pendingUpdates.total > 0 ? (
+            <Link
+              to="/account/updates"
+              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-lowered"
+              onClick={() => setPopoverOpen(false)}
+            >
+              <Icon name="download" size={15} className="text-quiet" />
+              <span>업데이트 가능</span>
+              <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums">
+                {pendingUpdates.total}
+              </span>
+            </Link>
+          ) : null}
           {isAdmin ? (
             <Link
               to="/admin/branding"
@@ -213,11 +245,17 @@ export function UserDock({
 
           <Link
             to="/account"
-            className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/80 hover:text-normal"
-            aria-label="설정"
-            title="설정"
+            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/80 hover:text-normal"
+            aria-label={pendingUpdates.total > 0 ? `설정 (업데이트 ${pendingUpdates.total}건)` : "설정"}
+            title={pendingUpdates.total > 0 ? `설정 · 업데이트 ${pendingUpdates.total}건` : "설정"}
           >
             <Icon name="settings" size={17} />
+            {pendingUpdates.total > 0 ? (
+              <span
+                className="absolute top-[6px] right-[6px] w-[6px] h-[6px] rounded-full bg-brand"
+                aria-hidden="true"
+              />
+            ) : null}
           </Link>
 
           <button
@@ -302,11 +340,17 @@ export function UserDock({
 
           <Link
             to="/account"
-            className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/80 hover:text-normal"
-            aria-label="설정"
-            title="설정"
+            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/80 hover:text-normal"
+            aria-label={pendingUpdates.total > 0 ? `설정 (업데이트 ${pendingUpdates.total}건)` : "설정"}
+            title={pendingUpdates.total > 0 ? `설정 · 업데이트 ${pendingUpdates.total}건` : "설정"}
           >
             <Icon name="settings" size={17} />
+            {pendingUpdates.total > 0 ? (
+              <span
+                className="absolute top-[6px] right-[6px] w-[6px] h-[6px] rounded-full bg-brand"
+                aria-hidden="true"
+              />
+            ) : null}
           </Link>
         </div>
       </div>

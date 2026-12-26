@@ -17,6 +17,8 @@ export interface DitherArtworkProps {
   zoom?: number;
   /** 하단을 아치형 도트로 투명하게 녹여낼지 여부 */
   fadeBottom?: boolean;
+  /** 우측을 아치형 도트로 투명하게 녹여낼지 여부 */
+  fadeRight?: boolean;
   /** 디더링 방식 강제 지정 (생략 시 사용자 화면 설정 artworkDitherStyle을 따름) */
   ditherStyle?: DenArtworkDitherStyle;
   /** 물결 쉬머 강제 제어 (생략 시 사용자 화면 설정 artworkShimmer를 따름) */
@@ -78,6 +80,7 @@ uniform vec2 u_focal;
 uniform float u_zoom;
 uniform float u_cell;
 uniform float u_fadeBottom;
+uniform float u_fadeRight;
 uniform float u_time;
 uniform float u_shimmer;
 uniform float u_style;
@@ -176,6 +179,15 @@ void main() {
         fadeAlpha = clamp(1.0 - t * t * 1.15, 0.0, 1.0);
       }
     }
+    if (u_fadeRight > 0.5) {
+      float ny = (cellUv.y - 0.5) * 2.0;
+      float archLift = (1.0 - ny * ny) * 0.09;
+      float rawTx = (cellUv.x + archLift - 0.50) / 0.48;
+      if (rawTx > 0.0) {
+        float tx = clamp(rawTx, 0.0, 1.0);
+        fadeAlpha = min(fadeAlpha, clamp(1.0 - tx * tx * 1.18, 0.0, 1.0));
+      }
+    }
 
     vec2 local = (px - cellCenter) / (activeCell * 0.5);
     float dist = length(local);
@@ -213,6 +225,20 @@ void main() {
         alpha = 0.0;
       } else {
         alpha = clamp(1.0 - t * t * 0.92, 0.0, 1.0);
+      }
+    }
+  }
+  if (u_fadeRight > 0.5) {
+    float ny = (cellUv.y - 0.5) * 2.0;
+    float archLift = (1.0 - ny * ny) * 0.09;
+    float rawTx = (cellUv.x + archLift - 0.52) / 0.46;
+    if (rawTx > 0.0) {
+      float tx = clamp(rawTx, 0.0, 1.0);
+      float cutoffX = tx * 1.14 + (bVal + bShift * 0.45) * 0.44;
+      if (cutoffX > 0.78) {
+        alpha = 0.0;
+      } else {
+        alpha = min(alpha, clamp(1.0 - tx * tx * 0.92, 0.0, 1.0));
       }
     }
   }
@@ -290,6 +316,7 @@ interface WebGlPipeline {
     zoom: WebGLUniformLocation | null;
     cell: WebGLUniformLocation | null;
     fadeBottom: WebGLUniformLocation | null;
+    fadeRight: WebGLUniformLocation | null;
     time: WebGLUniformLocation | null;
     shimmer: WebGLUniformLocation | null;
     style: WebGLUniformLocation | null;
@@ -395,6 +422,7 @@ function createWebGlPipeline(
       zoom: gl.getUniformLocation(program, "u_zoom"),
       cell: gl.getUniformLocation(program, "u_cell"),
       fadeBottom: gl.getUniformLocation(program, "u_fadeBottom"),
+      fadeRight: gl.getUniformLocation(program, "u_fadeRight"),
       time: gl.getUniformLocation(program, "u_time"),
       shimmer: gl.getUniformLocation(program, "u_shimmer"),
       style: gl.getUniformLocation(program, "u_style"),
@@ -411,6 +439,7 @@ function renderCanvas2DFallback(
     focalY: number;
     zoom: number;
     fadeBottom: boolean;
+    fadeRight: boolean;
     ditherStyle: DenArtworkDitherStyle;
   },
 ): void {
@@ -462,6 +491,15 @@ function renderCanvas2DFallback(
           if (rawT > 0) {
             const t = Math.min(1, rawT);
             fadeAlpha = Math.max(0, 1 - t * t * 1.15);
+          }
+        }
+        if (opts.fadeRight) {
+          const ny = ((cy + spacing * 0.5) / H - 0.5) * 2;
+          const archLift = (1 - ny * ny) * 0.09;
+          const rawTx = ((cx + spacing * 0.5) / W + archLift - 0.5) / 0.48;
+          if (rawTx > 0) {
+            const tx = Math.min(1, rawTx);
+            fadeAlpha = Math.min(fadeAlpha, Math.max(0, 1 - tx * tx * 1.18));
           }
         }
         if (fadeAlpha <= 0.03) continue;
@@ -555,6 +593,16 @@ function renderCanvas2DFallback(
           alpha = cutoff > 0.78 ? 0 : Math.round(Math.max(0, 1 - t * t * 0.92) * 255);
         }
       }
+      if (opts.fadeRight) {
+        const ny = ((py0 + cell * 0.5) / H - 0.5) * 2;
+        const archLift = (1 - ny * ny) * 0.09;
+        const rawTx = ((px0 + cell * 0.5) / W + archLift - 0.52) / 0.46;
+        if (rawTx > 0) {
+          const tx = Math.min(1, rawTx);
+          const cutoffX = tx * 1.14 + bVal * 0.44;
+          alpha = cutoffX > 0.78 ? 0 : Math.min(alpha, Math.round(Math.max(0, 1 - tx * tx * 0.92) * 255));
+        }
+      }
 
       for (let y = py0; y < py1; y += 1) {
         let rowOff = (y * W + px0) * 4;
@@ -586,6 +634,7 @@ export function DitherArtwork({
   focalY = 0.5,
   zoom = 1,
   fadeBottom = false,
+  fadeRight = false,
   ditherStyle,
   shimmer,
   className,
@@ -651,6 +700,7 @@ export function DitherArtwork({
         if (uniforms.zoom) gl.uniform1f(uniforms.zoom, zoom);
         if (uniforms.cell) gl.uniform1f(uniforms.cell, cellPx);
         if (uniforms.fadeBottom) gl.uniform1f(uniforms.fadeBottom, fadeBottom ? 1 : 0);
+        if (uniforms.fadeRight) gl.uniform1f(uniforms.fadeRight, fadeRight ? 1 : 0);
         if (uniforms.time) gl.uniform1f(uniforms.time, elapsed);
         if (uniforms.shimmer) gl.uniform1f(uniforms.shimmer, shouldAnimate() ? 1 : 0);
         if (uniforms.style) gl.uniform1f(uniforms.style, STYLE_INDEX[activeStyle]);
@@ -663,6 +713,7 @@ export function DitherArtwork({
           focalY,
           zoom,
           fadeBottom,
+          fadeRight,
           ditherStyle: activeStyle,
         });
       }
@@ -755,7 +806,7 @@ export function DitherArtwork({
         pipeline = null;
       }
     };
-  }, [src, pixelSize, focalX, focalY, zoom, fadeBottom, activeStyle, shimmerEnabled]);
+  }, [src, pixelSize, focalX, focalY, zoom, fadeBottom, fadeRight, activeStyle, shimmerEnabled]);
 
   const fallbackPos = `${Math.round(focalX * 100)}% ${Math.round(focalY * 100)}%`;
   const mergedStyle: CSSProperties | undefined = dominantColor
@@ -767,6 +818,7 @@ export function DitherArtwork({
       ref={wrapRef}
       className={className ? `den-dither-art ${className}` : "den-dither-art"}
       data-fade-bottom={fadeBottom ? "" : undefined}
+      data-fade-right={fadeRight ? "" : undefined}
       style={mergedStyle}
       aria-hidden="true"
     >

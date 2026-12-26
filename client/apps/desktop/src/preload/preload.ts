@@ -4,6 +4,7 @@ import type {
   ConnectionCatalogDocument,
   DesktopBridge,
   DesktopPlatformInfo,
+  DesktopUpdaterSnapshot,
   DiscoveredLocalMcpServer,
   HostBackgroundStateMap,
   HostNotificationActivated,
@@ -11,6 +12,7 @@ import type {
   HostVerifyResult,
   LocalProviderApprovalResponse,
   LocalProviderCreateRequest,
+  LocalProviderKind,
   LocalProviderLoginCancelRequest,
   LocalProviderLoginInputRequest,
   LocalProviderLoginRequest,
@@ -21,7 +23,9 @@ import type {
   LocalProviderUpdateRequest,
   SaveLocalMcpServerRequest,
   SavedLocalMcpServer,
+  UpdaterUpdateSettingsRequest,
   WindowState,
+  WindowTitleBarOverlayRequest,
 } from "@coop/desktop-contract";
 
 function isWindowState(value: unknown): value is WindowState {
@@ -40,6 +44,7 @@ const bridge: DesktopBridge = {
     localProviders: true,
     customWindowChrome: true,
     secureStorage: true,
+    autoUpdate: true,
   },
   getInfo: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.appGetInfo) as Promise<DesktopPlatformInfo>,
   openExternal: (url: string) =>
@@ -50,6 +55,8 @@ const bridge: DesktopBridge = {
       ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.windowToggleMaximize) as Promise<WindowState>,
     close: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.windowClose) as Promise<void>,
     getState: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.windowGetState) as Promise<WindowState>,
+    setTitleBarOverlay: (input: WindowTitleBarOverlayRequest) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.windowSetTitleBarOverlay, input) as Promise<void>,
     onStateChanged: (listener) => {
       const handler = (_event: IpcRendererEvent, payload: unknown) => {
         if (isWindowState(payload)) {
@@ -200,6 +207,48 @@ const bridge: DesktopBridge = {
       ) as Promise<SavedLocalMcpServer>,
     removeServer: (id: string) =>
       ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mcpRemoveServer, { id }) as Promise<void>,
+  },
+  updater: {
+    getState: () =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.updaterGetState) as Promise<DesktopUpdaterSnapshot>,
+    updateSettings: (patch: UpdaterUpdateSettingsRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.updaterUpdateSettings,
+        patch,
+      ) as Promise<DesktopUpdaterSnapshot>,
+    checkApp: (options?: { force?: boolean }) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.updaterCheckApp,
+        options,
+      ) as Promise<DesktopUpdaterSnapshot>,
+    downloadApp: () =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.updaterDownloadApp,
+      ) as Promise<DesktopUpdaterSnapshot>,
+    installApp: () =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.updaterInstallApp) as Promise<void>,
+    checkProviders: (options?: { force?: boolean }) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.updaterCheckProviders,
+        options,
+      ) as Promise<DesktopUpdaterSnapshot>,
+    updateProvider: (kind: LocalProviderKind) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.updaterUpdateProvider, {
+        kind,
+      }) as Promise<DesktopUpdaterSnapshot>,
+    updateAll: () =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.updaterUpdateAll) as Promise<DesktopUpdaterSnapshot>,
+    onStateChanged: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (typeof payload === "object" && payload !== null && "app" in payload && "providers" in payload) {
+          listener(payload as DesktopUpdaterSnapshot);
+        }
+      };
+      ipcRenderer.on(DESKTOP_IPC_CHANNELS.updaterStateChanged, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.updaterStateChanged, handler);
+      };
+    },
   },
 };
 

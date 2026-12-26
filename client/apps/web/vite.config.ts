@@ -15,6 +15,9 @@ function bootCoverPlugin(): Plugin {
     brandStorageKey: "den:boot-brand:v1",
   });
 
+  const surfaceInitScript =
+    `(function(){var r=document.documentElement;var m="solid",dp="flat",op=84,bl=14,sh=32;try{var rm=localStorage.getItem("coop:hkui:material");if(rm==="frost"||rm==="glass")m=rm;var rd=localStorage.getItem("coop:hkui:depth");if(rd==="raised")dp="raised";var ro=Number(localStorage.getItem("coop:hkui:surface-opacity"));if(isFinite(ro)&&ro>=50&&ro<=96)op=Math.round(ro);var rb=Number(localStorage.getItem("coop:hkui:surface-blur"));if(isFinite(rb)&&rb>=0&&rb<=32)bl=Math.round(rb);var rs=Number(localStorage.getItem("coop:hkui:shadow-strength"));if(isFinite(rs)&&rs>=0&&rs<=80)sh=Math.round(rs);}catch(_){}r.setAttribute("data-hkui-material",m);r.setAttribute("data-hkui-depth",dp);var doff=m==="glass"?12:6;r.style.setProperty("--hkui-thm-glass-opacity",op+"%");r.style.setProperty("--hkui-thm-shadow-strength",sh+"%");r.style.setProperty("--coop-surface-opacity",op+"%");r.style.setProperty("--coop-surface-opacity-dark",Math.max(38,op-doff)+"%");r.style.setProperty("--coop-surface-blur",bl+"px");})();`;
+
   return {
     name: "den-boot-cover",
     transformIndexHtml: {
@@ -22,7 +25,7 @@ function bootCoverPlugin(): Plugin {
       handler(html) {
         const withHead = html.replace(
           "</head>",
-          `    <script>${initScript}</script>\n    <style id="${cover.styleId}">${cover.style}</style>\n  </head>`,
+          `    <script>${initScript}${surfaceInitScript}</script>\n    <style id="${cover.styleId}">${cover.style}</style>\n  </head>`,
         );
         return withHead.replace(
           '<div id="root"></div>',

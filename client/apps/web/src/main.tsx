@@ -18,6 +18,9 @@ import "@/app/styles/coop.css";
 
 configureIcons(solarCoreIcons("duotone"));
 initThemeOnBoot();
+if (isDesktopRuntime()) {
+  document.documentElement.setAttribute("data-coop-desktop", "win32");
+}
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

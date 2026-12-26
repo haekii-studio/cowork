@@ -25,7 +25,7 @@ for (const entry of testFiles) {
     platform: "node",
     target: "node24",
     format: "cjs",
-    external: ["electron", "@anthropic-ai/claude-agent-sdk"],
+    external: ["electron", "electron-updater", "@anthropic-ai/claude-agent-sdk"],
     logLevel: "warning",
   });
   builtFiles.push(outFile);

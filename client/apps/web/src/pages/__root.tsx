@@ -10,6 +10,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { DesktopTitlebar } from "@/shared/ui/layout/desktop-titlebar";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -32,6 +33,7 @@ function RootLayout() {
 
   return (
     <ToastProvider label={`${branding.name} 알림`}>
+      <DesktopTitlebar />
       <BrandingHeadSync />
       <DesktopHostBridgeSync />
       <RouteProgressBar />
@@ -42,7 +44,7 @@ function RootLayout() {
 
 function RootNotFound() {
   return (
-    <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center" }}>
+    <div style={{ minHeight: "calc(100dvh - var(--coop-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
       <DenEmptyState
         stage
         kind="not-found"
@@ -77,7 +79,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
         : "잠시 후 다시 시도하거나 홈으로 이동해 주세요.";
 
   return (
-    <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center" }}>
+    <div style={{ minHeight: "calc(100dvh - var(--coop-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
       <DenEmptyState
         stage
         kind={kind}

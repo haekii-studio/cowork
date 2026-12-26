@@ -9,6 +9,7 @@ export const DESKTOP_IPC_CHANNELS = {
   windowClose: "window:close",
   windowGetState: "window:getState",
   windowStateChanged: "window:stateChanged",
+  windowSetTitleBarOverlay: "window:setTitleBarOverlay",
   hostsGetCatalog: "hosts:getCatalog",
   hostsSetCatalog: "hosts:setCatalog",
   hostsProbe: "hosts:probe",
@@ -34,6 +35,15 @@ export const DESKTOP_IPC_CHANNELS = {
   mcpListSaved: "mcp:listSaved",
   mcpSaveServer: "mcp:saveServer",
   mcpRemoveServer: "mcp:removeServer",
+  updaterGetState: "updater:getState",
+  updaterUpdateSettings: "updater:updateSettings",
+  updaterCheckApp: "updater:checkApp",
+  updaterDownloadApp: "updater:downloadApp",
+  updaterInstallApp: "updater:installApp",
+  updaterStateChanged: "updater:stateChanged",
+  updaterCheckProviders: "updater:checkProviders",
+  updaterUpdateProvider: "updater:updateProvider",
+  updaterUpdateAll: "updater:updateAll",
 } as const;
 
 export type DesktopIpcChannel =

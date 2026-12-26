@@ -170,7 +170,7 @@ export function ComposerModelPicker({
         <div
           role="dialog"
           aria-label="모델 선택"
-          className="absolute bottom-9 right-0 z-40 w-[min(520px,calc(100vw-32px))] rounded-[12px] bg-surface border border-surface shadow-lg overflow-hidden"
+          className="coop-menu-popover absolute bottom-9 right-0 z-40 w-[min(520px,calc(100vw-32px))] rounded-[12px] p-0 overflow-hidden"
         >
           <div className="grid grid-cols-[44px_minmax(0,1fr)_118px] min-h-[260px] max-h-[340px]">
             {/* 좌측 프로바이더 아이콘 레일 */}

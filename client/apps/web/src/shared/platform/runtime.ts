@@ -5,6 +5,7 @@ export const WEB_DEFAULT_CAPABILITIES: DesktopCapabilities = {
   localProviders: false,
   customWindowChrome: false,
   secureStorage: false,
+  autoUpdate: false,
 };
 
 export function getDesktopBridge(): DesktopBridge | null {

@@ -84,17 +84,17 @@ export function EntryStageShell({
 
   const mobileBannerHeightClass =
     mobileBannerHeight === 256
-      ? "h-[256px]"
+      ? "h-[clamp(276px,40svh,352px)]"
       : mobileBannerHeight === 188
-        ? "h-[188px]"
-        : "h-[152px]";
+        ? "h-[clamp(224px,32svh,280px)]"
+        : "h-[clamp(192px,26svh,240px)]";
 
   return (
-    <main className="min-h-[100dvh] w-full bg-surface md:bg-transparent">
+    <main className="min-h-[calc(100dvh-var(--coop-titlebar-h,0px))] w-full bg-surface md:bg-transparent">
       {isMobile ? (
-        <div className="flex min-h-[100dvh] w-full bg-surface flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--coop-titlebar-h,0px))] w-full bg-surface flex-col">
           <div
-            className={`relative w-full ${mobileBannerHeightClass} shrink-0 bg-surface-lowered overflow-hidden`}
+            className={`coop-entry-mobile-art ${mobileBannerHeightClass}`}
             aria-hidden="true"
           >
             <DitherArtwork
@@ -103,13 +103,14 @@ export function EntryStageShell({
               pixelSize={2}
               focalX={0.5}
               focalY={0.94}
+              fadeBottom
               className="w-full h-full"
             />
           </div>
 
           <section
             aria-label={ariaLabel}
-            className={`coop-entry-mobile-sheet ${mobileOverlapClass} px-6 pt-7 pb-6 flex flex-col justify-between gap-6`}
+            className={`coop-entry-mobile-sheet ${mobileOverlapClass} px-6 pt-2 pb-6 flex flex-col justify-between gap-6`}
           >
             <div className="flex flex-col gap-5">{children}</div>
             <footer className="flex items-center justify-between gap-3 pt-2">{footer}</footer>
@@ -124,16 +125,14 @@ export function EntryStageShell({
             data-tall={tall ? "" : undefined}
             className="coop-entry-card"
           >
-            <div
-              className="relative min-h-[480px] h-full w-full min-w-0 bg-surface-lowered overflow-hidden"
-              aria-hidden="true"
-            >
+            <div className="coop-entry-art-pane" aria-hidden="true">
               <DitherArtwork
                 src="/brand/login-art.webp"
                 dominantColor="#3f86c6"
                 pixelSize={2}
-                focalX={0.5}
+                focalX={0.44}
                 focalY={0.62}
+                fadeRight
                 className="w-full h-full"
               />
             </div>

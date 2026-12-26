@@ -271,7 +271,7 @@ export function ParticipantsPanel({
       <dialog
         ref={sheetRef}
         aria-label="참여자 목록"
-        className="fixed inset-x-0 bottom-0 top-auto m-0 p-0 w-full max-w-none max-h-[75dvh] rounded-t-[20px] border-0 bg-surface shadow-2xl flex flex-col overflow-hidden"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 p-0 w-full max-w-none max-h-[75dvh] rounded-t-[20px] border-0 bg-surface flex flex-col overflow-hidden"
         onCancel={(e) => {
           e.preventDefault();
           onClose();

@@ -2,6 +2,7 @@ import type {
   ConnectionCatalogDocument,
   DesktopCapabilities,
   DesktopPlatformInfo,
+  DesktopUpdaterSnapshot,
   DiscoveredLocalMcpServer,
   HostBackgroundStateMap,
   HostNotificationActivated,
@@ -9,6 +10,7 @@ import type {
   HostVerifyResult,
   LocalProviderApprovalResponse,
   LocalProviderCreateRequest,
+  LocalProviderKind,
   LocalProviderLoginCancelRequest,
   LocalProviderLoginInputRequest,
   LocalProviderLoginRequest,
@@ -19,7 +21,9 @@ import type {
   LocalProviderUpdateRequest,
   SaveLocalMcpServerRequest,
   SavedLocalMcpServer,
+  UpdaterUpdateSettingsRequest,
   WindowState,
+  WindowTitleBarOverlayRequest,
 } from "./schemas.js";
 
 /**
@@ -35,6 +39,7 @@ export interface DesktopBridge {
     toggleMaximize(): Promise<WindowState>;
     close(): Promise<void>;
     getState(): Promise<WindowState>;
+    setTitleBarOverlay?(input: WindowTitleBarOverlayRequest): Promise<void>;
     onStateChanged(listener: (state: WindowState) => void): () => void;
   };
   readonly hosts: {
@@ -67,5 +72,16 @@ export interface DesktopBridge {
     listSaved(): Promise<SavedLocalMcpServer[]>;
     saveServer(input: SaveLocalMcpServerRequest): Promise<SavedLocalMcpServer>;
     removeServer(id: string): Promise<void>;
+  };
+  readonly updater?: {
+    getState(): Promise<DesktopUpdaterSnapshot>;
+    updateSettings(patch: UpdaterUpdateSettingsRequest): Promise<DesktopUpdaterSnapshot>;
+    checkApp(options?: { force?: boolean }): Promise<DesktopUpdaterSnapshot>;
+    downloadApp(): Promise<DesktopUpdaterSnapshot>;
+    installApp(): Promise<void>;
+    checkProviders(options?: { force?: boolean }): Promise<DesktopUpdaterSnapshot>;
+    updateProvider(kind: LocalProviderKind): Promise<DesktopUpdaterSnapshot>;
+    updateAll(): Promise<DesktopUpdaterSnapshot>;
+    onStateChanged(listener: (snapshot: DesktopUpdaterSnapshot) => void): () => void;
   };
 }

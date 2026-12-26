@@ -20,13 +20,18 @@ import {
   OpenExternalRequestSchema,
   RemoveLocalMcpServerRequestSchema,
   SaveLocalMcpServerRequestSchema,
+  UpdaterCheckRequestSchema,
+  UpdaterUpdateProviderRequestSchema,
+  UpdaterUpdateSettingsRequestSchema,
   WindowStateSchema,
+  WindowTitleBarOverlayRequestSchema,
   type WindowState,
 } from "@coop/desktop-contract";
 import type { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { probeCoopHost, type HostIdentityGuard } from "./host-client.js";
 import type { ProviderRegistry } from "./providers/provider-registry.js";
 import type { SecureCatalogStore } from "./secure-catalog.js";
+import type { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
 
 function isTrustedSender(event: IpcMainInvokeEvent, mainWindow: BrowserWindow): boolean {
   if (mainWindow.isDestroyed()) return false;
@@ -63,6 +68,7 @@ export function registerIpcHandlers(options: {
   hostGuard: HostIdentityGuard;
   backgroundMonitor: BackgroundHostMonitor;
   providerRegistry: ProviderRegistry;
+  updater: DesktopUpdaterCoordinator;
 }): void {
   const requireWindow = (event: IpcMainInvokeEvent): BrowserWindow => {
     const win = options.getMainWindow();
@@ -85,6 +91,7 @@ export function registerIpcHandlers(options: {
         localProviders: true,
         customWindowChrome: true,
         secureStorage: options.catalogStore.isEncryptionAvailable,
+        autoUpdate: true,
       },
     });
   });
@@ -118,6 +125,18 @@ export function registerIpcHandlers(options: {
   ipcMain.handle(DESKTOP_IPC_CHANNELS.windowGetState, (event) => {
     const win = requireWindow(event);
     return readWindowState(win);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.windowSetTitleBarOverlay, (event, rawInput: unknown) => {
+    const win = requireWindow(event);
+    const { scheme } = WindowTitleBarOverlayRequestSchema.parse(rawInput);
+    if (process.platform !== "darwin" && typeof win.setTitleBarOverlay === "function") {
+      win.setTitleBarOverlay({
+        color: process.platform === "linux" ? "#01000000" : "#00000000",
+        symbolColor: scheme === "dark" ? "#d4d4dc" : "#272a33",
+        height: 36,
+      });
+    }
   });
 
   ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsGetCatalog, async (event) => {
@@ -251,5 +270,48 @@ export function registerIpcHandlers(options: {
     requireWindow(event);
     const { id } = RemoveLocalMcpServerRequestSchema.parse(rawInput);
     await options.providerRegistry.removeMcpServer(id);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterGetState, (event) => {
+    requireWindow(event);
+    return options.updater.getSnapshot();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterUpdateSettings, (event, rawInput: unknown) => {
+    requireWindow(event);
+    const patch = UpdaterUpdateSettingsRequestSchema.parse(rawInput);
+    return options.updater.updateSettings(patch);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterCheckApp, async (event) => {
+    requireWindow(event);
+    return options.updater.checkApp();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterDownloadApp, async (event) => {
+    requireWindow(event);
+    return options.updater.downloadApp();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterInstallApp, async (event) => {
+    requireWindow(event);
+    await options.updater.installApp();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterCheckProviders, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const parsed = UpdaterCheckRequestSchema.parse(rawInput);
+    return options.updater.checkProviders({ force: parsed?.force });
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterUpdateProvider, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { kind } = UpdaterUpdateProviderRequestSchema.parse(rawInput);
+    return options.updater.updateProvider(kind);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.updaterUpdateAll, async (event) => {
+    requireWindow(event);
+    return options.updater.updateAll();
   });
 }

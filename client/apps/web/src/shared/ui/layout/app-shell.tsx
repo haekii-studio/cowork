@@ -4,6 +4,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -32,6 +35,45 @@ import {
 } from "./workspace-shell-context";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
+const SIDEBAR_STORAGE_KEY = "coop:ws:sidebar-width";
+const SIDEBAR_DEFAULT_WIDTH = 268;
+const SIDEBAR_MIN_WIDTH = 216;
+const SIDEBAR_MAX_WIDTH = 400;
+const APP_RAIL_WIDTH = 56;
+
+function clampSidebarWidth(raw: number): number {
+  const safe = Number.isFinite(raw) ? raw : SIDEBAR_DEFAULT_WIDTH;
+  const maxAllowed =
+    typeof window !== "undefined"
+      ? Math.min(
+          SIDEBAR_MAX_WIDTH,
+          Math.max(SIDEBAR_MIN_WIDTH, Math.floor(window.innerWidth * 0.42) - APP_RAIL_WIDTH),
+        )
+      : SIDEBAR_MAX_WIDTH;
+  return Math.round(Math.min(maxAllowed, Math.max(SIDEBAR_MIN_WIDTH, safe)));
+}
+
+function readInitialSidebarWidth(): number {
+  if (typeof window === "undefined") return SIDEBAR_DEFAULT_WIDTH;
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (!raw) return SIDEBAR_DEFAULT_WIDTH;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) return SIDEBAR_DEFAULT_WIDTH;
+    return clampSidebarWidth(parsed);
+  } catch {
+    return SIDEBAR_DEFAULT_WIDTH;
+  }
+}
+
+function persistSidebarWidth(width: number): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(width));
+  } catch {
+    // 저장소 접근 불가 환경에서는 현재 세션 상태만 유지합니다.
+  }
+}
+
 interface AppShellProps {
   user: UserView;
   children: ReactNode;
@@ -53,7 +95,79 @@ export function AppShell({ user, children }: AppShellProps) {
   }>({ open: false, mode: "dm" });
   const [roomSettingsRequest, setRoomSettingsRequest] =
     useState<RoomSettingsRequest | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(readInitialSidebarWidth);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+  const sidebarWidthRef = useRef(sidebarWidth);
+  const resizeDragRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(
+    null,
+  );
   const settingsNonceRef = useRef(0);
+
+  useEffect(() => {
+    sidebarWidthRef.current = sidebarWidth;
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    const handleWindowResize = () => {
+      setSidebarWidth((prev) => clampSidebarWidth(prev));
+    };
+    window.addEventListener("resize", handleWindowResize);
+    return () => window.removeEventListener("resize", handleWindowResize);
+  }, []);
+
+  const handleResizerPointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resizeDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startWidth: sidebarWidthRef.current,
+    };
+    setIsResizingSidebar(true);
+  }, []);
+
+  const handleResizerPointerMove = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = resizeDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const next = clampSidebarWidth(drag.startWidth + (e.clientX - drag.startX));
+    sidebarWidthRef.current = next;
+    setSidebarWidth(next);
+  }, []);
+
+  const finishSidebarResize = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = resizeDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    resizeDragRef.current = null;
+    setIsResizingSidebar(false);
+    persistSidebarWidth(sidebarWidthRef.current);
+  }, []);
+
+  const handleResizerDoubleClick = useCallback(() => {
+    const next = clampSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
+    sidebarWidthRef.current = next;
+    setSidebarWidth(next);
+    persistSidebarWidth(next);
+  }, []);
+
+  const handleResizerKeyDown = useCallback((e: ReactKeyboardEvent<HTMLDivElement>) => {
+    let next: number | null = null;
+    if (e.key === "ArrowLeft") {
+      next = clampSidebarWidth(sidebarWidthRef.current - 16);
+    } else if (e.key === "ArrowRight") {
+      next = clampSidebarWidth(sidebarWidthRef.current + 16);
+    } else if (e.key === "Home") {
+      next = clampSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
+    }
+    if (next === null) return;
+    e.preventDefault();
+    sidebarWidthRef.current = next;
+    setSidebarWidth(next);
+    persistSidebarWidth(next);
+  }, []);
 
   const isAdmin = isAdminRole(user.role);
   const space = spaceOf(pathname);
@@ -265,7 +379,10 @@ export function AppShell({ user, children }: AppShellProps) {
   return (
     <WorkspaceShellProvider value={shellCtxValue}>
       <PageChromeProvider value={chromeValue}>
-        <div className="coop-ws-shell">
+        <div
+          className="coop-ws-shell"
+          data-dragging={isResizingSidebar ? "" : undefined}
+        >
           <a href="#den-main-content" className="den-skip-link">
             본문으로 건너뛰기
           </a>
@@ -294,6 +411,7 @@ export function AppShell({ user, children }: AppShellProps) {
             <aside
               className="coop-ws-left-cluster"
               aria-label="제품 전환 및 워크스페이스 내비게이션"
+              style={{ "--coop-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
             >
               <div className="coop-ws-left-upper">
                 <WorkspaceAppRail
@@ -319,6 +437,24 @@ export function AppShell({ user, children }: AppShellProps) {
                 inboxOpen={inboxOpen}
                 onToggleInbox={toggleInbox}
                 onLogout={handleLogout}
+              />
+              <div
+                className="coop-ws-resizer"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="사이드바 너비 조절"
+                aria-valuemin={SIDEBAR_MIN_WIDTH}
+                aria-valuemax={SIDEBAR_MAX_WIDTH}
+                aria-valuenow={sidebarWidth}
+                tabIndex={0}
+                data-active={isResizingSidebar ? "" : undefined}
+                title="드래그하여 너비 조절 (더블클릭 시 기본값)"
+                onPointerDown={handleResizerPointerDown}
+                onPointerMove={handleResizerPointerMove}
+                onPointerUp={finishSidebarResize}
+                onPointerCancel={finishSidebarResize}
+                onDoubleClick={handleResizerDoubleClick}
+                onKeyDown={handleResizerKeyDown}
               />
             </aside>
           )}

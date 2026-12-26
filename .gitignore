@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+client/apps/desktop/release/
 coverage/
 .turbo/
 .vite/

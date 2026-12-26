@@ -94,7 +94,10 @@ export class ProviderRegistry {
   private readonly drivers: Record<LocalProviderKind, LocalProviderDriver>;
   private readonly probeCache = new Map<string, { result: ProviderProbeResult; checkedAt: string }>();
   private readonly activeLogins = new Map<string, { flowId: string; handle: ActiveLoginHandle }>();
-  private readonly activeTurns = new Map<string, AbortController>();
+  private readonly activeTurns = new Map<
+    string,
+    { controller: AbortController; kind: LocalProviderKind }
+  >();
   private readonly pendingApprovals = new Map<string, PendingApprovalEntry>();
   private readonly onStatusChanged?: (summaries: LocalProviderSummary[]) => void;
   private readonly onLoginStateChanged?: (state: LocalProviderLoginState) => void;
@@ -153,6 +156,30 @@ export class ProviderRegistry {
     }
     this.lastFingerprint = fingerprint;
     this.onStatusChanged?.(summaries);
+  }
+
+  hasActiveTurnForKind(kind: LocalProviderKind): boolean {
+    for (const entry of this.activeTurns.values()) {
+      if (entry.kind === kind) return true;
+    }
+    return false;
+  }
+
+  hasAnyActiveTurn(): boolean {
+    return this.activeTurns.size > 0;
+  }
+
+  async prepareForUpdate(kind: LocalProviderKind): Promise<void> {
+    await this.drivers[kind].prepareForUpdate?.();
+  }
+
+  async getPrimaryInstanceByKind(kind: LocalProviderKind): Promise<StoredProviderInstance | null> {
+    const instances = await this.store.listInstances();
+    return (
+      instances.find((inst) => inst.instanceId === kind) ??
+      instances.find((inst) => inst.kind === kind) ??
+      null
+    );
   }
 
   async list(): Promise<LocalProviderSummary[]> {
@@ -423,7 +450,7 @@ export class ProviderRegistry {
     }
 
     const abortController = new AbortController();
-    this.activeTurns.set(input.runId, abortController);
+    this.activeTurns.set(input.runId, { controller: abortController, kind: instance.kind });
 
     const approvalGate: ApprovalGate = {
       requestApproval: (req) => {
@@ -487,9 +514,9 @@ export class ProviderRegistry {
   }
 
   cancelTurn(runId: string): void {
-    const controller = this.activeTurns.get(runId);
-    if (controller) {
-      controller.abort();
+    const entry = this.activeTurns.get(runId);
+    if (entry) {
+      entry.controller.abort();
     }
   }
 
@@ -532,8 +559,8 @@ export class ProviderRegistry {
   }
 
   async dispose(): Promise<void> {
-    for (const controller of this.activeTurns.values()) {
-      controller.abort();
+    for (const entry of this.activeTurns.values()) {
+      entry.controller.abort();
     }
     this.activeTurns.clear();
     await Promise.all([...this.activeLogins.values()].map((entry) => entry.handle.cancel()));
