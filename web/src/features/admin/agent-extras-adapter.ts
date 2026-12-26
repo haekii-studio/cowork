@@ -1,12 +1,16 @@
-export type AgentEngine = "builtin" | "claude_code" | "codex" | "custom_acp";
-export type AgentThinkingLevel = "꺼짐" | "낮음" | "보통" | "높음";
-export type AgentInvokeScope = "전체" | "지정 팀" | "초대 방";
+import type {
+  AgentCoreConnections,
+  AgentEngine,
+  AgentInvokeScope,
+  AgentThinkingLevel,
+} from "@/shared/api/types";
 
-export interface AgentCoreConnections {
-  knowledge: boolean;
-  feed: boolean;
-  memory: boolean;
-}
+export type {
+  AgentCoreConnections,
+  AgentEngine,
+  AgentInvokeScope,
+  AgentThinkingLevel,
+};
 
 export interface AgentExtras {
   handle: string;
@@ -17,8 +21,6 @@ export interface AgentExtras {
   coreConnections: AgentCoreConnections;
   disabledEquipmentKeys: string[];
 }
-
-const STORAGE_PREFIX = "coop:agent:extras:";
 
 export const AGENT_ENGINE_META: Record<
   AgentEngine,
@@ -76,73 +78,68 @@ export function createDefaultAgentExtras(botId: string, fallbackName = ""): Agen
   };
 }
 
-/**
- * ADR-0010 §5 하이브리드 전략에 따른 에이전트 v2 확장 필드 어댑터.
- * 백엔드 컬럼 추가 전까지 핸들 · 외부 ACP 실행 엔진 · 추론 강도 · 호출 범위 · 연결 토글을 브라우저에 저장합니다.
- */
-export function loadAgentExtras(botId: string, fallbackName = ""): AgentExtras {
-  const defaults = createDefaultAgentExtras(botId, fallbackName);
-  try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${botId}`);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<AgentExtras>;
-    const validEngine: AgentEngine =
-      parsed.engine === "claude_code" ||
-      parsed.engine === "codex" ||
-      parsed.engine === "custom_acp"
-        ? parsed.engine
-        : "builtin";
-    const validThinking: AgentThinkingLevel =
-      parsed.thinkingLevel === "꺼짐" ||
-      parsed.thinkingLevel === "낮음" ||
-      parsed.thinkingLevel === "보통" ||
-      parsed.thinkingLevel === "높음"
-        ? parsed.thinkingLevel
-        : "보통";
-    const validScope: AgentInvokeScope =
-      parsed.invokeScope === "전체" ||
-      parsed.invokeScope === "지정 팀" ||
-      parsed.invokeScope === "초대 방"
-        ? parsed.invokeScope
-        : "전체";
-    return {
-      handle:
-        typeof parsed.handle === "string" && parsed.handle.trim()
-          ? parsed.handle.trim().startsWith("@")
-            ? parsed.handle.trim()
-            : `@${parsed.handle.trim()}`
-          : defaults.handle,
-      engine: validEngine,
-      acpEndpoint: typeof parsed.acpEndpoint === "string" ? parsed.acpEndpoint : "",
-      thinkingLevel: validThinking,
-      invokeScope: validScope,
-      coreConnections: {
-        knowledge:
-          typeof parsed.coreConnections?.knowledge === "boolean"
-            ? parsed.coreConnections.knowledge
-            : true,
-        feed:
-          typeof parsed.coreConnections?.feed === "boolean"
-            ? parsed.coreConnections.feed
-            : true,
-        memory:
-          typeof parsed.coreConnections?.memory === "boolean"
-            ? parsed.coreConnections.memory
-            : true,
-      },
-      disabledEquipmentKeys: Array.isArray(parsed.disabledEquipmentKeys)
-        ? parsed.disabledEquipmentKeys.filter((k): k is string => typeof k === "string")
-        : [],
-    };
-  } catch {
-    return defaults;
-  }
+export interface AgentExtrasSource {
+  id: string;
+  name: string;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
 }
 
-export function saveAgentExtras(botId: string, extras: AgentExtras): void {
-  try {
-    window.localStorage.setItem(`${STORAGE_PREFIX}${botId}`, JSON.stringify(extras));
-  } catch {
-    // 저장소 제한 환경에서는 조용히 무시합니다.
-  }
+/**
+ * 에이전트 확장 필드를 서버 응답에서 정규화합니다(미설정 시 기본값 폴백).
+ */
+export function resolveAgentExtras(source: AgentExtrasSource): AgentExtras {
+  const defaults = createDefaultAgentExtras(source.id, source.name);
+  const validEngine: AgentEngine =
+    source.engine === "claude_code" ||
+    source.engine === "codex" ||
+    source.engine === "custom_acp"
+      ? source.engine
+      : "builtin";
+  const validThinking: AgentThinkingLevel =
+    source.thinkingLevel === "꺼짐" ||
+    source.thinkingLevel === "낮음" ||
+    source.thinkingLevel === "보통" ||
+    source.thinkingLevel === "높음"
+      ? source.thinkingLevel
+      : "보통";
+  const validScope: AgentInvokeScope =
+    source.invokeScope === "전체" ||
+    source.invokeScope === "지정 팀" ||
+    source.invokeScope === "초대 방"
+      ? source.invokeScope
+      : "전체";
+  return {
+    handle:
+      source.handle && source.handle.trim()
+        ? source.handle.trim().startsWith("@")
+          ? source.handle.trim()
+          : `@${source.handle.trim()}`
+        : defaults.handle,
+    engine: validEngine,
+    acpEndpoint: source.acpEndpoint ?? "",
+    thinkingLevel: validThinking,
+    invokeScope: validScope,
+    coreConnections: {
+      knowledge: source.coreConnections?.knowledge ?? true,
+      feed: source.coreConnections?.feed ?? true,
+      memory: source.coreConnections?.memory ?? true,
+    },
+    disabledEquipmentKeys: Array.isArray(source.disabledEquipmentKeys)
+      ? [...source.disabledEquipmentKeys]
+      : [],
+  };
+}
+
+export function loadAgentExtras(botId: string, fallbackName = ""): AgentExtras {
+  return createDefaultAgentExtras(botId, fallbackName);
+}
+
+export function saveAgentExtras(_botId: string, _extras: AgentExtras): void {
+  // 서버 API(assistant.createBot / assistant.updateBot)로 영속화합니다.
 }

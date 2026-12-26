@@ -8,10 +8,6 @@ import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
 } from "@/features/admin/admin-combobox-options";
-import {
-  loadMemberExtras,
-  saveMemberExtras,
-} from "@/features/admin/member-extras-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { MemberDetailView, RoleView, TeamView } from "@/shared/api/types";
@@ -98,7 +94,14 @@ function MemberDetailEditor({
   const toast = useToast();
   const { crew } = useDenTheme();
 
-  const initialExtras = useMemo(() => loadMemberExtras(member.id), [member.id]);
+  const initialExtras = useMemo(
+    () => ({
+      phone: member.phone ?? "",
+      birthDate: member.birthDate ?? "",
+      note: member.note ?? "",
+    }),
+    [member.phone, member.birthDate, member.note],
+  );
   const initialRoleId = member.roleIds?.[0] ?? roles.find((r) => r.slug === member.role)?.id ?? "";
   const initialTeamId = member.primaryTeamId ?? member.teams?.[0]?.id ?? "";
 
@@ -137,10 +140,19 @@ function MemberDetailEditor({
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (displayName !== member.displayName || title !== (member.title ?? "")) {
+      if (
+        displayName !== member.displayName ||
+        title !== (member.title ?? "") ||
+        phone !== initialExtras.phone ||
+        birthDate !== initialExtras.birthDate ||
+        note !== initialExtras.note
+      ) {
         await denApi.auth.updateMember(member.id, {
           displayName: displayName.trim() || member.displayName,
           title: title.trim(),
+          phone: phone.trim(),
+          birthDate,
+          note: note.trim(),
         });
       }
       if (roleId && roleId !== initialRoleId) {
@@ -153,11 +165,6 @@ function MemberDetailEditor({
           : existingTeamIds.filter((id) => id !== initialTeamId);
         await denApi.auth.replaceUserTeams(member.id, nextTeamIds, teamId || null);
       }
-      saveMemberExtras(member.id, {
-        phone: phone.trim(),
-        birthDate,
-        note: note.trim(),
-      });
     },
     onSuccess: () => {
       invalidateAll();

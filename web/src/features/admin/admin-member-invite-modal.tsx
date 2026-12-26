@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Combobox, Select, useToast } from "@haekii-studio/ui-react";
-import { saveInviteTeamHint } from "@/features/admin/member-extras-adapter";
 import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
@@ -131,10 +130,8 @@ export function AdminMemberInviteModal({
           email,
           role: resolvedLegacyRole,
           roleIds: resolvedRoleId ? [resolvedRoleId] : undefined,
+          teamId: selectedTeamId || null,
         });
-        if (selectedTeamId) {
-          saveInviteTeamHint(email, selectedTeamId);
-        }
         results.push(created);
       }
       return results;
@@ -207,10 +204,8 @@ export function AdminMemberInviteModal({
         email: firstEmail,
         role: resolvedLegacyRole,
         roleIds: resolvedRoleId ? [resolvedRoleId] : undefined,
+        teamId: selectedTeamId || null,
       });
-      if (selectedTeamId) {
-        saveInviteTeamHint(firstEmail, selectedTeamId);
-      }
       setCopiedUrl(created.inviteUrl);
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
       try {

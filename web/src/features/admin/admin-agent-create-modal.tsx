@@ -4,7 +4,6 @@ import { useToast } from "@haekii-studio/ui-react";
 import {
   createDefaultAgentExtras,
   normalizeAgentHandle,
-  saveAgentExtras,
 } from "@/features/admin/agent-extras-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -58,22 +57,24 @@ export function AdminAgentCreateModal({
   };
 
   const createMutation = useMutation({
-    mutationFn: () =>
-      denApi.assistant.createBot({
+    mutationFn: () => {
+      const defaults = createDefaultAgentExtras("new", name.trim());
+      return denApi.assistant.createBot({
         scope: "org",
         name: name.trim(),
         description: description.trim(),
         avatarShape: shape,
         avatarColor: color,
-      }),
-    onSuccess: (created) => {
-      const defaults = createDefaultAgentExtras(created.id, created.name);
-      saveAgentExtras(created.id, {
-        ...defaults,
-        handle: handle.trim()
-          ? normalizeAgentHandle(handle, created.id)
-          : defaults.handle,
+        handle: handle.trim() ? normalizeAgentHandle(handle, "agent") : defaults.handle,
+        engine: defaults.engine,
+        acpEndpoint: defaults.acpEndpoint,
+        thinkingLevel: defaults.thinkingLevel,
+        invokeScope: defaults.invokeScope,
+        coreConnections: defaults.coreConnections,
+        disabledEquipmentKeys: defaults.disabledEquipmentKeys,
       });
+    },
+    onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots });
       toast.show({ title: `'${created.name}' 에이전트를 만들었어요.`, color: "success" });
       reset();

@@ -140,6 +140,12 @@ export interface UserView {
   email: string;
   displayName: string;
   title?: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: PresenceStatus;
+  statusMessage?: string;
+  statusClearLabel?: string;
   role: UserRole;
   roleIds?: string[];
   roles?: MemberRoleBadgeView[];
@@ -197,6 +203,8 @@ export interface TeamView {
   slug: string;
   name: string;
   description: string;
+  colorHex?: string;
+  icon?: string | null;
   parentId: string | null;
   leadUserId: string | null;
   leadUser: TeamLeadView | null;
@@ -610,6 +618,16 @@ export interface AssistantEquipmentView {
   createdAt: string;
 }
 
+export type AgentEngine = "builtin" | "claude_code" | "codex" | "custom_acp";
+export type AgentThinkingLevel = "꺼짐" | "낮음" | "보통" | "높음";
+export type AgentInvokeScope = "전체" | "지정 팀" | "초대 방";
+
+export interface AgentCoreConnections {
+  knowledge: boolean;
+  feed: boolean;
+  memory: boolean;
+}
+
 export interface AssistantProfileView {
   id: string;
   scope: AssistantScope;
@@ -619,6 +637,13 @@ export interface AssistantProfileView {
   avatarShape: string;
   avatarColor: string;
   avatarUrl: string | null;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
   routines: BotRoutineConfig[];
   isDefault: boolean;
   canEdit: boolean;
@@ -1001,6 +1026,7 @@ export interface UserInvitationView {
   email: string;
   role: UserRole;
   roleIds?: string[];
+  teamId?: string | null;
   invitedBy: string;
   status?: "pending" | "accepted" | "revoked" | "expired";
   expiresAt: string;
@@ -1074,11 +1100,79 @@ export interface ChatMention {
   label: string;
 }
 
+export type PresenceStatus = "online" | "away" | "dnd" | "offline";
+export type GlobalNotifyLevel = "all" | "mentions" | "off";
+export type ComposerSendKey = "enter" | "ctrl_enter";
+export type TimelineDensity = "comfortable" | "compact";
+export type ClockFormat = "24h" | "12h";
+
+export interface UserPreferencesView {
+  bio: string;
+  timezone: string;
+  statusPresets: Array<{ id: string; label: string; clearLabel: string }>;
+  notificationPrefs: {
+    globalLevel: GlobalNotifyLevel;
+    dndEnabled: boolean;
+    dndStart: string;
+    dndEnd: string;
+    dndWeekends: boolean;
+    pushEnabled: boolean;
+    emailDigestEnabled: boolean;
+    approvalPriorityEnabled: boolean;
+    soundEnabled: boolean;
+    keywords: string[];
+  };
+  chatPrefs: {
+    sendKey: ComposerSendKey;
+    density: TimelineDensity;
+    clockFormat: ClockFormat;
+    linkPreviews: boolean;
+    codeWrap: boolean;
+    expandThinking: boolean;
+    showToolPayload: boolean;
+    showModelMeta: boolean;
+    allowedTools: Array<{
+      id: string;
+      toolName: string;
+      scopeLabel: string;
+      grantedDate: string;
+    }>;
+  };
+  presenceStatus: PresenceStatus;
+  statusMessage: string;
+  statusClearLabel: string;
+  statusUpdatedAt: string | null;
+  updatedAt: string;
+}
+
+export type StorageDriver = "local_cas" | "s3" | "r2" | "custom";
+
+export interface WorkspaceStorageView {
+  driver: StorageDriver;
+  bucket: string;
+  region: string;
+  endpoint: string;
+  accessKeyId: string;
+  hasSecretKey: boolean;
+  publicCdnUrl: string;
+  pathStyle: boolean;
+  updatedAt: string;
+}
+
+export interface TestStorageResultView {
+  ok: boolean;
+  message: string;
+}
+
 export interface DirectoryUserSummary {
   id: string;
   email: string;
   displayName: string;
+  title?: string;
   role: UserRole;
+  presenceStatus?: PresenceStatus;
+  statusMessage?: string;
+  statusClearLabel?: string;
 }
 
 export interface DirectoryBotSummary {
@@ -1090,6 +1184,13 @@ export interface DirectoryBotSummary {
   avatarShape: string;
   avatarColor: string;
   avatarUrl: string | null;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
   isDefault: boolean;
 }
 

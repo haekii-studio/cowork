@@ -8,9 +8,8 @@ import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import {
   TEAM_QUICK_TEMPLATES,
   buildTeamTreeRows,
-  loadTeamExtras,
-  removeTeamExtras,
   resolveTeamColorStyle,
+  resolveTeamExtras,
   type TeamQuickTemplate,
   type TeamTreeRow,
 } from "@/features/admin/team-extras-adapter";
@@ -341,8 +340,7 @@ function AdminTeamsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => denApi.teams.remove(id),
-    onSuccess: (_res, deletedId) => {
-      removeTeamExtras(deletedId);
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
       toast.show({ title: "팀을 삭제했어요.", color: "success" });
@@ -563,7 +561,7 @@ function AdminTeamsPage() {
     ? teams.filter((t) => t.parentId === deleteTarget.team.id)
     : [];
   const deleteExtras = deleteTarget
-    ? loadTeamExtras(deleteTarget.team.id, deleteTarget.team.slug)
+    ? resolveTeamExtras(deleteTarget.team)
     : null;
   const deleteColor = deleteExtras ? resolveTeamColorStyle(deleteExtras.colorHex) : null;
   const deleteDesc =
@@ -729,7 +727,7 @@ function AdminTeamsPage() {
                 <tbody>
                   {visibleListRows.map((row) => {
                     const { team, depth, hasChildren, ancestorHasNext, isLastChild } = row;
-                    const extras = loadTeamExtras(team.id, team.slug);
+                    const extras = resolveTeamExtras(team);
                     const colorStyle = resolveTeamColorStyle(extras.colorHex);
                     const isCollapsed = collapsedIds.has(team.id);
                     const isDropTarget = dropTargetId === team.id && draggingId !== team.id;
@@ -1045,7 +1043,7 @@ function AdminTeamsPage() {
               <ul aria-label="팀 목록" className="flex flex-col pt-1">
                 {visibleListRows.map((row, idx) => {
                   const { team, depth, hasChildren, isLastChild } = row;
-                  const extras = loadTeamExtras(team.id, team.slug);
+                  const extras = resolveTeamExtras(team);
                   const colorStyle = resolveTeamColorStyle(extras.colorHex);
                   const isCollapsed = collapsedIds.has(team.id);
                   const showTreeLines = !normalizedQuery && depth > 0;
@@ -1278,7 +1276,7 @@ function AdminTeamsPage() {
               {/* 팀 카드 노드 */}
               {orgLayout.nodes.map((node) => {
                 const { team, x, y, childCount } = node;
-                const extras = loadTeamExtras(team.id, team.slug);
+                const extras = resolveTeamExtras(team);
                 const colorStyle = resolveTeamColorStyle(extras.colorHex);
                 const dimmed = Boolean(normalizedQuery) && !matchesSearch(team);
 

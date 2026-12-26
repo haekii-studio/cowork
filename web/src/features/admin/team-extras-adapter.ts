@@ -94,7 +94,7 @@ export const TEAM_QUICK_TEMPLATES: readonly TeamQuickTemplate[] = [
   },
 ];
 
-const STORAGE_KEY = "coop.admin.teamExtras.v1";
+// 순수 컬러·아이콘 팔레트 및 계층 트리 유틸리티 (영속화는 서버 /api/v1/teams · /api/v1/admin/teams).
 
 export function isValidHexColor(value: string): boolean {
   return /^#[0-9A-Fa-f]{6}$/.test(value.trim());
@@ -143,55 +143,31 @@ export function defaultTeamExtras(slug: string): TeamExtras {
   };
 }
 
-function readStore(): Record<string, TeamExtras> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") return {};
-    return parsed as Record<string, TeamExtras>;
-  } catch {
-    return {};
-  }
+export function resolveTeamExtras(team: Pick<TeamView, "slug" | "colorHex" | "icon">): TeamExtras {
+  const defaults = defaultTeamExtras(team.slug);
+  const colorHex =
+    team.colorHex && isValidHexColor(team.colorHex)
+      ? team.colorHex.toUpperCase()
+      : defaults.colorHex;
+  const icon =
+    team.icon === null
+      ? null
+      : team.icon && TEAM_PICKER_ICONS.includes(team.icon as IconName)
+        ? (team.icon as IconName)
+        : defaults.icon;
+  return { colorHex, icon };
 }
 
-function writeStore(next: Record<string, TeamExtras>): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // 저장소 한도 또는 보안 정책 차단 시 메모리 흐름 유지
-  }
-}
-
-export function loadTeamExtras(teamId: string, slug: string): TeamExtras {
-  const store = readStore();
-  const saved = store[teamId];
-  if (saved && isValidHexColor(saved.colorHex)) {
-    const validIcon =
-      saved.icon === null || TEAM_PICKER_ICONS.includes(saved.icon)
-        ? saved.icon
-        : defaultTeamExtras(slug).icon;
-    return { colorHex: saved.colorHex.toUpperCase(), icon: validIcon };
-  }
+export function loadTeamExtras(_teamId: string, slug: string): TeamExtras {
   return defaultTeamExtras(slug);
 }
 
-export function saveTeamExtras(teamId: string, extras: TeamExtras): void {
-  const store = readStore();
-  store[teamId] = {
-    colorHex: normalizeHexColor(extras.colorHex),
-    icon: extras.icon,
-  };
-  writeStore(store);
+export function saveTeamExtras(_teamId: string, _extras: TeamExtras): void {
+  // 서버 API(teams.create / teams.update)로 영속화합니다.
 }
 
-export function removeTeamExtras(teamId: string): void {
-  const store = readStore();
-  if (!(teamId in store)) return;
-  delete store[teamId];
-  writeStore(store);
+export function removeTeamExtras(_teamId: string): void {
+  // 서버 API(teams.remove)에서 함께 처리합니다.
 }
 
 export function normalizeTeamSlug(raw: string): string {

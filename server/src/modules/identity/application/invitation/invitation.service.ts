@@ -16,6 +16,7 @@ import { generateOpaqueToken, sha256Hex } from "../../domain/oauth/pkce.policy";
 import { PASSWORD_HASHER_TOKEN, type PasswordHasher } from "../../domain/password-hasher";
 import { derivePrimarySystemRole, SYSTEM_ROLE_IDS } from "../../domain/role/permission-key";
 import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
+import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
 import {
   parseDeviceAgent,
   type ClientDeviceContext,
@@ -45,6 +46,7 @@ export class InvitationService {
     private readonly invitationRepo: UserInvitationRepository,
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
     @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
+    @Inject(TEAM_REPOSITORY_TOKEN) private readonly teamRepo: TeamRepository,
     @Inject(USER_SESSION_REPOSITORY_TOKEN) private readonly sessionRepo: UserSessionRepository,
     @Inject(PASSWORD_HASHER_TOKEN) private readonly passwordHasher: PasswordHasher,
     @Inject(MAIL_SENDER_TOKEN) private readonly mailSender: MailSenderPort,
@@ -103,11 +105,20 @@ export class InvitationService {
         }
       }
 
+      let validTeamId: string | null = null;
+      if (input.teamId) {
+        const team = await this.teamRepo.findById(input.teamId);
+        if (team) {
+          validTeamId = team.id;
+        }
+      }
+
       const created = UserInvitation.create({
         id: crypto.randomUUID(),
         email: input.email,
         role: derivedRole,
         roleIds: resolvedRoleIds,
+        teamId: validTeamId,
         invitedBy: actor.userId,
         tokenHash: sha256Hex(rawToken),
         expiresAt,
@@ -242,6 +253,12 @@ export class InvitationService {
       if (effectiveRoleIds.length > 0) {
         await this.roleRepo.replaceUserRoles(createdUser.id, effectiveRoleIds);
       }
+      if (invitation.teamId) {
+        const team = await this.teamRepo.findById(invitation.teamId);
+        if (team) {
+          await this.teamRepo.replaceUserTeams(createdUser.id, [team.id], team.id);
+        }
+      }
       await this.invitationRepo.save(invitation);
 
       const createdSession = UserSession.create({
@@ -318,6 +335,7 @@ export class InvitationService {
       email: invitation.email,
       role: invitation.role,
       roleIds: [...invitation.roleIds],
+      teamId: invitation.teamId,
       invitedBy: invitation.invitedBy,
       status,
       expiresAt: invitation.expiresAt.toISOString(),

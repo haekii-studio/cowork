@@ -7,11 +7,14 @@ import type { EntityData } from "../../../../shared/domain/entity-data";
  */
 export class Team {
   private static readonly SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  private static readonly HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
   readonly id!: string;
   readonly slug!: string;
   readonly name!: string;
   readonly description!: string;
+  readonly colorHex!: string;
+  readonly icon!: string | null;
   readonly parentId!: string | null;
   readonly leadUserId!: string | null;
   readonly position!: number;
@@ -28,6 +31,8 @@ export class Team {
     slug: string;
     name: string;
     description?: string;
+    colorHex?: string;
+    icon?: string | null;
     parentId?: string | null;
     leadUserId?: string | null;
     position?: number;
@@ -48,11 +53,16 @@ export class Team {
     if (params.parentId && params.parentId === params.id) {
       throw new DomainRuleViolation("팀의 상위 팀으로 자기 자신을 지정할 수 없습니다.");
     }
+    const rawColor = (params.colorHex ?? "#2563EB").trim().toUpperCase();
+    const colorHex = Team.HEX_COLOR_REGEX.test(rawColor) ? rawColor : "#2563EB";
+    const icon = params.icon?.trim() || null;
     return new Team({
       id: params.id,
       slug,
       name,
       description: (params.description ?? "").trim().slice(0, 300),
+      colorHex,
+      icon,
       parentId: params.parentId ?? null,
       leadUserId: params.leadUserId ?? null,
       position: Math.max(0, Math.round(params.position ?? 0)),
@@ -63,13 +73,20 @@ export class Team {
   }
 
   static reconstitute(row: EntityData<Team>): Team {
-    return new Team(row);
+    const rawColor = (row.colorHex ?? "#2563EB").trim().toUpperCase();
+    return new Team({
+      ...row,
+      colorHex: Team.HEX_COLOR_REGEX.test(rawColor) ? rawColor : "#2563EB",
+      icon: row.icon ?? null,
+    });
   }
 
   update(
     patch: {
       name?: string;
       description?: string;
+      colorHex?: string;
+      icon?: string | null;
       parentId?: string | null;
       leadUserId?: string | null;
       position?: number;
@@ -83,12 +100,22 @@ export class Team {
     if (patch.parentId === this.id) {
       throw new DomainRuleViolation("팀의 상위 팀으로 자기 자신을 지정할 수 없습니다.");
     }
+    let nextColorHex = this.colorHex;
+    if (patch.colorHex !== undefined) {
+      const normalized = patch.colorHex.trim().toUpperCase();
+      if (!Team.HEX_COLOR_REGEX.test(normalized)) {
+        throw new DomainRuleViolation("팀 색상은 #RRGGBB 형식이어야 합니다.");
+      }
+      nextColorHex = normalized;
+    }
     this.assign({
       name: nextName,
       description:
         patch.description !== undefined
           ? patch.description.trim().slice(0, 300)
           : this.description,
+      colorHex: nextColorHex,
+      icon: patch.icon !== undefined ? patch.icon?.trim() || null : this.icon,
       parentId: patch.parentId !== undefined ? patch.parentId : this.parentId,
       leadUserId: patch.leadUserId !== undefined ? patch.leadUserId : this.leadUserId,
       position:

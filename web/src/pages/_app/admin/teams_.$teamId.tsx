@@ -13,10 +13,8 @@ import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import { TeamAppearancePicker } from "@/features/admin/team-appearance-picker";
 import {
   buildTeamTreeRows,
-  loadTeamExtras,
-  removeTeamExtras,
   resolveTeamColorStyle,
-  saveTeamExtras,
+  resolveTeamExtras,
 } from "@/features/admin/team-extras-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -57,7 +55,7 @@ interface TeamFormDraft {
 }
 
 function makeDraft(team: TeamView): TeamFormDraft {
-  const extras = loadTeamExtras(team.id, team.slug);
+  const extras = resolveTeamExtras(team);
   return {
     name: team.name,
     description: team.description,
@@ -182,10 +180,11 @@ function AdminTeamDetailPage() {
       if (!trimmedName) {
         throw new Error("팀 이름을 입력해 주세요.");
       }
-      saveTeamExtras(team.id, { colorHex: draft.colorHex, icon: draft.icon });
       return denApi.teams.update(team.id, {
         name: trimmedName,
         description: draft.description.trim(),
+        colorHex: draft.colorHex,
+        icon: draft.icon,
         parentId: draft.parentId || null,
         leadUserId: draft.leadUserId || null,
       });
@@ -227,7 +226,6 @@ function AdminTeamDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => denApi.teams.remove(teamId),
     onSuccess: () => {
-      removeTeamExtras(teamId);
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
       toast.show({ title: "팀을 삭제했어요.", color: "success" });
@@ -749,7 +747,7 @@ function AdminTeamDetailPage() {
           ) : (
             <div className="flex flex-col gap-2">
               {childTeams.map((child) => {
-                const childExtras = loadTeamExtras(child.id, child.slug);
+                const childExtras = resolveTeamExtras(child);
                 const childStyle = resolveTeamColorStyle(childExtras.colorHex);
                 return (
                   <Link

@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useToast } from "@haekii-studio/ui-react";
-import {
-  loadStorageConfig,
-  saveStorageConfig,
-  testStorageConnection,
-  type StorageDriver,
-  type WorkspaceStorageConfig,
-} from "@/features/admin/storage-config-adapter";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import type { StorageDriver, WorkspaceStorageView } from "@/shared/api/types";
 import { CoopToggle } from "@/shared/ui/coop-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon, type IconName } from "@/shared/ui/icon";
@@ -59,12 +56,85 @@ const STORAGE_DRIVERS: ReadonlyArray<{
  * 4-WF / 4-WFM. 관리자 · 시스템 · 스토리지 (/admin/storage).
  */
 function AdminStoragePage() {
+  const storageQuery = useQuery({
+    queryKey: denQueryKeys.storageSettings,
+    queryFn: () => denApi.storage.get(),
+  });
+
+  if (storageQuery.isLoading || !storageQuery.data) {
+    return (
+      <SettingsPageFrame
+        title="스토리지"
+        description="첨부 파일과 이미지를 보관할 저장소를 선택하고 연결해요."
+      >
+        <div className="py-16 flex justify-center">
+          <Spinner label="스토리지 설정 불러오는 중" />
+        </div>
+      </SettingsPageFrame>
+    );
+  }
+
+  return (
+    <AdminStorageEditor
+      key={storageQuery.data.updatedAt}
+      saved={storageQuery.data}
+    />
+  );
+}
+
+function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
   const toast = useToast();
-  const [saved, setSaved] = useState<WorkspaceStorageConfig>(() => loadStorageConfig());
-  const [draft, setDraft] = useState<WorkspaceStorageConfig>(saved);
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<WorkspaceStorageView>(saved);
   const [secretKey, setSecretKey] = useState("");
   const [clearSecret, setClearSecret] = useState(false);
   const [testFeedback, setTestFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      denApi.storage.update({
+        driver: draft.driver,
+        bucket: draft.bucket,
+        region: draft.region,
+        endpoint: draft.endpoint,
+        accessKeyId: draft.accessKeyId,
+        secretAccessKey: clearSecret ? null : secretKey.length > 0 ? secretKey : undefined,
+        publicCdnUrl: draft.publicCdnUrl,
+        pathStyle: draft.pathStyle,
+      }),
+    onSuccess: (nextSaved) => {
+      queryClient.setQueryData(denQueryKeys.storageSettings, nextSaved);
+      setDraft(nextSaved);
+      setSecretKey("");
+      setClearSecret(false);
+      toast.show({ title: "스토리지 설정을 저장했어요.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "저장에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const testMutation = useMutation({
+    mutationFn: () =>
+      denApi.storage.test({
+        driver: draft.driver,
+        bucket: draft.bucket,
+        endpoint: draft.endpoint,
+        accessKeyId: draft.accessKeyId,
+      }),
+    onSuccess: (res) => {
+      setTestFeedback(res);
+    },
+    onError: (err) => {
+      setTestFeedback({
+        ok: false,
+        message: err instanceof ProblemDetailsError ? err.message : "연결 테스트에 실패했어요.",
+      });
+    },
+  });
 
   const isDirty =
     draft.driver !== saved.driver ||
@@ -84,12 +154,7 @@ function AdminStoragePage() {
     saved.driver === draft.driver;
 
   const handleSave = () => {
-    const nextSaved = saveStorageConfig(draft, secretKey, clearSecret);
-    setSaved(nextSaved);
-    setDraft(nextSaved);
-    setSecretKey("");
-    setClearSecret(false);
-    toast.show({ title: "스토리지 설정을 저장했어요.", color: "success" });
+    saveMutation.mutate();
   };
 
   const handleReset = () => {
@@ -345,10 +410,11 @@ function AdminStoragePage() {
               </div>
               <button
                 type="button"
-                onClick={() => setTestFeedback(testStorageConnection(draft))}
-                className="coop-btn-secondary h-10 px-4 shrink-0"
+                disabled={testMutation.isPending}
+                onClick={() => testMutation.mutate()}
+                className="coop-btn-secondary h-10 px-4 shrink-0 disabled:opacity-55"
               >
-                연결 테스트
+                {testMutation.isPending ? "확인 중..." : "연결 테스트"}
               </button>
             </div>
             {testFeedback ? (

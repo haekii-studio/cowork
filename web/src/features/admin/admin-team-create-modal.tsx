@@ -2,6 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Combobox, useToast } from "@haekii-studio/ui-react";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import {
+  normalizeTeamSlug,
+  resolveTeamColorStyle,
+  type TeamQuickTemplate,
+} from "./team-extras-adapter";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { TeamView, UserView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
@@ -13,12 +18,6 @@ import {
   normalizeComboboxOptionalValue,
 } from "./admin-combobox-options";
 import { TeamAppearancePicker } from "./team-appearance-picker";
-import {
-  normalizeTeamSlug,
-  resolveTeamColorStyle,
-  saveTeamExtras,
-  type TeamQuickTemplate,
-} from "./team-extras-adapter";
 
 export interface AdminTeamCreateModalProps {
   open: boolean;
@@ -89,12 +88,13 @@ export function AdminTeamCreateModal({
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim() || undefined,
+        colorHex,
+        icon,
         parentId: parentId || null,
         leadUserId: leadUserId || null,
         position: teams.filter((t) => (t.parentId ?? "") === parentId).length,
       }),
     onSuccess: (created) => {
-      saveTeamExtras(created.id, { colorHex, icon });
       void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
       toast.show({ title: `'${created.name}' 팀을 만들었어요.`, color: "success" });
       onCreated?.(created);

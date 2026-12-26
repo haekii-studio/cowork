@@ -6,7 +6,7 @@ import { AdminAgentCreateModal } from "@/features/admin/admin-agent-create-modal
 import { AdminLlmConnectModal } from "@/features/admin/admin-llm-connect-modal";
 import {
   AGENT_ENGINE_META,
-  loadAgentExtras,
+  resolveAgentExtras,
   type AgentEngine,
 } from "@/features/admin/agent-extras-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
@@ -156,7 +156,7 @@ function AdminAgentsPage() {
 
   const agentRows = useMemo<AgentRow[]>(() => {
     return orgBots.map((bot, idx) => {
-      const extras = loadAgentExtras(bot.id, bot.name);
+      const extras = resolveAgentExtras(bot);
       const engineMeta = AGENT_ENGINE_META[extras.engine];
       const model =
         bot.preferredModel ||

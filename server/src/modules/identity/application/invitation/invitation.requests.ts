@@ -6,6 +6,7 @@ export class CreateInvitationRequest extends createZodDto(
     email: z.string().trim().email(),
     role: z.enum(["admin", "member"]).default("member"),
     roleIds: z.array(z.string().uuid()).max(30).optional(),
+    teamId: z.string().uuid().nullable().optional(),
     expiresInDays: z.coerce.number().int().min(1).max(30).default(7),
   }),
 ) {}

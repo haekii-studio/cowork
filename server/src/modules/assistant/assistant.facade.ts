@@ -1,5 +1,14 @@
 export type LlmProviderType = "openai" | "anthropic" | "google" | "openai_compatible";
 export type AssistantScope = "personal" | "team" | "org";
+export type AgentEngine = "builtin" | "claude_code" | "codex" | "custom_acp";
+export type AgentThinkingLevel = "꺼짐" | "낮음" | "보통" | "높음";
+export type AgentInvokeScope = "전체" | "지정 팀" | "초대 방";
+
+export interface AgentCoreConnections {
+  knowledge: boolean;
+  feed: boolean;
+  memory: boolean;
+}
 export type AssistantEquipmentType = "skill" | "mcp";
 export type AssistantMemoryCategory = "preference" | "fact" | "workflow" | "project";
 export type AssistantApprovalStatus = "pending" | "executed" | "rejected" | "failed";
@@ -32,6 +41,13 @@ export interface BotSummary {
   avatarShape: string;
   avatarColor: string;
   avatarUrl: string | null;
+  handle: string | null;
+  engine: AgentEngine;
+  acpEndpoint: string;
+  thinkingLevel: AgentThinkingLevel;
+  invokeScope: AgentInvokeScope;
+  coreConnections: AgentCoreConnections;
+  disabledEquipmentKeys: string[];
   isDefault: boolean;
 }
 

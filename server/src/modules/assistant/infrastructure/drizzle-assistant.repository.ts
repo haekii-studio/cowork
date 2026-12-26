@@ -40,7 +40,12 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .orderBy(desc(assistantProfiles.isDefault), asc(assistantProfiles.createdAt))
       .limit(1);
     const row = rows[0];
-    return row ? AssistantProfile.reconstitute(row) : null;
+    return row
+      ? AssistantProfile.reconstitute({
+          ...row,
+          coreConnections: row.coreConnectionsJson,
+        })
+      : null;
   }
 
   async findProfileById(profileId: string): Promise<AssistantProfile | null> {
@@ -51,7 +56,12 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .where(and(eq(assistantProfiles.id, profileId), isNull(assistantProfiles.deletedAt)))
       .limit(1);
     const row = rows[0];
-    return row ? AssistantProfile.reconstitute(row) : null;
+    return row
+      ? AssistantProfile.reconstitute({
+          ...row,
+          coreConnections: row.coreConnectionsJson,
+        })
+      : null;
   }
 
   async findProfilesByIds(profileIds: ReadonlyArray<string>): Promise<AssistantProfile[]> {
@@ -64,7 +74,12 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .where(
         and(inArray(assistantProfiles.id, uniqueIds), isNull(assistantProfiles.deletedAt)),
       );
-    return rows.map((row) => AssistantProfile.reconstitute(row));
+    return rows.map((row) =>
+      AssistantProfile.reconstitute({
+        ...row,
+        coreConnections: row.coreConnectionsJson,
+      }),
+    );
   }
 
   async listAccessibleProfiles(userId: string): Promise<AssistantProfile[]> {
@@ -89,7 +104,12 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         asc(assistantProfiles.scope),
         asc(assistantProfiles.createdAt),
       );
-    return rows.map((row) => AssistantProfile.reconstitute(row));
+    return rows.map((row) =>
+      AssistantProfile.reconstitute({
+        ...row,
+        coreConnections: row.coreConnectionsJson,
+      }),
+    );
   }
 
   async saveProfile(profile: AssistantProfile): Promise<void> {
@@ -105,6 +125,13 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         avatarShape: profile.avatarShape,
         avatarColor: profile.avatarColor,
         avatarUrl: profile.avatarUrl,
+        handle: profile.handle,
+        engine: profile.engine,
+        acpEndpoint: profile.acpEndpoint,
+        thinkingLevel: profile.thinkingLevel,
+        invokeScope: profile.invokeScope,
+        coreConnectionsJson: { ...profile.coreConnections },
+        disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
         routines: structuredClone([...profile.routines]),
         isDefault: profile.isDefault,
         systemInstructions: profile.systemInstructions,
@@ -122,6 +149,13 @@ export class DrizzleAssistantRepository implements AssistantRepository {
           avatarShape: profile.avatarShape,
           avatarColor: profile.avatarColor,
           avatarUrl: profile.avatarUrl,
+          handle: profile.handle,
+          engine: profile.engine,
+          acpEndpoint: profile.acpEndpoint,
+          thinkingLevel: profile.thinkingLevel,
+          invokeScope: profile.invokeScope,
+          coreConnectionsJson: { ...profile.coreConnections },
+          disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
           routines: structuredClone([...profile.routines]),
           isDefault: profile.isDefault,
           systemInstructions: profile.systemInstructions,

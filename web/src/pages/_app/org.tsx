@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
-import { AGENT_ENGINE_META, loadAgentExtras } from "@/features/admin/agent-extras-adapter";
-import { loadTeamExtras, resolveTeamColorStyle } from "@/features/admin/team-extras-adapter";
+import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin/agent-extras-adapter";
+import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin/team-extras-adapter";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -158,7 +158,10 @@ function OrgDirectoryPage() {
         userTeamMap.get(u.id) ??
         null;
       const roleLabel = detail?.roles?.[0]?.name ?? getRoleLabel(u.role);
-      const status = u.id === me.id ? myPresence.status : "online";
+      const status =
+        u.id === me.id
+          ? myPresence.status
+          : (u.presenceStatus ?? detail?.presenceStatus ?? "online");
       const statusLabel = PRESENCE_META[status].label;
       return {
         id: u.id,
@@ -210,7 +213,7 @@ function OrgDirectoryPage() {
     const q = search.trim().toLowerCase();
     if (!q) return displayAgents;
     return displayAgents.filter((bot) => {
-      const extras = loadAgentExtras(bot.id, bot.name);
+      const extras = resolveAgentExtras(bot);
       return (
         bot.name.toLowerCase().includes(q) ||
         bot.description.toLowerCase().includes(q) ||
@@ -404,7 +407,7 @@ function OrgDirectoryPage() {
             ) : (
               <div className="flex flex-col">
                 {filteredAgents.map((bot, idx) => {
-                  const extras = loadAgentExtras(bot.id, bot.name);
+                  const extras = resolveAgentExtras(bot);
                   const engineLabel = AGENT_ENGINE_META[extras.engine].label;
                   return (
                     <div key={bot.id}>
@@ -460,7 +463,7 @@ function OrgDirectoryPage() {
           ) : (
             <div className="flex flex-col">
               {filteredTeams.map((team, idx) => {
-                const extras = loadTeamExtras(team.id, team.slug);
+                const extras = resolveTeamExtras(team);
                 const palette = resolveTeamColorStyle(extras.colorHex);
                 return (
                   <div key={team.id}>
@@ -639,7 +642,7 @@ function OrgDirectoryPage() {
               </thead>
               <tbody>
                 {memberRows.map((row) => {
-                  const extras = row.team ? loadTeamExtras(row.team.id, row.team.slug) : null;
+                  const extras = row.team ? resolveTeamExtras(row.team) : null;
                   const palette = extras ? resolveTeamColorStyle(extras.colorHex) : null;
                   return (
                     <tr key={row.id}>
@@ -739,7 +742,7 @@ function OrgDirectoryPage() {
               </thead>
               <tbody>
                 {filteredAgents.map((bot) => {
-                  const extras = loadAgentExtras(bot.id, bot.name);
+                  const extras = resolveAgentExtras(bot);
                   const engineLabel = AGENT_ENGINE_META[extras.engine].label;
                   return (
                     <tr key={bot.id}>
@@ -825,7 +828,7 @@ function OrgDirectoryPage() {
             </thead>
             <tbody>
               {filteredTeams.map((team) => {
-                const extras = loadTeamExtras(team.id, team.slug);
+                const extras = resolveTeamExtras(team);
                 const palette = resolveTeamColorStyle(extras.colorHex);
                 return (
                   <tr key={team.id}>

@@ -9,6 +9,8 @@ import { OAuthScopeGuard } from "./application/oauth-scope.guard";
 import { OAuthController } from "./application/oauth/oauth.controller";
 import { OAuthService } from "./application/oauth/oauth.service";
 import { FoundationOrgController } from "./application/org/foundation-org.controller";
+import { UserPreferencesController } from "./application/preferences/user-preferences.controller";
+import { UserPreferencesService } from "./application/preferences/user-preferences.service";
 import { ProjectController } from "./application/project/project.controller";
 import { ProjectService } from "./application/project/project.service";
 import { RoleController } from "./application/role/role.controller";
@@ -23,6 +25,7 @@ import { OAUTH_REPOSITORY_TOKEN } from "./domain/oauth/oauth.repository";
 import { AUTH_OTP_REPOSITORY_TOKEN } from "./domain/otp/auth-otp.repository";
 import { PASSWORD_HASHER_TOKEN } from "./domain/password-hasher";
 import { PROJECT_REPOSITORY_TOKEN } from "./domain/project/project.repository";
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from "./domain/preferences/user-preferences.repository";
 import { ROLE_REPOSITORY_TOKEN } from "./domain/role/role.repository";
 import { USER_SESSION_REPOSITORY_TOKEN } from "./domain/session/user-session.repository";
 import { TEAM_REPOSITORY_TOKEN } from "./domain/team/team.repository";
@@ -35,6 +38,7 @@ import { DrizzleIdentityQuery } from "./infrastructure/drizzle-identity.query";
 import { DrizzleOAuthRepository } from "./infrastructure/drizzle-oauth.repository";
 import { DrizzlePatRepository } from "./infrastructure/drizzle-pat.repository";
 import { DrizzleProjectRepository } from "./infrastructure/drizzle-project.repository";
+import { DrizzleUserPreferencesRepository } from "./infrastructure/drizzle-user-preferences.repository";
 import { DrizzleRoleRepository } from "./infrastructure/drizzle-role.repository";
 import { DrizzleTeamRepository } from "./infrastructure/drizzle-team.repository";
 import { DrizzleUserInvitationRepository } from "./infrastructure/drizzle-user-invitation.repository";
@@ -47,6 +51,7 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
 @Module({
   controllers: [
     AuthController,
+    UserPreferencesController,
     InvitationController,
     RoleController,
     TeamController,
@@ -67,8 +72,10 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
     { provide: OAUTH_REPOSITORY_TOKEN, useClass: DrizzleOAuthRepository },
     { provide: PAT_REPOSITORY_TOKEN, useClass: DrizzlePatRepository },
     { provide: PROJECT_REPOSITORY_TOKEN, useClass: DrizzleProjectRepository },
+    { provide: USER_PREFERENCES_REPOSITORY_TOKEN, useClass: DrizzleUserPreferencesRepository },
     { provide: IDENTITY_QUERY_TOKEN, useClass: DrizzleIdentityQuery },
     AuthService,
+    UserPreferencesService,
     InvitationService,
     RoleService,
     TeamService,

@@ -1,9 +1,15 @@
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import type {
+  ClockFormat,
+  ComposerSendKey,
+  GlobalNotifyLevel,
+  TimelineDensity,
+  UserPreferencesView,
+} from "@/shared/api/types";
 
-export type GlobalNotifyLevel = "all" | "mentions" | "off";
-export type ComposerSendKey = "enter" | "ctrl_enter";
-export type TimelineDensity = "comfortable" | "compact";
-export type ClockFormat = "24h" | "12h";
+export type { GlobalNotifyLevel, ComposerSendKey, TimelineDensity, ClockFormat };
 
 export interface StatusPresetItem {
   id: string;
@@ -60,11 +66,6 @@ export interface AdminMessagingPolicy {
   allowModelOverride: boolean;
 }
 
-const PROFILE_KEY = "coop:account-profile-prefs:v1";
-const NOTIFY_KEY = "coop:account-notify-prefs:v1";
-const CHAT_KEY = "coop:account-chat-prefs:v1";
-const POLICY_KEY = "coop:admin-messaging-policy:v1";
-
 const DEFAULT_PROFILE_PREFS: AccountProfilePrefs = {
   bio: "",
   timezone: "Asia/Seoul (UTC+9)",
@@ -98,28 +99,10 @@ const DEFAULT_CHAT_PREFS: AccountChatPrefs = {
   expandThinking: false,
   showToolPayload: true,
   showModelMeta: true,
-  allowedTools: [
-    {
-      id: "grant-ontology",
-      toolName: "ontology_search",
-      scopeLabel: "전역 읽기 전용",
-      grantedDate: "12월 20일",
-    },
-    {
-      id: "grant-github",
-      toolName: "github_pr_diff",
-      scopeLabel: "#플랫폼-개발 · 읽기",
-      grantedDate: "12월 22일",
-    },
-    {
-      id: "grant-files",
-      toolName: "file_read",
-      scopeLabel: "문서 허브 · 읽기",
-      grantedDate: "12월 23일",
-    },
-  ],
+  allowedTools: [],
 };
 
+const POLICY_KEY = "coop:admin-messaging-policy:v1";
 const DEFAULT_MESSAGING_POLICY: AdminMessagingPolicy = {
   defaultChannelIds: [],
   editWindowHours: 24,
@@ -131,11 +114,10 @@ const DEFAULT_MESSAGING_POLICY: AdminMessagingPolicy = {
   allowModelOverride: true,
 };
 
-function makeStore<T>(key: string, fallback: T) {
-  let cached: T | null = null;
+function makePolicyStore(key: string, fallback: AdminMessagingPolicy) {
+  let cached: AdminMessagingPolicy | null = null;
   const listeners = new Set<() => void>();
-
-  const read = (): T => {
+  const read = (): AdminMessagingPolicy => {
     if (cached !== null) return cached;
     if (typeof window === "undefined") return fallback;
     try {
@@ -144,69 +126,90 @@ function makeStore<T>(key: string, fallback: T) {
         cached = fallback;
         return cached;
       }
-      const parsed = JSON.parse(raw) as Partial<T>;
-      cached = { ...fallback, ...parsed };
+      cached = { ...fallback, ...(JSON.parse(raw) as Partial<AdminMessagingPolicy>) };
       return cached;
     } catch {
       cached = fallback;
       return cached;
     }
   };
-
-  const write = (next: T): void => {
+  const write = (next: AdminMessagingPolicy): void => {
     cached = next;
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(key, JSON.stringify(next));
       } catch {
-        // 저장소 접근 불가 시 메모리 상태만 유지합니다.
+        // 무시
       }
     }
     for (const listener of listeners) listener();
   };
-
   const subscribe = (listener: () => void): (() => void) => {
     listeners.add(listener);
-    const onStorage = (ev: StorageEvent) => {
-      if (ev.key !== key) return;
-      cached = null;
-      listener();
-    };
-    if (typeof window !== "undefined") {
-      window.addEventListener("storage", onStorage);
-    }
     return () => {
       listeners.delete(listener);
-      if (typeof window !== "undefined") {
-        window.removeEventListener("storage", onStorage);
-      }
     };
   };
-
   return { read, write, subscribe };
 }
 
-const profileStore = makeStore<AccountProfilePrefs>(PROFILE_KEY, DEFAULT_PROFILE_PREFS);
-const notifyStore = makeStore<AccountNotificationPrefs>(NOTIFY_KEY, DEFAULT_NOTIFY_PREFS);
-const chatStore = makeStore<AccountChatPrefs>(CHAT_KEY, DEFAULT_CHAT_PREFS);
-const policyStore = makeStore<AdminMessagingPolicy>(POLICY_KEY, DEFAULT_MESSAGING_POLICY);
+const policyStore = makePolicyStore(POLICY_KEY, DEFAULT_MESSAGING_POLICY);
 
-export const loadProfilePrefs = () => profileStore.read();
-export const saveProfilePrefs = (next: AccountProfilePrefs) => profileStore.write(next);
-export const useProfilePrefs = () =>
-  useSyncExternalStore(profileStore.subscribe, profileStore.read, () => DEFAULT_PROFILE_PREFS);
+export function useMyPreferencesQuery() {
+  return useQuery({
+    queryKey: denQueryKeys.myPreferences,
+    queryFn: () => denApi.auth.getMyPreferences(),
+    staleTime: 30_000,
+  });
+}
 
-export const loadNotifyPrefs = () => notifyStore.read();
-export const saveNotifyPrefs = (next: AccountNotificationPrefs) => notifyStore.write(next);
-export const useNotifyPrefs = () =>
-  useSyncExternalStore(notifyStore.subscribe, notifyStore.read, () => DEFAULT_NOTIFY_PREFS);
+export function extractProfilePrefs(data?: UserPreferencesView): AccountProfilePrefs {
+  if (!data) return DEFAULT_PROFILE_PREFS;
+  return {
+    bio: data.bio,
+    timezone: data.timezone,
+    statusPresets: data.statusPresets,
+  };
+}
 
-export const loadChatPrefs = () => chatStore.read();
-export const saveChatPrefs = (next: AccountChatPrefs) => chatStore.write(next);
-export const useChatPrefs = () =>
-  useSyncExternalStore(chatStore.subscribe, chatStore.read, () => DEFAULT_CHAT_PREFS);
+export function extractNotifyPrefs(data?: UserPreferencesView): AccountNotificationPrefs {
+  if (!data) return DEFAULT_NOTIFY_PREFS;
+  return data.notificationPrefs;
+}
 
-export const loadAdminMessagingPolicy = () => policyStore.read();
+export function extractChatPrefs(data?: UserPreferencesView): AccountChatPrefs {
+  if (!data) return DEFAULT_CHAT_PREFS;
+  return data.chatPrefs;
+}
+
+export function useProfilePrefs(): AccountProfilePrefs {
+  return extractProfilePrefs(useMyPreferencesQuery().data);
+}
+
+export function useNotifyPrefs(): AccountNotificationPrefs {
+  return extractNotifyPrefs(useMyPreferencesQuery().data);
+}
+
+export function useChatPrefs(): AccountChatPrefs {
+  return extractChatPrefs(useMyPreferencesQuery().data);
+}
+
+export function useSavePreferencesMutation() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (payload: Partial<Omit<UserPreferencesView, "statusUpdatedAt" | "updatedAt">>) =>
+      denApi.auth.updateMyPreferences(payload),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(denQueryKeys.myPreferences, updated);
+    },
+  });
+  return useCallback(
+    (payload: Partial<Omit<UserPreferencesView, "statusUpdatedAt" | "updatedAt">>) =>
+      mutation.mutateAsync(payload),
+    [mutation],
+  );
+}
+
 export const saveAdminMessagingPolicy = (next: AdminMessagingPolicy) => policyStore.write(next);
 export const useAdminMessagingPolicy = () =>
   useSyncExternalStore(policyStore.subscribe, policyStore.read, () => DEFAULT_MESSAGING_POLICY);

@@ -5,15 +5,16 @@ import { useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import {
-  saveProfilePrefs,
-  useProfilePrefs,
+  extractProfilePrefs,
+  useMyPreferencesQuery,
+  useSavePreferencesMutation,
   type AccountProfilePrefs,
   type StatusPresetItem,
 } from "@/features/account/account-prefs-adapter";
 import {
   PRESENCE_META,
-  setMyPresence,
   useMyPresence,
+  useUpdateMyPresence,
 } from "@/features/workspace/presence-adapter";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -159,11 +160,30 @@ function AccountMobileMenu() {
  */
 export function AccountProfileStatusView() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
+  const prefsQuery = useMyPreferencesQuery();
+  const savedPrefs = extractProfilePrefs(prefsQuery.data);
+  return (
+    <AccountProfileStatusEditor
+      key={`${user.id}-${prefsQuery.data?.updatedAt ?? "loading"}`}
+      user={user}
+      savedPrefs={savedPrefs}
+    />
+  );
+}
+
+function AccountProfileStatusEditor({
+  user,
+  savedPrefs,
+}: {
+  user: ReturnType<typeof useSuspenseQuery<Awaited<ReturnType<typeof denApi.auth.me>>>>["data"];
+  savedPrefs: AccountProfilePrefs;
+}) {
   const { crew } = useDenTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const myPresence = useMyPresence();
-  const savedPrefs = useProfilePrefs();
+  const updateMyPresence = useUpdateMyPresence();
+  const savePreferences = useSavePreferencesMutation();
 
   const [title, setTitle] = useState(user.title ?? "");
   const [draftPrefs, setDraftPrefs] = useState<AccountProfilePrefs>(savedPrefs);
@@ -189,7 +209,11 @@ export function AccountProfileStatusView() {
       if (title !== (user.title ?? "")) {
         await saveTitleMutation.mutateAsync(title.trim());
       }
-      saveProfilePrefs(draftPrefs);
+      await savePreferences({
+        bio: draftPrefs.bio,
+        timezone: draftPrefs.timezone,
+        statusPresets: draftPrefs.statusPresets,
+      });
       toast.show({ title: "프로필과 상태 프리셋을 저장했어요.", color: "success" });
     } catch (err) {
       toast.show({
@@ -230,7 +254,7 @@ export function AccountProfileStatusView() {
   };
 
   const applyPresetNow = (preset: StatusPresetItem) => {
-    setMyPresence({ message: preset.label, clearLabel: preset.clearLabel });
+    updateMyPresence({ message: preset.label, clearLabel: preset.clearLabel });
     toast.show({ title: `상태를 '${preset.label}'으로 바꿨어요.`, color: "success" });
   };
 

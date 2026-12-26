@@ -7,8 +7,8 @@ import { isAdminRole } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
 import {
   PRESENCE_META,
-  setMyPresence,
   useMyPresence,
+  useUpdateMyPresence,
   type PresenceStatus,
 } from "./presence-adapter";
 
@@ -38,6 +38,7 @@ export function UserDock({
 }: UserDockProps) {
   const { crew } = useDenTheme();
   const presence = useMyPresence();
+  const updateMyPresence = useUpdateMyPresence();
   const isAdmin = isAdminRole(user.role);
   const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
 
@@ -98,7 +99,7 @@ export function UserDock({
                     ? "bg-brand-quiet text-normal font-medium"
                     : "text-quiet hover:bg-surface-lowered hover:text-normal"
                 }`}
-                onClick={() => setMyPresence({ status })}
+                onClick={() => updateMyPresence({ status })}
               >
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -123,7 +124,7 @@ export function UserDock({
           className="flex flex-col gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
-            setMyPresence({ message: draftMessage.trim() });
+            updateMyPresence({ message: draftMessage.trim() });
             setPopoverOpen(false);
           }}
         >

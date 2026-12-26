@@ -40,6 +40,10 @@ import {
 } from "../../domain/role/permission-key";
 import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
 import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
+import {
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+  type UserPreferencesRepository,
+} from "../../domain/preferences/user-preferences.repository";
 import { AiQuotaPolicy } from "../../domain/user/ai-quota.policy";
 import { User } from "../../domain/user/user";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
@@ -72,6 +76,8 @@ export class AuthService {
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
     @Inject(ROLE_REPOSITORY_TOKEN) private readonly roleRepo: RoleRepository,
     @Inject(TEAM_REPOSITORY_TOKEN) private readonly teamRepo: TeamRepository,
+    @Inject(USER_PREFERENCES_REPOSITORY_TOKEN)
+    private readonly prefsRepo: UserPreferencesRepository,
     @Inject(USER_SESSION_REPOSITORY_TOKEN) private readonly sessionRepo: UserSessionRepository,
     @Inject(AUTH_OTP_REPOSITORY_TOKEN) private readonly otpRepo: AuthOtpRepository,
     @Inject(OAUTH_REPOSITORY_TOKEN) private readonly oauthRepo: OAuthRepository,
@@ -659,12 +665,13 @@ export class AuthService {
       if (!user) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
       }
-      const [roles, memberships, activeTeams, sessions, usageMap] = await Promise.all([
+      const [roles, memberships, activeTeams, sessions, usageMap, presenceMap] = await Promise.all([
         this.roleRepo.listRolesByUserId(user.id),
         this.teamRepo.listMembershipsByUserId(user.id),
         this.teamRepo.listActive(),
         this.sessionRepo.listActiveByUserId(user.id, now),
         this.identityQuery.getMonthlyTokenUsageByUserIds([user.id], monthStart),
+        this.prefsRepo.findPresenceByUserIds([user.id]),
       ]);
       const aiUsage = AuthService.buildAiUsageView(user, usageMap.get(user.id), monthKey);
       const baseView = AuthService.buildEnrichedUserView({
@@ -674,6 +681,7 @@ export class AuthService {
         activeTeams,
         activeSessionCount: sessions.length,
         aiUsage,
+        presence: presenceMap.get(user.id),
       });
 
       return {
@@ -713,6 +721,9 @@ export class AuthService {
       metadata: {
         displayName: input.displayName,
         title: input.title,
+        phone: input.phone,
+        birthDate: input.birthDate,
+        note: input.note,
         monthlyTokenLimit: input.monthlyTokenLimit,
         quotaEnforceHardBlock: input.quotaEnforceHardBlock,
       },
@@ -1060,11 +1071,12 @@ export class AuthService {
       if (!user) {
         throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
       }
-      const [roles, memberships, activeTeams, usageMap] = await Promise.all([
+      const [roles, memberships, activeTeams, usageMap, presenceMap] = await Promise.all([
         this.roleRepo.listRolesByUserId(user.id),
         this.teamRepo.listMembershipsByUserId(user.id),
         this.teamRepo.listActive(),
         this.identityQuery.getMonthlyTokenUsageByUserIds([user.id], monthStart),
+        this.prefsRepo.findPresenceByUserIds([user.id]),
       ]);
       const aiUsage = AuthService.buildAiUsageView(user, usageMap.get(user.id), monthKey);
       return AuthService.buildEnrichedUserView({
@@ -1073,6 +1085,7 @@ export class AuthService {
         memberships,
         activeTeams,
         aiUsage,
+        presence: presenceMap.get(user.id),
       });
     });
   }
@@ -1091,6 +1104,9 @@ export class AuthService {
         {
           displayName: input.displayName,
           title: input.title,
+          phone: input.phone,
+          birthDate: input.birthDate,
+          note: input.note,
         },
         now,
       );
@@ -1305,6 +1321,9 @@ export class AuthService {
       email: user.email,
       displayName: user.displayName,
       title: user.title,
+      phone: user.phone,
+      birthDate: user.birthDate,
+      note: user.note,
       role: user.role,
       isActive: user.isActive,
       monthlyTokenLimit: user.monthlyTokenLimit,
@@ -1365,6 +1384,11 @@ export class AuthService {
     activeTeams: ReadonlyArray<{ id: string; slug: string; name: string }>;
     activeSessionCount?: number;
     aiUsage: AiUsageSummaryView;
+    presence?: {
+      presenceStatus: "online" | "away" | "dnd" | "offline";
+      statusMessage: string;
+      statusClearLabel: string;
+    };
   }): UserView {
     const primaryRole =
       params.roles.length > 0
@@ -1387,6 +1411,12 @@ export class AuthService {
       email: params.user.email,
       displayName: params.user.displayName,
       title: params.user.title,
+      phone: params.user.phone,
+      birthDate: params.user.birthDate,
+      note: params.user.note,
+      presenceStatus: params.presence?.presenceStatus ?? "online",
+      statusMessage: params.presence?.statusMessage ?? "",
+      statusClearLabel: params.presence?.statusClearLabel ?? "지우지 않음",
       role: primaryRole,
       roleIds: params.roles.map((r) => r.id),
       roles: params.roles.map((r) => ({

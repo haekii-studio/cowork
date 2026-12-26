@@ -168,6 +168,8 @@ export class DrizzleTeamRepository implements TeamRepository {
         slug: team.slug,
         name: team.name,
         description: team.description,
+        colorHex: team.colorHex,
+        icon: team.icon,
         parentId: team.parentId,
         leadUserId: team.leadUserId,
         position: team.position,
@@ -180,6 +182,8 @@ export class DrizzleTeamRepository implements TeamRepository {
         set: {
           name: team.name,
           description: team.description,
+          colorHex: team.colorHex,
+          icon: team.icon,
           parentId: team.parentId,
           leadUserId: team.leadUserId,
           position: team.position,

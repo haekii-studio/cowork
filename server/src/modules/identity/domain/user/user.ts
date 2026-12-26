@@ -7,6 +7,9 @@ export class User {
   readonly email!: string;
   readonly displayName!: string;
   readonly title!: string;
+  readonly phone!: string;
+  readonly birthDate!: string;
+  readonly note!: string;
   readonly passwordHash!: string | null;
   readonly role!: UserRole;
   readonly isActive!: boolean;
@@ -27,6 +30,9 @@ export class User {
     email: string;
     displayName: string;
     title?: string;
+    phone?: string;
+    birthDate?: string;
+    note?: string;
     passwordHash: string | null;
     role: UserRole;
     monthlyTokenLimit?: number | null;
@@ -54,6 +60,9 @@ export class User {
       email,
       displayName,
       title: (params.title ?? "").trim().slice(0, 80),
+      phone: (params.phone ?? "").trim().slice(0, 40),
+      birthDate: (params.birthDate ?? "").trim().slice(0, 20),
+      note: (params.note ?? "").trim().slice(0, 1000),
       passwordHash: params.passwordHash,
       role: params.role,
       isActive: true,
@@ -71,6 +80,9 @@ export class User {
     return new User({
       ...row,
       title: row.title ?? "",
+      phone: row.phone ?? "",
+      birthDate: row.birthDate ?? "",
+      note: row.note ?? "",
       monthlyTokenLimit: row.monthlyTokenLimit ?? null,
       quotaEnforceHardBlock: Boolean(row.quotaEnforceHardBlock),
       quotaWarn80Month: row.quotaWarn80Month ?? null,
@@ -86,6 +98,9 @@ export class User {
     patch: {
       displayName?: string;
       title?: string;
+      phone?: string;
+      birthDate?: string;
+      note?: string;
       monthlyTokenLimit?: number | null;
       quotaEnforceHardBlock?: boolean;
     },
@@ -96,6 +111,10 @@ export class User {
       throw new DomainRuleViolation("표시 이름은 1~80자여야 합니다.");
     }
     const nextTitle = patch.title !== undefined ? patch.title.trim().slice(0, 80) : this.title;
+    const nextPhone = patch.phone !== undefined ? patch.phone.trim().slice(0, 40) : this.phone;
+    const nextBirthDate =
+      patch.birthDate !== undefined ? patch.birthDate.trim().slice(0, 20) : this.birthDate;
+    const nextNote = patch.note !== undefined ? patch.note.trim().slice(0, 1000) : this.note;
     let nextLimit = this.monthlyTokenLimit;
     if (patch.monthlyTokenLimit !== undefined) {
       nextLimit =
@@ -106,6 +125,9 @@ export class User {
     this.assign({
       displayName: nextName,
       title: nextTitle,
+      phone: nextPhone,
+      birthDate: nextBirthDate,
+      note: nextNote,
       monthlyTokenLimit: nextLimit,
       quotaEnforceHardBlock:
         patch.quotaEnforceHardBlock !== undefined

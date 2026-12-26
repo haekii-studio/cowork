@@ -42,6 +42,12 @@ export interface UserView {
   email: string;
   displayName: string;
   title: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: "online" | "away" | "dnd" | "offline";
+  statusMessage?: string;
+  statusClearLabel?: string;
   role: UserRole;
   roleIds?: string[];
   roles?: MemberRoleBadgeView[];
@@ -99,6 +105,8 @@ export interface TeamView {
   slug: string;
   name: string;
   description: string;
+  colorHex: string;
+  icon: string | null;
   parentId: string | null;
   leadUserId: string | null;
   leadUser: TeamLeadView | null;
@@ -135,6 +143,8 @@ export interface FoundationOrgTeamView {
   slug: string;
   name: string;
   description: string;
+  colorHex: string;
+  icon: string | null;
   parentId: string | null;
   leadUserId: string | null;
   leadUserActive: boolean | null;
@@ -207,6 +217,7 @@ export interface InvitationView {
   email: string;
   role: UserRole;
   roleIds: string[];
+  teamId: string | null;
   invitedBy: string;
   status: "pending" | "accepted" | "revoked" | "expired";
   expiresAt: string;
@@ -264,6 +275,12 @@ export interface OAuthUserInfoView {
   email: string;
   displayName: string;
   title: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: "online" | "away" | "dnd" | "offline";
+  statusMessage?: string;
+  statusClearLabel?: string;
   role: UserRole;
   roles: string[];
   roleIds: string[];

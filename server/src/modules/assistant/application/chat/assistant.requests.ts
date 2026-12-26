@@ -16,6 +16,15 @@ const avatarUrlSchema = z
     "올바른 아바타 이미지 경로 또는 URL이어야 합니다.",
   );
 
+const engineSchema = z.enum(["builtin", "claude_code", "codex", "custom_acp"]);
+const thinkingLevelSchema = z.enum(["꺼짐", "낮음", "보통", "높음"]);
+const invokeScopeSchema = z.enum(["전체", "지정 팀", "초대 방"]);
+const coreConnectionsSchema = z.object({
+  knowledge: z.boolean().optional(),
+  feed: z.boolean().optional(),
+  memory: z.boolean().optional(),
+});
+
 const routineSchema = z.object({
   id: z.string().trim().min(1).max(64),
   title: z.string().trim().min(1).max(100),
@@ -33,6 +42,13 @@ export class UpdateAssistantProfileRequest extends createZodDto(
     avatarShape: z.string().trim().min(1).max(40).optional(),
     avatarColor: z.string().trim().min(1).max(40).optional(),
     avatarUrl: avatarUrlSchema.nullable().optional(),
+    handle: z.string().trim().max(64).nullable().optional(),
+    engine: engineSchema.optional(),
+    acpEndpoint: z.string().trim().max(512).optional(),
+    thinkingLevel: thinkingLevelSchema.optional(),
+    invokeScope: invokeScopeSchema.optional(),
+    coreConnections: coreConnectionsSchema.optional(),
+    disabledEquipmentKeys: z.array(z.string().trim().min(1).max(160)).max(100).optional(),
     routines: z.array(routineSchema).max(12).optional(),
     systemInstructions: z.string().trim().max(4000).optional(),
     preferredProviderId: z.string().uuid().nullable().optional(),
@@ -48,6 +64,13 @@ export class CreateBotRequest extends createZodDto(
     avatarShape: z.string().trim().min(1).max(40).optional(),
     avatarColor: z.string().trim().min(1).max(40).optional(),
     avatarUrl: avatarUrlSchema.nullable().optional(),
+    handle: z.string().trim().max(64).nullable().optional(),
+    engine: engineSchema.optional(),
+    acpEndpoint: z.string().trim().max(512).optional(),
+    thinkingLevel: thinkingLevelSchema.optional(),
+    invokeScope: invokeScopeSchema.optional(),
+    coreConnections: coreConnectionsSchema.optional(),
+    disabledEquipmentKeys: z.array(z.string().trim().min(1).max(160)).max(100).optional(),
     systemInstructions: z.string().trim().max(4000).default(""),
     preferredProviderId: z.string().uuid().nullable().optional(),
     preferredModel: z.string().trim().max(120).nullable().optional(),

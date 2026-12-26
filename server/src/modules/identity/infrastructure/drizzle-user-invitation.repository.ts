@@ -69,6 +69,7 @@ export class DrizzleUserInvitationRepository implements UserInvitationRepository
         email: invitation.email,
         role: invitation.role,
         roleIds: [...invitation.roleIds],
+        teamId: invitation.teamId,
         invitedBy: invitation.invitedBy,
         tokenHash: invitation.tokenHash,
         expiresAt: invitation.expiresAt,

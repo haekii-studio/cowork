@@ -1,6 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import type { PresenceStatus, UserPreferencesView } from "@/shared/api/types";
 
-export type PresenceStatus = "online" | "away" | "dnd" | "offline";
+export type { PresenceStatus };
 
 export interface UserPresenceState {
   status: PresenceStatus;
@@ -8,15 +11,6 @@ export interface UserPresenceState {
   clearLabel: string;
   updatedAt: string;
 }
-
-const STORAGE_KEY = "coop:presence:v1";
-
-const DEFAULT_PRESENCE: UserPresenceState = {
-  status: "online",
-  message: "",
-  clearLabel: "지우지 않음",
-  updatedAt: "",
-};
 
 export const PRESENCE_META: Record<
   PresenceStatus,
@@ -28,79 +22,55 @@ export const PRESENCE_META: Record<
   offline: { label: "오프라인 표시", color: "#A1A1AA" },
 };
 
-let cachedState: UserPresenceState | null = null;
-const listeners = new Set<() => void>();
+const DEFAULT_PRESENCE: UserPresenceState = {
+  status: "online",
+  message: "",
+  clearLabel: "지우지 않음",
+  updatedAt: "",
+};
 
-function readPresence(): UserPresenceState {
-  if (cachedState) return cachedState;
-  if (typeof window === "undefined") return DEFAULT_PRESENCE;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      cachedState = DEFAULT_PRESENCE;
-      return cachedState;
-    }
-    const parsed = JSON.parse(raw) as Partial<UserPresenceState>;
-    const status: PresenceStatus =
-      parsed.status === "away" || parsed.status === "dnd" || parsed.status === "offline"
-        ? parsed.status
-        : "online";
-    cachedState = {
-      status,
-      message: typeof parsed.message === "string" ? parsed.message : "",
-      clearLabel: typeof parsed.clearLabel === "string" ? parsed.clearLabel : "지우지 않음",
-      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
-    };
-    return cachedState;
-  } catch {
-    cachedState = DEFAULT_PRESENCE;
-    return cachedState;
-  }
-}
-
-function emitChange(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-export function setMyPresence(patch: Partial<Omit<UserPresenceState, "updatedAt">>): void {
-  const prev = readPresence();
-  const next: UserPresenceState = {
-    status: patch.status ?? prev.status,
-    message: patch.message !== undefined ? patch.message : prev.message,
-    clearLabel: patch.clearLabel !== undefined ? patch.clearLabel : prev.clearLabel,
-    updatedAt: new Date().toISOString(),
-  };
-  cachedState = next;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // 저장소 접근 불가 시 메모리 상태만 유지합니다.
-    }
-  }
-  emitChange();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  const onStorage = (ev: StorageEvent) => {
-    if (ev.key !== STORAGE_KEY) return;
-    cachedState = null;
-    listener();
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-    }
-  };
-}
-
+/**
+ * 현재 사용자의 서버 상태(user_preferences)를 구독합니다.
+ */
 export function useMyPresence(): UserPresenceState {
-  return useSyncExternalStore(subscribe, readPresence, () => DEFAULT_PRESENCE);
+  const { data } = useQuery({
+    queryKey: denQueryKeys.myPreferences,
+    queryFn: () => denApi.auth.getMyPreferences(),
+    staleTime: 30_000,
+  });
+
+  if (!data) return DEFAULT_PRESENCE;
+  return {
+    status: data.presenceStatus,
+    message: data.statusMessage,
+    clearLabel: data.statusClearLabel,
+    updatedAt: data.statusUpdatedAt ?? "",
+  };
+}
+
+/**
+ * 현재 사용자의 상태를 서버 DB에 저장하고 캐시를 즉시 갱신합니다.
+ */
+export function useUpdateMyPresence() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (patch: Partial<Omit<UserPresenceState, "updatedAt">>) =>
+      denApi.auth.updateMyPreferences({
+        ...(patch.status !== undefined ? { presenceStatus: patch.status } : {}),
+        ...(patch.message !== undefined ? { statusMessage: patch.message } : {}),
+        ...(patch.clearLabel !== undefined ? { statusClearLabel: patch.clearLabel } : {}),
+      }),
+    onSuccess: (updated: UserPreferencesView) => {
+      queryClient.setQueryData(denQueryKeys.myPreferences, updated);
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingDirectory });
+    },
+  });
+
+  return useCallback(
+    (patch: Partial<Omit<UserPresenceState, "updatedAt">>) => {
+      mutation.mutate(patch);
+    },
+    [mutation],
+  );
 }

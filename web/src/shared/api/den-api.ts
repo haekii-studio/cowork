@@ -98,20 +98,29 @@ import type {
   TeamsListView,
   TeamView,
   TestMailResultView,
+  TestStorageResultView,
   UploadBrandingLogoPayload,
   UploadedMediaView,
   UserInvitationView,
+  UserPreferencesView,
   UserRole,
   UserSessionsListView,
   UserSessionView,
   UserView,
   VerifyGitConnectionResultView,
   WorkspaceSmtpView,
+  WorkspaceStorageView,
+  StorageDriver,
+  AgentCoreConnections,
+  AgentEngine,
+  AgentInvokeScope,
+  AgentThinkingLevel,
   YamlImportResult,
 } from "./types";
 
 export const denQueryKeys = {
   me: ["auth", "me"] as const,
+  myPreferences: ["auth", "me", "preferences"] as const,
   mySessions: ["auth", "sessions"] as const,
   branding: ["workspace", "branding"] as const,
   users: ["auth", "users"] as const,
@@ -167,6 +176,7 @@ export const denQueryKeys = {
   invitations: ["admin", "invitations"] as const,
   groups: ["groups"] as const,
   smtpSettings: ["admin", "smtp"] as const,
+  storageSettings: ["admin", "storage"] as const,
   securityAuditLogs: (params: Record<string, unknown>) => ["admin", "audit-logs", params] as const,
 };
 
@@ -256,8 +266,20 @@ export const denApi = {
         body: JSON.stringify(payload),
       }),
     me: () => apiRequest<UserView>("/api/v1/auth/me"),
-    updateMe: (payload: { displayName?: string; title?: string }) =>
+    updateMe: (payload: {
+      displayName?: string;
+      title?: string;
+      phone?: string;
+      birthDate?: string;
+      note?: string;
+    }) =>
       apiRequest<UserView>("/api/v1/auth/me", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    getMyPreferences: () => apiRequest<UserPreferencesView>("/api/v1/auth/me/preferences"),
+    updateMyPreferences: (payload: Partial<Omit<UserPreferencesView, "statusUpdatedAt" | "updatedAt">>) =>
+      apiRequest<UserPreferencesView>("/api/v1/auth/me/preferences", {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
@@ -298,6 +320,9 @@ export const denApi = {
       payload: {
         displayName?: string;
         title?: string;
+        phone?: string;
+        birthDate?: string;
+        note?: string;
         monthlyTokenLimit?: number | null;
         quotaEnforceHardBlock?: boolean;
       },
@@ -343,6 +368,7 @@ export const denApi = {
       email: string;
       role: UserRole;
       roleIds?: string[];
+      teamId?: string | null;
       expiresInDays?: number;
     }) =>
       apiRequest<CreatedInvitationView>("/api/v1/admin/invitations", {
@@ -408,6 +434,8 @@ export const denApi = {
       slug: string;
       name: string;
       description?: string;
+      colorHex?: string;
+      icon?: string | null;
       parentId?: string | null;
       leadUserId?: string | null;
       position?: number;
@@ -421,6 +449,8 @@ export const denApi = {
       payload: {
         name?: string;
         description?: string;
+        colorHex?: string;
+        icon?: string | null;
         parentId?: string | null;
         leadUserId?: string | null;
         position?: number;
@@ -624,6 +654,34 @@ export const denApi = {
       apiRequest<TestMailResultView>("/api/v1/admin/smtp/test", {
         method: "POST",
         body: JSON.stringify({ to }),
+      }),
+  },
+
+  storage: {
+    get: () => apiRequest<WorkspaceStorageView>("/api/v1/admin/storage"),
+    update: (payload: {
+      driver: StorageDriver;
+      bucket?: string;
+      region?: string;
+      endpoint?: string;
+      accessKeyId?: string;
+      secretAccessKey?: string | null;
+      publicCdnUrl?: string;
+      pathStyle?: boolean;
+    }) =>
+      apiRequest<WorkspaceStorageView>("/api/v1/admin/storage", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    test: (payload?: {
+      driver?: StorageDriver;
+      bucket?: string;
+      endpoint?: string;
+      accessKeyId?: string;
+    }) =>
+      apiRequest<TestStorageResultView>("/api/v1/admin/storage/test", {
+        method: "POST",
+        body: JSON.stringify(payload ?? {}),
       }),
   },
 
@@ -1133,6 +1191,13 @@ export const denApi = {
       avatarShape?: string;
       avatarColor?: string;
       avatarUrl?: string | null;
+      handle?: string | null;
+      engine?: AgentEngine;
+      acpEndpoint?: string;
+      thinkingLevel?: AgentThinkingLevel;
+      invokeScope?: AgentInvokeScope;
+      coreConnections?: Partial<AgentCoreConnections>;
+      disabledEquipmentKeys?: string[];
       systemInstructions?: string;
       preferredProviderId?: string | null;
       preferredModel?: string | null;
@@ -1150,6 +1215,13 @@ export const denApi = {
         avatarShape?: string;
         avatarColor?: string;
         avatarUrl?: string | null;
+        handle?: string | null;
+        engine?: AgentEngine;
+        acpEndpoint?: string;
+        thinkingLevel?: AgentThinkingLevel;
+        invokeScope?: AgentInvokeScope;
+        coreConnections?: Partial<AgentCoreConnections>;
+        disabledEquipmentKeys?: string[];
         routines?: BotRoutineConfig[];
         systemInstructions?: string;
         preferredProviderId?: string | null;

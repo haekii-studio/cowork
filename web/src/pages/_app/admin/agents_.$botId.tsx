@@ -4,9 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Callout, ModalDialog, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import {
   AGENT_ENGINE_META,
-  loadAgentExtras,
   normalizeAgentHandle,
-  saveAgentExtras,
+  resolveAgentExtras,
   type AgentEngine,
   type AgentInvokeScope,
   type AgentThinkingLevel,
@@ -140,7 +139,7 @@ function AgentStudioEditor({
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const initialExtras = useMemo(() => loadAgentExtras(bot.id, bot.name), [bot.id, bot.name]);
+  const initialExtras = useMemo(() => resolveAgentExtras(bot), [bot]);
   const initialModel =
     bot.preferredModel ||
     bot.activeLlm.model ||
@@ -213,11 +212,6 @@ function AgentStudioEditor({
         avatarShape: shape,
         avatarColor: color,
         avatarUrl,
-        systemInstructions: instructions,
-        preferredProviderId: matchedProvider?.id ?? bot.preferredProviderId,
-        preferredModel: model,
-      });
-      saveAgentExtras(bot.id, {
         handle: normalizeAgentHandle(handle, bot.id),
         engine,
         acpEndpoint: acpEndpoint.trim(),
@@ -225,6 +219,9 @@ function AgentStudioEditor({
         invokeScope,
         coreConnections: coreConn,
         disabledEquipmentKeys: disabledEq,
+        systemInstructions: instructions,
+        preferredProviderId: matchedProvider?.id ?? bot.preferredProviderId,
+        preferredModel: model,
       });
     },
     onSuccess: () => {

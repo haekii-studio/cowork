@@ -46,6 +46,9 @@ export class UpdateMyProfileRequest extends createZodDto(
   z.object({
     displayName: z.string().trim().min(1).max(80).optional(),
     title: z.string().trim().max(80).optional(),
+    phone: z.string().trim().max(40).optional(),
+    birthDate: z.string().trim().max(20).optional(),
+    note: z.string().trim().max(1000).optional(),
   }),
 ) {}
 
@@ -53,6 +56,9 @@ export class UpdateMemberRequest extends createZodDto(
   z.object({
     displayName: z.string().trim().min(1).max(80).optional(),
     title: z.string().trim().max(80).optional(),
+    phone: z.string().trim().max(40).optional(),
+    birthDate: z.string().trim().max(20).optional(),
+    note: z.string().trim().max(1000).optional(),
     monthlyTokenLimit: z.coerce.number().int().min(0).max(10_000_000_000).nullable().optional(),
     quotaEnforceHardBlock: z.boolean().optional(),
   }),

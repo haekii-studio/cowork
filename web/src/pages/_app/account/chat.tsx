@@ -2,8 +2,9 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
 import {
-  saveChatPrefs,
-  useChatPrefs,
+  extractChatPrefs,
+  useMyPreferencesQuery,
+  useSavePreferencesMutation,
   type AccountChatPrefs,
 } from "@/features/account/account-prefs-adapter";
 import { CoopToggle } from "@/shared/ui/coop-toggle";
@@ -18,15 +19,29 @@ export const Route = createFileRoute("/_app/account/chat")({
  * S-3. 개인 설정 · 채팅 · 에이전트 (/account/chat).
  */
 function AccountChatAgentPage() {
+  const prefsQuery = useMyPreferencesQuery();
+  const saved = extractChatPrefs(prefsQuery.data);
+  return (
+    <AccountChatAgentEditor
+      key={prefsQuery.data?.updatedAt ?? "loading"}
+      saved={saved}
+    />
+  );
+}
+
+function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
   const toast = useToast();
-  const saved = useChatPrefs();
+  const savePreferences = useSavePreferencesMutation();
   const [draft, setDraft] = useState<AccountChatPrefs>(saved);
 
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   const handleSave = () => {
-    saveChatPrefs(draft);
-    toast.show({ title: "채팅과 에이전트 표시 설정을 저장했어요.", color: "success" });
+    void savePreferences({ chatPrefs: draft })
+      .then(() =>
+        toast.show({ title: "채팅과 에이전트 표시 설정을 저장했어요.", color: "success" }),
+      )
+      .catch(() => toast.show({ title: "설정을 저장하지 못했어요.", color: "danger" }));
   };
 
   const handleReset = () => {
@@ -39,8 +54,9 @@ function AccountChatAgentPage() {
       allowedTools: draft.allowedTools.filter((item) => item.id !== id),
     };
     setDraft(next);
-    saveChatPrefs(next);
-    toast.show({ title: `${toolName} 자동 허용을 철회했어요.`, color: "neutral" });
+    void savePreferences({ chatPrefs: next })
+      .then(() => toast.show({ title: `${toolName} 자동 허용을 철회했어요.`, color: "neutral" }))
+      .catch(() => toast.show({ title: "철회에 실패했어요.", color: "danger" }));
   };
 
   return (

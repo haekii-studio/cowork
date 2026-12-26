@@ -8,6 +8,7 @@ import {
   chatMessages,
   personalAccessTokens,
   projects,
+  userPreferences,
   users,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -22,16 +23,28 @@ export class DrizzleIdentityQuery implements IdentityQuery {
   async listUsers(): Promise<UserView[]> {
     const rows = await this.tx
       .current()
-      .select()
+      .select({
+        user: users,
+        presenceStatus: userPreferences.presenceStatus,
+        statusMessage: userPreferences.statusMessage,
+        statusClearLabel: userPreferences.statusClearLabel,
+      })
       .from(users)
+      .leftJoin(userPreferences, eq(userPreferences.userId, users.id))
       .where(isNull(users.deletedAt))
       .orderBy(asc(users.createdAt));
 
-    return rows.map((row) => ({
+    return rows.map(({ user: row, presenceStatus, statusMessage, statusClearLabel }) => ({
       id: row.id,
       email: row.email,
       displayName: row.displayName,
       title: row.title ?? "",
+      phone: row.phone ?? "",
+      birthDate: row.birthDate ?? "",
+      note: row.note ?? "",
+      presenceStatus: presenceStatus ?? "online",
+      statusMessage: statusMessage ?? "",
+      statusClearLabel: statusClearLabel ?? "지우지 않음",
       role: row.role,
       isActive: row.isActive,
       monthlyTokenLimit: row.monthlyTokenLimit ?? null,
@@ -54,8 +67,12 @@ export class DrizzleIdentityQuery implements IdentityQuery {
         title: users.title,
         role: users.role,
         isActive: users.isActive,
+        presenceStatus: userPreferences.presenceStatus,
+        statusMessage: userPreferences.statusMessage,
+        statusClearLabel: userPreferences.statusClearLabel,
       })
       .from(users)
+      .leftJoin(userPreferences, eq(userPreferences.userId, users.id))
       .where(and(inArray(users.id, uniqueIds), isNull(users.deletedAt)));
 
     const map = new Map<string, UserSummary>();
@@ -67,6 +84,9 @@ export class DrizzleIdentityQuery implements IdentityQuery {
         title: row.title ?? "",
         role: row.role,
         isActive: row.isActive,
+        presenceStatus: row.presenceStatus ?? "online",
+        statusMessage: row.statusMessage ?? "",
+        statusClearLabel: row.statusClearLabel ?? "지우지 않음",
       });
     }
     return map;

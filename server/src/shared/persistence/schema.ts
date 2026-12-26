@@ -26,6 +26,9 @@ export const users = pgTable(
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
     title: text("title").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    birthDate: text("birth_date").notNull().default(""),
+    note: text("note").notNull().default(""),
     passwordHash: text("password_hash"),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
     isActive: boolean("is_active").notNull().default(true),
@@ -144,6 +147,7 @@ export const userInvitations = pgTable(
     email: text("email").notNull(),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
     roleIds: uuid("role_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
     invitedBy: uuid("invited_by")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -206,6 +210,8 @@ export const teams = pgTable(
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    colorHex: text("color_hex").notNull().default("#2563EB"),
+    icon: text("icon"),
     parentId: uuid("parent_id"),
     leadUserId: uuid("lead_user_id").references(() => users.id, { onDelete: "set null" }),
     position: integer("position").notNull().default(0),
@@ -908,6 +914,28 @@ export const assistantProfiles = pgTable(
     avatarShape: text("avatar_shape").notNull().default("cat"),
     avatarColor: text("avatar_color").notNull().default("emerald"),
     avatarUrl: text("avatar_url"),
+    handle: text("handle"),
+    engine: text("engine")
+      .notNull()
+      .default("builtin")
+      .$type<"builtin" | "claude_code" | "codex" | "custom_acp">(),
+    acpEndpoint: text("acp_endpoint").notNull().default(""),
+    thinkingLevel: text("thinking_level")
+      .notNull()
+      .default("보통")
+      .$type<"꺼짐" | "낮음" | "보통" | "높음">(),
+    invokeScope: text("invoke_scope")
+      .notNull()
+      .default("전체")
+      .$type<"전체" | "지정 팀" | "초대 방">(),
+    coreConnectionsJson: jsonb("core_connections_json")
+      .$type<{ knowledge: boolean; feed: boolean; memory: boolean }>()
+      .notNull()
+      .default({ knowledge: true, feed: true, memory: true }),
+    disabledEquipmentKeys: text("disabled_equipment_keys")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     routines: jsonb("routines")
       .$type<
         Array<{
@@ -1106,6 +1134,103 @@ export const workspaceSmtpSettings = pgTable("workspace_smtp_settings", {
   passwordEncrypted: text("password_encrypted"),
   fromAddress: text("from_address"),
   updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const workspaceStorageSettings = pgTable("workspace_storage_settings", {
+  id: integer("id").primaryKey(),
+  driver: text("driver")
+    .notNull()
+    .default("local_cas")
+    .$type<"local_cas" | "s3" | "r2" | "custom">(),
+  bucket: text("bucket").notNull().default(""),
+  region: text("region").notNull().default("auto"),
+  endpoint: text("endpoint").notNull().default(""),
+  accessKeyId: text("access_key_id").notNull().default(""),
+  secretAccessKeyEncrypted: text("secret_access_key_encrypted"),
+  publicCdnUrl: text("public_cdn_url").notNull().default(""),
+  pathStyle: boolean("path_style").notNull().default(false),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  bio: text("bio").notNull().default(""),
+  timezone: text("timezone").notNull().default("Asia/Seoul (UTC+9)"),
+  statusPresetsJson: jsonb("status_presets_json")
+    .$type<Array<{ id: string; label: string; clearLabel: string }>>()
+    .notNull()
+    .default([
+      { id: "focus", label: "집중 작업 중", clearLabel: "2시간" },
+      { id: "meeting", label: "회의 중", clearLabel: "1시간" },
+      { id: "lunch", label: "점심 식사", clearLabel: "1시간" },
+      { id: "vacation", label: "휴가 중", clearLabel: "직접 해제" },
+    ]),
+  notificationPrefsJson: jsonb("notification_prefs_json")
+    .$type<{
+      globalLevel: "all" | "mentions" | "off";
+      dndEnabled: boolean;
+      dndStart: string;
+      dndEnd: string;
+      dndWeekends: boolean;
+      pushEnabled: boolean;
+      emailDigestEnabled: boolean;
+      approvalPriorityEnabled: boolean;
+      soundEnabled: boolean;
+      keywords: string[];
+    }>()
+    .notNull()
+    .default({
+      globalLevel: "mentions",
+      dndEnabled: true,
+      dndStart: "19:00",
+      dndEnd: "09:00",
+      dndWeekends: true,
+      pushEnabled: true,
+      emailDigestEnabled: true,
+      approvalPriorityEnabled: true,
+      soundEnabled: false,
+      keywords: ["장애", "배포", "긴급"],
+    }),
+  chatPrefsJson: jsonb("chat_prefs_json")
+    .$type<{
+      sendKey: "enter" | "ctrl_enter";
+      density: "comfortable" | "compact";
+      clockFormat: "24h" | "12h";
+      linkPreviews: boolean;
+      codeWrap: boolean;
+      expandThinking: boolean;
+      showToolPayload: boolean;
+      showModelMeta: boolean;
+      allowedTools: Array<{
+        id: string;
+        toolName: string;
+        scopeLabel: string;
+        grantedDate: string;
+      }>;
+    }>()
+    .notNull()
+    .default({
+      sendKey: "enter",
+      density: "comfortable",
+      clockFormat: "24h",
+      linkPreviews: true,
+      codeWrap: true,
+      expandThinking: false,
+      showToolPayload: true,
+      showModelMeta: true,
+      allowedTools: [],
+    }),
+  presenceStatus: text("presence_status")
+    .notNull()
+    .default("online")
+    .$type<"online" | "away" | "dnd" | "offline">(),
+  statusMessage: text("status_message").notNull().default(""),
+  statusClearLabel: text("status_clear_label").notNull().default("지우지 않음"),
+  statusUpdatedAt: timestamp("status_updated_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -1657,6 +1782,8 @@ export const schema = {
   assistantApprovals,
   workspaceBranding,
   workspaceSmtpSettings,
+  workspaceStorageSettings,
+  userPreferences,
   notifications,
   storageBlobs,
   storageBlobVariants,

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
 import {
-  saveNotifyPrefs,
-  useNotifyPrefs,
+  extractNotifyPrefs,
+  useMyPreferencesQuery,
+  useSavePreferencesMutation,
   type AccountNotificationPrefs,
   type GlobalNotifyLevel,
 } from "@/features/account/account-prefs-adapter";
@@ -36,16 +37,28 @@ const GLOBAL_NOTIFY_OPTIONS: ReadonlyArray<{
  * S-2. 개인 설정 · 알림 · 방해 금지 (/account/notifications).
  */
 function AccountNotificationsPage() {
+  const prefsQuery = useMyPreferencesQuery();
+  const saved = extractNotifyPrefs(prefsQuery.data);
+  return (
+    <AccountNotificationsEditor
+      key={prefsQuery.data?.updatedAt ?? "loading"}
+      saved={saved}
+    />
+  );
+}
+
+function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs }) {
   const toast = useToast();
-  const saved = useNotifyPrefs();
+  const savePreferences = useSavePreferencesMutation();
   const [draft, setDraft] = useState<AccountNotificationPrefs>(saved);
   const [keywordInput, setKeywordInput] = useState("");
 
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   const handleSave = () => {
-    saveNotifyPrefs(draft);
-    toast.show({ title: "알림 설정을 저장했어요.", color: "success" });
+    void savePreferences({ notificationPrefs: draft })
+      .then(() => toast.show({ title: "알림 설정을 저장했어요.", color: "success" }))
+      .catch(() => toast.show({ title: "알림 설정을 저장하지 못했어요.", color: "danger" }));
   };
 
   const handleReset = () => {

@@ -81,6 +81,9 @@ export interface UserSummary {
   title?: string;
   role: UserRole;
   isActive?: boolean;
+  presenceStatus?: "online" | "away" | "dnd" | "offline";
+  statusMessage?: string;
+  statusClearLabel?: string;
 }
 
 export interface RoleSummary {

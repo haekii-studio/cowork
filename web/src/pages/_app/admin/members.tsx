@@ -5,7 +5,6 @@ import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
 import { AdminMemberInviteModal } from "@/features/admin/admin-member-invite-modal";
-import { loadInviteTeamHint } from "@/features/admin/member-extras-adapter";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -174,7 +173,7 @@ function AdminMembersPage() {
     const inviteRows: UnifiedMemberRow[] = pendingInvitations.map((inv, idx) => {
       const meta = getInviteRoleMeta(inv.role);
       const localPart = inv.email.split("@")[0] ?? inv.email;
-      const teamHintId = loadInviteTeamHint(inv.email);
+      const teamHintId = inv.teamId ?? "";
       const teamHintName = (teamHintId && teamNameById.get(teamHintId)) || "미지정";
       return {
         kind: "invite",
