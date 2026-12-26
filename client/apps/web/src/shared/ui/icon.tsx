@@ -26,7 +26,8 @@ export function Icon({
   className,
   style,
 }: IconProps) {
-  const data = SOLAR_ICONS[name][variant];
+  const iconSet = SOLAR_ICONS[name];
+  const data = variant === "solid" ? (iconSet.solid ?? iconSet.duotone) : iconSet[variant];
   const dim = typeof size === "number" ? `${size}px` : size;
 
   return (
@@ -66,7 +67,9 @@ const CORE_SLOT_MAP: Readonly<Record<IconSlot, IconName>> = {
 export function solarCoreIcons(variant: IconVariant = "duotone"): Record<IconSlot, string> {
   const result = {} as Record<IconSlot, string>;
   for (const [slot, iconName] of Object.entries(CORE_SLOT_MAP) as Array<[IconSlot, IconName]>) {
-    const { viewBox, body } = SOLAR_ICONS[iconName][variant];
+    const iconSet = SOLAR_ICONS[iconName];
+    const { viewBox, body } =
+      variant === "solid" ? (iconSet.solid ?? iconSet.duotone) : iconSet[variant];
     result[slot] =
       `<svg viewBox="${viewBox}" width="1em" height="1em" fill="none" aria-hidden="true">${body}</svg>`;
   }

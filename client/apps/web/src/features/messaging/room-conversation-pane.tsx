@@ -38,7 +38,7 @@ import {
   type DenChatComposerHandle,
   type MentionCandidate,
 } from "@/shared/ui/rich-editor/cowork-chat-composer-editor";
-import { fileToBase64, readImageDimensions } from "@/shared/ui/rich-editor/editor-utils";
+import { fileToBase64, readImageDimensions } from "@/shared/ui/rich-editor/file-utils";
 import { MessageItemRow } from "./message-item-row";
 import { resolveRoomPref } from "./room-prefs-adapter";
 import type { MessagingSocketStatus } from "./use-messaging-socket";
@@ -191,8 +191,21 @@ export function RoomConversationPane({
   const [showFormatBar, setShowFormatBar] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessageView | null>(null);
   const [stagedUploads, setStagedUploads] = useState<StagedUploadItem[]>([]);
+  const stagedUploadsRef = useRef<StagedUploadItem[]>(stagedUploads);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [activeTouchMsgId, setActiveTouchMsgId] = useState<string | null>(null);
+
+  useEffect(() => {
+    stagedUploadsRef.current = stagedUploads;
+  }, [stagedUploads]);
+
+  useEffect(() => {
+    return () => {
+      for (const item of stagedUploadsRef.current) {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      }
+    };
+  }, []);
 
   const roomBookmarks = useMemo(
     () => bookmarks.filter((b) => b.roomId === room.id),
@@ -449,6 +462,7 @@ export function RoomConversationPane({
 
   const handleToggleBookmark = useCallback(
     (msg: ChatMessageView) => {
+      setActiveTouchMsgId(null);
       const currentlySaved = bookmarkedIdSet.has(msg.id);
       void toggleBookmark(msg.id, currentlySaved)
         .then((saved) => {
@@ -462,6 +476,40 @@ export function RoomConversationPane({
         });
     },
     [bookmarkedIdSet, toggleBookmark, toast],
+  );
+
+  const handleToggleTouchActions = useCallback((messageId: string) => {
+    setActiveTouchMsgId((prevId) => (prevId === messageId ? null : messageId));
+  }, []);
+
+  const handleReplyMessage = useCallback((target: ChatMessageView) => {
+    setActiveTouchMsgId(null);
+    setReplyTo(target);
+    composerRef.current?.focus();
+  }, []);
+
+  const handleOpenThreadMessage = useCallback(
+    (target: ChatMessageView) => {
+      setActiveTouchMsgId(null);
+      onOpenThread(target);
+    },
+    [onOpenThread],
+  );
+
+  const handleToggleReactionMessage = useCallback(
+    (id: string, emoji: string) => {
+      setActiveTouchMsgId(null);
+      onToggleReaction(id, emoji);
+    },
+    [onToggleReaction],
+  );
+
+  const handleDeleteMessageRow = useCallback(
+    (id: string) => {
+      setActiveTouchMsgId(null);
+      onDeleteMessage(id);
+    },
+    [onDeleteMessage],
   );
 
   const hasBot = room.kind === "bot_dm" || room.botCount > 0;
@@ -763,32 +811,14 @@ export function RoomConversationPane({
                       lastReplyAt={replyStats?.lastAt}
                       replyParticipants={replyStats?.participants}
                       touchActionsOpen={activeTouchMsgId === msg.id}
-                      onToggleTouchActions={() =>
-                        setActiveTouchMsgId((prevId) => (prevId === msg.id ? null : msg.id))
-                      }
+                      onToggleTouchActions={handleToggleTouchActions}
                       approvalBusyId={approvalBusyId}
-                      onReply={(target) => {
-                        setActiveTouchMsgId(null);
-                        setReplyTo(target);
-                        composerRef.current?.focus();
-                      }}
-                      onOpenThread={(target) => {
-                        setActiveTouchMsgId(null);
-                        onOpenThread(target);
-                      }}
-                      onToggleBookmark={(target) => {
-                        setActiveTouchMsgId(null);
-                        handleToggleBookmark(target);
-                      }}
+                      onReply={handleReplyMessage}
+                      onOpenThread={handleOpenThreadMessage}
+                      onToggleBookmark={handleToggleBookmark}
                       onOpenArtifact={onOpenArtifact}
-                      onToggleReaction={(id, emoji) => {
-                        setActiveTouchMsgId(null);
-                        onToggleReaction(id, emoji);
-                      }}
-                      onDelete={(id) => {
-                        setActiveTouchMsgId(null);
-                        onDeleteMessage(id);
-                      }}
+                      onToggleReaction={handleToggleReactionMessage}
+                      onDelete={handleDeleteMessageRow}
                       onDecideApproval={onDecideApproval}
                       onPreviewImage={onPreviewImage}
                     />

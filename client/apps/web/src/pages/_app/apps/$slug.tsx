@@ -1,47 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Spinner } from "@haekii-studio/ui-react";
 import { useCoworkTheme } from "@/app/providers/theme-store";
+import {
+  buildAppIframeSrc,
+  createPreviewConsent,
+  safeGetHostname,
+  useAppBridge,
+} from "@/features/apps/lib/use-app-bridge";
 import {
   OAuthConsentDialog,
   type PendingOAuthConsent,
 } from "@/features/apps/oauth-consent-dialog";
 import { resolveAppTileColor } from "@/features/workspace/workspace-app-rail";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
-import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
-import type { OAuthScope } from "@/shared/api/types";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
-
-const VALID_SCOPES = new Set<string>([
-  "identity:read",
-  "notifications:write",
-  "files:read",
-  "files:write",
-  "ontology:read",
-]);
-
-function buildIframeSrc(baseUrl: string, deepLinkPath?: string): string {
-  if (!deepLinkPath || !deepLinkPath.startsWith("/") || deepLinkPath.startsWith("//")) {
-    return baseUrl;
-  }
-  try {
-    const parsed = new URL(baseUrl);
-    return new URL(deepLinkPath, parsed.origin).toString();
-  } catch {
-    return baseUrl;
-  }
-}
-
-function getHostname(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
-}
 
 export const Route = createFileRoute("/_app/apps/$slug")({
   validateSearch: (search: Record<string, unknown>): { path?: string; consent?: string } => ({
@@ -72,8 +48,6 @@ function ExternalAppFullbleedPage() {
   const { path: deepLinkPath, consent: routeConsent } = Route.useSearch();
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { scheme } = useCoworkTheme();
-  const queryClient = useQueryClient();
-  const toast = useToast();
 
   const resolvedMode: "light" | "dark" =
     scheme === "system"
@@ -84,12 +58,9 @@ function ExternalAppFullbleedPage() {
       : scheme;
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const connectedOriginRef = useRef<string | null>(null);
-  const bridgeNsRef = useRef<"cowork" | "den">("cowork");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
   const [previewDismissed, setPreviewDismissed] = useState(false);
-  const [consentSubmitting, setConsentSubmitting] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const appsQuery = useQuery({
@@ -109,163 +80,55 @@ function ExternalAppFullbleedPage() {
     [appsQuery.data],
   );
   const iframeSrc = useMemo(
-    () => (app ? buildIframeSrc(app.launchUrl, deepLinkPath) : null),
+    () => (app ? buildAppIframeSrc(app.launchUrl, deepLinkPath) : null),
     [app, deepLinkPath],
   );
-  const allowedOriginSet = useMemo(() => new Set(app?.allowedOrigins ?? []), [app?.allowedOrigins]);
-
-  const postToApp = useCallback((message: Record<string, unknown>, targetOrigin: string) => {
-    iframeRef.current?.contentWindow?.postMessage(message, targetOrigin);
-  }, []);
-
-  useEffect(() => {
-    if (!app) return;
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== iframeRef.current?.contentWindow) return;
-      if (!allowedOriginSet.has(event.origin)) return;
-      const data = event.data as Record<string, unknown> | null;
-      if (!data || typeof data !== "object" || typeof data.type !== "string") return;
-
-      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
-        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
-        bridgeNsRef.current = ns;
-        connectedOriginRef.current = event.origin;
-        postToApp(
-          {
-            type: `${ns}:host:init`,
-            payload: {
-              coworkOrigin: window.location.origin,
-              denOrigin: window.location.origin,
-              appSlug: slug,
-              mode: resolvedMode,
-              deepLinkPath: deepLinkPath ?? null,
-              user: { id: user.id, displayName: user.displayName, role: user.role },
-            },
-          },
-          event.origin,
-        );
-        return;
-      }
-
-      if (
-        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
-        typeof data.title === "string"
-      ) {
-        const color =
-          data.color === "success" || data.color === "warning" || data.color === "danger"
-            ? data.color
-            : "neutral";
-        toast.show({ title: data.title, color });
-        return;
-      }
-
-      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
-        bridgeNsRef.current = data.type.startsWith("cowork:") ? "cowork" : "den";
-        if (app.authMode !== "oauth" || !app.oauthClientId) return;
-        const rawClientId = typeof data.clientId === "string" ? data.clientId : app.oauthClientId;
-        const rawScopes = Array.isArray(data.scopes)
-          ? data.scopes.filter((s): s is OAuthScope => typeof s === "string" && VALID_SCOPES.has(s))
-          : app.requestedScopes;
-        const codeChallenge = typeof data.codeChallenge === "string" ? data.codeChallenge : "";
-        if (!codeChallenge) return;
-
-        setPendingConsent({
-          appSlug: app.slug,
-          appTitle: app.title,
-          appIconUrl: app.iconUrl,
-          origin: event.origin,
-          clientId: rawClientId,
-          scopes: rawScopes.length > 0 ? rawScopes : ["identity:read"],
-          codeChallenge,
-          redirectUri: typeof data.redirectUri === "string" ? data.redirectUri : undefined,
-          state: typeof data.state === "string" ? data.state : undefined,
-        });
-      }
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [app, allowedOriginSet, deepLinkPath, postToApp, resolvedMode, slug, toast, user.displayName, user.id, user.role]);
-
-  useEffect(() => {
-    const targetOrigin = connectedOriginRef.current ?? app?.allowedOrigins[0];
-    if (!targetOrigin) return;
-    postToApp({ type: `${bridgeNsRef.current}:host:theme`, payload: { mode: resolvedMode } }, targetOrigin);
-  }, [app, postToApp, resolvedMode]);
+  const allowedOrigins = useMemo(() => app?.allowedOrigins ?? [], [app?.allowedOrigins]);
 
   const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
     if (pendingConsent) return pendingConsent;
-    if (
-      routeConsent !== "1" ||
-      previewDismissed ||
-      !app ||
-      app.authMode !== "oauth" ||
-      !app.oauthClientId
-    ) {
-      return null;
-    }
-    return {
-      appSlug: app.slug,
-      appTitle: app.title,
-      appIconUrl: app.iconUrl,
-      origin: app.allowedOrigins[0] ?? new URL(app.launchUrl).origin,
-      clientId: app.oauthClientId,
-      scopes: app.requestedScopes.length > 0 ? app.requestedScopes : ["identity:read"],
-      codeChallenge: "preview_pkce_challenge_43_chars_minimum_length_ok",
-      state: "preview",
-    };
+    if (routeConsent !== "1" || previewDismissed || !app) return null;
+    return createPreviewConsent(app);
   }, [pendingConsent, routeConsent, previewDismissed, app]);
 
-  const handleConsentDecision = async (decision: "approve" | "deny") => {
-    if (!effectiveConsent) return;
-    if (decision === "deny") {
-      postToApp(
-        {
-          type: `${bridgeNsRef.current}:host:auth-response`,
-          error: "access_denied",
-          state: effectiveConsent.state,
-        },
-        effectiveConsent.origin,
-      );
-      setPendingConsent(null);
-      setPreviewDismissed(true);
-      return;
-    }
-    setConsentSubmitting(true);
-    try {
-      const res = await coworkApi.oauth.authorizeDecide({
-        clientId: effectiveConsent.clientId,
-        scopes: effectiveConsent.scopes,
-        codeChallenge: effectiveConsent.codeChallenge,
-        codeChallengeMethod: "S256",
-        redirectUri: effectiveConsent.redirectUri,
-        approve: true,
-      });
-      if (res.status === "authorized" && res.code) {
-        postToApp(
-          {
-            type: `${bridgeNsRef.current}:host:auth-response`,
-            code: res.code,
-            state: effectiveConsent.state,
-          },
-          effectiveConsent.origin,
-        );
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
-        toast.show({
-          title: `${effectiveConsent.appTitle} 계정 연결을 승인했어요.`,
-          color: "success",
-        });
-      }
-      setPendingConsent(null);
-      setPreviewDismissed(true);
-    } catch (err) {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "승인 처리에 실패했어요.",
-        color: "danger",
-      });
-    } finally {
-      setConsentSubmitting(false);
-    }
-  };
+  const resolveTargetBySource = useCallback(
+    (source: MessageEventSource | null) => {
+      if (!app || !iframeRef.current || source !== iframeRef.current.contentWindow) return null;
+      return {
+        slug: app.slug,
+        app,
+        allowedOrigins,
+        deepLinkPath: deepLinkPath ?? null,
+        iframe: iframeRef.current,
+      };
+    },
+    [app, allowedOrigins, deepLinkPath],
+  );
+
+  const getIframeBySlug = useCallback(
+    (targetSlug: string) => (targetSlug === slug ? iframeRef.current : null),
+    [slug],
+  );
+
+  const handleConsentSettled = useCallback(() => {
+    setPendingConsent(null);
+    setPreviewDismissed(true);
+  }, []);
+
+  const { consentSubmitting, handleConsentDecision } = useAppBridge({
+    resolvedMode,
+    user,
+    resolveTargetBySource,
+    getIframeBySlug,
+    activeDeepLink: {
+      slug,
+      path: deepLinkPath,
+      fallbackOrigin: allowedOrigins[0] ?? null,
+    },
+    effectiveConsent,
+    onAuthRequest: setPendingConsent,
+    onConsentSettled: handleConsentSettled,
+  });
 
   const tileColor = resolveAppTileColor(slug);
 
@@ -290,7 +153,7 @@ function ExternalAppFullbleedPage() {
           </span>
           {app ? (
             <span className="text-[11.5px] text-quiet font-mono truncate">
-              {getHostname(app.launchUrl)}
+              {safeGetHostname(app.launchUrl)}
             </span>
           ) : null}
           {app?.authMode === "oauth" ? (

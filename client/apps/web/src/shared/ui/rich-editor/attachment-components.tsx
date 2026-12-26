@@ -4,7 +4,7 @@ import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatAttachmentView } from "@/shared/api/types";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { SmoothImage } from "@/shared/ui/smooth-image";
-import { formatFileSize } from "./editor-utils";
+import { formatFileSize } from "./file-utils";
 
 export interface StagedUploadItem {
   localId: string;

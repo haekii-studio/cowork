@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import type {
@@ -94,7 +94,7 @@ interface MessageItemRowProps {
   lastReplyAt?: string;
   replyParticipants?: ReadonlyArray<{ name: string; seed: string; isBot: boolean }>;
   touchActionsOpen?: boolean;
-  onToggleTouchActions?: () => void;
+  onToggleTouchActions?: (messageId: string) => void;
   approvalBusyId?: string | null;
   onReply: (message: ChatMessageView) => void;
   onOpenThread: (message: ChatMessageView) => void;
@@ -106,7 +106,7 @@ interface MessageItemRowProps {
   onPreviewImage: (attachment: ChatAttachmentView) => void;
 }
 
-export function MessageItemRow({
+export const MessageItemRow = memo(function MessageItemRow({
   message,
   currentUserId,
   grouped,
@@ -190,7 +190,7 @@ export function MessageItemRow({
             if (message.deleted || optimistic || !onToggleTouchActions) return;
             const target = e.target as HTMLElement | null;
             if (target?.closest("button, a, input, summary, [role='toolbar']")) return;
-            onToggleTouchActions();
+            onToggleTouchActions(message.id);
           }}
         >
           {/* 인용 답장 연결선 */}
@@ -587,4 +587,4 @@ export function MessageItemRow({
       )}
     </div>
   );
-}
+});

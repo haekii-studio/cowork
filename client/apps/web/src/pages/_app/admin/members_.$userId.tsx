@@ -390,7 +390,7 @@ function MemberDetailEditor({
               <Select
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
-                className="text-[13px]"
+                className="text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
               >
                 {roles.length === 0 ? (
                   <option value={initialRoleId}>{roleLabel}</option>
@@ -461,7 +461,7 @@ function MemberDetailEditor({
                   placeholder="미입력"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="cowork-input text-[13px] md:text-[14px] tabular-nums"
+                  className="cowork-input text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),14px)] tabular-nums"
                 />
               </label>
 

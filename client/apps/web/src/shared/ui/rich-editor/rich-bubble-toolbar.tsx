@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Editor } from "@tiptap/core";
 import { Icon } from "@/shared/ui/icon";
-import { normalizeLinkUrl } from "./editor-utils";
+import { normalizeLinkUrl } from "./file-utils";
 
 interface InlineLinkBarProps {
   editor: Editor;

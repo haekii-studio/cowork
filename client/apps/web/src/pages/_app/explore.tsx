@@ -3,6 +3,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useCoworkTheme } from "@/app/providers/theme-store";
+import {
+  buildAppIframeSrc,
+  createPreviewConsent,
+  safeGetOrigin,
+  useAppBridge,
+} from "@/features/apps/lib/use-app-bridge";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "@/features/apps/oauth-consent-dialog";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -11,7 +17,6 @@ import type {
   AppCapability,
   AppDetailView,
   AppSummaryView,
-  OAuthScope,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
@@ -20,14 +25,6 @@ import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
 const LAUNCHER_TAB_ID = "__launcher__";
 const OPEN_TABS_KEY = "cowork:explore:open-tabs:v1";
-
-const VALID_SCOPES = new Set<string>([
-  "identity:read",
-  "notifications:write",
-  "files:read",
-  "files:write",
-  "ontology:read",
-]);
 
 const CAPABILITY_LABELS: Record<AppCapability, string> = {
   ui: "화면 UI",
@@ -60,18 +57,6 @@ function readStoredTabs(): OpenAppTab[] {
       }));
   } catch {
     return [];
-  }
-}
-
-function buildIframeSrc(baseUrl: string, deepLinkPath?: string): string {
-  if (!deepLinkPath || !deepLinkPath.startsWith("/") || deepLinkPath.startsWith("//")) {
-    return baseUrl;
-  }
-  try {
-    const parsed = new URL(baseUrl);
-    return new URL(deepLinkPath, parsed.origin).toString();
-  } catch {
-    return baseUrl;
   }
 }
 
@@ -133,12 +118,14 @@ function AppsWorkspacePage() {
   const activeTabId = routeAppSlug ?? LAUNCHER_TAB_ID;
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
   const [previewDismissed, setPreviewDismissed] = useState(false);
-  const [consentSubmitting, setConsentSubmitting] = useState(false);
 
   const iframeMapRef = useRef<Map<string, HTMLIFrameElement>>(new Map());
-  const connectedOriginsRef = useRef<Map<string, string>>(new Map());
-  const bridgeNsMapRef = useRef<Map<string, "cowork" | "den">>(new Map());
   const detailCacheRef = useRef<Map<string, AppDetailView>>(new Map());
+  const openTabsRef = useRef<OpenAppTab[]>(openTabs);
+
+  useEffect(() => {
+    openTabsRef.current = openTabs;
+  }, [openTabs]);
 
   // URL search(?app=<slug>)가 사이드바 즐겨찾기 클릭 등으로 변경되면 해당 탭을 즉시 목록에 반영합니다.
   const currentRouteKey = `${routeAppSlug ?? ""}|${routeDeepLink ?? ""}`;
@@ -245,6 +232,63 @@ function AppsWorkspacePage() {
     [navigate],
   );
 
+  const resolveTargetBySource = useCallback(
+    (source: MessageEventSource | null) => {
+      let matchedSlug: string | null = null;
+      let matchedFrame: HTMLIFrameElement | null = null;
+      for (const [slug, frame] of iframeMapRef.current.entries()) {
+        if (frame.contentWindow === source) {
+          matchedSlug = slug;
+          matchedFrame = frame;
+          break;
+        }
+      }
+      if (!matchedSlug || !matchedFrame) return null;
+
+      const appSummary = appBySlug.get(matchedSlug);
+      const appDetail = detailCacheRef.current.get(matchedSlug);
+      const fallbackOrigin = appSummary ? safeGetOrigin(appSummary.launchUrl) : null;
+      const allowedOrigins = appDetail?.allowedOrigins ?? (fallbackOrigin ? [fallbackOrigin] : []);
+      const tab = openTabsRef.current.find((t) => t.slug === matchedSlug);
+
+      return {
+        slug: matchedSlug,
+        app: appDetail,
+        allowedOrigins,
+        deepLinkPath: tab?.deepLinkPath ?? null,
+        iframe: matchedFrame,
+      };
+    },
+    [appBySlug],
+  );
+
+  const getIframeBySlug = useCallback(
+    (slug: string) => iframeMapRef.current.get(slug) ?? null,
+    [],
+  );
+
+  const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
+    if (pendingConsent) return pendingConsent;
+    const detail = activeAppDetailQuery.data;
+    if (routeConsent !== "1" || previewDismissed || !detail) return null;
+    return createPreviewConsent(detail);
+  }, [pendingConsent, routeConsent, previewDismissed, activeAppDetailQuery.data]);
+
+  const handleConsentSettled = useCallback(() => {
+    setPendingConsent(null);
+    setPreviewDismissed(true);
+  }, []);
+
+  const { consentSubmitting, handleConsentDecision, disconnectSlug } = useAppBridge({
+    resolvedMode,
+    user,
+    resolveTargetBySource,
+    getIframeBySlug,
+    effectiveConsent,
+    onAuthRequest: setPendingConsent,
+    onConsentSettled: handleConsentSettled,
+  });
+
   const closeTab = useCallback(
     (slug: string) => {
       setOpenTabs((prev) => {
@@ -260,9 +304,9 @@ function AppsWorkspacePage() {
         return next;
       });
       iframeMapRef.current.delete(slug);
-      connectedOriginsRef.current.delete(slug);
+      disconnectSlug(slug);
     },
-    [activeTabId, navigate],
+    [activeTabId, disconnectSlug, navigate],
   );
 
   const reloadActiveTab = () => {
@@ -270,187 +314,6 @@ function AppsWorkspacePage() {
     setOpenTabs((prev) =>
       prev.map((t) => (t.slug === activeAppSlug ? { ...t, reloadNonce: t.reloadNonce + 1 } : t)),
     );
-  };
-
-  // 전역 postMessage 호스트 브리지 (열린 모든 탭 지원)
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      let matchedSlug: string | null = null;
-      for (const [slug, frame] of iframeMapRef.current.entries()) {
-        if (frame.contentWindow === event.source) {
-          matchedSlug = slug;
-          break;
-        }
-      }
-      if (!matchedSlug) return;
-
-      const appSummary = appBySlug.get(matchedSlug);
-      const appDetail = detailCacheRef.current.get(matchedSlug);
-      const allowedOrigins =
-        appDetail?.allowedOrigins ?? (appSummary ? [new URL(appSummary.launchUrl).origin] : []);
-      if (!allowedOrigins.includes(event.origin)) return;
-
-      const data = event.data as Record<string, unknown> | null;
-      if (!data || typeof data !== "object" || typeof data.type !== "string") return;
-
-      const frameWin = iframeMapRef.current.get(matchedSlug)?.contentWindow;
-      if (!frameWin) return;
-
-      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
-        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
-        bridgeNsMapRef.current.set(matchedSlug, ns);
-        connectedOriginsRef.current.set(matchedSlug, event.origin);
-        const tab = openTabs.find((t) => t.slug === matchedSlug);
-        frameWin.postMessage(
-          {
-            type: `${ns}:host:init`,
-            payload: {
-              coworkOrigin: window.location.origin,
-              denOrigin: window.location.origin,
-              appSlug: matchedSlug,
-              mode: resolvedMode,
-              deepLinkPath: tab?.deepLinkPath ?? null,
-              user: { id: user.id, displayName: user.displayName, role: user.role },
-            },
-          },
-          event.origin,
-        );
-        return;
-      }
-
-      if (
-        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
-        typeof data.title === "string"
-      ) {
-        const color =
-          data.color === "success" || data.color === "warning" || data.color === "danger"
-            ? data.color
-            : "neutral";
-        toast.show({ title: data.title, color });
-        return;
-      }
-
-      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
-        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
-        bridgeNsMapRef.current.set(matchedSlug, ns);
-        const detail = appDetail;
-        if (!detail || detail.authMode !== "oauth" || !detail.oauthClientId) {
-          frameWin.postMessage(
-            {
-              type: `${ns}:host:auth-response`,
-              state: typeof data.state === "string" ? data.state : undefined,
-              error: "이 앱은 OAuth 인증을 사용하지 않습니다.",
-            },
-            event.origin,
-          );
-          return;
-        }
-        const rawClientId =
-          typeof data.clientId === "string" ? data.clientId : detail.oauthClientId;
-        const rawScopes = Array.isArray(data.scopes)
-          ? data.scopes.filter((s): s is OAuthScope => typeof s === "string" && VALID_SCOPES.has(s))
-          : detail.requestedScopes;
-        const codeChallenge = typeof data.codeChallenge === "string" ? data.codeChallenge : "";
-        if (!codeChallenge) return;
-
-        setPendingConsent({
-          appSlug: detail.slug,
-          appTitle: detail.title,
-          appIconUrl: detail.iconUrl,
-          origin: event.origin,
-          clientId: rawClientId,
-          scopes: rawScopes.length > 0 ? rawScopes : ["identity:read"],
-          codeChallenge,
-          redirectUri: typeof data.redirectUri === "string" ? data.redirectUri : undefined,
-          state: typeof data.state === "string" ? data.state : undefined,
-        });
-      }
-    };
-
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [appBySlug, openTabs, resolvedMode, toast, user.displayName, user.id, user.role]);
-
-  useEffect(() => {
-    for (const [slug, origin] of connectedOriginsRef.current.entries()) {
-      const win = iframeMapRef.current.get(slug)?.contentWindow;
-      if (win) {
-        const ns = bridgeNsMapRef.current.get(slug) ?? "cowork";
-        win.postMessage({ type: `${ns}:host:theme`, payload: { mode: resolvedMode } }, origin);
-      }
-    }
-  }, [resolvedMode]);
-
-  const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
-    if (pendingConsent) return pendingConsent;
-    const detail = activeAppDetailQuery.data;
-    if (
-      routeConsent !== "1" ||
-      previewDismissed ||
-      !detail ||
-      detail.authMode !== "oauth" ||
-      !detail.oauthClientId
-    ) {
-      return null;
-    }
-    return {
-      appSlug: detail.slug,
-      appTitle: detail.title,
-      appIconUrl: detail.iconUrl,
-      origin: detail.allowedOrigins[0] ?? new URL(detail.launchUrl).origin,
-      clientId: detail.oauthClientId,
-      scopes: detail.requestedScopes.length > 0 ? detail.requestedScopes : ["identity:read"],
-      codeChallenge: "preview_pkce_challenge_43_chars_minimum_length_ok",
-      state: "preview",
-    };
-  }, [pendingConsent, routeConsent, previewDismissed, activeAppDetailQuery.data]);
-
-  const handleConsentDecision = async (decision: "approve" | "deny") => {
-    if (!effectiveConsent) return;
-    const targetWin = iframeMapRef.current.get(effectiveConsent.appSlug)?.contentWindow;
-    if (decision === "deny") {
-      const ns = bridgeNsMapRef.current.get(effectiveConsent.appSlug) ?? "cowork";
-      targetWin?.postMessage(
-        { type: `${ns}:host:auth-response`, error: "access_denied", state: effectiveConsent.state },
-        effectiveConsent.origin,
-      );
-      setPendingConsent(null);
-      setPreviewDismissed(true);
-      return;
-    }
-
-    setConsentSubmitting(true);
-    try {
-      const res = await coworkApi.oauth.authorizeDecide({
-        clientId: effectiveConsent.clientId,
-        scopes: effectiveConsent.scopes,
-        codeChallenge: effectiveConsent.codeChallenge,
-        codeChallengeMethod: "S256",
-        redirectUri: effectiveConsent.redirectUri,
-        approve: true,
-      });
-      if (res.status === "authorized" && res.code) {
-        const ns = bridgeNsMapRef.current.get(effectiveConsent.appSlug) ?? "cowork";
-        targetWin?.postMessage(
-          { type: `${ns}:host:auth-response`, code: res.code, state: effectiveConsent.state },
-          effectiveConsent.origin,
-        );
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
-        toast.show({
-          title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`,
-          color: "success",
-        });
-      }
-      setPendingConsent(null);
-      setPreviewDismissed(true);
-    } catch (err) {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "승인 처리에 실패했습니다.",
-        color: "danger",
-      });
-    } finally {
-      setConsentSubmitting(false);
-    }
   };
 
   const filteredLauncherApps = useMemo(() => {
@@ -673,7 +536,7 @@ function AppsWorkspacePage() {
                   aria-label="새 창으로 열기"
                   render={
                     <a
-                      href={buildIframeSrc(activeSummary.launchUrl, activeTabObj?.deepLinkPath)}
+                      href={buildAppIframeSrc(activeSummary.launchUrl, activeTabObj?.deepLinkPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     />
@@ -795,7 +658,7 @@ function AppsWorkspacePage() {
         {openTabs.map((tab) => {
           const meta = appBySlug.get(tab.slug);
           const active = activeTabId === tab.slug;
-          const src = meta ? buildIframeSrc(meta.launchUrl, tab.deepLinkPath) : null;
+          const src = meta ? buildAppIframeSrc(meta.launchUrl, tab.deepLinkPath) : null;
           return (
             <div key={tab.slug} className="cowork-explore-tab-panel" hidden={!active}>
               {src ? (

@@ -416,7 +416,7 @@ function AccountProfileStatusEditor({
               <button
                 type="button"
                 onClick={() => handleRemovePreset(preset.id)}
-                className="text-[12px] text-quiet hover:text-danger shrink-0 px-2 py-1 rounded-[6px]"
+                className="inline-flex items-center justify-center min-h-9 px-2.5 text-[12px] text-quiet hover:text-danger shrink-0 rounded-[6px]"
                 aria-label={`${preset.label} 프리셋 삭제`}
               >
                 삭제

@@ -538,7 +538,7 @@ function AdminAgentsPage() {
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="검색"
                     aria-label="에이전트 검색"
-                    className="cowork-input h-9 pl-9 pr-8 text-[13.5px]"
+                    className="cowork-input h-9 pl-9 pr-8 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13.5px)]"
                   />
                   {searchText ? (
                     <button
@@ -1008,7 +1008,7 @@ function AdminAgentsPage() {
             <div className="flex-1 flex flex-col items-center justify-center px-3 py-10">
               <CoworkEmptyState
                 kind="empty"
-                layout="compact"
+                size="m"
                 title="아직 만든 에이전트가 없어요"
                 description={
                   <>
@@ -1044,7 +1044,7 @@ function AdminAgentsPage() {
                       onChange={(e) => setSearchText(e.target.value)}
                       placeholder="검색"
                       aria-label="에이전트 검색"
-                      className="cowork-input h-10 pl-9 pr-9 text-[13.5px]"
+                      className="cowork-input h-10 pl-9 pr-9 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13.5px)]"
                     />
                     <button
                       type="button"
@@ -1053,7 +1053,7 @@ function AdminAgentsPage() {
                         setSearchText("");
                         setMobileSearchOpen(false);
                       }}
-                      className="w-7 h-7 rounded-selector inline-flex items-center justify-center text-quiet absolute right-1.5 top-1/2 -translate-y-1/2"
+                      className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet absolute right-1.5 top-1/2 -translate-y-1/2"
                     >
                       <Icon name="close" size={13} />
                     </button>
@@ -1076,8 +1076,8 @@ function AdminAgentsPage() {
                         onClick={() => setEngineFilter(opt.id)}
                         className={
                           engineFilter === opt.id
-                            ? "h-7 px-2.5 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium"
-                            : "h-7 px-2.5 rounded-full text-quiet text-[12px] font-medium"
+                            ? "min-h-9 h-9 px-3 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium"
+                            : "min-h-9 h-9 px-3 rounded-full text-quiet text-[12px] font-medium"
                         }
                       >
                         {opt.label}
@@ -1099,7 +1099,7 @@ function AdminAgentsPage() {
                         setAgentSortDir("asc");
                       }
                     }}
-                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
+                    className="inline-flex items-center gap-1 min-h-9 h-9 px-3 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
                   >
                     <span>{agentSortKey ? AGENT_SORT_LABELS[agentSortKey] : "기본"}</span>
                     {agentSortKey && agentSortDir !== "none" ? (
@@ -1202,7 +1202,7 @@ function AdminAgentsPage() {
                     setKeySortDir("asc");
                   }
                 }}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
+                className="inline-flex items-center gap-1 min-h-9 h-9 px-3 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
               >
                 <span>{keySortKey ? KEY_SORT_LABELS[keySortKey] : "기본"}</span>
                 {keySortKey && keySortDir !== "none" ? (
@@ -1218,7 +1218,7 @@ function AdminAgentsPage() {
               <div className="px-3 pt-10">
                 <CoworkEmptyState
                   kind="empty"
-                  layout="compact"
+                  size="m"
                   title="아직 연결한 AI 키가 없어요"
                   description="AI 키를 연결하면 모든 에이전트가 바로 동작해요."
                   actions={
@@ -1279,7 +1279,7 @@ function AdminAgentsPage() {
                         type="button"
                         aria-label={`${prov.name} 삭제`}
                         onClick={() => setDeleteKeyTarget(prov)}
-                        className="w-8 h-8 rounded-selector flex items-center justify-center text-quiet hover:text-danger shrink-0"
+                        className="w-9 h-9 rounded-selector flex items-center justify-center text-quiet hover:text-danger shrink-0"
                       >
                         <Icon name="trash" size={16} />
                       </button>

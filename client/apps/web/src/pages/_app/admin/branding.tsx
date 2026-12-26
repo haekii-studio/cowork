@@ -330,8 +330,8 @@ function AdminBrandingPage() {
                     onClick={() => setPreviewMode(mode)}
                     className={
                       active
-                        ? "h-6 px-2.5 rounded-[5px] bg-surface text-normal border border-surface text-[11px] font-medium transition-colors"
-                        : "h-6 px-2.5 rounded-[5px] text-quiet hover:text-normal text-[11px] font-medium transition-colors"
+                        ? "h-9 md:h-6 px-3 md:px-2.5 rounded-[5px] bg-surface text-normal border border-surface text-[12px] md:text-[11px] font-medium transition-colors"
+                        : "h-9 md:h-6 px-3 md:px-2.5 rounded-[5px] text-quiet hover:text-normal text-[12px] md:text-[11px] font-medium transition-colors"
                     }
                   >
                     {mode === "light" ? "라이트" : "다크"}
@@ -501,6 +501,9 @@ function AdminBrandingPage() {
             <div role="radiogroup" aria-label="앱 아이콘 배경색" className="flex items-center gap-2 shrink-0">
               {ICON_BG_PRESETS.map((preset) => {
                 const selected = iconBgColor.toLowerCase() === preset.value.toLowerCase();
+                const isLightSwatch =
+                  preset.value.toLowerCase() === "#fafafa" ||
+                  preset.value.toLowerCase() === "#ffffff";
                 return (
                   <button
                     key={preset.value}
@@ -511,10 +514,15 @@ function AdminBrandingPage() {
                     onClick={() => setIconBgColor(preset.value)}
                     className={
                       selected
-                        ? "w-7 h-7 rounded-[7px] border border-surface ring-2 ring-brand ring-offset-2 transition-all"
-                        : "w-7 h-7 rounded-[7px] border border-surface hover:scale-105 transition-all"
+                        ? "w-9 h-9 md:w-7 md:h-7 rounded-[8px] md:rounded-[7px] border ring-2 ring-brand ring-offset-2 transition-all"
+                        : "w-9 h-9 md:w-7 md:h-7 rounded-[8px] md:rounded-[7px] border hover:scale-105 transition-all"
                     }
-                    style={{ backgroundColor: preset.value }}
+                    style={{
+                      backgroundColor: preset.value,
+                      borderColor: isLightSwatch
+                        ? "color-mix(in oklch, var(--hkui-sys-color-text-normal) 26%, transparent)"
+                        : "var(--hkui-sys-color-surface-border)",
+                    }}
                   />
                 );
               })}
@@ -543,8 +551,8 @@ function AdminBrandingPage() {
                     onClick={() => setPaddingRatio(preset.value)}
                     className={
                       active
-                        ? "h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
-                        : "h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
+                        ? "h-9 md:h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
+                        : "h-9 md:h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
                     }
                   >
                     {preset.label}
@@ -624,10 +632,11 @@ function AdminBrandingPage() {
               모바일 브라우저 주소창과 설치된 앱 상단 배경색
             </span>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div role="radiogroup" aria-label="테마 색상 프리셋" className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div role="radiogroup" aria-label="테마 색상 프리셋" className="flex items-center gap-2 md:gap-1.5">
               {THEME_COLOR_PRESETS.map((preset) => {
                 const selected = themeColor.toLowerCase() === preset.value.toLowerCase();
+                const isLightSwatch = preset.value.toLowerCase() === "#f4f4f5";
                 return (
                   <button
                     key={preset.value}
@@ -641,10 +650,15 @@ function AdminBrandingPage() {
                     }}
                     className={
                       selected
-                        ? "w-6 h-6 rounded-[6px] border border-surface ring-2 ring-brand ring-offset-2 transition-all"
-                        : "w-6 h-6 rounded-[6px] border border-surface hover:scale-105 transition-all"
+                        ? "w-9 h-9 md:w-6 md:h-6 rounded-[8px] md:rounded-[6px] border ring-2 ring-brand ring-offset-2 transition-all"
+                        : "w-9 h-9 md:w-6 md:h-6 rounded-[8px] md:rounded-[6px] border hover:scale-105 transition-all"
                     }
-                    style={{ backgroundColor: preset.value }}
+                    style={{
+                      backgroundColor: preset.value,
+                      borderColor: isLightSwatch
+                        ? "color-mix(in oklch, var(--hkui-sys-color-text-normal) 26%, transparent)"
+                        : "var(--hkui-sys-color-surface-border)",
+                    }}
                   />
                 );
               })}
@@ -661,7 +675,7 @@ function AdminBrandingPage() {
                   setThemeColorDraft(val);
                 }
               }}
-              className="cowork-input !w-[92px] !h-9 !px-2.5 font-mono !text-[12.5px]"
+              className="cowork-input !w-[100px] md:!w-[92px] !h-10 md:!h-9 !px-2.5 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
             />
           </div>
         </div>

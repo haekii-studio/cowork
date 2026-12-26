@@ -188,9 +188,10 @@ function renderSilhouette(shape: string, fill: string): ReactNode {
         />
       );
     case "blob":
+      // circle(동글이)과 작은 실루엣(26px)에서도 확실히 구분되도록 4엽 말랑이 윤곽으로 그립니다.
       return (
         <path
-          d="M20 50C20 28 34 18 52 18C70 18 82 30 82 48C82 68 70 82 49 82C30 82 20 70 20 50Z"
+          d="M50 14C62 14 66 24 75 27C84 30 89 41 85 52C82 61 77 65 73 74C68 85 57 88 46 84C38 81 33 77 24 73C14 68 11 55 16 44C20 35 28 31 32 22C36 14 42 14 50 14Z"
           fill={fill}
         />
       );
@@ -262,7 +263,7 @@ export function BotAvatar({
         data-mood={mood}
         style={{ width: px, height: px }}
       >
-        <img src={resolveHostAssetUrl(avatarUrl)} alt={name ? `${name} 아바타` : "봇 아바타"} />
+        <img src={resolveHostAssetUrl(avatarUrl)} alt={name ? `${name} 아바타` : "에이전트 아바타"} />
       </span>
     );
   }

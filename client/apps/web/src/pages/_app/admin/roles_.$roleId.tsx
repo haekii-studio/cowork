@@ -418,7 +418,7 @@ function RoleDetailEditor({
                 type="text"
                 value={role.slug}
                 readOnly
-                className="cowork-input h-10 font-mono text-[13px] text-quiet bg-surface-lowered border-0 cursor-default"
+                className="cowork-input h-10 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)] text-quiet bg-surface-lowered border-0 cursor-default"
               />
             </div>
             <label className="flex flex-col gap-1.5 md:col-span-2 min-w-0">
@@ -493,7 +493,7 @@ function RoleDetailEditor({
                               [domain.id as PermissionDomainId]: lv.id,
                             }))
                           }
-                          className={`flex-1 md:flex-none h-8 md:h-7 px-2.5 rounded-[7px] text-[12px] font-medium whitespace-nowrap transition-colors ${
+                          className={`flex-1 md:flex-none min-h-9 md:min-h-0 h-9 md:h-7 px-2.5 rounded-[7px] text-[12px] font-medium whitespace-nowrap transition-colors ${
                             pressed
                               ? "bg-surface text-normal border border-surface/90"
                               : "text-quiet hover:text-normal"
@@ -549,7 +549,7 @@ function RoleDetailEditor({
                     type="button"
                     aria-label="역할 배정 안내"
                     onClick={() => setInfoSheetOpen(true)}
-                    className="w-7 h-7 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal active:bg-surface-lowered"
+                    className="w-9 h-9 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal active:bg-surface-lowered"
                   >
                     <Icon name="info" size={16} />
                   </button>
@@ -612,7 +612,7 @@ function RoleDetailEditor({
                   setAssignSearch("");
                   setAssignOpen(true);
                 }}
-                className="cowork-btn-secondary h-8 md:h-9 px-2.5 md:px-3 shrink-0"
+                className="cowork-btn-secondary h-9 px-2.5 md:px-3 shrink-0"
               >
                 <Icon name="plus" size={14} />
                 <span className="md:hidden">배정</span>
@@ -725,7 +725,7 @@ function RoleDetailEditor({
                             const nextIds = role.memberIds.filter((id) => id !== member.id);
                             membersMutation.mutate(nextIds);
                           }}
-                          className="h-8 px-2.5 rounded-selector bg-surface-lowered text-[11.5px] font-medium text-quiet shrink-0"
+                          className="h-9 px-2.5 rounded-selector bg-surface-lowered text-[11.5px] font-medium text-quiet shrink-0"
                         >
                           전환
                         </button>

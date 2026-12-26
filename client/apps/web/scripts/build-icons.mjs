@@ -20,31 +20,43 @@ const VARIANT_SUFFIX = {
   solid: "-bold",
 };
 
+// solid(-bold) 변형은 앱 전역에서 실제 solid로 호출되는 아이콘만 추출해 번들 크기를 줄입니다.
+const SOLID_ICON_KEYS = new Set(["bookmark", "star"]);
+
 const entries = {};
+let variantCount = 0;
 for (const match of block.matchAll(/(?:"([^"]+)"|([a-zA-Z0-9_-]+))\s*:\s*"([^"]+)"/g)) {
   const key = match[1] ?? match[2];
   const base = match[3];
   const variants = {};
   for (const [variant, suffix] of Object.entries(VARIANT_SUFFIX)) {
+    if (variant === "solid" && !SOLID_ICON_KEYS.has(key)) continue;
     const data = getIconData(solar, `${base}${suffix}`) ?? getIconData(solar, `${base}-linear`);
     if (!data) throw new Error(`Solar 아이콘을 찾을 수 없습니다: ${base}${suffix}`);
     const { attributes, body } = iconToSVG(data);
     variants[variant] = { viewBox: attributes.viewBox ?? "0 0 24 24", body };
+    variantCount += 1;
   }
   entries[key] = variants;
 }
 
 const content = `// 이 파일은 scripts/build-icons.mjs가 자동 생성합니다. 직접 수정하지 마세요.
-import type { IconName, IconVariant } from "@/shared/config/icons";
+import type { IconName } from "@/shared/config/icons";
 
 export interface SolarIconSvg {
   readonly viewBox: string;
   readonly body: string;
 }
 
-export const SOLAR_ICONS: Readonly<Record<IconName, Readonly<Record<IconVariant, SolarIconSvg>>>> =
+export type SolarIconEntry = Readonly<
+  Record<"linear" | "duotone", SolarIconSvg> & Partial<Record<"solid", SolarIconSvg>>
+>;
+
+export const SOLAR_ICONS: Readonly<Record<IconName, SolarIconEntry>> =
   ${JSON.stringify(entries)};
 `;
 
 writeFileSync(outPath, content, "utf8");
-console.log(`src/shared/ui/solar-icons.gen.ts: Solar 아이콘 ${Object.keys(entries).length}종 × 3스타일 생성 완료`);
+console.log(
+  `src/shared/ui/solar-icons.gen.ts: Solar 아이콘 ${Object.keys(entries).length}종 (총 ${variantCount}개 변형, solid ${SOLID_ICON_KEYS.size}종) 생성 완료`,
+);

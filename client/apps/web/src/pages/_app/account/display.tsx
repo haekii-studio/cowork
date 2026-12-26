@@ -128,7 +128,7 @@ function AccountDisplayPage() {
           </h2>
           <button
             type="button"
-            className="text-[12px] font-medium text-quiet hover:text-normal transition-colors"
+            className="inline-flex items-center min-h-9 px-2 -mr-2 text-[12px] font-medium text-quiet hover:text-normal transition-colors"
             onClick={resetSurfaceEffects}
           >
             기본값 복원

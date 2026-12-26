@@ -26,7 +26,7 @@ import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
 export const Route = createFileRoute("/_app/notifications")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.notifications(false),
+      queryKey: coworkQueryKeys.notifications(false, 80),
       queryFn: () => coworkApi.notifications.list({ limit: 80 }),
     }),
   component: NotificationsPage,
@@ -65,7 +65,7 @@ function NotificationsPage() {
   const debouncedSearch = useDebouncedValue(searchText, 200);
 
   const listQuery = useQuery({
-    queryKey: coworkQueryKeys.notifications(false),
+    queryKey: coworkQueryKeys.notifications(false, 80),
     queryFn: () => coworkApi.notifications.list({ limit: 80 }),
   });
 

@@ -10,7 +10,7 @@ import { BootCoverController } from "@/app/router/boot-cover-controller";
 import { router } from "@/app/router/router";
 import { initDesktopHostCatalog } from "@/features/hosts/host-catalog-store";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import "pretendard/dist/web/variable/pretendardvariable.css";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "@fontsource-variable/jetbrains-mono";
 import "@/app/styles/cowork-base.css";
 import "@/app/styles/cowork-theme.css";

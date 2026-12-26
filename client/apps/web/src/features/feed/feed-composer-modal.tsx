@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Badge,
@@ -13,7 +13,11 @@ import {
 } from "@haekii-studio/ui-react";
 import { FileDropzone } from "@/shared/ui/file-dropzone";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
+const CoworkRichDocument = lazy(() =>
+  import("@/shared/ui/rich-editor/cowork-rich-document").then((m) => ({
+    default: m.CoworkRichDocument,
+  })),
+);
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
@@ -330,13 +334,23 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
             onChange={(e) => setTitle(e.target.value)}
           />
 
-          <CoworkRichDocument
-            editable
-            value={body}
-            onChangeMarkdown={setBody}
-            minHeight={160}
-            placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 작성해 주세요... ('/'로 제목·체크리스트·표 삽입)"
-          />
+          {open ? (
+            <Suspense
+              fallback={
+                <div className="py-6 flex justify-center">
+                  <Spinner size="s" label="편집기 불러오는 중" />
+                </div>
+              }
+            >
+              <CoworkRichDocument
+                editable
+                value={body}
+                onChangeMarkdown={setBody}
+                minHeight={160}
+                placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 작성해 주세요... ('/'로 제목·체크리스트·표 삽입)"
+              />
+            </Suspense>
+          ) : null}
         </div>
 
         {/* 이미지 첨부 (이중 베젤 드롭존 + 정사각 라운드 썸네일 스트립) */}

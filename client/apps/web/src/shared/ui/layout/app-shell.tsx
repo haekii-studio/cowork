@@ -11,12 +11,14 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { registerGlobalMutationErrorHandler } from "@/app/providers/query-client";
 import { clearActiveHostCredential } from "@/features/hosts/host-catalog-store";
 import { NewRoomDialog } from "@/features/messaging/new-room-dialog";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { UserDock } from "@/features/workspace/user-dock";
 import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
@@ -120,7 +122,7 @@ export function AppShell({ user, children }: AppShellProps) {
   });
 
   const notifSummaryQuery = useQuery({
-    queryKey: coworkQueryKeys.notifications(false),
+    queryKey: coworkQueryKeys.notifications(false, 20),
     queryFn: () => coworkApi.notifications.list({ limit: 20 }),
     staleTime: 20_000,
     enabled: space === "workspace",
@@ -164,6 +166,23 @@ export function AppShell({ user, children }: AppShellProps) {
   const clearRoomSettingsRequest = useCallback(() => {
     setRoomSettingsRequest(null);
   }, []);
+
+  useEffect(() => {
+    registerGlobalMutationErrorHandler((error) => {
+      const description =
+        error instanceof ProblemDetailsError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "잠시 후 다시 시도해 주세요.";
+      toast.show({
+        title: "요청 처리에 실패했습니다",
+        description,
+        color: "danger",
+      });
+    });
+    return () => registerGlobalMutationErrorHandler(null);
+  }, [toast]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

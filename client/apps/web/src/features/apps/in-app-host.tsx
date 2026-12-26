@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { OAuthScope } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
+import {
+  buildAppIframeSrc,
+  createPreviewConsent,
+  useAppBridge,
+} from "./lib/use-app-bridge";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "./oauth-consent-dialog";
 
 interface InAppHostProps {
@@ -17,26 +21,6 @@ interface InAppHostProps {
   mode: "user" | "admin";
   deepLinkPath?: string;
   initialConsentPreview?: boolean;
-}
-
-const VALID_SCOPES = new Set<string>([
-  "identity:read",
-  "notifications:write",
-  "files:read",
-  "files:write",
-  "ontology:read",
-]);
-
-function buildIframeSrc(baseUrl: string, deepLinkPath?: string): string {
-  if (!deepLinkPath || !deepLinkPath.startsWith("/") || deepLinkPath.startsWith("//")) {
-    return baseUrl;
-  }
-  try {
-    const parsed = new URL(baseUrl);
-    return new URL(deepLinkPath, parsed.origin).toString();
-  } catch {
-    return baseUrl;
-  }
 }
 
 export function InAppHost({
@@ -58,13 +42,9 @@ export function InAppHost({
   const toast = useToast();
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const connectedOriginRef = useRef<string | null>(null);
-  const bridgeNsRef = useRef<"cowork" | "den">("cowork");
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [bridgeConnected, setBridgeConnected] = useState(false);
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
   const [previewDismissed, setPreviewDismissed] = useState(false);
-  const [consentSubmitting, setConsentSubmitting] = useState(false);
 
   const appQuery = useQuery({
     queryKey: coworkQueryKeys.appDetail(slug),
@@ -75,163 +55,56 @@ export function InAppHost({
 
   const targetBaseUrl = mode === "admin" ? app?.adminUrl ?? null : app?.launchUrl ?? null;
   const iframeSrc = useMemo(
-    () => (targetBaseUrl ? buildIframeSrc(targetBaseUrl, deepLinkPath) : null),
+    () => (targetBaseUrl ? buildAppIframeSrc(targetBaseUrl, deepLinkPath) : null),
     [targetBaseUrl, deepLinkPath],
   );
 
-  const allowedOriginSet = useMemo(() => new Set(app?.allowedOrigins ?? []), [app?.allowedOrigins]);
-
-  const postToApp = useCallback(
-    (message: Record<string, unknown>, targetOrigin: string) => {
-      const win = iframeRef.current?.contentWindow;
-      if (!win) return;
-      win.postMessage(message, targetOrigin);
-    },
-    [],
-  );
-
-  const buildHostInitMessage = useCallback(
-    () => {
-      const ns = bridgeNsRef.current;
-      return {
-        type: `${ns}:host:init`,
-        payload: {
-          coworkOrigin: window.location.origin,
-          denOrigin: window.location.origin,
-          appSlug: slug,
-          mode: resolvedMode,
-          deepLinkPath: deepLinkPath ?? null,
-          user: {
-            id: user.id,
-            displayName: user.displayName,
-            role: user.role,
-          },
-        },
-      };
-    },
-    [slug, resolvedMode, deepLinkPath, user.id, user.displayName, user.role],
-  );
-
-  useEffect(() => {
-    if (!app) return;
-
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== iframeRef.current?.contentWindow) return;
-      if (!allowedOriginSet.has(event.origin)) return;
-
-      const data = event.data as Record<string, unknown> | null;
-      if (!data || typeof data !== "object" || typeof data.type !== "string") return;
-
-      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
-        bridgeNsRef.current = data.type.startsWith("cowork:") ? "cowork" : "den";
-        connectedOriginRef.current = event.origin;
-        setBridgeConnected(true);
-        postToApp(buildHostInitMessage(), event.origin);
-        return;
-      }
-
-      if (
-        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
-        typeof data.title === "string"
-      ) {
-        const color =
-          data.color === "success" || data.color === "warning" || data.color === "danger"
-            ? data.color
-            : "neutral";
-        toast.show({ title: data.title, color });
-        return;
-      }
-
-      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
-        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
-        bridgeNsRef.current = ns;
-        if (app.authMode !== "oauth" || !app.oauthClientId) {
-          postToApp(
-            {
-              type: `${ns}:host:auth-response`,
-              state: typeof data.state === "string" ? data.state : undefined,
-              error: "이 앱은 OAuth 인증을 사용하지 않습니다.",
-            },
-            event.origin,
-          );
-          return;
-        }
-        const rawClientId = typeof data.clientId === "string" ? data.clientId : app.oauthClientId;
-        if (rawClientId !== app.oauthClientId) {
-          postToApp(
-            {
-              type: `${ns}:host:auth-response`,
-              state: typeof data.state === "string" ? data.state : undefined,
-              error: "클라이언트 식별자가 일치하지 않습니다.",
-            },
-            event.origin,
-          );
-          return;
-        }
-        const rawScopes = Array.isArray(data.scopes)
-          ? data.scopes.filter((s): s is OAuthScope => typeof s === "string" && VALID_SCOPES.has(s))
-          : app.requestedScopes;
-        const codeChallenge =
-          typeof data.codeChallenge === "string" ? data.codeChallenge : "";
-        if (!codeChallenge) {
-          postToApp(
-            {
-              type: `${ns}:host:auth-response`,
-              state: typeof data.state === "string" ? data.state : undefined,
-              error: "PKCE codeChallenge가 누락되었습니다.",
-            },
-            event.origin,
-          );
-          return;
-        }
-
-        setPendingConsent({
-          appSlug: app.slug,
-          appTitle: app.title,
-          appIconUrl: app.iconUrl,
-          origin: event.origin,
-          clientId: rawClientId,
-          scopes: rawScopes.length > 0 ? rawScopes : ["identity:read"],
-          codeChallenge,
-          redirectUri: typeof data.redirectUri === "string" ? data.redirectUri : undefined,
-          state: typeof data.state === "string" ? data.state : undefined,
-        });
-      }
-    };
-
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [app, allowedOriginSet, buildHostInitMessage, postToApp, toast]);
-
-  // 딥링크가 변경되면 실행 중인 앱에 재로딩 없이 경로 전달
-  useEffect(() => {
-    if (!bridgeConnected || !deepLinkPath || !app?.allowedOrigins[0]) return;
-    postToApp({ type: `${bridgeNsRef.current}:host:deeplink`, path: deepLinkPath }, app.allowedOrigins[0]);
-  }, [bridgeConnected, deepLinkPath, app, postToApp]);
-
-  // Cowork 라이트/다크 모드가 바뀌면 실행 중인 인앱에 즉시 전달
-  useEffect(() => {
-    const targetOrigin = connectedOriginRef.current ?? app?.allowedOrigins[0];
-    if (!bridgeConnected || !targetOrigin) return;
-    postToApp({ type: `${bridgeNsRef.current}:host:theme`, payload: { mode: resolvedMode } }, targetOrigin);
-  }, [bridgeConnected, resolvedMode, app, postToApp]);
+  const allowedOrigins = useMemo(() => app?.allowedOrigins ?? [], [app?.allowedOrigins]);
 
   const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
     if (pendingConsent) return pendingConsent;
-    if (!initialConsentPreview || previewDismissed || !app || app.authMode !== "oauth" || !app.oauthClientId) {
-      return null;
-    }
-    return {
-      appSlug: app.slug,
-      appTitle: app.title,
-      appIconUrl: app.iconUrl,
-      origin: app.allowedOrigins[0] ?? new URL(app.launchUrl).origin,
-      clientId: app.oauthClientId,
-      scopes: app.requestedScopes.length > 0 ? app.requestedScopes : ["identity:read"],
-      codeChallenge: "preview_pkce_challenge_43_chars_minimum_length_ok",
-      state: "preview",
-    };
+    if (!initialConsentPreview || previewDismissed || !app) return null;
+    return createPreviewConsent(app);
   }, [pendingConsent, initialConsentPreview, previewDismissed, app]);
+
+  const resolveTargetBySource = useCallback(
+    (source: MessageEventSource | null) => {
+      if (!app || !iframeRef.current || source !== iframeRef.current.contentWindow) return null;
+      return {
+        slug: app.slug,
+        app,
+        allowedOrigins,
+        deepLinkPath: deepLinkPath ?? null,
+        iframe: iframeRef.current,
+      };
+    },
+    [app, allowedOrigins, deepLinkPath],
+  );
+
+  const getIframeBySlug = useCallback(
+    (targetSlug: string) => (targetSlug === slug ? iframeRef.current : null),
+    [slug],
+  );
+
+  const handleConsentSettled = useCallback(() => {
+    setPendingConsent(null);
+    setPreviewDismissed(true);
+  }, []);
+
+  const { consentSubmitting, handleConsentDecision } = useAppBridge({
+    resolvedMode,
+    user,
+    resolveTargetBySource,
+    getIframeBySlug,
+    activeDeepLink: {
+      slug,
+      path: deepLinkPath,
+      fallbackOrigin: allowedOrigins[0] ?? null,
+    },
+    effectiveConsent,
+    onAuthRequest: setPendingConsent,
+    onConsentSettled: handleConsentSettled,
+  });
 
   const pinMutation = useMutation({
     mutationFn: (nextPinned: boolean) =>
@@ -251,60 +124,6 @@ export function InAppHost({
       });
     },
   });
-
-  const handleConsentDecision = async (decision: "approve" | "deny") => {
-    if (!effectiveConsent) return;
-    if (decision === "deny") {
-      postToApp(
-        {
-          type: `${bridgeNsRef.current}:host:auth-response`,
-          error: "access_denied",
-          state: effectiveConsent.state,
-        },
-        effectiveConsent.origin,
-      );
-      setPendingConsent(null);
-      setPreviewDismissed(true);
-      return;
-    }
-
-    setConsentSubmitting(true);
-    try {
-      const res = await coworkApi.oauth.authorizeDecide({
-        clientId: effectiveConsent.clientId,
-        scopes: effectiveConsent.scopes,
-        codeChallenge: effectiveConsent.codeChallenge,
-        codeChallengeMethod: "S256",
-        redirectUri: effectiveConsent.redirectUri,
-        approve: true,
-      });
-
-      if (res.status === "authorized" && res.code) {
-        postToApp(
-          {
-            type: `${bridgeNsRef.current}:host:auth-response`,
-            code: res.code,
-            state: effectiveConsent.state,
-          },
-          effectiveConsent.origin,
-        );
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
-        toast.show({
-          title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`,
-          color: "success",
-        });
-      }
-      setPendingConsent(null);
-      setPreviewDismissed(true);
-    } catch (err) {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "승인 처리에 실패했습니다.",
-        color: "danger",
-      });
-    } finally {
-      setConsentSubmitting(false);
-    }
-  };
 
   const crumbs =
     mode === "admin"

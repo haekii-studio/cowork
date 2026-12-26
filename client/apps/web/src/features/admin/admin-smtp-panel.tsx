@@ -298,7 +298,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               placeholder="cowork@haekii.example"
               value={fromAddress}
               onChange={(e) => setFromAddress(e.target.value)}
-              className="cowork-input font-mono !text-[13px]"
+              className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
             />
             <span className="text-[12px] leading-4 text-quiet">
               초대 메일과 인증 코드의 보내는 주소로 표시돼요.
@@ -312,7 +312,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               placeholder="smtp.resend.com"
               value={host}
               onChange={(e) => setHost(e.target.value)}
-              className="cowork-input font-mono !text-[13px]"
+              className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
             />
           </label>
 
@@ -325,7 +325,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                 max={65535}
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
-                className="cowork-input font-mono !text-[13px] tabular-nums"
+                className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)] tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1.5 min-w-0">
@@ -351,7 +351,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               placeholder="resend"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="cowork-input font-mono !text-[13px]"
+              className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
             />
           </label>
 
@@ -431,7 +431,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             placeholder="you@haekii.example"
             value={testRecipient}
             onChange={(e) => setTestRecipient(e.target.value)}
-            className="cowork-input flex-1 min-w-0 font-mono !text-[13px]"
+            className="cowork-input sm:flex-1 min-w-0 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
           />
           <button
             type="submit"

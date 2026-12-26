@@ -171,12 +171,6 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     staleTime: 10_000,
   });
 
-  const directoryQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingDirectory,
-    queryFn: () => coworkApi.messaging.directory(),
-    staleTime: 30_000,
-  });
-
   const rooms = useMemo(() => roomsQuery.data ?? [], [roomsQuery.data]);
 
   const activeRoomId = useMemo(() => {
@@ -186,6 +180,21 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     }
     return null;
   }, [routeRoomId, isDesktop, rooms]);
+
+  const activeRoomSummary = useMemo(
+    () => (activeRoomId ? rooms.find((r) => r.id === activeRoomId) ?? null : null),
+    [activeRoomId, rooms],
+  );
+
+  // 디렉터리 목록은 그룹 참여자 패널 초대 영역 또는 방 설정 모달이 열릴 때만 지연 조회합니다.
+  const directoryQuery = useQuery({
+    queryKey: coworkQueryKeys.messagingDirectory,
+    queryFn: () => coworkApi.messaging.directory(),
+    staleTime: 30_000,
+    enabled: Boolean(
+      effectiveSettingsRoomId || (showParticipants && activeRoomSummary?.kind === "group"),
+    ),
+  });
 
   const activeRoomIdRef = useRef<string | null>(activeRoomId);
   useEffect(() => {
@@ -377,7 +386,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     queryKey: coworkQueryKeys.messagingMessages(activeRoomId ?? "__none__"),
     queryFn: () => coworkApi.messaging.listMessages(activeRoomId!, { limit: 50 }),
     enabled: Boolean(activeRoomId),
-    staleTime: 5_000,
+    staleTime: 30_000,
   });
 
   const activeMessages = useMemo(() => {

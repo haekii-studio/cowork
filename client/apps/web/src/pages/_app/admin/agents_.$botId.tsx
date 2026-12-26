@@ -526,8 +526,8 @@ function AgentStudioEditor({
                     onClick={() => setMood(item.id)}
                     className={
                       mood === item.id
-                        ? "h-7 px-3 rounded-[5px] bg-surface text-normal border border-surface text-[12px] font-medium"
-                        : "h-7 px-3 rounded-[5px] text-quiet text-[12px] font-medium"
+                        ? "min-h-9 md:min-h-0 h-9 md:h-7 px-3 rounded-[5px] bg-surface text-normal border border-surface text-[12px] font-medium"
+                        : "min-h-9 md:min-h-0 h-9 md:h-7 px-3 rounded-[5px] text-quiet text-[12px] font-medium"
                     }
                   >
                     {item.label}
@@ -557,8 +557,8 @@ function AgentStudioEditor({
                       }}
                       className={
                         selected
-                          ? "h-7 md:h-8 rounded-[7px] flex items-center justify-center ring-2 ring-offset-1 md:ring-offset-2 ring-brand transition-all"
-                          : "h-7 md:h-8 rounded-[7px] flex items-center justify-center hover:scale-[1.04] transition-all"
+                          ? "min-h-9 md:min-h-0 h-9 md:h-8 rounded-[7px] flex items-center justify-center ring-2 ring-offset-1 md:ring-offset-2 ring-brand transition-all"
+                          : "min-h-9 md:min-h-0 h-9 md:h-8 rounded-[7px] flex items-center justify-center hover:scale-[1.04] transition-all"
                       }
                       style={{ backgroundColor: c.fill }}
                     >
@@ -592,7 +592,7 @@ function AgentStudioEditor({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-selector text-[12px] font-medium text-quiet hover:text-normal hover:bg-brand-quiet transition-colors"
+                    className="inline-flex items-center gap-1 min-h-9 md:min-h-0 px-2 md:px-1.5 py-1 md:py-0.5 rounded-selector text-[12px] font-medium text-quiet hover:text-normal hover:bg-brand-quiet transition-colors"
                   >
                     <Icon name="upload" size={14} />
                     <span>사진 업로드</span>
@@ -615,8 +615,8 @@ function AgentStudioEditor({
                       }}
                       className={
                         selected
-                          ? "h-9 md:h-10 rounded-[7px] flex items-center justify-center bg-brand-quiet border-2 border-brand"
-                          : "h-9 md:h-10 rounded-[7px] flex items-center justify-center bg-surface-raised border border-surface hover:border-brand/40"
+                          ? "min-h-9 h-9 md:h-10 rounded-[7px] flex items-center justify-center bg-brand-quiet border-2 border-brand"
+                          : "min-h-9 h-9 md:h-10 rounded-[7px] flex items-center justify-center bg-surface-raised border border-surface hover:border-brand/40"
                       }
                     >
                       <BotAvatar shape={s.id} color={color} size="xs" silhouetteOnly />
@@ -644,7 +644,7 @@ function AgentStudioEditor({
                     type="text"
                     value={handle}
                     onChange={(e) => setHandle(e.target.value)}
-                    className="cowork-input h-9 md:h-10 font-mono text-[12.5px] md:text-[13px]"
+                    className="cowork-input h-9 md:h-10 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
                   />
                 </label>
               </div>
@@ -680,7 +680,7 @@ function AgentStudioEditor({
                       key={preset.id}
                       type="button"
                       onClick={() => setInstructions(preset.text)}
-                      className="h-7 px-2.5 rounded-full bg-surface-lowered hover:bg-neutral-quiet text-quiet hover:text-normal text-[12px] font-medium transition-colors"
+                      className="min-h-9 md:min-h-0 h-9 md:h-7 px-2.5 rounded-full bg-surface-lowered hover:bg-neutral-quiet text-quiet hover:text-normal text-[12px] font-medium transition-colors"
                     >
                       {preset.label}
                     </button>
@@ -798,7 +798,7 @@ function AgentStudioEditor({
                     }
                     value={acpEndpoint}
                     onChange={(e) => setAcpEndpoint(e.target.value)}
-                    className="cowork-input font-mono text-[13px]"
+                    className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
                   />
                 </label>
               ) : null}
@@ -819,7 +819,7 @@ function AgentStudioEditor({
                   id="studio-model-select"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  className="md:w-[280px] shrink-0 font-mono text-[12.5px]"
+                  className="md:w-[280px] shrink-0 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
                 >
                   {modelChoices.map((m) => (
                     <option key={m} value={m}>
@@ -849,8 +849,8 @@ function AgentStudioEditor({
                       onClick={() => setThinkingLevel(level)}
                       className={
                         thinkingLevel === level
-                          ? "h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
-                          : "h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
+                          ? "h-9 md:h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
+                          : "h-9 md:h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
                       }
                     >
                       {level}
@@ -882,8 +882,8 @@ function AgentStudioEditor({
                       onClick={() => setInvokeScope(scope)}
                       className={
                         invokeScope === scope
-                          ? "h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
-                          : "h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
+                          ? "h-9 md:h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
+                          : "h-9 md:h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
                       }
                     >
                       {scope}

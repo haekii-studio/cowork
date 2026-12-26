@@ -285,7 +285,7 @@ function AccountSecurityDeveloperPage() {
                 type="button"
                 onClick={() => revokeOthersMutation.mutate()}
                 disabled={revokeOthersMutation.isPending}
-                className="text-[12px] font-medium text-danger hover:underline"
+                className="inline-flex items-center min-h-9 px-2 -mr-2 text-[12px] font-medium text-danger hover:underline"
               >
                 다른 기기 모두 로그아웃
               </button>
@@ -325,7 +325,7 @@ function AccountSecurityDeveloperPage() {
                       type="button"
                       disabled={revokeSessionMutation.isPending}
                       onClick={() => revokeSessionMutation.mutate(sess.id)}
-                      className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
+                      className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 text-danger shrink-0"
                     >
                       로그아웃
                     </button>
@@ -358,7 +358,7 @@ function AccountSecurityDeveloperPage() {
         ) : grants.length === 0 ? (
           <div className="py-3 flex items-center justify-between gap-4">
             <span className="text-[13px] text-quiet">연결된 외부 제품이 아직 없어요.</span>
-            <Link to="/explore" className="cowork-btn-secondary h-8 px-3">
+            <Link to="/explore" className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 shrink-0">
               제품 보기
             </Link>
           </div>
@@ -381,7 +381,7 @@ function AccountSecurityDeveloperPage() {
                   type="button"
                   disabled={revokeGrantMutation.isPending}
                   onClick={() => revokeGrantMutation.mutate(grant.clientId)}
-                  className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
+                  className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 text-danger shrink-0"
                 >
                   연결 해제
                 </button>
@@ -462,7 +462,7 @@ function AccountSecurityDeveloperPage() {
                   <button
                     type="button"
                     onClick={() => setPendingRevokePat(t)}
-                    className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
+                    className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 text-danger shrink-0"
                   >
                     폐기
                   </button>

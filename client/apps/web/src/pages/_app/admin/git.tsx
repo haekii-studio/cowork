@@ -698,7 +698,7 @@ function AdminGitPage() {
           ) : connections.length === 0 ? (
             <CoworkEmptyState
               kind="empty"
-              size="s"
+              size="m"
               title="연결된 사내 Git 호스팅이 없습니다"
               description="GitHub, GitLab 또는 사내 Gitea를 연결해 저장소의 스킬·인앱·온톨로지를 자동 동기화해 보세요."
               actions={
@@ -1004,6 +1004,7 @@ function AdminGitPage() {
                                             type="button"
                                             size="xs"
                                             variant="filled"
+                                            className="min-h-9 md:min-h-8 h-9 md:h-8"
                                             loading={
                                               syncRepoMutation.isPending &&
                                               syncRepoMutation.variables === repo.id
@@ -1052,6 +1053,7 @@ function AdminGitPage() {
               type="button"
               variant="outlined"
               size="xs"
+              className="min-h-9 md:min-h-8 h-9 md:h-8"
               start={<Icon name="plus" size={13} />}
               onClick={() => {
                 setFeedError(null);
@@ -1066,7 +1068,7 @@ function AdminGitPage() {
             <Spinner size="s" label="공개 피드 목록 불러오는 중" />
           ) : feeds.length === 0 ? (
             <CoworkEmptyState
-              size="s"
+              size="m"
               kind="empty"
               title="등록된 공개 스킬 피드가 없습니다"
               description="공개 Git 저장소 URL을 연결해 외부 커뮤니티 스킬을 단방향으로 가져오세요."
@@ -1150,6 +1152,7 @@ function AdminGitPage() {
                               type="button"
                               size="xs"
                               variant="filled"
+                              className="min-h-9 md:min-h-8 h-9 md:h-8"
                               disabled={!feed.enabled}
                               loading={
                                 syncFeedMutation.isPending &&

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Badge,
@@ -10,7 +10,11 @@ import {
 } from "@haekii-studio/ui-react";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
+const CoworkRichDocument = lazy(() =>
+  import("@/shared/ui/rich-editor/cowork-rich-document").then((m) => ({
+    default: m.CoworkRichDocument,
+  })),
+);
 import {
   extractMarkdownHeadings,
   resolveRelativeDocPath,
@@ -509,7 +513,15 @@ export function DocumentReader({
               <p className="cowork-muted">표시할 문서 본문이 없습니다.</p>
             ) : contentFormat === "html" ? (
               <div className="cowork-reader-rich">
-                <CoworkRichDocument value={content} editable={false} />
+                <Suspense
+                  fallback={
+                    <div className="cowork-reader-loading">
+                      <Spinner size="s" label="문서 렌더링 중" />
+                    </div>
+                  }
+                >
+                  <CoworkRichDocument value={content} editable={false} />
+                </Suspense>
               </div>
             ) : contentFormat === "code" || viewMode === "raw" ? (
               <pre className="cowork-code cowork-reader-raw-code">{content}</pre>

@@ -183,7 +183,8 @@ export const coworkQueryKeys = {
   adminNavApps: ["admin", "apps"] as const,
   gitConnections: ["admin", "git", "connections"] as const,
   oauthGrants: ["oauth", "grants"] as const,
-  notifications: (unreadOnly = false) => ["notifications", unreadOnly ? "unread" : "all"] as const,
+  notifications: (unreadOnly = false, limit = 80) =>
+    ["notifications", unreadOnly ? "unread" : "all", limit] as const,
   messagingDirectory: ["messaging", "directory"] as const,
   messagingRooms: ["messaging", "rooms"] as const,
   messagingRoom: (roomId: string) => ["messaging", "room", roomId] as const,

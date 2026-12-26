@@ -24,7 +24,7 @@ import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
-import { formatFileSize } from "@/shared/ui/rich-editor/editor-utils";
+import { formatFileSize } from "@/shared/ui/rich-editor/file-utils";
 
 export interface ArtifactViewerData {
   title: string;

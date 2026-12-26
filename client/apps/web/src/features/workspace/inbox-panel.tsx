@@ -3,7 +3,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
-import type { ChatApprovalView, NotificationView } from "@/shared/api/types";
+import type {
+  ChatApprovalView,
+  ChatRoomDetailView,
+  NotificationView,
+} from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
@@ -50,7 +54,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const removeMessageBookmark = useRemoveMessageBookmark();
 
   const notificationsQuery = useQuery({
-    queryKey: coworkQueryKeys.notifications(false),
+    queryKey: coworkQueryKeys.notifications(false, 80),
     queryFn: () => coworkApi.notifications.list({ limit: 80 }),
     staleTime: 15_000,
   });
@@ -71,8 +75,17 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
     enabled: botRooms.length > 0,
     staleTime: 20_000,
     queryFn: async (): Promise<ApprovalInboxItem[]> => {
+      const now = Date.now();
       const results = await Promise.allSettled(
-        botRooms.map((room) => coworkApi.messaging.getRoom(room.id)),
+        botRooms.map((room) => {
+          const roomKey = coworkQueryKeys.messagingRoom(room.id);
+          const cached = queryClient.getQueryData<ChatRoomDetailView>(roomKey);
+          const state = queryClient.getQueryState(roomKey);
+          if (cached && state && now - state.dataUpdatedAt < 20_000) {
+            return Promise.resolve(cached);
+          }
+          return coworkApi.messaging.getRoom(room.id);
+        }),
       );
       const items: ApprovalInboxItem[] = [];
       for (const res of results) {
@@ -327,7 +340,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
           <div className="cowork-mobile-bar-right">
             <button
               type="button"
-              className="text-[12.5px] font-medium text-quiet hover:text-normal px-2 py-1 disabled:opacity-45"
+              className="text-[13px] font-medium text-quiet hover:text-normal inline-flex items-center min-h-9 px-2.5 -mr-1.5 disabled:opacity-45"
               disabled={unreadCount === 0 || markAllReadMutation.isPending}
               onClick={() => markAllReadMutation.mutate()}
             >

@@ -310,8 +310,8 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   onClick={() => toggleApprovalRole(role)}
                   className={
                     active
-                      ? "h-8 px-3.5 rounded-full bg-brand text-brand-on-loud text-[12.5px] font-medium"
-                      : "h-8 px-3.5 rounded-full bg-surface-lowered text-quiet hover:text-normal text-[12.5px] font-medium"
+                      ? "h-9 md:h-8 px-3.5 rounded-full bg-brand text-brand-on-loud text-[12.5px] font-medium"
+                      : "h-9 md:h-8 px-3.5 rounded-full bg-surface-lowered text-quiet hover:text-normal text-[12.5px] font-medium"
                   }
                 >
                   {role}
@@ -340,7 +340,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                     monthlyBudgetUsd: Math.max(10, Number(e.target.value) || 0),
                   }))
                 }
-                className="cowork-input !h-9 w-[110px] font-mono !text-[13px]"
+                className="cowork-input !h-10 md:!h-9 w-[120px] md:w-[110px] font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
                 aria-label="월간 토큰 예산 상한 (달러)"
               />
               <span className="text-[12.5px] text-quiet">/ 월</span>

@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, memo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
@@ -246,7 +246,10 @@ function renderNode(node: JSONContent, key: string): ReactNode {
  * 가상 스크롤 성능을 위해 Tiptap JSON(bodyDoc)을 ProseMirror 인스턴스 없이 경량 React 트리로 렌더링합니다.
  * 봇의 마크다운 응답 등 bodyDoc이 없는 메시지는 ChatMarkdown으로 자연스럽게 폴백합니다.
  */
-export function CoworkRichMessageView({ bodyText, bodyDoc }: CoworkRichMessageViewProps) {
+export const CoworkRichMessageView = memo(function CoworkRichMessageView({
+  bodyText,
+  bodyDoc,
+}: CoworkRichMessageViewProps) {
   if (bodyDoc && bodyDoc.type === "doc" && Array.isArray(bodyDoc.content)) {
     return <div className="cowork-msg-prose">{renderNode(bodyDoc as JSONContent, "doc")}</div>;
   }
@@ -256,4 +259,4 @@ export function CoworkRichMessageView({ bodyText, bodyDoc }: CoworkRichMessageVi
       <ChatMarkdown content={bodyText} />
     </div>
   );
-}
+});

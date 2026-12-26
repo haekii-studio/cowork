@@ -20,7 +20,7 @@ import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
-import { formatFileSize } from "@/shared/ui/rich-editor/editor-utils";
+import { formatFileSize } from "@/shared/ui/rich-editor/file-utils";
 import {
   resolveRoomPref,
   type AgentApprovalPolicy,

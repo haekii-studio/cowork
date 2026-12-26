@@ -7,7 +7,7 @@ import { useIsMobile } from "@/shared/lib/use-is-mobile";
 export const Route = createFileRoute("/_app/inbox")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.notifications(false),
+      queryKey: coworkQueryKeys.notifications(false, 80),
       queryFn: () => coworkApi.notifications.list({ limit: 80 }),
     }),
   component: InboxPage,
