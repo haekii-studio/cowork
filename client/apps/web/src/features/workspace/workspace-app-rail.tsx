@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, PublicBrandingView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 
@@ -66,7 +67,7 @@ export function WorkspaceAppRail({
         {workspaceActive ? <span className="coop-rail-pill" aria-hidden="true" /> : null}
         {branding.hasCustomLogo ? (
           <img
-            src={branding.logoUrl}
+            src={resolveHostAssetUrl(branding.logoUrl)}
             alt=""
             className="w-6 h-6 rounded-[6px] object-contain"
           />
@@ -97,7 +98,7 @@ export function WorkspaceAppRail({
             {active ? <span className="coop-rail-pill" aria-hidden="true" /> : null}
             {app.iconUrl ? (
               <img
-                src={app.iconUrl}
+                src={resolveHostAssetUrl(app.iconUrl)}
                 alt=""
                 className="w-6 h-6 rounded-[6px] object-contain"
               />

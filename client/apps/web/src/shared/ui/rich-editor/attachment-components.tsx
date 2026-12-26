@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Spinner } from "@haekii-studio/ui-react";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatAttachmentView } from "@/shared/api/types";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { SmoothImage } from "@/shared/ui/smooth-image";
@@ -86,7 +87,7 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
       <div className="coop-att-row coop-att-audio-row">
         <audio
           ref={audioRef}
-          src={file.url}
+          src={resolveHostAssetUrl(file.url)}
           preload="metadata"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
@@ -141,7 +142,7 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
         </button>
         <span className="coop-att-sep" aria-hidden="true" />
         <a
-          href={file.url}
+          href={resolveHostAssetUrl(file.url)}
           download={file.fileName}
           className="coop-att-icon-btn"
           aria-label={`${file.fileName} 다운로드`}
@@ -299,7 +300,7 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
           {files.map((file) => (
             <div key={file.id} className="coop-att-pill-frame">
               <a
-                href={file.url}
+                href={resolveHostAssetUrl(file.url)}
                 download={file.fileName}
                 className="coop-att-row coop-att-row-link"
               >
@@ -358,7 +359,7 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
             variant="outlined"
             size="s"
             start={<Icon name="download" size={14} />}
-            render={<a href={attachment.url} download={attachment.fileName} />}
+            render={<a href={resolveHostAssetUrl(attachment.url)} download={attachment.fileName} />}
           >
             다운로드
           </Button>

@@ -4,6 +4,7 @@ import { useWorkspaceBranding } from "@/app/providers/branding-sync";
 import type { OAuthScope } from "@/shared/api/types";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { BrandMark } from "@/shared/ui/brand-mark";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import { Icon } from "@/shared/ui/icon";
 
 const MOBILE_QUERY = "(max-width: 767px)";
@@ -81,7 +82,7 @@ export function OAuthConsentDialog({
         </span>
         <div className="den-consent-node den-consent-node-app">
           {request.appIconUrl ? (
-            <img src={request.appIconUrl} alt="" className="den-consent-app-img" />
+            <img src={resolveHostAssetUrl(request.appIconUrl)} alt="" className="den-consent-app-img" />
           ) : (
             <Icon name="grid" variant="duotone" size={22} />
           )}

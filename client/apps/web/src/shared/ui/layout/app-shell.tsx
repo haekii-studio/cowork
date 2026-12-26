@@ -10,6 +10,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { clearActiveHostCredential } from "@/features/hosts/host-catalog-store";
 import { NewRoomDialog } from "@/features/messaging/new-room-dialog";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { UserDock } from "@/features/workspace/user-dock";
@@ -17,6 +18,7 @@ import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { CommandSearchModal } from "./command-search-modal";
 import { spaceOf } from "./nav";
@@ -145,8 +147,17 @@ export function AppShell({ user, children }: AppShellProps) {
   }, []);
 
   const handleLogout = useCallback(async () => {
-    await denApi.auth.logout();
-    queryClient.removeQueries({ queryKey: denQueryKeys.me });
+    try {
+      await denApi.auth.logout();
+    } catch {
+      // 서버가 오프라인이거나 토큰이 만료된 경우에도 로컬 세션 정리는 계속 진행합니다.
+    }
+    if (isDesktopRuntime()) {
+      await clearActiveHostCredential();
+      queryClient.clear();
+    } else {
+      queryClient.removeQueries({ queryKey: denQueryKeys.me });
+    }
     toast.show({ title: "로그아웃했어요.", color: "neutral" });
     await navigate({ to: "/login" });
   }, [navigate, queryClient, toast]);

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import { isImageKnownLoaded, markImageLoaded } from "@/shared/lib/image-cache";
 
 export interface SmoothImageProps {
@@ -37,18 +38,20 @@ export function SmoothImage({
   imgClassName,
   style,
 }: SmoothImageProps) {
-  const [activeSrc, setActiveSrc] = useState(src);
-  const [prevSrcProp, setPrevSrcProp] = useState(src);
+  const resolvedSrc = resolveHostAssetUrl(src);
+  const resolvedFallbackSrc = fallbackSrc ? resolveHostAssetUrl(fallbackSrc) : undefined;
+  const [activeSrc, setActiveSrc] = useState(resolvedSrc);
+  const [prevSrcProp, setPrevSrcProp] = useState(resolvedSrc);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   const knownCached = isImageKnownLoaded(activeSrc);
   const [loaded, setLoaded] = useState(knownCached);
   const [cached, setCached] = useState(knownCached);
 
-  if (src !== prevSrcProp) {
-    const nextCached = isImageKnownLoaded(src);
-    setPrevSrcProp(src);
-    setActiveSrc(src);
+  if (resolvedSrc !== prevSrcProp) {
+    const nextCached = isImageKnownLoaded(resolvedSrc);
+    setPrevSrcProp(resolvedSrc);
+    setActiveSrc(resolvedSrc);
     setLoaded(nextCached);
     setCached(nextCached);
   }
@@ -78,9 +81,9 @@ export function SmoothImage({
   };
 
   const handleError = () => {
-    if (fallbackSrc && activeSrc !== fallbackSrc) {
-      const fbCached = isImageKnownLoaded(fallbackSrc);
-      setActiveSrc(fallbackSrc);
+    if (resolvedFallbackSrc && activeSrc !== resolvedFallbackSrc) {
+      const fbCached = isImageKnownLoaded(resolvedFallbackSrc);
+      setActiveSrc(resolvedFallbackSrc);
       setCached(fbCached);
       setLoaded(fbCached);
       return;

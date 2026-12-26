@@ -75,7 +75,7 @@ export class AuthGuard implements CanActivate {
     if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
       const token = authHeader.slice(7).trim();
       if (!token) return null;
-      return this.identity.authenticatePat(token);
+      return this.identity.authenticateBearerToken(token, req.ip ?? null);
     }
 
     const sessionCookie = req.cookies?.[HmacSessionSigner.COOKIE_NAME];

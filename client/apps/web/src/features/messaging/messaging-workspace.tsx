@@ -9,6 +9,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { clearActiveHostCredential } from "@/features/hosts/host-catalog-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import type {
   ChatAttachmentView,
@@ -384,6 +385,10 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           });
           break;
         }
+        case "notification.created": {
+          void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+          break;
+        }
       }
     },
     [queryClient, toast, user.id],
@@ -418,6 +423,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   }, [optimisticIds, queryClient]);
 
   const handleSessionRevoked = useCallback(() => {
+    void clearActiveHostCredential();
     queryClient.removeQueries({ queryKey: denQueryKeys.me });
     toast.show({
       title: "다른 기기에서 현재 기기가 로그아웃되었어요.",

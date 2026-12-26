@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './../../pages/__root'
 import { Route as AppRouteImport } from './../../pages/_app'
+import { Route as ConnectRouteImport } from './../../pages/connect'
 import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as OnboardingRouteImport } from './../../pages/onboarding'
 import { Route as SetupRouteImport } from './../../pages/setup'
@@ -61,6 +62,11 @@ import { Route as AppCatalogItemTypeSlugRouteImport } from './../../pages/_app/c
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -306,6 +312,7 @@ const AppCatalogItemTypeSlugRoute = AppCatalogItemTypeSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/catalog/$itemType/$slug': typeof AppCatalogItemTypeSlugRoute
 }
 export interface FileRoutesByTo {
+  '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
@@ -406,6 +414,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
@@ -459,6 +468,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connect'
     | '/login'
     | '/onboarding'
     | '/setup'
@@ -508,6 +518,7 @@ export interface FileRouteTypes {
     | '/catalog/$itemType/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/connect'
     | '/login'
     | '/onboarding'
     | '/setup'
@@ -558,6 +569,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/connect'
     | '/login'
     | '/onboarding'
     | '/setup'
@@ -610,6 +622,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ConnectRoute: typeof ConnectRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   SetupRoute: typeof SetupRoute
@@ -624,6 +637,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1071,6 +1091,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ConnectRoute: ConnectRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   SetupRoute: SetupRoute,

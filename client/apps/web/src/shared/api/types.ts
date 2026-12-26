@@ -265,8 +265,22 @@ export interface LoginDeviceLimitChallengeView {
   activeSessions: UserSessionView[];
 }
 
+export interface BearerSessionTokensView {
+  accessToken?: string;
+  expiresAt?: string;
+  sessionId?: string;
+}
+
+export interface WsTicketView {
+  ticket: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+}
+
+export type AuthUserWithOptionalTokenView = UserView & BearerSessionTokensView;
+
 export type LoginResponseView =
-  | (UserView & { mfaRequired?: false; deviceLimitExceeded?: false })
+  | (AuthUserWithOptionalTokenView & { mfaRequired?: false; deviceLimitExceeded?: false })
   | LoginMfaChallengeView
   | LoginDeviceLimitChallengeView;
 
@@ -765,6 +779,8 @@ export interface RunRoutineResultView {
 }
 
 export interface PublicBrandingView {
+  hostId?: string;
+  serverVersion?: string;
   name: string;
   tagline: string;
   themeColor: string;
@@ -1449,7 +1465,8 @@ export type MessagingWsEvent =
   | { type: "bot.error"; roomId: string; runId: string; botId: string; error: string }
   | { type: "approval.updated"; roomId: string; approval: ChatApprovalView }
   | { type: "schedule.updated"; roomId: string; schedule: BotScheduleView }
-  | { type: "schedule.deleted"; roomId: string; scheduleId: string };
+  | { type: "schedule.deleted"; roomId: string; scheduleId: string }
+  | { type: "notification.created"; notification: NotificationView };
 
 // ============================================================================
 // Co-op 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)

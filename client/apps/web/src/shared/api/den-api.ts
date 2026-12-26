@@ -1,7 +1,14 @@
 import { queryOptions } from "@tanstack/react-query";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
+import {
+  buildAuthHeaders,
+  getFetchCredentials,
+  resolveApiUrl,
+} from "./host-connection";
 import { apiRequest, buildQueryString, ProblemDetailsError, type ProblemDetailsPayload } from "./http";
 import type {
   AiUsageSummaryView,
+  AuthUserWithOptionalTokenView,
   AdminAppNavItemView,
   AppAuthMode,
   AppCapability,
@@ -118,6 +125,7 @@ import type {
   VerifyGitConnectionResultView,
   WorkspaceSmtpView,
   WorkspaceStorageView,
+  WsTicketView,
   StorageDriver,
   AgentCoreConnections,
   AgentEngine,
@@ -200,6 +208,8 @@ export const meQueryOptions = () =>
   });
 
 export const DEFAULT_BRANDING: PublicBrandingView = {
+  hostId: undefined,
+  serverVersion: undefined,
   name: "Co-op",
   tagline: "팀의 대화와 사내 앱이 모이는 공간",
   themeColor: "#14161B",
@@ -243,19 +253,30 @@ export const denApi = {
   auth: {
     setupStatus: () => apiRequest<{ needsSetup: boolean }>("/api/v1/auth/setup-status"),
     setup: (payload: { displayName: string; email: string; password: string }) =>
-      apiRequest<UserView>("/api/v1/auth/setup", {
+      apiRequest<AuthUserWithOptionalTokenView>("/api/v1/auth/setup", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          ...(isDesktopRuntime() ? { tokenMode: "bearer" as const } : {}),
+        }),
       }),
     login: (email: string, password: string) =>
       apiRequest<LoginResponseView>("/api/v1/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          ...(isDesktopRuntime() ? { tokenMode: "bearer" as const } : {}),
+        }),
       }),
     verifyMfa: (mfaToken: string, code: string) =>
       apiRequest<LoginResponseView>("/api/v1/auth/login/mfa", {
         method: "POST",
-        body: JSON.stringify({ mfaToken, code }),
+        body: JSON.stringify({
+          mfaToken,
+          code,
+          ...(isDesktopRuntime() ? { tokenMode: "bearer" as const } : {}),
+        }),
       }),
     resendMfa: (mfaToken: string) =>
       apiRequest<{ delivered: boolean; expiresInSeconds: number; devCode?: string }>(
@@ -266,9 +287,17 @@ export const denApi = {
         },
       ),
     resolveDeviceLimit: (challengeToken: string, revokeSessionId: string) =>
-      apiRequest<UserView>("/api/v1/auth/login/resolve-device-limit", {
+      apiRequest<AuthUserWithOptionalTokenView>("/api/v1/auth/login/resolve-device-limit", {
         method: "POST",
-        body: JSON.stringify({ challengeToken, revokeSessionId }),
+        body: JSON.stringify({
+          challengeToken,
+          revokeSessionId,
+          ...(isDesktopRuntime() ? { tokenMode: "bearer" as const } : {}),
+        }),
+      }),
+    issueWsTicket: () =>
+      apiRequest<WsTicketView>("/api/v1/auth/ws-ticket", {
+        method: "POST",
       }),
     logout: () => apiRequest<void>("/api/v1/auth/logout", { method: "POST" }),
     changePassword: (payload: { currentPassword: string; newPassword: string }) =>
@@ -1378,11 +1407,14 @@ export const denApi = {
       signal?: AbortSignal,
     ): Promise<void> => {
       const res = await fetch(
-        `/api/v1/assistant/threads/${encodeURIComponent(threadId)}/messages/stream`,
+        resolveApiUrl(`/api/v1/assistant/threads/${encodeURIComponent(threadId)}/messages/stream`),
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-          credentials: "include",
+          headers: buildAuthHeaders({
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          }),
+          credentials: getFetchCredentials(),
           body: JSON.stringify({ content }),
           signal,
         },

@@ -5,6 +5,7 @@ import type { RawData, WebSocket } from "ws";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { subscribeNotificationCreated } from "../../../../shared/security/notification-event.bus";
 import { subscribeSessionRevoked } from "../../../../shared/security/session-revocation.bus";
 import {
   IDENTITY_FACADE_TOKEN,
@@ -31,6 +32,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
 
   private readonly logger = new Logger(MessagingWsGateway.name);
   private unsubscribeSessionRevoked: (() => void) | null = null;
+  private unsubscribeNotificationCreated: (() => void) | null = null;
 
   constructor(
     @Inject(IDENTITY_FACADE_TOKEN) private readonly identity: IdentityFacade,
@@ -44,11 +46,19 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
     this.unsubscribeSessionRevoked = subscribeSessionRevoked((event) => {
       this.broker.disconnectSession(event.userId, event.sessionId);
     });
+    this.unsubscribeNotificationCreated = subscribeNotificationCreated((event) => {
+      this.broker.publishToUser(event.userId, {
+        type: "notification.created",
+        notification: event.notification,
+      });
+    });
   }
 
   onModuleDestroy(): void {
     this.unsubscribeSessionRevoked?.();
     this.unsubscribeSessionRevoked = null;
+    this.unsubscribeNotificationCreated?.();
+    this.unsubscribeNotificationCreated = null;
   }
 
   registerRoute(fastify: FastifyInstance): void {
@@ -100,12 +110,19 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
   }
 
   private async authenticateUpgrade(req: FastifyRequest): Promise<AuthPrincipal | null> {
+    const query = req.query as Record<string, unknown> | undefined;
+    const rawTicket = typeof query?.ticket === "string" ? query.ticket.trim() : "";
+    if (rawTicket) {
+      // 티켓 파라미터가 명시된 경우 위조/만료 티켓이 쿠키·헤더로 우회되지 않도록 즉시 결과를 반환합니다.
+      return this.identity.consumeWsTicket(rawTicket, req.ip ?? null);
+    }
+
     const authHeader = req.headers.authorization;
     if (typeof authHeader === "string" && authHeader.toLowerCase().startsWith("bearer ")) {
       const rawToken = authHeader.slice(7).trim();
       if (rawToken) {
-        const pat = await this.identity.authenticatePat(rawToken);
-        if (pat) return pat;
+        const principal = await this.identity.authenticateBearerToken(rawToken, req.ip ?? null);
+        if (principal) return principal;
       }
     }
 

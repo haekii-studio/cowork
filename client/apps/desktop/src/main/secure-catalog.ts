@@ -56,6 +56,9 @@ function backupUnreadableFile(filePath: string, suffix: string, rawBytes: Buffer
 export class SecureCatalogStore {
   private readonly filePath: string;
   private writeChain: Promise<unknown> = Promise.resolve();
+  private cached: ConnectionCatalogDocument | null = null;
+  private ephemeralDeviceId: string | null = null;
+  private readonly changeListeners = new Set<(catalog: ConnectionCatalogDocument) => void>();
 
   constructor(userDataDir: string) {
     this.filePath = path.join(userDataDir, "connection-catalog.enc.json");
@@ -69,9 +72,25 @@ export class SecureCatalogStore {
     }
   }
 
+  onCatalogChanged(listener: (catalog: ConnectionCatalogDocument) => void): () => void {
+    this.changeListeners.add(listener);
+    return () => {
+      this.changeListeners.delete(listener);
+    };
+  }
+
+  async getCachedSnapshot(): Promise<ConnectionCatalogDocument> {
+    if (this.cached) {
+      return this.cached;
+    }
+    return this.load();
+  }
+
   async load(): Promise<ConnectionCatalogDocument> {
     if (!fs.existsSync(this.filePath)) {
-      return createEmptyConnectionCatalog();
+      const empty = this.withDeviceId(createEmptyConnectionCatalog());
+      this.cached = empty;
+      return empty;
     }
 
     const rawBytes = fs.readFileSync(this.filePath);
@@ -83,7 +102,9 @@ export class SecureCatalogStore {
       }
     } catch {
       backupUnreadableFile(this.filePath, "unreadable", rawBytes);
-      return createEmptyConnectionCatalog();
+      const fallback = this.withDeviceId(createEmptyConnectionCatalog());
+      this.cached = fallback;
+      return fallback;
     }
 
     let jsonText: string;
@@ -99,20 +120,26 @@ export class SecureCatalogStore {
       }
     } catch {
       backupUnreadableFile(this.filePath, "undecryptable", rawBytes);
-      return createEmptyConnectionCatalog();
+      const fallback = this.withDeviceId(createEmptyConnectionCatalog());
+      this.cached = fallback;
+      return fallback;
     }
 
     try {
       const parsed = JSON.parse(jsonText) as unknown;
-      return ConnectionCatalogDocumentSchema.parse(parsed);
+      const validated = this.withDeviceId(ConnectionCatalogDocumentSchema.parse(parsed));
+      this.cached = validated;
+      return validated;
     } catch {
       backupUnreadableFile(this.filePath, "invalid-schema", rawBytes);
-      return createEmptyConnectionCatalog();
+      const fallback = this.withDeviceId(createEmptyConnectionCatalog());
+      this.cached = fallback;
+      return fallback;
     }
   }
 
   save(document: ConnectionCatalogDocument): Promise<ConnectionCatalogDocument> {
-    const validated = ConnectionCatalogDocumentSchema.parse(document);
+    const validated = this.withDeviceId(ConnectionCatalogDocumentSchema.parse(document));
     const task = this.writeChain.then(() => {
       const serialized = JSON.stringify(validated);
       const canEncrypt = this.isEncryptionAvailable;
@@ -127,9 +154,31 @@ export class SecureCatalogStore {
         console.warn("[coop:desktop] safeStorage를 사용할 수 없어 기본 인코딩으로 카탈로그를 저장합니다.");
       }
       atomicWriteFile(this.filePath, JSON.stringify(envelope));
+      this.cached = validated;
+      for (const listener of this.changeListeners) {
+        try {
+          listener(validated);
+        } catch {
+          // 개별 리스너 오류가 카탈로그 저장 성공을 뒤집지 않도록 격리합니다.
+        }
+      }
       return validated;
     });
     this.writeChain = task.catch(() => undefined);
     return task;
+  }
+
+  private withDeviceId(document: ConnectionCatalogDocument): ConnectionCatalogDocument {
+    if (document.deviceId) {
+      this.ephemeralDeviceId = document.deviceId;
+      return document;
+    }
+    if (!this.ephemeralDeviceId) {
+      this.ephemeralDeviceId = crypto.randomUUID();
+    }
+    return {
+      ...document,
+      deviceId: this.ephemeralDeviceId,
+    };
   }
 }

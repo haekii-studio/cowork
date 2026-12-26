@@ -49,6 +49,7 @@ import { User } from "../../domain/user/user";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
 import type { AiQuotaCheckResult, AuthPrincipal } from "../../identity.facade";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
+import { InMemoryWsTicketStore } from "../../infrastructure/in-memory-ws-ticket.store";
 import { IdentityErrorCode } from "../identity.error-code";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
 import type {
@@ -61,6 +62,7 @@ import type {
   UserSessionsListView,
   UserSessionView,
   UserView,
+  WsTicketView,
 } from "../identity.views";
 import type {
   CreateUserRequest,
@@ -87,6 +89,7 @@ export class AuthService {
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
     @Inject(HmacSessionSigner) private readonly sessionSigner: HmacSessionSigner,
+    @Inject(InMemoryWsTicketStore) private readonly wsTicketStore: InMemoryWsTicketStore,
     @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
   ) {}
 
@@ -129,7 +132,13 @@ export class AuthService {
   async completeInitialSetup(
     params: { email: string; password: string; displayName: string },
     device: ClientDeviceContext,
-  ): Promise<{ sessionToken: string; user: UserView }> {
+  ): Promise<{
+    sessionToken: string;
+    bearerToken: string;
+    sessionId: string;
+    expiresAt: Date;
+    user: UserView;
+  }> {
     const now = this.clock.now();
     // 최초 소유자 생성은 계정이 0명일 때만 허용해, 설정 완료 후 임의 계정 탈취를 원천 차단합니다.
     const owner = await this.tx.inWriteTx(async () => {
@@ -167,7 +176,13 @@ export class AuthService {
       metadata: { email: owner.email },
     });
 
-    return { sessionToken: issued.sessionToken, user: issued.user };
+    return {
+      sessionToken: issued.sessionToken,
+      bearerToken: issued.bearerToken,
+      sessionId: issued.sessionId,
+      expiresAt: issued.expiresAt,
+      user: issued.user,
+    };
   }
 
   async login(
@@ -175,7 +190,14 @@ export class AuthService {
     password: string,
     device: ClientDeviceContext,
   ): Promise<
-    | { kind: "authenticated"; sessionToken: string; user: UserView }
+    | {
+        kind: "authenticated";
+        sessionToken: string;
+        bearerToken: string;
+        sessionId: string;
+        expiresAt: Date;
+        user: UserView;
+      }
     | { kind: "mfa"; challenge: LoginMfaChallengeView }
     | { kind: "device_limit"; challenge: LoginDeviceLimitChallengeView }
   > {
@@ -239,7 +261,14 @@ export class AuthService {
     code: string,
     device: ClientDeviceContext,
   ): Promise<
-    | { kind: "authenticated"; sessionToken: string; user: UserView }
+    | {
+        kind: "authenticated";
+        sessionToken: string;
+        bearerToken: string;
+        sessionId: string;
+        expiresAt: Date;
+        user: UserView;
+      }
     | { kind: "device_limit"; challenge: LoginDeviceLimitChallengeView }
   > {
     const now = this.clock.now();
@@ -284,7 +313,14 @@ export class AuthService {
   async resolveDeviceLimitLogin(
     challengeToken: string,
     revokeSessionId: string,
-  ): Promise<{ sessionToken: string; deviceId: string; user: UserView }> {
+  ): Promise<{
+    sessionToken: string;
+    bearerToken: string;
+    sessionId: string;
+    expiresAt: Date;
+    deviceId: string;
+    user: UserView;
+  }> {
     const now = this.clock.now();
     const challenge = this.sessionSigner.verifyDeviceLimitChallenge(challengeToken, now);
     if (!challenge) {
@@ -362,10 +398,93 @@ export class AuthService {
     });
 
     const sessionToken = this.sessionSigner.sign(user.id, createdSession.id, now);
+    const bearer = this.sessionSigner.signBearer(user.id, createdSession.id, now);
     return {
       sessionToken,
+      bearerToken: bearer.token,
+      sessionId: createdSession.id,
+      expiresAt: bearer.expiresAt,
       deviceId: createdSession.deviceId,
       user: this.toView(user),
+    };
+  }
+
+  issueWsTicket(principal: AuthPrincipal): WsTicketView {
+    const authType = principal.authType === "pat" ? "pat" : "session";
+    const issued = this.wsTicketStore.issue({
+      userId: principal.userId,
+      authType,
+      sessionId: principal.sessionId ?? null,
+      patId: principal.patId ?? null,
+    });
+    return {
+      ticket: issued.ticket,
+      expiresAt: issued.expiresAt.toISOString(),
+      expiresInSeconds: issued.expiresInSeconds,
+    };
+  }
+
+  async consumeWsTicket(
+    ticket: string,
+    ipAddress: string | null = null,
+  ): Promise<AuthPrincipal | null> {
+    const record = this.wsTicketStore.consume(ticket);
+    if (!record) return null;
+
+    const now = this.clock.now();
+    const result = await this.tx.inReadTx(async () => {
+      const user = await this.userRepo.findById(record.userId);
+      if (!user || !user.isActive) return null;
+
+      if (record.authType === "session") {
+        if (!record.sessionId) return null;
+        const session = await this.sessionRepo.findById(record.sessionId);
+        if (!session || session.userId !== user.id || !session.isUsable(now)) {
+          return null;
+        }
+        const roles = await this.roleRepo.listRolesByUserId(user.id);
+        return { user, session, roles };
+      }
+
+      const roles = await this.roleRepo.listRolesByUserId(user.id);
+      return { user, session: null, roles };
+    });
+
+    if (!result) return null;
+
+    if (result.session && result.session.shouldTouchLastSeen(now)) {
+      void this.tx
+        .inWriteTx(() => this.sessionRepo.touchLastSeen(result.session!.id, ipAddress, now))
+        .catch(() => undefined);
+    }
+
+    const primaryRole =
+      result.roles.length > 0
+        ? derivePrimarySystemRole(result.roles.filter((r) => r.isSystem).map((r) => r.slug))
+        : result.user.role;
+    const permSet = new Set<PermissionKey>();
+    if (primaryRole === "owner") {
+      for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+    } else {
+      for (const role of result.roles) {
+        for (const key of role.permissions) permSet.add(key);
+      }
+    }
+
+    return {
+      userId: result.user.id,
+      email: result.user.email,
+      displayName: result.user.displayName,
+      title: result.user.title,
+      role: primaryRole,
+      roleIds: result.roles.map((r) => r.id),
+      roleSlugs: result.roles.map((r) => r.slug),
+      permissions: Array.from(permSet),
+      authType: record.authType,
+      sessionId: result.session?.id,
+      patId: record.patId ?? undefined,
+      scopes: [...PersonalAccessToken.ALL_SCOPES],
+      allowedProjectIds: null,
     };
   }
 
@@ -1134,7 +1253,14 @@ export class AuthService {
     device: ClientDeviceContext,
     now: Date,
   ): Promise<
-    | { kind: "authenticated"; sessionToken: string; user: UserView }
+    | {
+        kind: "authenticated";
+        sessionToken: string;
+        bearerToken: string;
+        sessionId: string;
+        expiresAt: Date;
+        user: UserView;
+      }
     | { kind: "device_limit"; challenge: LoginDeviceLimitChallengeView }
   > {
     const parsed = parseDeviceAgent(device.userAgent);
@@ -1231,9 +1357,13 @@ export class AuthService {
     });
 
     const sessionToken = this.sessionSigner.sign(user.id, outcome.session.id, now);
+    const bearer = this.sessionSigner.signBearer(user.id, outcome.session.id, now);
     return {
       kind: "authenticated",
       sessionToken,
+      bearerToken: bearer.token,
+      sessionId: outcome.session.id,
+      expiresAt: bearer.expiresAt,
       user: this.toView(user),
     };
   }

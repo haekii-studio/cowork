@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 
 export type BotAvatarMood = "idle" | "thinking" | "happy";
 
@@ -261,7 +262,7 @@ export function BotAvatar({
         data-mood={mood}
         style={{ width: px, height: px }}
       >
-        <img src={avatarUrl} alt={name ? `${name} 아바타` : "봇 아바타"} />
+        <img src={resolveHostAssetUrl(avatarUrl)} alt={name ? `${name} 아바타` : "봇 아바타"} />
       </span>
     );
   }

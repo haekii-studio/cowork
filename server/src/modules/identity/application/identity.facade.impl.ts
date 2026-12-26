@@ -15,6 +15,7 @@ import type {
   ProvisionedOAuthClient,
   UserSummary,
 } from "../identity.facade";
+import { HmacSessionSigner } from "../infrastructure/hmac-session-signer";
 import { AuthService } from "./auth/auth.service";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "./identity.query";
 import { OAuthService } from "./oauth/oauth.service";
@@ -40,11 +41,25 @@ export class IdentityFacadeImpl implements IdentityFacade {
     return this.patService.authenticatePat(rawToken);
   }
 
+  authenticateBearerToken(
+    rawToken: string,
+    ipAddress?: string | null,
+  ): Promise<AuthPrincipal | null> {
+    if (HmacSessionSigner.isBearerSessionToken(rawToken)) {
+      return this.authService.authenticateSession(rawToken, ipAddress ?? null);
+    }
+    return this.patService.authenticatePat(rawToken);
+  }
+
   authenticateSessionToken(
     sessionToken: string,
     ipAddress?: string | null,
   ): Promise<AuthPrincipal | null> {
     return this.authService.authenticateSession(sessionToken, ipAddress ?? null);
+  }
+
+  consumeWsTicket(ticket: string, ipAddress?: string | null): Promise<AuthPrincipal | null> {
+    return this.authService.consumeWsTicket(ticket, ipAddress ?? null);
   }
 
   verifyOAuthAccessToken(rawToken: string): Promise<OAuthAccessContext | null> {

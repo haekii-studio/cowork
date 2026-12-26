@@ -7,8 +7,13 @@ import type { DeviceType } from "../domain/session/device-agent.policy";
 export class HmacSessionSigner {
   static readonly COOKIE_NAME = "den_session";
   static readonly DEVICE_COOKIE_NAME = "den_device";
+  static readonly BEARER_PREFIX = "coop_ses_";
   private static readonly MFA_CHALLENGE_TTL_SECONDS = 5 * 60;
   private static readonly DEVICE_LIMIT_CHALLENGE_TTL_SECONDS = 5 * 60;
+
+  static isBearerSessionToken(token: string): boolean {
+    return token.startsWith(HmacSessionSigner.BEARER_PREFIX);
+  }
 
   sign(userId: string, sessionId: string, now: Date): string {
     const env = getEnv();
@@ -17,8 +22,21 @@ export class HmacSessionSigner {
     return this.signPayload(payload, env.SESSION_SECRET);
   }
 
+  signBearer(userId: string, sessionId: string, now: Date): { token: string; expiresAt: Date } {
+    const env = getEnv();
+    const expSeconds = Math.floor(now.getTime() / 1000) + env.SESSION_TTL_HOURS * 3600;
+    const payload: SessionPayload = { kind: "session", uid: userId, sid: sessionId, exp: expSeconds };
+    return {
+      token: `${HmacSessionSigner.BEARER_PREFIX}${this.signPayload(payload, env.SESSION_SECRET)}`,
+      expiresAt: new Date(expSeconds * 1000),
+    };
+  }
+
   verify(token: string, now: Date): SessionPayload | null {
-    const parsed = this.verifyRaw<SessionPayload>(token, now);
+    const raw = HmacSessionSigner.isBearerSessionToken(token)
+      ? token.slice(HmacSessionSigner.BEARER_PREFIX.length)
+      : token;
+    const parsed = this.verifyRaw<SessionPayload>(raw, now);
     if (!parsed) return null;
     if (parsed.kind !== undefined && parsed.kind !== "session") {
       return null;

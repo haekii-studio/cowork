@@ -28,6 +28,20 @@ export function parseDeviceAgent(userAgentRaw: string | undefined | null): Parse
     };
   }
 
+  // 데스크톱 앱(Co-op Desktop)은 OS 표기와 별도 클라이언트 이름을 명확히 노출해 기기 목록에서 구분합니다.
+  if (/Co-op Desktop|Electron/i.test(ua)) {
+    let desktopOs = "기타 OS";
+    if (/Windows NT|win32/i.test(ua)) desktopOs = "Windows";
+    else if (/Mac OS X|Macintosh|darwin/i.test(ua)) desktopOs = "macOS";
+    else if (/Linux|linux/i.test(ua)) desktopOs = "Linux";
+    return {
+      deviceType: "desktop",
+      os: desktopOs,
+      browser: "Co-op Desktop",
+      defaultDeviceName: `${desktopOs} · Co-op Desktop`,
+    };
+  }
+
   // iPadOS 13+ Safari는 데스크탑 UA(Macintosh)를 쓰기도 하지만 모바일/iPad 토큰이 있는 경우를 우선 판별합니다.
   const isIPad = /iPad/i.test(ua);
   const isIPhone = /iPhone|iPod/i.test(ua);

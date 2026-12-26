@@ -1,3 +1,4 @@
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 
 interface BrandMarkProps {
@@ -14,7 +15,7 @@ export function BrandMark({ branding, size = "s" }: BrandMarkProps) {
       aria-hidden="true"
     >
       <img
-        src={branding.logoUrl}
+        src={resolveHostAssetUrl(branding.logoUrl)}
         alt={`${branding.name} 로고`}
         className="den-brand-mark-img"
       />

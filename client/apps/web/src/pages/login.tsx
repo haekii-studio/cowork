@@ -1,18 +1,24 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Callout, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import {
+  getActiveHostProfile,
+  hasUsableActiveHost,
+  saveActiveHostSession,
+} from "@/features/hosts/host-catalog-store";
 import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
+  AuthUserWithOptionalTokenView,
   DeviceType,
   LoginDeviceLimitChallengeView,
   LoginMfaChallengeView,
   LoginResponseView,
-  UserView,
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
@@ -42,6 +48,9 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context, search }) => {
     if (search.preview === "1") {
       return;
+    }
+    if (isDesktopRuntime() && !hasUsableActiveHost()) {
+      throw redirect({ to: "/connect" });
     }
     let needsSetup = false;
     try {
@@ -111,7 +120,13 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
 
-  const finishLogin = async (user: UserView) => {
+  const finishLogin = async (user: AuthUserWithOptionalTokenView) => {
+    if (isDesktopRuntime() && user.accessToken) {
+      await saveActiveHostSession({
+        accessToken: user.accessToken,
+        expiresAt: user.expiresAt ?? null,
+      });
+    }
     queryClient.setQueryData(denQueryKeys.me, user);
     toast.show({
       title: `${user.displayName}님, 반가워요`,
@@ -236,10 +251,21 @@ function LoginPage() {
       mobileBannerHeight={256}
       mobileOverlapClass="-mt-6"
       footer={
-        <div className="flex items-center gap-2 shrink-0">
-          <CoopEntryBrandMark branding={branding} />
-          <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
-        </div>
+        <>
+          <div className="flex items-center gap-2 shrink-0 min-w-0">
+            <CoopEntryBrandMark branding={branding} />
+            <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
+          </div>
+          {isDesktopRuntime() ? (
+            <Link
+              to="/connect"
+              className="text-[12px] text-quiet hover:text-normal underline-offset-2 hover:underline shrink-0"
+              title={getActiveHostProfile()?.serverUrl}
+            >
+              서버 변경
+            </Link>
+          ) : null}
+        </>
       }
     >
       <header className="flex flex-col gap-1.5">

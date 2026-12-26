@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { meQueryOptions } from "@/shared/api/den-api";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
@@ -192,7 +193,7 @@ export function SettingsShell({
           <div className="coop-settings-brand" title={branding.name}>
             {branding.hasCustomLogo ? (
               <img
-                src={branding.logoUrl}
+                src={resolveHostAssetUrl(branding.logoUrl)}
                 alt=""
                 className="w-5 h-5 rounded-[4px] object-contain shrink-0"
               />

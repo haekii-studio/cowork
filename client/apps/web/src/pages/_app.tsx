@@ -1,10 +1,18 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  hasUsableActiveHost,
+  useHostCatalogState,
+} from "@/features/hosts/host-catalog-store";
 import { denApi, meQueryOptions } from "@/shared/api/den-api";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { AppShell } from "@/shared/ui/layout/app-shell";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context }) => {
+    if (isDesktopRuntime() && !hasUsableActiveHost()) {
+      throw redirect({ to: "/connect" });
+    }
     try {
       await context.queryClient.ensureQueryData(meQueryOptions());
       return;
@@ -27,9 +35,10 @@ export const Route = createFileRoute("/_app")({
 
 function AuthenticatedLayout() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
+  const { catalog } = useHostCatalogState();
 
   return (
-    <AppShell user={user}>
+    <AppShell key={catalog.activeConnectionId ?? "web"} user={user}>
       <Outlet />
     </AppShell>
   );

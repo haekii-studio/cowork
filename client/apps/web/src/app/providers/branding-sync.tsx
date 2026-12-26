@@ -1,10 +1,21 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { brandingQueryOptions, DEFAULT_BRANDING } from "@/shared/api/den-api";
+import {
+  getActiveHostRuntime,
+  resolveHostAssetUrl,
+} from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
+import { setHostStorageItem } from "@/shared/lib/host-storage";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 
 export function useWorkspaceBranding(): PublicBrandingView {
-  const query = useQuery(brandingQueryOptions());
+  const desktop = isDesktopRuntime();
+  const hasHost = !desktop || Boolean(getActiveHostRuntime().connectionId);
+  const query = useQuery({
+    ...brandingQueryOptions(),
+    enabled: hasHost,
+  });
   return query.data ?? DEFAULT_BRANDING;
 }
 
@@ -33,24 +44,27 @@ function upsertHeadMeta(name: string, content: string): void {
 const BOOT_BRAND_STORAGE_KEY = "den:boot-brand:v1";
 
 function persistBootBrand(branding: PublicBrandingView): void {
-  try {
-    const title = branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name;
-    localStorage.setItem(
-      BOOT_BRAND_STORAGE_KEY,
-      JSON.stringify({
-        hasCustomLogo: branding.hasCustomLogo,
-        logoUrl: branding.logoUrl,
-        themeColor: branding.themeColor,
-        title,
-      }),
-    );
-  } catch {
-    // 저장소 접근 불가 환경에서는 무시합니다.
-  }
+  const desktop = isDesktopRuntime();
+  const title = branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name;
+  // 데스크톱 초기 부팅 시점에는 활성 호스트가 확정되기 전이므로 커스텀 상대 /api/ 로고 경로는 저장하지 않습니다.
+  setHostStorageItem(
+    BOOT_BRAND_STORAGE_KEY,
+    JSON.stringify({
+      hasCustomLogo: desktop ? false : branding.hasCustomLogo,
+      logoUrl: desktop ? DEFAULT_BRANDING.logoUrl : branding.logoUrl,
+      themeColor: branding.themeColor,
+      title,
+    }),
+  );
 }
 
 export function BrandingHeadSync() {
-  const brandingQuery = useQuery(brandingQueryOptions());
+  const desktop = isDesktopRuntime();
+  const hasHost = !desktop || Boolean(getActiveHostRuntime().connectionId);
+  const brandingQuery = useQuery({
+    ...brandingQueryOptions(),
+    enabled: hasHost,
+  });
   const branding = brandingQuery.data ?? DEFAULT_BRANDING;
   const loadedBranding = brandingQuery.data;
 
@@ -60,11 +74,11 @@ export function BrandingHeadSync() {
     upsertHeadMeta("apple-mobile-web-app-title", branding.name);
     upsertHeadLink("icon", {
       type: branding.hasCustomLogo ? "image/png" : "image/svg+xml",
-      href: branding.faviconUrl,
+      href: resolveHostAssetUrl(branding.faviconUrl),
     });
     upsertHeadLink("apple-touch-icon", {
       sizes: "180x180",
-      href: branding.appleTouchIconUrl,
+      href: resolveHostAssetUrl(branding.appleTouchIconUrl),
     });
   }, [
     branding.appleTouchIconUrl,

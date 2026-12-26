@@ -49,10 +49,18 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   await app.register(fastifyWebsocket);
   app.get(MessagingWsGateway).registerRoute(fastify);
 
+  const allowedOrigins = Array.from(
+    new Set([
+      ...env.WEB_ORIGIN.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      "coop://app",
+      "coop-dev://app",
+    ]),
+  );
+
   app.enableCors({
-    origin: env.WEB_ORIGIN.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
+    origin: allowedOrigins,
     credentials: true,
     exposedHeaders: ["X-Trace-Id"],
   });

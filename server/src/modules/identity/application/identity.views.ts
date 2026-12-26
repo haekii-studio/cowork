@@ -201,8 +201,22 @@ export interface LoginDeviceLimitChallengeView {
   activeSessions: UserSessionView[];
 }
 
+export interface BearerSessionTokensView {
+  accessToken: string;
+  expiresAt: string;
+  sessionId: string;
+}
+
+export interface WsTicketView {
+  ticket: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+}
+
+export type AuthUserWithOptionalTokenView = UserView & Partial<BearerSessionTokensView>;
+
 export type LoginResponseView =
-  | (UserView & { mfaRequired?: false; deviceLimitExceeded?: false })
+  | (AuthUserWithOptionalTokenView & { mfaRequired?: false; deviceLimitExceeded?: false })
   | LoginMfaChallengeView
   | LoginDeviceLimitChallengeView;
 

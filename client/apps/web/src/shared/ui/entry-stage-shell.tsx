@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
@@ -21,7 +22,7 @@ export function CoopEntryBrandMark({
   if (useWorkspaceLogo && branding?.hasCustomLogo) {
     return (
       <img
-        src={branding.logoUrl}
+        src={resolveHostAssetUrl(branding.logoUrl)}
         alt=""
         width={size}
         height={size}

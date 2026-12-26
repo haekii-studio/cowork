@@ -1,6 +1,8 @@
 import path from "node:path";
 import { BrowserWindow, app, session, shell } from "electron";
 import { DESKTOP_IPC_CHANNELS } from "@coop/desktop-contract";
+import { BackgroundHostMonitor } from "./background-host-monitor.js";
+import { HostIdentityGuard } from "./host-client.js";
 import { readWindowState, registerIpcHandlers } from "./ipc.js";
 import { installRemoteHeaderFilter } from "./network-headers.js";
 import {
@@ -147,21 +149,39 @@ if (gotSingleInstanceLock) {
     mainWindow.focus();
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     const catalogStore = new SecureCatalogStore(app.getPath("userData"));
+    const hostGuard = new HostIdentityGuard();
+    const backgroundMonitor = new BackgroundHostMonitor({
+      hostGuard,
+      getMainWindow: () => mainWindow,
+      appVersion: app.getVersion(),
+    });
+
+    const initialCatalog = await catalogStore.load();
 
     installRemoteHeaderFilter(session.defaultSession, appScheme, devServerUrl);
     registerAppProtocolHandler({
       isDev,
       devServerUrl,
       staticRootDir: resolveStaticRootDir(),
+      catalogStore,
+      hostGuard,
+      appVersion: app.getVersion(),
     });
     registerIpcHandlers({
       getMainWindow: () => mainWindow,
       catalogStore,
+      hostGuard,
+      backgroundMonitor,
     });
 
     mainWindow = createMainWindow();
+    backgroundMonitor.syncCatalog(initialCatalog);
+
+    app.on("before-quit", () => {
+      backgroundMonitor.dispose();
+    });
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {

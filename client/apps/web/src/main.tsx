@@ -8,6 +8,8 @@ import { queryClient } from "@/app/providers/query-client";
 import { initThemeOnBoot } from "@/app/providers/theme-store";
 import { BootCoverController } from "@/app/router/boot-cover-controller";
 import { router } from "@/app/router/router";
+import { initDesktopHostCatalog } from "@/features/hosts/host-catalog-store";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "@fontsource-variable/jetbrains-mono";
 import "@/app/styles/den.css";
@@ -22,11 +24,19 @@ if (!rootEl) {
   throw new Error("#root 엘리먼트를 찾을 수 없습니다.");
 }
 
-createRoot(rootEl).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BootCoverController router={router} />
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+function mountApp() {
+  createRoot(rootEl!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <BootCoverController router={router} />
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+if (isDesktopRuntime()) {
+  void initDesktopHostCatalog().finally(mountApp);
+} else {
+  mountApp();
+}

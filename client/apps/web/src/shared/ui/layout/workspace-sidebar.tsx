@@ -2,8 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useDenTheme } from "@/app/providers/theme-store";
+import {
+  getBackgroundUnreadTotal,
+  useHostCatalogState,
+} from "@/features/hosts/host-catalog-store";
+import { HostSwitcherMenuSection } from "@/features/hosts/host-switcher";
 import { resolveRoomPref } from "@/features/messaging/room-prefs-adapter";
 import type { ChatRoomSummaryView, PublicBrandingView, UserView } from "@/shared/api/types";
+import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
@@ -40,13 +46,15 @@ export function WorkspaceSidebar({
   onLogout,
 }: WorkspaceSidebarProps) {
   const { crew } = useDenTheme();
+  const { catalog, backgroundState } = useHostCatalogState();
+  const bgUnreadTotal = getBackgroundUnreadTotal(backgroundState, catalog.activeConnectionId);
   const isAdmin = isAdminRole(user.role);
 
   const [channelsOpen, setChannelsOpen] = useState(
-    () => localStorage.getItem(CHANNELS_EXPANDED_KEY) !== "0",
+    () => getHostStorageItem(CHANNELS_EXPANDED_KEY) !== "0",
   );
   const [dmsOpen, setDmsOpen] = useState(
-    () => localStorage.getItem(DMS_EXPANDED_KEY) !== "0",
+    () => getHostStorageItem(DMS_EXPANDED_KEY) !== "0",
   );
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
   const wsMenuRef = useRef<HTMLDivElement>(null);
@@ -99,7 +107,7 @@ export function WorkspaceSidebar({
   const toggleChannels = () => {
     setChannelsOpen((prev) => {
       const next = !prev;
-      localStorage.setItem(CHANNELS_EXPANDED_KEY, next ? "1" : "0");
+      setHostStorageItem(CHANNELS_EXPANDED_KEY, next ? "1" : "0");
       return next;
     });
   };
@@ -107,7 +115,7 @@ export function WorkspaceSidebar({
   const toggleDms = () => {
     setDmsOpen((prev) => {
       const next = !prev;
-      localStorage.setItem(DMS_EXPANDED_KEY, next ? "1" : "0");
+      setHostStorageItem(DMS_EXPANDED_KEY, next ? "1" : "0");
       return next;
     });
   };
@@ -125,15 +133,24 @@ export function WorkspaceSidebar({
           <span className="text-[14.5px] font-semibold tracking-[-0.02em] text-normal truncate">
             {branding.name}
           </span>
+          {bgUnreadTotal > 0 ? (
+            <span
+              className="min-w-[16px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums shrink-0"
+              aria-label={`다른 서버 미읽음 알림 ${bgUnreadTotal}건`}
+            >
+              {bgUnreadTotal > 99 ? "99+" : bgUnreadTotal}
+            </span>
+          ) : null}
           <Icon name="chevron-down" size={13} className="text-quiet" />
         </button>
 
         {wsMenuOpen ? (
           <div
-            className="absolute left-0 top-12 z-40 w-[208px] coop-menu-popover"
+            className="absolute left-0 top-12 z-40 w-[232px] coop-menu-popover"
             role="menu"
             aria-label="워크스페이스 메뉴"
           >
+            <HostSwitcherMenuSection onClose={() => setWsMenuOpen(false)} />
             <Link
               to="/account"
               className="coop-menu-item"

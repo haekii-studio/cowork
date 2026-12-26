@@ -73,6 +73,8 @@ class InMemoryBrandingQuery implements BrandingQuery {
     const custom = b.hasCustomLogo();
     const v = b.logoVersion;
     return {
+      hostId: b.hostId,
+      serverVersion: WorkspaceBranding.SERVER_VERSION,
       name: b.name,
       tagline: b.tagline,
       themeColor: b.themeColor,
@@ -186,6 +188,8 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     const service = new BrandingService(tx, clock, query, repo, storage);
 
     const initial = await service.getPublicBranding();
+    expect(initial.hostId).toBeTruthy();
+    expect(initial.serverVersion).toBe(WorkspaceBranding.SERVER_VERSION);
     expect(initial.hasCustomLogo).toBe(false);
     expect(initial.logoUrl).toBe("/brand/default-logo.svg");
     expect(tx.readTxCount).toBe(1);
@@ -200,11 +204,14 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
       allowedProjectIds: null,
     };
 
-    await service.updateBranding(principal, {
+    const updatedBranding = await service.updateBranding(principal, {
       name: "Haekii <HQ>",
       tagline: "우리 팀 AI 본부",
       themeColor: "#1b1f2a",
     });
+    expect(updatedBranding.hostId).toBe(repo.current?.hostId);
+    expect(updatedBranding.serverVersion).toBe(WorkspaceBranding.SERVER_VERSION);
+    const persistedHostId = updatedBranding.hostId;
     expect(tx.writeTxCount).toBe(1);
 
     const uploaded = await service.uploadLogoSet(principal, {
@@ -215,6 +222,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
       icon512: { mimeType: "image/png", dataBase64: MINIMAL_PNG_BASE64 },
     });
 
+    expect(uploaded.hostId).toBe(persistedHostId);
     expect(uploaded.hasCustomLogo).toBe(true);
     expect(uploaded.logoVersion).toBe(1);
     expect(uploaded.logoUrl).toBe("/api/v1/branding/assets/logo?v=1");
@@ -240,6 +248,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     expect(rendered).toContain('href="/api/v1/branding/assets/apple-touch-icon?v=1"');
 
     const reset = await service.resetLogo(principal);
+    expect(reset.hostId).toBe(persistedHostId);
     expect(reset.hasCustomLogo).toBe(false);
     expect(reset.logoVersion).toBe(2);
     expect(reset.logoUrl).toBe("/brand/default-logo.svg");

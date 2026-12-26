@@ -54,7 +54,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
 
     const identityFacade: IdentityFacade = {
       authenticatePat: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
+      authenticateBearerToken: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
       authenticateSessionToken: async () => null,
+      consumeWsTicket: async () => null,
       verifyOAuthAccessToken: async () => null,
       provisionOAuthClient: async (params) => ({
         clientId: `den_app_${params.appSlug}`,

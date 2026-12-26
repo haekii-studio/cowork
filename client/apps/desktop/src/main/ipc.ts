@@ -3,11 +3,17 @@ import {
   ConnectionCatalogDocumentSchema,
   DESKTOP_IPC_CHANNELS,
   DesktopPlatformInfoSchema,
+  HostProbeRequestSchema,
+  HostProbeResultSchema,
+  HostVerifyRequestSchema,
+  HostVerifyResultSchema,
   LocalProviderSummaryListSchema,
   OpenExternalRequestSchema,
   WindowStateSchema,
   type WindowState,
 } from "@coop/desktop-contract";
+import type { BackgroundHostMonitor } from "./background-host-monitor.js";
+import { probeCoopHost, type HostIdentityGuard } from "./host-client.js";
 import type { SecureCatalogStore } from "./secure-catalog.js";
 
 function isTrustedSender(event: IpcMainInvokeEvent, mainWindow: BrowserWindow): boolean {
@@ -42,6 +48,8 @@ function resolvePlatform(): "win32" | "darwin" | "linux" {
 export function registerIpcHandlers(options: {
   getMainWindow: () => BrowserWindow | null;
   catalogStore: SecureCatalogStore;
+  hostGuard: HostIdentityGuard;
+  backgroundMonitor: BackgroundHostMonitor;
 }): void {
   const requireWindow = (event: IpcMainInvokeEvent): BrowserWindow => {
     const win = options.getMainWindow();
@@ -107,7 +115,41 @@ export function registerIpcHandlers(options: {
   ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsSetCatalog, async (event, rawCatalog: unknown) => {
     requireWindow(event);
     const parsed = ConnectionCatalogDocumentSchema.parse(rawCatalog);
-    return options.catalogStore.save(parsed);
+    const saved = await options.catalogStore.save(parsed);
+    options.hostGuard.syncWithProfiles(saved.profiles);
+    options.backgroundMonitor.syncCatalog(saved);
+    return saved;
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsProbe, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { serverUrl } = HostProbeRequestSchema.parse(rawInput);
+    const probed = await probeCoopHost(serverUrl);
+    return HostProbeResultSchema.parse(probed);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsVerifyConnection, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { connectionId } = HostVerifyRequestSchema.parse(rawInput);
+    const catalog = await options.catalogStore.getCachedSnapshot();
+    const profile = catalog.profiles[connectionId];
+    if (!profile) {
+      return HostVerifyResultSchema.parse({
+        ok: false,
+        connectionId,
+        reason: "NOT_FOUND",
+        expectedHostId: null,
+        actualHostId: null,
+        errorMessage: "등록되지 않은 Co-op 호스트입니다.",
+      });
+    }
+    const verified = await options.hostGuard.verify(profile);
+    return HostVerifyResultSchema.parse(verified);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsGetBackgroundState, (event) => {
+    requireWindow(event);
+    return options.backgroundMonitor.getStateSnapshot();
   });
 
   // Phase 3에서 Claude · Codex · Antigravity 드라이버 레지스트리로 연결합니다.

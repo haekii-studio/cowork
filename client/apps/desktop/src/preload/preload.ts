@@ -4,6 +4,10 @@ import type {
   ConnectionCatalogDocument,
   DesktopBridge,
   DesktopPlatformInfo,
+  HostBackgroundStateMap,
+  HostNotificationActivated,
+  HostProbeResult,
+  HostVerifyResult,
   LocalProviderSummary,
   WindowState,
 } from "@coop/desktop-contract";
@@ -56,6 +60,45 @@ const bridge: DesktopBridge = {
         DESKTOP_IPC_CHANNELS.hostsSetCatalog,
         catalog,
       ) as Promise<ConnectionCatalogDocument>,
+    probe: (serverUrl: string) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.hostsProbe, {
+        serverUrl,
+      }) as Promise<HostProbeResult>,
+    verifyConnection: (connectionId: string) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.hostsVerifyConnection, {
+        connectionId,
+      }) as Promise<HostVerifyResult>,
+    getBackgroundState: () =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.hostsGetBackgroundState,
+      ) as Promise<HostBackgroundStateMap>,
+    onBackgroundChanged: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (typeof payload === "object" && payload !== null) {
+          listener(payload as HostBackgroundStateMap);
+        }
+      };
+      ipcRenderer.on(DESKTOP_IPC_CHANNELS.hostsBackgroundChanged, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.hostsBackgroundChanged, handler);
+      };
+    },
+    onNotificationActivated: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (
+          typeof payload === "object" &&
+          payload !== null &&
+          "connectionId" in payload &&
+          typeof (payload as { connectionId?: unknown }).connectionId === "string"
+        ) {
+          listener(payload as HostNotificationActivated);
+        }
+      };
+      ipcRenderer.on(DESKTOP_IPC_CHANNELS.hostsNotificationActivated, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.hostsNotificationActivated, handler);
+      };
+    },
   },
   providers: {
     list: () =>

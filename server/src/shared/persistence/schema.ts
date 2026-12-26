@@ -1119,6 +1119,7 @@ export const assistantApprovals = pgTable(
 
 export const workspaceBranding = pgTable("workspace_branding", {
   id: text("id").primaryKey(),
+  hostId: uuid("host_id").notNull().defaultRandom(),
   name: text("name").notNull().default("Co-op"),
   tagline: text("tagline").notNull().default("팀의 대화와 사내 앱이 모이는 공간"),
   themeColor: text("theme_color").notNull().default("#111318"),

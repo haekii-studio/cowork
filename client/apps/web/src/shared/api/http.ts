@@ -1,3 +1,9 @@
+import {
+  buildAuthHeaders,
+  getFetchCredentials,
+  resolveApiUrl,
+} from "./host-connection";
+
 export interface ProblemDetailsPayload {
   title: string;
   status: number;
@@ -24,15 +30,15 @@ export class ProblemDetailsError extends Error {
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
+  const headers = buildAuthHeaders(init?.headers);
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     ...init,
     headers,
-    credentials: "include",
+    credentials: getFetchCredentials(),
   });
 
   if (res.status === 204) {

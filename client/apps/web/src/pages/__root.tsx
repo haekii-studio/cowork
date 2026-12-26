@@ -3,9 +3,12 @@ import { createRootRouteWithContext, Link, Outlet, type ErrorComponentProps } fr
 import { Button, ToastProvider } from "@haekii-studio/ui-react";
 import { BrandingHeadSync, useWorkspaceBranding } from "@/app/providers/branding-sync";
 import { RouteProgressBar } from "@/app/router/route-progress-bar";
+import { DesktopHostBridgeSync } from "@/features/hosts/desktop-host-bridge-sync";
+import { hasUsableActiveHost } from "@/features/hosts/host-catalog-store";
 import { brandingQueryOptions } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { DenEmptyState } from "@/shared/ui/den-empty-state";
 
 export interface RouterContext {
@@ -13,7 +16,12 @@ export interface RouterContext {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  loader: ({ context }) => prefetchQuiet(context.queryClient, brandingQueryOptions()),
+  loader: ({ context }) => {
+    if (isDesktopRuntime() && !hasUsableActiveHost()) {
+      return Promise.resolve();
+    }
+    return prefetchQuiet(context.queryClient, brandingQueryOptions());
+  },
   component: RootLayout,
   notFoundComponent: RootNotFound,
   errorComponent: RootError,
@@ -25,6 +33,7 @@ function RootLayout() {
   return (
     <ToastProvider label={`${branding.name} 알림`}>
       <BrandingHeadSync />
+      <DesktopHostBridgeSync />
       <RouteProgressBar />
       <Outlet />
     </ToastProvider>

@@ -1,10 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
 import { protocol } from "electron";
+import type { HostIdentityGuard } from "./host-client.js";
+import type { SecureCatalogStore } from "./secure-catalog.js";
 
 export const APP_HOST = "app";
 export const PROD_APP_SCHEME = "coop";
 export const DEV_APP_SCHEME = "coop-dev";
+const HOST_PROXY_PREFIX = "/__coop_host/";
+const ALLOWED_PROXY_PATH_PREFIXES = ["/api/", "/oauth/", "/manifest.webmanifest", "/brand/"];
+const ALLOWED_REQUEST_HEADERS = new Set([
+  "content-type",
+  "accept",
+  "if-none-match",
+  "range",
+  "x-coop-auth-mode",
+  "x-coop-device-id",
+  "authorization",
+]);
+const STRIPPED_RESPONSE_HEADERS = new Set([
+  "content-encoding",
+  "content-length",
+  "transfer-encoding",
+  "set-cookie",
+]);
 
 const MIME_BY_EXT: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
@@ -148,10 +167,139 @@ async function proxyToDevServer(request: Request, devServerUrl: string): Promise
   }
 }
 
+function jsonProblemResponse(status: number, code: string, title: string, detail: string): Response {
+  return new Response(
+    JSON.stringify({ type: "about:blank", title, status, detail, code }),
+    {
+      status,
+      headers: { "content-type": "application/problem+json; charset=utf-8" },
+    },
+  );
+}
+
+function isPublicAuthOrBrandingPath(upstreamPath: string): boolean {
+  if (upstreamPath === "/api/v1/branding" || upstreamPath === "/api/v1/auth/setup-status") {
+    return true;
+  }
+  if (upstreamPath === "/api/v1/auth/setup" || upstreamPath === "/api/v1/auth/login") {
+    return true;
+  }
+  return upstreamPath.startsWith("/api/v1/auth/login/") || upstreamPath.startsWith("/brand/");
+}
+
+async function proxyToCoopHost(
+  request: Request,
+  parsedUrl: URL,
+  options: {
+    catalogStore: SecureCatalogStore;
+    hostGuard: HostIdentityGuard;
+    appVersion: string;
+  },
+): Promise<Response> {
+  const rest = parsedUrl.pathname.slice(HOST_PROXY_PREFIX.length);
+  const slashIndex = rest.indexOf("/");
+  if (slashIndex <= 0) {
+    return jsonProblemResponse(400, "INVALID_HOST_PROXY_PATH", "Bad Request", "잘못된 호스트 프록시 경로입니다.");
+  }
+
+  let connectionId: string;
+  try {
+    connectionId = decodeURIComponent(rest.slice(0, slashIndex));
+  } catch {
+    return jsonProblemResponse(400, "INVALID_HOST_PROXY_PATH", "Bad Request", "호스트 식별자를 해석할 수 없습니다.");
+  }
+
+  const upstreamPath = rest.slice(slashIndex);
+  const isAllowedPath = ALLOWED_PROXY_PATH_PREFIXES.some(
+    (prefix) => upstreamPath === prefix || upstreamPath.startsWith(prefix),
+  );
+  if (!isAllowedPath) {
+    return jsonProblemResponse(403, "HOST_PROXY_PATH_FORBIDDEN", "Forbidden", "허용되지 않은 호스트 경로입니다.");
+  }
+
+  const catalog = await options.catalogStore.getCachedSnapshot();
+  const profile = catalog.profiles[connectionId];
+  if (!profile) {
+    return jsonProblemResponse(404, "HOST_NOT_FOUND", "Not Found", "등록되지 않은 Co-op 호스트입니다.");
+  }
+
+  const credential = catalog.credentials[connectionId];
+  const headers = new Headers();
+  request.headers.forEach((value, key) => {
+    const lower = key.toLowerCase();
+    if (ALLOWED_REQUEST_HEADERS.has(lower)) {
+      headers.set(key, value);
+    }
+  });
+  headers.set("User-Agent", `Co-op Desktop/${options.appVersion} (${process.platform})`);
+  if (!headers.has("x-coop-device-id") && catalog.deviceId) {
+    headers.set("X-Coop-Device-Id", catalog.deviceId);
+  }
+
+  const isPublic = isPublicAuthOrBrandingPath(upstreamPath);
+  const shouldAttachStoredToken =
+    !headers.has("authorization") && Boolean(credential?.accessToken) && !isPublic;
+  const shouldVerifyHostIdentity =
+    headers.has("authorization") || shouldAttachStoredToken;
+
+  if (shouldVerifyHostIdentity) {
+    const verified = await options.hostGuard.ensureVerifiedBeforeAuth(profile);
+    if (!verified.ok) {
+      return jsonProblemResponse(
+        409,
+        "HOST_IDENTITY_MISMATCH",
+        "Host Identity Verification Failed",
+        verified.detail,
+      );
+    }
+  }
+
+  if (shouldAttachStoredToken && credential?.accessToken) {
+    headers.set("Authorization", `Bearer ${credential.accessToken}`);
+  }
+
+  const upstreamUrl = new URL(`${upstreamPath}${parsedUrl.search}`, profile.serverUrl);
+  const init: RequestInit = {
+    method: request.method,
+    headers,
+    redirect: "manual",
+  };
+
+  if (request.method !== "GET" && request.method !== "HEAD" && request.body) {
+    init.body = await request.arrayBuffer();
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(upstreamUrl.toString(), init);
+  } catch (err: unknown) {
+    const detail = err instanceof Error ? err.message : "Co-op 호스트에 연결하지 못했습니다.";
+    return jsonProblemResponse(502, "HOST_UNREACHABLE", "Bad Gateway", detail);
+  }
+
+  const responseHeaders = new Headers();
+  upstreamRes.headers.forEach((value, key) => {
+    if (!STRIPPED_RESPONSE_HEADERS.has(key.toLowerCase())) {
+      responseHeaders.set(key, value);
+    }
+  });
+
+  // 204/304 응답은 본문을 포함하면 Electron Response 생성자가 예외를 던집니다.
+  const hasNullBody = upstreamRes.status === 204 || upstreamRes.status === 205 || upstreamRes.status === 304;
+  return new Response(hasNullBody ? null : upstreamRes.body, {
+    status: upstreamRes.status,
+    statusText: upstreamRes.statusText,
+    headers: responseHeaders,
+  });
+}
+
 export function registerAppProtocolHandler(options: {
   isDev: boolean;
   devServerUrl: string | null;
   staticRootDir: string;
+  catalogStore: SecureCatalogStore;
+  hostGuard: HostIdentityGuard;
+  appVersion: string;
 }): void {
   const scheme = getAppScheme(options.isDev);
   const realRoot =
@@ -160,11 +308,19 @@ export function registerAppProtocolHandler(options: {
       : path.resolve(options.staticRootDir);
 
   protocol.handle(scheme, async (request) => {
+    const parsed = new URL(request.url);
+    if (parsed.host === APP_HOST && parsed.pathname.startsWith(HOST_PROXY_PREFIX)) {
+      return proxyToCoopHost(request, parsed, {
+        catalogStore: options.catalogStore,
+        hostGuard: options.hostGuard,
+        appVersion: options.appVersion,
+      });
+    }
+
     if (options.isDev && options.devServerUrl) {
       return proxyToDevServer(request, options.devServerUrl);
     }
 
-    const parsed = new URL(request.url);
     if (parsed.host !== APP_HOST) {
       return new Response("Not Found", { status: 404 });
     }

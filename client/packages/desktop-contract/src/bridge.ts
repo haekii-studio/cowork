@@ -2,6 +2,10 @@ import type {
   ConnectionCatalogDocument,
   DesktopCapabilities,
   DesktopPlatformInfo,
+  HostBackgroundStateMap,
+  HostNotificationActivated,
+  HostProbeResult,
+  HostVerifyResult,
   LocalProviderSummary,
   WindowState,
 } from "./schemas.js";
@@ -24,6 +28,11 @@ export interface DesktopBridge {
   readonly hosts: {
     getCatalog(): Promise<ConnectionCatalogDocument>;
     setCatalog(catalog: ConnectionCatalogDocument): Promise<ConnectionCatalogDocument>;
+    probe?(serverUrl: string): Promise<HostProbeResult>;
+    verifyConnection?(connectionId: string): Promise<HostVerifyResult>;
+    getBackgroundState?(): Promise<HostBackgroundStateMap>;
+    onBackgroundChanged?(listener: (state: HostBackgroundStateMap) => void): () => void;
+    onNotificationActivated?(listener: (payload: HostNotificationActivated) => void): () => void;
   };
   readonly providers: {
     list(): Promise<LocalProviderSummary[]>;

@@ -1,10 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Callout, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import {
+  getActiveHostProfile,
+  hasUsableActiveHost,
+  saveActiveHostSession,
+} from "@/features/hosts/host-catalog-store";
 import { denApi, denQueryKeys } from "@/shared/api/den-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/setup")({
@@ -14,6 +20,9 @@ export const Route = createFileRoute("/setup")({
   beforeLoad: async ({ search }) => {
     if (search.preview === "1") {
       return;
+    }
+    if (isDesktopRuntime() && !hasUsableActiveHost()) {
+      throw redirect({ to: "/connect" });
     }
     let alreadyInitialized = false;
     try {
@@ -48,7 +57,18 @@ function InitialSetupPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const hostLabel = typeof window !== "undefined" ? window.location.host || "coop.local" : "coop.local";
+  const activeHostProfile = isDesktopRuntime() ? getActiveHostProfile() : null;
+  const hostLabel = activeHostProfile
+    ? (() => {
+        try {
+          return new URL(activeHostProfile.serverUrl).host;
+        } catch {
+          return activeHostProfile.serverUrl;
+        }
+      })()
+    : typeof window !== "undefined"
+      ? window.location.host || "coop.local"
+      : "coop.local";
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,6 +87,12 @@ function InitialSetupPage() {
         email: email.trim(),
         password,
       });
+      if (isDesktopRuntime() && user.accessToken) {
+        await saveActiveHostSession({
+          accessToken: user.accessToken,
+          expiresAt: user.expiresAt ?? null,
+        });
+      }
       queryClient.setQueryData(denQueryKeys.me, user);
 
       try {
@@ -106,7 +132,17 @@ function InitialSetupPage() {
             <CoopEntryBrandMark useWorkspaceLogo={false} />
             <span className="text-[13px] font-medium text-normal">Co-op</span>
           </div>
-          <span className="font-mono text-[12px] text-quiet">{hostLabel}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[12px] text-quiet">{hostLabel}</span>
+            {isDesktopRuntime() ? (
+              <Link
+                to="/connect"
+                className="text-[12px] text-quiet hover:text-normal underline-offset-2 hover:underline"
+              >
+                변경
+              </Link>
+            ) : null}
+          </div>
         </>
       }
     >
