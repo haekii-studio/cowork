@@ -97,88 +97,6 @@
    모든 색·여백·반경·그림자는 --hkui-sys-* / --hkui-thm-* 토큰만 사용합니다.
    ========================================================================== */
 
-.cowork-app-shell {
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background-color: var(--hkui-sys-color-surface-lowered);
-}
-
-/* 모달 dialog 또는 모바일 더보기 시트가 열려 있는 동안 앱 쉘 내부 스크롤 컨테이너도 함께 잠근다 */
-.cowork-app-shell:has(dialog:modal, .cowork-phone-more-sheet)
-  :is(
-    .cowork-page-scroll,
-    .cowork-inbox-list-scroll,
-    .cowork-inbox-detail-scroll,
-    .cowork-chat-scroll,
-    .cowork-explore-launcher
-  ) {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-.cowork-app-shell[data-dragging] {
-  user-select: none;
-  cursor: col-resize;
-}
-
-.cowork-shell-stage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  overflow: hidden;
-}
-
-/* 좌측 사이드바 레일 */
-.cowork-rail {
-  position: relative;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-xs);
-  background-color: var(--hkui-sys-color-surface-lowered);
-  overflow: hidden;
-}
-
-.cowork-rail[data-collapsed] {
-  width: 60px;
-  align-items: center;
-  padding-inline: var(--hkui-sys-space-2xs);
-}
-
-.cowork-rail-nav {
-  flex: 1;
-  min-height: 0;
-}
-
-.cowork-rail-nav .hkui-sidebar-navigation-footer {
-  border-block-start: 0;
-  padding-block-start: var(--hkui-sys-space-xs);
-}
-
-.cowork-rail-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hkui-sys-space-xs);
-  min-height: 36px;
-}
-
-.cowork-rail[data-collapsed] .cowork-rail-header {
-  justify-content: center;
-}
-
-.cowork-brand-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hkui-sys-space-xs);
-  min-width: 0;
-  padding: var(--hkui-sys-space-3xs);
-  border-radius: var(--hkui-sys-radius-m);
-}
-
 .cowork-brand-mark {
   width: 28px;
   height: 28px;
@@ -190,14 +108,6 @@
   background-color: var(--hkui-sys-color-surface-raised);
   border: 1px solid var(--hkui-sys-color-surface-border);
   overflow: hidden;
-}
-
-.cowork-rail-header .cowork-brand-mark {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background-color: transparent;
 }
 
 .cowork-brand-mark[data-size="m"] {
@@ -222,128 +132,6 @@
   height: 100%;
   display: block;
   object-fit: contain;
-}
-
-.cowork-brand-name {
-  font-size: var(--hkui-sys-font-size-m);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cowork-space-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hkui-sys-space-xs);
-  padding: var(--hkui-sys-space-2xs) var(--hkui-sys-space-xs);
-  border-radius: var(--hkui-sys-radius-m);
-  color: var(--hkui-sys-color-text-normal);
-  font-weight: 600;
-  font-size: var(--hkui-sys-font-size-s);
-  transition: background-color var(--hkui-sys-transition-fast);
-}
-
-.cowork-space-back:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
-}
-
-.cowork-space-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cowork-me-trigger {
-  padding: 2px;
-  border-radius: var(--hkui-sys-radius-field);
-}
-
-.cowork-rail-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hkui-sys-space-s);
-  align-items: stretch;
-}
-
-.cowork-rail-utility {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hkui-sys-space-3xs);
-}
-
-.cowork-rail[data-collapsed] .cowork-rail-footer {
-  align-items: center;
-}
-
-/* 테두리 없는 면 기반 프로필 행: 평소에는 사이드바에 자연스럽게 스며들고 호버·열림 시 은은한 면만 켠다 */
-.cowork-user-box {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--hkui-sys-space-s);
-  padding: var(--hkui-sys-space-xs);
-  border: 0;
-  border-radius: var(--hkui-sys-radius-field);
-  corner-shape: var(--hkui-sys-corner-field);
-  background-color: transparent;
-  color: var(--hkui-sys-color-text-normal);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color var(--hkui-sys-transition-fast);
-}
-
-.cowork-user-box:hover,
-.cowork-user-box[data-open] {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
-}
-
-.cowork-user-box:focus-visible {
-  outline: var(--hkui-sys-focus-ring);
-  outline-offset: var(--hkui-sys-focus-ring-offset);
-}
-
-.cowork-user-box-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.cowork-user-box-name {
-  font-size: var(--hkui-sys-font-size-s);
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cowork-user-box-email {
-  font-size: var(--hkui-sys-font-size-xs);
-  color: var(--hkui-sys-color-text-quiet);
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cowork-user-box-more {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  color: var(--hkui-sys-color-text-quiet);
-  transition: color var(--hkui-sys-transition-fast);
-}
-
-.cowork-user-box:hover .cowork-user-box-more,
-.cowork-user-box[data-open] .cowork-user-box-more {
-  color: var(--hkui-sys-color-text-normal);
 }
 
 /* 패널 경계선 정중앙에 포개지는 발광 리사이저 (중앙이 살짝 두껍고 위아래로 옅어지는 선) */
@@ -480,79 +268,6 @@
   top: var(--hkui-sys-space-s);
   outline: var(--hkui-sys-focus-ring);
   outline-offset: var(--hkui-sys-focus-ring-offset);
-}
-
-/* 본문 Surface — Split(기본) vs Inset */
-.cowork-surface-wrap {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-xs) var(--hkui-sys-space-xs) 0;
-}
-
-.cowork-surface {
-  --cowork-inset-radius: calc(var(--hkui-sys-radius-box) + 6px);
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background-color: var(--hkui-sys-color-surface-default);
-  border: var(--hkui-sys-border-width-s, 1px) solid var(--hkui-sys-color-surface-border);
-  border-radius: var(--cowork-inset-radius);
-  corner-shape: squircle;
-  box-shadow: var(--hkui-sys-shadow-s);
-}
-
-/* Inset 모드에서 View Transition Top-Layer 스냅샷이 둥근 초타원 모서리를 뚫고 직각으로 튀어나오지 않게 클리핑합니다. */
-@media (min-width: 768px) {
-  :root:has(.cowork-app-shell[data-cowork-layout="inset"])::view-transition-group(hkui-content),
-  :root:has(.cowork-app-shell[data-cowork-layout="inset"])::view-transition-image-pair(hkui-content) {
-    border-radius: calc(var(--hkui-sys-radius-box) + 5px);
-    corner-shape: squircle;
-    overflow: clip;
-  }
-
-  :root:has(.cowork-app-shell[data-cowork-layout="inset"])::view-transition-old(hkui-content),
-  :root:has(.cowork-app-shell[data-cowork-layout="inset"])::view-transition-new(hkui-content) {
-    border-radius: inherit;
-    corner-shape: inherit;
-  }
-}
-
-.cowork-app-shell[data-cowork-layout="split"] .cowork-surface-wrap {
-  padding: 0;
-}
-
-.cowork-app-shell[data-cowork-layout="split"] .cowork-surface {
-  border-radius: 0;
-  border-top: 0;
-  border-inline-end: 0;
-  border-bottom: 0;
-  box-shadow: none;
-}
-
-.cowork-bottom-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hkui-sys-space-2xs);
-  padding: var(--hkui-sys-space-3xs) var(--hkui-sys-space-xs);
-  border: 0;
-  border-radius: var(--hkui-sys-radius-field);
-  background: transparent;
-  color: var(--hkui-sys-color-text-quiet);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background-color var(--hkui-sys-transition-fast),
-    color var(--hkui-sys-transition-fast);
-}
-
-.cowork-bottom-link:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
-  color: var(--hkui-sys-color-text-normal);
 }
 
 /* ==========================================================================
@@ -3795,59 +3510,13 @@
     overflow-x: clip;
   }
 
-  /* 모바일 일반 페이지는 네이티브 당겨서 새로고침(Pull-to-Refresh)을 위해 세로 문서 스크롤은 유지하되,
-     가로 오버플로우는 clip으로 차단해 칩 레일 드래그 시 페이지 전체가 좌우로 밀리지 않게 한다. */
-  .cowork-app-shell:not(:has(.cowork-msg-workspace[data-mobile-mode="room"])) {
-    height: auto;
-    min-height: 100dvh;
-    max-width: 100%;
-    overflow-x: clip;
-    overflow-y: visible;
-  }
-
-  .cowork-app-shell:not(:has(.cowork-msg-workspace[data-mobile-mode="room"]))
-    :is(
-      .cowork-shell-stage,
-      .cowork-surface-wrap,
-      .cowork-surface,
-      .cowork-route-content,
-      .cowork-page-frame,
-      .cowork-page-scroll,
-      .cowork-msg-workspace[data-mobile-mode="list"],
-      .cowork-msg-list-pane,
-      .cowork-msg-list-scroll
-    ) {
-    height: auto;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: clip;
-    overflow-y: visible;
-    overscroll-behavior-y: auto;
-  }
-
-  .cowork-app-shell:not(:has(.cowork-msg-workspace[data-mobile-mode="room"])) .cowork-page-bar {
-    position: fixed;
-    inset: 0 0 auto 0;
-  }
-
   .cowork-desktop-only,
-  .cowork-rail,
   .cowork-split-resizer {
     display: none;
   }
 
   .cowork-mobile-only {
     display: inline-flex;
-  }
-
-  .cowork-surface-wrap {
-    padding: 0;
-  }
-
-  .cowork-surface {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
   }
 
   .cowork-page-inner {
@@ -5470,97 +5139,6 @@
     opacity: 1;
     transform: none;
   }
-}
-
-/* 인라인 승인 카드 (헤어라인 카드) */
-.cowork-approval-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hkui-sys-space-s);
-  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-m);
-  border: 1px solid var(--hkui-sys-color-surface-border);
-  border-radius: var(--hkui-sys-radius-box);
-  corner-shape: var(--hkui-sys-corner-box);
-  background-color: var(--hkui-sys-color-surface-raised);
-  color: var(--hkui-sys-color-text-normal);
-}
-
-.cowork-approval-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hkui-sys-space-s);
-}
-
-.cowork-approval-title-group {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hkui-sys-space-xs);
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.cowork-approval-title {
-  font-size: var(--hkui-sys-font-size-s);
-  font-weight: 600;
-}
-
-.cowork-approval-summary {
-  margin: 0;
-  font-size: var(--hkui-sys-font-size-xs);
-  color: var(--hkui-sys-color-text-quiet);
-  line-height: 1.5;
-}
-
-.cowork-approval-kv {
-  margin: 0;
-  padding: var(--hkui-sys-space-xs) 0;
-  border-top: 1px solid var(--hkui-sys-color-surface-border);
-  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--hkui-sys-space-xs) var(--hkui-sys-space-m);
-}
-
-.cowork-approval-kv-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.cowork-approval-kv-item dt {
-  font-family: var(--hkui-sys-font-family-code);
-  font-size: var(--hkui-sys-font-size-2xs);
-  color: var(--hkui-sys-color-text-quiet);
-}
-
-.cowork-approval-kv-item dd {
-  margin: 0;
-  font-size: var(--hkui-sys-font-size-xs);
-  color: var(--hkui-sys-color-text-normal);
-  word-break: break-word;
-}
-
-.cowork-approval-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--hkui-sys-space-xs);
-}
-
-.cowork-approval-raw {
-  font-size: var(--hkui-sys-font-size-2xs);
-  color: var(--hkui-sys-color-text-quiet);
-}
-
-.cowork-approval-raw summary {
-  cursor: pointer;
-}
-
-.cowork-approval-raw pre {
-  margin-top: var(--hkui-sys-space-xs);
 }
 
 /* 컴포저 호스트: 반드시 채팅 스트림(--_max-width = 46rem)과 정확히 같은 너비로 정렬 */

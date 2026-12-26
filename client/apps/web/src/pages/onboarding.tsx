@@ -70,7 +70,7 @@ function WorkspaceOnboardingPage() {
       .filter((r) => r.email.length > 0);
 
     if (validRows.length === 0) {
-      await navigate({ to: "/admin/bots" });
+      await navigate({ to: "/admin/agents" });
       return;
     }
 
@@ -93,7 +93,7 @@ function WorkspaceOnboardingPage() {
         title: `${validRows.length}명에게 초대장을 생성했어요`,
         color: "success",
       });
-      await navigate({ to: "/admin/bots" });
+      await navigate({ to: "/admin/agents" });
     } catch (err) {
       toast.show({
         title: "초대장 생성에 실패했어요",
@@ -118,7 +118,7 @@ function WorkspaceOnboardingPage() {
           <Button
             variant="plain"
             size="s"
-            render={<Link to="/admin/bots" />}
+            render={<Link to="/admin/agents" />}
           >
             건너뛰기
           </Button>
@@ -228,7 +228,7 @@ function WorkspaceOnboardingPage() {
                     variant="plain"
                     color="brand"
                     size="s"
-                    render={<Link to="/admin/bots" />}
+                    render={<Link to="/admin/agents" />}
                   >
                     연결
                   </Button>
@@ -244,7 +244,7 @@ function WorkspaceOnboardingPage() {
                     variant="plain"
                     color="brand"
                     size="s"
-                    render={<Link to="/admin/llm" />}
+                    render={<Link to="/admin/agents" search={{ tab: "settings" }} />}
                   >
                     설정
                   </Button>
@@ -266,7 +266,7 @@ function WorkspaceOnboardingPage() {
                 type="button"
                 variant="plain"
                 size="m"
-                render={<Link to="/admin/bots" />}
+                render={<Link to="/admin/agents" />}
               >
                 나중에 하기
               </Button>
