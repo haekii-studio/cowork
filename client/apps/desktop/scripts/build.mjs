@@ -16,7 +16,7 @@ await esbuild.build({
   platform: "node",
   target: "node24",
   format: "cjs",
-  external: ["electron"],
+  external: ["electron", "@anthropic-ai/claude-agent-sdk"],
   sourcemap: true,
   logLevel: "info",
 });

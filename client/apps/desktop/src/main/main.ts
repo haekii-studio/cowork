@@ -5,6 +5,9 @@ import { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { HostIdentityGuard } from "./host-client.js";
 import { readWindowState, registerIpcHandlers } from "./ipc.js";
 import { installRemoteHeaderFilter } from "./network-headers.js";
+import { ProcessTreeTracker } from "./process/windows-job.js";
+import { ProviderRegistry } from "./providers/provider-registry.js";
+import { ProviderStore } from "./providers/provider-store.js";
 import {
   getAppOriginUrl,
   getAppScheme,
@@ -52,6 +55,11 @@ function updateMacTrafficLights(win: BrowserWindow): void {
 function pushWindowState(win: BrowserWindow): void {
   if (win.isDestroyed()) return;
   win.webContents.send(DESKTOP_IPC_CHANNELS.windowStateChanged, readWindowState(win));
+}
+
+function sendToMainWindow(channel: string, payload: unknown): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(channel, payload);
 }
 
 function createMainWindow(): BrowserWindow {
@@ -150,15 +158,32 @@ if (gotSingleInstanceLock) {
   });
 
   app.whenReady().then(async () => {
-    const catalogStore = new SecureCatalogStore(app.getPath("userData"));
+    const userDataDir = app.getPath("userData");
+    const catalogStore = new SecureCatalogStore(userDataDir);
+    const providerStore = new ProviderStore(userDataDir);
+    const processTracker = new ProcessTreeTracker();
     const hostGuard = new HostIdentityGuard();
     const backgroundMonitor = new BackgroundHostMonitor({
       hostGuard,
       getMainWindow: () => mainWindow,
       appVersion: app.getVersion(),
     });
+    const providerRegistry = new ProviderRegistry({
+      store: providerStore,
+      tracker: processTracker,
+      userDataDir,
+      onStatusChanged: (summaries) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.providersStatusChanged, summaries);
+      },
+      onLoginStateChanged: (state) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.providersLoginStateChanged, state);
+      },
+      onTurnEvent: (event) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.providersTurnEvent, event);
+      },
+    });
 
-    const initialCatalog = await catalogStore.load();
+    const [initialCatalog] = await Promise.all([catalogStore.load(), providerStore.load()]);
 
     installRemoteHeaderFilter(session.defaultSession, appScheme, devServerUrl);
     registerAppProtocolHandler({
@@ -174,13 +199,20 @@ if (gotSingleInstanceLock) {
       catalogStore,
       hostGuard,
       backgroundMonitor,
+      providerRegistry,
     });
 
     mainWindow = createMainWindow();
     backgroundMonitor.syncCatalog(initialCatalog);
 
+    // UI 첫 렌더를 막지 않도록 초기 로컬 프로바이더 진단은 비동기로 수행합니다.
+    void providerRegistry.refresh({ force: false });
+
     app.on("before-quit", () => {
       backgroundMonitor.dispose();
+      void providerRegistry.dispose().finally(() => {
+        void processTracker.dispose();
+      });
     });
 
     app.on("activate", () => {

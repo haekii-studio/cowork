@@ -280,6 +280,8 @@ export function isServerVersionCompatible(
   return true;
 }
 
+// --- 로컬 프로바이더 3종 계약 (Phase 3) ---
+
 export const LocalProviderKindSchema = z.enum(["claude", "codex", "antigravity"]);
 
 export type LocalProviderKind = z.infer<typeof LocalProviderKindSchema>;
@@ -295,6 +297,42 @@ export const LocalProviderStatusSchema = z.enum([
 
 export type LocalProviderStatus = z.infer<typeof LocalProviderStatusSchema>;
 
+export const LocalProviderThinkingLevelSchema = z.enum([
+  "off",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+]);
+
+export type LocalProviderThinkingLevel = z.infer<typeof LocalProviderThinkingLevelSchema>;
+
+export const LocalProviderAuthMethodSchema = z.enum([
+  "claudeai",
+  "console",
+  "sso",
+  "chatgpt",
+  "apiKey",
+  "oauth-personal",
+  "oauth-business",
+  "gemini-api-key",
+]);
+
+export type LocalProviderAuthMethod = z.infer<typeof LocalProviderAuthMethodSchema>;
+
+export const LocalProviderModelOptionSchema = z.object({
+  id: z.string().min(1).max(160),
+  name: z.string().min(1).max(160),
+  isDefault: z.boolean().default(false),
+  isCustom: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+  favorite: z.boolean().default(false),
+  thinkingLevels: z.array(LocalProviderThinkingLevelSchema).default([]),
+  defaultThinking: LocalProviderThinkingLevelSchema.nullable().default(null),
+});
+
+export type LocalProviderModelOption = z.infer<typeof LocalProviderModelOptionSchema>;
+
 export const LocalProviderSummarySchema = z.object({
   instanceId: z.string().min(1),
   kind: LocalProviderKindSchema,
@@ -305,8 +343,296 @@ export const LocalProviderSummarySchema = z.object({
   version: z.string().nullable(),
   statusMessage: z.string().nullable(),
   checkedAt: z.string().datetime().nullable(),
+  minVersion: z.string().nullable().default(null),
+  authLabel: z.string().nullable().default(null),
+  cliLoginHint: z.string().nullable().default(null),
+  binaryPath: z.string().default(""),
+  homePath: z.string().default(""),
+  shadowHomePath: z.string().default(""),
+  launchArgs: z.string().default(""),
+  authMethod: LocalProviderAuthMethodSchema.nullable().default(null),
+  envKeys: z.array(z.string()).default([]),
+  models: z.array(LocalProviderModelOptionSchema).default([]),
+  customModels: z.array(z.string()).default([]),
+  favoriteModelIds: z.array(z.string()).default([]),
+  hiddenModelIds: z.array(z.string()).default([]),
+  isBuiltIn: z.boolean().default(false),
 });
 
 export type LocalProviderSummary = z.infer<typeof LocalProviderSummarySchema>;
 
 export const LocalProviderSummaryListSchema = z.array(LocalProviderSummarySchema);
+
+const INSTANCE_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+export const LocalProviderCreateRequestSchema = z.object({
+  instanceId: z
+    .string()
+    .regex(INSTANCE_ID_PATTERN, "인스턴스 ID는 영문 소문자·숫자·밑줄·하이픈만 허용됩니다.")
+    .optional(),
+  kind: LocalProviderKindSchema,
+  label: z.string().trim().min(1).max(80),
+  accentColor: z.string().trim().min(1).max(32).nullable().optional(),
+  binaryPath: z.string().max(1024).optional(),
+  homePath: z.string().max(1024).optional(),
+  shadowHomePath: z.string().max(1024).optional(),
+  launchArgs: z.string().max(2048).optional(),
+  authMethod: LocalProviderAuthMethodSchema.nullable().optional(),
+  env: z.record(z.string().min(1).max(128), z.string().max(8192)).optional(),
+  enabled: z.boolean().optional(),
+});
+
+export type LocalProviderCreateRequest = z.infer<typeof LocalProviderCreateRequestSchema>;
+
+export const LocalProviderUpdateRequestSchema = z.object({
+  instanceId: z.string().min(1).max(64),
+  label: z.string().trim().min(1).max(80).optional(),
+  accentColor: z.string().trim().min(1).max(32).nullable().optional(),
+  enabled: z.boolean().optional(),
+  binaryPath: z.string().max(1024).optional(),
+  homePath: z.string().max(1024).optional(),
+  shadowHomePath: z.string().max(1024).optional(),
+  launchArgs: z.string().max(2048).optional(),
+  authMethod: LocalProviderAuthMethodSchema.nullable().optional(),
+  envSet: z.record(z.string().min(1).max(128), z.string().max(8192)).optional(),
+  envRemoveKeys: z.array(z.string().min(1).max(128)).optional(),
+  customModels: z.array(z.string().trim().min(1).max(160)).max(50).optional(),
+  favoriteModelIds: z.array(z.string().trim().min(1).max(160)).max(100).optional(),
+  hiddenModelIds: z.array(z.string().trim().min(1).max(160)).max(200).optional(),
+});
+
+export type LocalProviderUpdateRequest = z.infer<typeof LocalProviderUpdateRequestSchema>;
+
+export const LocalProviderRemoveRequestSchema = z.object({
+  instanceId: z.string().min(1).max(64),
+});
+
+export type LocalProviderRemoveRequest = z.infer<typeof LocalProviderRemoveRequestSchema>;
+
+export const LocalProviderLoginRequestSchema = z.object({
+  instanceId: z.string().min(1).max(64),
+  method: LocalProviderAuthMethodSchema.optional(),
+  apiKey: z.string().trim().min(1).max(4096).optional(),
+});
+
+export type LocalProviderLoginRequest = z.infer<typeof LocalProviderLoginRequestSchema>;
+
+export const LocalProviderLoginInputRequestSchema = z.object({
+  instanceId: z.string().min(1).max(64),
+  flowId: z.string().min(1).max(128),
+  value: z.string().trim().min(1).max(4096),
+});
+
+export type LocalProviderLoginInputRequest = z.infer<typeof LocalProviderLoginInputRequestSchema>;
+
+export const LocalProviderLoginCancelRequestSchema = z.object({
+  instanceId: z.string().min(1).max(64),
+  flowId: z.string().min(1).max(128).optional(),
+});
+
+export type LocalProviderLoginCancelRequest = z.infer<typeof LocalProviderLoginCancelRequestSchema>;
+
+export const LocalProviderLoginPhaseSchema = z.enum([
+  "idle",
+  "starting",
+  "waiting_browser",
+  "waiting_code",
+  "verifying",
+  "completed",
+  "failed",
+  "cancelled",
+]);
+
+export type LocalProviderLoginPhase = z.infer<typeof LocalProviderLoginPhaseSchema>;
+
+export const LocalProviderLoginStateSchema = z.object({
+  instanceId: z.string().min(1),
+  flowId: z.string().nullable(),
+  phase: LocalProviderLoginPhaseSchema,
+  authorizationUrl: z.string().nullable(),
+  userCode: z.string().nullable(),
+  promptLabel: z.string().nullable(),
+  message: z.string().nullable(),
+});
+
+export type LocalProviderLoginState = z.infer<typeof LocalProviderLoginStateSchema>;
+
+export const LocalProviderHistoryEntrySchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().max(16_000),
+});
+
+export type LocalProviderHistoryEntry = z.infer<typeof LocalProviderHistoryEntrySchema>;
+
+export const LocalProviderRunTurnRequestSchema = z.object({
+  runId: z.string().min(1).max(120),
+  instanceId: z.string().min(1).max(64),
+  modelId: z.string().min(1).max(160),
+  thinkingLevel: LocalProviderThinkingLevelSchema.optional(),
+  prompt: z.string().min(1).max(32_000),
+  systemPrompt: z.string().max(8_000).optional(),
+  cwd: z.string().max(1024).optional(),
+  history: z.array(LocalProviderHistoryEntrySchema).max(30).default([]),
+  roomId: z.string().max(120).optional(),
+});
+
+export type LocalProviderRunTurnRequest = z.infer<typeof LocalProviderRunTurnRequestSchema>;
+
+export const LocalProviderCancelTurnRequestSchema = z.object({
+  runId: z.string().min(1).max(120),
+});
+
+export type LocalProviderCancelTurnRequest = z.infer<typeof LocalProviderCancelTurnRequestSchema>;
+
+export const LocalProviderApprovalResponseSchema = z.object({
+  runId: z.string().min(1).max(120),
+  requestId: z.string().min(1).max(160),
+  decision: z.enum(["approve", "approve_session", "reject"]),
+});
+
+export type LocalProviderApprovalResponse = z.infer<typeof LocalProviderApprovalResponseSchema>;
+
+export const LocalProviderToolCallSummarySchema = z.object({
+  callId: z.string().min(1),
+  toolName: z.string().min(1),
+  status: z.enum(["running", "completed", "failed"]),
+  summary: z.string().optional(),
+  inputPreview: z.string().optional(),
+  outputPreview: z.string().optional(),
+});
+
+export type LocalProviderToolCallSummary = z.infer<typeof LocalProviderToolCallSummarySchema>;
+
+export const LocalProviderTurnEventSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("started"),
+    runId: z.string().min(1),
+    instanceId: z.string().min(1),
+    modelId: z.string().min(1),
+    roomId: z.string().nullable().default(null),
+  }),
+  z.object({
+    type: z.literal("delta"),
+    runId: z.string().min(1),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal("reasoning"),
+    runId: z.string().min(1),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal("tool_call"),
+    runId: z.string().min(1),
+    toolCall: LocalProviderToolCallSummarySchema,
+  }),
+  z.object({
+    type: z.literal("approval_request"),
+    runId: z.string().min(1),
+    requestId: z.string().min(1),
+    toolName: z.string().min(1),
+    title: z.string().min(1),
+    summary: z.string(),
+    inputPreview: z.string().nullable().default(null),
+    allowSession: z.boolean().default(false),
+  }),
+  z.object({
+    type: z.literal("completed"),
+    runId: z.string().min(1),
+    instanceId: z.string().min(1),
+    modelId: z.string().min(1),
+    text: z.string(),
+    toolCalls: z.array(LocalProviderToolCallSummarySchema).default([]),
+  }),
+  z.object({
+    type: z.literal("error"),
+    runId: z.string().min(1),
+    message: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("cancelled"),
+    runId: z.string().min(1),
+  }),
+]);
+
+export type LocalProviderTurnEvent = z.infer<typeof LocalProviderTurnEventSchema>;
+
+// --- 로컬 MCP 자동 탐색 및 저장 계약 (Phase 3) ---
+
+export const LocalMcpKeyValueSchema = z.object({
+  name: z.string().min(1).max(200),
+  value: z.string().max(4096),
+  sensitive: z.boolean().default(false),
+  requiresInput: z.boolean().default(false),
+});
+
+export type LocalMcpKeyValue = z.infer<typeof LocalMcpKeyValueSchema>;
+
+export const LocalMcpTransportSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("stdio"),
+    command: z.string().trim().min(1).max(1024),
+    args: z.array(z.string().max(2048)).max(64).default([]),
+    env: z.array(LocalMcpKeyValueSchema).max(64).default([]),
+  }),
+  z.object({
+    type: z.literal("http"),
+    url: z.string().url().refine(isHttpOrHttpsUrl, {
+      message: "MCP HTTP URL은 http 또는 https여야 합니다.",
+    }),
+    headers: z.array(LocalMcpKeyValueSchema).max(64).default([]),
+  }),
+]);
+
+export type LocalMcpTransport = z.infer<typeof LocalMcpTransportSchema>;
+
+export const LocalMcpSourceSchema = z.object({
+  agent: z.enum(["Claude", "Codex", "Antigravity"]),
+  kind: LocalProviderKindSchema,
+  filePath: z.string().min(1),
+  projectPath: z.string().nullable().default(null),
+  disabled: z.boolean().default(false),
+});
+
+export type LocalMcpSource = z.infer<typeof LocalMcpSourceSchema>;
+
+export const DiscoveredLocalMcpServerSchema = z.object({
+  discoveryKey: z.string().min(1),
+  name: z.string().min(1).max(160),
+  transport: LocalMcpTransportSchema.nullable(),
+  unsupported: z.enum(["sse"]).nullable().default(null),
+  sources: z.array(LocalMcpSourceSchema),
+  valuesToEnter: z.array(z.string()).default([]),
+  droppedKeys: z.array(z.string()).default([]),
+  alreadySaved: z.boolean().default(false),
+});
+
+export type DiscoveredLocalMcpServer = z.infer<typeof DiscoveredLocalMcpServerSchema>;
+
+export const SavedLocalMcpServerSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(160),
+  enabled: z.boolean().default(true),
+  transport: LocalMcpTransportSchema,
+  sourceAgent: z.string().nullable().default(null),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export type SavedLocalMcpServer = z.infer<typeof SavedLocalMcpServerSchema>;
+
+export const SaveLocalMcpServerRequestSchema = z.object({
+  id: z.string().min(1).max(128).optional(),
+  name: z.string().trim().min(1).max(160),
+  enabled: z.boolean().optional(),
+  transport: LocalMcpTransportSchema,
+  sourceAgent: z.string().max(64).nullable().optional(),
+});
+
+export type SaveLocalMcpServerRequest = z.infer<typeof SaveLocalMcpServerRequestSchema>;
+
+export const RemoveLocalMcpServerRequestSchema = z.object({
+  id: z.string().min(1).max(128),
+});
+
+export type RemoveLocalMcpServerRequest = z.infer<typeof RemoveLocalMcpServerRequestSchema>;

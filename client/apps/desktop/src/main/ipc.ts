@@ -7,13 +7,25 @@ import {
   HostProbeResultSchema,
   HostVerifyRequestSchema,
   HostVerifyResultSchema,
+  LocalProviderApprovalResponseSchema,
+  LocalProviderCancelTurnRequestSchema,
+  LocalProviderCreateRequestSchema,
+  LocalProviderLoginCancelRequestSchema,
+  LocalProviderLoginInputRequestSchema,
+  LocalProviderLoginRequestSchema,
+  LocalProviderRemoveRequestSchema,
+  LocalProviderRunTurnRequestSchema,
   LocalProviderSummaryListSchema,
+  LocalProviderUpdateRequestSchema,
   OpenExternalRequestSchema,
+  RemoveLocalMcpServerRequestSchema,
+  SaveLocalMcpServerRequestSchema,
   WindowStateSchema,
   type WindowState,
 } from "@coop/desktop-contract";
 import type { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { probeCoopHost, type HostIdentityGuard } from "./host-client.js";
+import type { ProviderRegistry } from "./providers/provider-registry.js";
 import type { SecureCatalogStore } from "./secure-catalog.js";
 
 function isTrustedSender(event: IpcMainInvokeEvent, mainWindow: BrowserWindow): boolean {
@@ -50,6 +62,7 @@ export function registerIpcHandlers(options: {
   catalogStore: SecureCatalogStore;
   hostGuard: HostIdentityGuard;
   backgroundMonitor: BackgroundHostMonitor;
+  providerRegistry: ProviderRegistry;
 }): void {
   const requireWindow = (event: IpcMainInvokeEvent): BrowserWindow => {
     const win = options.getMainWindow();
@@ -152,14 +165,91 @@ export function registerIpcHandlers(options: {
     return options.backgroundMonitor.getStateSnapshot();
   });
 
-  // Phase 3에서 Claude · Codex · Antigravity 드라이버 레지스트리로 연결합니다.
-  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersList, (event) => {
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersList, async (event) => {
     requireWindow(event);
-    return LocalProviderSummaryListSchema.parse([]);
+    const list = await options.providerRegistry.list();
+    return LocalProviderSummaryListSchema.parse(list);
   });
 
-  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersRefresh, (event) => {
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersRefresh, async (event) => {
     requireWindow(event);
-    return LocalProviderSummaryListSchema.parse([]);
+    const list = await options.providerRegistry.refresh({ force: true });
+    return LocalProviderSummaryListSchema.parse(list);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersCreate, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderCreateRequestSchema.parse(rawInput);
+    return options.providerRegistry.create(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersUpdate, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderUpdateRequestSchema.parse(rawInput);
+    return options.providerRegistry.update(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersRemove, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { instanceId } = LocalProviderRemoveRequestSchema.parse(rawInput);
+    await options.providerRegistry.remove(instanceId);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersLogin, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderLoginRequestSchema.parse(rawInput);
+    return options.providerRegistry.startLogin(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersSubmitLoginInput, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderLoginInputRequestSchema.parse(rawInput);
+    return options.providerRegistry.submitLoginInput(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersCancelLogin, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderLoginCancelRequestSchema.parse(rawInput);
+    return options.providerRegistry.cancelLogin(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersRunTurn, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderRunTurnRequestSchema.parse(rawInput);
+    return options.providerRegistry.runTurn(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersCancelTurn, (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { runId } = LocalProviderCancelTurnRequestSchema.parse(rawInput);
+    options.providerRegistry.cancelTurn(runId);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.providersRespondApproval, (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = LocalProviderApprovalResponseSchema.parse(rawInput);
+    options.providerRegistry.respondApproval(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.mcpDiscoverLocal, async (event) => {
+    requireWindow(event);
+    return options.providerRegistry.discoverLocalMcp();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.mcpListSaved, async (event) => {
+    requireWindow(event);
+    return options.providerRegistry.listSavedMcp();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.mcpSaveServer, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = SaveLocalMcpServerRequestSchema.parse(rawInput);
+    return options.providerRegistry.saveMcpServer(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.mcpRemoveServer, async (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { id } = RemoveLocalMcpServerRequestSchema.parse(rawInput);
+    await options.providerRegistry.removeMcpServer(id);
   });
 }

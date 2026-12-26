@@ -19,6 +19,21 @@ export const DESKTOP_IPC_CHANNELS = {
   providersList: "providers:list",
   providersRefresh: "providers:refresh",
   providersStatusChanged: "providers:statusChanged",
+  providersCreate: "providers:create",
+  providersUpdate: "providers:update",
+  providersRemove: "providers:remove",
+  providersLogin: "providers:login",
+  providersSubmitLoginInput: "providers:submitLoginInput",
+  providersCancelLogin: "providers:cancelLogin",
+  providersLoginStateChanged: "providers:loginStateChanged",
+  providersRunTurn: "providers:runTurn",
+  providersCancelTurn: "providers:cancelTurn",
+  providersRespondApproval: "providers:respondApproval",
+  providersTurnEvent: "providers:turnEvent",
+  mcpDiscoverLocal: "mcp:discoverLocal",
+  mcpListSaved: "mcp:listSaved",
+  mcpSaveServer: "mcp:saveServer",
+  mcpRemoveServer: "mcp:removeServer",
 } as const;
 
 export type DesktopIpcChannel =

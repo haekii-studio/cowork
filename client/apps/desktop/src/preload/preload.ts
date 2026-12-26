@@ -4,11 +4,23 @@ import type {
   ConnectionCatalogDocument,
   DesktopBridge,
   DesktopPlatformInfo,
+  DiscoveredLocalMcpServer,
   HostBackgroundStateMap,
   HostNotificationActivated,
   HostProbeResult,
   HostVerifyResult,
+  LocalProviderApprovalResponse,
+  LocalProviderCreateRequest,
+  LocalProviderLoginCancelRequest,
+  LocalProviderLoginInputRequest,
+  LocalProviderLoginRequest,
+  LocalProviderLoginState,
+  LocalProviderRunTurnRequest,
   LocalProviderSummary,
+  LocalProviderTurnEvent,
+  LocalProviderUpdateRequest,
+  SaveLocalMcpServerRequest,
+  SavedLocalMcpServer,
   WindowState,
 } from "@coop/desktop-contract";
 
@@ -116,6 +128,78 @@ const bridge: DesktopBridge = {
         ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.providersStatusChanged, handler);
       };
     },
+    create: (input: LocalProviderCreateRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.providersCreate,
+        input,
+      ) as Promise<LocalProviderSummary>,
+    update: (input: LocalProviderUpdateRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.providersUpdate,
+        input,
+      ) as Promise<LocalProviderSummary>,
+    remove: (instanceId: string) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.providersRemove, { instanceId }) as Promise<void>,
+    login: (input: LocalProviderLoginRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.providersLogin,
+        input,
+      ) as Promise<LocalProviderLoginState>,
+    submitLoginInput: (input: LocalProviderLoginInputRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.providersSubmitLoginInput,
+        input,
+      ) as Promise<LocalProviderLoginState>,
+    cancelLogin: (input: LocalProviderLoginCancelRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.providersCancelLogin,
+        input,
+      ) as Promise<LocalProviderLoginState>,
+    onLoginStateChanged: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (typeof payload === "object" && payload !== null && "instanceId" in payload) {
+          listener(payload as LocalProviderLoginState);
+        }
+      };
+      ipcRenderer.on(DESKTOP_IPC_CHANNELS.providersLoginStateChanged, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.providersLoginStateChanged, handler);
+      };
+    },
+    runTurn: (input: LocalProviderRunTurnRequest) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.providersRunTurn, input) as Promise<{
+        started: boolean;
+      }>,
+    cancelTurn: (runId: string) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.providersCancelTurn, { runId }) as Promise<void>,
+    respondApproval: (input: LocalProviderApprovalResponse) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.providersRespondApproval, input) as Promise<void>,
+    onTurnEvent: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (typeof payload === "object" && payload !== null && "type" in payload) {
+          listener(payload as LocalProviderTurnEvent);
+        }
+      };
+      ipcRenderer.on(DESKTOP_IPC_CHANNELS.providersTurnEvent, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.providersTurnEvent, handler);
+      };
+    },
+  },
+  mcp: {
+    discoverLocal: () =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mcpDiscoverLocal) as Promise<
+        DiscoveredLocalMcpServer[]
+      >,
+    listSaved: () =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mcpListSaved) as Promise<SavedLocalMcpServer[]>,
+    saveServer: (input: SaveLocalMcpServerRequest) =>
+      ipcRenderer.invoke(
+        DESKTOP_IPC_CHANNELS.mcpSaveServer,
+        input,
+      ) as Promise<SavedLocalMcpServer>,
+    removeServer: (id: string) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mcpRemoveServer, { id }) as Promise<void>,
   },
 };
 

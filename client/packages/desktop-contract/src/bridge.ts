@@ -2,11 +2,23 @@ import type {
   ConnectionCatalogDocument,
   DesktopCapabilities,
   DesktopPlatformInfo,
+  DiscoveredLocalMcpServer,
   HostBackgroundStateMap,
   HostNotificationActivated,
   HostProbeResult,
   HostVerifyResult,
+  LocalProviderApprovalResponse,
+  LocalProviderCreateRequest,
+  LocalProviderLoginCancelRequest,
+  LocalProviderLoginInputRequest,
+  LocalProviderLoginRequest,
+  LocalProviderLoginState,
+  LocalProviderRunTurnRequest,
   LocalProviderSummary,
+  LocalProviderTurnEvent,
+  LocalProviderUpdateRequest,
+  SaveLocalMcpServerRequest,
+  SavedLocalMcpServer,
   WindowState,
 } from "./schemas.js";
 
@@ -38,5 +50,22 @@ export interface DesktopBridge {
     list(): Promise<LocalProviderSummary[]>;
     refresh(): Promise<LocalProviderSummary[]>;
     onStatusChanged(listener: (providers: LocalProviderSummary[]) => void): () => void;
+    create?(input: LocalProviderCreateRequest): Promise<LocalProviderSummary>;
+    update?(input: LocalProviderUpdateRequest): Promise<LocalProviderSummary>;
+    remove?(instanceId: string): Promise<void>;
+    login?(input: LocalProviderLoginRequest): Promise<LocalProviderLoginState>;
+    submitLoginInput?(input: LocalProviderLoginInputRequest): Promise<LocalProviderLoginState>;
+    cancelLogin?(input: LocalProviderLoginCancelRequest): Promise<LocalProviderLoginState>;
+    onLoginStateChanged?(listener: (state: LocalProviderLoginState) => void): () => void;
+    runTurn?(input: LocalProviderRunTurnRequest): Promise<{ started: boolean }>;
+    cancelTurn?(runId: string): Promise<void>;
+    respondApproval?(input: LocalProviderApprovalResponse): Promise<void>;
+    onTurnEvent?(listener: (event: LocalProviderTurnEvent) => void): () => void;
+  };
+  readonly mcp?: {
+    discoverLocal(): Promise<DiscoveredLocalMcpServer[]>;
+    listSaved(): Promise<SavedLocalMcpServer[]>;
+    saveServer(input: SaveLocalMcpServerRequest): Promise<SavedLocalMcpServer>;
+    removeServer(id: string): Promise<void>;
   };
 }
