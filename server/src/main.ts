@@ -66,7 +66,7 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
   const openApiConfig = new DocumentBuilder()
     .setTitle("Co-op API")
     .setDescription("셀프호스트 팀 워크스페이스 · 온톨로지 허브 · 에이전트 · Remote MCP API")
-    .setVersion("0.1.0")
+    .setVersion("0.3.0-rc.1")
     .addBearerAuth()
     .addCookieAuth("den_session")
     .build();
