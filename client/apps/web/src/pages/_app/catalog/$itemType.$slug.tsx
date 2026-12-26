@@ -17,7 +17,7 @@ import {
   CatalogSquareTile,
 } from "@/features/catalog/catalog-artwork";
 import { RUNTIME_SHORT_LABELS } from "@/features/catalog/catalog-categories";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -28,7 +28,7 @@ import type {
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import {
   DocumentReader,
   type DocumentReaderFileEntry,
@@ -90,17 +90,17 @@ export const Route = createFileRoute("/_app/catalog/$itemType/$slug")({
     const parsedType = params.itemType as CatalogItemType;
     return Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.catalogDetail(parsedType, params.slug),
-        queryFn: () => denApi.catalog.get(parsedType, params.slug),
+        queryKey: coworkQueryKeys.catalogDetail(parsedType, params.slug),
+        queryFn: () => coworkApi.catalog.get(parsedType, params.slug),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.assistantProfile,
-        queryFn: () => denApi.assistant.getProfile(),
+        queryKey: coworkQueryKeys.assistantProfile,
+        queryFn: () => coworkApi.assistant.getProfile(),
       }),
       parsedType === "app"
         ? prefetchQuiet(context.queryClient, {
-            queryKey: denQueryKeys.appDetail(params.slug),
-            queryFn: () => denApi.apps.get(params.slug),
+            queryKey: coworkQueryKeys.appDetail(params.slug),
+            queryFn: () => coworkApi.apps.get(params.slug),
           })
         : Promise.resolve(),
     ]);
@@ -149,18 +149,18 @@ function ExtensionDetailContent({
   } | null>(null);
 
   const detailQuery = useQuery({
-    queryKey: denQueryKeys.catalogDetail(parsedType, slug),
-    queryFn: () => denApi.catalog.get(parsedType, slug),
+    queryKey: coworkQueryKeys.catalogDetail(parsedType, slug),
+    queryFn: () => coworkApi.catalog.get(parsedType, slug),
   });
 
   const profileQuery = useQuery({
-    queryKey: denQueryKeys.assistantProfile,
-    queryFn: () => denApi.assistant.getProfile(),
+    queryKey: coworkQueryKeys.assistantProfile,
+    queryFn: () => coworkApi.assistant.getProfile(),
   });
 
   const appDetailQuery = useQuery({
-    queryKey: denQueryKeys.appDetail(slug),
-    queryFn: () => denApi.apps.get(slug),
+    queryKey: coworkQueryKeys.appDetail(slug),
+    queryFn: () => coworkApi.apps.get(slug),
     enabled: parsedType === "app",
   });
 
@@ -183,9 +183,9 @@ function ExtensionDetailContent({
   const isReadingSubFile = parsedType === "skill" && resolvedDocPath !== SKILL_ENTRY_PATH;
 
   const fileQuery = useQuery({
-    queryKey: denQueryKeys.catalogSkillFile(slug, resolvedDocPath),
+    queryKey: coworkQueryKeys.catalogSkillFile(slug, resolvedDocPath),
     queryFn: async () => {
-      const res = await denApi.catalog.getSkillFile(slug, resolvedDocPath);
+      const res = await coworkApi.catalog.getSkillFile(slug, resolvedDocPath);
       if (!res.isBinary && typeof res.content === "string") {
         setLoadedFileCache((prev) =>
           prev[res.relPath] === res.content ? prev : { ...prev, [res.relPath]: res.content ?? "" },
@@ -269,12 +269,12 @@ function ExtensionDetailContent({
 
   const equipMutation = useMutation({
     mutationFn: () =>
-      denApi.assistant.equip({
+      coworkApi.assistant.equip({
         itemType: item!.itemType as "skill" | "mcp",
         slug: item!.slug,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile });
       toast.show({
         title: `'${item?.title}'을 내 AI 봇에 장착했습니다.`,
         color: "success",
@@ -290,20 +290,20 @@ function ExtensionDetailContent({
   });
 
   const unequipMutation = useMutation({
-    mutationFn: () => denApi.assistant.unequip(item!.canonicalKey),
+    mutationFn: () => coworkApi.assistant.unequip(item!.canonicalKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile });
       toast.show({ title: "내 AI 봇에서 장착을 해제했습니다.", color: "neutral" });
     },
   });
 
   const approveAppMutation = useMutation({
-    mutationFn: () => denApi.apps.approve(slug, { installForOrg: true }),
+    mutationFn: () => coworkApi.apps.approve(slug, { installForOrg: true }),
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appDetail(slug) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.adminNavApps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
       ]);
       if (res.oauthCredentials) {
@@ -320,11 +320,11 @@ function ExtensionDetailContent({
   });
 
   const rejectUpdateMutation = useMutation({
-    mutationFn: () => denApi.apps.rejectUpdate(slug),
+    mutationFn: () => coworkApi.apps.rejectUpdate(slug),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appDetail(slug) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
       ]);
       toast.show({ title: "보안 변경 요청을 거절하고 기존 설정을 유지했습니다.", color: "neutral" });
     },
@@ -333,17 +333,17 @@ function ExtensionDetailContent({
   const favoriteMutation = useMutation({
     mutationFn: async (favorited: boolean) => {
       if (favorited) {
-        await denApi.apps.removeFavorite(slug);
+        await coworkApi.apps.removeFavorite(slug);
       } else {
-        await denApi.apps.addFavorite(slug);
+        await coworkApi.apps.addFavorite(slug);
       }
       return !favorited;
     },
     onSuccess: (next) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appDetail(slug) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appFavorites }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
       toast.show({
         title: next ? "사이드바 즐겨찾기에 고정했습니다." : "즐겨찾기에서 해제했습니다.",
@@ -355,13 +355,13 @@ function ExtensionDetailContent({
   const deleteMutation = useMutation({
     mutationFn: () =>
       parsedType === "app"
-        ? denApi.apps.remove(slug)
-        : denApi.catalog.remove(parsedType, slug),
+        ? coworkApi.apps.remove(slug)
+        : coworkApi.catalog.remove(parsedType, slug),
     onSuccess: async () => {
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appFavorites }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
       setDeleteDialogOpen(false);
       toast.show({ title: "항목을 삭제했습니다.", color: "neutral" });
@@ -371,7 +371,7 @@ function ExtensionDetailContent({
 
   const handleCopyInstallPrompt = async () => {
     if (!item) return;
-    const text = `Co-op 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`;
+    const text = `Cowork 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`;
     try {
       await navigator.clipboard.writeText(text);
       toast.show({ title: "설치 요청 문구를 복사했습니다.", color: "success" });
@@ -453,11 +453,11 @@ function ExtensionDetailContent({
       maxWidth={isDocExtension ? 1360 : 980}
     >
       {detailQuery.isLoading ? (
-        <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
+        <div className="cowork-row" style={{ justifyContent: "center", padding: "64px 0" }}>
           <Spinner label="익스텐션 상세 불러오는 중" />
         </div>
       ) : !item ? (
-        <DenEmptyState
+        <CoworkEmptyState
           kind="not-found"
           title="익스텐션을 찾을 수 없습니다"
           description="요청한 앱 또는 스킬이 존재하지 않거나 삭제되었습니다."
@@ -473,14 +473,14 @@ function ExtensionDetailContent({
           }
         />
       ) : isDocExtension ? (
-        <div className="coop-doc-detail-shell">
+        <div className="cowork-doc-detail-shell">
           {/* 컴팩트 문서 헤더: 스토어 장식을 덜어내고 문서 읽기·관계 맵에 즉시 집중 */}
-          <header className="coop-doc-detail-head">
-            <div className="coop-doc-detail-identity">
+          <header className="cowork-doc-detail-head">
+            <div className="cowork-doc-detail-identity">
               <CatalogSquareTile item={item} size="compact" />
-              <div className="coop-doc-detail-meta">
-                <div className="coop-doc-detail-title-row">
-                  <h2 className="coop-doc-detail-title">{item.title}</h2>
+              <div className="cowork-doc-detail-meta">
+                <div className="cowork-doc-detail-title-row">
+                  <h2 className="cowork-doc-detail-title">{item.title}</h2>
                   <Badge
                     color={sourceOrigin === "official" ? "brand" : "neutral"}
                     variant="filled-outlined"
@@ -491,15 +491,15 @@ function ExtensionDetailContent({
                   <Badge variant="outlined" size="xs">
                     {ITEM_KIND_LABELS[item.itemType]}
                   </Badge>
-                  <span className="den-mono den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                  <span className="cowork-mono cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                     v{item.version}
                   </span>
                 </div>
-                <p className="coop-doc-detail-desc">{item.description}</p>
+                <p className="cowork-doc-detail-desc">{item.description}</p>
               </div>
             </div>
 
-            <div className="coop-doc-detail-actions">
+            <div className="cowork-doc-detail-actions">
               <SegmentedControl
                 label="스킬 문서 보기 모드"
                 size="s"
@@ -566,7 +566,7 @@ function ExtensionDetailContent({
                 ) : null
               }
               inspectorFooter={
-                <div className="den-stack-xs">
+                <div className="cowork-stack-xs">
                   {primaryDocAction}
                   {canEquipToBot ? (
                     <Button
@@ -594,8 +594,8 @@ function ExtensionDetailContent({
               }}
             />
           ) : (
-            <div className="coop-doc-info-grid">
-              <div className="den-flat-stack">
+            <div className="cowork-doc-info-grid">
+              <div className="cowork-flat-stack">
                 {canEquipToBot ? (
                   <FlatSection
                     title="메시지 AI 봇에서 바로 쓰기"
@@ -610,7 +610,7 @@ function ExtensionDetailContent({
                       </Button>
                     }
                   >
-                    <p className="den-muted" style={{ margin: 0 }}>
+                    <p className="cowork-muted" style={{ margin: 0 }}>
                       상단의 <strong>내 봇에 장착</strong> 버튼을 누르면 채팅 중 AI 봇이 이
                       스킬을 즉시 활용합니다.
                     </p>
@@ -622,23 +622,23 @@ function ExtensionDetailContent({
                   description={
                     targetPathHint
                       ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치됩니다. 수정은 원본 Git 저장소의 PR로 관리하세요.`
-                      : "Co-op MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
+                      : "Cowork MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
                   }
-                  code={`Co-op 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                  code={`Cowork 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                 />
 
                 {itemRefs.length > 0 ? (
                   <FlatSection title="연결된 온톨로지 엔티티">
-                    <div className="den-row" style={{ flexWrap: "wrap", gap: "8px" }}>
+                    <div className="cowork-row" style={{ flexWrap: "wrap", gap: "8px" }}>
                       {itemRefs.map((ref) => (
                         <Link
                           key={`${ref.targetEntityKey}-${ref.refField}`}
                           to="/ontology/$entityKey"
                           params={{ entityKey: ref.targetEntityKey }}
-                          className="den-feed-entity-chip"
+                          className="cowork-feed-entity-chip"
                         >
                           <Icon name="layers" variant="duotone" size={12} />
-                          <span className="den-mono">{ref.targetEntityKey}</span>
+                          <span className="cowork-mono">{ref.targetEntityKey}</span>
                         </Link>
                       ))}
                     </div>
@@ -646,47 +646,47 @@ function ExtensionDetailContent({
                 ) : null}
               </div>
 
-              <aside className="den-detail-aside">
-                <div className="den-detail-aside-card">
-                  <div className="den-detail-aside-card-head">
+              <aside className="cowork-detail-aside">
+                <div className="cowork-detail-aside-card">
+                  <div className="cowork-detail-aside-card-head">
                     <strong>익스텐션 정보</strong>
-                    <span className="den-mono den-tabular den-detail-version-chip">
+                    <span className="cowork-mono cowork-tabular cowork-detail-version-chip">
                       v{item.version}
                     </span>
                   </div>
 
-                  <dl className="den-detail-spec-list">
-                    <div className="den-detail-spec-row">
+                  <dl className="cowork-detail-spec-list">
+                    <div className="cowork-detail-spec-row">
                       <dt>출처</dt>
                       <dd>{SOURCE_LABELS[sourceOrigin]}</dd>
                     </div>
-                    <div className="den-detail-spec-row">
+                    <div className="cowork-detail-spec-row">
                       <dt>구분</dt>
                       <dd>{ITEM_KIND_LABELS[item.itemType]}</dd>
                     </div>
-                    <div className="den-detail-spec-row">
+                    <div className="cowork-detail-spec-row">
                       <dt>실행 환경</dt>
                       <dd>{RUNTIME_SHORT_LABELS[item.runtime]}</dd>
                     </div>
-                    <div className="den-detail-spec-row">
+                    <div className="cowork-detail-spec-row">
                       <dt>공개 범위</dt>
                       <dd>
                         <VisibilityBadge visibility={item.visibility} />
                       </dd>
                     </div>
                     {itemFiles.length > 0 ? (
-                      <div className="den-detail-spec-row">
+                      <div className="cowork-detail-spec-row">
                         <dt>포함 파일</dt>
-                        <dd className="den-tabular">{itemFiles.length + 1}개</dd>
+                        <dd className="cowork-tabular">{itemFiles.length + 1}개</dd>
                       </div>
                     ) : null}
                     {item.sourcePath ? (
-                      <div className="den-detail-spec-row">
+                      <div className="cowork-detail-spec-row">
                         <dt>원본 경로</dt>
-                        <dd className="den-mono">{item.sourcePath}</dd>
+                        <dd className="cowork-mono">{item.sourcePath}</dd>
                       </div>
                     ) : null}
-                    <div className="den-detail-spec-row">
+                    <div className="cowork-detail-spec-row">
                       <dt>갱신일</dt>
                       <dd>{new Date(item.updatedAt).toLocaleDateString("ko-KR")}</dd>
                     </div>
@@ -697,7 +697,7 @@ function ExtensionDetailContent({
                       href={item.homepageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="den-detail-ext-link"
+                      className="cowork-detail-ext-link"
                       style={{ marginTop: "var(--hkui-sys-space-xs)" }}
                     >
                       <Icon name="git-branch" size={14} />
@@ -706,7 +706,7 @@ function ExtensionDetailContent({
                   ) : null}
 
                   {isAdmin ? (
-                    <div className="den-stack-xs" style={{ marginTop: "var(--hkui-sys-space-s)" }}>
+                    <div className="cowork-stack-xs" style={{ marginTop: "var(--hkui-sys-space-s)" }}>
                       <Button
                         render={<Link to="/admin/git" />}
                         variant="outlined"
@@ -746,18 +746,18 @@ function ExtensionDetailContent({
           ) : null}
         </div>
       ) : (
-        <div className="den-detail-shell">
-          <section className="den-detail-hero">
+        <div className="cowork-detail-shell">
+          <section className="cowork-detail-hero">
             <CatalogDetailBanner item={item} coverUrl={itemScreenshots[0] ?? null} />
 
-            <div className="den-detail-identity-bar">
-              <div className="den-detail-overlap-logo">
+            <div className="cowork-detail-identity-bar">
+              <div className="cowork-detail-overlap-logo">
                 <CatalogSquareTile item={item} size="hero" />
               </div>
 
-              <div className="den-detail-primary-cta">
+              <div className="cowork-detail-primary-cta">
                 {item.itemType === "app" && appDetail ? (
-                  <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)", flexWrap: "wrap" }}>
+                  <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-xs)", flexWrap: "wrap" }}>
                     {appDetail.approvalStatus === "pending_install" ? (
                       isAdmin ? (
                         <Button
@@ -819,9 +819,9 @@ function ExtensionDetailContent({
               </div>
             </div>
 
-            <div className="den-detail-intro">
-              <div className="den-row" style={{ gap: "8px", flexWrap: "wrap" }}>
-                <h2 className="den-detail-title">{item.title}</h2>
+            <div className="cowork-detail-intro">
+              <div className="cowork-row" style={{ gap: "8px", flexWrap: "wrap" }}>
+                <h2 className="cowork-catalog-detail-title">{item.title}</h2>
                 <Badge
                   color={sourceOrigin === "official" ? "brand" : "neutral"}
                   variant="filled-outlined"
@@ -847,21 +847,21 @@ function ExtensionDetailContent({
                     )}
               </div>
 
-              <div className="den-detail-meta-line">
+              <div className="cowork-detail-meta-line">
                 <span>
                   <Icon name="layers" size={14} />
                   {ITEM_KIND_LABELS[item.itemType]} · {RUNTIME_SHORT_LABELS[item.runtime]}
                 </span>
-                <span className="den-mono den-tabular">v{item.version}</span>
-                {item.sourcePath ? <span className="den-mono">{item.sourcePath}</span> : null}
+                <span className="cowork-mono cowork-tabular">v{item.version}</span>
+                {item.sourcePath ? <span className="cowork-mono">{item.sourcePath}</span> : null}
               </div>
 
-              <p className="den-detail-pitch">{item.description}</p>
+              <p className="cowork-detail-pitch">{item.description}</p>
 
               {(itemTags.length > 0 || item.homepageUrl) ? (
-                <div className="den-detail-tags-row">
+                <div className="cowork-detail-tags-row">
                   {itemTags.map((tag) => (
-                    <span key={tag} className="den-store-mini-tag">
+                    <span key={tag} className="cowork-store-mini-tag">
                       #{tag}
                     </span>
                   ))}
@@ -870,7 +870,7 @@ function ExtensionDetailContent({
                       href={item.homepageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="den-detail-ext-link"
+                      className="cowork-detail-ext-link"
                     >
                       <Icon name="git-branch" size={14} />
                       <span>Git 원본 보기</span>
@@ -882,13 +882,13 @@ function ExtensionDetailContent({
           </section>
 
           {issuedOAuth ? (
-            <div className="den-stack-xs">
+            <div className="cowork-stack-xs">
               <Callout color="success" size="s">
                 <p>OAuth 2.0 SSO 클라이언트가 발급되었습니다. 아래 자격증명은 지금 1회만 표시됩니다.</p>
               </Callout>
               <CodeSnippet
                 title="발급된 OAuth 자격증명"
-                code={`COOP_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOOP_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+                code={`COWORK_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOWORK_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
               />
             </div>
           ) : null}
@@ -898,7 +898,7 @@ function ExtensionDetailContent({
               <strong>원본 Git 연결 끊김 경고</strong>
               <p>
                 {appDetail.sourceDisconnectedReason ??
-                  "원본 저장소에서 coop-app.json을 찾을 수 없습니다."}{" "}
+                  "원본 저장소에서 cowork-app.json을 찾을 수 없습니다."}{" "}
                 업무 중단을 막기 위해 기존 OAuth SSO 연결은 유지 중입니다.
               </p>
             </Callout>
@@ -906,10 +906,10 @@ function ExtensionDetailContent({
 
           {isAdmin && appDetail?.approvalStatus === "pending_reapproval" && appDetail.pendingManifest ? (
             <Callout color="danger" size="s">
-              <div className="den-stack-xs">
+              <div className="cowork-stack-xs">
                 <strong>보안 재승인 필요 (Origin 또는 OAuth 스코프 변경 감지)</strong>
                 <p>{appDetail.pendingManifest.reasons.join(" · ")}</p>
-                <div className="den-row" style={{ gap: "8px" }}>
+                <div className="cowork-row" style={{ gap: "8px" }}>
                   <Button
                     type="button"
                     color="brand"
@@ -934,11 +934,11 @@ function ExtensionDetailContent({
             </Callout>
           ) : null}
 
-          <hr className="den-store-divider" />
+          <hr className="cowork-store-divider" />
 
-          <div className="den-detail-split">
-            <div className="den-detail-main">
-              <div className="den-detail-tabs-row">
+          <div className="cowork-detail-split">
+            <div className="cowork-detail-main">
+              <div className="cowork-detail-tabs-row">
                 <Tabs
                   label="익스텐션 상세 탭"
                   variant="plain"
@@ -954,34 +954,34 @@ function ExtensionDetailContent({
               </div>
 
               {activeTab === "overview" ? (
-                <div className="den-stack-m">
+                <div className="cowork-stack-m">
                   {item.itemType === "app" && appDetail ? (
                     <FlatSection title="실행 및 연동 명세">
-                      <dl className="den-detail-spec-list">
-                        <div className="den-detail-spec-row">
+                      <dl className="cowork-detail-spec-list">
+                        <div className="cowork-detail-spec-row">
                           <dt>실행 주소</dt>
-                          <dd className="den-mono">{appDetail.launchUrl}</dd>
+                          <dd className="cowork-mono">{appDetail.launchUrl}</dd>
                         </div>
                         {appDetail.adminUrl ? (
-                          <div className="den-detail-spec-row">
+                          <div className="cowork-detail-spec-row">
                             <dt>관리 주소</dt>
-                            <dd className="den-mono">{appDetail.adminUrl}</dd>
+                            <dd className="cowork-mono">{appDetail.adminUrl}</dd>
                           </div>
                         ) : null}
                         {appDetail.mcpUrl ? (
-                          <div className="den-detail-spec-row">
+                          <div className="cowork-detail-spec-row">
                             <dt>MCP 서버</dt>
-                            <dd className="den-mono">{appDetail.mcpUrl}</dd>
+                            <dd className="cowork-mono">{appDetail.mcpUrl}</dd>
                           </div>
                         ) : null}
-                        <div className="den-detail-spec-row">
+                        <div className="cowork-detail-spec-row">
                           <dt>인증 방식</dt>
                           <dd>{appDetail.authMode === "oauth" ? "OAuth 2.0 PKCE SSO" : "무인증 (Tier 1)"}</dd>
                         </div>
                         {appDetail.requestedScopes.length > 0 ? (
-                          <div className="den-detail-spec-row">
+                          <div className="cowork-detail-spec-row">
                             <dt>요청 스코프</dt>
-                            <dd className="den-mono">{appDetail.requestedScopes.join(", ")}</dd>
+                            <dd className="cowork-mono">{appDetail.requestedScopes.join(", ")}</dd>
                           </div>
                         ) : null}
                       </dl>
@@ -990,27 +990,27 @@ function ExtensionDetailContent({
 
                   {item.itemType === "mcp" ? (
                     <FlatSection title="MCP 연결 명세">
-                      <pre className="den-code">{JSON.stringify(item.spec, null, 2)}</pre>
+                      <pre className="cowork-code">{JSON.stringify(item.spec, null, 2)}</pre>
                     </FlatSection>
                   ) : null}
 
                   {item.itemType === "bundle" ? (
                     <FlatSection title="추천 팩 구성 항목">
                       {itemBundleMembers.length === 0 ? (
-                        <div className="den-muted">연결된 하위 스킬·규칙이 없습니다.</div>
+                        <div className="cowork-muted">연결된 하위 스킬·규칙이 없습니다.</div>
                       ) : (
-                        <div className="den-cat-item-list">
+                        <div className="cowork-cat-item-list">
                           {itemBundleMembers.map((m) => (
                             <Link
                               key={m.id}
                               to="/catalog/$itemType/$slug"
                               params={{ itemType: m.itemType, slug: m.slug }}
-                              className="den-cat-item-row"
+                              className="cowork-cat-item-row"
                             >
                               <CatalogSquareTile item={m} size="compact" />
-                              <div className="den-cat-item-row-body">
-                                <span className="den-store-featured-title">{m.title}</span>
-                                <p className="den-cat-item-row-desc">{m.description}</p>
+                              <div className="cowork-cat-item-row-body">
+                                <span className="cowork-store-featured-title">{m.title}</span>
+                                <p className="cowork-cat-item-row-desc">{m.description}</p>
                               </div>
                             </Link>
                           ))}
@@ -1021,16 +1021,16 @@ function ExtensionDetailContent({
 
                   {itemRefs.length > 0 ? (
                     <FlatSection title="연결된 온톨로지 엔티티">
-                      <div className="den-row" style={{ flexWrap: "wrap" }}>
+                      <div className="cowork-row" style={{ flexWrap: "wrap" }}>
                         {itemRefs.map((ref) => (
                           <Link
                             key={`${ref.targetEntityKey}-${ref.refField}`}
                             to="/ontology/$entityKey"
                             params={{ entityKey: ref.targetEntityKey }}
-                            className="den-feed-entity-chip"
+                            className="cowork-feed-entity-chip"
                           >
                             <Icon name="layers" variant="duotone" size={12} />
-                            <span className="den-mono">{ref.targetEntityKey}</span>
+                            <span className="cowork-mono">{ref.targetEntityKey}</span>
                           </Link>
                         ))}
                       </div>
@@ -1038,56 +1038,56 @@ function ExtensionDetailContent({
                   ) : null}
                 </div>
               ) : (
-                <div className="den-flat-stack">
+                <div className="cowork-flat-stack">
                   <CodeSnippet
                     title="로컬 코딩 에이전트(Claude Code · Codex · Cursor)에서 적용"
                     description={
                       targetPathHint
                         ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치됩니다. 수정은 원본 Git 저장소의 PR로 관리하세요.`
-                        : "Co-op MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
+                        : "Cowork MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
                     }
-                    code={`Co-op 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                    code={`Cowork 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                   />
                 </div>
               )}
             </div>
 
-            <aside className="den-detail-aside">
-              <div className="den-detail-aside-card">
-                <div className="den-detail-aside-card-head">
+            <aside className="cowork-detail-aside">
+              <div className="cowork-detail-aside-card">
+                <div className="cowork-detail-aside-card-head">
                   <strong>익스텐션 정보</strong>
-                  <span className="den-mono den-tabular den-detail-version-chip">
+                  <span className="cowork-mono cowork-tabular cowork-detail-version-chip">
                     v{item.version}
                   </span>
                 </div>
 
-                <dl className="den-detail-spec-list">
-                  <div className="den-detail-spec-row">
+                <dl className="cowork-detail-spec-list">
+                  <div className="cowork-detail-spec-row">
                     <dt>출처</dt>
                     <dd>{SOURCE_LABELS[sourceOrigin]}</dd>
                   </div>
-                  <div className="den-detail-spec-row">
+                  <div className="cowork-detail-spec-row">
                     <dt>구분</dt>
                     <dd>{ITEM_KIND_LABELS[item.itemType]}</dd>
                   </div>
-                  <div className="den-detail-spec-row">
+                  <div className="cowork-detail-spec-row">
                     <dt>실행 환경</dt>
                     <dd>{RUNTIME_SHORT_LABELS[item.runtime]}</dd>
                   </div>
-                  <div className="den-detail-spec-row">
+                  <div className="cowork-detail-spec-row">
                     <dt>공개 범위</dt>
                     <dd>
                       <VisibilityBadge visibility={item.visibility} />
                     </dd>
                   </div>
-                  <div className="den-detail-spec-row">
+                  <div className="cowork-detail-spec-row">
                     <dt>갱신일</dt>
                     <dd>{new Date(item.updatedAt).toLocaleDateString("ko-KR")}</dd>
                   </div>
                 </dl>
 
                 {isAdmin ? (
-                  <div className="den-stack-xs" style={{ marginTop: "var(--hkui-sys-space-s)" }}>
+                  <div className="cowork-stack-xs" style={{ marginTop: "var(--hkui-sys-space-s)" }}>
                     <Button
                       render={<Link to="/admin/git" />}
                       variant="outlined"

@@ -177,7 +177,7 @@ test("AppUpdaterService: 개발 실행 모드 404/네트워크 오류를 안전�
 });
 
 test("UpdaterSettingsStore: 기본 채널 추론 및 원자적 저장/복원", () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-updater-settings-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-updater-settings-"));
   try {
     const store1 = new UpdaterSettingsStore(tmpDir, "0.3.0-rc.1");
     assert.equal(store1.getSnapshot().channel, "prerelease");

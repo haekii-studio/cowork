@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Select, useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { LlmProviderType } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
@@ -75,12 +75,12 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   };
 
   const createMutation = useMutation({
-    mutationFn: denApi.llmProviders.create,
+    mutationFn: coworkApi.llmProviders.create,
     onSuccess: (created) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: `'${created.name}' 키를 연결했어요.`, color: "success" });
       handleClose();
@@ -128,13 +128,13 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const content = (
     <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="coop-mobile-bar border-b border-surface/70">
-          <div className="coop-mobile-bar-left min-w-0">
+        <header className="cowork-mobile-bar border-b border-surface/70">
+          <div className="cowork-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={handleClose}
-              className="coop-liquid-glass-btn shrink-0"
+              className="cowork-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -197,7 +197,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               placeholder="예: 팀 공용 OpenAI"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="coop-input h-11 md:h-10"
+              className="cowork-input h-11 md:h-10"
               required
             />
           </label>
@@ -225,7 +225,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               placeholder="모델 ID 직접 입력"
               value={customModel}
               onChange={(e) => setCustomModel(e.target.value)}
-              className="coop-input h-10 font-mono text-[13px]"
+              className="cowork-input h-10 font-mono text-[13px]"
               required
             />
           ) : null}
@@ -239,7 +239,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
             placeholder="API 키 입력"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            className="coop-input h-11 md:h-10 font-mono text-[13px]"
+            className="cowork-input h-11 md:h-10 font-mono text-[13px]"
             required
           />
           <span className="text-[12px] leading-4 text-quiet">
@@ -255,7 +255,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               placeholder="https://openrouter.ai/api/v1"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              className="coop-input h-11 md:h-10 font-mono text-[13px]"
+              className="cowork-input h-11 md:h-10 font-mono text-[13px]"
               required={providerType === "openai_compatible"}
             />
           </label>
@@ -273,7 +273,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
         <div className="flex md:hidden items-center justify-between py-1">
           <span className="text-[13px] font-medium text-normal">기본 키로 사용</span>
-          <CoopToggle
+          <CoworkToggle
             checked={isDefault}
             ariaLabel="기본 키로 사용"
             onChange={setIsDefault}
@@ -283,7 +283,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
       <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center justify-between gap-2.5 shrink-0" : "px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-between gap-4"}>
         <div className="hidden md:flex items-center gap-2.5">
-          <CoopToggle
+          <CoworkToggle
             checked={isDefault}
             ariaLabel="기본 키로 사용"
             onChange={setIsDefault}
@@ -295,7 +295,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
           <button
             type="button"
             onClick={handleClose}
-            className="coop-btn-secondary h-11 md:h-9 px-4"
+            className="cowork-btn-secondary h-11 md:h-9 px-4"
           >
             취소
           </button>
@@ -313,7 +313,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
   return (
     <ResponsiveFormDialog
-      id="coop-llm-connect-modal"
+      id="cowork-llm-connect-modal"
       open={open}
       label="AI 키 연결"
       onClose={handleClose}

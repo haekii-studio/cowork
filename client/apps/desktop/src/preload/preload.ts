@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { DESKTOP_IPC_CHANNELS } from "@coop/desktop-contract/channels";
+import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract/channels";
 import type {
   ConnectionCatalogDocument,
   DesktopBridge,
@@ -26,7 +26,7 @@ import type {
   UpdaterUpdateSettingsRequest,
   WindowState,
   WindowTitleBarOverlayRequest,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 
 function isWindowState(value: unknown): value is WindowState {
   return (
@@ -252,4 +252,4 @@ const bridge: DesktopBridge = {
   },
 };
 
-contextBridge.exposeInMainWorld("coopDesktop", bridge);
+contextBridge.exposeInMainWorld("coworkDesktop", bridge);

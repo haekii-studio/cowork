@@ -10,7 +10,7 @@ import {
   type AgentInvokeScope,
   type AgentThinkingLevel,
 } from "@/features/admin/agent-extras-adapter";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantEquipmentType,
@@ -26,7 +26,7 @@ import {
   resolveBotColorLabel,
   type BotAvatarMood,
 } from "@/shared/ui/bot-avatar";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon, type IconName } from "@/shared/ui/icon";
@@ -82,17 +82,17 @@ function AdminAgentStudioPage() {
   const activeTab: StudioTab = searchTab ?? "basic";
 
   const botQuery = useQuery({
-    queryKey: denQueryKeys.assistantBot(botId),
-    queryFn: () => denApi.assistant.getBot(botId),
+    queryKey: coworkQueryKeys.assistantBot(botId),
+    queryFn: () => coworkApi.assistant.getBot(botId),
   });
   const providersQuery = useQuery({
-    queryKey: denQueryKeys.llmProviders,
-    queryFn: () => denApi.llmProviders.list(),
+    queryKey: coworkQueryKeys.llmProviders,
+    queryFn: () => coworkApi.llmProviders.list(),
   });
 
   if (botQuery.isLoading) {
     return (
-      <div className="coop-v2-page items-center justify-center py-20">
+      <div className="cowork-v2-page items-center justify-center py-20">
         <Spinner label="에이전트 정보 불러오는 중" />
       </div>
     );
@@ -100,7 +100,7 @@ function AdminAgentStudioPage() {
 
   if (botQuery.isError || !botQuery.data) {
     return (
-      <div className="coop-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
+      <div className="cowork-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
         <Link
           to="/admin/agents"
           className="inline-flex items-center gap-1 text-[13px] text-quiet hover:text-normal self-start"
@@ -206,7 +206,7 @@ function AgentStudioEditor({
   const saveMutation = useMutation({
     mutationFn: async () => {
       const matchedProvider = providers.find((p) => p.defaultModel === model);
-      await denApi.assistant.updateBot(bot.id, {
+      await coworkApi.assistant.updateBot(bot.id, {
         name: name.trim() || bot.name,
         description: description.trim(),
         avatarShape: shape,
@@ -226,8 +226,8 @@ function AgentStudioEditor({
     },
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBot(bot.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
       ]);
       toast.show({ title: "에이전트 설정을 저장했어요.", color: "success" });
     },
@@ -240,9 +240,9 @@ function AgentStudioEditor({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => denApi.assistant.deleteBot(bot.id),
+    mutationFn: () => coworkApi.assistant.deleteBot(bot.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
       setDeleteOpen(false);
       toast.show({ title: "에이전트를 삭제했어요.", color: "success" });
       void navigate({ to: "/admin/agents" });
@@ -256,9 +256,9 @@ function AgentStudioEditor({
   });
 
   const unequipMutation = useMutation({
-    mutationFn: (canonicalKey: string) => denApi.assistant.unequipBot(bot.id, canonicalKey),
+    mutationFn: (canonicalKey: string) => coworkApi.assistant.unequipBot(bot.id, canonicalKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBot(bot.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) });
       toast.show({ title: "연결을 해제했어요.", color: "success" });
     },
     onError: (err) => {
@@ -360,7 +360,7 @@ function AgentStudioEditor({
   );
 
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       <input
         ref={fileInputRef}
         type="file"
@@ -402,12 +402,12 @@ function AgentStudioEditor({
       </header>
 
       {/* 모바일 텔레그램식 헤더 */}
-      <header className="coop-mobile-bar md:hidden" data-no-fade="">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar md:hidden" data-no-fade="">
+        <div className="cowork-mobile-bar-left">
           <Link
             to="/admin/agents"
             aria-label="에이전트 목록으로 돌아가기"
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -459,7 +459,7 @@ function AgentStudioEditor({
             {/* 데스크톱 도트 미리보기 무대 */}
             <section
               aria-label="캐릭터 미리보기 무대"
-              className="hidden md:flex w-full h-[168px] rounded-[14px] border border-surface coop-dot-stage px-6 flex-col items-center justify-center gap-3 shrink-0"
+              className="hidden md:flex w-full h-[168px] rounded-[14px] border border-surface cowork-dot-stage px-6 flex-col items-center justify-center gap-3 shrink-0"
             >
               <div className="relative w-[96px] h-[96px] flex items-center justify-center shrink-0">
                 <div
@@ -635,7 +635,7 @@ function AgentStudioEditor({
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="coop-input h-9 md:h-10"
+                    className="cowork-input h-9 md:h-10"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 min-w-0">
@@ -644,7 +644,7 @@ function AgentStudioEditor({
                     type="text"
                     value={handle}
                     onChange={(e) => setHandle(e.target.value)}
-                    className="coop-input h-9 md:h-10 font-mono text-[12.5px] md:text-[13px]"
+                    className="cowork-input h-9 md:h-10 font-mono text-[12.5px] md:text-[13px]"
                   />
                 </label>
               </div>
@@ -654,7 +654,7 @@ function AgentStudioEditor({
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="coop-input h-auto min-h-[84px] md:min-h-[104px] py-2.5 leading-[1.55] resize-y"
+                  className="cowork-input h-auto min-h-[84px] md:min-h-[104px] py-2.5 leading-[1.55] resize-y"
                 />
               </label>
             </div>
@@ -693,7 +693,7 @@ function AgentStudioEditor({
                   maxLength={4000}
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  className="coop-input h-auto min-h-[112px] md:min-h-[124px] py-2.5 leading-[1.55] resize-y"
+                  className="cowork-input h-auto min-h-[112px] md:min-h-[124px] py-2.5 leading-[1.55] resize-y"
                 />
                 <span className="self-end font-mono text-[11px] leading-4 text-quiet tabular-nums">
                   {instructions.length.toLocaleString("ko-KR")} / 4,000
@@ -796,7 +796,7 @@ function AgentStudioEditor({
                     }
                     value={acpEndpoint}
                     onChange={(e) => setAcpEndpoint(e.target.value)}
-                    className="coop-input font-mono text-[13px]"
+                    className="cowork-input font-mono text-[13px]"
                   />
                 </label>
               ) : null}
@@ -920,7 +920,7 @@ function AgentStudioEditor({
                     <span className="hidden sm:inline-flex text-[11px] leading-4 px-2 py-0.5 rounded-selector bg-surface-lowered text-quiet whitespace-nowrap">
                       승인 후 쓰기
                     </span>
-                    <CoopToggle
+                    <CoworkToggle
                       checked={coreConn.knowledge}
                       ariaLabel="워크스페이스 지식 연결"
                       onChange={(next) => setCoreConn((prev) => ({ ...prev, knowledge: next }))}
@@ -944,7 +944,7 @@ function AgentStudioEditor({
                     <span className="hidden sm:inline-flex text-[11px] leading-4 px-2 py-0.5 rounded-selector bg-surface-lowered text-quiet whitespace-nowrap">
                       승인 후 쓰기
                     </span>
-                    <CoopToggle
+                    <CoworkToggle
                       checked={coreConn.feed}
                       ariaLabel="팀 피드 연결"
                       onChange={(next) => setCoreConn((prev) => ({ ...prev, feed: next }))}
@@ -965,7 +965,7 @@ function AgentStudioEditor({
                       </span>
                     </div>
                   </div>
-                  <CoopToggle
+                  <CoworkToggle
                     checked={coreConn.memory}
                     ariaLabel="장기 기억 연결"
                     onChange={(next) => setCoreConn((prev) => ({ ...prev, memory: next }))}
@@ -986,7 +986,7 @@ function AgentStudioEditor({
                 <button
                   type="button"
                   onClick={() => setEquipPickerType("skill")}
-                  className="coop-btn-secondary h-8 px-3 text-[12px] shrink-0"
+                  className="cowork-btn-secondary h-8 px-3 text-[12px] shrink-0"
                 >
                   <Icon name="plus" size={14} />
                   <span>스킬 연결</span>
@@ -1015,7 +1015,7 @@ function AgentStudioEditor({
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <CoopToggle
+                          <CoworkToggle
                             checked={enabled}
                             ariaLabel={`${eq.title} 활성화`}
                             onChange={(next) => toggleEquipment(eq.canonicalKey, next)}
@@ -1051,7 +1051,7 @@ function AgentStudioEditor({
                 <button
                   type="button"
                   onClick={() => setEquipPickerType("mcp")}
-                  className="coop-btn-secondary h-8 px-3 text-[12px] shrink-0"
+                  className="cowork-btn-secondary h-8 px-3 text-[12px] shrink-0"
                 >
                   <Icon name="plus" size={14} />
                   <span>MCP 연결</span>
@@ -1084,7 +1084,7 @@ function AgentStudioEditor({
                             <span className="w-1.5 h-1.5 rounded-full bg-success" />
                             연결됨
                           </span>
-                          <CoopToggle
+                          <CoworkToggle
                             checked={enabled}
                             ariaLabel={`${eq.title} 활성화`}
                             onChange={(next) => toggleEquipment(eq.canonicalKey, next)}
@@ -1176,9 +1176,9 @@ function EquipCatalogModal({
   }, [itemType, isMobile]);
 
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ itemType: itemType ?? "skill", compatibleWith: "assistant", size: 50 }),
+    queryKey: coworkQueryKeys.catalogList({ itemType: itemType ?? "skill", compatibleWith: "assistant", size: 50 }),
     queryFn: () =>
-      denApi.catalog.list({
+      coworkApi.catalog.list({
         itemType: itemType ?? "skill",
         compatibleWith: "assistant",
         size: 50,
@@ -1188,9 +1188,9 @@ function EquipCatalogModal({
 
   const equipMutation = useMutation({
     mutationFn: (slug: string) =>
-      denApi.assistant.equipBot(botId, { itemType: itemType ?? "skill", slug }),
+      coworkApi.assistant.equipBot(botId, { itemType: itemType ?? "skill", slug }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBot(botId) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(botId) });
       toast.show({ title: "연결을 추가했어요.", color: "success" });
       onClose();
     },
@@ -1252,14 +1252,14 @@ function EquipCatalogModal({
 
   if (isMobile) {
     return (
-      <BottomSheet id="coop-equip-sheet" ref={sheetRef} label={title} onClose={onClose}>
+      <BottomSheet id="cowork-equip-sheet" ref={sheetRef} label={title} onClose={onClose}>
         {body}
       </BottomSheet>
     );
   }
 
   return (
-    <ModalDialog id="coop-equip-modal" ref={modalRef} label={title} onClose={onClose}>
+    <ModalDialog id="cowork-equip-modal" ref={modalRef} label={title} onClose={onClose}>
       {body}
     </ModalDialog>
   );

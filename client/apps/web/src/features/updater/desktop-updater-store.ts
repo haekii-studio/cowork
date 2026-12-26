@@ -4,7 +4,7 @@ import type {
   LocalProviderKind,
   ProviderUpdateItem,
   UpdaterUpdateSettingsRequest,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 
 interface UpdaterStoreState {

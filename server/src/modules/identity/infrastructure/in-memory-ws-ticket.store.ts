@@ -9,7 +9,7 @@ import { subscribeSessionRevoked } from "../../../shared/security/session-revoca
  */
 @Injectable()
 export class InMemoryWsTicketStore implements OnModuleInit, OnModuleDestroy {
-  static readonly TICKET_PREFIX = "coop_wst_";
+  static readonly TICKET_PREFIX = "cowork_wst_";
   static readonly TTL_SECONDS = 30;
   private static readonly MAX_TICKETS = 10_000;
 

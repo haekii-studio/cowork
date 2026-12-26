@@ -93,14 +93,14 @@ export function DestructiveConfirmDialog({
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           placeholder={confirmWord}
-          className="coop-input"
+          className="cowork-input"
           autoComplete="off"
           autoFocus={!isMobile}
         />
       </label>
 
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={handleClose} className="coop-btn-secondary h-10 px-4">
+        <button type="button" onClick={handleClose} className="cowork-btn-secondary h-10 px-4">
           취소
         </button>
         <button
@@ -118,7 +118,7 @@ export function DestructiveConfirmDialog({
   if (isMobile) {
     return (
       <BottomSheet
-        id="coop-destructive-sheet"
+        id="cowork-destructive-sheet"
         ref={sheetRef}
         label={title}
         onClose={handleClose}
@@ -130,7 +130,7 @@ export function DestructiveConfirmDialog({
 
   return (
     <ModalDialog
-      id="coop-destructive-modal"
+      id="cowork-destructive-modal"
       ref={modalRef}
       label={title}
       onClose={handleClose}

@@ -7,7 +7,7 @@ import type { StoredProviderInstance } from "../provider-store.js";
 import { ensureCodexShadowHome } from "./codex-shadow-home.js";
 import { JsonRpcStdioClient } from "./json-rpc-stdio.js";
 
-const CODEX_ORIGINATOR = "Co-op Desktop";
+const CODEX_ORIGINATOR = "Cowork Desktop";
 const IDLE_TTL_MS = 30_000;
 
 export interface CodexClientEntry {
@@ -69,7 +69,7 @@ export async function spawnCodexAppServerClient(options: {
       "initialize",
       {
         clientInfo: {
-          name: "coop_desktop",
+          name: "cowork_desktop",
           title: CODEX_ORIGINATOR,
           version: "0.3.0",
         },

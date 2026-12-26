@@ -13,7 +13,7 @@ import {
   Textarea,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantMemoryCategory,
@@ -66,27 +66,27 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
   const canEdit = profile.canEdit;
 
   const skillsQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({
+    queryKey: coworkQueryKeys.catalogList({
       itemType: "skill",
       compatibleWith: "assistant",
       size: 50,
     }),
     queryFn: () =>
-      denApi.catalog.list({ itemType: "skill", compatibleWith: "assistant", size: 50 }),
+      coworkApi.catalog.list({ itemType: "skill", compatibleWith: "assistant", size: 50 }),
   });
 
   const mcpsQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ itemType: "mcp", status: "verified", size: 50 }),
-    queryFn: () => denApi.catalog.list({ itemType: "mcp", status: "verified", size: 50 }),
+    queryKey: coworkQueryKeys.catalogList({ itemType: "mcp", status: "verified", size: 50 }),
+    queryFn: () => coworkApi.catalog.list({ itemType: "mcp", status: "verified", size: 50 }),
   });
 
   const equipMutation = useMutation({
     mutationFn: (payload: { itemType: "skill" | "mcp"; slug: string }) =>
-      denApi.assistant.equipBot(profile.id, payload),
+      coworkApi.assistant.equipBot(profile.id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       setSelectedCatalogKey("");
       toast.show({ title: "봇에 도구를 추가했습니다.", color: "success" });
@@ -102,11 +102,11 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
   });
 
   const unequipMutation = useMutation({
-    mutationFn: (canonicalKey: string) => denApi.assistant.unequipBot(profile.id, canonicalKey),
+    mutationFn: (canonicalKey: string) => coworkApi.assistant.unequipBot(profile.id, canonicalKey),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: "도구를 제거했습니다.", color: "neutral" });
     },
@@ -117,12 +117,12 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
       category: AssistantMemoryCategory;
       content: string;
       importance?: number;
-    }) => denApi.assistant.createBotMemory(profile.id, payload),
+    }) => coworkApi.assistant.createBotMemory(profile.id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBotMemories(profile.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantMemories }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBotMemories(profile.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantMemories }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
       ]);
       setMemContent("");
       toast.show({ title: "기억에 저장했습니다.", color: "success" });
@@ -137,12 +137,12 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
   });
 
   const deleteMemoryMutation = useMutation({
-    mutationFn: denApi.assistant.deleteMemory,
+    mutationFn: coworkApi.assistant.deleteMemory,
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBotMemories(profile.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantMemories }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBotMemories(profile.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantMemories }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
       ]);
       toast.show({ title: "기억 항목을 삭제했습니다.", color: "neutral" });
     },
@@ -154,11 +154,11 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
       systemInstructions?: string;
       preferredProviderId?: string | null;
       preferredModel?: string | null;
-    }) => denApi.assistant.updateBot(profile.id, payload),
+    }) => coworkApi.assistant.updateBot(profile.id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       setNameDraft(null);
       setInstructionsDraft(null);
@@ -212,7 +212,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
   };
 
   return (
-    <div className="den-chat-inspector-inner">
+    <div className="cowork-chat-inspector-inner">
       {profile.scope !== "org" ? (
         <Button
           render={<Link to="/account/bot" />}
@@ -253,9 +253,9 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
               </Badge>
             ),
             content: (
-              <div className="den-stack-s" style={{ paddingTop: "8px" }}>
+              <div className="cowork-stack-s" style={{ paddingTop: "8px" }}>
                 {canEdit ? (
-                  <div className="den-stack-xs">
+                  <div className="cowork-stack-xs">
                     <Select
                       variant="filled"
                       size="s"
@@ -289,16 +289,16 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                 <Divider decorative />
 
                 {profile.equipments.length === 0 ? (
-                  <p className="den-muted" style={{ margin: 0 }}>
+                  <p className="cowork-muted" style={{ margin: 0 }}>
                     연결된 추가 스킬이나 외부 도구가 없습니다. 회사 지식·익스텐션·장기 기억은
                     기본으로 함께 활용됩니다.
                   </p>
                 ) : (
-                  <div className="den-stack-xs">
+                  <div className="cowork-stack-xs">
                     {profile.equipments.map((item) => (
-                      <div key={item.id} className="den-row-between">
+                      <div key={item.id} className="cowork-row-between">
                         <div style={{ minWidth: 0 }}>
-                          <div className="den-row" style={{ gap: "6px" }}>
+                          <div className="cowork-row" style={{ gap: "6px" }}>
                             <Badge
                               color={item.itemType === "skill" ? "brand" : "success"}
                               size="xs"
@@ -337,7 +337,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
               </Badge>
             ),
             content: (
-              <div className="den-stack-s" style={{ paddingTop: "8px" }}>
+              <div className="cowork-stack-s" style={{ paddingTop: "8px" }}>
                 <Callout color="brand" variant="filled-outlined" size="xs">
                   <strong>{profile.scope === "org" ? "조직 봇 공용 기억" : "나만 보는 기억"}</strong>
                   <p>
@@ -348,8 +348,8 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                 </Callout>
 
                 {canEdit ? (
-                  <form className="den-stack-xs" onSubmit={handleAddMemory}>
-                    <div className="den-row">
+                  <form className="cowork-stack-xs" onSubmit={handleAddMemory}>
+                    <div className="cowork-row">
                       <Select
                         variant="filled"
                         size="xs"
@@ -403,19 +403,19 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                 <Divider decorative />
 
                 {memories.length === 0 ? (
-                  <p className="den-muted" style={{ margin: 0 }}>
+                  <p className="cowork-muted" style={{ margin: 0 }}>
                     저장된 기억이 없습니다.
                   </p>
                 ) : (
-                  <div className="den-stack-xs">
+                  <div className="cowork-stack-xs">
                     {memories.map((mem) => (
-                      <div key={mem.id} className="den-tool-pill">
-                        <div className="den-row-between">
-                          <div className="den-row" style={{ gap: "4px" }}>
+                      <div key={mem.id} className="cowork-tool-pill">
+                        <div className="cowork-row-between">
+                          <div className="cowork-row" style={{ gap: "4px" }}>
                             <Badge color="neutral" variant="outlined" size="xs">
                               {MEMORY_CATEGORY_LABELS[mem.category]}
                             </Badge>
-                            <span className="den-muted">★{mem.importance}</span>
+                            <span className="cowork-muted">★{mem.importance}</span>
                           </div>
                           {canEdit ? (
                             <Button
@@ -430,7 +430,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
                           ) : null}
                         </div>
                         <p
-                          className="den-feed-body"
+                          className="cowork-feed-body"
                           style={{ marginTop: "4px", fontSize: "var(--hkui-sys-font-size-xs)" }}
                         >
                           {mem.content}
@@ -447,7 +447,7 @@ export function AssistantContextPanel({ profile, memories }: AssistantContextPan
             label: "설정",
             content: (
               <form
-                className="den-stack-s"
+                className="cowork-stack-s"
                 style={{ paddingTop: "8px" }}
                 onSubmit={handleSaveProfile}
               >

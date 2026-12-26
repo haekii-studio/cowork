@@ -72,51 +72,51 @@ export function OAuthConsentDialog({
   };
 
   const body = request ? (
-    <div className={isMobile ? "den-consent-shell den-consent-shell-mobile" : "den-dialog-content den-consent-shell"}>
-      <div className="den-consent-bridge-row" aria-hidden="true">
-        <div className="den-consent-node">
+    <div className={isMobile ? "cowork-consent-shell cowork-consent-shell-mobile" : "cowork-dialog-content cowork-consent-shell"}>
+      <div className="cowork-consent-bridge-row" aria-hidden="true">
+        <div className="cowork-consent-node">
           <BrandMark branding={branding} size="m" />
         </div>
-        <span className="den-consent-connector">
+        <span className="cowork-consent-connector">
           <Icon name="link" size={16} />
         </span>
-        <div className="den-consent-node den-consent-node-app">
+        <div className="cowork-consent-node cowork-consent-node-app">
           {request.appIconUrl ? (
-            <img src={resolveHostAssetUrl(request.appIconUrl)} alt="" className="den-consent-app-img" />
+            <img src={resolveHostAssetUrl(request.appIconUrl)} alt="" className="cowork-consent-app-img" />
           ) : (
             <Icon name="grid" variant="duotone" size={22} />
           )}
         </div>
       </div>
 
-      <div className="den-consent-head">
-        <h2 className="den-dialog-title">
+      <div className="cowork-consent-head">
+        <h2 className="cowork-dialog-title">
           {request.appTitle}에 {branding.name} 계정 연결
         </h2>
-        <p className="den-consent-origin den-mono">{request.origin}</p>
+        <p className="cowork-consent-origin cowork-mono">{request.origin}</p>
       </div>
 
       <Divider decorative />
 
-      <div className="den-consent-scopes">
-        <div className="den-consent-scopes-title">요청한 권한</div>
-        <ul className="den-consent-scope-list">
+      <div className="cowork-consent-scopes">
+        <div className="cowork-consent-scopes-title">요청한 권한</div>
+        <ul className="cowork-consent-scope-list">
           {request.scopes.map((scope) => {
             const meta = OAUTH_SCOPE_MAP[scope];
             return (
-              <li key={scope} className="den-consent-scope-item">
-                <span className="den-consent-scope-icon" aria-hidden="true">
+              <li key={scope} className="cowork-consent-scope-item">
+                <span className="cowork-consent-scope-icon" aria-hidden="true">
                   <Icon name={meta?.icon ?? "shield"} variant="duotone" size={16} />
                 </span>
-                <div className="den-consent-scope-text">
-                  <div className="den-consent-scope-label">
+                <div className="cowork-consent-scope-text">
+                  <div className="cowork-consent-scope-label">
                     <span>{meta?.label ?? scope}</span>
-                    <Badge variant="outlined" size="xs" className="den-mono">
+                    <Badge variant="outlined" size="xs" className="cowork-mono">
                       {scope}
                     </Badge>
                   </div>
                   {meta?.description ? (
-                    <p className="den-consent-scope-desc">{meta.description}</p>
+                    <p className="cowork-consent-scope-desc">{meta.description}</p>
                   ) : null}
                 </div>
               </li>
@@ -125,11 +125,11 @@ export function OAuthConsentDialog({
         </ul>
       </div>
 
-      <p className="den-consent-footnote">
+      <p className="cowork-consent-footnote">
         연결 후에도 <strong>내 계정</strong>에서 언제든 이 앱의 접근 권한을 철회할 수 있습니다.
       </p>
 
-      <div className="den-consent-actions">
+      <div className="cowork-consent-actions">
         <Button
           type="button"
           variant="outlined"
@@ -157,7 +157,7 @@ export function OAuthConsentDialog({
   if (isMobile) {
     return (
       <BottomSheet
-        id="den-oauth-consent-sheet"
+        id="cowork-oauth-consent-sheet"
         ref={mobileSheetRef}
         label="인앱 계정 연결 승인"
         onClose={handleClose}
@@ -169,7 +169,7 @@ export function OAuthConsentDialog({
 
   return (
     <ModalDialog
-      id="den-oauth-consent-dialog"
+      id="cowork-oauth-consent-dialog"
       ref={desktopDialogRef}
       size="s"
       label="인앱 계정 연결 승인"

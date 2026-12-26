@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type { ChatApprovalView, NotificationView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import {
   useRemoveMessageBookmark,
@@ -37,14 +37,14 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const removeMessageBookmark = useRemoveMessageBookmark();
 
   const notificationsQuery = useQuery({
-    queryKey: denQueryKeys.notifications(false),
-    queryFn: () => denApi.notifications.list({ limit: 80 }),
+    queryKey: coworkQueryKeys.notifications(false),
+    queryFn: () => coworkApi.notifications.list({ limit: 80 }),
     staleTime: 15_000,
   });
 
   const roomsQuery = useQuery({
-    queryKey: denQueryKeys.messagingRooms,
-    queryFn: () => denApi.messaging.listRooms(),
+    queryKey: coworkQueryKeys.messagingRooms,
+    queryFn: () => coworkApi.messaging.listRooms(),
     staleTime: 15_000,
   });
 
@@ -59,7 +59,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
     staleTime: 20_000,
     queryFn: async (): Promise<ApprovalInboxItem[]> => {
       const results = await Promise.allSettled(
-        botRooms.map((room) => denApi.messaging.getRoom(room.id)),
+        botRooms.map((room) => coworkApi.messaging.getRoom(room.id)),
       );
       const items: ApprovalInboxItem[] = [];
       for (const res of results) {
@@ -79,14 +79,14 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   });
 
   const markReadMutation = useMutation({
-    mutationFn: (id: string) => denApi.notifications.markRead(id),
+    mutationFn: (id: string) => coworkApi.notifications.markRead(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
   const markAllReadMutation = useMutation({
-    mutationFn: () => denApi.notifications.markAllRead(),
+    mutationFn: () => coworkApi.notifications.markAllRead(),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       if (res.markedCount > 0) {
@@ -281,7 +281,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
 
       {isEmpty && !notificationsQuery.isLoading ? (
         <div className="py-10">
-          <DenEmptyState
+          <CoworkEmptyState
             size="s"
             kind={activeTab === "saved" ? "empty" : "all-done"}
             title={
@@ -305,13 +305,13 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   if (mode === "mobile") {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
-        <header className="coop-mobile-bar">
-          <div className="coop-mobile-bar-left">
+        <header className="cowork-mobile-bar">
+          <div className="cowork-mobile-bar-left">
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
               받은함
             </h1>
           </div>
-          <div className="coop-mobile-bar-right">
+          <div className="cowork-mobile-bar-right">
             <button
               type="button"
               className="text-[12.5px] font-medium text-quiet hover:text-normal px-2 py-1 disabled:opacity-45"
@@ -356,7 +356,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
 
   return (
     <aside
-      className="coop-inbox-panel"
+      className="cowork-inbox-panel"
       data-overlay={overlay ? "true" : undefined}
       aria-label="받은함"
     >
@@ -416,7 +416,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
         })}
       </div>
 
-      <div className="flex-1 min-h-0 coop-sb-scroll px-4 py-3">
+      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3">
         {renderContent()}
       </div>
     </aside>

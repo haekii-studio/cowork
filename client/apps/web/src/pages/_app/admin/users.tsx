@@ -18,18 +18,18 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { AdminMemberDetail } from "@/features/admin/admin-member-detail";
 import { AdminRolesPanel, type AdminRolesPanelHandle } from "@/features/admin/admin-roles-panel";
 import { AdminTeamsPanel, type AdminTeamsPanelHandle } from "@/features/admin/admin-teams-panel";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CreatedInvitationView, UserInvitationView, UserView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { StatusDotBadge } from "@/shared/ui/status-badge";
@@ -67,20 +67,20 @@ export const Route = createFileRoute("/_app/admin/users")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.users,
-        queryFn: () => denApi.auth.listUsers(),
+        queryKey: coworkQueryKeys.users,
+        queryFn: () => coworkApi.auth.listUsers(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.invitations,
-        queryFn: () => denApi.invitations.list(),
+        queryKey: coworkQueryKeys.invitations,
+        queryFn: () => coworkApi.invitations.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.roles,
-        queryFn: () => denApi.roles.list(),
+        queryKey: coworkQueryKeys.roles,
+        queryFn: () => coworkApi.roles.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.teams,
-        queryFn: () => denApi.teams.list(),
+        queryKey: coworkQueryKeys.teams,
+        queryFn: () => coworkApi.teams.list(),
       }),
     ]),
   component: AdminUsersPage,
@@ -102,7 +102,7 @@ function AdminUsersPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const inviteDialogRef = useRef<HTMLDialogElement>(null);
   const createDialogRef = useRef<HTMLDialogElement>(null);
@@ -139,26 +139,26 @@ function AdminUsersPage() {
   const [createError, setCreateError] = useState<string | null>(null);
 
   const usersQuery = useQuery({
-    queryKey: denQueryKeys.users,
-    queryFn: () => denApi.auth.listUsers(),
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
   });
   const invitationsQuery = useQuery({
-    queryKey: denQueryKeys.invitations,
-    queryFn: () => denApi.invitations.list(),
+    queryKey: coworkQueryKeys.invitations,
+    queryFn: () => coworkApi.invitations.list(),
   });
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
   });
 
   const createInviteMutation = useMutation({
-    mutationFn: denApi.invitations.create,
+    mutationFn: coworkApi.invitations.create,
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.invitations });
       setCreatedInvite(created);
       setInviteEmail("");
       toast.show({
@@ -176,18 +176,18 @@ function AdminUsersPage() {
   });
 
   const revokeInviteMutation = useMutation({
-    mutationFn: (id: string) => denApi.invitations.revoke(id),
+    mutationFn: (id: string) => coworkApi.invitations.revoke(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.invitations });
       toast.show({ title: "초대장을 취소했습니다.", color: "success" });
     },
   });
 
   const createUserMutation = useMutation({
-    mutationFn: denApi.auth.createUser,
+    mutationFn: coworkApi.auth.createUser,
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
       setNewEmail("");
       setNewDisplayName("");
       setNewTitle("");
@@ -339,36 +339,36 @@ function AdminUsersPage() {
             color="brand"
             variant="accent"
             size="s"
-            className="den-header-mobile-circle"
+            className="cowork-header-mobile-circle"
             aria-label="새 역할"
             start={<Icon name="plus" size={18} />}
             onClick={() => rolesPanelRef.current?.openCreate()}
           >
-            <span className="den-desktop-only">새 역할</span>
+            <span className="cowork-desktop-only">새 역할</span>
           </Button>
         ) : viewTab === "teams" ? (
           <Button
             color="brand"
             variant="accent"
             size="s"
-            className="den-header-mobile-circle"
+            className="cowork-header-mobile-circle"
             aria-label="새 팀"
             start={<Icon name="plus" size={18} />}
             onClick={() => teamsPanelRef.current?.openCreate()}
           >
-            <span className="den-desktop-only">새 팀</span>
+            <span className="cowork-desktop-only">새 팀</span>
           </Button>
         ) : (
           <Button
             color="brand"
             variant="accent"
             size="s"
-            className="den-header-mobile-circle"
+            className="cowork-header-mobile-circle"
             aria-label="멤버 초대"
             start={<Icon name="plus" size={18} />}
             onClick={openInviteDialog}
           >
-            <span className="den-desktop-only">멤버 초대</span>
+            <span className="cowork-desktop-only">멤버 초대</span>
           </Button>
         )
       }
@@ -378,7 +378,7 @@ function AdminUsersPage() {
       ) : viewTab === "teams" ? (
         <AdminTeamsPanel actionRef={teamsPanelRef} />
       ) : (
-        <div className="coop-members-section">
+        <div className="cowork-members-section">
           <TableControlBar
             searchValue={queryText}
             onSearchChange={setQueryText}
@@ -417,12 +417,12 @@ function AdminUsersPage() {
           />
 
           {usersQuery.isLoading ? (
-            <div className="coop-detail-loading">
+            <div className="cowork-detail-loading">
               <Spinner label="멤버 목록 불러오는 중" />
             </div>
           ) : memberFilter === "invited" ? (
             filteredInvitations.length === 0 ? (
-              <DenEmptyState
+              <CoworkEmptyState
                 size="s"
                 kind="empty"
                 title="대기 중인 초대장이 없습니다"
@@ -434,17 +434,17 @@ function AdminUsersPage() {
                 }
               />
             ) : (
-              <div className="coop-flat-list" role="list" aria-label="초대 대기 목록">
+              <div className="cowork-flat-list" role="list" aria-label="초대 대기 목록">
                 {filteredInvitations.map((inv) => {
                   const status = getInviteStatus(inv, nowMs);
                   return (
-                    <div key={inv.id} role="listitem" className="coop-flat-row">
-                      <div className="coop-flat-row-main">
-                        <div className="coop-flat-row-title">
-                          <span className="den-mono">{inv.email}</span>
+                    <div key={inv.id} role="listitem" className="cowork-flat-row">
+                      <div className="cowork-flat-row-main">
+                        <div className="cowork-flat-row-title">
+                          <span className="cowork-mono">{inv.email}</span>
                           <StatusDotBadge color={status.tone}>{status.label}</StatusDotBadge>
                         </div>
-                        <div className="coop-flat-row-sub">
+                        <div className="cowork-flat-row-sub">
                           {formatRelativeDate(inv.createdAt)} 발급 · 만료{" "}
                           {formatRelativeDate(inv.expiresAt)}
                         </div>
@@ -465,14 +465,14 @@ function AdminUsersPage() {
               </div>
             )
           ) : filteredUsers.length === 0 ? (
-            <DenEmptyState
+            <CoworkEmptyState
               size="s"
               kind={queryText.trim() ? "search" : "empty"}
               title={queryText.trim() ? "검색 결과가 없습니다" : "등록된 멤버가 없습니다"}
             />
           ) : (
-            <div className="coop-split-directory" data-has-detail={activeUser ? "" : undefined}>
-              <div className="coop-flat-list" role="list" aria-label="멤버 목록">
+            <div className="cowork-split-directory" data-has-detail={activeUser ? "" : undefined}>
+              <div className="cowork-flat-list" role="list" aria-label="멤버 목록">
                 {filteredUsers.map((u) => {
                   const isSelected = activeUser?.id === u.id;
                   const roleBadges = u.roles ?? [];
@@ -483,7 +483,7 @@ function AdminUsersPage() {
                       key={u.id}
                       type="button"
                       role="listitem"
-                      className="coop-flat-row"
+                      className="cowork-flat-row"
                       data-selected={isSelected ? "" : undefined}
                       onClick={() => {
                         if (isMobile) {
@@ -499,10 +499,10 @@ function AdminUsersPage() {
                         size="s"
                         color={u.isActive ? "brand" : "neutral"}
                       />
-                      <div className="coop-flat-row-main">
-                        <div className="coop-flat-row-title">
+                      <div className="cowork-flat-row-main">
+                        <div className="cowork-flat-row-title">
                           <span>{u.displayName}</span>
-                          {u.title ? <span className="coop-member-title">{u.title}</span> : null}
+                          {u.title ? <span className="cowork-member-title">{u.title}</span> : null}
                           {!u.isActive ? (
                             <Badge color="neutral" size="xs">
                               비활성
@@ -518,8 +518,8 @@ function AdminUsersPage() {
                             </Badge>
                           ) : null}
                         </div>
-                        <div className="coop-flat-row-sub">
-                          <span className="den-mono">{u.email}</span>
+                        <div className="cowork-flat-row-sub">
+                          <span className="cowork-mono">{u.email}</span>
                           {roleBadges.length > 0 ? (
                             <span> · {roleBadges.map((r) => r.name).join(", ")}</span>
                           ) : null}
@@ -535,7 +535,7 @@ function AdminUsersPage() {
               </div>
 
               {activeUser ? (
-                <div className="coop-split-detail">
+                <div className="cowork-split-detail">
                   <AdminMemberDetail
                     userId={activeUser.id}
                     compactHeader
@@ -550,9 +550,9 @@ function AdminUsersPage() {
 
       {/* 멤버 초대 모달 (다중 역할 선택 + 직접 생성 전환 링크) */}
       <ModalDialog id="create-invite-dialog" ref={inviteDialogRef} size="m" label="멤버 초대">
-        <form className="den-dialog-content" onSubmit={handleInviteSubmit}>
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">멤버 초대 링크 발급</h2>
+        <form className="cowork-dialog-content" onSubmit={handleInviteSubmit}>
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">멤버 초대 링크 발급</h2>
             <Button
               type="button"
               variant="plain"
@@ -570,7 +570,7 @@ function AdminUsersPage() {
           ) : null}
 
           {createdInvite ? (
-            <div className="den-stack-m">
+            <div className="cowork-stack-m">
               <Callout color="success" size="s">
                 <p>
                   {createdInvite.delivered
@@ -579,12 +579,12 @@ function AdminUsersPage() {
                 </p>
               </Callout>
               <Field label="초대 수락 링크 (7일 유효)">
-                <div className="den-row" style={{ gap: "8px" }}>
+                <div className="cowork-row" style={{ gap: "8px" }}>
                   <TextField
                     variant="filled"
                     value={createdInvite.inviteUrl}
                     readOnly
-                    className="den-mono"
+                    className="cowork-mono"
                     style={{ flex: 1 }}
                   />
                   <Button
@@ -602,7 +602,7 @@ function AdminUsersPage() {
                   </Button>
                 </div>
               </Field>
-              <div className="den-linear-footer">
+              <div className="cowork-linear-footer">
                 <Button
                   type="button"
                   variant="plain"
@@ -635,9 +635,9 @@ function AdminUsersPage() {
                   />
                 </Field>
                 <Field label="부여할 역할 (다중 선택)">
-                  <div className="coop-role-check-list">
+                  <div className="cowork-role-check-list">
                     {assignableRoles.map((r) => (
-                      <label key={r.id} className="coop-role-check-row">
+                      <label key={r.id} className="cowork-role-check-row">
                         <Checkbox
                           checked={inviteRoleIds.has(r.id)}
                           onChange={(e) =>
@@ -645,13 +645,13 @@ function AdminUsersPage() {
                           }
                         />
                         <span>{r.name}</span>
-                        <span className="den-muted den-mono">@{r.slug}</span>
+                        <span className="cowork-muted cowork-mono">@{r.slug}</span>
                       </label>
                     ))}
                   </div>
                 </Field>
               </FieldGroup>
-              <div className="den-linear-footer">
+              <div className="cowork-linear-footer">
                 <Button
                   type="button"
                   variant="plain"
@@ -660,7 +660,7 @@ function AdminUsersPage() {
                 >
                   비밀번호로 직접 생성
                 </Button>
-                <div className="den-row">
+                <div className="cowork-row">
                   <Button
                     type="button"
                     variant="plain"
@@ -687,9 +687,9 @@ function AdminUsersPage() {
 
       {/* 직접 계정 생성 모달 */}
       <ModalDialog id="create-user-dialog" ref={createDialogRef} size="m" label="멤버 계정 생성">
-        <form className="den-dialog-content" onSubmit={handleCreateSubmit}>
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">멤버 계정 직접 생성</h2>
+        <form className="cowork-dialog-content" onSubmit={handleCreateSubmit}>
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">멤버 계정 직접 생성</h2>
             <Button
               type="button"
               variant="plain"
@@ -706,7 +706,7 @@ function AdminUsersPage() {
             </Callout>
           ) : null}
           <FieldGroup>
-            <div className="den-form-grid-2">
+            <div className="cowork-form-grid-2">
               <Field label="표시 이름" required>
                 <TextField
                   variant="filled"
@@ -747,23 +747,23 @@ function AdminUsersPage() {
               />
             </Field>
             <Field label="부여할 역할">
-              <div className="coop-role-check-list">
+              <div className="cowork-role-check-list">
                 {assignableRoles.map((r) => (
-                  <label key={r.id} className="coop-role-check-row">
+                  <label key={r.id} className="cowork-role-check-row">
                     <Checkbox
                       checked={newRoleIds.has(r.id)}
                       onChange={(e) => toggleRoleInSet(setNewRoleIds, r.id, e.target.checked)}
                     />
                     <span>{r.name}</span>
-                    <span className="den-muted den-mono">@{r.slug}</span>
+                    <span className="cowork-muted cowork-mono">@{r.slug}</span>
                   </label>
                 ))}
               </div>
             </Field>
           </FieldGroup>
-          <div className="den-linear-footer">
+          <div className="cowork-linear-footer">
             <span />
-            <div className="den-row">
+            <div className="cowork-row">
               <Button
                 type="button"
                 variant="plain"

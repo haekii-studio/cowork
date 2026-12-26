@@ -9,13 +9,13 @@ import {
   TableSortButton,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { OntologyNamespace, OntologyStatus } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import {
@@ -40,8 +40,8 @@ const DEFAULT_ONTOLOGY_LIST_PARAMS = {
 export const Route = createFileRoute("/_app/ontology/")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.ontologyList(DEFAULT_ONTOLOGY_LIST_PARAMS),
-      queryFn: () => denApi.ontology.list(DEFAULT_ONTOLOGY_LIST_PARAMS),
+      queryKey: coworkQueryKeys.ontologyList(DEFAULT_ONTOLOGY_LIST_PARAMS),
+      queryFn: () => coworkApi.ontology.list(DEFAULT_ONTOLOGY_LIST_PARAMS),
     }),
   component: OntologyReadOnlyListPage,
 });
@@ -101,8 +101,8 @@ function OntologyReadOnlyListPage() {
   };
 
   const listQuery = useQuery({
-    queryKey: denQueryKeys.ontologyList(queryParams),
-    queryFn: () => denApi.ontology.list(queryParams),
+    queryKey: coworkQueryKeys.ontologyList(queryParams),
+    queryFn: () => coworkApi.ontology.list(queryParams),
     placeholderData: keepPreviousData,
   });
 
@@ -137,7 +137,7 @@ function OntologyReadOnlyListPage() {
       crumbs={[{ label: "온톨로지 (읽기 전용)" }]}
       description="사내 Git 저장소(ontology/**/*.yaml)에서 자동 동기화되는 회사 제품·인프라·정책 관계 및 영향도 인덱스입니다."
       actions={
-        <div className="den-row" style={{ gap: "8px" }}>
+        <div className="cowork-row" style={{ gap: "8px" }}>
           <Badge variant="outlined" size="xs">
             Git 읽기 전용
           </Badge>
@@ -146,12 +146,12 @@ function OntologyReadOnlyListPage() {
               render={<Link to="/admin/git" />}
               variant="outlined"
               size="s"
-              className="den-header-mobile-circle"
+              className="cowork-header-mobile-circle"
               aria-label="Git 연동 설정"
               title="Git 연동 설정"
               start={<Icon name="git-branch" size={15} />}
             >
-              <span className="den-desktop-only">Git 연동 설정</span>
+              <span className="cowork-desktop-only">Git 연동 설정</span>
             </Button>
           ) : null}
         </div>
@@ -221,12 +221,12 @@ function OntologyReadOnlyListPage() {
       />
 
       {listQuery.isLoading ? (
-        <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+        <div className="cowork-row" style={{ justifyContent: "center", padding: "48px 0" }}>
           <Spinner label="온톨로지 인덱스 불러오는 중" />
         </div>
       ) : (
         <div
-          className="den-table-canvas"
+          className="cowork-table-canvas"
           data-fetching={listQuery.isPlaceholderData ? "" : undefined}
         >
           <Table size="m">
@@ -273,14 +273,14 @@ function OntologyReadOnlyListPage() {
                     동기화
                   </TableSortButton>
                 </th>
-                <th scope="col" className="den-table-action-col" aria-label="작업" />
+                <th scope="col" className="cowork-table-action-col" aria-label="작업" />
               </tr>
             </thead>
             <tbody>
               {sortedItems.length === 0 ? (
-                <tr className="den-table-empty-row">
-                  <td colSpan={5} className="den-table-empty-cell">
-                    <DenEmptyState
+                <tr className="cowork-table-empty-row">
+                  <td colSpan={5} className="cowork-table-empty-cell">
+                    <CoworkEmptyState
                       size="s"
                       kind={hasAnyFilter ? "search" : "empty"}
                       title={
@@ -332,33 +332,33 @@ function OntologyReadOnlyListPage() {
                       }}
                     >
                       <td>
-                        <div className="den-table-entity">
+                        <div className="cowork-table-entity">
                           <div
-                            className="den-table-icon"
+                            className="cowork-table-icon"
                             data-tone={groupMeta.tone}
                             aria-hidden="true"
                           >
                             <Icon name={groupMeta.icon} size={18} />
                           </div>
-                          <div className="den-table-entity-text">
-                            <div className="den-table-title">
+                          <div className="cowork-table-entity-text">
+                            <div className="cowork-table-title">
                               <Link
                                 to="/ontology/$entityKey"
                                 params={{ entityKey: item.entityKey }}
-                                className="den-table-title-link"
+                                className="cowork-table-title-link"
                               >
                                 {item.title}
                               </Link>
                             </div>
-                            <div className="den-table-sub">
+                            <div className="cowork-table-sub">
                               {item.summary ? `${item.summary} · ` : ""}
-                              <span className="den-table-sub-code">{item.entityKey}</span>
+                              <span className="cowork-table-sub-code">{item.entityKey}</span>
                             </div>
                           </div>
                         </div>
                       </td>
                       <td>
-                        <span className="den-table-cat">
+                        <span className="cowork-table-cat">
                           {DOMAIN_GROUP_LABELS[item.domainGroup] ?? item.domainGroup}
                         </span>
                       </td>
@@ -367,14 +367,14 @@ function OntologyReadOnlyListPage() {
                       </td>
                       <td data-align="end">
                         <span
-                          className="den-table-meta-rest"
+                          className="cowork-table-meta-rest"
                           title={formatFullDateTime(item.updatedAt)}
                         >
                           {formatRelativeDate(item.updatedAt)}
                         </span>
                       </td>
-                      <td className="den-table-action-col">
-                        <div className="den-table-more-wrap">
+                      <td className="cowork-table-action-col">
+                        <div className="cowork-table-more-wrap">
                           <TableRowMenu
                             label={`${item.title} 메뉴`}
                             items={[

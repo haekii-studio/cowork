@@ -17,7 +17,10 @@ const child = spawn(electronBin, [rootDir], {
   shell: isWin,
   env: {
     ...process.env,
-    COOP_DEV_SERVER_URL: process.env.COOP_DEV_SERVER_URL ?? "http://127.0.0.1:5173",
+    COWORK_DEV_SERVER_URL:
+    process.env.COWORK_DEV_SERVER_URL ??
+    process.env.COOP_DEV_SERVER_URL ??
+    "http://127.0.0.1:5173",
   },
 });
 

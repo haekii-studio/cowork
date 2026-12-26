@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   getBackgroundUnreadTotal,
   useHostCatalogState,
@@ -19,8 +19,8 @@ import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
 import type { NewRoomInitialMode } from "./workspace-shell-context";
 
-const CHANNELS_EXPANDED_KEY = "coop:sb:channels-expanded";
-const DMS_EXPANDED_KEY = "coop:sb:dms-expanded";
+const CHANNELS_EXPANDED_KEY = "cowork:sb:channels-expanded";
+const DMS_EXPANDED_KEY = "cowork:sb:dms-expanded";
 
 interface WorkspaceSidebarProps {
   branding: PublicBrandingView;
@@ -35,9 +35,9 @@ interface WorkspaceSidebarProps {
 
 /**
  * UI v2 워크스페이스 232px 사이드바 (0px 정렬 규약 100% 준수).
- * - 단일 .coop-sb-scroll 스크롤 컨테이너로 조직 · 채널 · 그룹 · 다이렉트 메시지를 묶어 거터 밀림을 제거합니다.
+ * - 단일 .cowork-sb-scroll 스크롤 컨테이너로 조직 · 채널 · 그룹 · 다이렉트 메시지를 묶어 거터 밀림을 제거합니다.
  * - 모든 행 px-2, 좌측 아이콘/쉐브론 w-5 h-5 래퍼 + gap-2.
- * - 우측 슬롯 교체: 호버/활성 시 .coop-sb-trail 숨김 → .coop-sb-gear(w-5 h-5)가 동일 슬롯을 대체합니다.
+ * - 우측 슬롯 교체: 호버/활성 시 .cowork-sb-trail 숨김 → .cowork-sb-gear(w-5 h-5)가 동일 슬롯을 대체합니다.
  */
 export function WorkspaceSidebar({
   branding,
@@ -49,7 +49,7 @@ export function WorkspaceSidebar({
   onOpenRoomSettings,
   onLogout,
 }: WorkspaceSidebarProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const { catalog, backgroundState } = useHostCatalogState();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
@@ -127,7 +127,7 @@ export function WorkspaceSidebar({
   };
 
   return (
-    <nav className="coop-ws-sidebar" aria-label="워크스페이스 내비게이션">
+    <nav className="cowork-ws-sidebar" aria-label="워크스페이스 내비게이션">
       <div ref={wsMenuRef} className="relative flex items-center justify-between px-2 h-14 shrink-0">
         <button
           type="button"
@@ -152,14 +152,14 @@ export function WorkspaceSidebar({
 
         {wsMenuOpen ? (
           <div
-            className="absolute left-0 top-12 z-40 min-w-[232px] w-[min(280px,calc(100%-4px))] coop-menu-popover"
+            className="absolute left-0 top-12 z-40 min-w-[232px] w-[min(280px,calc(100%-4px))] cowork-menu-popover"
             role="menu"
             aria-label="워크스페이스 메뉴"
           >
             <HostSwitcherMenuSection onClose={() => setWsMenuOpen(false)} />
             <Link
               to="/account"
-              className="coop-menu-item"
+              className="cowork-menu-item"
               role="menuitem"
               onClick={() => setWsMenuOpen(false)}
             >
@@ -169,7 +169,7 @@ export function WorkspaceSidebar({
             {isAdmin ? (
               <Link
                 to="/admin/branding"
-                className="coop-menu-item"
+                className="cowork-menu-item"
                 role="menuitem"
                 onClick={() => setWsMenuOpen(false)}
               >
@@ -179,7 +179,7 @@ export function WorkspaceSidebar({
             ) : null}
             <Link
               to="/explore"
-              className="coop-menu-item"
+              className="cowork-menu-item"
               role="menuitem"
               onClick={() => setWsMenuOpen(false)}
             >
@@ -189,7 +189,7 @@ export function WorkspaceSidebar({
             {pendingUpdates.total > 0 ? (
               <Link
                 to="/account/updates"
-                className="coop-menu-item justify-between"
+                className="cowork-menu-item justify-between"
                 role="menuitem"
                 onClick={() => setWsMenuOpen(false)}
               >
@@ -205,7 +205,7 @@ export function WorkspaceSidebar({
             <div className="h-px bg-[var(--hkui-sys-color-surface-border)] my-1 mx-1.5" />
             <button
               type="button"
-              className="coop-menu-item"
+              className="cowork-menu-item"
               data-danger=""
               role="menuitem"
               onClick={() => {
@@ -237,7 +237,7 @@ export function WorkspaceSidebar({
         </kbd>
       </button>
 
-      <div className="flex-1 min-h-0 coop-sb-scroll flex flex-col">
+      <div className="flex-1 min-h-0 cowork-sb-scroll flex flex-col">
         {/* 상단 고정 단일 축: 조직 (sprout) */}
         <div className="flex flex-col gap-0.5 mb-4">
           <Link
@@ -261,11 +261,11 @@ export function WorkspaceSidebar({
           <button
             type="button"
             aria-expanded={channelsOpen}
-            className="coop-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[11px] font-semibold tracking-[0.02em] text-quiet hover:text-normal"
+            className="cowork-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[11px] font-semibold tracking-[0.02em] text-quiet hover:text-normal"
             onClick={toggleChannels}
           >
             <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
-              <Icon name="chevron-down" size={12} className="coop-sb-chev" />
+              <Icon name="chevron-down" size={12} className="cowork-sb-chev" />
             </span>
             <span>채널 · 그룹</span>
             {!channelsOpen && channelUnreadSum > 0 ? (
@@ -307,7 +307,7 @@ export function WorkspaceSidebar({
                 return (
                   <div
                     key={room.id}
-                    className={`coop-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
+                    className={`cowork-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
                       active
                         ? "bg-neutral-quiet text-normal font-medium"
                         : "text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
@@ -345,18 +345,18 @@ export function WorkspaceSidebar({
                     </Link>
 
                     {!isMuted && room.unreadCount > 0 ? (
-                      <span className="coop-sb-trail min-w-[20px] h-[18px] px-1 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums shrink-0">
+                      <span className="cowork-sb-trail min-w-[20px] h-[18px] px-1 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums shrink-0">
                         {room.unreadCount > 99 ? "99+" : room.unreadCount}
                       </span>
                     ) : roomType === "group" ? (
-                      <span className="coop-sb-trail w-5 h-5 inline-flex items-center justify-center text-[11px] text-quiet/75 font-normal tabular-nums shrink-0">
+                      <span className="cowork-sb-trail w-5 h-5 inline-flex items-center justify-center text-[11px] text-quiet/75 font-normal tabular-nums shrink-0">
                         {room.memberCount}
                       </span>
                     ) : null}
 
                     <button
                       type="button"
-                      className="coop-sb-gear w-5 h-5 rounded-[5px] items-center justify-center text-quiet shrink-0"
+                      className="cowork-sb-gear w-5 h-5 rounded-[5px] items-center justify-center text-quiet shrink-0"
                       aria-label={`${room.title} 대화 설정`}
                       title={roomType === "group" ? "그룹 대화 설정" : "채널 설정"}
                       onClick={(e) => {
@@ -380,11 +380,11 @@ export function WorkspaceSidebar({
           <button
             type="button"
             aria-expanded={dmsOpen}
-            className="coop-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[11px] font-semibold tracking-[0.02em] text-quiet hover:text-normal"
+            className="cowork-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[11px] font-semibold tracking-[0.02em] text-quiet hover:text-normal"
             onClick={toggleDms}
           >
             <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
-              <Icon name="chevron-down" size={12} className="coop-sb-chev" />
+              <Icon name="chevron-down" size={12} className="cowork-sb-chev" />
             </span>
             <span>다이렉트 메시지</span>
             {!dmsOpen && dmUnreadSum > 0 ? (
@@ -418,7 +418,7 @@ export function WorkspaceSidebar({
               return (
                 <div
                   key={room.id}
-                  className={`coop-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
+                  className={`cowork-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
                     active
                       ? "bg-neutral-quiet text-normal font-medium"
                       : "text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
@@ -460,12 +460,12 @@ export function WorkspaceSidebar({
                   </Link>
 
                   {!isMuted && room.unreadCount > 0 ? (
-                    <span className="coop-sb-trail min-w-[20px] h-[18px] px-1 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums shrink-0">
+                    <span className="cowork-sb-trail min-w-[20px] h-[18px] px-1 rounded-full bg-brand text-brand-on-loud text-[10.5px] font-medium inline-flex items-center justify-center tabular-nums shrink-0">
                       {room.unreadCount > 99 ? "99+" : room.unreadCount}
                     </span>
                   ) : isAgent ? (
-                    <span className="coop-sb-trail w-5 h-5 inline-flex items-center justify-center shrink-0">
-                      <span className="coop-ai-tag-compact" aria-label="에이전트">
+                    <span className="cowork-sb-trail w-5 h-5 inline-flex items-center justify-center shrink-0">
+                      <span className="cowork-ai-tag-compact" aria-label="에이전트">
                         AI
                       </span>
                     </span>
@@ -473,7 +473,7 @@ export function WorkspaceSidebar({
 
                   <button
                     type="button"
-                    className="coop-sb-gear w-5 h-5 rounded-[5px] items-center justify-center text-quiet shrink-0"
+                    className="cowork-sb-gear w-5 h-5 rounded-[5px] items-center justify-center text-quiet shrink-0"
                     aria-label={
                       isAgent ? `${room.title} 에이전트 대화 설정` : `${room.title} 대화 설정`
                     }

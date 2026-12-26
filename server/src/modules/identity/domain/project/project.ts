@@ -137,7 +137,7 @@ export class Project {
     }
     if (params.ontologyProductKey && !Project.PRODUCT_KEY_REGEX.test(params.ontologyProductKey)) {
       throw new DomainRuleViolation("연결 온톨로지 제품 ID는 product.<slug> 형식이어야 합니다.", [
-        { field: "ontologyProductKey", message: "예: product.den" },
+        { field: "ontologyProductKey", message: "예: product.cowork" },
       ]);
     }
   }

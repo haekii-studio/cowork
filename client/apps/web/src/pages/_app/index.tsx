@@ -19,11 +19,11 @@ import {
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { FeedComposerModal } from "@/features/feed/feed-composer-modal";
 import { FeedPostCard } from "@/features/feed/feed-post-card";
 import { FeedSideRail } from "@/features/feed/feed-side-rail";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   CursorSlice,
@@ -33,7 +33,7 @@ import type {
   FeedVisibility,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Page } from "@/shared/ui/layout/page";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
@@ -50,7 +50,7 @@ type VisibilityFilter = "all" | FeedVisibility;
 function FeedHomePage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { openSearch } = usePageChrome();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const isAdmin = isAdminRole(user.role);
@@ -71,13 +71,13 @@ function FeedHomePage() {
     [trimmedQuery, kindFilter, visibilityFilter],
   );
 
-  const feedQueryKey = useMemo(() => denQueryKeys.feedPosts(filterParams), [filterParams]);
+  const feedQueryKey = useMemo(() => coworkQueryKeys.feedPosts(filterParams), [filterParams]);
 
   const feedQuery = useInfiniteQuery({
     queryKey: feedQueryKey,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      denApi.feed.list({
+      coworkApi.feed.list({
         ...filterParams,
         cursor: pageParam,
       }),
@@ -85,8 +85,8 @@ function FeedHomePage() {
   });
 
   const projectsQuery = useQuery({
-    queryKey: denQueryKeys.projects,
-    queryFn: () => denApi.projects.list(),
+    queryKey: coworkQueryKeys.projects,
+    queryFn: () => coworkApi.projects.list(),
   });
 
   const myAvatarSrc = useMemo(
@@ -96,7 +96,7 @@ function FeedHomePage() {
 
   const reactionMutation = useMutation({
     mutationFn: ({ postId, emoji }: { postId: string; emoji: FeedReactionEmoji }) =>
-      denApi.feed.toggleReaction(postId, emoji),
+      coworkApi.feed.toggleReaction(postId, emoji),
     onSuccess: (nextReactions, { postId }) => {
       queryClient.setQueryData<InfiniteData<CursorSlice<FeedPostView>>>(feedQueryKey, (prev) => {
         if (!prev) return prev;
@@ -123,9 +123,9 @@ function FeedHomePage() {
 
   const pinMutation = useMutation({
     mutationFn: ({ postId, pinned }: { postId: string; pinned: boolean }) =>
-      denApi.feed.setPinned(postId, pinned),
+      coworkApi.feed.setPinned(postId, pinned),
     onSuccess: async (_, { pinned }) => {
-      await queryClient.invalidateQueries({ queryKey: denQueryKeys.feedRoot });
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedRoot });
       toast.show({
         title: pinned ? "게시물을 상단에 고정했습니다." : "상단 고정을 해제했습니다.",
         color: "neutral",
@@ -141,9 +141,9 @@ function FeedHomePage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (postId: string) => denApi.feed.remove(postId),
+    mutationFn: (postId: string) => coworkApi.feed.remove(postId),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: denQueryKeys.feedRoot });
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedRoot });
       toast.show({ title: "게시물을 삭제했습니다.", color: "neutral" });
     },
     onError: (err) => {
@@ -168,7 +168,7 @@ function FeedHomePage() {
       maxWidth={1160}
       toolsActive={Boolean(trimmedQuery || visibilityFilter !== "all")}
       actions={
-        <span className="den-desktop-only">
+        <span className="cowork-desktop-only">
           <Button
             variant="outlined"
             size="s"
@@ -191,7 +191,7 @@ function FeedHomePage() {
         </Button>
       }
       views={
-        <div className="den-pill-filter-rail" role="tablist" aria-label="피드 유형 필터">
+        <div className="cowork-pill-filter-rail" role="tablist" aria-label="피드 유형 필터">
           {(
             [
               { value: "all", label: "전체" },
@@ -205,7 +205,7 @@ function FeedHomePage() {
               type="button"
               role="tab"
               aria-selected={kindFilter === opt.value}
-              className="den-pill-filter-chip"
+              className="cowork-pill-filter-chip"
               data-active={kindFilter === opt.value ? "" : undefined}
               onClick={() => setKindFilter(opt.value)}
             >
@@ -238,28 +238,28 @@ function FeedHomePage() {
         </>
       }
     >
-      <div className="den-feed-layout">
-        <section className="den-feed-main" aria-label="피드 타임라인">
+      <div className="cowork-feed-layout">
+        <section className="cowork-feed-main" aria-label="피드 타임라인">
           <button
             type="button"
-            className="den-feed-trigger"
+            className="cowork-feed-trigger"
             onClick={() => setComposerOpen(true)}
           >
             <Avatar src={myAvatarSrc} name={user.displayName} size="s" color="brand" />
-            <span className="den-feed-trigger-text">
+            <span className="cowork-feed-trigger-text">
               팀원에게 소식을 공유하거나 이미지·링크·관련 지식을 남겨 보세요...
             </span>
             <Icon name="edit" size={16} />
           </button>
 
           {feedQuery.isLoading ? (
-            <div className="den-stack-m">
+            <div className="cowork-stack-m">
               {[0, 1, 2].map((idx) => (
                 <Card key={idx} variant="outlined" size="m">
-                  <div className="den-stack-s">
-                    <div className="den-row">
+                  <div className="cowork-stack-s">
+                    <div className="cowork-row">
                       <Skeleton shape="circle" width="36px" height="36px" />
-                      <div className="den-stack-xs" style={{ flex: 1 }}>
+                      <div className="cowork-stack-xs" style={{ flex: 1 }}>
                         <Skeleton shape="text" width="160px" height="16px" />
                         <Skeleton shape="text" width="110px" height="12px" />
                       </div>
@@ -271,7 +271,7 @@ function FeedHomePage() {
               ))}
             </div>
           ) : feedQuery.isError ? (
-            <DenEmptyState
+            <CoworkEmptyState
               stage
               kind={typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"}
               title={
@@ -291,7 +291,7 @@ function FeedHomePage() {
               }
             />
           ) : posts.length === 0 ? (
-            <DenEmptyState
+            <CoworkEmptyState
               stage
               kind={hasFilter ? "search" : "empty"}
               title={hasFilter ? "조건에 맞는 게시물이 없습니다" : "아직 피드 게시물이 없습니다"}
@@ -340,7 +340,7 @@ function FeedHomePage() {
               ))}
 
               {feedQuery.hasNextPage ? (
-                <div className="den-row" style={{ justifyContent: "center" }}>
+                <div className="cowork-row" style={{ justifyContent: "center" }}>
                   <Button
                     variant="outlined"
                     size="s"

@@ -9,7 +9,7 @@ import {
 } from "../src/main/process/command-resolver.js";
 
 test("resolveSpawnSpec prefers .cmd over extensionless POSIX shim on win32", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-win-shim-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-win-shim-"));
   try {
     fs.writeFileSync(path.join(dir, "codex"), "#!/bin/sh\necho posix\n", "utf8");
     const cmdPath = path.join(dir, "codex.cmd");

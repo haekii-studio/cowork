@@ -257,7 +257,7 @@ export function BotAvatar({
   if (avatarUrl) {
     return (
       <span
-        className={`den-bot-avatar den-bot-avatar-photo ${className ?? ""}`}
+        className={`cowork-bot-avatar cowork-bot-avatar-photo ${className ?? ""}`}
         data-size={size}
         data-mood={mood}
         style={{ width: px, height: px }}
@@ -269,7 +269,7 @@ export function BotAvatar({
 
   return (
     <span
-      className={`den-bot-avatar ${className ?? ""}`}
+      className={`cowork-bot-avatar ${className ?? ""}`}
       data-size={size}
       data-mood={mood}
       style={{ width: px, height: px }}
@@ -277,21 +277,21 @@ export function BotAvatar({
       aria-label={name ? `${name} 캐릭터` : undefined}
       aria-hidden={name ? undefined : true}
     >
-      <svg viewBox="0 0 100 100" width={px} height={px} fill="none" className="den-bot-avatar-svg">
+      <svg viewBox="0 0 100 100" width={px} height={px} fill="none" className="cowork-bot-avatar-svg">
         {renderSilhouette(shape, palette.fill)}
 
         {silhouetteOnly ? null : mood === "happy" ? (
-          <g className="den-bot-eyes" stroke={palette.eye} strokeWidth="5.5" strokeLinecap="round" fill="none">
+          <g className="cowork-bot-eyes" stroke={palette.eye} strokeWidth="5.5" strokeLinecap="round" fill="none">
             <path d={`M${eyeLeftX - 5.5} ${eyeY + 1}C${eyeLeftX - 3} ${eyeY - 5} ${eyeLeftX + 3} ${eyeY - 5} ${eyeLeftX + 5.5} ${eyeY + 1}`} />
             <path d={`M${eyeRightX - 5.5} ${eyeY + 1}C${eyeRightX - 3} ${eyeY - 5} ${eyeRightX + 3} ${eyeY - 5} ${eyeRightX + 5.5} ${eyeY + 1}`} />
           </g>
         ) : mood === "thinking" ? (
-          <g className="den-bot-eyes-thinking" fill={palette.eye} transform={`rotate(-10 ${eyeLeftX + 7} ${eyeY})`}>
+          <g className="cowork-bot-eyes-thinking" fill={palette.eye} transform={`rotate(-10 ${eyeLeftX + 7} ${eyeY})`}>
             <rect x={eyeLeftX - 3} y={eyeY - 7} width="6" height="13" rx="3" />
             <rect x={eyeRightX - 3} y={eyeY - 3.5} width="6" height="9" rx="3" />
           </g>
         ) : (
-          <g className="den-bot-eyes-idle" fill={palette.eye} transform={`rotate(-11 ${eyeLeftX + 7} ${eyeY})`}>
+          <g className="cowork-bot-eyes-idle" fill={palette.eye} transform={`rotate(-11 ${eyeLeftX + 7} ${eyeY})`}>
             <rect x={eyeLeftX - 3} y={eyeY - 6.5} width="6" height="13" rx="3" />
             <rect x={eyeRightX - 3} y={eyeY - 6.5} width="6" height="13" rx="3" />
           </g>

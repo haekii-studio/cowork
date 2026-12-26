@@ -16,13 +16,13 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { useCoworkTheme } from "@/app/providers/theme-store";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { TeamView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsRow, SettingsSection } from "@/shared/ui/layout/settings-page";
 
@@ -65,18 +65,18 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
   });
 
   const usersQuery = useQuery({
-    queryKey: denQueryKeys.users,
-    queryFn: () => denApi.auth.listUsers(),
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
   });
 
   const createMutation = useMutation({
     mutationFn: () =>
-      denApi.teams.create({
+      coworkApi.teams.create({
         slug,
         name,
         description,
@@ -84,9 +84,9 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
         leadUserId: leadUserId || null,
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
       setSlug("");
       setName("");
       setDescription("");
@@ -134,7 +134,7 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
 
   if (teamsQuery.isLoading) {
     return (
-      <div className="coop-detail-loading">
+      <div className="cowork-detail-loading">
         <Spinner label="팀 목록 불러오는 중" />
       </div>
     );
@@ -143,7 +143,7 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
   return (
     <>
       {teams.length === 0 ? (
-        <DenEmptyState
+        <CoworkEmptyState
           stage
           kind="empty"
           title="아직 만든 팀이 없습니다"
@@ -155,8 +155,8 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
           }
         />
       ) : (
-        <div className="coop-split-directory" data-has-detail={activeTeam ? "" : undefined}>
-          <div className="coop-flat-list" role="list" aria-label="팀 계층 목록">
+        <div className="cowork-split-directory" data-has-detail={activeTeam ? "" : undefined}>
+          <div className="cowork-flat-list" role="list" aria-label="팀 계층 목록">
             {teams.map((team) => {
               const isSelected = activeTeam?.id === team.id;
               return (
@@ -164,7 +164,7 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
                   key={team.id}
                   type="button"
                   role="listitem"
-                  className="coop-flat-row"
+                  className="cowork-flat-row"
                   data-selected={isSelected ? "" : undefined}
                   style={{ paddingInlineStart: `${12 + team.depth * 18}px` }}
                   onClick={() => {
@@ -175,9 +175,9 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
                     }
                   }}
                 >
-                  <div className="coop-flat-row-main">
-                    <div className="coop-flat-row-title">
-                      {team.depth > 0 ? <span className="den-muted">└</span> : null}
+                  <div className="cowork-flat-row-main">
+                    <div className="cowork-flat-row-title">
+                      {team.depth > 0 ? <span className="cowork-muted">└</span> : null}
                       <span>{team.name}</span>
                       {team.leadUser && !team.leadUser.isActive ? (
                         <Badge color="warning" variant="outlined" size="xs">
@@ -185,7 +185,7 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
                         </Badge>
                       ) : null}
                     </div>
-                    <div className="coop-flat-row-sub">
+                    <div className="cowork-flat-row-sub">
                       <span>멤버 {team.memberCount}명</span>
                       {team.leadUser ? <span> · 리더 {team.leadUser.displayName}</span> : null}
                     </div>
@@ -197,7 +197,7 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
           </div>
 
           {activeTeam ? (
-            <div className="coop-split-detail">
+            <div className="cowork-split-detail">
               <TeamEditorView
                 team={activeTeam}
                 allTeams={teams}
@@ -209,17 +209,17 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
         </div>
       )}
 
-      <ModalDialog id="coop-create-team-dialog" ref={createDialogRef} size="s" label="새 팀 만들기">
+      <ModalDialog id="cowork-create-team-dialog" ref={createDialogRef} size="s" label="새 팀 만들기">
         <form
-          className="den-dialog-content"
+          className="cowork-dialog-content"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             setFormError(null);
             createMutation.mutate();
           }}
         >
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">새 팀 만들기</h2>
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">새 팀 만들기</h2>
             <Button
               type="button"
               variant="plain"
@@ -236,7 +236,7 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
             </Callout>
           ) : null}
           <FieldGroup>
-            <div className="den-form-grid-2">
+            <div className="cowork-form-grid-2">
               <Field label="팀 이름" required>
                 <TextField
                   variant="filled"
@@ -297,9 +297,9 @@ export function AdminTeamsPanel({ actionRef }: AdminTeamsPanelProps) {
               />
             </Field>
           </FieldGroup>
-          <div className="den-linear-footer">
+          <div className="cowork-linear-footer">
             <span />
-            <div className="den-row">
+            <div className="cowork-row">
               <Button
                 type="button"
                 variant="plain"
@@ -335,7 +335,7 @@ interface TeamEditorViewProps {
 export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorViewProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const [name, setName] = useState(team.name);
   const [description, setDescription] = useState(team.description);
@@ -361,21 +361,21 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      await denApi.teams.update(team.id, {
+      await coworkApi.teams.update(team.id, {
         name,
         description,
         parentId: parentId || null,
         leadUserId: leadUserId || null,
       });
-      await denApi.teams.replaceMembers(
+      await coworkApi.teams.replaceMembers(
         team.id,
         Array.from(memberMap.entries()).map(([userId, isPrimary]) => ({ userId, isPrimary })),
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
       toast.show({ title: `'${name}' 팀 정보를 저장했습니다.`, color: "success" });
     },
     onError: (err) => {
@@ -387,11 +387,11 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => denApi.teams.remove(team.id),
+    mutationFn: () => coworkApi.teams.remove(team.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
       setConfirmDeleteOpen(false);
       toast.show({ title: `'${team.name}' 팀을 삭제했습니다.`, color: "success" });
       onDeleted?.();
@@ -422,19 +422,19 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
   };
 
   return (
-    <div className="den-settings-stack">
-      <div className="coop-detail-header">
-        <div className="coop-detail-identity-text">
-          <div className="coop-detail-title-row">
-            <h2 className="coop-detail-title">{team.name}</h2>
+    <div className="cowork-settings-stack">
+      <div className="cowork-detail-header">
+        <div className="cowork-detail-identity-text">
+          <div className="cowork-detail-title-row">
+            <h2 className="cowork-detail-title">{team.name}</h2>
           </div>
-          <div className="coop-detail-subtitle">
-            <span className="den-mono">@{team.slug}</span>
+          <div className="cowork-detail-subtitle">
+            <span className="cowork-mono">@{team.slug}</span>
             {" · "}
             <span>멤버 {memberMap.size}명</span>
           </div>
         </div>
-        <div className="den-row" style={{ gap: "8px" }}>
+        <div className="cowork-row" style={{ gap: "8px" }}>
           <Button
             type="button"
             variant="plain"
@@ -459,7 +459,7 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
 
       <SettingsSection title="팀 구조 · 리더" padded>
         <FieldGroup>
-          <div className="den-form-grid-2">
+          <div className="cowork-form-grid-2">
             <Field label="팀 이름" required>
               <TextField
                 variant="filled"
@@ -476,7 +476,7 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
               />
             </Field>
           </div>
-          <div className="den-form-grid-2">
+          <div className="cowork-form-grid-2">
             <Field label="상위 팀 (Parent team)" description="자기 자신과 하위 팀은 제외됩니다.">
               <Select
                 variant="filled"
@@ -522,7 +522,7 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
             <SettingsRow
               key={u.id}
               label={
-                <span className="den-row" style={{ gap: "8px" }}>
+                <span className="cowork-row" style={{ gap: "8px" }}>
                   <Avatar
                     src={avatarPresetDataUri({ crew, seed: u.id })}
                     name={u.displayName}
@@ -533,7 +533,7 @@ export function TeamEditorView({ team, allTeams, users, onDeleted }: TeamEditorV
               }
               description={u.email}
               control={
-                <div className="den-row" style={{ gap: "8px" }}>
+                <div className="cowork-row" style={{ gap: "8px" }}>
                   {checked ? (
                     <Button
                       type="button"

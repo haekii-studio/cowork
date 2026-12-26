@@ -1,7 +1,7 @@
 import { useRef, type ChangeEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Spinner, useToast } from "@haekii-studio/ui-react";
-import { denApi } from "@/shared/api/den-api";
+import { coworkApi } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CatalogItemSummary, CatalogItemType } from "@/shared/api/types";
 import { DitherArtwork, parseArtworkPosition } from "@/shared/ui/dither-artwork";
@@ -99,7 +99,7 @@ export function CatalogAppIcon({ item, size = "m" }: CatalogAppIconProps) {
 
   if (item.iconUrl) {
     return (
-      <div className="den-store-app-icon" data-size={size} data-has-image="">
+      <div className="cowork-store-app-icon" data-size={size} data-has-image="">
         <img src={item.iconUrl} alt={`${item.title} 아이콘`} loading="lazy" />
       </div>
     );
@@ -107,7 +107,7 @@ export function CatalogAppIcon({ item, size = "m" }: CatalogAppIconProps) {
 
   return (
     <div
-      className="den-store-app-icon"
+      className="cowork-store-app-icon"
       data-size={size}
       style={{
         background: `linear-gradient(135deg, ${palette.bg} 0%, ${palette.accent} 100%)`,
@@ -167,18 +167,18 @@ export function CatalogSquareTile({ item, size = "card" }: CatalogSquareTileProp
     size === "compact" ? 26 : size === "hero" ? 42 : size === "orbit" ? 36 : 48;
 
   return (
-    <div className="den-store-tile-bezel" data-size={size}>
-      <div className="den-store-tile-inner">
+    <div className="cowork-store-tile-bezel" data-size={size}>
+      <div className="cowork-store-tile-inner">
         {artworkSrc ? (
           <img
             src={artworkSrc}
             alt={`${item.title} 로고`}
-            className="den-store-tile-img"
+            className="cowork-store-tile-img"
             loading="lazy"
           />
         ) : (
           <div
-            className="den-store-logo-poster"
+            className="cowork-store-logo-poster"
             data-compact={isIconic ? "" : undefined}
             style={{
               background: `radial-gradient(95% 95% at 18% 14%, ${theme.glow} 0%, transparent 56%), ${theme.bg}`,
@@ -187,15 +187,15 @@ export function CatalogSquareTile({ item, size = "card" }: CatalogSquareTileProp
             aria-hidden="true"
           >
             {!isIconic ? (
-              <span className="den-store-logo-kicker" style={{ color: theme.sub }}>
+              <span className="cowork-store-logo-kicker" style={{ color: theme.sub }}>
                 {TYPE_MONO_LABELS[item.itemType]}
               </span>
             ) : null}
-            <div className="den-store-logo-mark">
+            <div className="cowork-store-logo-mark">
               <Icon name={iconName} variant="duotone" size={iconPx} />
             </div>
             {!isIconic ? (
-              <span className="den-store-logo-stamp" style={{ color: theme.sub }}>
+              <span className="cowork-store-logo-stamp" style={{ color: theme.sub }}>
                 {item.slug.replace(/[-_]+/g, " ").toUpperCase()}
               </span>
             ) : null}
@@ -231,16 +231,16 @@ export function CatalogDetailBanner({
     return (
       <button
         type="button"
-        className="den-detail-banner den-detail-banner-clickable"
+        className="cowork-detail-banner cowork-detail-banner-clickable"
         onClick={onCoverClick}
         aria-label={`${item.title} 대표 이미지 크게 보기`}
       >
         <img
           src={coverUrl}
           alt={`${item.title} 커버`}
-          className="den-detail-banner-photo"
+          className="cowork-detail-banner-photo"
         />
-        <span className="den-detail-banner-zoom" aria-hidden="true">
+        <span className="cowork-detail-banner-zoom" aria-hidden="true">
           <Icon name="image" size={14} />
           <span>크게 보기</span>
         </span>
@@ -250,7 +250,7 @@ export function CatalogDetailBanner({
 
   return (
     <div
-      className="den-detail-banner"
+      className="cowork-detail-banner"
       style={{
         background: `radial-gradient(88% 120% at 16% 18%, ${palette.orb} 0%, transparent 56%), linear-gradient(128deg, ${palette.bg} 0%, ${palette.accent} 100%)`,
       }}
@@ -260,9 +260,9 @@ export function CatalogDetailBanner({
         src="/brand/market-banner.webp"
         pixelSize={2}
         {...parseArtworkPosition(crop)}
-        className="den-detail-banner-pixel"
+        className="cowork-detail-banner-pixel"
       />
-      <div className="den-detail-banner-scrim" />
+      <div className="cowork-detail-banner-scrim" />
     </div>
   );
 }
@@ -283,37 +283,37 @@ export function CatalogProductCover({ item, variant = "card" }: CatalogProductCo
 
   if (firstShot) {
     return (
-      <div className="den-store-cover" data-variant={variant}>
+      <div className="cowork-store-cover" data-variant={variant}>
         <img
           src={firstShot}
           alt={`${item.title} 미리보기`}
-          className="den-store-cover-photo"
+          className="cowork-store-cover-photo"
           loading="lazy"
         />
-        <span className="den-store-cover-chip">{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
+        <span className="cowork-store-cover-chip">{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
       </div>
     );
   }
 
   if (item.iconUrl) {
     return (
-      <div className="den-store-cover" data-variant={variant}>
+      <div className="cowork-store-cover" data-variant={variant}>
         <img
           src={item.iconUrl}
           alt=""
           aria-hidden="true"
-          className="den-store-cover-blur"
+          className="cowork-store-cover-blur"
           loading="lazy"
         />
-        <div className="den-store-cover-studio">
+        <div className="cowork-store-cover-studio">
           <img
             src={item.iconUrl}
             alt={`${item.title} 대표 이미지`}
-            className="den-store-cover-floating-icon"
+            className="cowork-store-cover-floating-icon"
             loading="lazy"
           />
         </div>
-        <span className="den-store-cover-chip">{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
+        <span className="cowork-store-cover-chip">{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
       </div>
     );
   }
@@ -322,7 +322,7 @@ export function CatalogProductCover({ item, variant = "card" }: CatalogProductCo
 
   return (
     <div
-      className="den-store-cover den-store-cover-art"
+      className="cowork-store-cover cowork-store-cover-art"
       data-variant={variant}
       data-pattern={patternSeed}
       style={{
@@ -330,17 +330,17 @@ export function CatalogProductCover({ item, variant = "card" }: CatalogProductCo
         color: palette.fg,
       }}
     >
-      <div className="den-store-cover-shapes" aria-hidden="true">
-        <span className="den-store-cover-orb-a" />
-        <span className="den-store-cover-orb-b" />
-        <span className="den-store-cover-grid" />
+      <div className="cowork-store-cover-shapes" aria-hidden="true">
+        <span className="cowork-store-cover-orb-a" />
+        <span className="cowork-store-cover-orb-b" />
+        <span className="cowork-store-cover-grid" />
       </div>
-      <div className="den-store-cover-emblem" aria-hidden="true">
+      <div className="cowork-store-cover-emblem" aria-hidden="true">
         <Icon name={iconName} variant="duotone" size={variant === "hero" ? 44 : 34} />
       </div>
-      <span className="den-store-cover-chip">{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
+      <span className="cowork-store-cover-chip">{CATALOG_TYPE_SHORT_LABELS[item.itemType]}</span>
       {item.tags.length > 0 ? (
-        <span className="den-store-cover-tag">#{item.tags[0]}</span>
+        <span className="cowork-store-cover-tag">#{item.tags[0]}</span>
       ) : null}
     </div>
   );
@@ -382,7 +382,7 @@ export function CatalogMediaUploader({
       mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
       dataBase64: string;
     }) =>
-      denApi.catalog
+      coworkApi.catalog
         .uploadMedia({ mimeType: payload.mimeType, dataBase64: payload.dataBase64 })
         .then((res) => ({ ...res, target: payload.target })),
     onSuccess: (uploaded) => {
@@ -439,7 +439,7 @@ export function CatalogMediaUploader({
   };
 
   return (
-    <div className="den-store-media-uploader">
+    <div className="cowork-store-media-uploader">
       <input
         ref={iconInputRef}
         type="file"
@@ -455,14 +455,14 @@ export function CatalogMediaUploader({
         onChange={(e) => void handleSelect(e, "screenshot")}
       />
 
-      <div className="den-row-between">
-        <div className="den-row" style={{ gap: "var(--hkui-sys-space-s)" }}>
+      <div className="cowork-row-between">
+        <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-s)" }}>
           {iconUrl ? (
-            <div className="den-store-upload-icon-preview">
+            <div className="cowork-store-upload-icon-preview">
               <img src={iconUrl} alt="상품 아이콘 미리보기" />
               <button
                 type="button"
-                className="den-store-upload-remove"
+                className="cowork-store-upload-remove"
                 aria-label="아이콘 제거"
                 onClick={() => onIconChange(null)}
               >
@@ -472,22 +472,22 @@ export function CatalogMediaUploader({
           ) : (
             <button
               type="button"
-              className="den-store-upload-icon-slot"
+              className="cowork-store-upload-icon-slot"
               disabled={uploadMutation.isPending}
               onClick={() => iconInputRef.current?.click()}
             >
               <Icon name="image" size={18} />
             </button>
           )}
-          <div className="den-stack-2xs">
+          <div className="cowork-stack-2xs">
             <strong style={{ fontSize: "var(--hkui-sys-font-size-s)" }}>상품 아이콘 · 스크린샷</strong>
-            <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+            <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
               아이콘과 미리보기 이미지를 첨부하면 익스텐션 카드와 상세 갤러리에 전시됩니다.
             </span>
           </div>
         </div>
 
-        <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+        <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
           <Button
             type="button"
             variant="filled"
@@ -518,13 +518,13 @@ export function CatalogMediaUploader({
       </div>
 
       {screenshots.length > 0 ? (
-        <div className="den-store-upload-shots">
+        <div className="cowork-store-upload-shots">
           {screenshots.map((url, idx) => (
-            <div key={`${url}-${idx}`} className="den-store-upload-shot">
+            <div key={`${url}-${idx}`} className="cowork-store-upload-shot">
               <img src={url} alt={`스크린샷 ${idx + 1}`} />
               <button
                 type="button"
-                className="den-store-upload-remove"
+                className="cowork-store-upload-remove"
                 aria-label={`스크린샷 ${idx + 1} 제거`}
                 onClick={() => onScreenshotsChange(screenshots.filter((_, i) => i !== idx))}
               >

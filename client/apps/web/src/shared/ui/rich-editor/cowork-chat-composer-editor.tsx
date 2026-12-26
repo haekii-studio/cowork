@@ -44,7 +44,7 @@ export interface DenChatComposerHandle {
   insertTrigger: (trigger: "@" | "/") => void;
 }
 
-interface DenChatComposerEditorProps {
+interface CoworkChatComposerEditorProps {
   placeholder?: string;
   disabled?: boolean;
   showToolbar?: boolean;
@@ -80,7 +80,7 @@ const DenMentionNode = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: "span[data-den-mention]" }];
+    return [{ tag: "span[data-cowork-mention]" }, { tag: "span[data-den-mention]" }];
   },
 
   renderHTML({ node, HTMLAttributes }) {
@@ -90,9 +90,9 @@ const DenMentionNode = Node.create({
     return [
       "span",
       mergeAttributes(HTMLAttributes, {
-        "data-den-mention": "",
+        "data-cowork-mention": "",
         "data-kind": kind,
-        class: "den-mention-chip",
+        class: "cowork-mention-chip",
       }),
       `${prefix}${label}`,
     ];
@@ -111,8 +111,8 @@ interface ActiveTrigger {
   to: number;
 }
 
-export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatComposerEditorProps>(
-  function DenChatComposerEditor(
+export const CoworkChatComposerEditor = forwardRef<DenChatComposerHandle, CoworkChatComposerEditorProps>(
+  function CoworkChatComposerEditor(
     {
       placeholder = "메시지를 입력하세요... (@멘션 · /명령어 · Shift+Enter 줄바꿈)",
       disabled = false,
@@ -366,7 +366,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
       ],
       editorProps: {
         attributes: {
-          class: "den-composer-prosemirror",
+          class: "cowork-composer-prosemirror",
           "aria-label": "메시지 입력",
         },
         handlePaste: (_view, event) => {
@@ -566,18 +566,18 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
     );
 
     return (
-      <div ref={wrapRef} className="den-chat-editor-wrap">
+      <div ref={wrapRef} className="cowork-chat-editor-wrap">
         {/* '@' 멤버 · 에이전트 멘션 팝업 */}
         {activeTrigger?.trigger === "@" && filteredMentions.length > 0 ? (
-          <div className="den-mention-popup" role="listbox" aria-label="멘션 후보">
-            <div className="den-mention-popup-head">멤버 · 에이전트 멘션</div>
+          <div className="cowork-mention-popup" role="listbox" aria-label="멘션 후보">
+            <div className="cowork-mention-popup-head">멤버 · 에이전트 멘션</div>
             {filteredMentions.map((cand, idx) => (
               <button
                 key={`${cand.kind}-${cand.id}`}
                 type="button"
                 role="option"
                 aria-selected={idx === safeSelectedIdx}
-                className="den-mention-popup-item"
+                className="cowork-mention-popup-item"
                 data-active={idx === safeSelectedIdx ? "" : undefined}
                 onMouseEnter={() => setSelectedIdx(idx)}
                 onMouseDown={(e) => {
@@ -585,7 +585,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                   applyMention(cand);
                 }}
               >
-                <span className="den-mention-popup-avatar">
+                <span className="cowork-mention-popup-avatar">
                   {cand.kind === "bot" ? (
                     <BotAvatar
                       shape={cand.avatarShape ?? "cat"}
@@ -596,13 +596,13 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                     <Icon name="user" size={14} />
                   )}
                 </span>
-                <span className="den-mention-popup-text">
-                  <span className="den-mention-popup-label">{cand.label}</span>
+                <span className="cowork-mention-popup-text">
+                  <span className="cowork-mention-popup-label">{cand.label}</span>
                   {cand.subtitle ? (
-                    <span className="den-mention-popup-sub">{cand.subtitle}</span>
+                    <span className="cowork-mention-popup-sub">{cand.subtitle}</span>
                   ) : null}
                 </span>
-                <span className="den-mention-popup-badge">
+                <span className="cowork-mention-popup-badge">
                   {cand.kind === "bot" ? "AI" : "멤버"}
                 </span>
               </button>
@@ -631,14 +631,14 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
 
         {/* Aa 토글 서식 바 (전체 리치 서식 지원) */}
         {showToolbar && editor ? (
-          <div className="den-composer-format-bar" role="toolbar" aria-label="채팅 서식">
+          <div className="cowork-composer-format-bar" role="toolbar" aria-label="채팅 서식">
             {toolbarLinkOpen ? (
               <InlineLinkBar editor={editor} onDone={() => setToolbarLinkOpen(false)} />
             ) : (
               <>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("heading", { level: 2 }) ? "" : undefined}
                   aria-label="제목"
                   title="제목"
@@ -649,10 +649,10 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 >
                   H2
                 </button>
-                <span className="den-rich-tool-sep" aria-hidden="true" />
+                <span className="cowork-rich-tool-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("bold") ? "" : undefined}
                   aria-label="굵게"
                   title="굵게 (Ctrl+B)"
@@ -665,7 +665,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("italic") ? "" : undefined}
                   aria-label="기울임"
                   title="기울임 (Ctrl+I)"
@@ -678,7 +678,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("underline") ? "" : undefined}
                   aria-label="밑줄"
                   title="밑줄 (Ctrl+U)"
@@ -691,7 +691,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("strike") ? "" : undefined}
                   aria-label="취소선"
                   title="취소선"
@@ -704,7 +704,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("highlight") ? "" : undefined}
                   aria-label="형광펜"
                   title="형광펜 강조"
@@ -717,7 +717,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("code") ? "" : undefined}
                   aria-label="인라인 코드"
                   title="인라인 코드"
@@ -728,10 +728,10 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 >
                   <Icon name="code" size={14} />
                 </button>
-                <span className="den-rich-tool-sep" aria-hidden="true" />
+                <span className="cowork-rich-tool-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("taskList") ? "" : undefined}
                   aria-label="체크리스트"
                   title="체크리스트"
@@ -744,7 +744,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("bulletList") ? "" : undefined}
                   aria-label="글머리 목록"
                   title="글머리 목록"
@@ -757,7 +757,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("orderedList") ? "" : undefined}
                   aria-label="번호 목록"
                   title="번호 목록"
@@ -768,10 +768,10 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 >
                   <Icon name="list-ordered" size={14} />
                 </button>
-                <span className="den-rich-tool-sep" aria-hidden="true" />
+                <span className="cowork-rich-tool-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("blockquote") ? "" : undefined}
                   aria-label="인용구"
                   title="인용구"
@@ -784,7 +784,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("codeBlock") ? "" : undefined}
                   aria-label="코드 블록"
                   title="코드 블록"
@@ -797,7 +797,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("table") ? "" : undefined}
                   aria-label="표 삽입"
                   title="3×3 표 삽입"
@@ -818,7 +818,7 @@ export const DenChatComposerEditor = forwardRef<DenChatComposerHandle, DenChatCo
                 </button>
                 <button
                   type="button"
-                  className="den-rich-tool-btn"
+                  className="cowork-rich-tool-btn"
                   data-active={editor.isActive("link") ? "" : undefined}
                   aria-label="링크 삽입"
                   title="링크 삽입"

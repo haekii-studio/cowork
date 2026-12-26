@@ -11,9 +11,9 @@ import {
   TabsList,
   TabsTab,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DocumentReader } from "@/shared/ui/document-reader/document-reader";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -33,8 +33,8 @@ const ASSET_TYPE_LABELS: Record<string, string> = {
 export const Route = createFileRoute("/_app/ontology/$entityKey")({
   loader: ({ context, params }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.ontologyDetail(params.entityKey),
-      queryFn: () => denApi.ontology.get(params.entityKey),
+      queryKey: coworkQueryKeys.ontologyDetail(params.entityKey),
+      queryFn: () => coworkApi.ontology.get(params.entityKey),
     }),
   component: OntologyReadOnlyDetailPage,
 });
@@ -44,13 +44,13 @@ function OntologyReadOnlyDetailPage() {
   const [tab, setTab] = useState("attributes");
 
   const detailQuery = useQuery({
-    queryKey: denQueryKeys.ontologyDetail(entityKey),
-    queryFn: () => denApi.ontology.get(entityKey),
+    queryKey: coworkQueryKeys.ontologyDetail(entityKey),
+    queryFn: () => coworkApi.ontology.get(entityKey),
   });
 
   const impactQuery = useQuery({
-    queryKey: denQueryKeys.ontologyImpact(entityKey),
-    queryFn: () => denApi.ontology.impact(entityKey),
+    queryKey: coworkQueryKeys.ontologyImpact(entityKey),
+    queryFn: () => coworkApi.ontology.impact(entityKey),
     enabled: tab === "impact",
   });
 
@@ -84,8 +84,8 @@ function OntologyReadOnlyDetailPage() {
       }
       tools={
         entity ? (
-          <div className="den-row" style={{ gap: "8px" }}>
-            <span className="den-mono den-muted">{entity.entityKey}</span>
+          <div className="cowork-row" style={{ gap: "8px" }}>
+            <span className="cowork-mono cowork-muted">{entity.entityKey}</span>
             <OntologyStatusBadge status={entity.status} />
             <Badge variant="outlined" size="xs">
               Git 읽기 전용
@@ -95,11 +95,11 @@ function OntologyReadOnlyDetailPage() {
       }
     >
       {detailQuery.isLoading ? (
-        <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
+        <div className="cowork-row" style={{ justifyContent: "center", padding: "64px 0" }}>
           <Spinner label="엔티티 상세 불러오는 중" />
         </div>
       ) : !entity ? (
-        <DenEmptyState
+        <CoworkEmptyState
           kind="not-found"
           title="온톨로지 엔티티를 찾을 수 없습니다"
           description={`'${entityKey}' 항목이 존재하지 않거나 동기화에서 제외되었습니다.`}
@@ -115,11 +115,11 @@ function OntologyReadOnlyDetailPage() {
           }
         />
       ) : (
-        <div className="den-stack-m">
-          {entity.summary ? <p className="den-page-caption">{entity.summary}</p> : null}
+        <div className="cowork-stack-m">
+          {entity.summary ? <p className="cowork-page-caption">{entity.summary}</p> : null}
 
           {tab === "attributes" ? (
-            <div className="den-flat-stack">
+            <div className="cowork-flat-stack">
               {typeof entity.attributes.documentation === "string" &&
               entity.attributes.documentation.trim() ? (
                 <DocumentReader
@@ -157,21 +157,21 @@ function OntologyReadOnlyDetailPage() {
           ) : null}
 
           {tab === "relations" ? (
-            <div className="den-flat-stack">
+            <div className="cowork-flat-stack">
               <FlatSection title="참조하는 대상 (Outgoing)">
                 {entity.outgoingRelations.length === 0 ? (
-                  <div className="den-muted">참조하는 레이어 1 엔티티가 없습니다.</div>
+                  <div className="cowork-muted">참조하는 레이어 1 엔티티가 없습니다.</div>
                 ) : (
-                  <div className="den-stack-xs">
+                  <div className="cowork-stack-xs">
                     {entity.outgoingRelations.map((rel) => (
                       <div
                         key={`${rel.toEntityKey}-${rel.sourceField}`}
-                        className="den-row-between"
+                        className="cowork-row-between"
                       >
                         <Link
                           to="/ontology/$entityKey"
                           params={{ entityKey: rel.toEntityKey }}
-                          className="den-mono"
+                          className="cowork-mono"
                           style={{ color: "var(--hkui-sys-color-text-link)" }}
                         >
                           {rel.toEntityKey}
@@ -187,18 +187,18 @@ function OntologyReadOnlyDetailPage() {
 
               <FlatSection title="이 항목을 참조함 (Incoming)">
                 {entity.incomingRelations.length === 0 ? (
-                  <div className="den-muted">이 항목을 참조하는 엔티티가 없습니다.</div>
+                  <div className="cowork-muted">이 항목을 참조하는 엔티티가 없습니다.</div>
                 ) : (
-                  <div className="den-stack-xs">
+                  <div className="cowork-stack-xs">
                     {entity.incomingRelations.map((rel) => (
                       <div
                         key={`${rel.fromEntityKey}-${rel.sourceField}`}
-                        className="den-row-between"
+                        className="cowork-row-between"
                       >
                         <Link
                           to="/ontology/$entityKey"
                           params={{ entityKey: rel.fromEntityKey }}
-                          className="den-mono"
+                          className="cowork-mono"
                           style={{ color: "var(--hkui-sys-color-text-link)" }}
                         >
                           {rel.fromEntityKey}
@@ -218,7 +218,7 @@ function OntologyReadOnlyDetailPage() {
             impactQuery.isLoading ? (
               <Spinner label="영향도 분석 중" />
             ) : impactQuery.data ? (
-              <div className="den-flat-stack">
+              <div className="cowork-flat-stack">
                 <Callout color="brand" size="s">
                   <p>
                     직접 영향 레이어 1: <strong>{impactQuery.data.directEntities.length}</strong>건
@@ -231,9 +231,9 @@ function OntologyReadOnlyDetailPage() {
                 <FlatSection title="영향받는 레이어 1 엔티티">
                   {impactQuery.data.directEntities.length === 0 &&
                   impactQuery.data.transitiveEntities.length === 0 ? (
-                    <div className="den-muted">연쇄 영향받는 상위 레이어 1 엔티티가 없습니다.</div>
+                    <div className="cowork-muted">연쇄 영향받는 상위 레이어 1 엔티티가 없습니다.</div>
                   ) : (
-                    <div className="den-table-canvas">
+                    <div className="cowork-table-canvas">
                       <Table size="s">
                         <thead>
                           <tr>
@@ -254,7 +254,7 @@ function OntologyReadOnlyDetailPage() {
                                   D{node.depth}
                                 </Badge>
                               </td>
-                              <td className="den-mono">
+                              <td className="cowork-mono">
                                 <Link
                                   to="/ontology/$entityKey"
                                   params={{ entityKey: node.entityKey }}
@@ -264,7 +264,7 @@ function OntologyReadOnlyDetailPage() {
                                 </Link>
                               </td>
                               <td>{node.viaRelationType}</td>
-                              <td className="den-mono">{node.path.join(" → ")}</td>
+                              <td className="cowork-mono">{node.path.join(" → ")}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -275,9 +275,9 @@ function OntologyReadOnlyDetailPage() {
 
                 <FlatSection title="영향받는 레이어 2 익스텐션 (앱 · 스킬 · 규칙)">
                   {impactQuery.data.impactedAssets.length === 0 ? (
-                    <div className="den-muted">영향받는 레이어 2 익스텐션이 없습니다.</div>
+                    <div className="cowork-muted">영향받는 레이어 2 익스텐션이 없습니다.</div>
                   ) : (
-                    <div className="den-table-canvas">
+                    <div className="cowork-table-canvas">
                       <Table size="s">
                         <thead>
                           <tr>
@@ -295,9 +295,9 @@ function OntologyReadOnlyDetailPage() {
                                   {ASSET_TYPE_LABELS[asset.assetType] ?? asset.assetType}
                                 </Badge>
                               </td>
-                              <td className="den-mono">{asset.canonicalKey}</td>
+                              <td className="cowork-mono">{asset.canonicalKey}</td>
                               <td>{asset.title}</td>
-                              <td className="den-mono">
+                              <td className="cowork-mono">
                                 {asset.viaEntityKey} ({asset.refField})
                               </td>
                             </tr>

@@ -4,7 +4,7 @@ import type { PublicBrandingView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
 
-export interface CoopEntryBrandMarkProps {
+export interface CoworkEntryBrandMarkProps {
   branding?: Pick<PublicBrandingView, "hasCustomLogo" | "logoUrl" | "name">;
   useWorkspaceLogo?: boolean;
   size?: number;
@@ -12,13 +12,13 @@ export interface CoopEntryBrandMarkProps {
 
 /**
  * Row 1 진입 화면 푸터용 브랜드 마크.
- * 커스텀 로고가 있을 때만 워크스페이스 이미지를 쓰고, 기본값은 Co-op 2-사각형 기하학 심볼을 렌더링합니다.
+ * 커스텀 로고가 있을 때만 워크스페이스 이미지를 쓰고, 기본값은 Cowork 2-사각형 기하학 심볼을 렌더링합니다.
  */
-export function CoopEntryBrandMark({
+export function CoworkEntryBrandMark({
   branding,
   useWorkspaceLogo = true,
   size = 20,
-}: CoopEntryBrandMarkProps) {
+}: CoworkEntryBrandMarkProps) {
   if (useWorkspaceLogo && branding?.hasCustomLogo) {
     return (
       <img
@@ -90,11 +90,11 @@ export function EntryStageShell({
         : "h-[clamp(192px,26svh,240px)]";
 
   return (
-    <main className="min-h-[calc(100dvh-var(--coop-titlebar-h,0px))] w-full bg-surface md:bg-transparent">
+    <main className="min-h-[calc(100dvh-var(--cowork-titlebar-h,0px))] w-full bg-surface md:bg-transparent">
       {isMobile ? (
-        <div className="flex min-h-[calc(100dvh-var(--coop-titlebar-h,0px))] w-full bg-surface flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--cowork-titlebar-h,0px))] w-full bg-surface flex-col">
           <div
-            className={`coop-entry-mobile-art ${mobileBannerHeightClass}`}
+            className={`cowork-entry-mobile-art ${mobileBannerHeightClass}`}
             aria-hidden="true"
           >
             <DitherArtwork
@@ -110,22 +110,22 @@ export function EntryStageShell({
 
           <section
             aria-label={ariaLabel}
-            className={`coop-entry-mobile-sheet ${mobileOverlapClass} px-6 pt-2 pb-6 flex flex-col justify-between gap-6`}
+            className={`cowork-entry-mobile-sheet ${mobileOverlapClass} px-6 pt-2 pb-6 flex flex-col justify-between gap-6`}
           >
             <div className="flex flex-col gap-5">{children}</div>
             <footer className="flex items-center justify-between gap-3 pt-2">{footer}</footer>
           </section>
         </div>
       ) : (
-        <div className="coop-entry-backdrop flex items-center justify-center p-6">
-          <div className="den-login-backdrop" aria-hidden="true" />
-          <div className="den-login-scrim" aria-hidden="true" />
+        <div className="cowork-entry-backdrop flex items-center justify-center p-6">
+          <div className="cowork-login-backdrop" aria-hidden="true" />
+          <div className="cowork-login-scrim" aria-hidden="true" />
           <section
             aria-label={ariaLabel}
             data-tall={tall ? "" : undefined}
-            className="coop-entry-card"
+            className="cowork-entry-card"
           >
-            <div className="coop-entry-art-pane" aria-hidden="true">
+            <div className="cowork-entry-art-pane" aria-hidden="true">
               <DitherArtwork
                 src="/brand/login-art.webp"
                 dominantColor="#3f86c6"
@@ -137,7 +137,7 @@ export function EntryStageShell({
               />
             </div>
 
-            <div className="coop-entry-form-pane px-8 py-8 flex flex-col justify-between gap-6">
+            <div className="cowork-entry-form-pane px-8 py-8 flex flex-col justify-between gap-6">
               <div className={`flex flex-col gap-6 ${centerContent ? "my-auto" : ""}`}>
                 {children}
               </div>

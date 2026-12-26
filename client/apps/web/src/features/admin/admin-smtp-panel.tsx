@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Select, Spinner, useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -26,8 +26,8 @@ const SMTP_PROVIDER_PRESETS = [
 
 export function AdminSmtpPanel() {
   const smtpQuery = useQuery({
-    queryKey: denQueryKeys.smtpSettings,
-    queryFn: () => denApi.smtp.get(),
+    queryKey: coworkQueryKeys.smtpSettings,
+    queryFn: () => coworkApi.smtp.get(),
   });
 
   if (smtpQuery.isLoading || !smtpQuery.data) {
@@ -85,7 +85,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      denApi.smtp.update({
+      coworkApi.smtp.update({
         enabled,
         requireEmailMfa: enabled ? requireEmailMfa : false,
         host: host.trim() || null,
@@ -96,7 +96,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
         fromAddress: fromAddress.trim() || null,
       }),
     onSuccess: (updated) => {
-      queryClient.setQueryData(denQueryKeys.smtpSettings, updated);
+      queryClient.setQueryData(coworkQueryKeys.smtpSettings, updated);
       setPassword("");
       setClearPassword(false);
       setFormError(null);
@@ -110,7 +110,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
   });
 
   const testMutation = useMutation({
-    mutationFn: (to: string) => denApi.smtp.sendTest(to),
+    mutationFn: (to: string) => coworkApi.smtp.sendTest(to),
     onSuccess: (res) => {
       if (res.delivered) {
         setTestFeedback({ ok: true, text: "테스트 메일을 발송했어요." });
@@ -194,7 +194,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               />
               {enabled ? "사용 중" : "꺼짐"}
             </span>
-            <CoopToggle
+            <CoworkToggle
               checked={enabled}
               ariaLabel="메일 발송 사용"
               onChange={(next) => {
@@ -221,7 +221,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                 : "메일 발송을 켜면 설정할 수 있어요."}
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={enabled && requireEmailMfa}
             disabled={!enabled}
             ariaLabel="로그인 이메일 2단계 인증"
@@ -295,10 +295,10 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             <input
               id="smtp-from"
               type="email"
-              placeholder="coop@haekii.example"
+              placeholder="cowork@haekii.example"
               value={fromAddress}
               onChange={(e) => setFromAddress(e.target.value)}
-              className="coop-input font-mono !text-[13px]"
+              className="cowork-input font-mono !text-[13px]"
             />
             <span className="text-[12px] leading-4 text-quiet">
               초대 메일과 인증 코드의 보내는 주소로 표시돼요.
@@ -312,7 +312,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               placeholder="smtp.resend.com"
               value={host}
               onChange={(e) => setHost(e.target.value)}
-              className="coop-input font-mono !text-[13px]"
+              className="cowork-input font-mono !text-[13px]"
             />
           </label>
 
@@ -325,7 +325,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                 max={65535}
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
-                className="coop-input font-mono !text-[13px] tabular-nums"
+                className="cowork-input font-mono !text-[13px] tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1.5 min-w-0">
@@ -351,7 +351,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               placeholder="resend"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="coop-input font-mono !text-[13px]"
+              className="cowork-input font-mono !text-[13px]"
             />
           </label>
 
@@ -387,7 +387,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               value={password}
               disabled={clearPassword}
               onChange={(e) => setPassword(e.target.value)}
-              className="coop-input"
+              className="cowork-input"
             />
             <span className="text-[12px] leading-4 text-quiet">
               {clearPassword
@@ -431,12 +431,12 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             placeholder="you@haekii.example"
             value={testRecipient}
             onChange={(e) => setTestRecipient(e.target.value)}
-            className="coop-input flex-1 min-w-0 font-mono !text-[13px]"
+            className="cowork-input flex-1 min-w-0 font-mono !text-[13px]"
           />
           <button
             type="submit"
             disabled={!enabled || !testRecipient.trim() || testMutation.isPending}
-            className="coop-btn-secondary h-10 px-4 shrink-0"
+            className="cowork-btn-secondary h-10 px-4 shrink-0"
           >
             {testMutation.isPending ? "발송 중..." : "테스트 발송"}
           </button>

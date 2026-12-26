@@ -8,7 +8,7 @@ import {
   type AccountNotificationPrefs,
   type GlobalNotifyLevel,
 } from "@/features/account/account-prefs-adapter";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -151,7 +151,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
               정한 시간 동안은 멘션과 메시지 알림을 조용히 모아 두어요.
             </p>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.dndEnabled}
             ariaLabel="방해 금지 예약"
             onChange={(next) => setDraft((prev) => ({ ...prev, dndEnabled: next }))}
@@ -169,7 +169,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
                   type="time"
                   value={draft.dndStart}
                   onChange={(e) => setDraft((prev) => ({ ...prev, dndStart: e.target.value }))}
-                  className="coop-input !h-9 w-[124px] font-mono !text-[13px]"
+                  className="cowork-input !h-9 w-[124px] font-mono !text-[13px]"
                   aria-label="방해 금지 시작 시간"
                 />
                 <span className="text-quiet text-[13px]">~</span>
@@ -177,7 +177,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
                   type="time"
                   value={draft.dndEnd}
                   onChange={(e) => setDraft((prev) => ({ ...prev, dndEnd: e.target.value }))}
-                  className="coop-input !h-9 w-[124px] font-mono !text-[13px]"
+                  className="cowork-input !h-9 w-[124px] font-mono !text-[13px]"
                   aria-label="방해 금지 종료 시간"
                 />
               </div>
@@ -185,7 +185,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
 
             <div className="flex items-center justify-between gap-6 py-1">
               <span className="text-[13px] font-medium text-normal">주말(토 · 일) 전체 무음</span>
-              <CoopToggle
+              <CoworkToggle
                 checked={draft.dndWeekends}
                 ariaLabel="주말 전체 무음"
                 onChange={(next) => setDraft((prev) => ({ ...prev, dndWeekends: next }))}
@@ -204,7 +204,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
               창이 닫혀 있을 때도 멘션과 DM을 받아요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.pushEnabled}
             ariaLabel="데스크톱 및 모바일 푸시 알림"
             onChange={(next) => setDraft((prev) => ({ ...prev, pushEnabled: next }))}
@@ -218,7 +218,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
               30분 이상 읽지 않은 멘션만 메일로 모아서 보내요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.emailDigestEnabled}
             ariaLabel="오프라인 이메일 요약"
             onChange={(next) => setDraft((prev) => ({ ...prev, emailDigestEnabled: next }))}
@@ -232,7 +232,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
               방해 금지 중에도 쓰기 승인 요청은 즉시 알려요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.approvalPriorityEnabled}
             ariaLabel="에이전트 승인 요청 우선 알림"
             onChange={(next) => setDraft((prev) => ({ ...prev, approvalPriorityEnabled: next }))}
@@ -246,7 +246,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
               새 멘션이나 승인 요청이 도착할 때 짧은 효과음을 재생해요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.soundEnabled}
             ariaLabel="알림음 재생"
             onChange={(next) => setDraft((prev) => ({ ...prev, soundEnabled: next }))}
@@ -290,7 +290,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
             placeholder="새 키워드 입력"
-            className="coop-input flex-1 !h-9"
+            className="cowork-input flex-1 !h-9"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -302,7 +302,7 @@ function AccountNotificationsEditor({ saved }: { saved: AccountNotificationPrefs
             type="button"
             onClick={addKeyword}
             disabled={!keywordInput.trim()}
-            className="coop-btn-secondary h-9 px-3.5 shrink-0 disabled:opacity-50"
+            className="cowork-btn-secondary h-9 px-3.5 shrink-0 disabled:opacity-50"
           >
             + 추가
           </button>

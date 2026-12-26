@@ -10,7 +10,7 @@ export class WorkspaceBranding {
   static readonly SINGLETON_ID = "default";
   static readonly SERVER_VERSION = "0.3.0-rc.1";
   static readonly FALLBACK_HOST_ID = "00000000-0000-4000-8000-000000000000";
-  static readonly DEFAULT_NAME = "Co-op";
+  static readonly DEFAULT_NAME = "Cowork";
   static readonly DEFAULT_TAGLINE = "팀의 대화와 사내 앱이 모이는 공간";
   static readonly DEFAULT_THEME_COLOR = "#111318";
   private static readonly HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;

@@ -77,7 +77,7 @@ export class SmtpMailSender implements MailSenderPort {
       return null;
     }
     const env = getEnv();
-    const masterSecret = env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+    const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
     let password: string | null = null;
     if (row.passwordEncrypted) {
       password = decryptSecret(row.passwordEncrypted, masterSecret);
@@ -148,7 +148,7 @@ export class SmtpMailSender implements MailSenderPort {
       if (!greeting.startsWith("220")) {
         throw new Error(`SMTP 인사 오류: ${greeting.trim()}`);
       }
-      const ehlo = await command("EHLO den.local", "250");
+      const ehlo = await command("EHLO cowork.local", "250");
       if (!config.secure && ehlo.toUpperCase().includes("STARTTLS")) {
         await command("STARTTLS", "220");
         socket = await new Promise<tls.TLSSocket>((resolve, reject) => {
@@ -156,7 +156,7 @@ export class SmtpMailSender implements MailSenderPort {
           upgraded.once("error", reject);
           upgraded.once("secureConnect", () => resolve(upgraded));
         });
-        await command("EHLO den.local", "250");
+        await command("EHLO cowork.local", "250");
       }
       if (config.username && config.password) {
         await command("AUTH LOGIN", "334");

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { denApi } from "@/shared/api/den-api";
+import { coworkApi } from "@/shared/api/cowork-api";
 import {
   getActiveHostRuntime,
   resolveWsUrl,
@@ -145,7 +145,7 @@ export function useMessagingSocket({
         return;
       }
 
-      void denApi.auth
+      void coworkApi.auth
         .issueWsTicket()
         .then((issued) => {
           openSocket(issued.ticket);

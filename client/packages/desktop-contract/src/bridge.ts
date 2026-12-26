@@ -27,7 +27,7 @@ import type {
 } from "./schemas.js";
 
 /**
- * preload 스크립트가 `window.coopDesktop`으로 노출하는 타입 안전 브릿지 계약입니다.
+ * preload 스크립트가 `window.coworkDesktop`으로 노출하는 타입 안전 브릿지 계약입니다.
  * 앱 셸과 웹 번들이 따로 갱신될 수 있으므로 추후 확장 메서드는 optional로 추가합니다.
  */
 export interface DesktopBridge {

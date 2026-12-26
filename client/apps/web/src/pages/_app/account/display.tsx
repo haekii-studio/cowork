@@ -3,16 +3,16 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button, SegmentedControl } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri, type AvatarCrew } from "@haekii-studio/ui/assets/avatars";
 import {
-  useDenTheme,
-  type DenArtworkDitherStyle,
-  type DenColorScheme,
-  type DenDepth,
-  type DenMaterial,
-  type DenScale,
-  type DenShellLayout,
+  useCoworkTheme,
+  type CoworkArtworkDitherStyle,
+  type CoworkColorScheme,
+  type CoworkDepth,
+  type CoworkMaterial,
+  type CoworkScale,
+  type CoworkShellLayout,
 } from "@/app/providers/theme-store";
-import { meQueryOptions } from "@/shared/api/den-api";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { meQueryOptions } from "@/shared/api/cowork-api";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
@@ -49,7 +49,7 @@ function AccountDisplayPage() {
     setArtworkDitherStyle,
     artworkShimmer,
     setArtworkShimmer,
-  } = useDenTheme();
+  } = useCoworkTheme();
 
   const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
   const isSolid = material === "solid";
@@ -75,7 +75,7 @@ function AccountDisplayPage() {
             size="s"
             fit="content"
             value={scheme}
-            onValueChange={(value) => setScheme(value as DenColorScheme)}
+            onValueChange={(value) => setScheme(value as CoworkColorScheme)}
             options={[
               { value: "system", label: "시스템" },
               { value: "light", label: "라이트" },
@@ -96,7 +96,7 @@ function AccountDisplayPage() {
             size="s"
             fit="content"
             value={layout}
-            onValueChange={(value) => setLayout(value as DenShellLayout)}
+            onValueChange={(value) => setLayout(value as CoworkShellLayout)}
             options={[
               { value: "split", label: "분할" },
               { value: "inset", label: "카드형" },
@@ -116,7 +116,7 @@ function AccountDisplayPage() {
             size="s"
             fit="content"
             value={scale}
-            onValueChange={(value) => setScale(value as DenScale)}
+            onValueChange={(value) => setScale(value as CoworkScale)}
             options={[
               { value: "95", label: "작게" },
               { value: "100", label: "기본" },
@@ -142,7 +142,7 @@ function AccountDisplayPage() {
 
         {/* 실시간 미리보기 무대 */}
         <div
-          className="coop-dot-stage relative rounded-[14px] border border-surface p-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden"
+          className="cowork-dot-stage relative rounded-[14px] border border-surface p-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden"
           aria-label="재질 및 입체감 미리보기"
         >
           <div className="flex flex-wrap items-center gap-2.5">
@@ -152,12 +152,12 @@ function AccountDisplayPage() {
             <Button variant="outlined" size="s">
               보조 버튼
             </Button>
-            <div className="coop-liquid-glass-capsule px-2.5 gap-1.5">
+            <div className="cowork-liquid-glass-capsule px-2.5 gap-1.5">
               <Icon name="sparkles" size={14} className="text-quiet" />
               <span className="text-[12px] font-medium text-normal">플로팅 캡슐</span>
             </div>
           </div>
-          <div className="coop-menu-popover flex items-center gap-2 px-3 py-2 min-w-[160px]">
+          <div className="cowork-menu-popover flex items-center gap-2 px-3 py-2 min-w-[160px]">
             <Icon name="layers" size={15} className="text-quiet shrink-0" />
             <div className="flex flex-col leading-tight">
               <span className="text-[12px] font-medium text-normal">떠 있는 표면</span>
@@ -181,7 +181,7 @@ function AccountDisplayPage() {
               size="s"
               fit="content"
               value={material}
-              onValueChange={(value) => setMaterial(value as DenMaterial)}
+              onValueChange={(value) => setMaterial(value as CoworkMaterial)}
               options={[
                 { value: "solid", label: "면" },
                 { value: "frost", label: "반투명" },
@@ -192,7 +192,7 @@ function AccountDisplayPage() {
 
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <label htmlFor="coop-opacity-range" className="text-[13.5px] font-medium text-normal">
+              <label htmlFor="cowork-opacity-range" className="text-[13.5px] font-medium text-normal">
                 표면 불투명도
               </label>
               <span className="text-[12.5px] text-quiet">
@@ -203,7 +203,7 @@ function AccountDisplayPage() {
             </div>
             <div className="flex items-center gap-3 shrink-0 sm:w-[220px]">
               <input
-                id="coop-opacity-range"
+                id="cowork-opacity-range"
                 type="range"
                 min={50}
                 max={96}
@@ -221,7 +221,7 @@ function AccountDisplayPage() {
 
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <label htmlFor="coop-blur-range" className="text-[13.5px] font-medium text-normal">
+              <label htmlFor="cowork-blur-range" className="text-[13.5px] font-medium text-normal">
                 블러 강도
               </label>
               <span className="text-[12.5px] text-quiet">
@@ -232,7 +232,7 @@ function AccountDisplayPage() {
             </div>
             <div className="flex items-center gap-3 shrink-0 sm:w-[220px]">
               <input
-                id="coop-blur-range"
+                id="cowork-blur-range"
                 type="range"
                 min={0}
                 max={32}
@@ -260,7 +260,7 @@ function AccountDisplayPage() {
               size="s"
               fit="content"
               value={depth}
-              onValueChange={(value) => setDepth(value as DenDepth)}
+              onValueChange={(value) => setDepth(value as CoworkDepth)}
               options={[
                 { value: "flat", label: "평면" },
                 { value: "raised", label: "입체" },
@@ -270,7 +270,7 @@ function AccountDisplayPage() {
 
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <label htmlFor="coop-shadow-range" className="text-[13.5px] font-medium text-normal">
+              <label htmlFor="cowork-shadow-range" className="text-[13.5px] font-medium text-normal">
                 그림자 강도
               </label>
               <span className="text-[12.5px] text-quiet">
@@ -281,7 +281,7 @@ function AccountDisplayPage() {
             </div>
             <div className="flex items-center gap-3 shrink-0 sm:w-[220px]">
               <input
-                id="coop-shadow-range"
+                id="cowork-shadow-range"
                 type="range"
                 min={0}
                 max={80}
@@ -316,7 +316,7 @@ function AccountDisplayPage() {
               size="s"
               fit="content"
               value={artworkDitherStyle}
-              onValueChange={(value) => setArtworkDitherStyle(value as DenArtworkDitherStyle)}
+              onValueChange={(value) => setArtworkDitherStyle(value as CoworkArtworkDitherStyle)}
               options={[
                 { value: "bayer", label: "베이어" },
                 { value: "halftone", label: "컬러 도트" },
@@ -332,7 +332,7 @@ function AccountDisplayPage() {
                 로그인 배경에 천천히 빛이 흔들리는 효과를 켜요. 모션 축소 설정이 켜져 있으면 멈춰요.
               </span>
             </div>
-            <CoopToggle
+            <CoworkToggle
               checked={artworkShimmer}
               ariaLabel="배경 아트워크 물결 쉬머"
               onChange={setArtworkShimmer}

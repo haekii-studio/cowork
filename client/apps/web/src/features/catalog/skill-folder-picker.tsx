@@ -235,8 +235,8 @@ export function SkillFolderPicker({
   const folderAttrs = { webkitdirectory: "", directory: "" } as Record<string, string>;
 
   return (
-    <div className="den-stack-xs">
-      <div className="den-row" style={{ flexWrap: "wrap", gap: "var(--hkui-sys-space-xs)" }}>
+    <div className="cowork-stack-xs">
+      <div className="cowork-row" style={{ flexWrap: "wrap", gap: "var(--hkui-sys-space-xs)" }}>
         <input
           ref={folderInputRef}
           type="file"
@@ -286,7 +286,7 @@ export function SkillFolderPicker({
       </div>
 
       {hint ? (
-        <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+        <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
           {hint}
         </span>
       ) : null}
@@ -299,7 +299,7 @@ export function SkillFolderPicker({
 
       {files.length > 0 ? (
         <div
-          className="den-stack-2xs"
+          className="cowork-stack-2xs"
           style={{
             maxHeight: "180px",
             overflowY: "auto",
@@ -309,11 +309,11 @@ export function SkillFolderPicker({
           }}
         >
           {files.map((f) => (
-            <div key={f.relPath} className="den-row-between" style={{ gap: "8px" }}>
-              <div className="den-row" style={{ gap: "6px", minWidth: 0 }}>
+            <div key={f.relPath} className="cowork-row-between" style={{ gap: "8px" }}>
+              <div className="cowork-row" style={{ gap: "6px", minWidth: 0 }}>
                 <Icon name={f.isBinary ? "image" : "document"} size={13} />
                 <span
-                  className="den-mono"
+                  className="cowork-mono"
                   style={{
                     fontSize: "var(--hkui-sys-font-size-xs)",
                     overflow: "hidden",
@@ -323,7 +323,7 @@ export function SkillFolderPicker({
                 >
                   {f.relPath}
                 </span>
-                <span className="den-muted" style={{ fontSize: "11px", flexShrink: 0 }}>
+                <span className="cowork-muted" style={{ fontSize: "11px", flexShrink: 0 }}>
                   {formatBytes(f.sizeBytes)}
                 </span>
                 {f.isBinary ? (

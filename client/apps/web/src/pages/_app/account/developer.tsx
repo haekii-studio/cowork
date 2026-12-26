@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Callout, Checkbox, Spinner, useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { DeviceType, PatScope, PatView, UserSessionView } from "@/shared/api/types";
@@ -25,16 +25,16 @@ export const Route = createFileRoute("/_app/account/developer")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.tokens,
-        queryFn: () => denApi.tokens.list(),
+        queryKey: coworkQueryKeys.tokens,
+        queryFn: () => coworkApi.tokens.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.oauthGrants,
-        queryFn: () => denApi.oauth.listGrants(),
+        queryKey: coworkQueryKeys.oauthGrants,
+        queryFn: () => coworkApi.oauth.listGrants(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.mySessions,
-        queryFn: () => denApi.auth.listMySessions(),
+        queryKey: coworkQueryKeys.mySessions,
+        queryFn: () => coworkApi.auth.listMySessions(),
       }),
     ]),
   component: AccountSecurityDeveloperPage,
@@ -85,30 +85,30 @@ function AccountSecurityDeveloperPage() {
   const [pendingRevokePat, setPendingRevokePat] = useState<PatView | null>(null);
 
   const sessionsQuery = useQuery({
-    queryKey: denQueryKeys.mySessions,
-    queryFn: () => denApi.auth.listMySessions(),
+    queryKey: coworkQueryKeys.mySessions,
+    queryFn: () => coworkApi.auth.listMySessions(),
   });
   const grantsQuery = useQuery({
-    queryKey: denQueryKeys.oauthGrants,
-    queryFn: () => denApi.oauth.listGrants(),
+    queryKey: coworkQueryKeys.oauthGrants,
+    queryFn: () => coworkApi.oauth.listGrants(),
   });
   const tokensQuery = useQuery({
-    queryKey: denQueryKeys.tokens,
-    queryFn: () => denApi.tokens.list(),
+    queryKey: coworkQueryKeys.tokens,
+    queryFn: () => coworkApi.tokens.list(),
   });
 
   const revokeSessionMutation = useMutation({
-    mutationFn: (sessionId: string) => denApi.auth.revokeMySession(sessionId),
+    mutationFn: (sessionId: string) => coworkApi.auth.revokeMySession(sessionId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.mySessions });
       toast.show({ title: "선택한 기기를 로그아웃했어요.", color: "success" });
     },
   });
 
   const revokeOthersMutation = useMutation({
-    mutationFn: () => denApi.auth.revokeOtherSessions(),
+    mutationFn: () => coworkApi.auth.revokeOtherSessions(),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.mySessions });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.mySessions });
       toast.show({
         title:
           res.revokedCount > 0
@@ -120,16 +120,16 @@ function AccountSecurityDeveloperPage() {
   });
 
   const revokeGrantMutation = useMutation({
-    mutationFn: (clientId: string) => denApi.oauth.revokeGrant(clientId),
+    mutationFn: (clientId: string) => coworkApi.oauth.revokeGrant(clientId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
       toast.show({ title: "외부 제품 연결을 해제했어요.", color: "success" });
     },
   });
 
   const changePasswordMutation = useMutation({
     mutationFn: (payload: { currentPassword: string; newPassword: string }) =>
-      denApi.auth.changePassword(payload),
+      coworkApi.auth.changePassword(payload),
     onSuccess: () => {
       setCurrentPassword("");
       setNewPassword("");
@@ -146,9 +146,9 @@ function AccountSecurityDeveloperPage() {
   });
 
   const createTokenMutation = useMutation({
-    mutationFn: denApi.tokens.create,
+    mutationFn: coworkApi.tokens.create,
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.tokens });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.tokens });
       setIssuedRawToken(res.rawToken);
       setTokenName("");
       setTokenFormError(null);
@@ -167,9 +167,9 @@ function AccountSecurityDeveloperPage() {
   });
 
   const revokeTokenMutation = useMutation({
-    mutationFn: denApi.tokens.revoke,
+    mutationFn: coworkApi.tokens.revoke,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.tokens });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.tokens });
       toast.show({ title: "토큰을 폐기했어요.", color: "neutral" });
     },
   });
@@ -200,9 +200,9 @@ function AccountSecurityDeveloperPage() {
   };
 
   const handleLogout = async () => {
-    await denApi.auth.logout();
-    queryClient.removeQueries({ queryKey: denQueryKeys.me });
-    queryClient.removeQueries({ queryKey: denQueryKeys.mySessions });
+    await coworkApi.auth.logout();
+    queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
+    queryClient.removeQueries({ queryKey: coworkQueryKeys.mySessions });
     toast.show({ title: "로그아웃했어요.", color: "neutral" });
     await navigate({ to: "/login" });
   };
@@ -220,16 +220,16 @@ function AccountSecurityDeveloperPage() {
   const availableScopes = isAdmin ? [...MEMBER_SCOPES, ...ADMIN_EXTRA_SCOPES] : MEMBER_SCOPES;
 
   const mcpBaseUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://coop.example/mcp";
+    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://cowork.example/mcp";
 
   const globalMcpJson = JSON.stringify(
     {
       mcpServers: {
-        coop: {
+        cowork: {
           type: "http",
           url: mcpBaseUrl,
           headers: {
-            Authorization: "Bearer ${DEN_PAT}",
+            Authorization: "Bearer ${COWORK_PAT}",
           },
         },
       },
@@ -257,7 +257,7 @@ function AccountSecurityDeveloperPage() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              className="coop-btn-secondary h-9 px-3.5"
+              className="cowork-btn-secondary h-9 px-3.5"
               onClick={() => {
                 setPasswordError(null);
                 setPasswordOpen(true);
@@ -267,7 +267,7 @@ function AccountSecurityDeveloperPage() {
             </button>
             <button
               type="button"
-              className="coop-btn-secondary h-9 px-3.5 text-danger"
+              className="cowork-btn-secondary h-9 px-3.5 text-danger"
               onClick={() => void handleLogout()}
             >
               로그아웃
@@ -325,7 +325,7 @@ function AccountSecurityDeveloperPage() {
                       type="button"
                       disabled={revokeSessionMutation.isPending}
                       onClick={() => revokeSessionMutation.mutate(sess.id)}
-                      className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                      className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
                     >
                       로그아웃
                     </button>
@@ -337,17 +337,17 @@ function AccountSecurityDeveloperPage() {
         </div>
       </section>
 
-      {/* 2. 연결된 외부 제품 (Co-op SSO) */}
+      {/* 2. 연결된 외부 제품 (Cowork SSO) */}
       <section
         aria-label="연결된 외부 제품"
         className="border-t border-surface pt-6 flex flex-col gap-3"
       >
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
-            연결된 외부 제품 (Co-op SSO)
+            연결된 외부 제품 (Cowork SSO)
           </h2>
           <p className="text-[12.5px] text-quiet">
-            내 Co-op 계정으로 연결을 승인한 제품이에요. 해제하면 토큰이 바로 폐기돼요.
+            내 Cowork 계정으로 연결을 승인한 제품이에요. 해제하면 토큰이 바로 폐기돼요.
           </p>
         </div>
 
@@ -358,7 +358,7 @@ function AccountSecurityDeveloperPage() {
         ) : grants.length === 0 ? (
           <div className="py-3 flex items-center justify-between gap-4">
             <span className="text-[13px] text-quiet">연결된 외부 제품이 아직 없어요.</span>
-            <Link to="/explore" className="coop-btn-secondary h-8 px-3">
+            <Link to="/explore" className="cowork-btn-secondary h-8 px-3">
               제품 보기
             </Link>
           </div>
@@ -381,7 +381,7 @@ function AccountSecurityDeveloperPage() {
                   type="button"
                   disabled={revokeGrantMutation.isPending}
                   onClick={() => revokeGrantMutation.mutate(grant.clientId)}
-                  className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                  className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
                 >
                   연결 해제
                 </button>
@@ -402,7 +402,7 @@ function AccountSecurityDeveloperPage() {
               로컬 에이전트 MCP 토큰 (PAT)
             </h2>
             <p className="text-[12.5px] text-quiet">
-              Claude Code · Codex · Cursor에서 Co-op MCP에 연결할 때 써요.
+              Claude Code · Codex · Cursor에서 Cowork MCP에 연결할 때 써요.
             </p>
           </div>
           <button
@@ -422,7 +422,7 @@ function AccountSecurityDeveloperPage() {
             <Callout color="warning" variant="filled-outlined">
               <p>
                 토큰 원문은 지금 화면에서만 1회 표시돼요. 복사해서{" "}
-                <code className="font-mono">DEN_PAT</code> 환경변수에 보관해 주세요.
+                <code className="font-mono">COWORK_PAT</code> 환경변수에 보관해 주세요.
               </p>
             </Callout>
             <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
@@ -462,7 +462,7 @@ function AccountSecurityDeveloperPage() {
                   <button
                     type="button"
                     onClick={() => setPendingRevokePat(t)}
-                    className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                    className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
                   >
                     폐기
                   </button>
@@ -480,7 +480,7 @@ function AccountSecurityDeveloperPage() {
       </section>
 
       <ResponsiveFormDialog
-        id="coop-change-password-dialog"
+        id="cowork-change-password-dialog"
         open={passwordOpen}
         label="비밀번호 변경"
         size="s"
@@ -510,7 +510,7 @@ function AccountSecurityDeveloperPage() {
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="coop-input"
+              className="cowork-input"
               required
             />
           </label>
@@ -522,7 +522,7 @@ function AccountSecurityDeveloperPage() {
               minLength={12}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="coop-input"
+              className="cowork-input"
               required
             />
           </label>
@@ -534,14 +534,14 @@ function AccountSecurityDeveloperPage() {
               minLength={12}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="coop-input"
+              className="cowork-input"
               required
             />
           </label>
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
             <button
               type="button"
-              className="coop-btn-secondary h-9 px-3.5"
+              className="cowork-btn-secondary h-9 px-3.5"
               onClick={() => setPasswordOpen(false)}
             >
               취소
@@ -558,7 +558,7 @@ function AccountSecurityDeveloperPage() {
       </ResponsiveFormDialog>
 
       <ResponsiveFormDialog
-        id="coop-create-pat-dialog"
+        id="cowork-create-pat-dialog"
         open={createTokenOpen}
         label="새 액세스 토큰 발급"
         size="m"
@@ -589,7 +589,7 @@ function AccountSecurityDeveloperPage() {
                 placeholder="예: 내 노트북 코딩 에이전트"
                 value={tokenName}
                 onChange={(e) => setTokenName(e.target.value)}
-                className="coop-input"
+                className="cowork-input"
                 required
               />
             </label>
@@ -601,7 +601,7 @@ function AccountSecurityDeveloperPage() {
                 max={365}
                 value={expiresInDays}
                 onChange={(e) => setExpiresInDays(e.target.value)}
-                className="coop-input"
+                className="cowork-input"
               />
             </label>
           </div>
@@ -625,7 +625,7 @@ function AccountSecurityDeveloperPage() {
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
             <button
               type="button"
-              className="coop-btn-secondary h-9 px-3.5"
+              className="cowork-btn-secondary h-9 px-3.5"
               onClick={() => setCreateTokenOpen(false)}
             >
               취소

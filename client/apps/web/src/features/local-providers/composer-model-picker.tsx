@@ -4,7 +4,7 @@ import type {
   LocalProviderModelOption,
   LocalProviderSummary,
   LocalProviderThinkingLevel,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { Icon } from "@/shared/ui/icon";
 import {
   type ComposerModelSelection,
@@ -170,7 +170,7 @@ export function ComposerModelPicker({
         <div
           role="dialog"
           aria-label="모델 선택"
-          className="coop-menu-popover absolute bottom-9 right-0 z-40 w-[min(520px,calc(100vw-32px))] rounded-[12px] p-0 overflow-hidden"
+          className="cowork-menu-popover absolute bottom-9 right-0 z-40 w-[min(520px,calc(100vw-32px))] rounded-[12px] p-0 overflow-hidden"
         >
           <div className="grid grid-cols-[44px_minmax(0,1fr)_118px] min-h-[260px] max-h-[340px]">
             {/* 좌측 프로바이더 아이콘 레일 */}
@@ -190,7 +190,7 @@ export function ComposerModelPicker({
 
               <button
                 type="button"
-                title="Co-op 서버 모델"
+                title="Cowork 서버 모델"
                 onClick={() => setRail("server")}
                 className={`w-8 h-8 rounded-[8px] inline-flex items-center justify-center ${
                   rail === "server"
@@ -321,7 +321,7 @@ export function ComposerModelPicker({
                       <Link
                         to="/account/local-providers"
                         onClick={() => setOpen(false)}
-                        className="coop-btn-secondary h-7 px-2.5 self-start text-[11.5px]"
+                        className="cowork-btn-secondary h-7 px-2.5 self-start text-[11.5px]"
                       >
                         설정 열기 →
                       </Link>

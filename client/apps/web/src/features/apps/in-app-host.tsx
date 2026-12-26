@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { useDenTheme } from "@/app/providers/theme-store";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { useCoworkTheme } from "@/app/providers/theme-store";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { OAuthScope } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "./oauth-consent-dialog";
@@ -46,7 +46,7 @@ export function InAppHost({
   initialConsentPreview = false,
 }: InAppHostProps) {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { scheme } = useDenTheme();
+  const { scheme } = useCoworkTheme();
   const resolvedMode: "light" | "dark" =
     scheme === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -59,6 +59,7 @@ export function InAppHost({
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const connectedOriginRef = useRef<string | null>(null);
+  const bridgeNsRef = useRef<"cowork" | "den">("cowork");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [bridgeConnected, setBridgeConnected] = useState(false);
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
@@ -66,8 +67,8 @@ export function InAppHost({
   const [consentSubmitting, setConsentSubmitting] = useState(false);
 
   const appQuery = useQuery({
-    queryKey: denQueryKeys.appDetail(slug),
-    queryFn: () => denApi.apps.get(slug),
+    queryKey: coworkQueryKeys.appDetail(slug),
+    queryFn: () => coworkApi.apps.get(slug),
   });
 
   const app = appQuery.data;
@@ -90,20 +91,24 @@ export function InAppHost({
   );
 
   const buildHostInitMessage = useCallback(
-    () => ({
-      type: "den:host:init",
-      payload: {
-        denOrigin: window.location.origin,
-        appSlug: slug,
-        mode: resolvedMode,
-        deepLinkPath: deepLinkPath ?? null,
-        user: {
-          id: user.id,
-          displayName: user.displayName,
-          role: user.role,
+    () => {
+      const ns = bridgeNsRef.current;
+      return {
+        type: `${ns}:host:init`,
+        payload: {
+          coworkOrigin: window.location.origin,
+          denOrigin: window.location.origin,
+          appSlug: slug,
+          mode: resolvedMode,
+          deepLinkPath: deepLinkPath ?? null,
+          user: {
+            id: user.id,
+            displayName: user.displayName,
+            role: user.role,
+          },
         },
-      },
-    }),
+      };
+    },
     [slug, resolvedMode, deepLinkPath, user.id, user.displayName, user.role],
   );
 
@@ -117,14 +122,18 @@ export function InAppHost({
       const data = event.data as Record<string, unknown> | null;
       if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 
-      if (data.type === "den:app:ready") {
+      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
+        bridgeNsRef.current = data.type.startsWith("cowork:") ? "cowork" : "den";
         connectedOriginRef.current = event.origin;
         setBridgeConnected(true);
         postToApp(buildHostInitMessage(), event.origin);
         return;
       }
 
-      if (data.type === "den:app:toast" && typeof data.title === "string") {
+      if (
+        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
+        typeof data.title === "string"
+      ) {
         const color =
           data.color === "success" || data.color === "warning" || data.color === "danger"
             ? data.color
@@ -133,11 +142,13 @@ export function InAppHost({
         return;
       }
 
-      if (data.type === "den:app:auth-request") {
+      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
+        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
+        bridgeNsRef.current = ns;
         if (app.authMode !== "oauth" || !app.oauthClientId) {
           postToApp(
             {
-              type: "den:host:auth-response",
+              type: `${ns}:host:auth-response`,
               state: typeof data.state === "string" ? data.state : undefined,
               error: "이 앱은 OAuth 인증을 사용하지 않습니다.",
             },
@@ -149,7 +160,7 @@ export function InAppHost({
         if (rawClientId !== app.oauthClientId) {
           postToApp(
             {
-              type: "den:host:auth-response",
+              type: `${ns}:host:auth-response`,
               state: typeof data.state === "string" ? data.state : undefined,
               error: "클라이언트 식별자가 일치하지 않습니다.",
             },
@@ -165,7 +176,7 @@ export function InAppHost({
         if (!codeChallenge) {
           postToApp(
             {
-              type: "den:host:auth-response",
+              type: `${ns}:host:auth-response`,
               state: typeof data.state === "string" ? data.state : undefined,
               error: "PKCE codeChallenge가 누락되었습니다.",
             },
@@ -195,14 +206,14 @@ export function InAppHost({
   // 딥링크가 변경되면 실행 중인 앱에 재로딩 없이 경로 전달
   useEffect(() => {
     if (!bridgeConnected || !deepLinkPath || !app?.allowedOrigins[0]) return;
-    postToApp({ type: "den:host:deeplink", path: deepLinkPath }, app.allowedOrigins[0]);
+    postToApp({ type: `${bridgeNsRef.current}:host:deeplink`, path: deepLinkPath }, app.allowedOrigins[0]);
   }, [bridgeConnected, deepLinkPath, app, postToApp]);
 
-  // Den 라이트/다크 모드가 바뀌면 실행 중인 인앱에 즉시 전달
+  // Cowork 라이트/다크 모드가 바뀌면 실행 중인 인앱에 즉시 전달
   useEffect(() => {
     const targetOrigin = connectedOriginRef.current ?? app?.allowedOrigins[0];
     if (!bridgeConnected || !targetOrigin) return;
-    postToApp({ type: "den:host:theme", payload: { mode: resolvedMode } }, targetOrigin);
+    postToApp({ type: `${bridgeNsRef.current}:host:theme`, payload: { mode: resolvedMode } }, targetOrigin);
   }, [bridgeConnected, resolvedMode, app, postToApp]);
 
   const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
@@ -224,10 +235,10 @@ export function InAppHost({
 
   const pinMutation = useMutation({
     mutationFn: (nextPinned: boolean) =>
-      denApi.apps.install(slug, { scope: "personal", pinned: nextPinned }),
+      coworkApi.apps.install(slug, { scope: "personal", pinned: nextPinned }),
     onSuccess: (updated) => {
-      queryClient.setQueryData(denQueryKeys.appDetail(slug), updated);
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.apps });
+      queryClient.setQueryData(coworkQueryKeys.appDetail(slug), updated);
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
       toast.show({
         title: updated.pinned ? "사이드바에 앱을 고정했습니다." : "앱 고정을 해제했습니다.",
         color: "success",
@@ -245,7 +256,11 @@ export function InAppHost({
     if (!effectiveConsent) return;
     if (decision === "deny") {
       postToApp(
-        { type: "den:host:auth-response", error: "access_denied", state: effectiveConsent.state },
+        {
+          type: `${bridgeNsRef.current}:host:auth-response`,
+          error: "access_denied",
+          state: effectiveConsent.state,
+        },
         effectiveConsent.origin,
       );
       setPendingConsent(null);
@@ -255,7 +270,7 @@ export function InAppHost({
 
     setConsentSubmitting(true);
     try {
-      const res = await denApi.oauth.authorizeDecide({
+      const res = await coworkApi.oauth.authorizeDecide({
         clientId: effectiveConsent.clientId,
         scopes: effectiveConsent.scopes,
         codeChallenge: effectiveConsent.codeChallenge,
@@ -266,10 +281,14 @@ export function InAppHost({
 
       if (res.status === "authorized" && res.code) {
         postToApp(
-          { type: "den:host:auth-response", code: res.code, state: effectiveConsent.state },
+          {
+            type: `${bridgeNsRef.current}:host:auth-response`,
+            code: res.code,
+            state: effectiveConsent.state,
+          },
           effectiveConsent.origin,
         );
-        void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
         toast.show({
           title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`,
           color: "success",
@@ -304,9 +323,9 @@ export function InAppHost({
       maxWidth="full"
       actions={
         app ? (
-          <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+          <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
             {deepLinkPath ? (
-              <Badge variant="outlined" size="xs" className="den-desktop-only den-mono">
+              <Badge variant="outlined" size="xs" className="cowork-desktop-only cowork-mono">
                 {deepLinkPath}
               </Badge>
             ) : null}
@@ -314,7 +333,7 @@ export function InAppHost({
               color={app.authMode === "oauth" ? "brand" : "neutral"}
               variant="filled"
               size="xs"
-              className="den-desktop-only"
+              className="cowork-desktop-only"
             >
               {app.authMode === "oauth" ? "OAuth 2.0" : "무인증"}
             </Badge>
@@ -325,7 +344,7 @@ export function InAppHost({
                 start={<Icon name="settings" size={14} />}
                 render={<Link to="/admin/apps/$slug" params={{ slug: app.slug }} />}
               >
-                <span className="den-desktop-only">앱 관리</span>
+                <span className="cowork-desktop-only">앱 관리</span>
               </Button>
             ) : null}
             {mode === "admin" ? (
@@ -335,7 +354,7 @@ export function InAppHost({
                 start={<Icon name="compass" size={14} />}
                 render={<Link to="/explore" search={{ app: app.slug }} />}
               >
-                <span className="den-desktop-only">탐색에서 열기</span>
+                <span className="cowork-desktop-only">탐색에서 열기</span>
               </Button>
             ) : null}
             {mode === "user" ? (
@@ -343,7 +362,7 @@ export function InAppHost({
                 <Button
                   variant={app.pinned ? "filled" : "plain"}
                   size="s"
-                  className="den-header-icon-btn"
+                  className="cowork-header-icon-btn"
                   aria-label={app.pinned ? "사이드바 고정 해제" : "사이드바에 고정"}
                   loading={pinMutation.isPending}
                   onClick={() => pinMutation.mutate(!app.pinned)}
@@ -356,7 +375,7 @@ export function InAppHost({
               <Button
                 variant="plain"
                 size="s"
-                className="den-header-icon-btn den-desktop-only"
+                className="cowork-header-icon-btn cowork-desktop-only"
                 aria-label="인앱 새로고침"
                 onClick={() => setReloadNonce((n) => n + 1)}
               >
@@ -368,7 +387,7 @@ export function InAppHost({
                 <Button
                   variant="plain"
                   size="s"
-                  className="den-header-icon-btn den-desktop-only"
+                  className="cowork-header-icon-btn cowork-desktop-only"
                   aria-label="새 창으로 열기"
                   render={<a href={iframeSrc} target="_blank" rel="noopener noreferrer" />}
                 >
@@ -381,11 +400,11 @@ export function InAppHost({
       }
     >
       {appQuery.isLoading ? (
-        <div className="den-app-host-state">
+        <div className="cowork-app-host-state">
           <Spinner label="인앱 불러오는 중" />
         </div>
       ) : appQuery.isError ? (
-        <div className="den-app-host-state">
+        <div className="cowork-app-host-state">
           {(() => {
             const err = appQuery.error;
             const status = err instanceof ProblemDetailsError ? err.status : 0;
@@ -411,7 +430,7 @@ export function InAppHost({
                   ? "인터넷 연결이 복구되면 다시 시도해 주세요."
                   : "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
             return (
-              <DenEmptyState
+              <CoworkEmptyState
                 stage
                 kind={kind}
                 title={title}
@@ -432,8 +451,8 @@ export function InAppHost({
           })()}
         </div>
       ) : !app || !iframeSrc ? (
-        <div className="den-app-host-state">
-          <DenEmptyState
+        <div className="cowork-app-host-state">
+          <CoworkEmptyState
             stage
             kind={mode === "admin" ? "no-access" : "not-found"}
             title={
@@ -450,13 +469,13 @@ export function InAppHost({
           />
         </div>
       ) : (
-        <div className="den-app-host-frame-wrap">
+        <div className="cowork-app-host-frame-wrap">
           <iframe
             key={`${iframeSrc}-${reloadNonce}`}
             ref={iframeRef}
             src={iframeSrc}
             title={mode === "admin" ? `${app.title} 관리` : app.title}
-            className="den-app-host-iframe"
+            className="cowork-app-host-iframe"
             sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
             referrerPolicy="strict-origin-when-cross-origin"
           />

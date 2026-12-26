@@ -2,10 +2,10 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { StorageDriver, WorkspaceStorageView } from "@/shared/api/types";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -57,8 +57,8 @@ const STORAGE_DRIVERS: ReadonlyArray<{
  */
 function AdminStoragePage() {
   const storageQuery = useQuery({
-    queryKey: denQueryKeys.storageSettings,
-    queryFn: () => denApi.storage.get(),
+    queryKey: coworkQueryKeys.storageSettings,
+    queryFn: () => coworkApi.storage.get(),
   });
 
   if (storageQuery.isLoading || !storageQuery.data) {
@@ -92,7 +92,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      denApi.storage.update({
+      coworkApi.storage.update({
         driver: draft.driver,
         bucket: draft.bucket,
         region: draft.region,
@@ -103,7 +103,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
         pathStyle: draft.pathStyle,
       }),
     onSuccess: (nextSaved) => {
-      queryClient.setQueryData(denQueryKeys.storageSettings, nextSaved);
+      queryClient.setQueryData(coworkQueryKeys.storageSettings, nextSaved);
       setDraft(nextSaved);
       setSecretKey("");
       setClearSecret(false);
@@ -119,7 +119,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
 
   const testMutation = useMutation({
     mutationFn: () =>
-      denApi.storage.test({
+      coworkApi.storage.test({
         driver: draft.driver,
         bucket: draft.bucket,
         endpoint: draft.endpoint,
@@ -280,10 +280,10 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                 <span className="text-[13px] font-medium text-normal">버킷 이름</span>
                 <input
                   type="text"
-                  placeholder="coop-media-prod"
+                  placeholder="cowork-media-prod"
                   value={draft.bucket}
                   onChange={(e) => setDraft((prev) => ({ ...prev, bucket: e.target.value }))}
-                  className="coop-input font-mono !text-[13px]"
+                  className="cowork-input font-mono !text-[13px]"
                 />
               </label>
 
@@ -294,7 +294,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   placeholder="auto"
                   value={draft.region}
                   onChange={(e) => setDraft((prev) => ({ ...prev, region: e.target.value }))}
-                  className="coop-input font-mono !text-[13px]"
+                  className="cowork-input font-mono !text-[13px]"
                 />
               </label>
 
@@ -305,7 +305,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   placeholder="https://account-id.r2.cloudflarestorage.com"
                   value={draft.endpoint}
                   onChange={(e) => setDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
-                  className="coop-input font-mono !text-[13px]"
+                  className="cowork-input font-mono !text-[13px]"
                 />
               </label>
 
@@ -316,7 +316,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   placeholder="r2_prod_key"
                   value={draft.accessKeyId}
                   onChange={(e) => setDraft((prev) => ({ ...prev, accessKeyId: e.target.value }))}
-                  className="coop-input font-mono !text-[13px]"
+                  className="cowork-input font-mono !text-[13px]"
                 />
               </label>
 
@@ -352,7 +352,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   disabled={clearSecret}
                   value={secretKey}
                   onChange={(e) => setSecretKey(e.target.value)}
-                  className="coop-input"
+                  className="cowork-input"
                 />
                 <span className="text-[12px] leading-4 text-quiet">
                   AES-256-GCM으로 암호화해 보관해요.
@@ -372,7 +372,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, publicCdnUrl: e.target.value }))
                   }
-                  className="coop-input font-mono !text-[13px]"
+                  className="cowork-input font-mono !text-[13px]"
                 />
                 <span className="text-[12px] leading-4 text-quiet">
                   설정한 주소로 첨부 이미지와 WebP 썸네일을 제공해요.
@@ -387,7 +387,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   버킷 이름을 경로에 포함해요. 사내 MinIO 연결 시 켜세요.
                 </span>
               </div>
-              <CoopToggle
+              <CoworkToggle
                 checked={draft.pathStyle}
                 ariaLabel="Path-style 주소 사용"
                 onChange={(next) => setDraft((prev) => ({ ...prev, pathStyle: next }))}
@@ -412,7 +412,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                 type="button"
                 disabled={testMutation.isPending}
                 onClick={() => testMutation.mutate()}
-                className="coop-btn-secondary h-10 px-4 shrink-0 disabled:opacity-55"
+                className="cowork-btn-secondary h-10 px-4 shrink-0 disabled:opacity-55"
               >
                 {testMutation.isPending ? "확인 중..." : "연결 테스트"}
               </button>

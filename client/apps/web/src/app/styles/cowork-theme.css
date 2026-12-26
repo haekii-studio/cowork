@@ -1,8 +1,8 @@
 /*
- * Co-op 제품 전용 UI v2 레이아웃 프리미티브 (@haekii-studio/ui@0.10.0 neutral · solid · flat 기반).
+ * Cowork 제품 전용 UI v2 레이아웃 프리미티브 (@haekii-studio/ui@0.10.0 neutral · solid · flat 기반).
  *
  * 공식 `neutral` 단일 기본 테마(잉크 블랙 · 4대 시맨틱 상태색 · solid 기본 재질 + 3단계 재질 사다리)와
- * `@haekii-studio/ui/tailwind.css`는 패키지에서 직접 불러오고, 여기에는 Co-op 전용 레이아웃 규칙만 둡니다.
+ * `@haekii-studio/ui/tailwind.css`는 패키지에서 직접 불러오고, 여기에는 Cowork 전용 레이아웃 규칙만 둡니다.
  * 대응 명세: docs/design/DESIGN.md · docs/adr/0010-ui-v2-and-admin-ia.md
  */
 
@@ -20,34 +20,34 @@
 }
 
 :root {
-  --coop-titlebar-h: 0px;
-  --coop-hairline: #d0d0d8;
-  --coop-brand-hover: light-dark(#272a33, #e4e4e7);
-  --coop-surface-opacity: 84%;
-  --coop-surface-opacity-dark: 78%;
-  --coop-surface-blur: 14px;
-  --coop-glass-bg: var(--hkui-sys-color-surface-raised);
-  --coop-glass-sheen: none;
-  --coop-glass-overlay-bg: var(--hkui-sys-color-surface-raised);
-  --coop-glass-border: var(--hkui-sys-color-surface-border);
-  --coop-glass-shadow: none;
-  --coop-dirty-bar-shadow: none;
+  --cowork-titlebar-h: 0px;
+  --cowork-hairline: #d0d0d8;
+  --cowork-brand-hover: light-dark(#272a33, #e4e4e7);
+  --cowork-surface-opacity: 84%;
+  --cowork-surface-opacity-dark: 78%;
+  --cowork-surface-blur: 14px;
+  --cowork-glass-bg: var(--hkui-sys-color-surface-raised);
+  --cowork-glass-sheen: none;
+  --cowork-glass-overlay-bg: var(--hkui-sys-color-surface-raised);
+  --cowork-glass-border: var(--hkui-sys-color-surface-border);
+  --cowork-glass-shadow: none;
+  --cowork-dirty-bar-shadow: none;
 }
 
 @layer base {
   /* 스킵 링크 이동용 <main tabIndex={-1}> 컨테이너의 클릭 후 키 입력 시 기본 검은 외곽선을 숨긴다 */
-  #den-main-content:focus {
+  #cowork-main-content:focus {
     outline: none;
   }
 
   /* 중앙 집중형 설정 셸에서는 문서(브라우저 창) 자체가 스크롤되도록 열어 스크롤바를 브라우저 오른쪽 끝에 붙인다 */
-  html:has(.coop-settings-shell) {
+  html:has(.cowork-settings-shell) {
     scrollbar-gutter: stable;
   }
 
-  html:has(.coop-settings-shell),
-  body:has(.coop-settings-shell),
-  #root:has(.coop-settings-shell) {
+  html:has(.cowork-settings-shell),
+  body:has(.cowork-settings-shell),
+  #root:has(.cowork-settings-shell) {
     height: auto;
     min-height: 100%;
     background-color: var(--hkui-sys-color-surface-default);
@@ -66,7 +66,7 @@
 
 @layer components {
 /* 도트 무대 (에이전트 스튜디오 · 프리뷰) */
-.coop-dot-stage {
+.cowork-dot-stage {
   background-color: var(--hkui-sys-color-surface-raised);
   background-image: radial-gradient(
     color-mix(in oklch, var(--hkui-sys-color-text-normal) 8.5%, transparent) 1px,
@@ -76,7 +76,7 @@
 }
 
 /* L2 부유 유리 버튼 (원형) */
-.coop-liquid-glass-btn {
+.cowork-liquid-glass-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -84,11 +84,11 @@
   height: 36px;
   padding: 0;
   border-radius: 9999px;
-  border: 1px solid var(--coop-glass-border);
-  background-color: var(--coop-glass-bg);
-  background-image: var(--coop-glass-sheen);
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-bg);
+  background-image: var(--cowork-glass-sheen);
   color: var(--hkui-sys-color-text-normal);
-  box-shadow: var(--coop-glass-shadow);
+  box-shadow: var(--cowork-glass-shadow);
   -webkit-backdrop-filter: blur(22px) saturate(190%);
   backdrop-filter: blur(22px) saturate(190%);
   cursor: pointer;
@@ -100,33 +100,33 @@
     color 150ms ease-out;
 }
 
-.coop-liquid-glass-btn:hover {
+.cowork-liquid-glass-btn:hover {
   background-color: light-dark(rgba(235, 235, 237, 0.86), rgba(44, 47, 56, 0.86));
 }
 
-.coop-liquid-glass-btn:focus-visible {
+.cowork-liquid-glass-btn:focus-visible {
   outline: 2px solid var(--hkui-sys-color-focus);
   outline-offset: 2px;
 }
 
 /* L2 부유 유리 캡슐 (보조 액션 그룹) */
-.coop-liquid-glass-capsule {
+.cowork-liquid-glass-capsule {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   height: 36px;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid var(--coop-glass-border);
-  background-color: var(--coop-glass-bg);
-  background-image: var(--coop-glass-sheen);
-  box-shadow: var(--coop-glass-shadow);
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-bg);
+  background-image: var(--cowork-glass-sheen);
+  box-shadow: var(--cowork-glass-shadow);
   -webkit-backdrop-filter: blur(22px) saturate(190%);
   backdrop-filter: blur(22px) saturate(190%);
 }
 
 /* L2 플로팅 브랜드 알약 CTA */
-.coop-liquid-primary-pill {
+.cowork-liquid-primary-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -147,17 +147,17 @@
   transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-.coop-liquid-primary-pill:hover:not(:disabled) {
-  background-color: var(--coop-brand-hover);
+.cowork-liquid-primary-pill:hover:not(:disabled) {
+  background-color: var(--cowork-brand-hover);
 }
 
-.coop-liquid-primary-pill:disabled {
+.cowork-liquid-primary-pill:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
 /* L2 하단 변경 사항 저장 바 (Dirty Action Bar): 총 높이 기여 0px로 레이아웃 점프 없이 하단 20px에 고정 부유 */
-.coop-dirty-action-bar {
+.cowork-dirty-action-bar {
   position: sticky;
   bottom: 20px;
   z-index: 30;
@@ -165,10 +165,10 @@
   height: 52px;
   padding: 0 8px 0 20px;
   border-radius: 9999px;
-  border: 1px solid var(--coop-glass-border);
-  background-color: var(--coop-glass-bg);
-  background-image: var(--coop-glass-sheen);
-  box-shadow: var(--coop-dirty-bar-shadow);
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-bg);
+  background-image: var(--cowork-glass-sheen);
+  box-shadow: var(--cowork-dirty-bar-shadow);
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
   display: flex;
@@ -177,8 +177,8 @@
   gap: 16px;
 }
 
-/* 36×20 알약 토글 스위치 (.coop-toggle) */
-.coop-toggle {
+/* 36×20 알약 토글 스위치 (.cowork-toggle) */
+.cowork-toggle {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -193,16 +193,16 @@
   transition: background-color 150ms ease-out;
 }
 
-.coop-toggle[aria-checked="true"] {
+.cowork-toggle[aria-checked="true"] {
   background-color: var(--hkui-sys-color-brand-fill-loud);
 }
 
-.coop-toggle:disabled {
+.cowork-toggle:disabled {
   cursor: not-allowed;
   opacity: 0.65;
 }
 
-.coop-toggle-thumb {
+.cowork-toggle-thumb {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
@@ -211,11 +211,11 @@
   transition: transform 150ms ease-out;
 }
 
-.coop-toggle[aria-checked="true"] .coop-toggle-thumb {
+.cowork-toggle[aria-checked="true"] .cowork-toggle-thumb {
   transform: translateX(16px);
 }
 
-.coop-toggle:focus-visible {
+.cowork-toggle:focus-visible {
   outline: none;
   box-shadow:
     0 0 0 2px var(--hkui-sys-color-surface-default),
@@ -223,8 +223,8 @@
 }
 
 /* v2 기본 입력/선택 스타일(3단계 명암: #FAFAFA 편집 · #FFFFFF 보조 버튼 · #F4F4F5 읽기 전용/비활성) */
-.coop-input,
-.coop-select {
+.cowork-input,
+.cowork-select {
   width: 100%;
   height: 40px;
   padding: 0 12px;
@@ -241,7 +241,7 @@
     box-shadow 150ms ease-out;
 }
 
-.coop-select {
+.cowork-select {
   appearance: none;
   -webkit-appearance: none;
   padding-inline-end: 34px;
@@ -251,30 +251,30 @@
   background-size: 15px 15px;
 }
 
-.coop-input::placeholder {
+.cowork-input::placeholder {
   color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 70%, transparent);
 }
 
-.coop-input:hover:not(:disabled):not(:read-only),
-.coop-select:hover:not(:disabled) {
+.cowork-input:hover:not(:disabled):not(:read-only),
+.cowork-select:hover:not(:disabled) {
   border-color: light-dark(#d1d1d6, #4a4f5c);
 }
 
-.coop-input:focus:not(:disabled):not(:read-only),
-.coop-select:focus:not(:disabled) {
+.cowork-input:focus:not(:disabled):not(:read-only),
+.cowork-select:focus:not(:disabled) {
   outline: none;
   background-color: var(--hkui-sys-color-surface-default);
   border-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 70%, transparent);
   box-shadow: 0 0 0 2px color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 22%, transparent);
 }
 
-.coop-input:read-only {
+.cowork-input:read-only {
   background-color: var(--hkui-sys-color-surface-lowered);
   border-color: transparent;
 }
 
-.coop-input:disabled,
-.coop-select:disabled {
+.cowork-input:disabled,
+.cowork-select:disabled {
   background-color: var(--hkui-sys-color-surface-lowered);
   border-style: dashed;
   border-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 85%, transparent);
@@ -282,7 +282,7 @@
   cursor: not-allowed;
 }
 
-.coop-btn-secondary {
+.cowork-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -301,16 +301,16 @@
   transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 
-.coop-btn-secondary:hover:not(:disabled) {
+.cowork-btn-secondary:hover:not(:disabled) {
   background-color: light-dark(#fafafa, #23262e);
 }
 
-.coop-btn-secondary:focus-visible {
+.cowork-btn-secondary:focus-visible {
   outline: 2px solid var(--hkui-sys-color-brand-fill-loud);
   outline-offset: 2px;
 }
 
-.coop-btn-secondary:disabled {
+.cowork-btn-secondary:disabled {
   background-color: var(--hkui-sys-color-surface-lowered);
   border-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 65%, transparent);
   color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 65%, transparent);
@@ -319,10 +319,10 @@
 
 /* 3단계 재질 접근성 폴백 */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .coop-liquid-glass-btn,
-  .coop-liquid-glass-capsule,
-  .coop-dirty-action-bar,
-  .coop-picker-popover {
+  .cowork-liquid-glass-btn,
+  .cowork-liquid-glass-capsule,
+  .cowork-dirty-action-bar,
+  .cowork-picker-popover {
     background-color: var(--hkui-sys-color-surface-raised);
     background-image: none;
     -webkit-backdrop-filter: none;
@@ -330,14 +330,14 @@
   }
 }
 
-/* 오픈 캔버스 테이블 (.coop-table): 비호버 구분선은 완전 직선, 라운드(8px)는 :hover에만 적용 */
-.coop-table {
+/* 오픈 캔버스 테이블 (.cowork-table): 비호버 구분선은 완전 직선, 라운드(8px)는 :hover에만 적용 */
+.cowork-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
 }
 
-.coop-table thead th {
+.cowork-table thead th {
   padding: 10px 14px;
   border-bottom: 1px solid var(--hkui-sys-color-surface-border);
   color: var(--hkui-sys-color-text-quiet);
@@ -348,38 +348,38 @@
   white-space: nowrap;
 }
 
-.coop-table tbody td {
+.cowork-table tbody td {
   padding: 14px;
   border-bottom: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 72%, transparent);
   vertical-align: middle;
   transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 
-.coop-table tbody tr:last-child td {
+.cowork-table tbody tr:last-child td {
   border-bottom-color: transparent;
 }
 
-.coop-table tbody tr:hover > td {
+.cowork-table tbody tr:hover > td {
   background-color: light-dark(#fafafa, #1d2027);
   border-bottom-color: transparent;
 }
 
-.coop-table tbody tr:hover > td:first-child {
+.cowork-table tbody tr:hover > td:first-child {
   border-top-left-radius: 8px;
   border-bottom-left-radius: 8px;
 }
 
-.coop-table tbody tr:hover > td:last-child {
+.cowork-table tbody tr:hover > td:last-child {
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
 }
 
-.coop-table tbody tr:has(+ tr:hover) > td {
+.cowork-table tbody tr:has(+ tr:hover) > td {
   border-bottom-color: transparent;
 }
 
 /* 모바일 플로팅 56px 투명 헤더 + 프로그레시브 페이드 (데스크톱에서는 숨김) */
-.coop-mobile-bar {
+.cowork-mobile-bar {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 25;
@@ -394,12 +394,12 @@
 }
 
 @media (min-width: 768px) {
-  .coop-mobile-bar {
+  .cowork-mobile-bar {
     display: none;
   }
 }
 
-.coop-mobile-bar::before {
+.cowork-mobile-bar::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -408,23 +408,23 @@
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    var(--coop-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.96), rgba(20, 22, 27, 0.96))) 0%,
-    var(--coop-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.82), rgba(20, 22, 27, 0.82))) 52%,
+    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.96), rgba(20, 22, 27, 0.96))) 0%,
+    var(--cowork-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.82), rgba(20, 22, 27, 0.82))) 52%,
     transparent 100%
   );
 }
 
-.coop-mobile-bar[data-surface="lowered"] {
-  --coop-mobile-fade-color: light-dark(rgba(244, 244, 246, 0.96), rgba(18, 20, 24, 0.96));
-  --coop-mobile-fade-mid: light-dark(rgba(244, 244, 246, 0.82), rgba(18, 20, 24, 0.82));
+.cowork-mobile-bar[data-surface="lowered"] {
+  --cowork-mobile-fade-color: light-dark(rgba(244, 244, 246, 0.96), rgba(18, 20, 24, 0.96));
+  --cowork-mobile-fade-mid: light-dark(rgba(244, 244, 246, 0.82), rgba(18, 20, 24, 0.82));
 }
 
-.coop-mobile-bar[data-no-fade]::before {
+.cowork-mobile-bar[data-no-fade]::before {
   display: none;
 }
 
-.coop-mobile-bar-left,
-.coop-mobile-bar-right {
+.cowork-mobile-bar-left,
+.cowork-mobile-bar-right {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -432,8 +432,8 @@
   pointer-events: none;
 }
 
-.coop-mobile-bar-left > *,
-.coop-mobile-bar-right > * {
+.cowork-mobile-bar-left > *,
+.cowork-mobile-bar-right > * {
   pointer-events: auto;
 }
 
@@ -441,20 +441,20 @@
  * Centered Fullscreen Settings Shell (관리자 · 개인 설정 공통, DESIGN.md §4)
  * ============================================================================ */
 
-.coop-settings-shell {
+.cowork-settings-shell {
   display: flex;
-  min-height: calc(100dvh - var(--coop-titlebar-h, 0px));
+  min-height: calc(100dvh - var(--cowork-titlebar-h, 0px));
   width: 100%;
   background-color: var(--hkui-sys-color-surface-default);
 }
 
-.coop-settings-nav {
+.cowork-settings-nav {
   flex: 1 0 218px;
   min-width: 196px;
   position: sticky;
-  top: var(--coop-titlebar-h, 0px);
+  top: var(--cowork-titlebar-h, 0px);
   align-self: flex-start;
-  height: calc(100dvh - var(--coop-titlebar-h, 0px));
+  height: calc(100dvh - var(--cowork-titlebar-h, 0px));
   display: flex;
   justify-content: flex-end;
   background-color: var(--hkui-sys-color-surface-lowered);
@@ -462,7 +462,7 @@
   overflow-y: auto;
 }
 
-.coop-settings-nav-inner {
+.cowork-settings-nav-inner {
   width: 218px;
   flex-shrink: 0;
   height: 100%;
@@ -471,7 +471,7 @@
   padding: 36px 14px 24px;
 }
 
-.coop-settings-brand {
+.cowork-settings-brand {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -483,20 +483,20 @@
   letter-spacing: -0.02em;
 }
 
-.coop-settings-nav-divider {
+.cowork-settings-nav-divider {
   height: 1px;
   margin: 12px 10px;
   background-color: var(--hkui-sys-color-surface-border);
   flex-shrink: 0;
 }
 
-.coop-settings-group {
+.cowork-settings-nav-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.coop-settings-group-label {
+.cowork-settings-nav-group-label {
   padding: 0 10px 6px;
   font-size: 11px;
   line-height: 16px;
@@ -505,7 +505,7 @@
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-settings-nav-item {
+.cowork-settings-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -525,22 +525,22 @@
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
-.coop-settings-nav-item:hover:not([aria-disabled="true"]) {
+.cowork-settings-nav-item:hover:not([aria-disabled="true"]) {
   background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 70%, transparent);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-settings-nav-item[aria-current="page"] {
+.cowork-settings-nav-item[aria-current="page"] {
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-settings-nav-item[aria-disabled="true"] {
+.cowork-settings-nav-item[aria-disabled="true"] {
   cursor: default;
   opacity: 0.52;
 }
 
-.coop-settings-nav-soon {
+.cowork-settings-nav-soon {
   margin-inline-start: auto;
   padding: 1px 6px;
   border-radius: 9999px;
@@ -550,16 +550,16 @@
   font-weight: 500;
 }
 
-.coop-settings-content {
+.cowork-settings-content {
   flex: 1 0 824px;
   min-width: 0;
-  min-height: calc(100dvh - var(--coop-titlebar-h, 0px));
+  min-height: calc(100dvh - var(--cowork-titlebar-h, 0px));
   display: flex;
   justify-content: flex-start;
   background-color: var(--hkui-sys-color-surface-default);
 }
 
-.coop-settings-stage {
+.cowork-settings-stage {
   display: flex;
   align-items: stretch;
   width: 100%;
@@ -567,7 +567,7 @@
   min-height: 100%;
 }
 
-.coop-settings-column {
+.cowork-settings-column {
   position: relative;
   flex: 0 0 760px;
   min-width: 0;
@@ -575,13 +575,13 @@
   padding: 36px 40px 64px;
 }
 
-.coop-settings-column:has(> .coop-v2-page) {
+.cowork-settings-column:has(> .cowork-v2-page) {
   padding: 0;
   display: flex;
   flex-direction: column;
 }
 
-.coop-v2-page {
+.cowork-v2-page {
   position: relative;
   flex: 1 1 auto;
   min-height: 100%;
@@ -590,42 +590,42 @@
 }
 
 /* 기존 <Page> 컴포넌트가 SettingsShell 760px 컬럼 안에서 중첩 스크롤·사이드바 토글 없이 자연스럽게 흐르도록 보정 */
-.coop-settings-column .den-page-frame {
+.cowork-settings-column .cowork-page-frame {
   height: auto;
   min-height: auto;
   overflow: visible;
 }
 
-.coop-settings-column .den-page-bar {
+.cowork-settings-column .cowork-page-bar {
   position: relative;
   padding: 0 0 16px;
   min-height: auto;
   pointer-events: auto;
 }
 
-.coop-settings-column .den-page-bar::before {
+.cowork-settings-column .cowork-page-bar::before {
   display: none;
 }
 
-.coop-settings-column .den-page-bar-left > .den-desktop-only:first-child {
+.cowork-settings-column .cowork-page-bar-left > .cowork-desktop-only:first-child {
   display: none;
 }
 
-.coop-settings-column .den-page-scroll {
+.cowork-settings-column .cowork-page-scroll {
   overflow: visible;
   padding-top: 0;
   scrollbar-gutter: auto;
 }
 
-.coop-settings-column .den-page-inner {
+.cowork-settings-column .cowork-page-inner {
   max-width: none !important;
   padding-inline: 0;
 }
 
-.coop-settings-escape-rail {
+.cowork-settings-escape-rail {
   flex: 0 0 64px;
   position: sticky;
-  top: var(--coop-titlebar-h, 0px);
+  top: var(--cowork-titlebar-h, 0px);
   align-self: flex-start;
   padding-top: 36px;
   padding-inline-start: 16px;
@@ -635,7 +635,7 @@
   gap: 6px;
 }
 
-.coop-settings-escape-hint {
+.cowork-settings-escape-hint {
   font-family: var(--hkui-sys-font-family-code);
   font-size: 10.5px;
   line-height: 16px;
@@ -645,53 +645,53 @@
 }
 
 /* 모바일 관리자·개인 설정 (PhoneBar 미표시, 4-0M 메뉴 목록 오버레이) */
-.coop-settings-mobile-bar {
+.cowork-settings-mobile-bar {
   display: none;
 }
 
-.coop-settings-mobile-menu {
+.cowork-settings-mobile-menu {
   display: none;
 }
 
 @media (max-width: 1042px) and (min-width: 768px) {
-  .coop-settings-nav {
+  .cowork-settings-nav {
     flex: 0 0 218px;
   }
 
-  .coop-settings-content {
+  .cowork-settings-content {
     flex: 1 1 0;
   }
 
-  .coop-settings-column {
+  .cowork-settings-column {
     flex: 1 1 0;
     padding: 32px 24px 56px;
   }
 
-  .coop-settings-column:has(> .coop-v2-page) {
+  .cowork-settings-column:has(> .cowork-v2-page) {
     padding: 0;
   }
 
-  .coop-dirty-action-bar {
+  .cowork-dirty-action-bar {
     margin: -72px 24px 20px;
   }
 }
 
 @media (max-width: 767px) {
-  .coop-settings-shell {
+  .cowork-settings-shell {
     flex-direction: column;
     height: auto;
-    min-height: calc(100dvh - var(--coop-titlebar-h, 0px));
+    min-height: calc(100dvh - var(--cowork-titlebar-h, 0px));
     overflow: visible;
   }
 
-  .coop-settings-nav,
-  .coop-settings-escape-rail {
+  .cowork-settings-nav,
+  .cowork-settings-escape-rail {
     display: none;
   }
 
-  .coop-settings-mobile-bar {
+  .cowork-settings-mobile-bar {
     position: sticky;
-    top: var(--coop-titlebar-h, 0px);
+    top: var(--cowork-titlebar-h, 0px);
     z-index: 30;
     display: flex;
     align-items: center;
@@ -700,44 +700,44 @@
     pointer-events: none;
   }
 
-  .coop-settings-shell:has(.coop-v2-page) .coop-settings-mobile-bar,
-  .coop-settings-shell:has(.coop-mobile-menu-page) .coop-settings-mobile-bar {
+  .cowork-settings-shell:has(.cowork-v2-page) .cowork-settings-mobile-bar,
+  .cowork-settings-shell:has(.cowork-mobile-menu-page) .cowork-settings-mobile-bar {
     display: none;
   }
 
-  .coop-settings-mobile-bar > * {
+  .cowork-settings-mobile-bar > * {
     pointer-events: auto;
   }
 
-  .coop-settings-content {
+  .cowork-settings-content {
     flex: 1 1 auto;
     height: auto;
     overflow: visible;
   }
 
-  .coop-settings-stage {
+  .cowork-settings-stage {
     max-width: none;
     height: auto;
   }
 
-  .coop-settings-column {
+  .cowork-settings-column {
     flex: 1 1 auto;
     width: 100%;
     height: auto;
     padding: 4px 20px 48px;
   }
 
-  .coop-settings-column:has(> .coop-v2-page),
-  .coop-settings-column:has(> .coop-mobile-menu-page) {
+  .cowork-settings-column:has(> .cowork-v2-page),
+  .cowork-settings-column:has(> .cowork-mobile-menu-page) {
     padding: 0;
     overflow: visible;
   }
 
-  .coop-v2-page {
+  .cowork-v2-page {
     overflow: visible;
   }
 
-  .coop-dirty-action-bar {
+  .cowork-dirty-action-bar {
     position: fixed;
     left: 16px;
     right: 16px;
@@ -747,7 +747,7 @@
     gap: 10px;
   }
 
-  .coop-settings-mobile-menu {
+  .cowork-settings-mobile-menu {
     position: fixed;
     inset: 0;
     z-index: 50;
@@ -759,14 +759,14 @@
     overflow-y: auto;
   }
 
-  .coop-settings-mobile-menu-head {
+  .cowork-settings-mobile-menu-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
   }
 
-  .coop-settings-mobile-menu-title {
+  .cowork-settings-mobile-menu-title {
     margin: 0;
     font-size: 20px;
     font-weight: 600;
@@ -774,13 +774,13 @@
     color: var(--hkui-sys-color-text-normal);
   }
 
-  .coop-settings-mobile-group {
+  .cowork-settings-mobile-group {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
 
-  .coop-settings-mobile-group-label {
+  .cowork-settings-mobile-group-label {
     padding-inline: 12px;
     font-size: 11px;
     font-weight: 600;
@@ -788,7 +788,7 @@
     color: var(--hkui-sys-color-text-quiet);
   }
 
-  .coop-settings-mobile-card {
+  .cowork-settings-mobile-card {
     display: flex;
     flex-direction: column;
     border-radius: 14px;
@@ -797,7 +797,7 @@
     overflow: hidden;
   }
 
-  .coop-settings-mobile-row {
+  .cowork-settings-mobile-row {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -814,11 +814,11 @@
     text-align: left;
   }
 
-  .coop-settings-mobile-row + .coop-settings-mobile-row {
+  .cowork-settings-mobile-row + .cowork-settings-mobile-row {
     position: relative;
   }
 
-  .coop-settings-mobile-row + .coop-settings-mobile-row::before {
+  .cowork-settings-mobile-row + .cowork-settings-mobile-row::before {
     content: "";
     position: absolute;
     top: 0;
@@ -828,11 +828,11 @@
     background-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 70%, transparent);
   }
 
-  .coop-settings-mobile-row[aria-disabled="true"] {
+  .cowork-settings-mobile-row[aria-disabled="true"] {
     opacity: 0.55;
   }
 
-  .coop-settings-mobile-row-end {
+  .cowork-settings-mobile-row-end {
     margin-inline-start: auto;
     display: inline-flex;
     align-items: center;
@@ -844,15 +844,15 @@
  * Row 1 Entry Stage (/setup · /invite · /login, Stitch V2 1:1 동기화)
  * ============================================================================ */
 
-.coop-entry-backdrop {
+.cowork-entry-backdrop {
   position: relative;
-  min-height: calc(100dvh - var(--coop-titlebar-h, 0px));
+  min-height: calc(100dvh - var(--cowork-titlebar-h, 0px));
   width: 100%;
   overflow: hidden;
   background-color: light-dark(#ebebed, #101216);
 }
 
-.coop-entry-backdrop-blur {
+.cowork-entry-backdrop-blur {
   position: absolute;
   inset: -48px;
   width: calc(100% + 96px);
@@ -862,7 +862,7 @@
   pointer-events: none;
 }
 
-.coop-entry-card {
+.cowork-entry-card {
   position: relative;
   z-index: 10;
   width: 100%;
@@ -880,11 +880,11 @@
     0 4px 14px -2px light-dark(rgba(20, 22, 27, 0.06), rgba(0, 0, 0, 0.42));
 }
 
-.coop-entry-card[data-tall=""] {
+.cowork-entry-card[data-tall=""] {
   min-height: 620px;
 }
 
-.coop-entry-art-pane {
+.cowork-entry-art-pane {
   position: absolute;
   inset: 0 auto 0 0;
   width: 56%;
@@ -893,7 +893,7 @@
   background: transparent;
 }
 
-.coop-entry-form-pane {
+.cowork-entry-form-pane {
   grid-column: 2;
   position: relative;
   z-index: 1;
@@ -902,7 +902,7 @@
   backdrop-filter: none;
 }
 
-.coop-entry-mobile-art {
+.cowork-entry-mobile-art {
   position: relative;
   width: 100%;
   flex-shrink: 0;
@@ -910,7 +910,7 @@
   background: transparent;
 }
 
-.coop-entry-mobile-sheet {
+.cowork-entry-mobile-sheet {
   position: relative;
   z-index: 10;
   flex: 1 1 auto;
@@ -920,13 +920,13 @@
   box-shadow: none;
 }
 
-.coop-dither-canvas {
+.cowork-dither-canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .coop-entry-form-pane {
+  .cowork-entry-form-pane {
     background-color: var(--hkui-sys-color-surface-default);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -934,15 +934,15 @@
 }
 
 /* ============================================================================
- * L2 Glass Dialog / Sheet 표면 보조 (.coop-glass-dialog-body)
+ * L2 Glass Dialog / Sheet 표면 보조 (.cowork-glass-dialog-body)
  * ============================================================================ */
 
-.coop-menu-popover {
+.cowork-menu-popover {
   min-width: 148px;
   padding: 4px;
   border-radius: 10px;
-  border: 1px solid var(--coop-glass-border);
-  background-color: var(--coop-glass-overlay-bg);
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-overlay-bg);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
   backdrop-filter: blur(22px) saturate(185%);
   box-shadow:
@@ -951,7 +951,7 @@
     0 2px 6px light-dark(rgba(20, 22, 27, 0.06), rgba(0, 0, 0, 0.36));
 }
 
-.coop-menu-item {
+.cowork-menu-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -970,24 +970,24 @@
   transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 
-.coop-menu-item:hover {
+.cowork-menu-item:hover {
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-menu-item[data-danger=""] {
+.cowork-menu-item[data-danger=""] {
   color: var(--hkui-sys-color-danger-on-quiet);
 }
 
-.coop-menu-item[data-danger=""]:hover {
+.cowork-menu-item[data-danger=""]:hover {
   background-color: var(--hkui-sys-color-danger-fill-quiet);
 }
 
 /* Linear · hilos 스타일 팀 컬러 · 아이콘 피커 팝오버 (4-TE / 4-TEM / 4-TC) */
-.coop-picker-popover {
+.cowork-picker-popover {
   padding: 14px;
   border-radius: 12px;
-  border: 1px solid var(--coop-glass-border);
-  background-color: var(--coop-glass-overlay-bg);
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-overlay-bg);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
   backdrop-filter: blur(22px) saturate(185%);
   box-shadow:
@@ -996,7 +996,7 @@
     0 3px 8px light-dark(rgba(20, 22, 27, 0.06), rgba(0, 0, 0, 0.36));
 }
 
-.coop-color-wheel-dot {
+.cowork-color-wheel-dot {
   background: conic-gradient(
     from 0deg,
     #e11d48,
@@ -1011,13 +1011,13 @@
 }
 
 /* 모바일 복합 생성 폼 풀페이지 다이얼로그 (ADR-0011) */
-.coop-mobile-fullpage-dialog {
+.cowork-mobile-fullpage-dialog {
   position: fixed;
-  inset: var(--coop-titlebar-h, 0px) 0 0 0;
+  inset: var(--cowork-titlebar-h, 0px) 0 0 0;
   display: none;
   width: 100vw;
   max-width: none;
-  height: calc(100dvh - var(--coop-titlebar-h, 0px));
+  height: calc(100dvh - var(--cowork-titlebar-h, 0px));
   max-height: none;
   margin: 0;
   padding: 0;
@@ -1028,12 +1028,12 @@
   overflow: hidden;
 }
 
-.coop-mobile-fullpage-dialog[open] {
+.cowork-mobile-fullpage-dialog[open] {
   display: flex;
   flex-direction: column;
 }
 
-.coop-mobile-fullpage-dialog::backdrop {
+.cowork-mobile-fullpage-dialog::backdrop {
   background: transparent;
 }
 
@@ -1041,26 +1041,26 @@
  * UI v2 Workspace Body Shell (56px 제품 레일 + 232px 단일 스크롤 사이드바 + 통합 유저 독)
  * ============================================================================ */
 
-.coop-ws-shell {
+.cowork-ws-shell {
   width: 100%;
-  height: calc(100dvh - var(--coop-titlebar-h, 0px));
+  height: calc(100dvh - var(--cowork-titlebar-h, 0px));
   display: flex;
   overflow: hidden;
   background-color: var(--hkui-sys-color-surface-default);
 }
 
-.coop-ws-shell[data-dragging] {
+.cowork-ws-shell[data-dragging] {
   user-select: none;
   cursor: col-resize;
 }
 
-.coop-ws-shell[data-dragging] iframe {
+.cowork-ws-shell[data-dragging] iframe {
   pointer-events: none;
 }
 
-.coop-ws-left-cluster {
+.cowork-ws-left-cluster {
   position: relative;
-  width: calc(56px + var(--coop-ws-sidebar-width, 268px));
+  width: calc(56px + var(--cowork-ws-sidebar-width, 268px));
   height: 100%;
   flex-shrink: 0;
   display: flex;
@@ -1069,7 +1069,7 @@
   border-inline-end: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 85%, transparent);
 }
 
-.coop-ws-resizer {
+.cowork-ws-resizer {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -1080,7 +1080,7 @@
   z-index: 30;
 }
 
-.coop-ws-resizer::after {
+.cowork-ws-resizer::after {
   content: "";
   position: absolute;
   top: 0;
@@ -1094,27 +1094,27 @@
   transition: opacity 140ms ease-out, background-color 140ms ease-out;
 }
 
-.coop-ws-resizer:hover::after,
-.coop-ws-resizer:focus-visible::after {
+.cowork-ws-resizer:hover::after,
+.cowork-ws-resizer:focus-visible::after {
   opacity: 1;
 }
 
-.coop-ws-resizer:focus-visible {
+.cowork-ws-resizer:focus-visible {
   outline: none;
 }
 
-.coop-ws-resizer[data-active]::after {
+.cowork-ws-resizer[data-active]::after {
   opacity: 1;
   background-color: var(--hkui-sys-color-brand-fill-loud);
 }
 
-.coop-ws-left-upper {
+.cowork-ws-left-upper {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
 }
 
-.coop-ws-app-rail {
+.cowork-ws-app-rail {
   width: 56px;
   flex-shrink: 0;
   background-color: var(--hkui-sys-color-surface-lowered);
@@ -1126,7 +1126,7 @@
   gap: 8px;
 }
 
-.coop-ws-app-rail-solo {
+.cowork-ws-app-rail-solo {
   width: 56px;
   height: 100%;
   flex-shrink: 0;
@@ -1139,7 +1139,7 @@
   padding: 9px 0 8px;
 }
 
-.coop-ws-sidebar {
+.cowork-ws-sidebar {
   flex: 1 1 0%;
   min-width: 0;
   min-height: 0;
@@ -1149,14 +1149,14 @@
   padding: 0 10px 4px;
 }
 
-.coop-ws-dock-zone {
+.cowork-ws-dock-zone {
   position: relative;
   flex-shrink: 0;
   padding: 8px;
   background-color: var(--hkui-sys-color-surface-lowered);
 }
 
-.coop-ws-dock-box {
+.cowork-ws-dock-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1167,7 +1167,7 @@
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-ws-dock-compact {
+.cowork-ws-dock-compact {
   width: 40px;
   display: flex;
   flex-direction: column;
@@ -1178,7 +1178,7 @@
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-rail-app {
+.cowork-rail-app {
   position: relative;
   width: 38px;
   height: 38px;
@@ -1191,17 +1191,17 @@
   transition: border-radius 150ms ease-out, opacity 150ms ease-out;
 }
 
-.coop-rail-app[data-active="false"] {
+.cowork-rail-app[data-active="false"] {
   opacity: 0.88;
 }
 
-.coop-rail-app:hover,
-.coop-rail-app[data-active="true"] {
+.cowork-rail-app:hover,
+.cowork-rail-app[data-active="true"] {
   border-radius: 10px;
   opacity: 1;
 }
 
-.coop-rail-pill {
+.cowork-rail-pill {
   position: absolute;
   inset-inline-start: -9px;
   top: 50%;
@@ -1212,7 +1212,7 @@
   background-color: var(--hkui-sys-color-brand-fill-loud);
 }
 
-.coop-rail-explore {
+.cowork-rail-explore {
   width: 38px;
   height: 38px;
   border-radius: 9999px;
@@ -1227,59 +1227,59 @@
   transition: color 150ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out;
 }
 
-.coop-rail-explore:hover,
-.coop-rail-explore[aria-current="page"] {
+.cowork-rail-explore:hover,
+.cowork-rail-explore[aria-current="page"] {
   color: var(--hkui-sys-color-text-normal);
   border-color: light-dark(#d4d4dc, #4a4f5c);
 }
 
 /* 사이드바 · 우측 패널 공통 무거터 스크롤 컨테이너 */
-.coop-sb-scroll {
+.cowork-sb-scroll {
   overflow-y: auto;
   scrollbar-width: none;
 }
 
-.coop-sb-scroll::-webkit-scrollbar {
+.cowork-sb-scroll::-webkit-scrollbar {
   display: none;
 }
 
-.coop-sb-row {
+.cowork-sb-row {
   position: relative;
 }
 
-.coop-sb-row .coop-sb-gear {
+.cowork-sb-row .cowork-sb-gear {
   display: none;
 }
 
-.coop-sb-row:hover .coop-sb-gear,
-.coop-sb-row:focus-within .coop-sb-gear,
-.coop-sb-row[data-active="true"] .coop-sb-gear {
+.cowork-sb-row:hover .cowork-sb-gear,
+.cowork-sb-row:focus-within .cowork-sb-gear,
+.cowork-sb-row[data-active="true"] .cowork-sb-gear {
   display: inline-flex;
   opacity: 0.78;
 }
 
-.coop-sb-row:hover .coop-sb-trail,
-.coop-sb-row:focus-within .coop-sb-trail,
-.coop-sb-row[data-active="true"] .coop-sb-trail {
+.cowork-sb-row:hover .cowork-sb-trail,
+.cowork-sb-row:focus-within .cowork-sb-trail,
+.cowork-sb-row[data-active="true"] .cowork-sb-trail {
   display: none;
 }
 
-.coop-sb-row .coop-sb-gear:hover {
+.cowork-sb-row .cowork-sb-gear:hover {
   opacity: 1;
   background-color: light-dark(#e2e2e6, #2d313b);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-sb-chev {
+.cowork-sb-chev {
   transition: transform 150ms ease-out;
 }
 
-.coop-sb-acc-btn[aria-expanded="false"] .coop-sb-chev {
+.cowork-sb-acc-btn[aria-expanded="false"] .cowork-sb-chev {
   transform: rotate(-90deg);
 }
 
 /* AI 마이크로 태그 (DESIGN.md §3) */
-.coop-ai-tag {
+.cowork-ai-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1294,7 +1294,7 @@
   flex-shrink: 0;
 }
 
-.coop-ai-tag-compact {
+.cowork-ai-tag-compact {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1311,7 +1311,7 @@
 }
 
 /* L2 오버레이 패널 (유저 상태 팝오버 · 플로팅 툴바 · 모달) */
-.coop-l2-overlay {
+.cowork-l2-overlay {
   background-color: light-dark(rgba(255, 255, 255, 0.94), rgba(28, 30, 36, 0.94));
   border: 1px solid light-dark(rgba(20, 22, 27, 0.08), rgba(255, 255, 255, 0.12));
   box-shadow:
@@ -1323,7 +1323,7 @@
 }
 
 /* 모바일 하단 4탭 플로팅 리퀴드 글래스 PhoneBar */
-.coop-phone-bar-wrap {
+.cowork-phone-bar-wrap {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 35;
@@ -1333,7 +1333,7 @@
   justify-content: center;
 }
 
-.coop-phone-bar {
+.cowork-phone-bar {
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -1342,9 +1342,9 @@
   height: 58px;
   padding: 4px 8px;
   border-radius: 9999px;
-  border: 1px solid var(--coop-glass-border);
+  border: 1px solid var(--cowork-glass-border);
   background-color: light-dark(rgba(244, 244, 246, 0.78), rgba(28, 30, 36, 0.78));
-  background-image: var(--coop-glass-sheen);
+  background-image: var(--cowork-glass-sheen);
   box-shadow:
     inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.18)),
     inset 0 -1px 0 light-dark(rgba(20, 22, 27, 0.04), rgba(0, 0, 0, 0.2)),
@@ -1356,7 +1356,7 @@
   pointer-events: auto;
 }
 
-.coop-phone-tab {
+.cowork-phone-tab {
   position: relative;
   flex: 1 1 0%;
   height: 46px;
@@ -1371,12 +1371,12 @@
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
-.coop-phone-tab[aria-current="page"] {
+.cowork-phone-tab[aria-current="page"] {
   background-color: var(--hkui-sys-color-surface-default);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-ws-main {
+.cowork-ws-main {
   flex: 1 1 0%;
   min-width: 0;
   min-height: 0;
@@ -1387,7 +1387,7 @@
   overflow: hidden;
 }
 
-.coop-ws-body {
+.cowork-ws-body {
   flex: 1 1 0%;
   min-width: 0;
   min-height: 0;
@@ -1395,7 +1395,7 @@
   overflow: hidden;
 }
 
-.coop-inbox-panel {
+.cowork-inbox-panel {
   width: 340px;
   flex-shrink: 0;
   height: 100%;
@@ -1405,9 +1405,9 @@
   border-inline-start: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-inbox-panel[data-overlay="true"] {
+.cowork-inbox-panel[data-overlay="true"] {
   position: fixed;
-  inset: var(--coop-titlebar-h, 0px) 0 0 auto;
+  inset: var(--cowork-titlebar-h, 0px) 0 0 auto;
   z-index: 40;
   box-shadow:
     -12px 0 36px -14px light-dark(rgba(20, 22, 27, 0.16), rgba(0, 0, 0, 0.56));
@@ -1415,7 +1415,7 @@
 
 /* 토스트가 데스크탑 하단 스레드 입력창이나 모바일 PhoneBar를 가리지 않도록 우상단에 배치 (unlayered/components 계층) */
 .hkui-toaster {
-  inset: calc(var(--coop-titlebar-h, 0px) + 1rem * var(--hkui-sys-scale, 1))
+  inset: calc(var(--cowork-titlebar-h, 0px) + 1rem * var(--hkui-sys-scale, 1))
     calc(1rem * var(--hkui-sys-scale, 1)) auto auto !important;
 }
 
@@ -1427,40 +1427,40 @@
 }
 
 @media (min-width: 768px) {
-  .coop-phone-bar-wrap {
+  .cowork-phone-bar-wrap {
     display: none;
   }
 }
 
 @media (max-width: 767px) {
-  .coop-ws-left-cluster,
-  .coop-ws-app-rail-solo,
-  .coop-inbox-panel {
+  .cowork-ws-left-cluster,
+  .cowork-ws-app-rail-solo,
+  .cowork-inbox-panel {
     display: none;
   }
 }
 }
 
 /* ============================================================================
- * Electron 데스크톱 전용 36px 슬림 타이틀바 (웹에서는 --coop-titlebar-h: 0px)
+ * Electron 데스크톱 전용 36px 슬림 타이틀바 (웹에서는 --cowork-titlebar-h: 0px)
  * ============================================================================ */
 
-html[data-coop-desktop]:not([data-coop-fullscreen="true"]) {
-  --coop-titlebar-h: 36px;
+html[data-cowork-desktop]:not([data-cowork-fullscreen="true"]) {
+  --cowork-titlebar-h: 36px;
 }
 
-html[data-coop-desktop]:not([data-coop-fullscreen="true"]) #root {
-  padding-top: var(--coop-titlebar-h);
+html[data-cowork-desktop]:not([data-cowork-fullscreen="true"]) #root {
+  padding-top: var(--cowork-titlebar-h);
 }
 
-html[data-coop-desktop] .hkui-page-progress {
-  top: var(--coop-titlebar-h, 0px);
+html[data-cowork-desktop] .hkui-page-progress {
+  top: var(--cowork-titlebar-h, 0px);
 }
 
-.coop-desktop-titlebar {
+.cowork-desktop-titlebar {
   position: fixed;
   inset: 0 0 auto 0;
-  height: var(--coop-titlebar-h);
+  height: var(--cowork-titlebar-h);
   z-index: 60;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -1473,7 +1473,7 @@ html[data-coop-desktop] .hkui-page-progress {
   user-select: none;
 }
 
-.coop-desktop-titlebar-left {
+.cowork-desktop-titlebar-left {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1481,11 +1481,11 @@ html[data-coop-desktop] .hkui-page-progress {
   -webkit-app-region: no-drag;
 }
 
-html[data-coop-desktop="darwin"] .coop-desktop-titlebar-left {
+html[data-cowork-desktop="darwin"] .cowork-desktop-titlebar-left {
   padding-inline-start: 78px;
 }
 
-.coop-desktop-titlebar-center {
+.cowork-desktop-titlebar-center {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1497,7 +1497,7 @@ html[data-coop-desktop="darwin"] .coop-desktop-titlebar-left {
   letter-spacing: -0.01em;
 }
 
-.coop-desktop-titlebar-right {
+.cowork-desktop-titlebar-right {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1506,12 +1506,12 @@ html[data-coop-desktop="darwin"] .coop-desktop-titlebar-left {
   -webkit-app-region: no-drag;
 }
 
-html[data-coop-desktop="win32"] .coop-desktop-titlebar-right,
-html[data-coop-desktop="linux"] .coop-desktop-titlebar-right {
+html[data-cowork-desktop="win32"] .cowork-desktop-titlebar-right,
+html[data-cowork-desktop="linux"] .cowork-desktop-titlebar-right {
   padding-inline-end: max(142px, calc(100vw - env(titlebar-area-width, calc(100vw - 142px))));
 }
 
-.coop-desktop-titlebar-btn {
+.cowork-desktop-titlebar-btn {
   width: 24px;
   height: 24px;
   border: 0;
@@ -1526,12 +1526,12 @@ html[data-coop-desktop="linux"] .coop-desktop-titlebar-right {
   transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 
-.coop-desktop-titlebar-btn:hover {
+.cowork-desktop-titlebar-btn:hover {
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-desktop-titlebar-badge {
+.cowork-desktop-titlebar-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1550,17 +1550,17 @@ html[data-coop-desktop="linux"] .coop-desktop-titlebar-right {
   transition: opacity 140ms ease-out;
 }
 
-.coop-desktop-titlebar-badge:hover {
+.cowork-desktop-titlebar-badge:hover {
   opacity: 0.86;
 }
 
 @media (max-width: 560px) {
-  .coop-desktop-titlebar {
+  .cowork-desktop-titlebar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 4px;
   }
 
-  .coop-desktop-titlebar-center {
+  .cowork-desktop-titlebar-center {
     max-width: none;
     justify-content: flex-start;
     padding-inline-start: 4px;
@@ -1568,11 +1568,11 @@ html[data-coop-desktop="linux"] .coop-desktop-titlebar-right {
 }
 
 @media (max-width: 440px) {
-  .coop-desktop-titlebar-badge {
+  .cowork-desktop-titlebar-badge {
     padding: 0 6px;
   }
 
-  .coop-desktop-titlebar-badge > span {
+  .cowork-desktop-titlebar-badge > span {
     display: none;
   }
 }
@@ -1583,252 +1583,252 @@ html[data-coop-desktop="linux"] .coop-desktop-titlebar-right {
  * ============================================================================ */
 
 :root {
-  --coop-chrome-bg: var(--hkui-sys-color-surface-raised);
-  --coop-chrome-bg-focus: var(--hkui-sys-color-surface-raised);
-  --coop-chrome-btn-bg: var(--hkui-sys-color-surface-default);
-  --coop-chrome-image: none;
-  --coop-chrome-border: var(--hkui-sys-color-surface-border);
-  --coop-chrome-filter: none;
-  --coop-chrome-shadow-m: none;
-  --coop-chrome-shadow-l: none;
-  --coop-chrome-shadow-tray: none;
-  --coop-chrome-shadow-bevel: none;
-  --coop-chrome-shadow-accent: none;
+  --cowork-chrome-bg: var(--hkui-sys-color-surface-raised);
+  --cowork-chrome-bg-focus: var(--hkui-sys-color-surface-raised);
+  --cowork-chrome-btn-bg: var(--hkui-sys-color-surface-default);
+  --cowork-chrome-image: none;
+  --cowork-chrome-border: var(--hkui-sys-color-surface-border);
+  --cowork-chrome-filter: none;
+  --cowork-chrome-shadow-m: none;
+  --cowork-chrome-shadow-l: none;
+  --cowork-chrome-shadow-tray: none;
+  --cowork-chrome-shadow-bevel: none;
+  --cowork-chrome-shadow-accent: none;
 }
 
 html[data-hkui-material="frost"] {
-  --coop-chrome-bg: light-dark(
-    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--coop-surface-opacity, 84%), transparent),
-    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--coop-surface-opacity-dark, 78%), transparent)
+  --cowork-chrome-bg: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--cowork-surface-opacity, 84%), transparent),
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--cowork-surface-opacity-dark, 78%), transparent)
   );
-  --coop-chrome-bg-focus: light-dark(
+  --cowork-chrome-bg-focus: light-dark(
     color-mix(
       in oklch,
-      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--coop-surface-opacity, 84%) + 6%)),
+      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--cowork-surface-opacity, 84%) + 6%)),
       transparent
     ),
     color-mix(
       in oklch,
-      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--coop-surface-opacity-dark, 78%) + 6%)),
+      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--cowork-surface-opacity-dark, 78%) + 6%)),
       transparent
     )
   );
-  --coop-chrome-btn-bg: var(--coop-chrome-bg);
-  --coop-chrome-image: none;
-  --coop-chrome-border: light-dark(
+  --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
+  --cowork-chrome-image: none;
+  --cowork-chrome-border: light-dark(
     color-mix(in oklch, var(--hkui-sys-color-surface-border) 72%, oklch(1 0 0)),
     oklch(1 0 0 / 16%)
   );
-  --coop-chrome-filter: blur(var(--coop-surface-blur, 14px)) saturate(140%);
-  --coop-chrome-shadow-m: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
-  --coop-chrome-shadow-l: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
-  --coop-chrome-shadow-tray: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
+  --cowork-chrome-filter: blur(var(--cowork-surface-blur, 14px)) saturate(140%);
+  --cowork-chrome-shadow-m: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
+  --cowork-chrome-shadow-l: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
+  --cowork-chrome-shadow-tray: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
 }
 
 html[data-hkui-material="glass"] {
-  --coop-chrome-bg: light-dark(
-    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--coop-surface-opacity, 74%), transparent),
-    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--coop-surface-opacity-dark, 62%), transparent)
+  --cowork-chrome-bg: light-dark(
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--cowork-surface-opacity, 74%), transparent),
+    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--cowork-surface-opacity-dark, 62%), transparent)
   );
-  --coop-chrome-bg-focus: light-dark(
+  --cowork-chrome-bg-focus: light-dark(
     color-mix(
       in oklch,
-      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--coop-surface-opacity, 74%) + 8%)),
+      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--cowork-surface-opacity, 74%) + 8%)),
       transparent
     ),
     color-mix(
       in oklch,
-      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--coop-surface-opacity-dark, 62%) + 8%)),
+      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--cowork-surface-opacity-dark, 62%) + 8%)),
       transparent
     )
   );
-  --coop-chrome-btn-bg: var(--coop-chrome-bg);
-  --coop-chrome-image: linear-gradient(
+  --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
+  --cowork-chrome-image: linear-gradient(
     155deg,
     light-dark(oklch(1 0 0 / 48%), oklch(1 0 0 / 16%)) 0%,
     transparent 52%,
     light-dark(oklch(1 0 0 / 16%), oklch(1 0 0 / 5%)) 100%
   );
-  --coop-chrome-border: light-dark(
+  --cowork-chrome-border: light-dark(
     color-mix(in oklch, var(--hkui-sys-color-text-normal) 11%, transparent),
     oklch(1 0 0 / 22%)
   );
-  --coop-chrome-filter: blur(var(--coop-surface-blur, 22px)) saturate(190%);
-  --coop-chrome-shadow-m:
+  --cowork-chrome-filter: blur(var(--cowork-surface-blur, 22px)) saturate(190%);
+  --cowork-chrome-shadow-m:
     inset 0 1px 0 0 light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 34%)),
     inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 35%), oklch(1 0 0 / 10%)),
     inset 0 0 0 1px light-dark(oklch(1 0 0 / 45%), oklch(1 0 0 / 10%));
-  --coop-chrome-shadow-l: var(--coop-chrome-shadow-m);
-  --coop-chrome-shadow-tray: var(--coop-chrome-shadow-m);
+  --cowork-chrome-shadow-l: var(--cowork-chrome-shadow-m);
+  --cowork-chrome-shadow-tray: var(--cowork-chrome-shadow-m);
 }
 
 /* 입체감: raised (직교 합성: solid 베벨 림 / frost·glass 유리 림 + 외곽 그림자) */
 html[data-hkui-depth="raised"] {
-  --coop-chrome-btn-bg: var(--hkui-sys-color-surface-raised);
-  --coop-chrome-shadow-m: inset 0 1px 0 var(--hkui-sys-bevel-top), var(--hkui-sys-shadow-m);
-  --coop-chrome-shadow-l: inset 0 1px 0 var(--hkui-sys-bevel-top), var(--hkui-sys-shadow-l);
-  --coop-chrome-shadow-tray: var(--hkui-sys-shadow-tray);
-  --coop-chrome-shadow-bevel: var(--hkui-sys-shadow-bevel);
-  --coop-chrome-shadow-accent: var(--hkui-sys-shadow-bevel-accent);
+  --cowork-chrome-btn-bg: var(--hkui-sys-color-surface-raised);
+  --cowork-chrome-shadow-m: inset 0 1px 0 var(--hkui-sys-bevel-top), var(--hkui-sys-shadow-m);
+  --cowork-chrome-shadow-l: inset 0 1px 0 var(--hkui-sys-bevel-top), var(--hkui-sys-shadow-l);
+  --cowork-chrome-shadow-tray: var(--hkui-sys-shadow-tray);
+  --cowork-chrome-shadow-bevel: var(--hkui-sys-shadow-bevel);
+  --cowork-chrome-shadow-accent: var(--hkui-sys-shadow-bevel-accent);
 }
 
 html[data-hkui-depth="raised"][data-hkui-material="frost"] {
-  --coop-chrome-btn-bg: var(--coop-chrome-bg);
-  --coop-chrome-shadow-m:
+  --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
+  --cowork-chrome-shadow-m:
     inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%)),
     var(--hkui-sys-shadow-m);
-  --coop-chrome-shadow-l:
+  --cowork-chrome-shadow-l:
     inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%)),
     var(--hkui-sys-shadow-l);
-  --coop-chrome-shadow-tray: var(--coop-chrome-shadow-m);
+  --cowork-chrome-shadow-tray: var(--cowork-chrome-shadow-m);
 }
 
 html[data-hkui-depth="raised"][data-hkui-material="glass"] {
-  --coop-chrome-btn-bg: var(--coop-chrome-bg);
-  --coop-chrome-shadow-m:
+  --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
+  --cowork-chrome-shadow-m:
     inset 0 1px 0 0 light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 34%)),
     inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 35%), oklch(1 0 0 / 10%)),
     inset 0 0 0 1px light-dark(oklch(1 0 0 / 45%), oklch(1 0 0 / 10%)),
     var(--hkui-sys-shadow-m);
-  --coop-chrome-shadow-l:
+  --cowork-chrome-shadow-l:
     inset 0 1px 0 0 light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 34%)),
     inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 35%), oklch(1 0 0 / 10%)),
     inset 0 0 0 1px light-dark(oklch(1 0 0 / 45%), oklch(1 0 0 / 10%)),
     var(--hkui-sys-shadow-l);
-  --coop-chrome-shadow-tray: var(--coop-chrome-shadow-m);
+  --cowork-chrome-shadow-tray: var(--cowork-chrome-shadow-m);
 }
 
-/* 레거시 --den-glass-* 지역 변수도 전역 크롬 변수로 일괄 연결 */
+/* 레거시 --cowork-glass-* 지역 변수도 전역 크롬 변수로 일괄 연결 */
 :is(
-  .den-page-frame,
-  .hkui-modal-dialog:not(.den-cmd-dialog),
-  .den-chat-stage,
-  .den-inbox-workspace,
-  .den-msg-conv-pane
+  .cowork-page-frame,
+  .hkui-modal-dialog:not(.cowork-cmd-dialog),
+  .cowork-chat-stage,
+  .cowork-inbox-workspace,
+  .cowork-msg-conv-pane
 ) {
-  --den-glass-bg: var(--coop-chrome-bg);
-  --den-glass-sheen: var(--coop-chrome-image);
-  --den-glass-border: var(--coop-chrome-border);
-  --den-glass-shadow: var(--coop-chrome-shadow-m);
+  --cowork-panel-glass-bg: var(--cowork-chrome-bg);
+  --cowork-panel-glass-sheen: var(--cowork-chrome-image);
+  --cowork-panel-glass-border: var(--cowork-chrome-border);
+  --cowork-panel-glass-shadow: var(--cowork-chrome-shadow-m);
 }
 
 /* 중간 높이(m) 플로팅 크롬·버튼·캡슐 */
 :is(
-  .coop-liquid-glass-capsule,
-  .coop-ext-source-chips,
-  .coop-ext-subfilter-bar,
-  .coop-graph-node,
-  .den-page-bar .den-header-icon-btn.hkui-button,
-  .den-page-bar-glass-group,
-  .den-page-bar-right > .hkui-button:is([data-variant="outlined"], [data-variant="plain"]),
-  .den-page-frame[data-chrome="borderless"] .den-page-toolbar :is(.hkui-text-field-control, .hkui-select, .hkui-segmented-control),
-  .den-chat-icon-btn,
-  .den-chat-topbar .den-header-icon-btn.hkui-button,
-  .den-chat-stage[data-scrolled] .den-header-icon-btn.hkui-button,
-  .den-chat-stage[data-scrolled] .den-companion-pill,
-  .den-companion-pill,
-  .den-msg-hover-bar,
-  .den-phone-pill,
-  .den-phone-search-btn,
-  .den-msg-conv-head-left .den-header-icon-btn.hkui-button,
-  .den-msg-conv-head-right,
-  .den-msg-jump-bottom,
-  .den-inbox-glass-btn.hkui-button,
-  .den-search-back-btn.hkui-button
+  .cowork-liquid-glass-capsule,
+  .cowork-ext-source-chips,
+  .cowork-ext-subfilter-bar,
+  .cowork-graph-node,
+  .cowork-page-bar .cowork-header-icon-btn.hkui-button,
+  .cowork-page-bar-glass-group,
+  .cowork-page-bar-right > .hkui-button:is([data-variant="outlined"], [data-variant="plain"]),
+  .cowork-page-frame[data-chrome="borderless"] .cowork-page-toolbar :is(.hkui-text-field-control, .hkui-select, .hkui-segmented-control),
+  .cowork-chat-icon-btn,
+  .cowork-chat-topbar .cowork-header-icon-btn.hkui-button,
+  .cowork-chat-stage[data-scrolled] .cowork-header-icon-btn.hkui-button,
+  .cowork-chat-stage[data-scrolled] .cowork-companion-pill,
+  .cowork-companion-pill,
+  .cowork-msg-hover-bar,
+  .cowork-phone-pill,
+  .cowork-phone-search-btn,
+  .cowork-msg-conv-head-left .cowork-header-icon-btn.hkui-button,
+  .cowork-msg-conv-head-right,
+  .cowork-msg-jump-bottom,
+  .cowork-inbox-glass-btn.hkui-button,
+  .cowork-search-back-btn.hkui-button
 ) {
-  background-color: var(--coop-chrome-bg);
-  background-image: var(--coop-chrome-image);
-  border-color: var(--coop-chrome-border);
-  box-shadow: var(--coop-chrome-shadow-m);
-  -webkit-backdrop-filter: var(--coop-chrome-filter);
-  backdrop-filter: var(--coop-chrome-filter);
+  background-color: var(--cowork-chrome-bg);
+  background-image: var(--cowork-chrome-image);
+  border-color: var(--cowork-chrome-border);
+  box-shadow: var(--cowork-chrome-shadow-m);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
 }
 
 /* 닫기/원형 아이콘 버튼은 flat·solid에서 단정한 바탕면으로 통일 */
 :is(
-  .coop-liquid-glass-btn,
-  .hkui-modal-dialog:not(.den-cmd-dialog) > .den-dialog-content > .den-row-between:first-child > .hkui-button[aria-label="닫기"]
+  .cowork-liquid-glass-btn,
+  .hkui-modal-dialog:not(.cowork-cmd-dialog) > .cowork-dialog-content > .cowork-row-between:first-child > .hkui-button[aria-label="닫기"]
 ) {
-  background-color: var(--coop-chrome-btn-bg);
-  background-image: var(--coop-chrome-image);
-  border-color: var(--coop-chrome-border);
-  box-shadow: var(--coop-chrome-shadow-m);
-  -webkit-backdrop-filter: var(--coop-chrome-filter);
-  backdrop-filter: var(--coop-chrome-filter);
+  background-color: var(--cowork-chrome-btn-bg);
+  background-image: var(--cowork-chrome-image);
+  border-color: var(--cowork-chrome-border);
+  box-shadow: var(--cowork-chrome-shadow-m);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
 }
 
 :is(
-  .coop-liquid-glass-btn,
-  .hkui-modal-dialog:not(.den-cmd-dialog) > .den-dialog-content > .den-row-between:first-child > .hkui-button[aria-label="닫기"],
-  .den-page-bar .den-header-icon-btn.hkui-button,
-  .den-msg-conv-head-left .den-header-icon-btn.hkui-button
+  .cowork-liquid-glass-btn,
+  .hkui-modal-dialog:not(.cowork-cmd-dialog) > .cowork-dialog-content > .cowork-row-between:first-child > .hkui-button[aria-label="닫기"],
+  .cowork-page-bar .cowork-header-icon-btn.hkui-button,
+  .cowork-msg-conv-head-left .cowork-header-icon-btn.hkui-button
 ):hover {
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
 /* 컴포저 트레이 */
-.den-msg-composer-box {
-  background-color: var(--coop-chrome-bg);
-  background-image: var(--coop-chrome-image);
-  border-color: var(--coop-chrome-border);
-  box-shadow: var(--coop-chrome-shadow-tray);
-  -webkit-backdrop-filter: var(--coop-chrome-filter);
-  backdrop-filter: var(--coop-chrome-filter);
+.cowork-msg-composer-box {
+  background-color: var(--cowork-chrome-bg);
+  background-image: var(--cowork-chrome-image);
+  border-color: var(--cowork-chrome-border);
+  box-shadow: var(--cowork-chrome-shadow-tray);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
 }
 
-.den-msg-composer-box:focus-within {
-  background-color: var(--coop-chrome-bg-focus);
+.cowork-msg-composer-box:focus-within {
+  background-color: var(--cowork-chrome-bg-focus);
   border-color: var(--hkui-sys-color-brand-border-normal);
 }
 
 /* 큰 오버레이·팝오버·카드(l) */
 :is(
-  .coop-dirty-action-bar,
-  .coop-menu-popover,
-  .coop-picker-popover,
-  .coop-l2-overlay,
-  .coop-phone-bar,
-  .coop-entry-card,
-  .coop-inbox-panel[data-overlay="true"],
-  .coop-graph-zoom,
-  .den-chat-history-popover,
-  .den-slash-menu,
-  .den-mention-popup,
-  .den-bulk-dock,
-  .den-phone-more-sheet,
-  .den-bubble-toolbar,
-  .den-slash-popup,
-  .den-model-popover,
-  .den-bot-switcher-popover
+  .cowork-dirty-action-bar,
+  .cowork-menu-popover,
+  .cowork-picker-popover,
+  .cowork-l2-overlay,
+  .cowork-phone-bar,
+  .cowork-entry-card,
+  .cowork-inbox-panel[data-overlay="true"],
+  .cowork-graph-zoom,
+  .cowork-chat-history-popover,
+  .cowork-slash-menu,
+  .cowork-mention-popup,
+  .cowork-bulk-dock,
+  .cowork-phone-more-sheet,
+  .cowork-bubble-toolbar,
+  .cowork-slash-popup,
+  .cowork-model-popover,
+  .cowork-bot-switcher-popover
 ) {
-  background-color: var(--coop-chrome-bg);
-  background-image: var(--coop-chrome-image);
-  border-color: var(--coop-chrome-border);
-  box-shadow: var(--coop-chrome-shadow-l);
-  -webkit-backdrop-filter: var(--coop-chrome-filter);
-  backdrop-filter: var(--coop-chrome-filter);
+  background-color: var(--cowork-chrome-bg);
+  background-image: var(--cowork-chrome-image);
+  border-color: var(--cowork-chrome-border);
+  box-shadow: var(--cowork-chrome-shadow-l);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
 }
 
 /* 소형 베벨/강조 요소 */
 :is(
-  .coop-btn-secondary:not(:disabled),
-  .coop-ws-dock-box,
-  .den-rich-mode-btn[data-active],
-  .den-studio-bot-item[data-active],
-  .coop-att-thumb-remove
+  .cowork-btn-secondary:not(:disabled),
+  .cowork-ws-dock-box,
+  .cowork-rich-mode-btn[data-active],
+  .cowork-studio-bot-item[data-active],
+  .cowork-att-thumb-remove
 ) {
-  box-shadow: var(--coop-chrome-shadow-bevel);
+  box-shadow: var(--cowork-chrome-shadow-bevel);
 }
 
 :is(
-  .coop-liquid-primary-pill,
-  .den-page-bar-right .hkui-button[data-variant="accent"],
-  .den-msg-mobile-fab-btn.hkui-button
+  .cowork-liquid-primary-pill,
+  .cowork-page-bar-right .hkui-button[data-variant="accent"],
+  .cowork-msg-mobile-fab-btn.hkui-button
 ) {
-  box-shadow: var(--coop-chrome-shadow-accent);
+  box-shadow: var(--cowork-chrome-shadow-accent);
 }
 
-.den-msg-mobile-fab-btn.hkui-button {
+.cowork-msg-mobile-fab-btn.hkui-button {
   background-image: none;
 }
 
@@ -1841,11 +1841,11 @@ html[data-hkui-material="frost"] :is(
 ):not([data-material]),
 html[data-hkui-material="frost"] .hkui-toast:not([data-material]):not([data-color]:not([data-color="neutral"])) {
   background-color: light-dark(
-    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--coop-surface-opacity, 84%), transparent),
-    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--coop-surface-opacity-dark, 78%), transparent)
+    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity, 84%), transparent),
+    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity-dark, 78%), transparent)
   );
-  -webkit-backdrop-filter: var(--coop-chrome-filter);
-  backdrop-filter: var(--coop-chrome-filter);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
 }
 
 html[data-hkui-material="glass"] :is(
@@ -1856,22 +1856,22 @@ html[data-hkui-material="glass"] :is(
 ):not([data-material]),
 html[data-hkui-material="glass"] .hkui-toast:not([data-material]):not([data-color]:not([data-color="neutral"])) {
   background-color: light-dark(
-    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--coop-surface-opacity, 74%), transparent),
-    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--coop-surface-opacity-dark, 62%), transparent)
+    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity, 74%), transparent),
+    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity-dark, 62%), transparent)
   );
-  -webkit-backdrop-filter: var(--coop-chrome-filter);
-  backdrop-filter: var(--coop-chrome-filter);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
 }
 
 /* ---------- 접근성 폴백: 투명도 축소 · 고대비 · 강제 색 ---------- */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root,
   html[data-hkui-material] {
-    --coop-chrome-bg: var(--hkui-sys-color-surface-raised);
-    --coop-chrome-bg-focus: var(--hkui-sys-color-surface-raised);
-    --coop-chrome-btn-bg: var(--hkui-sys-color-surface-default);
-    --coop-chrome-image: none;
-    --coop-chrome-filter: none;
+    --cowork-chrome-bg: var(--hkui-sys-color-surface-raised);
+    --cowork-chrome-bg-focus: var(--hkui-sys-color-surface-raised);
+    --cowork-chrome-btn-bg: var(--hkui-sys-color-surface-default);
+    --cowork-chrome-image: none;
+    --cowork-chrome-filter: none;
   }
 }
 

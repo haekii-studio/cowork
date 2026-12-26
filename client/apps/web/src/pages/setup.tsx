@@ -8,10 +8,10 @@ import {
   hasUsableActiveHost,
   saveActiveHostSession,
 } from "@/features/hosts/host-catalog-store";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/setup")({
   validateSearch: (search: Record<string, unknown>): { preview?: string } => ({
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/setup")({
     }
     let alreadyInitialized = false;
     try {
-      const status = await denApi.auth.setupStatus();
+      const status = await coworkApi.auth.setupStatus();
       alreadyInitialized = !status.needsSetup;
     } catch {
       // 서버 일시 오류 시 초기 설정 화면을 유지합니다.
@@ -67,8 +67,8 @@ function InitialSetupPage() {
         }
       })()
     : typeof window !== "undefined"
-      ? window.location.host || "coop.local"
-      : "coop.local";
+      ? window.location.host || "cowork.local"
+      : "cowork.local";
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ function InitialSetupPage() {
 
     setSubmitting(true);
     try {
-      const user = await denApi.auth.setup({
+      const user = await coworkApi.auth.setup({
         displayName: ownerName.trim(),
         email: email.trim(),
         password,
@@ -93,14 +93,14 @@ function InitialSetupPage() {
           expiresAt: user.expiresAt ?? null,
         });
       }
-      queryClient.setQueryData(denQueryKeys.me, user);
+      queryClient.setQueryData(coworkQueryKeys.me, user);
 
       try {
-        const updatedBranding = await denApi.branding.update({
+        const updatedBranding = await coworkApi.branding.update({
           name: resolvedOrg,
           tagline: "팀의 대화와 사내 앱이 모이는 공간",
         });
-        queryClient.setQueryData(denQueryKeys.branding, updatedBranding);
+        queryClient.setQueryData(coworkQueryKeys.branding, updatedBranding);
       } catch {
         // 브랜딩 저장 실패가 최초 로그인 완료를 막지 않도록 합니다.
       }
@@ -129,8 +129,8 @@ function InitialSetupPage() {
       footer={
         <>
           <div className="flex items-center gap-2">
-            <CoopEntryBrandMark useWorkspaceLogo={false} />
-            <span className="text-[13px] font-medium text-normal">Co-op</span>
+            <CoworkEntryBrandMark useWorkspaceLogo={false} />
+            <span className="text-[13px] font-medium text-normal">Cowork</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[12px] text-quiet">{hostLabel}</span>
@@ -165,7 +165,7 @@ function InitialSetupPage() {
           <span className="text-[13px] font-medium text-normal">워크스페이스 이름</span>
           <input
             type="text"
-            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
             placeholder="예: 해키스튜디오"
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
@@ -177,7 +177,7 @@ function InitialSetupPage() {
           <span className="text-[13px] font-medium text-normal">이름</span>
           <input
             type="text"
-            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
             placeholder="예: 김도윤"
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
@@ -191,7 +191,7 @@ function InitialSetupPage() {
             type="email"
             inputMode="email"
             autoComplete="email"
-            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
             placeholder="name@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -205,7 +205,7 @@ function InitialSetupPage() {
             type="password"
             minLength={12}
             autoComplete="new-password"
-            className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
             placeholder="영문·숫자 포함 12자 이상"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

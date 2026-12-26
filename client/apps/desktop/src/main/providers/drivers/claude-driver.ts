@@ -6,7 +6,7 @@ import type {
   LocalProviderModelOption,
   LocalProviderThinkingLevel,
   LocalProviderToolCallSummary,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { resolveClaudeExecutablePath } from "../../process/command-resolver.js";
 import { buildSanitizedChildEnv, tokenizeCliArgs } from "../../process/env-sanitizer.js";
 import { spawnAndCollect } from "../../process/safe-spawn.js";
@@ -130,7 +130,7 @@ function extractClaudeAuthUrl(text: string): string | null {
 function buildClaudeEnv(instance: StoredProviderInstance): Record<string, string> {
   const overrides: Record<string, string | undefined> = {
     ...instance.env,
-    CLAUDE_CODE_ENTRYPOINT: "coop-desktop",
+    CLAUDE_CODE_ENTRYPOINT: "cowork-desktop",
   };
   // HOME을 변경하면 macOS 키체인 자격증명이 가려지므로 CLAUDE_CONFIG_DIR만 분리합니다.
   if (instance.homePath.trim().length > 0) {

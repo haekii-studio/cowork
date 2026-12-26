@@ -12,13 +12,13 @@ test("isCodexPrivateEntry identifies auth and models cache files", () => {
   assert.equal(isCodexPrivateEntry("auth.json"), true);
   assert.equal(isCodexPrivateEntry("auth.lock"), true);
   assert.equal(isCodexPrivateEntry("models_cache.json"), true);
-  assert.equal(isCodexPrivateEntry("models_cache.Co-op.json"), true);
+  assert.equal(isCodexPrivateEntry("models_cache.Cowork.json"), true);
   assert.equal(isCodexPrivateEntry("config.toml"), false);
   assert.equal(isCodexPrivateEntry("sessions"), false);
 });
 
 test("ensureCodexShadowHome isolates private auth/cache files and links shared entries", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "coop-codex-shadow-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-codex-shadow-"));
   try {
     const shared = path.join(root, "shared");
     const shadow = path.join(root, "shadow");

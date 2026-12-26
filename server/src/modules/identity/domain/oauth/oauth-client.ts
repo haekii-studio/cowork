@@ -83,7 +83,7 @@ export class OAuthClient {
       id: params.id,
       clientId: params.clientId.trim(),
       clientSecretHash: params.clientSecretHash,
-      appSlug: `mcp-${params.clientId.replace(/^coop_mcp_/, "").slice(0, 16).toLowerCase()}`,
+      appSlug: `mcp-${params.clientId.replace(/^(?:cowork|coop)_mcp_/, "").slice(0, 16).toLowerCase()}`,
       name,
       redirectUris: validRedirects,
       allowedOrigins: [],

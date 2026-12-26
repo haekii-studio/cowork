@@ -175,19 +175,19 @@ export function CatalogWelcomeSplash({
   });
 
   return (
-    <div className="den-welcome-stage">
-      <div className="den-welcome-top-chrome">
-        <span className="den-desktop-only">{sidebarToggle}</span>
+    <div className="cowork-welcome-stage">
+      <div className="cowork-welcome-top-chrome">
+        <span className="cowork-desktop-only">{sidebarToggle}</span>
       </div>
 
-      <div className="den-welcome-orbit" aria-hidden="true">
+      <div className="cowork-welcome-orbit" aria-hidden="true">
         {slots.map((entry) =>
           entry.kind === "real" ? (
             <Link
               key={entry.item.id}
               to="/catalog/$itemType/$slug"
               params={{ itemType: entry.item.itemType, slug: entry.item.slug }}
-              className="den-welcome-orbit-tile"
+              className="cowork-welcome-orbit-tile"
               data-slot={entry.slot}
               tabIndex={-1}
               onClick={onExplore}
@@ -197,29 +197,29 @@ export function CatalogWelcomeSplash({
           ) : (
             <div
               key={entry.spec.id}
-              className="den-welcome-orbit-tile"
+              className="cowork-welcome-orbit-tile"
               data-slot={entry.slot}
             >
-              <div className="den-store-tile-bezel" data-size="orbit">
-                <div className="den-store-tile-inner">
+              <div className="cowork-store-tile-bezel" data-size="orbit">
+                <div className="cowork-store-tile-inner">
                   <div
-                    className="den-store-logo-poster"
+                    className="cowork-store-logo-poster"
                     style={{
                       background: `radial-gradient(95% 95% at 18% 14%, ${entry.spec.glow} 0%, transparent 56%), ${entry.spec.bg}`,
                       color: entry.spec.fg,
                     }}
                   >
-                    <span className="den-store-logo-kicker" style={{ color: entry.spec.sub }}>
+                    <span className="cowork-store-logo-kicker" style={{ color: entry.spec.sub }}>
                       {entry.spec.kicker}
                     </span>
-                    <div className="den-store-logo-mark">
+                    <div className="cowork-store-logo-mark">
                       {entry.spec.glyph ? (
-                        <span className="den-store-logo-glyph">{entry.spec.glyph}</span>
+                        <span className="cowork-store-logo-glyph">{entry.spec.glyph}</span>
                       ) : (
                         <Icon name={entry.spec.icon} variant="duotone" size={38} />
                       )}
                     </div>
-                    <span className="den-store-logo-stamp" style={{ color: entry.spec.sub }}>
+                    <span className="cowork-store-logo-stamp" style={{ color: entry.spec.sub }}>
                       {entry.spec.title}
                     </span>
                   </div>
@@ -230,30 +230,30 @@ export function CatalogWelcomeSplash({
         )}
       </div>
 
-      <div className="den-welcome-center">
-        <p className="den-welcome-eyebrow">{branding.name} 익스텐션</p>
-        <h1 className="den-welcome-headline">
+      <div className="cowork-welcome-center">
+        <p className="cowork-welcome-eyebrow">{branding.name} 익스텐션</p>
+        <h1 className="cowork-welcome-headline">
           팀의 에이전트 도구
           <br />
-          <span className="den-welcome-headline-accent">여기서 시작</span>
+          <span className="cowork-welcome-headline-accent">여기서 시작</span>
         </h1>
-        <p className="den-welcome-desc">
+        <p className="cowork-welcome-desc">
           코딩 에이전트 스킬부터 승인된 MCP 도구, 운영 가이드까지.
           <br />
           우리 팀이 바로 꺼내 쓰는 모든 도구가 한곳에 모여 있습니다.
         </p>
 
-        <div className="den-welcome-actions">
+        <div className="cowork-welcome-actions">
           <button
             type="button"
-            className="den-welcome-cta-primary"
+            className="cowork-welcome-cta-primary"
             onClick={onExplore}
           >
             익스텐션 둘러보기
           </button>
           <button
             type="button"
-            className="den-welcome-cta-secondary"
+            className="cowork-welcome-cta-secondary"
             onClick={onCreate}
           >
             <span>{isAdmin ? "첫 스킬 · 도구 등록" : "새 스킬 · 도구 등록 요청"}</span>

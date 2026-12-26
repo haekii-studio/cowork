@@ -134,7 +134,7 @@ export class MessagingPresenter {
         userId: null,
         botId: m.botId,
         botHandle: bot?.handle ?? null,
-        displayName: bot?.name ?? "Co-op 에이전트",
+        displayName: bot?.name ?? "Cowork 에이전트",
         email: null,
         botScope: bot?.scope ?? null,
         avatarShape: bot?.avatarShape ?? "cat",
@@ -167,7 +167,7 @@ export class MessagingPresenter {
     if (room.kind === "bot_dm") {
       const botId = room.primaryBotId ?? botMembers[0]?.botId ?? null;
       const bot = botId ? bots.get(botId) : undefined;
-      title = bot?.name ?? (room.name || "Co-op 에이전트");
+      title = bot?.name ?? (room.name || "Cowork 에이전트");
       avatarLabel = title.slice(0, 1);
       avatarShape = bot?.avatarShape ?? "cat";
       avatarColor = bot?.avatarColor ?? "emerald";
@@ -319,7 +319,7 @@ export class MessagingPresenter {
     if (msg.senderType === "bot" && msg.senderBotId) {
       const bot = bots.get(msg.senderBotId);
       return {
-        name: bot?.name ?? "Co-op 에이전트",
+        name: bot?.name ?? "Cowork 에이전트",
         avatarShape: bot?.avatarShape ?? "cat",
         avatarColor: bot?.avatarColor ?? "emerald",
         avatarUrl: bot?.avatarUrl ?? null,

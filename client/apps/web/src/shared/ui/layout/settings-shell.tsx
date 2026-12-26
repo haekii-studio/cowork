@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { meQueryOptions } from "@/shared/api/den-api";
+import { meQueryOptions } from "@/shared/api/cowork-api";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
@@ -24,7 +24,7 @@ interface SettingsShellProps {
   children: ReactNode;
 }
 
-function DefaultCoopGlyph({ size = 20 }: { size?: number }) {
+function DefaultCoworkGlyph({ size = 20 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -117,14 +117,14 @@ export function SettingsShell({
         />
         <span>{item.label}</span>
         {item.disabled && item.soonLabel ? (
-          <span className="coop-settings-nav-soon">{item.soonLabel}</span>
+          <span className="cowork-settings-nav-soon">{item.soonLabel}</span>
         ) : null}
       </>
     );
 
     if (item.disabled) {
       return (
-        <span key={key} className="coop-settings-nav-item" aria-disabled="true">
+        <span key={key} className="cowork-settings-nav-item" aria-disabled="true">
           {content}
         </span>
       );
@@ -135,7 +135,7 @@ export function SettingsShell({
         key={key}
         to={item.to}
         search={item.search as never}
-        className="coop-settings-nav-item"
+        className="cowork-settings-nav-item"
         aria-current={active ? "page" : undefined}
       >
         {content}
@@ -155,9 +155,9 @@ export function SettingsShell({
           className="text-quiet shrink-0"
         />
         <span className="truncate">{item.label}</span>
-        <span className="coop-settings-mobile-row-end" aria-hidden="true">
+        <span className="cowork-settings-mobile-row-end" aria-hidden="true">
           {item.disabled && item.soonLabel ? (
-            <span className="coop-settings-nav-soon">{item.soonLabel}</span>
+            <span className="cowork-settings-nav-soon">{item.soonLabel}</span>
           ) : (
             <Icon name="chevron-right" size={16} />
           )}
@@ -167,7 +167,7 @@ export function SettingsShell({
 
     if (item.disabled) {
       return (
-        <span key={key} className="coop-settings-mobile-row" aria-disabled="true">
+        <span key={key} className="cowork-settings-mobile-row" aria-disabled="true">
           {content}
         </span>
       );
@@ -178,7 +178,7 @@ export function SettingsShell({
         key={key}
         to={item.to}
         search={item.search as never}
-        className="coop-settings-mobile-row"
+        className="cowork-settings-mobile-row"
         aria-current={active ? "page" : undefined}
         onClick={() => setMobileMenuOpen(false)}
       >
@@ -188,13 +188,13 @@ export function SettingsShell({
   };
 
   return (
-    <div className="coop-settings-shell" data-space={space}>
+    <div className="cowork-settings-shell" data-space={space}>
       <aside
-        className="coop-settings-nav"
+        className="cowork-settings-nav"
         aria-label={space === "admin" ? "설정 내비게이션" : "계정 설정 메뉴"}
       >
-        <div className="coop-settings-nav-inner">
-          <div className="coop-settings-brand" title={branding.name}>
+        <div className="cowork-settings-nav-inner">
+          <div className="cowork-settings-brand" title={branding.name}>
             {branding.hasCustomLogo ? (
               <img
                 src={resolveHostAssetUrl(branding.logoUrl)}
@@ -202,16 +202,16 @@ export function SettingsShell({
                 className="w-5 h-5 rounded-[4px] object-contain shrink-0"
               />
             ) : (
-              <DefaultCoopGlyph size={20} />
+              <DefaultCoworkGlyph size={20} />
             )}
             <span className="truncate">{branding.name}</span>
           </div>
 
           {groups.map((group) => (
             <div key={group.label}>
-              <div className="coop-settings-nav-divider" role="separator" />
-              <nav className="coop-settings-group" aria-label={`${group.label} 설정`}>
-                <div className="coop-settings-group-label">{group.label}</div>
+              <div className="cowork-settings-nav-divider" role="separator" />
+              <nav className="cowork-settings-nav-group" aria-label={`${group.label} 설정`}>
+                <div className="cowork-settings-nav-group-label">{group.label}</div>
                 {group.items.map(renderDesktopItem)}
               </nav>
             </div>
@@ -219,10 +219,10 @@ export function SettingsShell({
         </div>
       </aside>
 
-      <div className="coop-settings-mobile-bar">
+      <div className="cowork-settings-mobile-bar">
         <button
           type="button"
-          className="coop-liquid-glass-btn"
+          className="cowork-liquid-glass-btn"
           aria-label="설정 목록 열기"
           onClick={() => setMobileMenuOpen(true)}
         >
@@ -230,7 +230,7 @@ export function SettingsShell({
         </button>
         <button
           type="button"
-          className="coop-liquid-glass-btn"
+          className="cowork-liquid-glass-btn"
           aria-label="설정 닫기"
           onClick={closeSettings}
         >
@@ -240,18 +240,18 @@ export function SettingsShell({
 
       {mobileMenuOpen ? (
         <div
-          className="coop-settings-mobile-menu"
+          className="cowork-settings-mobile-menu"
           role="dialog"
           aria-modal="true"
           aria-label="설정 메뉴"
         >
-          <div className="coop-settings-mobile-menu-head">
-            <h2 className="coop-settings-mobile-menu-title">
+          <div className="cowork-settings-mobile-menu-head">
+            <h2 className="cowork-settings-mobile-menu-title">
               {space === "admin" ? "설정" : "내 설정"}
             </h2>
             <button
               type="button"
-              className="coop-liquid-glass-btn"
+              className="cowork-liquid-glass-btn"
               aria-label="설정 닫기"
               onClick={closeSettings}
             >
@@ -260,29 +260,29 @@ export function SettingsShell({
           </div>
 
           {groups.map((group) => (
-            <div key={group.label} className="coop-settings-mobile-group">
-              <div className="coop-settings-mobile-group-label">{group.label}</div>
-              <div className="coop-settings-mobile-card">{group.items.map(renderMobileItem)}</div>
+            <div key={group.label} className="cowork-settings-mobile-group">
+              <div className="cowork-settings-mobile-group-label">{group.label}</div>
+              <div className="cowork-settings-mobile-card">{group.items.map(renderMobileItem)}</div>
             </div>
           ))}
         </div>
       ) : null}
 
-      <main id="den-main-content" tabIndex={-1} className="coop-settings-content">
-        <div className="coop-settings-stage">
-          <div className="coop-settings-column" data-hkui-transition-content="">
+      <main id="cowork-main-content" tabIndex={-1} className="cowork-settings-content">
+        <div className="cowork-settings-stage">
+          <div className="cowork-settings-column" data-hkui-transition-content="">
             {children}
           </div>
-          <div className="coop-settings-escape-rail">
+          <div className="cowork-settings-escape-rail">
             <button
               type="button"
-              className="coop-liquid-glass-btn"
+              className="cowork-liquid-glass-btn"
               aria-label="설정 닫기"
               onClick={closeSettings}
             >
               <Icon name="close" size={17} />
             </button>
-            <span className="coop-settings-escape-hint" aria-hidden="true">
+            <span className="cowork-settings-escape-hint" aria-hidden="true">
               ESC
             </span>
           </div>

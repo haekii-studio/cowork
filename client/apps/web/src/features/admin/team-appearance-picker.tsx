@@ -86,7 +86,7 @@ export function TeamAppearancePicker({
       ref={panelRef}
       role="dialog"
       aria-label="팀 컬러 및 아이콘 선택"
-      className={`coop-picker-popover w-[304px] max-w-full flex flex-col gap-3 ${className}`}
+      className={`cowork-picker-popover w-[304px] max-w-full flex flex-col gap-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] leading-4 font-semibold text-normal">컬러 · 아이콘</span>
@@ -129,7 +129,7 @@ export function TeamAppearancePicker({
         <label
           title="커스텀 색상 선택"
           aria-label="커스텀 색상 선택"
-          className="coop-color-wheel-dot relative w-[22px] h-[22px] rounded-full shrink-0 border border-black/10 hover:scale-105 transition-transform cursor-pointer overflow-hidden"
+          className="cowork-color-wheel-dot relative w-[22px] h-[22px] rounded-full shrink-0 border border-black/10 hover:scale-105 transition-transform cursor-pointer overflow-hidden"
         >
           <input
             type="color"

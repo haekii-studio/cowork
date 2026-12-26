@@ -13,15 +13,23 @@ for (const candidate of [
   }
 }
 
+function resolveDefaultDir(coworkDir: string, legacyDir: string): string {
+  // 기존 로컬 개발 환경의 데이터(.den-blobs 등)를 보존하기 위해 신규 경로가 없고 레거시 경로만 있으면 자동 폴백합니다.
+  if (!fs.existsSync(coworkDir) && fs.existsSync(legacyDir)) {
+    return legacyDir;
+  }
+  return coworkDir;
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  DEN_PUBLIC_URL: z.string().url().default("http://localhost:3000"),
+  COWORK_PUBLIC_URL: z.string().url().default("http://localhost:3000"),
   WEB_ORIGIN: z.string().default("http://localhost:5173"),
   DATABASE_URL: z
     .string()
     .min(1)
-    .default("postgresql://den:den_dev_password_change_me@localhost:5432/den"),
+    .default("postgresql://cowork:cowork_dev_password_change_me@localhost:5432/cowork"),
   SESSION_SECRET: z
     .string()
     .min(16)
@@ -31,40 +39,45 @@ const envSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
-  DEN_BOOTSTRAP_ADMIN_EMAIL: z.string().email().optional(),
-  DEN_BOOTSTRAP_ADMIN_PASSWORD: z.string().min(8).optional(),
-  DEN_BOOTSTRAP_ADMIN_NAME: z.string().min(1).default("Co-op Admin"),
-  DEN_STATIC_DIR: z.string().optional(),
-  DEN_SYNC_WORKDIR: z.string().default("./.den-sync-cache"),
-  DEN_UPLOAD_DIR: z.string().default("./.den-uploads"),
-  DEN_BLOB_DIR: z.string().default("./.den-blobs"),
-  DEN_SECRET_KEY: z.string().min(16).optional(),
-  DEN_LLM_PROVIDER: z
+  COWORK_BOOTSTRAP_ADMIN_EMAIL: z.string().email().optional(),
+  COWORK_BOOTSTRAP_ADMIN_PASSWORD: z.string().min(8).optional(),
+  COWORK_BOOTSTRAP_ADMIN_NAME: z.string().min(1).default("Cowork Admin"),
+  COWORK_STATIC_DIR: z.string().optional(),
+  COWORK_SYNC_WORKDIR: z.string().default("./.cowork-sync-cache"),
+  COWORK_UPLOAD_DIR: z.string().default("./.cowork-uploads"),
+  COWORK_BLOB_DIR: z.string().default("./.cowork-blobs"),
+  COWORK_SECRET_KEY: z.string().min(16).optional(),
+  COWORK_LLM_PROVIDER: z
     .enum(["openai", "anthropic", "google", "openai_compatible"])
     .optional(),
-  DEN_LLM_MODEL: z.string().min(1).optional(),
-  DEN_LLM_API_KEY: z.string().min(1).optional(),
-  DEN_LLM_BASE_URL: z.string().url().optional(),
+  COWORK_LLM_MODEL: z.string().min(1).optional(),
+  COWORK_LLM_API_KEY: z.string().min(1).optional(),
+  COWORK_LLM_BASE_URL: z.string().url().optional(),
 });
 
 /**
- * 리브랜딩(Den → Co-op) 호환 환경 변수 별칭 매핑.
- * COOP_* 값이 비어 있지 않으면 우선 적용하고, 없으면 기존 DEN_* 값으로 폴백합니다.
+ * 리브랜딩(Den → Co-op → Cowork) 호환 환경 변수 3단 별칭 매핑.
+ * COWORK_* > COOP_* > DEN_* 우선순위로 정규 키(COWORK_*)에 매핑합니다.
  */
-const COOP_TO_LEGACY_ENV_ALIASES: ReadonlyArray<readonly [string, keyof z.input<typeof envSchema>]> = [
-  ["COOP_PUBLIC_URL", "DEN_PUBLIC_URL"],
-  ["COOP_BOOTSTRAP_ADMIN_EMAIL", "DEN_BOOTSTRAP_ADMIN_EMAIL"],
-  ["COOP_BOOTSTRAP_ADMIN_PASSWORD", "DEN_BOOTSTRAP_ADMIN_PASSWORD"],
-  ["COOP_BOOTSTRAP_ADMIN_NAME", "DEN_BOOTSTRAP_ADMIN_NAME"],
-  ["COOP_STATIC_DIR", "DEN_STATIC_DIR"],
-  ["COOP_SYNC_WORKDIR", "DEN_SYNC_WORKDIR"],
-  ["COOP_UPLOAD_DIR", "DEN_UPLOAD_DIR"],
-  ["COOP_BLOB_DIR", "DEN_BLOB_DIR"],
-  ["COOP_SECRET_KEY", "DEN_SECRET_KEY"],
-  ["COOP_LLM_PROVIDER", "DEN_LLM_PROVIDER"],
-  ["COOP_LLM_MODEL", "DEN_LLM_MODEL"],
-  ["COOP_LLM_API_KEY", "DEN_LLM_API_KEY"],
-  ["COOP_LLM_BASE_URL", "DEN_LLM_BASE_URL"],
+const LEGACY_TO_COWORK_ENV_ALIASES: ReadonlyArray<
+  readonly [keyof z.input<typeof envSchema>, readonly [string, string]]
+> = [
+  ["COWORK_PUBLIC_URL", ["COOP_PUBLIC_URL", "DEN_PUBLIC_URL"]],
+  ["COWORK_BOOTSTRAP_ADMIN_EMAIL", ["COOP_BOOTSTRAP_ADMIN_EMAIL", "DEN_BOOTSTRAP_ADMIN_EMAIL"]],
+  [
+    "COWORK_BOOTSTRAP_ADMIN_PASSWORD",
+    ["COOP_BOOTSTRAP_ADMIN_PASSWORD", "DEN_BOOTSTRAP_ADMIN_PASSWORD"],
+  ],
+  ["COWORK_BOOTSTRAP_ADMIN_NAME", ["COOP_BOOTSTRAP_ADMIN_NAME", "DEN_BOOTSTRAP_ADMIN_NAME"]],
+  ["COWORK_STATIC_DIR", ["COOP_STATIC_DIR", "DEN_STATIC_DIR"]],
+  ["COWORK_SYNC_WORKDIR", ["COOP_SYNC_WORKDIR", "DEN_SYNC_WORKDIR"]],
+  ["COWORK_UPLOAD_DIR", ["COOP_UPLOAD_DIR", "DEN_UPLOAD_DIR"]],
+  ["COWORK_BLOB_DIR", ["COOP_BLOB_DIR", "DEN_BLOB_DIR"]],
+  ["COWORK_SECRET_KEY", ["COOP_SECRET_KEY", "DEN_SECRET_KEY"]],
+  ["COWORK_LLM_PROVIDER", ["COOP_LLM_PROVIDER", "DEN_LLM_PROVIDER"]],
+  ["COWORK_LLM_MODEL", ["COOP_LLM_MODEL", "DEN_LLM_MODEL"]],
+  ["COWORK_LLM_API_KEY", ["COOP_LLM_API_KEY", "DEN_LLM_API_KEY"]],
+  ["COWORK_LLM_BASE_URL", ["COOP_LLM_BASE_URL", "DEN_LLM_BASE_URL"]],
 ];
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -77,10 +90,19 @@ export function getEnv(): AppEnv {
     const normalized: Record<string, string | undefined> = Object.fromEntries(
       Object.entries(process.env).map(([k, v]) => [k, v === "" ? undefined : v]),
     );
-    for (const [coopKey, legacyKey] of COOP_TO_LEGACY_ENV_ALIASES) {
-      if (normalized[coopKey] !== undefined) {
-        normalized[legacyKey] = normalized[coopKey];
+    for (const [canonicalKey, [coopKey, denKey]] of LEGACY_TO_COWORK_ENV_ALIASES) {
+      if (normalized[canonicalKey] === undefined) {
+        normalized[canonicalKey] = normalized[coopKey] ?? normalized[denKey];
       }
+    }
+    if (normalized.COWORK_SYNC_WORKDIR === undefined) {
+      normalized.COWORK_SYNC_WORKDIR = resolveDefaultDir("./.cowork-sync-cache", "./.den-sync-cache");
+    }
+    if (normalized.COWORK_UPLOAD_DIR === undefined) {
+      normalized.COWORK_UPLOAD_DIR = resolveDefaultDir("./.cowork-uploads", "./.den-uploads");
+    }
+    if (normalized.COWORK_BLOB_DIR === undefined) {
+      normalized.COWORK_BLOB_DIR = resolveDefaultDir("./.cowork-blobs", "./.den-blobs");
     }
     cachedEnv = envSchema.parse(normalized);
   }

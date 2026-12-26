@@ -135,7 +135,7 @@ import type {
   YamlImportResult,
 } from "./types";
 
-export const denQueryKeys = {
+export const coworkQueryKeys = {
   me: ["auth", "me"] as const,
   myPreferences: ["auth", "me", "preferences"] as const,
   mySessions: ["auth", "sessions"] as const,
@@ -202,7 +202,7 @@ export const denQueryKeys = {
 
 export const meQueryOptions = () =>
   queryOptions({
-    queryKey: denQueryKeys.me,
+    queryKey: coworkQueryKeys.me,
     queryFn: () => apiRequest<UserView>("/api/v1/auth/me"),
     staleTime: 30_000,
     retry: false,
@@ -211,7 +211,7 @@ export const meQueryOptions = () =>
 export const DEFAULT_BRANDING: PublicBrandingView = {
   hostId: undefined,
   serverVersion: undefined,
-  name: "Co-op",
+  name: "Cowork",
   tagline: "팀의 대화와 사내 앱이 모이는 공간",
   themeColor: "#14161B",
   hasCustomLogo: false,
@@ -226,13 +226,13 @@ export const DEFAULT_BRANDING: PublicBrandingView = {
 
 export const brandingQueryOptions = () =>
   queryOptions({
-    queryKey: denQueryKeys.branding,
+    queryKey: coworkQueryKeys.branding,
     queryFn: () => apiRequest<PublicBrandingView>("/api/v1/branding"),
     staleTime: 60_000,
     retry: 1,
   });
 
-export const denApi = {
+export const coworkApi = {
   branding: {
     get: () => apiRequest<PublicBrandingView>("/api/v1/branding"),
     update: (payload: { name?: string; tagline?: string; themeColor?: string }) =>

@@ -4,10 +4,10 @@ import type {
   DiscoveredLocalMcpServer,
   LocalMcpKeyValue,
   SavedLocalMcpServer,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -94,11 +94,11 @@ export function LocalMcpSettingsView() {
         title="도구 / MCP"
         mobileTitle="도구 / MCP"
         backTo="/account"
-        description="Co-op 데스크톱 앱에서만 PC의 로컬 MCP 설정을 탐색하고 가져올 수 있어요."
+        description="Cowork 데스크톱 앱에서만 PC의 로컬 MCP 설정을 탐색하고 가져올 수 있어요."
       >
         <Callout color="info">
           <p>
-            브라우저에서는 로컬 에이전트 설정 파일을 읽을 수 없어요. Co-op 데스크톱 앱을 사용해
+            브라우저에서는 로컬 에이전트 설정 파일을 읽을 수 없어요. Cowork 데스크톱 앱을 사용해
             주세요.
           </p>
         </Callout>
@@ -231,7 +231,7 @@ export function LocalMcpSettingsView() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            className="coop-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
+            className="cowork-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
             disabled={scanning}
             onClick={() => void loadAll(true)}
           >
@@ -295,7 +295,7 @@ export function LocalMcpSettingsView() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <CoopToggle
+                  <CoworkToggle
                     checked={srv.enabled}
                     ariaLabel={`${srv.name} 활성화`}
                     onChange={(next) => void handleToggleSaved(srv, next)}
@@ -384,7 +384,7 @@ export function LocalMcpSettingsView() {
                   ) : (
                     <button
                       type="button"
-                      className="coop-btn-secondary h-8 px-3"
+                      className="cowork-btn-secondary h-8 px-3"
                       onClick={() => handleImportClick(srv)}
                     >
                       추가
@@ -399,7 +399,7 @@ export function LocalMcpSettingsView() {
 
       {/* 시크릿 재입력 모달 */}
       <ResponsiveFormDialog
-        id="coop-mcp-secret-dialog"
+        id="cowork-mcp-secret-dialog"
         open={secretDraftServer !== null}
         label="MCP 시크릿 값 재입력"
         size="s"
@@ -437,7 +437,7 @@ export function LocalMcpSettingsView() {
                     setSecretValues((prev) => ({ ...prev, [keyName]: e.target.value }))
                   }
                   placeholder="${ENV_NAME} 또는 값 입력"
-                  className="coop-input font-mono"
+                  className="cowork-input font-mono"
                 />
               </label>
             ))}
@@ -445,7 +445,7 @@ export function LocalMcpSettingsView() {
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
               <button
                 type="button"
-                className="coop-btn-secondary h-9 px-3.5"
+                className="cowork-btn-secondary h-9 px-3.5"
                 onClick={() => setSecretDraftServer(null)}
               >
                 취소
@@ -464,7 +464,7 @@ export function LocalMcpSettingsView() {
 
       {/* 직접 추가 모달 */}
       <ResponsiveFormDialog
-        id="coop-mcp-add-dialog"
+        id="cowork-mcp-add-dialog"
         open={addOpen}
         label="MCP 서버 직접 추가"
         size="s"
@@ -508,7 +508,7 @@ export function LocalMcpSettingsView() {
               value={manualName}
               onChange={(e) => setManualName(e.target.value)}
               placeholder="예: github"
-              className="coop-input"
+              className="cowork-input"
             />
           </label>
 
@@ -521,7 +521,7 @@ export function LocalMcpSettingsView() {
                   value={manualCommand}
                   onChange={(e) => setManualCommand(e.target.value)}
                   placeholder="예: npx"
-                  className="coop-input font-mono"
+                  className="cowork-input font-mono"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
@@ -531,7 +531,7 @@ export function LocalMcpSettingsView() {
                   value={manualArgs}
                   onChange={(e) => setManualArgs(e.target.value)}
                   placeholder="예: -y @modelcontextprotocol/server-github"
-                  className="coop-input font-mono"
+                  className="cowork-input font-mono"
                 />
               </label>
             </>
@@ -543,7 +543,7 @@ export function LocalMcpSettingsView() {
                 value={manualUrl}
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://example.com/mcp"
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
           )}
@@ -551,7 +551,7 @@ export function LocalMcpSettingsView() {
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
             <button
               type="button"
-              className="coop-btn-secondary h-9 px-3.5"
+              className="cowork-btn-secondary h-9 px-3.5"
               onClick={() => setAddOpen(false)}
             >
               취소

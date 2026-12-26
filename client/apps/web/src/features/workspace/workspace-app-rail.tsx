@@ -42,14 +42,14 @@ interface WorkspaceAppRailProps {
 
 /**
  * 좌측 최상위 제품 전환 56px 레일 (워크스페이스 ↔ 독립 연결 외부 제품 전용).
- * Co-op 내부 메뉴는 올리지 않습니다.
+ * Cowork 내부 메뉴는 올리지 않습니다.
  */
 export function WorkspaceAppRail({
   branding,
   apps,
   activeAppSlug,
   isExploreActive,
-  className = "coop-ws-app-rail",
+  className = "cowork-ws-app-rail",
 }: WorkspaceAppRailProps) {
   const workspaceActive = !activeAppSlug && !isExploreActive;
   const visibleApps = apps.filter((a) => a.approvalStatus !== "pending_install");
@@ -58,13 +58,13 @@ export function WorkspaceAppRail({
     <div className={className} aria-label="연결 제품 전환 레일">
       <Link
         to="/messages"
-        className="coop-rail-app bg-brand text-brand-on-loud"
+        className="cowork-rail-app bg-brand text-brand-on-loud"
         data-active={workspaceActive ? "true" : "false"}
         title={`${branding.name} 워크스페이스`}
         aria-label={`${branding.name} 워크스페이스`}
         aria-current={workspaceActive ? "page" : undefined}
       >
-        {workspaceActive ? <span className="coop-rail-pill" aria-hidden="true" /> : null}
+        {workspaceActive ? <span className="cowork-rail-pill" aria-hidden="true" /> : null}
         {branding.hasCustomLogo ? (
           <img
             src={resolveHostAssetUrl(branding.logoUrl)}
@@ -86,16 +86,16 @@ export function WorkspaceAppRail({
             key={app.slug}
             to="/apps/$slug"
             params={{ slug: app.slug }}
-            className="coop-rail-app"
+            className="cowork-rail-app"
             data-active={active ? "true" : "false"}
             style={{ backgroundColor: bgColor }}
             title={
-              app.authMode === "oauth" ? `${app.title} (Co-op SSO)` : app.title
+              app.authMode === "oauth" ? `${app.title} (Cowork SSO)` : app.title
             }
             aria-label={app.title}
             aria-current={active ? "page" : undefined}
           >
-            {active ? <span className="coop-rail-pill" aria-hidden="true" /> : null}
+            {active ? <span className="cowork-rail-pill" aria-hidden="true" /> : null}
             {app.iconUrl ? (
               <img
                 src={resolveHostAssetUrl(app.iconUrl)}
@@ -117,7 +117,7 @@ export function WorkspaceAppRail({
 
       <Link
         to="/explore"
-        className="coop-rail-explore"
+        className="cowork-rail-explore"
         title="제품 · 스킬 · MCP 탐색 및 등록"
         aria-label="제품 · 스킬 · MCP 탐색 및 등록"
         aria-current={isExploreActive ? "page" : undefined}

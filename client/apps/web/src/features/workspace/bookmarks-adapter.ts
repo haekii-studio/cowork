@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type { ChatMessageBookmarkView } from "@/shared/api/types";
 
 export type SavedMessageBookmark = ChatMessageBookmarkView;
@@ -12,8 +12,8 @@ const EMPTY_BOOKMARKS: SavedMessageBookmark[] = [];
  */
 export function useSavedBookmarks(): SavedMessageBookmark[] {
   const { data } = useQuery({
-    queryKey: denQueryKeys.messagingBookmarks,
-    queryFn: () => denApi.messaging.listBookmarks(),
+    queryKey: coworkQueryKeys.messagingBookmarks,
+    queryFn: () => coworkApi.messaging.listBookmarks(),
     staleTime: 20_000,
   });
   return data ?? EMPTY_BOOKMARKS;
@@ -22,15 +22,15 @@ export function useSavedBookmarks(): SavedMessageBookmark[] {
 export function useToggleMessageBookmark() {
   const queryClient = useQueryClient();
   const addMutation = useMutation({
-    mutationFn: (messageId: string) => denApi.messaging.addBookmark(messageId),
+    mutationFn: (messageId: string) => coworkApi.messaging.addBookmark(messageId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingBookmarks });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
     },
   });
   const removeMutation = useMutation({
-    mutationFn: (messageId: string) => denApi.messaging.removeBookmark(messageId),
+    mutationFn: (messageId: string) => coworkApi.messaging.removeBookmark(messageId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingBookmarks });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
     },
   });
 
@@ -50,9 +50,9 @@ export function useToggleMessageBookmark() {
 export function useRemoveMessageBookmark() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (messageId: string) => denApi.messaging.removeBookmark(messageId),
+    mutationFn: (messageId: string) => coworkApi.messaging.removeBookmark(messageId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingBookmarks });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
     },
   });
 

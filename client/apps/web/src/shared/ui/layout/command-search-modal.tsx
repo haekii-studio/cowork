@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Badge, ModalDialog, Spinner, TextField } from "@haekii-studio/ui-react";
 import { useCommandSearch, type SearchResultItem } from "@/shared/lib/use-command-search";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
 interface CommandSearchModalProps {
@@ -38,7 +38,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
   });
 
   const clampedIndex = results.length === 0 ? 0 : Math.min(activeIndex, results.length - 1);
-  const activeOptionId = results[clampedIndex] ? `den-cmd-opt-${clampedIndex}` : undefined;
+  const activeOptionId = results[clampedIndex] ? `cowork-cmd-opt-${clampedIndex}` : undefined;
 
   const handleDialogClose = () => {
     setQuery("");
@@ -73,16 +73,16 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
 
   return (
     <ModalDialog
-      id="den-command-search"
+      id="cowork-command-search"
       ref={dialogRef}
       size="l"
       placement="top"
       label="빠른 검색 및 이동"
       onClose={handleDialogClose}
-      className="den-cmd-dialog"
+      className="cowork-cmd-dialog"
     >
-      <div className="den-cmd-shell">
-        <div className="den-cmd-input-row">
+      <div className="cowork-cmd-shell">
+        <div className="cowork-cmd-input-row">
           <TextField
             ref={inputRef}
             variant="filled"
@@ -91,7 +91,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
             aria-label="통합 검색"
             aria-autocomplete="list"
             aria-expanded={open}
-            aria-controls="den-cmd-listbox"
+            aria-controls="cowork-cmd-listbox"
             aria-activedescendant={activeOptionId}
             placeholder="메뉴, 대화방, 회사 지식, 스킬·도구 검색..."
             start={<Icon name="search" size={18} />}
@@ -99,7 +99,7 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
               isFetching ? (
                 <Spinner size="s" label="검색 중" />
               ) : (
-                <kbd className="den-kbd">ESC</kbd>
+                <kbd className="cowork-kbd">ESC</kbd>
               )
             }
             value={query}
@@ -111,11 +111,11 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
           />
         </div>
 
-        <div className="den-cmd-viewport">
-          <div id="den-cmd-listbox" className="den-cmd-results" role="listbox" aria-label="검색 결과">
+        <div className="cowork-cmd-viewport">
+          <div id="cowork-cmd-listbox" className="cowork-cmd-results" role="listbox" aria-label="검색 결과">
             {results.length === 0 ? (
-              <div className="den-cmd-empty">
-                <DenEmptyState
+              <div className="cowork-cmd-empty">
+                <CoworkEmptyState
                   kind="search"
                   size="s"
                   layout="compact"
@@ -125,33 +125,33 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
               </div>
             ) : (
               grouped.map(([groupName, entries]) => (
-                <div key={groupName} className="den-cmd-group">
-                  <div className="den-cmd-group-label">{groupName}</div>
+                <div key={groupName} className="cowork-cmd-group">
+                  <div className="cowork-cmd-group-label">{groupName}</div>
                   {entries.map(({ item, idx }) => {
                     const isActive = idx === clampedIndex;
                     return (
                       <button
                         key={item.id}
-                        id={`den-cmd-opt-${idx}`}
+                        id={`cowork-cmd-opt-${idx}`}
                         type="button"
                         role="option"
                         aria-selected={isActive}
-                        className="den-cmd-item"
+                        className="cowork-cmd-item"
                         data-active={isActive ? "" : undefined}
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => void runSelection(item)}
                       >
-                        <span className="den-cmd-item-icon">
+                        <span className="cowork-cmd-item-icon">
                           <Icon
                             name={item.icon}
                             variant={isActive ? "duotone" : "linear"}
                             size={16}
                           />
                         </span>
-                        <span className="den-cmd-item-text">
-                          <span className="den-cmd-item-title">{item.title}</span>
+                        <span className="cowork-cmd-item-text">
+                          <span className="cowork-cmd-item-title">{item.title}</span>
                           {item.subtitle ? (
-                            <span className="den-cmd-item-sub">{item.subtitle}</span>
+                            <span className="cowork-cmd-item-sub">{item.subtitle}</span>
                           ) : null}
                         </span>
                         {item.badge ? (
@@ -168,15 +168,15 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
           </div>
         </div>
 
-        <div className="den-cmd-footer">
+        <div className="cowork-cmd-footer">
           <span>
-            <kbd className="den-kbd">↑</kbd> <kbd className="den-kbd">↓</kbd> 이동
+            <kbd className="cowork-kbd">↑</kbd> <kbd className="cowork-kbd">↓</kbd> 이동
           </span>
           <span>
-            <kbd className="den-kbd">↵</kbd> 열기
+            <kbd className="cowork-kbd">↵</kbd> 열기
           </span>
           <span>
-            <kbd className="den-kbd">Ctrl+K</kbd> 언제든 호출
+            <kbd className="cowork-kbd">Ctrl+K</kbd> 언제든 호출
           </span>
         </div>
       </div>

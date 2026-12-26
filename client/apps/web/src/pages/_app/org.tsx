@@ -3,17 +3,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin/agent-extras-adapter";
 import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin/team-extras-adapter";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { ChatRoomKind, DirectoryBotSummary, TeamView, UserView } from "@/shared/api/types";
 import { getRoleLabel, hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
@@ -25,12 +25,12 @@ export const Route = createFileRoute("/_app/org")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.messagingDirectory,
-        queryFn: () => denApi.messaging.directory(),
+        queryKey: coworkQueryKeys.messagingDirectory,
+        queryFn: () => coworkApi.messaging.directory(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.teams,
-        queryFn: () => denApi.teams.list(),
+        queryKey: coworkQueryKeys.teams,
+        queryFn: () => coworkApi.teams.list(),
       }),
     ]),
   component: OrgDirectoryPage,
@@ -61,7 +61,7 @@ function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
  */
 function OrgDirectoryPage() {
   const { data: me } = useSuspenseQuery(meQueryOptions());
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const isMobile = useIsMobile();
   const myPresence = useMyPresence();
   const { openNewRoom } = useWorkspaceShell();
@@ -77,35 +77,35 @@ function OrgDirectoryPage() {
   const canReadDirectory = hasPermission(me, "directory.read");
 
   const directoryQuery = useQuery({
-    queryKey: denQueryKeys.messagingDirectory,
-    queryFn: () => denApi.messaging.directory(),
+    queryKey: coworkQueryKeys.messagingDirectory,
+    queryFn: () => coworkApi.messaging.directory(),
     staleTime: 30_000,
   });
 
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
     staleTime: 30_000,
   });
 
   const usersDetailQuery = useQuery({
-    queryKey: denQueryKeys.users,
-    queryFn: () => denApi.auth.listUsers(),
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
     enabled: canReadDirectory,
     staleTime: 30_000,
   });
 
   const roomsQuery = useQuery({
-    queryKey: denQueryKeys.messagingRooms,
-    queryFn: () => denApi.messaging.listRooms(),
+    queryKey: coworkQueryKeys.messagingRooms,
+    queryFn: () => coworkApi.messaging.listRooms(),
     staleTime: 15_000,
   });
 
   const startChatMutation = useMutation({
     mutationFn: (payload: { kind: ChatRoomKind; targetUserId?: string; targetBotId?: string }) =>
-      denApi.messaging.createOrOpenRoom(payload),
+      coworkApi.messaging.createOrOpenRoom(payload),
     onSuccess: async (room) => {
-      await queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       await navigate({ to: "/messages/$roomId", params: { roomId: room.id } });
     },
     onError: (err) => {
@@ -271,13 +271,13 @@ function OrgDirectoryPage() {
   if (isMobile) {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
-        <header className="coop-mobile-bar">
-          <div className="coop-mobile-bar-left">
+        <header className="cowork-mobile-bar">
+          <div className="cowork-mobile-bar-left">
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
               조직
             </h1>
           </div>
-          <div className="coop-mobile-bar-right">
+          <div className="cowork-mobile-bar-right">
             <Link
               to="/account"
               className="w-9 h-9 rounded-full inline-flex items-center justify-center border border-surface bg-surface relative"
@@ -306,7 +306,7 @@ function OrgDirectoryPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="이름, @핸들, 팀 검색"
-                className="coop-input pl-9"
+                className="cowork-input pl-9"
               />
             </div>
 
@@ -344,7 +344,7 @@ function OrgDirectoryPage() {
           ) : tab === "members" ? (
             memberRows.length === 0 ? (
               <div className="px-5 py-10">
-                <DenEmptyState
+                <CoworkEmptyState
                   size="s"
                   kind={search.trim() ? "search" : "empty"}
                   title="일치하는 멤버가 없어요"
@@ -397,7 +397,7 @@ function OrgDirectoryPage() {
           ) : tab === "agents" ? (
             filteredAgents.length === 0 ? (
               <div className="px-5 py-10">
-                <DenEmptyState
+                <CoworkEmptyState
                   size="s"
                   kind={search.trim() ? "search" : "empty"}
                   title="일치하는 에이전트가 없어요"
@@ -427,7 +427,7 @@ function OrgDirectoryPage() {
                             <span className="text-[14.5px] font-medium text-normal truncate">
                               {bot.name}
                             </span>
-                            <span className="coop-ai-tag" aria-label="에이전트">
+                            <span className="cowork-ai-tag" aria-label="에이전트">
                               AI
                             </span>
                           </div>
@@ -453,7 +453,7 @@ function OrgDirectoryPage() {
             )
           ) : filteredTeams.length === 0 ? (
             <div className="px-5 py-10">
-              <DenEmptyState
+              <CoworkEmptyState
                 size="s"
                 kind={search.trim() ? "search" : "empty"}
                 title="등록된 팀이 없어요"
@@ -572,7 +572,7 @@ function OrgDirectoryPage() {
           </div>
         ) : tab === "members" ? (
           memberRows.length === 0 ? (
-            <DenEmptyState
+            <CoworkEmptyState
               stage
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "조건에 맞는 멤버가 없어요" : "표시할 멤버가 없어요"}
@@ -585,7 +585,7 @@ function OrgDirectoryPage() {
                 search.trim() ? (
                   <button
                     type="button"
-                    className="coop-btn-secondary"
+                    className="cowork-btn-secondary"
                     onClick={() => setSearch("")}
                   >
                     검색 초기화
@@ -594,7 +594,7 @@ function OrgDirectoryPage() {
               }
             />
           ) : (
-            <table className="coop-table" aria-label="멤버 목록">
+            <table className="cowork-table" aria-label="멤버 목록">
               <thead>
                 <tr>
                   <th className="w-[34%]">
@@ -705,7 +705,7 @@ function OrgDirectoryPage() {
                         ) : (
                           <button
                             type="button"
-                            className="coop-btn-secondary h-8 px-3"
+                            className="cowork-btn-secondary h-8 px-3"
                             disabled={startChatMutation.isPending}
                             onClick={() =>
                               startChatMutation.mutate({ kind: "dm", targetUserId: row.id })
@@ -724,14 +724,14 @@ function OrgDirectoryPage() {
           )
         ) : tab === "agents" ? (
           filteredAgents.length === 0 ? (
-            <DenEmptyState
+            <CoworkEmptyState
               stage
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "일치하는 에이전트가 없어요" : "등록된 에이전트가 없어요"}
               description="워크스페이스 에이전트가 등록되면 이곳에서 바로 대화를 시작할 수 있어요."
             />
           ) : (
-            <table className="coop-table" aria-label="에이전트 목록">
+            <table className="cowork-table" aria-label="에이전트 목록">
               <thead>
                 <tr>
                   <th className="w-[34%]">에이전트</th>
@@ -762,7 +762,7 @@ function OrgDirectoryPage() {
                               <span className="text-[14px] font-medium text-normal truncate">
                                 {bot.name}
                               </span>
-                              <span className="coop-ai-tag" aria-label="에이전트">
+                              <span className="cowork-ai-tag" aria-label="에이전트">
                                 AI
                               </span>
                             </div>
@@ -793,7 +793,7 @@ function OrgDirectoryPage() {
                       <td className="text-right">
                         <button
                           type="button"
-                          className="coop-btn-secondary h-8 px-3"
+                          className="cowork-btn-secondary h-8 px-3"
                           disabled={startChatMutation.isPending}
                           onClick={() =>
                             startChatMutation.mutate({ kind: "bot_dm", targetBotId: bot.id })
@@ -810,14 +810,14 @@ function OrgDirectoryPage() {
             </table>
           )
         ) : filteredTeams.length === 0 ? (
-          <DenEmptyState
+          <CoworkEmptyState
             stage
             kind={search.trim() ? "search" : "empty"}
             title={search.trim() ? "일치하는 팀이 없어요" : "등록된 팀이 없어요"}
             description="관리자 설정에서 팀을 만들면 이곳에서 구성을 확인할 수 있어요."
           />
         ) : (
-          <table className="coop-table" aria-label="팀 목록">
+          <table className="cowork-table" aria-label="팀 목록">
             <thead>
               <tr>
                 <th className="w-[34%]">팀</th>
@@ -866,7 +866,7 @@ function OrgDirectoryPage() {
                     <td className="text-right">
                       <button
                         type="button"
-                        className="coop-btn-secondary h-8 px-3"
+                        className="cowork-btn-secondary h-8 px-3"
                         onClick={() => openTeamRoom(team)}
                       >
                         <Icon name="hashtag" size={13} className="text-quiet" />

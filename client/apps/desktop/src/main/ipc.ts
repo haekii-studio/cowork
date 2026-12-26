@@ -26,9 +26,9 @@ import {
   WindowStateSchema,
   WindowTitleBarOverlayRequestSchema,
   type WindowState,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import type { BackgroundHostMonitor } from "./background-host-monitor.js";
-import { probeCoopHost, type HostIdentityGuard } from "./host-client.js";
+import { probeCoworkHost, type HostIdentityGuard } from "./host-client.js";
 import type { ProviderRegistry } from "./providers/provider-registry.js";
 import type { SecureCatalogStore } from "./secure-catalog.js";
 import type { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
@@ -156,7 +156,7 @@ export function registerIpcHandlers(options: {
   ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsProbe, async (event, rawInput: unknown) => {
     requireWindow(event);
     const { serverUrl } = HostProbeRequestSchema.parse(rawInput);
-    const probed = await probeCoopHost(serverUrl);
+    const probed = await probeCoworkHost(serverUrl);
     return HostProbeResultSchema.parse(probed);
   });
 
@@ -172,7 +172,7 @@ export function registerIpcHandlers(options: {
         reason: "NOT_FOUND",
         expectedHostId: null,
         actualHostId: null,
-        errorMessage: "등록되지 않은 Co-op 호스트입니다.",
+        errorMessage: "등록되지 않은 Cowork 호스트입니다.",
       });
     }
     const verified = await options.hostGuard.verify(profile);

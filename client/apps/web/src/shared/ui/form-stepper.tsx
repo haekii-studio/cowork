@@ -19,30 +19,30 @@ interface FormStepperProps {
  */
 export function FormStepper({ steps, current, onStepChange }: FormStepperProps) {
   return (
-    <div className="den-stepper" aria-label="입력 단계">
-      <div className="den-stepper-bars" role="presentation">
+    <div className="cowork-stepper" aria-label="입력 단계">
+      <div className="cowork-stepper-bars" role="presentation">
         {steps.map((step, index) => {
           const state = index < current ? "done" : index === current ? "current" : "upcoming";
-          return <span key={step.id} className="den-stepper-bar" data-state={state} />;
+          return <span key={step.id} className="cowork-stepper-bar" data-state={state} />;
         })}
       </div>
-      <ol className="den-stepper-labels">
+      <ol className="cowork-stepper-labels">
         {steps.map((step, index) => {
           const state = index < current ? "done" : index === current ? "current" : "upcoming";
           const canJump = Boolean(onStepChange && index < current);
           return (
-            <li key={step.id} className="den-stepper-label-item" data-state={state}>
+            <li key={step.id} className="cowork-stepper-label-item" data-state={state}>
               {canJump ? (
                 <button
                   type="button"
-                  className="den-stepper-label-btn"
+                  className="cowork-stepper-label-btn"
                   onClick={() => onStepChange?.(index)}
                 >
-                  <span className="den-stepper-num">{index + 1}.</span> {step.label}
+                  <span className="cowork-stepper-num">{index + 1}.</span> {step.label}
                 </button>
               ) : (
-                <span className="den-stepper-label-text" aria-current={state === "current" ? "step" : undefined}>
-                  <span className="den-stepper-num">{index + 1}.</span> {step.label}
+                <span className="cowork-stepper-label-text" aria-current={state === "current" ? "step" : undefined}>
+                  <span className="cowork-stepper-num">{index + 1}.</span> {step.label}
                 </span>
               )}
             </li>
@@ -83,11 +83,11 @@ export function FormStepFooter({
   const isLast = step >= totalSteps - 1;
 
   return (
-    <div className="den-linear-footer den-stepper-footer">
-      <div className="den-stepper-footer-hint">
-        {hint ? <span className="den-muted">{hint}</span> : null}
+    <div className="cowork-linear-footer cowork-stepper-footer">
+      <div className="cowork-stepper-footer-hint">
+        {hint ? <span className="cowork-muted">{hint}</span> : null}
       </div>
-      <div className="den-row den-stepper-footer-actions">
+      <div className="cowork-row cowork-stepper-footer-actions">
         {isFirst ? (
           <Button type="button" variant="plain" size="s" onClick={onCancel}>
             취소

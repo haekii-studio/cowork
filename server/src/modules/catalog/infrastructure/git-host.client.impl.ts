@@ -149,7 +149,7 @@ export class GitHostClientImpl implements GitHostClientPort {
   ): Promise<FetchedGitRepoAssets> {
     await GitHostClientImpl.validateTargetUrl(params.cloneUrl, params.allowPrivateNetwork);
 
-    const workdirRoot = path.resolve(getEnv().DEN_SYNC_WORKDIR);
+    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
     const safeSlug = params.repoFullName.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 48);
     const targetDir = path.join(
@@ -351,7 +351,7 @@ export class GitHostClientImpl implements GitHostClientPort {
   private static buildHeaders(provider: GitProvider, token: string): Record<string, string> {
     const base: Record<string, string> = {
       Accept: "application/json",
-      "User-Agent": "Co-op-Git-Sync/1.0",
+      "User-Agent": "Cowork-Git-Sync/1.0",
     };
     if (provider === "github") {
       base.Accept = "application/vnd.github+json";
@@ -613,24 +613,32 @@ export class GitHostClientImpl implements GitHostClientPort {
 
   private static discoverApps(repoRoot: string): DiscoveredAppAsset[] {
     const found: DiscoveredAppAsset[] = [];
-    const rootManifest = path.join(repoRoot, "coop-app.json");
-    if (fs.existsSync(rootManifest) && fs.statSync(rootManifest).isFile()) {
-      found.push({
-        sourcePath: "coop-app.json",
-        rawJson: fs.readFileSync(rootManifest, "utf8"),
-      });
+    const manifestCandidates = ["cowork-app.json", "cowork-app.json"] as const;
+
+    for (const filename of manifestCandidates) {
+      const rootManifest = path.join(repoRoot, filename);
+      if (fs.existsSync(rootManifest) && fs.statSync(rootManifest).isFile()) {
+        found.push({
+          sourcePath: filename,
+          rawJson: fs.readFileSync(rootManifest, "utf8"),
+        });
+        break;
+      }
     }
 
     const appsDir = path.join(repoRoot, "apps");
     if (fs.existsSync(appsDir) && fs.statSync(appsDir).isDirectory()) {
       for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
-        const manifestPath = path.join(appsDir, entry.name, "coop-app.json");
-        if (fs.existsSync(manifestPath) && fs.statSync(manifestPath).isFile()) {
-          found.push({
-            sourcePath: `apps/${entry.name}/coop-app.json`,
-            rawJson: fs.readFileSync(manifestPath, "utf8"),
-          });
+        for (const filename of manifestCandidates) {
+          const manifestPath = path.join(appsDir, entry.name, filename);
+          if (fs.existsSync(manifestPath) && fs.statSync(manifestPath).isFile()) {
+            found.push({
+              sourcePath: `apps/${entry.name}/${filename}`,
+              rawJson: fs.readFileSync(manifestPath, "utf8"),
+            });
+            break;
+          }
         }
       }
     }

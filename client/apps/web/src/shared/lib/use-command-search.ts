@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type { IconName } from "@/shared/ui/icon";
 import { CATALOG_TYPE_LABELS, ONTOLOGY_STATUS_LABELS } from "@/shared/ui/status-badge";
 import { getSearchableNavItems, type DenNavPath } from "@/shared/ui/layout/nav";
@@ -61,20 +61,20 @@ export function useCommandSearch({
   }, [trimmed]);
 
   const ontologyQuery = useQuery({
-    queryKey: denQueryKeys.ontologyList({ q: debouncedQuery || undefined, size: limitPerGroup }),
-    queryFn: () => denApi.ontology.list({ q: debouncedQuery || undefined, size: limitPerGroup }),
+    queryKey: coworkQueryKeys.ontologyList({ q: debouncedQuery || undefined, size: limitPerGroup }),
+    queryFn: () => coworkApi.ontology.list({ q: debouncedQuery || undefined, size: limitPerGroup }),
     enabled: enabled && (scope === "all" || scope === "ontology"),
   });
 
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ q: debouncedQuery || undefined, size: limitPerGroup }),
-    queryFn: () => denApi.catalog.list({ q: debouncedQuery || undefined, size: limitPerGroup }),
+    queryKey: coworkQueryKeys.catalogList({ q: debouncedQuery || undefined, size: limitPerGroup }),
+    queryFn: () => coworkApi.catalog.list({ q: debouncedQuery || undefined, size: limitPerGroup }),
     enabled: enabled && (scope === "all" || scope === "catalog"),
   });
 
   const roomsQuery = useQuery({
-    queryKey: denQueryKeys.messagingRooms,
-    queryFn: () => denApi.messaging.listRooms(),
+    queryKey: coworkQueryKeys.messagingRooms,
+    queryFn: () => coworkApi.messaging.listRooms(),
     enabled: enabled && (scope === "all" || scope === "messages"),
     staleTime: 20_000,
   });

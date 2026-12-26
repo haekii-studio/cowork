@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import type {
   ChatApprovalView,
   ChatAttachmentView,
@@ -9,7 +9,7 @@ import type {
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { AttachmentCardList } from "@/shared/ui/rich-editor/attachment-components";
-import { DenRichMessageView } from "@/shared/ui/rich-editor/den-rich-message-view";
+import { CoworkRichMessageView } from "@/shared/ui/rich-editor/cowork-rich-message-view";
 
 const REACTION_DEFS: ReadonlyArray<{
   key: string;
@@ -129,7 +129,7 @@ export function MessageItemRow({
   onDecideApproval,
   onPreviewImage,
 }: MessageItemRowProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
@@ -146,7 +146,7 @@ export function MessageItemRow({
     message.messageKind === "context_reset";
 
   return (
-    <div className="den-msg-row-wrap">
+    <div className="cowork-msg-row-wrap">
       {dateDividerLabel ? (
         <div className="flex items-center gap-3 my-3 px-1" role="separator">
           <div className="h-px flex-1 bg-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_75%,transparent)]" />
@@ -247,7 +247,7 @@ export function MessageItemRow({
                     {message.senderName}
                   </span>
                   {isAgent ? (
-                    <span className="coop-ai-tag" aria-label="에이전트">
+                    <span className="cowork-ai-tag" aria-label="에이전트">
                       AI
                     </span>
                   ) : null}
@@ -327,7 +327,7 @@ export function MessageItemRow({
                     </details>
                   ) : null}
 
-                  <DenRichMessageView bodyText={message.bodyText} bodyDoc={message.bodyDoc} />
+                  <CoworkRichMessageView bodyText={message.bodyText} bodyDoc={message.bodyDoc} />
 
                   <AttachmentCardList
                     attachments={message.attachments}
@@ -402,7 +402,7 @@ export function MessageItemRow({
                                   <button
                                     type="button"
                                     disabled={approvalBusyId === approval.id}
-                                    className="coop-btn-secondary h-8 px-3 text-[12px]"
+                                    className="cowork-btn-secondary h-8 px-3 text-[12px]"
                                     onClick={() => onDecideApproval(approval.id, "reject")}
                                   >
                                     거절
@@ -496,7 +496,7 @@ export function MessageItemRow({
           {/* 우상단 L2 호버 액션 툴바 */}
           {!message.deleted && !optimistic ? (
             <div
-              className={`absolute right-2 -top-3 z-10 h-8 px-1 rounded-[9px] coop-l2-overlay inline-flex items-center gap-0.5 transition-opacity ${
+              className={`absolute right-2 -top-3 z-10 h-8 px-1 rounded-[9px] cowork-l2-overlay inline-flex items-center gap-0.5 transition-opacity ${
                 touchActionsOpen
                   ? "opacity-100 pointer-events-auto"
                   : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"

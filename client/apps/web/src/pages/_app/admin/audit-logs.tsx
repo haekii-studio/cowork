@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, Table, Tabs, TabsList, TabsTab } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { McpAuditStatus, McpGuardMode } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import { StatusDotBadge, type TableIconTone } from "@/shared/ui/status-badge";
@@ -17,12 +17,12 @@ export const Route = createFileRoute("/_app/admin/audit-logs")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.securityAuditLogs({ limit: 50 }),
-        queryFn: () => denApi.securityAudit.list({ limit: 50 }),
+        queryKey: coworkQueryKeys.securityAuditLogs({ limit: 50 }),
+        queryFn: () => coworkApi.securityAudit.list({ limit: 50 }),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.mcpAuditLogs({ limit: 50 }),
-        queryFn: () => denApi.mcp.listAuditLogs({ limit: 50 }),
+        queryKey: coworkQueryKeys.mcpAuditLogs({ limit: 50 }),
+        queryFn: () => coworkApi.mcp.listAuditLogs({ limit: 50 }),
       }),
     ]),
   component: AdminAuditLogsPage,
@@ -74,14 +74,14 @@ function AdminAuditLogsPage() {
   const limitNum = Number.parseInt(limit, 10) || 50;
 
   const securityQuery = useQuery({
-    queryKey: denQueryKeys.securityAuditLogs({ limit: limitNum }),
-    queryFn: () => denApi.securityAudit.list({ limit: limitNum }),
+    queryKey: coworkQueryKeys.securityAuditLogs({ limit: limitNum }),
+    queryFn: () => coworkApi.securityAudit.list({ limit: limitNum }),
     placeholderData: keepPreviousData,
   });
 
   const mcpQuery = useQuery({
-    queryKey: denQueryKeys.mcpAuditLogs({ limit: limitNum }),
-    queryFn: () => denApi.mcp.listAuditLogs({ limit: limitNum }),
+    queryKey: coworkQueryKeys.mcpAuditLogs({ limit: limitNum }),
+    queryFn: () => coworkApi.mcp.listAuditLogs({ limit: limitNum }),
     placeholderData: keepPreviousData,
   });
 
@@ -157,7 +157,7 @@ function AdminAuditLogsPage() {
         <Button
           variant="outlined"
           size="s"
-          className="den-header-mobile-circle"
+          className="cowork-header-mobile-circle"
           aria-label="새로고침"
           title="새로고침"
           start={<Icon name="refresh" size={16} />}
@@ -166,7 +166,7 @@ function AdminAuditLogsPage() {
             void (logTab === "security" ? securityQuery.refetch() : mcpQuery.refetch())
           }
         >
-          <span className="den-desktop-only">새로고침</span>
+          <span className="cowork-desktop-only">새로고침</span>
         </Button>
       }
     >
@@ -241,12 +241,12 @@ function AdminAuditLogsPage() {
 
       {logTab === "security" ? (
         securityQuery.isLoading ? (
-          <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+          <div className="cowork-row" style={{ justifyContent: "center", padding: "48px 0" }}>
             <Spinner label="보안 감사 로그 불러오는 중" />
           </div>
         ) : (
           <div
-            className="den-table-canvas"
+            className="cowork-table-canvas"
             data-fetching={securityQuery.isPlaceholderData ? "" : undefined}
           >
             <Table size="m">
@@ -262,9 +262,9 @@ function AdminAuditLogsPage() {
               </thead>
               <tbody>
                 {filteredSecurityLogs.length === 0 ? (
-                  <tr className="den-table-empty-row">
-                    <td colSpan={4} className="den-table-empty-cell">
-                      <DenEmptyState
+                  <tr className="cowork-table-empty-row">
+                    <td colSpan={4} className="cowork-table-empty-cell">
+                      <CoworkEmptyState
                         size="s"
                         kind={hasActiveFilters ? "search" : "empty"}
                         title={
@@ -280,17 +280,17 @@ function AdminAuditLogsPage() {
                   filteredSecurityLogs.map((log) => (
                     <tr key={log.id}>
                       <td>
-                        <div className="den-table-entity">
+                        <div className="cowork-table-entity">
                           <div
-                            className="den-table-icon den-table-icon--compact"
+                            className="cowork-table-icon cowork-table-icon--compact"
                             data-tone="brand"
                             aria-hidden="true"
                           >
                             <Icon name="shield" size={15} />
                           </div>
-                          <div className="den-table-entity-text">
-                            <div className="den-table-title den-mono">{log.action}</div>
-                            <div className="den-table-sub">
+                          <div className="cowork-table-entity-text">
+                            <div className="cowork-table-title cowork-mono">{log.action}</div>
+                            <div className="cowork-table-sub">
                               {log.appSlug ? (
                                 <Badge variant="outlined" size="xs">
                                   {log.appSlug}
@@ -303,21 +303,21 @@ function AdminAuditLogsPage() {
                         </div>
                       </td>
                       <td>
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title">
+                        <div className="cowork-table-entity-text">
+                          <div className="cowork-table-title">
                             {log.actorDisplayName ?? "시스템"}
                           </div>
-                          <div className="den-table-sub">{log.actorEmail ?? "-"}</div>
+                          <div className="cowork-table-sub">{log.actorEmail ?? "-"}</div>
                         </div>
                       </td>
                       <td>
-                        <span className="den-table-sub-code den-mono">
+                        <span className="cowork-table-sub-code cowork-mono">
                           {log.targetType ? `${log.targetType}:${log.targetId?.slice(0, 8) ?? ""}` : "-"}
                         </span>
                       </td>
                       <td data-align="end">
                         <span
-                          className="den-table-meta-rest"
+                          className="cowork-table-meta-rest"
                           title={formatFullDateTime(log.createdAt)}
                         >
                           {formatRelativeDate(log.createdAt)}
@@ -331,12 +331,12 @@ function AdminAuditLogsPage() {
           </div>
         )
       ) : mcpQuery.isLoading ? (
-        <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+        <div className="cowork-row" style={{ justifyContent: "center", padding: "48px 0" }}>
           <Spinner label="MCP 로그 불러오는 중" />
         </div>
       ) : (
         <div
-          className="den-table-canvas"
+          className="cowork-table-canvas"
           data-fetching={mcpQuery.isPlaceholderData ? "" : undefined}
         >
           <Table size="m">
@@ -355,9 +355,9 @@ function AdminAuditLogsPage() {
             </thead>
             <tbody>
               {filteredMcpLogs.length === 0 ? (
-                <tr className="den-table-empty-row">
-                  <td colSpan={5} className="den-table-empty-cell">
-                    <DenEmptyState
+                <tr className="cowork-table-empty-row">
+                  <td colSpan={5} className="cowork-table-empty-cell">
+                    <CoworkEmptyState
                       size="s"
                       kind={hasActiveFilters ? "search" : "empty"}
                       title={
@@ -381,21 +381,21 @@ function AdminAuditLogsPage() {
                   return (
                     <tr key={log.id}>
                       <td>
-                        <div className="den-table-entity">
+                        <div className="cowork-table-entity">
                           <div
-                            className="den-table-icon den-table-icon--compact"
+                            className="cowork-table-icon cowork-table-icon--compact"
                             data-tone={tone}
                             aria-hidden="true"
                           >
                             <Icon name={iconName} size={15} />
                           </div>
-                          <div className="den-table-entity-text">
-                            <div className="den-table-title den-mono">
+                          <div className="cowork-table-entity-text">
+                            <div className="cowork-table-title cowork-mono">
                               {log.method}
                               {log.targetName ? ` · ${log.targetName}` : ""}
                             </div>
-                            <div className="den-table-sub">
-                              <span className="den-table-sub-code">
+                            <div className="cowork-table-sub">
+                              <span className="cowork-table-sub-code">
                                 trace: {log.traceId.slice(0, 8)}
                               </span>
                             </div>
@@ -403,9 +403,9 @@ function AdminAuditLogsPage() {
                         </div>
                       </td>
                       <td>
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title den-mono">{log.projectSlug ?? "-"}</div>
-                          <div className="den-table-sub">
+                        <div className="cowork-table-entity-text">
+                          <div className="cowork-table-title cowork-mono">{log.projectSlug ?? "-"}</div>
+                          <div className="cowork-table-sub">
                             {GUARD_MODE_LABELS[log.guardMode] ?? log.guardMode}
                           </div>
                         </div>
@@ -415,12 +415,12 @@ function AdminAuditLogsPage() {
                           {AUDIT_STATUS_LABELS[log.status] ?? log.status}
                         </StatusDotBadge>
                       </td>
-                      <td className="den-mono den-muted" data-align="end">
+                      <td className="cowork-mono cowork-muted" data-align="end">
                         {log.latencyMs}ms
                       </td>
                       <td data-align="end">
                         <span
-                          className="den-table-meta-rest"
+                          className="cowork-table-meta-rest"
                           title={formatFullDateTime(log.createdAt)}
                         >
                           {formatRelativeDate(log.createdAt)}

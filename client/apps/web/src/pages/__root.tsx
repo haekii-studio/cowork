@@ -5,11 +5,11 @@ import { BrandingHeadSync, useWorkspaceBranding } from "@/app/providers/branding
 import { RouteProgressBar } from "@/app/router/route-progress-bar";
 import { DesktopHostBridgeSync } from "@/features/hosts/desktop-host-bridge-sync";
 import { hasUsableActiveHost } from "@/features/hosts/host-catalog-store";
-import { brandingQueryOptions } from "@/shared/api/den-api";
+import { brandingQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DesktopTitlebar } from "@/shared/ui/layout/desktop-titlebar";
 
 export interface RouterContext {
@@ -44,8 +44,8 @@ function RootLayout() {
 
 function RootNotFound() {
   return (
-    <div style={{ minHeight: "calc(100dvh - var(--coop-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
-      <DenEmptyState
+    <div style={{ minHeight: "calc(100dvh - var(--cowork-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
+      <CoworkEmptyState
         stage
         kind="not-found"
         title="페이지를 찾을 수 없습니다"
@@ -79,8 +79,8 @@ function RootError({ error, reset }: ErrorComponentProps) {
         : "잠시 후 다시 시도하거나 홈으로 이동해 주세요.";
 
   return (
-    <div style={{ minHeight: "calc(100dvh - var(--coop-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
-      <DenEmptyState
+    <div style={{ minHeight: "calc(100dvh - var(--cowork-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
+      <CoworkEmptyState
         stage
         kind={kind}
         title={title}

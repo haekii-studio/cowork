@@ -26,7 +26,7 @@ function isStandaloneAuthRoute(pathname: string): boolean {
 function hasBlockingOverlay(): boolean {
   if (typeof document === "undefined") return true;
   if (document.getElementById(DEFAULT_BOOT_COVER_ID)) return true;
-  if (document.querySelector("dialog[open], .den-phone-more-sheet")) return true;
+  if (document.querySelector("dialog[open], .cowork-phone-more-sheet")) return true;
   return false;
 }
 

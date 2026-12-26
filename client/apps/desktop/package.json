@@ -1,9 +1,9 @@
 {
-  "name": "@coop/desktop",
+  "name": "@cowork/desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Co-op Electron 데스크톱 클라이언트 셸 (커스텀 프로토콜 · 보안 저장소 · IPC · 추후 로컬 프로바이더 엔진)",
+  "description": "Cowork Electron 데스크톱 클라이언트 셸 (커스텀 프로토콜 · 보안 저장소 · IPC · 추후 로컬 프로바이더 엔진)",
   "author": "Haekii Studio",
   "main": "./dist/main.cjs",
   "scripts": {
@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.358",
-    "@coop/desktop-contract": "workspace:*",
+    "@cowork/desktop-contract": "workspace:*",
     "electron-updater": "^6.8.11",
     "smol-toml": "^1.9.1",
     "zod": "catalog:"

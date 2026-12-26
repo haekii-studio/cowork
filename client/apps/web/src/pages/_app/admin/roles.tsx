@@ -9,12 +9,12 @@ import {
   resolveDomains,
   summarizeRoleLevels,
 } from "@/features/admin/role-permissions-model";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { PermissionDomainMeta, RoleView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 
@@ -27,12 +27,12 @@ export const Route = createFileRoute("/_app/admin/roles")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.roles,
-        queryFn: () => denApi.roles.list(),
+        queryKey: coworkQueryKeys.roles,
+        queryFn: () => coworkApi.roles.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.permissionCatalog,
-        queryFn: () => denApi.roles.permissions(),
+        queryKey: coworkQueryKeys.permissionCatalog,
+        queryFn: () => coworkApi.roles.permissions(),
       }),
     ]),
   component: AdminRolesPage,
@@ -111,12 +111,12 @@ function AdminRolesPage() {
 
   const { data: me } = useQuery(meQueryOptions());
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.permissionCatalog,
-    queryFn: () => denApi.roles.permissions(),
+    queryKey: coworkQueryKeys.permissionCatalog,
+    queryFn: () => coworkApi.roles.permissions(),
   });
 
   const canManage = hasPermission(me, "roles.manage");
@@ -145,10 +145,10 @@ function AdminRolesPage() {
 
   const deleteMutation = useMutation({
     mutationFn: ({ id, nextFallbackId }: { id: string; nextFallbackId?: string }) =>
-      denApi.roles.remove(id, nextFallbackId),
+      coworkApi.roles.remove(id, nextFallbackId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
       toast.show({ title: "역할을 삭제했어요.", color: "success" });
       setDeleteTarget(null);
       setFallbackRoleId("");
@@ -222,31 +222,31 @@ function AdminRolesPage() {
 
   if (rolesQuery.isLoading) {
     return (
-      <div className="coop-v2-page items-center justify-center py-20">
+      <div className="cowork-v2-page items-center justify-center py-20">
         <Spinner label="역할 목록 불러오는 중" />
       </div>
     );
   }
 
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       {/* 모바일 플로팅 헤더 */}
-      <header className="coop-mobile-bar">
-        <div className="coop-mobile-bar-left min-w-0">
-          <Link to="/admin" aria-label="설정 목록" className="coop-liquid-glass-btn shrink-0">
+      <header className="cowork-mobile-bar">
+        <div className="cowork-mobile-bar-left min-w-0">
+          <Link to="/admin" aria-label="설정 목록" className="cowork-liquid-glass-btn shrink-0">
             <Icon name="arrow-left" size={18} />
           </Link>
           <h1 className="text-[17px] leading-6 font-semibold tracking-[-0.02em] text-normal truncate">
             {viewMode === "matrix" ? "역할 비교표" : "역할"}
           </h1>
         </div>
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           {viewMode === "list" ? (
             <button
               type="button"
               aria-label="역할 검색"
               onClick={() => setMobileSearchOpen((prev) => !prev)}
-              className="coop-liquid-glass-btn shrink-0"
+              className="cowork-liquid-glass-btn shrink-0"
             >
               <Icon name={mobileSearchOpen ? "close" : "search"} size={17} />
             </button>
@@ -256,7 +256,7 @@ function AdminRolesPage() {
               type="button"
               aria-label="역할 만들기"
               onClick={() => setCreateOpen(true)}
-              className="coop-liquid-primary-pill w-9 h-9 px-0 shrink-0"
+              className="cowork-liquid-primary-pill w-9 h-9 px-0 shrink-0"
             >
               <Icon name="plus" size={17} />
             </button>
@@ -284,7 +284,7 @@ function AdminRolesPage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="역할 검색"
-              className="coop-input h-9 pl-9 pr-8"
+              className="cowork-input h-9 pl-9 pr-8"
               autoFocus
             />
             {searchText ? (
@@ -323,7 +323,7 @@ function AdminRolesPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="coop-liquid-primary-pill px-4 shrink-0"
+              className="cowork-liquid-primary-pill px-4 shrink-0"
             >
               <Icon name="plus" size={15} />
               <span>역할 만들기</span>
@@ -344,7 +344,7 @@ function AdminRolesPage() {
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="검색"
-                className="coop-input h-9 pl-9 pr-8"
+                className="cowork-input h-9 pl-9 pr-8"
               />
               {searchText ? (
                 <button
@@ -386,7 +386,7 @@ function AdminRolesPage() {
         <>
           <div className="hidden md:block px-10 pb-12">
             <div className="-mx-3.5">
-              <table className="coop-table" aria-label="역할 목록">
+              <table className="cowork-table" aria-label="역할 목록">
                 <thead>
                   <tr>
                     <th className="w-[54%]">역할</th>
@@ -475,12 +475,12 @@ function AdminRolesPage() {
                               {openMenuId === role.id ? (
                                 <div
                                   role="menu"
-                                  className="coop-menu-popover absolute right-3.5 top-12 z-30"
+                                  className="cowork-menu-popover absolute right-3.5 top-12 z-30"
                                 >
                                   <button
                                     type="button"
                                     role="menuitem"
-                                    className="coop-menu-item"
+                                    className="cowork-menu-item"
                                     onClick={() => {
                                       setOpenMenuId(null);
                                       void navigate({
@@ -496,7 +496,7 @@ function AdminRolesPage() {
                                       type="button"
                                       role="menuitem"
                                       data-danger=""
-                                      className="coop-menu-item"
+                                      className="cowork-menu-item"
                                       onClick={() => {
                                         setOpenMenuId(null);
                                         setFallbackRoleId("");
@@ -519,7 +519,7 @@ function AdminRolesPage() {
 
               {visibleRoles.length === 0 ? (
                 <div className="pt-4">
-                  <DenEmptyState
+                  <CoworkEmptyState
                     kind="search"
                     layout="compact"
                     title={
@@ -532,7 +532,7 @@ function AdminRolesPage() {
                       <button
                         type="button"
                         onClick={() => setSearchText("")}
-                        className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                        className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                       >
                         <Icon name="refresh" size={14} />
                         <span>검색어 초기화</span>
@@ -556,7 +556,7 @@ function AdminRolesPage() {
           <div className="md:hidden pb-10">
             {visibleRoles.length === 0 ? (
               <div className="px-5 pt-4">
-                <DenEmptyState
+                <CoworkEmptyState
                   kind="search"
                   layout="compact"
                   title={
@@ -569,7 +569,7 @@ function AdminRolesPage() {
                     <button
                       type="button"
                       onClick={() => setSearchText("")}
-                      className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                      className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                     >
                       <Icon name="refresh" size={14} />
                       <span>검색어 초기화</span>
@@ -629,7 +629,7 @@ function AdminRolesPage() {
         <>
           <div className="hidden md:block px-10 pb-12">
             <div className="-mx-3">
-              <table className="coop-table" aria-label="역할별 권한 비교표">
+              <table className="cowork-table" aria-label="역할별 권한 비교표">
                 <thead>
                   <tr>
                     <th className="px-3">영역</th>

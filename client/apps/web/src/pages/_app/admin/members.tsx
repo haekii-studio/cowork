@@ -3,14 +3,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { AdminMemberInviteModal } from "@/features/admin/admin-member-invite-modal";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { UserInvitationView, UserRole, UserView } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 
@@ -63,20 +63,20 @@ export const Route = createFileRoute("/_app/admin/members")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.users,
-        queryFn: () => denApi.auth.listUsers(),
+        queryKey: coworkQueryKeys.users,
+        queryFn: () => coworkApi.auth.listUsers(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.invitations,
-        queryFn: () => denApi.invitations.list(),
+        queryKey: coworkQueryKeys.invitations,
+        queryFn: () => coworkApi.invitations.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.roles,
-        queryFn: () => denApi.roles.list(),
+        queryKey: coworkQueryKeys.roles,
+        queryFn: () => coworkApi.roles.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.teams,
-        queryFn: () => denApi.teams.list(),
+        queryKey: coworkQueryKeys.teams,
+        queryFn: () => coworkApi.teams.list(),
       }),
     ]),
   component: AdminMembersPage,
@@ -84,7 +84,7 @@ export const Route = createFileRoute("/_app/admin/members")({
 
 /**
  * 4 / 4-M / 4-S0 / 4-S0M. 관리자 · 워크스페이스 · 멤버 (/admin/members).
- * - 오픈 캔버스 .coop-table (비호버 직선 보더, 호버 시에만 8px 라운드).
+ * - 오픈 캔버스 .cowork-table (비호버 직선 보더, 호버 시에만 8px 라운드).
  * - 단일 컬럼 3단계 순환 정렬(asc ↑ -> desc ↓ -> none ↕, 정렬 초기화 버튼 미표시).
  * - 문서(브라우저 끝) 스크롤 사용: 내부 overflow-y-auto 없음.
  */
@@ -92,7 +92,7 @@ function AdminMembersPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const [nowMs] = useState(() => Date.now());
   const [searchText, setSearchText] = useState("");
@@ -107,20 +107,20 @@ function AdminMembersPage() {
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const usersQuery = useQuery({
-    queryKey: denQueryKeys.users,
-    queryFn: () => denApi.auth.listUsers(),
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
   });
   const invitationsQuery = useQuery({
-    queryKey: denQueryKeys.invitations,
-    queryFn: () => denApi.invitations.list(),
+    queryKey: coworkQueryKeys.invitations,
+    queryFn: () => coworkApi.invitations.list(),
   });
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
   });
 
   useEffect(() => {
@@ -259,9 +259,9 @@ function AdminMembersPage() {
   };
 
   const removeMutation = useMutation({
-    mutationFn: (userId: string) => denApi.auth.updateUserStatus(userId, false),
+    mutationFn: (userId: string) => coworkApi.auth.updateUserStatus(userId, false),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
       setRemoveTarget(null);
       toast.show({ title: "멤버를 워크스페이스에서 탈퇴시켰어요.", color: "success" });
     },
@@ -274,9 +274,9 @@ function AdminMembersPage() {
   });
 
   const reactivateMutation = useMutation({
-    mutationFn: (userId: string) => denApi.auth.updateUserStatus(userId, true),
+    mutationFn: (userId: string) => coworkApi.auth.updateUserStatus(userId, true),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
       toast.show({ title: "멤버를 다시 활성화했어요.", color: "success" });
     },
     onError: (err) => {
@@ -289,14 +289,14 @@ function AdminMembersPage() {
 
   const resendInviteMutation = useMutation({
     mutationFn: async (inv: UserInvitationView) => {
-      const created = await denApi.invitations.create({
+      const created = await coworkApi.invitations.create({
         email: inv.email,
         role: inv.role === "admin" ? "admin" : "member",
       });
       return created;
     },
     onSuccess: async (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.invitations });
       if (created.delivered) {
         toast.show({ title: `${created.invitation.email}로 초대 메일을 다시 보냈어요.`, color: "success" });
       } else {
@@ -317,9 +317,9 @@ function AdminMembersPage() {
   });
 
   const revokeInviteMutation = useMutation({
-    mutationFn: (id: string) => denApi.invitations.revoke(id),
+    mutationFn: (id: string) => coworkApi.invitations.revoke(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.invitations });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.invitations });
       toast.show({ title: "초대를 취소했어요.", color: "success" });
     },
     onError: (err) => {
@@ -409,14 +409,14 @@ function AdminMembersPage() {
     : "조건에 맞는 멤버가 없어요";
 
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       {/* 모바일 플로팅 헤더 (데스크톱 숨김) */}
-      <header className="coop-mobile-bar md:hidden">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar md:hidden">
+        <div className="cowork-mobile-bar-left">
           <Link
             to="/admin"
             aria-label="설정 목록으로 돌아가기"
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -424,7 +424,7 @@ function AdminMembersPage() {
             멤버
           </h1>
         </div>
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           {!mobileShowSearch ? (
             <button
               type="button"
@@ -433,7 +433,7 @@ function AdminMembersPage() {
                 setMobileSearchOpen(true);
                 window.setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
               }}
-              className="coop-liquid-glass-btn shrink-0"
+              className="cowork-liquid-glass-btn shrink-0"
             >
               <Icon name="search" size={17} />
             </button>
@@ -442,7 +442,7 @@ function AdminMembersPage() {
             type="button"
             aria-label="멤버 초대"
             onClick={() => setInviteOpen(true)}
-            className="coop-liquid-primary-pill w-9 h-9 px-0 shrink-0"
+            className="cowork-liquid-primary-pill w-9 h-9 px-0 shrink-0"
           >
             <Icon name="plus" size={17} />
           </button>
@@ -468,7 +468,7 @@ function AdminMembersPage() {
           <button
             type="button"
             onClick={() => setInviteOpen(true)}
-            className="coop-liquid-primary-pill shrink-0"
+            className="cowork-liquid-primary-pill shrink-0"
           >
             <Icon name="plus" size={15} />
             <span>초대</span>
@@ -487,7 +487,7 @@ function AdminMembersPage() {
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="검색"
                 aria-label="멤버 검색"
-                className="coop-input h-9 pl-9 pr-8 text-[13.5px]"
+                className="cowork-input h-9 pl-9 pr-8 text-[13.5px]"
               />
               {searchText ? (
                 <button
@@ -542,7 +542,7 @@ function AdminMembersPage() {
           </div>
         ) : (
           <div className="-mx-3.5">
-            <table className="coop-table" aria-label="멤버 목록">
+            <table className="cowork-table" aria-label="멤버 목록">
               <thead>
                 <tr>
                   {renderSortHeader("name", "w-[46%]")}
@@ -644,13 +644,13 @@ function AdminMembersPage() {
                           {openMenuId === row.id ? (
                             <div
                               role="menu"
-                              className="coop-menu-popover absolute right-3.5 top-12 z-30"
+                              className="cowork-menu-popover absolute right-3.5 top-12 z-30"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <button
                                 type="button"
                                 role="menuitem"
-                                className="coop-menu-item"
+                                className="cowork-menu-item"
                                 onClick={() => {
                                   setOpenMenuId(null);
                                   void navigate({
@@ -666,7 +666,7 @@ function AdminMembersPage() {
                                   type="button"
                                   role="menuitem"
                                   data-danger=""
-                                  className="coop-menu-item"
+                                  className="cowork-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     setRemoveTarget(row);
@@ -678,7 +678,7 @@ function AdminMembersPage() {
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="coop-menu-item"
+                                  className="cowork-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     reactivateMutation.mutate(row.id);
@@ -699,7 +699,7 @@ function AdminMembersPage() {
 
             {visibleRows.length === 0 ? (
               <div className="pt-4">
-                <DenEmptyState
+                <CoworkEmptyState
                   kind="search"
                   layout="compact"
                   title={emptyTitle}
@@ -714,7 +714,7 @@ function AdminMembersPage() {
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                      className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                     >
                       <Icon name="refresh" size={14} />
                       <span>검색 · 필터 초기화</span>
@@ -742,7 +742,7 @@ function AdminMembersPage() {
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="검색"
                 aria-label="멤버 검색"
-                className="coop-input h-10 pl-9 pr-9 text-[13.5px]"
+                className="cowork-input h-10 pl-9 pr-9 text-[13.5px]"
               />
               <button
                 type="button"
@@ -809,7 +809,7 @@ function AdminMembersPage() {
           </div>
         ) : visibleRows.length === 0 ? (
           <div className="px-3 pt-10">
-            <DenEmptyState
+            <CoworkEmptyState
               kind="search"
               layout="compact"
               title={emptyTitle}
@@ -824,7 +824,7 @@ function AdminMembersPage() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="coop-btn-secondary h-9 px-3.5 text-[12px]"
+                  className="cowork-btn-secondary h-9 px-3.5 text-[12px]"
                 >
                   <Icon name="refresh" size={14} />
                   <span>검색 · 필터 초기화</span>

@@ -11,13 +11,13 @@ import {
   Tooltip,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { NotificationView } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useResizablePaneWidth } from "@/shared/lib/use-resizable-pane-width";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 import { SplitResizer } from "@/shared/ui/layout/split-resizer";
@@ -26,8 +26,8 @@ import { UnifiedFilterSheet } from "@/shared/ui/table-controls";
 export const Route = createFileRoute("/_app/notifications")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.notifications(false),
-      queryFn: () => denApi.notifications.list({ limit: 80 }),
+      queryKey: coworkQueryKeys.notifications(false),
+      queryFn: () => coworkApi.notifications.list({ limit: 80 }),
     }),
   component: NotificationsPage,
 });
@@ -54,7 +54,7 @@ function NotificationsPage() {
     handleReset: handleListReset,
     handleKeyDown: handleListKeyDown,
   } = useResizablePaneWidth({
-    storageKey: "den:list-width:notifications",
+    storageKey: "cowork:list-width:notifications",
     defaultWidth: 340,
     minWidth: 260,
     maxWidth: 480,
@@ -65,19 +65,19 @@ function NotificationsPage() {
   const debouncedSearch = useDebouncedValue(searchText, 200);
 
   const listQuery = useQuery({
-    queryKey: denQueryKeys.notifications(false),
-    queryFn: () => denApi.notifications.list({ limit: 80 }),
+    queryKey: coworkQueryKeys.notifications(false),
+    queryFn: () => coworkApi.notifications.list({ limit: 80 }),
   });
 
   const markReadMutation = useMutation({
-    mutationFn: (id: string) => denApi.notifications.markRead(id),
+    mutationFn: (id: string) => coworkApi.notifications.markRead(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
   const markAllMutation = useMutation({
-    mutationFn: () => denApi.notifications.markAllRead(),
+    mutationFn: () => coworkApi.notifications.markAllRead(),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       if (res.markedCount > 0) {
@@ -139,20 +139,20 @@ function NotificationsPage() {
   return (
     <div
       ref={workspaceRef}
-      className="den-inbox-workspace"
+      className="cowork-inbox-workspace"
       data-mobile-view={mobileView}
       data-dragging={listDragging ? "" : undefined}
-      style={{ "--den-inbox-list-width": `${listWidth}px` } as CSSProperties}
+      style={{ "--cowork-inbox-list-width": `${listWidth}px` } as CSSProperties}
     >
       {/* 모바일 전용 iOS 26 리퀴드 글래스 헤더 */}
-      <header className="den-inbox-mobile-bar den-mobile-only">
-        <div className="den-mobile-title-row">
+      <header className="cowork-inbox-mobile-bar cowork-mobile-only">
+        <div className="cowork-mobile-title-row">
           {mobileView === "detail" ? (
             <Button
               type="button"
               variant="plain"
               size="s"
-              className="den-header-icon-btn den-inbox-glass-btn"
+              className="cowork-header-icon-btn cowork-inbox-glass-btn"
               aria-label="알림 목록으로 돌아가기"
               onClick={() => setMobileDetailOpen(false)}
             >
@@ -160,18 +160,18 @@ function NotificationsPage() {
             </Button>
           ) : null}
           {mobileView === "detail" ? (
-            <span className="den-mobile-title">알림함</span>
+            <span className="cowork-mobile-title">알림함</span>
           ) : (
-            <h1 className="den-mobile-title">알림함</h1>
+            <h1 className="cowork-mobile-title">알림함</h1>
           )}
         </div>
 
-        <div className="den-page-bar-glass-group den-inbox-mobile-actions">
+        <div className="cowork-page-bar-glass-group cowork-inbox-mobile-actions">
           {mobileView === "list" ? (
             <Button
               variant="plain"
               size="s"
-              className="den-header-icon-btn"
+              className="cowork-header-icon-btn"
               aria-label="모든 알림 읽음 처리"
               disabled={unreadCount === 0}
               loading={markAllMutation.isPending}
@@ -183,7 +183,7 @@ function NotificationsPage() {
           <Button
             variant="plain"
             size="s"
-            className="den-header-icon-btn"
+            className="cowork-header-icon-btn"
             aria-label="알림 새로고침"
             loading={listQuery.isFetching}
             onClick={() => void listQuery.refetch()}
@@ -194,11 +194,11 @@ function NotificationsPage() {
       </header>
 
       {/* 좌측 알림 목록 열 (풀블리드 틴트 면) */}
-      <section className="den-inbox-list-pane" aria-label="알림 목록">
-        <div className="den-inbox-pane-head den-desktop-only">
-          <div className="den-inbox-pane-head-left">
+      <section className="cowork-inbox-list-pane" aria-label="알림 목록">
+        <div className="cowork-inbox-pane-head cowork-desktop-only">
+          <div className="cowork-inbox-pane-head-left">
             {sidebarToggle}
-            <h1 className="den-inbox-pane-title">알림함</h1>
+            <h1 className="cowork-inbox-pane-title">알림함</h1>
             {unreadCount > 0 ? (
               <Badge color="brand" variant="filled" size="xs">
                 {unreadCount}
@@ -207,9 +207,9 @@ function NotificationsPage() {
           </div>
         </div>
 
-        <div className="den-inbox-list-controls">
+        <div className="cowork-inbox-list-controls">
           <div
-            className="den-inbox-filter-row"
+            className="cowork-inbox-filter-row"
             data-has-select={appOptions.length > 0 ? "" : undefined}
           >
             <TextField
@@ -222,7 +222,7 @@ function NotificationsPage() {
                 searchText ? (
                   <button
                     type="button"
-                    className="den-table-search-clear"
+                    className="cowork-table-search-clear"
                     aria-label="검색어 지우기"
                     onClick={() => setSearchText("")}
                   >
@@ -238,13 +238,13 @@ function NotificationsPage() {
                 <Select
                   variant="filled"
                   size="s"
-                  className="den-desktop-only"
+                  className="cowork-desktop-only"
                   aria-label="발신 앱 필터"
                   value={appFilter}
                   onChange={(e) => setAppFilter(e.target.value)}
                 >
                   <option value="all">모든 앱</option>
-                  <option value="__system__">Co-op 시스템</option>
+                  <option value="__system__">Cowork 시스템</option>
                   {appOptions.map((slug) => (
                     <option key={slug} value={slug}>
                       {slug}
@@ -253,19 +253,19 @@ function NotificationsPage() {
                 </Select>
                 <button
                   type="button"
-                  className="den-search-filter-circle den-mobile-only"
+                  className="cowork-search-filter-circle cowork-mobile-only"
                   data-active={appFilter !== "all" ? "" : undefined}
                   aria-label="알림 필터"
                   aria-haspopup="dialog"
                   onClick={() => filterSheetRef.current?.showModal()}
                 >
                   <Icon name="sliders" size={17} />
-                  {appFilter !== "all" ? <span className="den-search-filter-badge">1</span> : null}
+                  {appFilter !== "all" ? <span className="cowork-search-filter-badge">1</span> : null}
                 </button>
               </>
             ) : null}
           </div>
-          <div className="den-pill-filter-rail" role="tablist" aria-label="읽음 상태 필터">
+          <div className="cowork-pill-filter-rail" role="tablist" aria-label="읽음 상태 필터">
             {(
               [
                 { value: "all", label: `전체 (${allItems.length})` },
@@ -277,7 +277,7 @@ function NotificationsPage() {
                 type="button"
                 role="tab"
                 aria-selected={readFilter === opt.value}
-                className="den-pill-filter-chip"
+                className="cowork-pill-filter-chip"
                 data-active={readFilter === opt.value ? "" : undefined}
                 onClick={() => setReadFilter(opt.value)}
               >
@@ -286,27 +286,27 @@ function NotificationsPage() {
             ))}
           </div>
           {appFilter !== "all" ? (
-            <div className="den-inbox-mobile-active-filter den-mobile-only">
+            <div className="cowork-inbox-mobile-active-filter cowork-mobile-only">
               <button
                 type="button"
-                className="den-filter-chip-active-pill"
+                className="cowork-filter-chip-active-pill"
                 onClick={() => setAppFilter("all")}
               >
-                <span>{appFilter === "__system__" ? "Co-op 시스템" : appFilter}</span>
+                <span>{appFilter === "__system__" ? "Cowork 시스템" : appFilter}</span>
                 <Icon name="close" size={11} />
               </button>
             </div>
           ) : null}
         </div>
 
-        <div className="den-inbox-list-scroll" role="listbox" aria-label="받은 알림">
+        <div className="cowork-inbox-list-scroll" role="listbox" aria-label="받은 알림">
           {listQuery.isLoading ? (
-            <div className="den-inbox-center-state">
+            <div className="cowork-inbox-center-state">
               <Spinner size="s" label="알림 불러오는 중" />
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="den-inbox-center-state">
-              <DenEmptyState
+            <div className="cowork-inbox-center-state">
+              <CoworkEmptyState
                 size="s"
                 hideIllustration="desktop"
                 kind={searchText.trim() ? "search" : "all-done"}
@@ -330,29 +330,29 @@ function NotificationsPage() {
                   type="button"
                   role="option"
                   aria-selected={isSelected}
-                  className="den-inbox-row"
+                  className="cowork-inbox-row"
                   data-selected={isSelected ? "" : undefined}
                   data-unread={isUnread ? "" : undefined}
                   onClick={() => handleSelectItem(item)}
                 >
-                  <span className="den-inbox-row-dot-col" aria-hidden="true">
-                    {isUnread ? <span className="den-inbox-unread-dot" /> : null}
+                  <span className="cowork-inbox-row-dot-col" aria-hidden="true">
+                    {isUnread ? <span className="cowork-inbox-unread-dot" /> : null}
                   </span>
-                  <div className="den-inbox-row-content">
-                    <div className="den-inbox-row-top">
-                      <span className="den-inbox-row-title">{item.title}</span>
-                      <span className="den-inbox-row-time">
+                  <div className="cowork-inbox-row-content">
+                    <div className="cowork-inbox-row-top">
+                      <span className="cowork-inbox-row-title">{item.title}</span>
+                      <span className="cowork-inbox-row-time">
                         {formatRelativeDate(item.createdAt)}
                       </span>
                     </div>
-                    {item.body ? <p className="den-inbox-row-preview">{item.body}</p> : null}
-                    <div className="den-inbox-row-meta">
+                    {item.body ? <p className="cowork-inbox-row-preview">{item.body}</p> : null}
+                    <div className="cowork-inbox-row-meta">
                       <Badge variant="outlined" size="xs">
                         <Icon name={item.appSlug ? "grid" : "bell"} size={11} />
-                        <span>{item.appSlug ?? "Co-op"}</span>
+                        <span>{item.appSlug ?? "Cowork"}</span>
                       </Badge>
                       {item.deepLinkPath ? (
-                        <span className="den-inbox-row-link den-mono">{item.deepLinkPath}</span>
+                        <span className="cowork-inbox-row-link cowork-mono">{item.deepLinkPath}</span>
                       ) : null}
                     </div>
                   </div>
@@ -367,7 +367,7 @@ function NotificationsPage() {
         label="알림 목록 너비 조절"
         active={listDragging}
         edge="between"
-        className="den-desktop-only"
+        className="cowork-desktop-only"
         valueNow={listWidth}
         valueMin={listMinWidth}
         valueMax={listMaxWidth}
@@ -377,14 +377,14 @@ function NotificationsPage() {
       />
 
       {/* 우측 알림 상세 열 (풀블리드 본문 면) */}
-      <article className="den-inbox-detail-pane" aria-label="선택한 알림 상세">
-        <div className="den-inbox-pane-head den-desktop-only">
-          <div className="den-inbox-pane-head-left">
+      <article className="cowork-inbox-detail-pane" aria-label="선택한 알림 상세">
+        <div className="cowork-inbox-pane-head cowork-desktop-only">
+          <div className="cowork-inbox-pane-head-left">
             {activeItem ? (
               <>
                 <Badge color="brand" variant="filled" size="s">
                   <Icon name={activeItem.appSlug ? "grid" : "bell"} size={13} />
-                  <span>{activeItem.appSlug ?? "Co-op 시스템"}</span>
+                  <span>{activeItem.appSlug ?? "Cowork 시스템"}</span>
                 </Badge>
                 <Badge
                   color={activeItem.readAt ? "neutral" : "success"}
@@ -397,7 +397,7 @@ function NotificationsPage() {
             ) : null}
           </div>
 
-          <div className="den-inbox-pane-head-right">
+          <div className="cowork-inbox-pane-head-right">
             <Button
               variant="plain"
               size="s"
@@ -412,7 +412,7 @@ function NotificationsPage() {
               <Button
                 variant="plain"
                 size="s"
-                className="den-header-icon-btn"
+                className="cowork-header-icon-btn"
                 aria-label="알림 새로고침"
                 loading={listQuery.isFetching}
                 onClick={() => void listQuery.refetch()}
@@ -423,10 +423,10 @@ function NotificationsPage() {
           </div>
         </div>
 
-        <div className="den-inbox-detail-scroll">
+        <div className="cowork-inbox-detail-scroll">
           {!activeItem ? (
-            <div className="den-inbox-center-state">
-              <DenEmptyState
+            <div className="cowork-inbox-center-state">
+              <CoworkEmptyState
                 size="m"
                 stage
                 kind={
@@ -453,12 +453,12 @@ function NotificationsPage() {
               />
             </div>
           ) : (
-            <div className="den-inbox-detail-inner">
-              <header className="den-inbox-detail-head">
-                <div className="den-inbox-detail-mobile-meta den-mobile-only">
+            <div className="cowork-inbox-detail-inner">
+              <header className="cowork-inbox-detail-head">
+                <div className="cowork-inbox-detail-mobile-meta cowork-mobile-only">
                   <Badge color="brand" variant="filled" size="s">
                     <Icon name={activeItem.appSlug ? "grid" : "bell"} size={13} />
-                    <span>{activeItem.appSlug ?? "Co-op 시스템"}</span>
+                    <span>{activeItem.appSlug ?? "Cowork 시스템"}</span>
                   </Badge>
                   <Badge
                     color={activeItem.readAt ? "neutral" : "success"}
@@ -470,36 +470,36 @@ function NotificationsPage() {
                 </div>
 
                 <time
-                  className="den-inbox-detail-time"
+                  className="cowork-inbox-detail-time"
                   dateTime={activeItem.createdAt}
                   title={formatFullDateTime(activeItem.createdAt)}
                 >
                   {formatFullDateTime(activeItem.createdAt)}
                 </time>
-                <h2 className="den-inbox-detail-title">{activeItem.title}</h2>
+                <h2 className="cowork-inbox-detail-title">{activeItem.title}</h2>
               </header>
 
               <Divider decorative />
 
-              <div className="den-inbox-detail-body">
+              <div className="cowork-inbox-detail-body">
                 {activeItem.body ? (
-                  <p className="den-inbox-detail-text">{activeItem.body}</p>
+                  <p className="cowork-inbox-detail-text">{activeItem.body}</p>
                 ) : (
-                  <p className="den-muted">추가 본문 내용이 없는 알림입니다.</p>
+                  <p className="cowork-muted">추가 본문 내용이 없는 알림입니다.</p>
                 )}
               </div>
 
               {activeItem.appSlug ? (
-                <div className="den-inbox-deeplink-box">
-                  <div className="den-inbox-deeplink-meta">
-                    <span className="den-inbox-deeplink-icon" aria-hidden="true">
+                <div className="cowork-inbox-deeplink-box">
+                  <div className="cowork-inbox-deeplink-meta">
+                    <span className="cowork-inbox-deeplink-icon" aria-hidden="true">
                       <Icon name="compass" variant="duotone" size={18} />
                     </span>
-                    <div className="den-table-entity-text">
-                      <div className="den-table-title">
+                    <div className="cowork-table-entity-text">
+                      <div className="cowork-table-title">
                         탐색 워크스페이스에서 바로 이어서 처리
                       </div>
-                      <div className="den-table-sub den-mono">
+                      <div className="cowork-table-sub cowork-mono">
                         {activeItem.appSlug}
                         {activeItem.deepLinkPath ? ` · ${activeItem.deepLinkPath}` : ""}
                       </div>
@@ -552,7 +552,7 @@ function NotificationsPage() {
               defaultValue: "all",
               options: [
                 { value: "all", label: "모든 앱" },
-                { value: "__system__", label: "Co-op 시스템" },
+                { value: "__system__", label: "Cowork 시스템" },
                 ...appOptions.map((slug) => ({ value: slug, label: slug })),
               ],
               onChange: (next) => setAppFilter(next),

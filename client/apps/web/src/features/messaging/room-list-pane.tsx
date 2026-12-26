@@ -2,12 +2,12 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Spinner } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { resolveRoomPref } from "./room-prefs-adapter";
 import type { ChatRoomSummaryView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
 type RoomFilter = "all" | "channels" | "dm";
@@ -31,7 +31,7 @@ export function RoomListPane({
   onSelectRoom,
   onOpenNewRoom,
 }: RoomListPaneProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const [filter, setFilter] = useState<RoomFilter>("all");
   const [search, setSearch] = useState("");
 
@@ -52,16 +52,16 @@ export function RoomListPane({
 
   return (
     <section className="md:hidden w-full min-h-dvh bg-surface flex flex-col" aria-label="대화방 목록">
-      <header className="coop-mobile-bar">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar">
+        <div className="cowork-mobile-bar-left">
           <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
             대화
           </h1>
         </div>
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           <button
             type="button"
-            className="coop-liquid-primary-pill !w-9 !h-9 !p-0"
+            className="cowork-liquid-primary-pill !w-9 !h-9 !p-0"
             aria-label="새 대화 시작"
             onClick={onOpenNewRoom}
           >
@@ -69,7 +69,7 @@ export function RoomListPane({
           </button>
           <Link
             to="/account"
-            className="coop-liquid-glass-btn"
+            className="cowork-liquid-glass-btn"
             aria-label="내 계정 설정"
           >
             <Icon name="settings" size={16} />
@@ -90,7 +90,7 @@ export function RoomListPane({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="대화방, 메시지 검색"
-              className="coop-input pl-9"
+              className="cowork-input pl-9"
             />
           </div>
           <div className="flex items-center gap-1.5" role="tablist" aria-label="대화 필터">
@@ -126,7 +126,7 @@ export function RoomListPane({
           </div>
         ) : filteredRooms.length === 0 ? (
           <div className="px-5 py-10">
-            <DenEmptyState
+            <CoworkEmptyState
               size="s"
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "일치하는 대화가 없어요" : "아직 대화가 없어요"}
@@ -135,7 +135,7 @@ export function RoomListPane({
                 !search.trim() ? (
                   <button
                     type="button"
-                    className="coop-btn-secondary h-8"
+                    className="cowork-btn-secondary h-8"
                     onClick={onOpenNewRoom}
                   >
                     새 대화 시작
@@ -200,7 +200,7 @@ export function RoomListPane({
                             {room.title}
                           </span>
                           {isAgent ? (
-                            <span className="coop-ai-tag" aria-label="에이전트">
+                            <span className="cowork-ai-tag" aria-label="에이전트">
                               AI
                             </span>
                           ) : null}

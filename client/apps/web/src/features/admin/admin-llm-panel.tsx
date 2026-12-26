@@ -19,11 +19,11 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { LlmProviderType, LlmProviderView } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { StatusDotBadge } from "@/shared/ui/status-badge";
 import { TableRowMenu, type TableRowMenuItem } from "@/shared/ui/table-controls";
@@ -96,16 +96,16 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
   }));
 
   const providersQuery = useQuery({
-    queryKey: denQueryKeys.llmProviders,
-    queryFn: () => denApi.llmProviders.list(),
+    queryKey: coworkQueryKeys.llmProviders,
+    queryFn: () => coworkApi.llmProviders.list(),
   });
 
   const createMutation = useMutation({
-    mutationFn: denApi.llmProviders.create,
+    mutationFn: coworkApi.llmProviders.create,
     onSuccess: (created) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: `AI 서비스 '${created.name}'를 등록했습니다.`, color: "success" });
       setName("");
@@ -128,22 +128,22 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
     }: {
       id: string;
       payload: { isDefault?: boolean; enabled?: boolean };
-    }) => denApi.llmProviders.update(id, payload),
+    }) => coworkApi.llmProviders.update(id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: "AI 서비스 상태를 변경했습니다.", color: "success" });
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: denApi.llmProviders.remove,
+    mutationFn: coworkApi.llmProviders.remove,
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: "AI 서비스를 삭제했습니다.", color: "neutral" });
     },
@@ -165,7 +165,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
   const providers = providersQuery.data ?? [];
 
   return (
-    <div className="den-stack-m">
+    <div className="cowork-stack-m">
       <Callout color="brand" variant="filled-outlined" size="s">
         <strong>회사 공용 키 한 번으로 모든 봇이 동작해요</strong>
         <p>
@@ -174,7 +174,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
       </Callout>
 
       {providers.length === 0 ? (
-        <DenEmptyState
+        <CoworkEmptyState
           stage
           kind="empty"
           title="등록된 AI 서비스가 없습니다"
@@ -192,37 +192,37 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
           }
         />
       ) : (
-        <div className="den-table-canvas">
+        <div className="cowork-table-canvas">
           <Table size="m">
             <thead>
               <tr>
                 <th scope="col">AI 서비스</th>
                 <th scope="col">기본 모델</th>
                 <th scope="col">상태</th>
-                <th scope="col" className="den-table-action-col" aria-label="작업" />
+                <th scope="col" className="cowork-table-action-col" aria-label="작업" />
               </tr>
             </thead>
             <tbody>
               {providers.map((prov) => (
                 <tr key={prov.id}>
                   <td>
-                    <div className="den-table-entity">
+                    <div className="cowork-table-entity">
                       <div
-                        className="den-table-icon"
+                        className="cowork-table-icon"
                         data-tone={prov.isDefault ? "brand" : prov.enabled ? "success" : "neutral"}
                         aria-hidden="true"
                       >
                         <Icon name="sparkles" size={18} />
                       </div>
-                      <div className="den-table-entity-text">
-                        <div className="den-table-title">{prov.name}</div>
-                        <div className="den-table-sub">
+                      <div className="cowork-table-entity-text">
+                        <div className="cowork-table-title">{prov.name}</div>
+                        <div className="cowork-table-sub">
                           {PROVIDER_LABELS[prov.providerType]} ·{" "}
-                          <span className="den-table-sub-code">{prov.apiKeyHint}</span>
+                          <span className="cowork-table-sub-code">{prov.apiKeyHint}</span>
                           {prov.baseUrl ? (
                             <>
                               {" · "}
-                              <span className="den-table-sub-code">{prov.baseUrl}</span>
+                              <span className="cowork-table-sub-code">{prov.baseUrl}</span>
                             </>
                           ) : null}
                         </div>
@@ -230,7 +230,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
                     </div>
                   </td>
                   <td>
-                    <span className="den-table-sub-code">{prov.defaultModel}</span>
+                    <span className="cowork-table-sub-code">{prov.defaultModel}</span>
                   </td>
                   <td>
                     <StatusDotBadge
@@ -239,8 +239,8 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
                       {!prov.enabled ? "비활성" : prov.isDefault ? "기본값" : "활성"}
                     </StatusDotBadge>
                   </td>
-                  <td className="den-table-action-col">
-                    <div className="den-table-more-wrap">
+                  <td className="cowork-table-action-col">
+                    <div className="cowork-table-more-wrap">
                       <TableRowMenu
                         label={`${prov.name} 작업 메뉴`}
                         items={((): Array<TableRowMenuItem | "separator"> => {
@@ -292,10 +292,10 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
         </div>
       )}
 
-      <ModalDialog id="den-create-llm-provider" ref={dialogRef} size="m" label="AI 서비스 추가">
-        <form className="den-dialog-content" onSubmit={handleCreate}>
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">AI 서비스 등록</h2>
+      <ModalDialog id="cowork-create-llm-provider" ref={dialogRef} size="m" label="AI 서비스 추가">
+        <form className="cowork-dialog-content" onSubmit={handleCreate}>
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">AI 서비스 등록</h2>
             <Button
               type="button"
               variant="plain"
@@ -313,7 +313,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
           ) : null}
 
           <FieldGroup>
-            <div className="den-form-grid-2">
+            <div className="cowork-form-grid-2">
               <Field label="표시 이름" required>
                 <TextField
                   variant="filled"
@@ -346,7 +346,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
             </div>
 
             <Field label="기본 모델" required>
-              <div className="den-stack-xs">
+              <div className="cowork-stack-xs">
                 <Combobox
                   variant="filled"
                   size="m"
@@ -398,7 +398,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
             ) : (
               <button
                 type="button"
-                className="den-ghost-link"
+                className="cowork-ghost-link"
                 style={{ alignSelf: "flex-start" }}
                 onClick={() => setShowCustomBaseUrl(true)}
               >
@@ -420,8 +420,8 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
             </Field>
           </FieldGroup>
 
-          <div className="den-linear-footer">
-            <label className="den-switch-label">
+          <div className="cowork-linear-footer">
+            <label className="cowork-switch-label">
               <Switch
                 size="s"
                 checked={isDefault}
@@ -429,7 +429,7 @@ export function AdminLlmPanel({ actionRef }: AdminLlmPanelProps) {
               />
               <span>팀 기본 서비스로 지정</span>
             </label>
-            <div className="den-row">
+            <div className="cowork-row">
               <Button
                 type="button"
                 variant="plain"

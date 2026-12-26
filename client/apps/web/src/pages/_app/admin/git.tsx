@@ -15,7 +15,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -30,7 +30,7 @@ import type {
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -42,12 +42,12 @@ export const Route = createFileRoute("/_app/admin/git")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.gitConnections,
-        queryFn: () => denApi.git.listConnections(),
+        queryKey: coworkQueryKeys.gitConnections,
+        queryFn: () => coworkApi.git.listConnections(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.feedSources,
-        queryFn: () => denApi.catalog.listFeeds(),
+        queryKey: coworkQueryKeys.feedSources,
+        queryFn: () => coworkApi.catalog.listFeeds(),
       }),
     ]),
   component: AdminGitPage,
@@ -156,13 +156,13 @@ function AdminGitPage() {
   const [feedError, setFeedError] = useState<string | null>(null);
 
   const connectionsQuery = useQuery({
-    queryKey: denQueryKeys.gitConnections,
-    queryFn: () => denApi.git.listConnections(),
+    queryKey: coworkQueryKeys.gitConnections,
+    queryFn: () => coworkApi.git.listConnections(),
   });
 
   const feedsQuery = useQuery({
-    queryKey: denQueryKeys.feedSources,
-    queryFn: () => denApi.catalog.listFeeds(),
+    queryKey: coworkQueryKeys.feedSources,
+    queryFn: () => coworkApi.catalog.listFeeds(),
   });
 
   const activeBrowseConnId =
@@ -171,7 +171,7 @@ function AdminGitPage() {
   const remoteReposQuery = useQuery({
     queryKey: ["admin", "git", "remote-repos", activeBrowseConnId, debouncedBrowseSearch],
     queryFn: () =>
-      denApi.git.browseRemoteRepos(activeBrowseConnId!, {
+      coworkApi.git.browseRemoteRepos(activeBrowseConnId!, {
         q: debouncedBrowseSearch.trim() || undefined,
         page: 1,
         perPage: 30,
@@ -243,7 +243,7 @@ function AdminGitPage() {
 
   const verifyMutation = useMutation({
     mutationFn: () =>
-      denApi.git.verifyConnection({
+      coworkApi.git.verifyConnection({
         provider,
         authMethod,
         baseUrl: baseUrl.trim() || undefined,
@@ -267,7 +267,7 @@ function AdminGitPage() {
 
   const createConnMutation = useMutation({
     mutationFn: () =>
-      denApi.git.createConnection({
+      coworkApi.git.createConnection({
         name: connName.trim(),
         provider,
         authMethod,
@@ -279,7 +279,7 @@ function AdminGitPage() {
         pollIntervalSeconds: Number.parseInt(pollIntervalSeconds, 10) || 300,
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections });
       setCreatedConnId(created.connection.id);
       setCreatedWebhookUrl(created.connection.webhookUrl);
       setCreatedWebhookSecret(created.webhookSecret);
@@ -306,10 +306,10 @@ function AdminGitPage() {
   const updateConnMutation = useMutation({
     mutationFn: (payload: {
       id: string;
-      body: Parameters<typeof denApi.git.updateConnection>[1];
-    }) => denApi.git.updateConnection(payload.id, payload.body),
+      body: Parameters<typeof coworkApi.git.updateConnection>[1];
+    }) => coworkApi.git.updateConnection(payload.id, payload.body),
     onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections });
       toast.show({ title: `'${updated.name}' 설정을 저장했습니다.`, color: "success" });
       if (editingConn) {
         wizardDialogRef.current?.close();
@@ -323,9 +323,9 @@ function AdminGitPage() {
   });
 
   const deleteConnMutation = useMutation({
-    mutationFn: (id: string) => denApi.git.deleteConnection(id),
+    mutationFn: (id: string) => coworkApi.git.deleteConnection(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections });
       setPendingDeleteConn(null);
       toast.show({
         title: "Git 호스팅 연결을 삭제했습니다.",
@@ -336,9 +336,9 @@ function AdminGitPage() {
   });
 
   const rotateSecretMutation = useMutation({
-    mutationFn: (id: string) => denApi.git.rotateWebhookSecret(id),
+    mutationFn: (id: string) => coworkApi.git.rotateWebhookSecret(id),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections });
       setRevealedSecrets((prev) => ({ ...prev, [res.connectionId]: res.webhookSecret }));
       toast.show({
         title: "새 웹훅 시크릿을 발급했습니다.",
@@ -357,7 +357,7 @@ function AdminGitPage() {
       defaultBranch?: string;
       isPrivate?: boolean;
     }) =>
-      denApi.git.addRepo(params.connectionId, {
+      coworkApi.git.addRepo(params.connectionId, {
         repoFullName: params.repoFullName,
         cloneUrl: params.cloneUrl,
         webUrl: params.webUrl,
@@ -367,10 +367,10 @@ function AdminGitPage() {
       }),
     onSuccess: (added) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections }),
         queryClient.invalidateQueries({ queryKey: ["admin", "git", "remote-repos"] }),
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
       ]);
       toast.show({
         title: `'${added.repoFullName}' 저장소를 연결했습니다.`,
@@ -391,12 +391,12 @@ function AdminGitPage() {
   });
 
   const syncRepoMutation = useMutation({
-    mutationFn: (repoId: string) => denApi.git.syncRepo(repoId),
+    mutationFn: (repoId: string) => coworkApi.git.syncRepo(repoId),
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections }),
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
         queryClient.invalidateQueries({ queryKey: ["ontology"] }),
       ]);
       const pendingApps =
@@ -421,9 +421,9 @@ function AdminGitPage() {
 
   const removeRepoMutation = useMutation({
     mutationFn: ({ connId, repoId }: { connId: string; repoId: string }) =>
-      denApi.git.removeRepo(connId, repoId),
+      coworkApi.git.removeRepo(connId, repoId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.gitConnections });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.gitConnections });
       setPendingDeleteRepo(null);
       toast.show({ title: "저장소 추적을 해제했습니다.", color: "neutral" });
     },
@@ -432,9 +432,9 @@ function AdminGitPage() {
   // 공개 스킬 피드(Haekii 공식 스킬 포함) 뮤테이션
   const toggleFeedMutation = useMutation({
     mutationFn: ({ slug, enabled }: { slug: string; enabled: boolean }) =>
-      denApi.catalog.toggleFeed(slug, enabled),
+      coworkApi.catalog.toggleFeed(slug, enabled),
     onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedSources });
       toast.show({
         title: `'${updated.name}' 피드를 ${updated.enabled ? "활성화" : "비활성화"}했습니다.`,
         color: "success",
@@ -443,10 +443,10 @@ function AdminGitPage() {
   });
 
   const syncFeedMutation = useMutation({
-    mutationFn: denApi.catalog.syncFeed,
+    mutationFn: coworkApi.catalog.syncFeed,
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedSources }),
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
       ]);
       toast.show({
@@ -465,9 +465,9 @@ function AdminGitPage() {
   });
 
   const createFeedMutation = useMutation({
-    mutationFn: denApi.catalog.createFeed,
+    mutationFn: coworkApi.catalog.createFeed,
     onSuccess: (feed) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedSources });
       setFeedSlug("");
       setFeedName("");
       feedDialogRef.current?.close();
@@ -479,9 +479,9 @@ function AdminGitPage() {
   });
 
   const deleteFeedMutation = useMutation({
-    mutationFn: denApi.catalog.deleteFeed,
+    mutationFn: coworkApi.catalog.deleteFeed,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.feedSources });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedSources });
       setPendingDeleteFeed(null);
       toast.show({ title: "공개 피드 연결을 삭제했습니다.", color: "neutral" });
     },
@@ -561,7 +561,7 @@ function AdminGitPage() {
   const renderRemoteRepoPicker = (connectionId: string) => {
     const items = remoteReposQuery.data?.items ?? [];
     return (
-      <div className="den-stack-s">
+      <div className="cowork-stack-s">
         <TextField
           variant="filled"
           size="s"
@@ -573,7 +573,7 @@ function AdminGitPage() {
         />
 
         {remoteReposQuery.isLoading ? (
-          <div className="den-row" style={{ justifyContent: "center", padding: "24px 0" }}>
+          <div className="cowork-row" style={{ justifyContent: "center", padding: "24px 0" }}>
             <Spinner size="s" label="원격 저장소 불러오는 중" />
           </div>
         ) : remoteReposQuery.isError ? (
@@ -584,16 +584,16 @@ function AdminGitPage() {
             </p>
           </Callout>
         ) : items.length === 0 ? (
-          <div className="den-muted" style={{ padding: "12px 0", fontSize: "var(--hkui-sys-font-size-s)" }}>
+          <div className="cowork-muted" style={{ padding: "12px 0", fontSize: "var(--hkui-sys-font-size-s)" }}>
             조건에 맞는 원격 저장소가 없습니다.
           </div>
         ) : (
-          <div className="coop-git-repo-picker-list">
+          <div className="cowork-git-repo-picker-list">
             {items.map((repo: RemoteGitRepositoryItem) => (
-              <div key={repo.repoFullName} className="coop-git-repo-picker-row">
-                <div className="coop-git-repo-picker-meta">
-                  <div className="den-row" style={{ gap: "6px" }}>
-                    <span className="coop-git-repo-picker-name den-mono">{repo.repoFullName}</span>
+              <div key={repo.repoFullName} className="cowork-git-repo-picker-row">
+                <div className="cowork-git-repo-picker-meta">
+                  <div className="cowork-row" style={{ gap: "6px" }}>
+                    <span className="cowork-git-repo-picker-name cowork-mono">{repo.repoFullName}</span>
                     <Badge variant="outlined" size="xs">
                       {repo.defaultBranch}
                     </Badge>
@@ -604,7 +604,7 @@ function AdminGitPage() {
                     ) : null}
                   </div>
                   {repo.description ? (
-                    <span className="coop-git-repo-picker-desc">{repo.description}</span>
+                    <span className="cowork-git-repo-picker-desc">{repo.description}</span>
                   ) : null}
                 </div>
                 {repo.alreadyTracked ? (
@@ -650,38 +650,38 @@ function AdminGitPage() {
         { label: "Git 연동" },
       ]}
       maxWidth={1040}
-      description="사내 GitHub · GitLab · Gitea를 필요한 만큼 연결하면 스킬, 가이드, 인앱(coop-app.json), 온톨로지를 자동으로 동기화합니다."
+      description="사내 GitHub · GitLab · Gitea를 필요한 만큼 연결하면 스킬, 가이드, 인앱(cowork-app.json), 온톨로지를 자동으로 동기화합니다."
       create={
         <Button
           color="brand"
           variant="accent"
           size="s"
-          className="den-header-mobile-circle"
+          className="cowork-header-mobile-circle"
           aria-label="Git 호스팅 연결"
           title="Git 호스팅 연결"
           start={<Icon name="plus" size={18} />}
           onClick={openCreateWizard}
         >
-          <span className="den-desktop-only">Git 호스팅 연결</span>
+          <span className="cowork-desktop-only">Git 호스팅 연결</span>
         </Button>
       }
     >
-      <div className="den-flat-stack">
+      <div className="cowork-flat-stack">
         {/* 자동 발견 규약 요약 */}
-        <div className="coop-git-convention-grid">
-          <div className="coop-git-convention-item">
+        <div className="cowork-git-convention-grid">
+          <div className="cowork-git-convention-item">
             <strong>스킬 · 가이드</strong>
-            <span className="den-mono">skills/*/SKILL.md · guides/*.md</span>
+            <span className="cowork-mono">skills/*/SKILL.md · guides/*.md</span>
             <span>머지 즉시 익스텐션 &gt; 스킬에 자동 반영됩니다.</span>
           </div>
-          <div className="coop-git-convention-item">
+          <div className="cowork-git-convention-item">
             <strong>업무 인앱</strong>
-            <span className="den-mono">coop-app.json</span>
+            <span className="cowork-mono">cowork-app.json</span>
             <span>최초 감지는 미설치 대기, 스코프·도메인 변경 시 재승인됩니다.</span>
           </div>
-          <div className="coop-git-convention-item">
+          <div className="cowork-git-convention-item">
             <strong>온톨로지 · 영향도</strong>
-            <span className="den-mono">ontology/**/*.yaml</span>
+            <span className="cowork-mono">ontology/**/*.yaml</span>
             <span>관계 그래프와 MCP 영향도 인덱스를 읽기 전용으로 갱신합니다.</span>
           </div>
         </div>
@@ -692,11 +692,11 @@ function AdminGitPage() {
           description="GitHub(PAT · App), GitLab, Gitea 호스팅을 복수로 연결하고 저장소별 웹훅 또는 주기 폴링으로 자동 수집합니다."
         >
           {connectionsQuery.isLoading ? (
-            <div className="den-row" style={{ justifyContent: "center", padding: "40px 0" }}>
+            <div className="cowork-row" style={{ justifyContent: "center", padding: "40px 0" }}>
               <Spinner label="Git 호스팅 목록 불러오는 중" />
             </div>
           ) : connections.length === 0 ? (
-            <DenEmptyState
+            <CoworkEmptyState
               kind="empty"
               size="s"
               title="연결된 사내 Git 호스팅이 없습니다"
@@ -714,16 +714,16 @@ function AdminGitPage() {
               }
             />
           ) : (
-            <div className="coop-git-accordion-list">
+            <div className="cowork-git-accordion-list">
               {connections.map((conn) => {
                 const expanded = expandedIds.has(conn.id);
                 const meta = PROVIDER_META[conn.provider];
                 const revealed = revealedSecrets[conn.id];
 
                 return (
-                  <div key={conn.id} className="coop-git-accordion">
+                  <div key={conn.id} className="cowork-git-accordion">
                     <div
-                      className="coop-git-accordion-head"
+                      className="cowork-git-accordion-head"
                       role="button"
                       tabIndex={0}
                       aria-expanded={expanded}
@@ -735,12 +735,12 @@ function AdminGitPage() {
                         }
                       }}
                     >
-                      <div className="coop-git-accordion-left">
-                        <span className="coop-git-provider-badge" aria-hidden="true">
+                      <div className="cowork-git-accordion-left">
+                        <span className="cowork-git-provider-badge" aria-hidden="true">
                           {meta.short}
                         </span>
-                        <div className="coop-git-accordion-meta">
-                          <div className="coop-git-accordion-title">
+                        <div className="cowork-git-accordion-meta">
+                          <div className="cowork-git-accordion-title">
                             <span>{conn.name}</span>
                             <Badge variant="outlined" size="xs">
                               {meta.label}
@@ -762,16 +762,16 @@ function AdminGitPage() {
                                   : conn.verifiedAccount ?? "연결됨"}
                             </StatusDotBadge>
                           </div>
-                          <div className="coop-git-accordion-sub">
-                            <span className="den-mono">{conn.baseUrl}</span> · 추적 저장소{" "}
+                          <div className="cowork-git-accordion-sub">
+                            <span className="cowork-mono">{conn.baseUrl}</span> · 추적 저장소{" "}
                             {conn.repos.length}개 · 토큰{" "}
-                            <span className="den-mono">{conn.tokenHint}</span>
+                            <span className="cowork-mono">{conn.tokenHint}</span>
                           </div>
                         </div>
                       </div>
 
                       <div
-                        className="coop-git-accordion-right"
+                        className="cowork-git-accordion-right"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Button
@@ -826,32 +826,32 @@ function AdminGitPage() {
                     </div>
 
                     {expanded ? (
-                      <div className="coop-git-accordion-body">
+                      <div className="cowork-git-accordion-body">
                         {/* 웹훅 URL · Secret 복사 영역 */}
-                        <div className="coop-git-webhook-bar">
-                          <div className="den-stack-2xs" style={{ minWidth: 0 }}>
-                            <div className="den-row" style={{ gap: "6px" }}>
+                        <div className="cowork-git-webhook-bar">
+                          <div className="cowork-stack-2xs" style={{ minWidth: 0 }}>
+                            <div className="cowork-row" style={{ gap: "6px" }}>
                               <strong style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                                 Webhook URL
                               </strong>
-                              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                              <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                                 Push 이벤트 시 즉시 동기화 (방화벽 내부는 {conn.pollIntervalSeconds}초 주기 ETag 폴링)
                               </span>
                             </div>
-                            <span className="coop-git-webhook-url" title={conn.webhookUrl}>
+                            <span className="cowork-git-webhook-url" title={conn.webhookUrl}>
                               {conn.webhookUrl}
                             </span>
                             {revealed ? (
-                              <span className="coop-git-webhook-url">
+                              <span className="cowork-git-webhook-url">
                                 Secret (1회 표시): {revealed}
                               </span>
                             ) : (
-                              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-                                Secret: <code className="den-mono">{conn.webhookSecretHint}</code>
+                              <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                                Secret: <code className="cowork-mono">{conn.webhookSecretHint}</code>
                               </span>
                             )}
                           </div>
-                          <div className="den-row" style={{ gap: "6px" }}>
+                          <div className="cowork-row" style={{ gap: "6px" }}>
                             <Button
                               type="button"
                               variant="outlined"
@@ -891,8 +891,8 @@ function AdminGitPage() {
 
                         {/* 추적 저장소 목록 */}
                         {conn.repos.length === 0 ? (
-                          <div className="den-row-between" style={{ padding: "8px 0" }}>
-                            <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-s)" }}>
+                          <div className="cowork-row-between" style={{ padding: "8px 0" }}>
+                            <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-s)" }}>
                               아직 추적 중인 저장소가 없습니다. 저장소 찾기(Browse)로 추가하세요.
                             </span>
                             <Button
@@ -907,14 +907,14 @@ function AdminGitPage() {
                             </Button>
                           </div>
                         ) : (
-                          <div className="den-table-canvas">
+                          <div className="cowork-table-canvas">
                             <Table size="s">
                               <thead>
                                 <tr>
                                   <th scope="col">저장소 · 브랜치</th>
                                   <th scope="col">발견된 자산</th>
                                   <th scope="col">상태</th>
-                                  <th scope="col" className="coop-git-repo-action-col" aria-label="작업" />
+                                  <th scope="col" className="cowork-git-repo-action-col" aria-label="작업" />
                                 </tr>
                               </thead>
                               <tbody>
@@ -925,18 +925,18 @@ function AdminGitPage() {
                                   return (
                                     <tr key={repo.id}>
                                       <td>
-                                        <div className="den-table-entity-text">
-                                          <div className="den-table-title den-mono">
+                                        <div className="cowork-table-entity-text">
+                                          <div className="cowork-table-title cowork-mono">
                                             {repo.repoFullName}
                                           </div>
-                                          <div className="den-table-sub">
-                                            <span className="den-table-sub-code">
+                                          <div className="cowork-table-sub">
+                                            <span className="cowork-table-sub-code">
                                               {repo.defaultBranch}
                                             </span>
                                             {repo.lastSyncedCommit ? (
                                               <>
                                                 {" · "}
-                                                <span className="den-table-sub-code">
+                                                <span className="cowork-table-sub-code">
                                                   {repo.lastSyncedCommit.slice(0, 7)}
                                                 </span>
                                               </>
@@ -953,7 +953,7 @@ function AdminGitPage() {
                                         </div>
                                       </td>
                                       <td>
-                                        <div className="den-row" style={{ gap: "4px", flexWrap: "wrap" }}>
+                                        <div className="cowork-row" style={{ gap: "4px", flexWrap: "wrap" }}>
                                           <Badge variant="outlined" size="xs">
                                             스킬 {repo.lastSyncSummary.skills}
                                           </Badge>
@@ -976,7 +976,7 @@ function AdminGitPage() {
                                         </div>
                                       </td>
                                       <td>
-                                        <div className="den-table-entity-text">
+                                        <div className="cowork-table-entity-text">
                                           <StatusDotBadge
                                             color={
                                               repo.lastSyncStatus === "success"
@@ -990,7 +990,7 @@ function AdminGitPage() {
                                           </StatusDotBadge>
                                           {repo.lastSyncError ? (
                                             <span
-                                              className="den-table-sub"
+                                              className="cowork-table-sub"
                                               title={repo.lastSyncError}
                                             >
                                               {repo.lastSyncError}
@@ -998,8 +998,8 @@ function AdminGitPage() {
                                           ) : null}
                                         </div>
                                       </td>
-                                      <td className="coop-git-repo-action-col">
-                                        <div className="coop-git-repo-actions">
+                                      <td className="cowork-git-repo-action-col">
+                                        <div className="cowork-git-repo-actions">
                                           <Button
                                             type="button"
                                             size="xs"
@@ -1065,14 +1065,14 @@ function AdminGitPage() {
           {feedsQuery.isLoading ? (
             <Spinner size="s" label="공개 피드 목록 불러오는 중" />
           ) : feeds.length === 0 ? (
-            <DenEmptyState
+            <CoworkEmptyState
               size="s"
               kind="empty"
               title="등록된 공개 스킬 피드가 없습니다"
               description="공개 Git 저장소 URL을 연결해 외부 커뮤니티 스킬을 단방향으로 가져오세요."
             />
           ) : (
-            <div className="den-table-canvas">
+            <div className="cowork-table-canvas">
               <Table size="m">
                 <thead>
                   <tr>
@@ -1082,7 +1082,7 @@ function AdminGitPage() {
                     <th scope="col" data-align="end">
                       구독
                     </th>
-                    <th scope="col" className="den-table-action-col" aria-label="작업" />
+                    <th scope="col" className="cowork-table-action-col" aria-label="작업" />
                   </tr>
                 </thead>
                 <tbody>
@@ -1091,16 +1091,16 @@ function AdminGitPage() {
                     return (
                       <tr key={feed.id}>
                         <td>
-                          <div className="den-table-entity">
+                          <div className="cowork-table-entity">
                             <div
-                              className="den-table-icon"
+                              className="cowork-table-icon"
                               data-tone={isOfficial ? "brand" : "neutral"}
                               aria-hidden="true"
                             >
                               <Icon name={isOfficial ? "sparkles" : "globe"} size={18} />
                             </div>
-                            <div className="den-table-entity-text">
-                              <div className="den-table-title">
+                            <div className="cowork-table-entity-text">
+                              <div className="cowork-table-title">
                                 {feed.name}{" "}
                                 {isOfficial ? (
                                   <Badge color="brand" variant="filled-outlined" size="xs">
@@ -1108,15 +1108,15 @@ function AdminGitPage() {
                                   </Badge>
                                 ) : null}
                               </div>
-                              <div className="den-table-sub">
-                                <span className="den-table-sub-code">{feed.repoUrl}</span> ·{" "}
-                                <span className="den-table-sub-code">{feed.gitRef}</span>
+                              <div className="cowork-table-sub">
+                                <span className="cowork-table-sub-code">{feed.repoUrl}</span> ·{" "}
+                                <span className="cowork-table-sub-code">{feed.gitRef}</span>
                               </div>
                             </div>
                           </div>
                         </td>
                         <td>
-                          <span className="den-table-sub-code">{feed.paths.join(", ")}</span>
+                          <span className="cowork-table-sub-code">{feed.paths.join(", ")}</span>
                         </td>
                         <td>
                           <StatusDotBadge
@@ -1144,8 +1144,8 @@ function AdminGitPage() {
                             }
                           />
                         </td>
-                        <td className="den-table-action-col">
-                          <div className="den-row" style={{ gap: "4px", justifyContent: "flex-end" }}>
+                        <td className="cowork-table-action-col">
+                          <div className="cowork-row" style={{ gap: "4px", justifyContent: "flex-end" }}>
                             <Button
                               type="button"
                               size="xs"
@@ -1186,15 +1186,15 @@ function AdminGitPage() {
 
       {/* Kaneo식 2단계 Git 호스팅 연결 마법사 모달 */}
       <ModalDialog
-        id="coop-git-connection-wizard"
+        id="cowork-git-connection-wizard"
         ref={wizardDialogRef}
         size="l"
         label={editingConn ? "Git 호스팅 연결 수정" : "Git 호스팅 연결"}
       >
-        <form className="den-dialog-content" onSubmit={handleWizardSubmit}>
-          <div className="den-row-between">
-            <div className="den-row" style={{ gap: "8px" }}>
-              <h2 className="den-dialog-title">
+        <form className="cowork-dialog-content" onSubmit={handleWizardSubmit}>
+          <div className="cowork-row-between">
+            <div className="cowork-row" style={{ gap: "8px" }}>
+              <h2 className="cowork-dialog-title">
                 {editingConn ? `${editingConn.name} 설정 수정` : "Git 호스팅 연결"}
               </h2>
               {!editingConn ? (
@@ -1235,14 +1235,14 @@ function AdminGitPage() {
             <FieldGroup>
               {!editingConn ? (
                 <Field label="Git 호스팅 선택" required>
-                  <div className="coop-git-provider-grid">
+                  <div className="cowork-git-provider-grid">
                     {(["github", "gitlab", "gitea"] as const).map((p) => {
                       const info = PROVIDER_META[p];
                       return (
                         <button
                           key={p}
                           type="button"
-                          className="coop-git-provider-choice"
+                          className="cowork-git-provider-choice"
                           data-active={provider === p ? "" : undefined}
                           onClick={() => {
                             setProvider(p);
@@ -1252,7 +1252,7 @@ function AdminGitPage() {
                           }}
                         >
                           <strong>{info.label}</strong>
-                          <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                          <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                             {info.desc}
                           </span>
                         </button>
@@ -1281,7 +1281,7 @@ function AdminGitPage() {
                 </Field>
               ) : null}
 
-              <div className="den-form-grid-2">
+              <div className="cowork-form-grid-2">
                 <Field label="연결 표시 이름" required>
                   <TextField
                     variant="filled"
@@ -1325,7 +1325,7 @@ function AdminGitPage() {
               </Field>
 
               {provider === "github" && authMethod === "github_app" ? (
-                <div className="den-form-grid-2">
+                <div className="cowork-form-grid-2">
                   <Field label="GitHub App ID (선택)">
                     <TextField
                       variant="filled"
@@ -1350,7 +1350,7 @@ function AdminGitPage() {
                 description={PROVIDER_META[provider].tokenGuide}
                 required={!editingConn}
               >
-                <div className="den-row" style={{ gap: "8px" }}>
+                <div className="cowork-row" style={{ gap: "8px" }}>
                   <TextField
                     variant="filled"
                     type="password"
@@ -1381,7 +1381,7 @@ function AdminGitPage() {
                 </div>
               </Field>
 
-              <label className="den-switch-label">
+              <label className="cowork-switch-label">
                 <Switch
                   size="s"
                   checked={allowPrivateNetwork}
@@ -1404,17 +1404,17 @@ function AdminGitPage() {
               ) : null}
             </FieldGroup>
           ) : (
-            <div className="den-stack-m">
+            <div className="cowork-stack-m">
               {createdWebhookUrl && createdWebhookSecret ? (
-                <div className="coop-git-webhook-bar">
-                  <div className="den-stack-2xs" style={{ minWidth: 0 }}>
+                <div className="cowork-git-webhook-bar">
+                  <div className="cowork-stack-2xs" style={{ minWidth: 0 }}>
                     <strong style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                       Webhook URL · Secret (지금 1회 표시)
                     </strong>
-                    <span className="coop-git-webhook-url">{createdWebhookUrl}</span>
-                    <span className="coop-git-webhook-url">Secret: {createdWebhookSecret}</span>
+                    <span className="cowork-git-webhook-url">{createdWebhookUrl}</span>
+                    <span className="cowork-git-webhook-url">Secret: {createdWebhookSecret}</span>
                   </div>
-                  <div className="den-row" style={{ gap: "6px" }}>
+                  <div className="cowork-row" style={{ gap: "6px" }}>
                     <Button
                       type="button"
                       size="xs"
@@ -1441,9 +1441,9 @@ function AdminGitPage() {
           )}
 
           {editingConn ? (
-            <div className="den-linear-footer">
+            <div className="cowork-linear-footer">
               <span />
-              <div className="den-row">
+              <div className="cowork-row">
                 <Button
                   type="button"
                   variant="plain"
@@ -1475,8 +1475,8 @@ function AdminGitPage() {
               onNext={() => createConnMutation.mutate()}
             />
           ) : (
-            <div className="den-linear-footer">
-              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+            <div className="cowork-linear-footer">
+              <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                 저장소는 나중에 아코디언 행의 &lsquo;저장소 찾기&rsquo;에서 언제든 추가할 수 있습니다.
               </span>
               <Button
@@ -1495,17 +1495,17 @@ function AdminGitPage() {
 
       {/* 원격 저장소 Browse 피커 모달 */}
       <ModalDialog
-        id="coop-git-browse-dialog"
+        id="cowork-git-browse-dialog"
         ref={browseDialogRef}
         size="l"
         label="추적할 저장소 선택"
         onClose={() => setBrowseTargetConn(null)}
       >
         {browseTargetConn ? (
-          <div className="den-dialog-content">
-            <div className="den-row-between">
-              <div className="den-row" style={{ gap: "8px" }}>
-                <h2 className="den-dialog-title">{browseTargetConn.name} — 저장소 선택</h2>
+          <div className="cowork-dialog-content">
+            <div className="cowork-row-between">
+              <div className="cowork-row" style={{ gap: "8px" }}>
+                <h2 className="cowork-dialog-title">{browseTargetConn.name} — 저장소 선택</h2>
                 <Badge variant="outlined" size="xs">
                   {PROVIDER_META[browseTargetConn.provider].label}
                 </Badge>
@@ -1524,7 +1524,7 @@ function AdminGitPage() {
             {renderRemoteRepoPicker(browseTargetConn.id)}
 
             <form
-              className="den-stack-xs"
+              className="cowork-stack-xs"
               style={{
                 paddingTop: "var(--hkui-sys-space-s)",
                 borderTop: "1px solid var(--hkui-sys-color-border-subtle)",
@@ -1534,7 +1534,7 @@ function AdminGitPage() {
               <strong style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                 저장소 직접 입력 (목록에 없는 저장소)
               </strong>
-              <div className="den-row" style={{ gap: "8px", flexWrap: "wrap" }}>
+              <div className="cowork-row" style={{ gap: "8px", flexWrap: "wrap" }}>
                 <TextField
                   variant="filled"
                   size="s"
@@ -1575,10 +1575,10 @@ function AdminGitPage() {
       </ModalDialog>
 
       {/* 공개 스킬 피드 추가 모달 */}
-      <ModalDialog id="coop-create-public-feed" ref={feedDialogRef} size="m" label="공개 스킬 피드 추가">
-        <form className="den-dialog-content" onSubmit={handleCreateFeed}>
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">공개 스킬 피드 추가</h2>
+      <ModalDialog id="cowork-create-public-feed" ref={feedDialogRef} size="m" label="공개 스킬 피드 추가">
+        <form className="cowork-dialog-content" onSubmit={handleCreateFeed}>
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">공개 스킬 피드 추가</h2>
             <Button
               type="button"
               variant="plain"
@@ -1595,7 +1595,7 @@ function AdminGitPage() {
             </Callout>
           ) : null}
           <FieldGroup>
-            <div className="den-form-grid-2">
+            <div className="cowork-form-grid-2">
               <Field label="표시 이름" required>
                 <TextField
                   variant="filled"
@@ -1623,7 +1623,7 @@ function AdminGitPage() {
                 required
               />
             </Field>
-            <div className="den-form-grid-2">
+            <div className="cowork-form-grid-2">
               <Field label="브랜치 / 태그" required>
                 <TextField
                   variant="filled"
@@ -1642,9 +1642,9 @@ function AdminGitPage() {
               </Field>
             </div>
           </FieldGroup>
-          <div className="den-linear-footer">
+          <div className="cowork-linear-footer">
             <span />
-            <div className="den-row">
+            <div className="cowork-row">
               <Button
                 type="button"
                 variant="plain"
@@ -1695,7 +1695,7 @@ function AdminGitPage() {
         description={
           pendingDeleteRepo ? (
             <>
-              <code className="den-mono">{pendingDeleteRepo.repo.repoFullName}</code> 저장소의 자동
+              <code className="cowork-mono">{pendingDeleteRepo.repo.repoFullName}</code> 저장소의 자동
               동기화를 중단합니다.
             </>
           ) : null

@@ -32,12 +32,16 @@ export class McpController {
       mcpContext = await this.guardService.authenticateAndBindRequest({
         authHeader: McpController.firstHeader(req.headers.authorization),
         queryProjectSlug: query.project,
-        headerProjectSlug: McpController.firstHeader(req.headers["x-den-project"]),
-        headerMarkerToken: McpController.firstHeader(req.headers["x-den-project-marker"]),
+        headerProjectSlug: McpController.firstHeader(
+          req.headers["x-cowork-project"] ?? req.headers["x-den-project"],
+        ),
+        headerMarkerToken: McpController.firstHeader(
+          req.headers["x-cowork-project-marker"] ?? req.headers["x-den-project-marker"],
+        ),
       });
     } catch (err) {
       if (err instanceof BusinessException && err.errorCode.httpStatus === 401) {
-        const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+        const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
         reply.header(
           "WWW-Authenticate",
           `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource", scope="${MCP_OAUTH_SCOPES.join(" ")}"`,

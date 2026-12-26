@@ -8,7 +8,7 @@ import {
   hasUsableActiveHost,
   saveActiveHostSession,
 } from "@/features/hosts/host-catalog-store";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AuthUserWithOptionalTokenView,
@@ -19,7 +19,7 @@ import type {
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
 function deviceTypeIcon(type: DeviceType): IconName {
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/login")({
     }
     let needsSetup = false;
     try {
-      const status = await denApi.auth.setupStatus();
+      const status = await coworkApi.auth.setupStatus();
       needsSetup = status.needsSetup;
     } catch {
       // 서버 일시 오류 시 로그인 화면을 그대로 엽니다.
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/login")({
     if (needsSetup) {
       throw redirect({ to: "/setup" });
     }
-    const existingState = context.queryClient.getQueryState(denQueryKeys.me);
+    const existingState = context.queryClient.getQueryState(coworkQueryKeys.me);
     if (
       existingState?.status === "error" &&
       Date.now() - existingState.errorUpdatedAt < 5_000
@@ -127,7 +127,7 @@ function LoginPage() {
         expiresAt: user.expiresAt ?? null,
       });
     }
-    queryClient.setQueryData(denQueryKeys.me, user);
+    queryClient.setQueryData(coworkQueryKeys.me, user);
     toast.show({
       title: `${user.displayName}님, 반가워요`,
       color: "success",
@@ -169,7 +169,7 @@ function LoginPage() {
     setMfaNotice(null);
     setSubmitting(true);
     try {
-      const result = await denApi.auth.login(email, password);
+      const result = await coworkApi.auth.login(email, password);
       await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
@@ -188,7 +188,7 @@ function LoginPage() {
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      const result = await denApi.auth.verifyMfa(mfaChallenge.mfaToken, mfaCode.trim());
+      const result = await coworkApi.auth.verifyMfa(mfaChallenge.mfaToken, mfaCode.trim());
       await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
@@ -207,7 +207,7 @@ function LoginPage() {
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      const user = await denApi.auth.resolveDeviceLimit(
+      const user = await coworkApi.auth.resolveDeviceLimit(
         deviceChallenge.challengeToken,
         selectedRevokeId,
       );
@@ -228,7 +228,7 @@ function LoginPage() {
     setErrorMessage(null);
     setResending(true);
     try {
-      const res = await denApi.auth.resendMfa(mfaChallenge.mfaToken);
+      const res = await coworkApi.auth.resendMfa(mfaChallenge.mfaToken);
       setMfaNotice(
         res.devCode
           ? `새 인증 코드가 발급됐어요: ${res.devCode}`
@@ -253,7 +253,7 @@ function LoginPage() {
       footer={
         <>
           <div className="flex items-center gap-2 shrink-0 min-w-0">
-            <CoopEntryBrandMark branding={branding} />
+            <CoworkEntryBrandMark branding={branding} />
             <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
           </div>
           {isDesktopRuntime() ? (
@@ -390,7 +390,7 @@ function LoginPage() {
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="6자리 숫자 코드"
-              className="coop-input h-12 md:h-11 px-4 font-mono tracking-[0.14em]"
+              className="cowork-input h-12 md:h-11 px-4 font-mono tracking-[0.14em]"
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               required
@@ -445,7 +445,7 @@ function LoginPage() {
               autoComplete="email"
               aria-label="이메일"
               placeholder="name@company.com"
-              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -459,7 +459,7 @@ function LoginPage() {
               autoComplete="current-password"
               aria-label="비밀번호"
               placeholder="비밀번호"
-              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

@@ -10,7 +10,7 @@ import {
 } from "@haekii-studio/ui-react";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
-import { DenRichDocument } from "@/shared/ui/rich-editor/den-rich-document";
+import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
 import {
   extractMarkdownHeadings,
   resolveRelativeDocPath,
@@ -116,7 +116,7 @@ function extractHtmlHeadings(html: string, prefix: string): Array<{ id: string; 
 }
 
 /**
- * Co-op 공용 집중 문서 리더.
+ * Cowork 공용 집중 문서 리더.
  * - 다중 파일 스킬은 좌측 파일 트리 + 중앙 68~72ch 집중 본문 + 우측 접이식 목차·인스펙터로 표시합니다.
  * - 단일 문서(가이드·온톨로지)는 좌측 트리 없이 중앙 본문 + 우측 목차로 집중도를 높입니다.
  * - 상단 '집중 읽기' 버튼으로 양쪽 패널을 한 번에 접고 넓게 볼 수 있습니다.
@@ -245,32 +245,32 @@ export function DocumentReader({
   const showRightRail = hasInspectorContent && showInspector && !focusMode;
 
   const renderFileTree = () => (
-    <nav className="coop-reader-tree" aria-label="문서 파일 탐색">
-      <div className="coop-reader-rail-head">
+    <nav className="cowork-reader-tree" aria-label="문서 파일 탐색">
+      <div className="cowork-reader-rail-head">
         <span>파일 ({files.length})</span>
       </div>
-      <div className="coop-reader-tree-list">
+      <div className="cowork-reader-tree-list">
         {rootItems.map((file) => (
           <button
             key={file.path}
             type="button"
-            className="coop-reader-tree-item"
+            className="cowork-reader-tree-item"
             data-active={file.path === activePath ? "" : undefined}
             onClick={() => handleSelectFileAndCloseSheet(file.path)}
           >
-            <span className="coop-reader-role-dot" data-role={file.role} aria-hidden="true" />
-            <span className="coop-reader-tree-label">{file.label}</span>
-            {file.meta ? <span className="coop-reader-tree-meta">{file.meta}</span> : null}
+            <span className="cowork-reader-role-dot" data-role={file.role} aria-hidden="true" />
+            <span className="cowork-reader-tree-label">{file.label}</span>
+            {file.meta ? <span className="cowork-reader-tree-meta">{file.meta}</span> : null}
           </button>
         ))}
 
         {folders.map((group) => {
           const collapsed = collapsedFolders.has(group.folder);
           return (
-            <div key={group.folder} className="coop-reader-folder-group">
+            <div key={group.folder} className="cowork-reader-folder-group">
               <button
                 type="button"
-                className="coop-reader-folder-toggle"
+                className="cowork-reader-folder-toggle"
                 aria-expanded={!collapsed}
                 onClick={() => handleToggleFolder(group.folder)}
               >
@@ -279,23 +279,23 @@ export function DocumentReader({
                 <span>{group.folder}/</span>
               </button>
               {!collapsed ? (
-                <div className="coop-reader-folder-children">
+                <div className="cowork-reader-folder-children">
                   {group.items.map((file) => (
                     <button
                       key={file.path}
                       type="button"
-                      className="coop-reader-tree-item coop-reader-tree-item-nested"
+                      className="cowork-reader-tree-item cowork-reader-tree-item-nested"
                       data-active={file.path === activePath ? "" : undefined}
                       onClick={() => handleSelectFileAndCloseSheet(file.path)}
                     >
                       <span
-                        className="coop-reader-role-dot"
+                        className="cowork-reader-role-dot"
                         data-role={file.role}
                         aria-hidden="true"
                       />
-                      <span className="coop-reader-tree-label">{file.label}</span>
+                      <span className="cowork-reader-tree-label">{file.label}</span>
                       {file.meta ? (
-                        <span className="coop-reader-tree-meta">{file.meta}</span>
+                        <span className="cowork-reader-tree-meta">{file.meta}</span>
                       ) : null}
                     </button>
                   ))}
@@ -309,20 +309,20 @@ export function DocumentReader({
   );
 
   const renderInspectorBody = () => (
-    <div className="coop-reader-inspector-body">
+    <div className="cowork-reader-inspector-body">
       {inspectorMeta}
 
       {headings.length > 0 ? (
-        <section className="coop-reader-insp-section" aria-label="문서 목차">
-          <div className="coop-reader-rail-head">
+        <section className="cowork-reader-insp-section" aria-label="문서 목차">
+          <div className="cowork-reader-rail-head">
             <span>이 문서의 목차</span>
           </div>
-          <ul className="coop-reader-toc">
+          <ul className="cowork-reader-toc">
             {headings.map((h) => (
               <li key={h.id} data-level={h.level}>
                 <button
                   type="button"
-                  className="coop-reader-toc-link"
+                  className="cowork-reader-toc-link"
                   data-active={activeHeadingId === h.id ? "" : undefined}
                   onClick={() => handleScrollToHeading(h.id)}
                 >
@@ -335,20 +335,20 @@ export function DocumentReader({
       ) : null}
 
       {relatedFiles.length > 0 ? (
-        <section className="coop-reader-insp-section" aria-label="연결된 문서">
-          <div className="coop-reader-rail-head">
+        <section className="cowork-reader-insp-section" aria-label="연결된 문서">
+          <div className="cowork-reader-rail-head">
             <span>연결된 지침 ({relatedFiles.length})</span>
           </div>
-          <div className="coop-reader-rel-list">
+          <div className="cowork-reader-rel-list">
             {relatedFiles.map((rel) => (
               <button
                 key={rel.path}
                 type="button"
-                className="coop-reader-rel-item"
+                className="cowork-reader-rel-item"
                 onClick={() => handleSelectFileAndCloseSheet(rel.path)}
               >
-                <span className="coop-reader-rel-name den-mono">{rel.label}</span>
-                {rel.hint ? <span className="coop-reader-rel-hint">{rel.hint}</span> : null}
+                <span className="cowork-reader-rel-name cowork-mono">{rel.label}</span>
+                {rel.hint ? <span className="cowork-reader-rel-hint">{rel.hint}</span> : null}
               </button>
             ))}
           </div>
@@ -356,46 +356,46 @@ export function DocumentReader({
       ) : null}
 
       {ontologyRefs.length > 0 ? (
-        <section className="coop-reader-insp-section" aria-label="연결된 온톨로지">
-          <div className="coop-reader-rail-head">
+        <section className="cowork-reader-insp-section" aria-label="연결된 온톨로지">
+          <div className="cowork-reader-rail-head">
             <span>연결된 온톨로지 ({ontologyRefs.length})</span>
           </div>
-          <div className="coop-reader-rel-list">
+          <div className="cowork-reader-rel-list">
             {ontologyRefs.map((ref) => (
               <Link
                 key={`${ref.targetEntityKey}-${ref.refField}`}
                 to="/ontology/$entityKey"
                 params={{ entityKey: ref.targetEntityKey }}
-                className="coop-reader-rel-item"
+                className="cowork-reader-rel-item"
                 onClick={() => setMobileSheetOpen(false)}
               >
-                <span className="coop-reader-rel-name den-mono">{ref.targetEntityKey}</span>
-                <span className="coop-reader-rel-hint">{ref.refField}</span>
+                <span className="cowork-reader-rel-name cowork-mono">{ref.targetEntityKey}</span>
+                <span className="cowork-reader-rel-hint">{ref.refField}</span>
               </Link>
             ))}
           </div>
         </section>
       ) : null}
 
-      {inspectorFooter ? <div className="coop-reader-insp-footer">{inspectorFooter}</div> : null}
+      {inspectorFooter ? <div className="cowork-reader-insp-footer">{inspectorFooter}</div> : null}
     </div>
   );
 
   return (
     <div
-      className="coop-reader-shell"
+      className="cowork-reader-shell"
       data-focus={focusMode ? "" : undefined}
       data-left={showLeftRail ? "" : undefined}
       data-right={showRightRail ? "" : undefined}
     >
       {/* 상단 얇은 리더 컨트롤 바 */}
-      <div className="coop-reader-topbar">
-        <div className="coop-reader-crumb">
-          <span className="coop-reader-crumb-root">{collectionTitle}</span>
-          <span className="coop-reader-crumb-sep" aria-hidden="true">
+      <div className="cowork-reader-topbar">
+        <div className="cowork-reader-crumb">
+          <span className="cowork-reader-crumb-root">{collectionTitle}</span>
+          <span className="cowork-reader-crumb-sep" aria-hidden="true">
             /
           </span>
-          <span className="coop-reader-crumb-path den-mono">{activePath}</span>
+          <span className="cowork-reader-crumb-path cowork-mono">{activePath}</span>
           {activeRoleLabel ? (
             <Badge variant="filled" color="neutral" size="xs">
               {activeRoleLabel}
@@ -403,7 +403,7 @@ export function DocumentReader({
           ) : null}
         </div>
 
-        <div className="coop-reader-controls">
+        <div className="cowork-reader-controls">
           {contentFormat === "markdown" ? (
             <SegmentedControl
               label="문서 보기 형식"
@@ -435,7 +435,7 @@ export function DocumentReader({
           {hasFileTree || hasInspectorContent ? (
             <button
               type="button"
-              className="coop-reader-mobile-drawer-btn"
+              className="cowork-reader-mobile-drawer-btn"
               onClick={() => setMobileSheetOpen(true)}
             >
               <Icon name="sidebar" size={14} />
@@ -451,7 +451,7 @@ export function DocumentReader({
               type="button"
               variant={showInspector && !focusMode ? "filled" : "plain"}
               size="xs"
-              className="coop-reader-desktop-only"
+              className="cowork-reader-desktop-only"
               start={<Icon name="sidebar" size={14} />}
               onClick={() => {
                 if (focusMode) {
@@ -471,7 +471,7 @@ export function DocumentReader({
             variant={focusMode ? "filled" : "plain"}
             color={focusMode ? "brand" : "neutral"}
             size="xs"
-            className="coop-reader-desktop-only"
+            className="cowork-reader-desktop-only"
             start={<Icon name={focusMode ? "close" : "maximize"} size={14} />}
             onClick={() => setFocusMode((prev) => !prev)}
           >
@@ -481,19 +481,19 @@ export function DocumentReader({
       </div>
 
       {/* 본문 3열(파일 트리 · 집중 읽기 캔버스 · 인스펙터) */}
-      <div className="coop-reader-body">
-        {showLeftRail ? <aside className="coop-reader-left">{renderFileTree()}</aside> : null}
+      <div className="cowork-reader-body">
+        {showLeftRail ? <aside className="cowork-reader-left">{renderFileTree()}</aside> : null}
 
-        <article className="coop-reader-canvas" ref={proseRef}>
-          <div className="coop-reader-prose">
+        <article className="cowork-reader-canvas" ref={proseRef}>
+          <div className="cowork-reader-prose">
             {loading ? (
-              <div className="coop-reader-loading">
+              <div className="cowork-reader-loading">
                 <Spinner size="s" label="문서를 불러오는 중" />
               </div>
             ) : contentFormat === "binary" && binaryMeta ? (
               binaryMeta.mimeType.startsWith("image/") &&
               binaryMeta.mimeType !== "image/svg+xml" ? (
-                <div className="coop-reader-binary-image">
+                <div className="cowork-reader-binary-image">
                   <img src={binaryMeta.downloadUrl} alt={activePath} />
                 </div>
               ) : (
@@ -506,17 +506,17 @@ export function DocumentReader({
                 </Callout>
               )
             ) : !content.trim() ? (
-              <p className="den-muted">표시할 문서 본문이 없습니다.</p>
+              <p className="cowork-muted">표시할 문서 본문이 없습니다.</p>
             ) : contentFormat === "html" ? (
-              <div className="coop-reader-rich">
-                <DenRichDocument value={content} editable={false} />
+              <div className="cowork-reader-rich">
+                <CoworkRichDocument value={content} editable={false} />
               </div>
             ) : contentFormat === "code" || viewMode === "raw" ? (
-              <pre className="den-code coop-reader-raw-code">{content}</pre>
+              <pre className="cowork-code cowork-reader-raw-code">{content}</pre>
             ) : (
               <>
                 {Object.keys(parsedFrontmatter).length > 0 ? (
-                  <div className="coop-reader-fm-strip" aria-label="문서 메타 정보">
+                  <div className="cowork-reader-fm-strip" aria-label="문서 메타 정보">
                     {parsedFrontmatter.tier ? (
                       <Badge variant="outlined" size="xs">
                         tier: {parsedFrontmatter.tier}
@@ -534,7 +534,7 @@ export function DocumentReader({
                     ) : null}
                   </div>
                 ) : null}
-                <div className="den-doc-markdown coop-reader-markdown">
+                <div className="cowork-doc-markdown cowork-reader-markdown">
                   <ChatMarkdown
                     content={content}
                     headingIdPrefix={headingPrefix}
@@ -547,7 +547,7 @@ export function DocumentReader({
           </div>
         </article>
 
-        {showRightRail ? <aside className="coop-reader-right">{renderInspectorBody()}</aside> : null}
+        {showRightRail ? <aside className="cowork-reader-right">{renderInspectorBody()}</aside> : null}
       </div>
 
       {/* 모바일 탐색 바텀 시트 (파일 트리 + 목차 + 연결 정보) */}
@@ -557,8 +557,8 @@ export function DocumentReader({
         label="문서 탐색 및 목차"
         onClose={() => setMobileSheetOpen(false)}
       >
-        <div className="coop-reader-mobile-sheet">
-          <div className="coop-reader-mobile-sheet-head">
+        <div className="cowork-reader-mobile-sheet">
+          <div className="cowork-reader-mobile-sheet-head">
             <strong>문서 탐색 · 목차</strong>
             <Button
               type="button"

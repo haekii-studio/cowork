@@ -52,20 +52,20 @@ export function resolveApiUrl(path: string): string {
   const { connectionId } = currentRuntime;
   if (!connectionId) return path;
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  return `/__coop_host/${encodeURIComponent(connectionId)}${normalized}`;
+  return `/__cowork_host/${encodeURIComponent(connectionId)}${normalized}`;
 }
 
 /**
  * 데스크톱 앱에서 서버가 내려준 상대 `/api/...` 자산 경로(로고·첨부·아바타 등)를
- * 활성 호스트의 동일 출처 프록시 경로(`/__coop_host/<connectionId>/...`)로 변환합니다.
+ * 활성 호스트의 동일 출처 프록시 경로(`/__cowork_host/<connectionId>/...`)로 변환합니다.
  */
 export function resolveHostAssetUrl(url: string | null | undefined): string {
   if (!url) return "";
   if (!isDesktopRuntime()) return url;
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
-  if (url.startsWith("/__coop_host/") || url.startsWith("/brand/")) return url;
+  if (url.startsWith("/__cowork_host/") || url.startsWith("/brand/")) return url;
   if (url.startsWith("/api/") && currentRuntime.connectionId) {
-    return `/__coop_host/${encodeURIComponent(currentRuntime.connectionId)}${url}`;
+    return `/__cowork_host/${encodeURIComponent(currentRuntime.connectionId)}${url}`;
   }
   return url;
 }
@@ -88,9 +88,9 @@ export function buildAuthHeaders(initHeaders?: HeadersInit): Headers {
   if (!isDesktopRuntime()) {
     return headers;
   }
-  headers.set("X-Coop-Auth-Mode", "bearer");
-  if (currentRuntime.deviceId && !headers.has("X-Coop-Device-Id")) {
-    headers.set("X-Coop-Device-Id", currentRuntime.deviceId);
+  headers.set("X-Cowork-Auth-Mode", "bearer");
+  if (currentRuntime.deviceId && !headers.has("X-Cowork-Device-Id")) {
+    headers.set("X-Cowork-Device-Id", currentRuntime.deviceId);
   }
   if (currentRuntime.accessToken && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${currentRuntime.accessToken}`);

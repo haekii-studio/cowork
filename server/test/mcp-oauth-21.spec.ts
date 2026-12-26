@@ -127,10 +127,10 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
               entityKey: "product.coop",
               namespace: "product",
               domainGroup: "products",
-              title: "Co-op",
+              title: "Cowork",
               summary: "AI 워크스페이스",
               status: "verified",
-              attributes: { name: "Co-op" },
+              attributes: { name: "Cowork" },
               currentRevisionNo: 1,
               outgoingRelations: [],
               incomingRelations: [],
@@ -248,7 +248,7 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     });
     expect(dcrRes.statusCode).toBe(201);
     const client = dcrRes.json() as { client_id: string; scope: string };
-    expect(client.client_id.startsWith("coop_mcp_")).toBe(true);
+    expect(client.client_id.startsWith("cowork_mcp_")).toBe(true);
 
     const verifier = "v".repeat(64);
     const challenge = computeS256Challenge(verifier);

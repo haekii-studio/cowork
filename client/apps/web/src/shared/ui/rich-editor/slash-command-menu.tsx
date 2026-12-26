@@ -185,12 +185,12 @@ export function SlashCommandPopup({
   if (items.length === 0) {
     return (
       <div
-        className="den-slash-popup"
+        className="cowork-slash-popup"
         data-placement={placement}
         role="listbox"
         aria-label="슬래시 명령어"
       >
-        <div className="den-slash-empty">
+        <div className="cowork-slash-empty">
           &lsquo;/{query}&rsquo;와 일치하는 명령어가 없습니다.
         </div>
       </div>
@@ -200,7 +200,7 @@ export function SlashCommandPopup({
   return (
     <div
       ref={listRef}
-      className="den-slash-popup"
+      className="cowork-slash-popup"
       data-placement={placement}
       role="listbox"
       aria-label="슬래시 명령어"
@@ -208,15 +208,15 @@ export function SlashCommandPopup({
       {items.map((item, idx) => {
         const showGroupHeader = idx === 0 || items[idx - 1]?.group !== item.group;
         return (
-          <div key={item.id} className="den-slash-entry">
+          <div key={item.id} className="cowork-slash-entry">
             {showGroupHeader ? (
-              <div className="den-slash-group-head">{GROUP_LABELS[item.group]}</div>
+              <div className="cowork-slash-group-head">{GROUP_LABELS[item.group]}</div>
             ) : null}
             <button
               type="button"
               role="option"
               aria-selected={idx === activeIndex}
-              className="den-slash-item"
+              className="cowork-slash-item"
               data-active={idx === activeIndex ? "" : undefined}
               onMouseEnter={() => onHoverIndex?.(idx)}
               onMouseDown={(e) => {
@@ -224,15 +224,15 @@ export function SlashCommandPopup({
                 onSelect(item);
               }}
             >
-              <span className="den-slash-item-icon" aria-hidden="true">
+              <span className="cowork-slash-item-icon" aria-hidden="true">
                 <Icon name={item.icon} size={15} />
               </span>
-              <span className="den-slash-item-text">
-                <span className="den-slash-item-label">{item.label}</span>
-                <span className="den-slash-item-desc">{item.description}</span>
+              <span className="cowork-slash-item-text">
+                <span className="cowork-slash-item-label">{item.label}</span>
+                <span className="cowork-slash-item-desc">{item.description}</span>
               </span>
               {item.badge ? (
-                <span className="den-slash-item-badge">{item.badge}</span>
+                <span className="cowork-slash-item-badge">{item.badge}</span>
               ) : null}
             </button>
           </div>

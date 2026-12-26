@@ -33,7 +33,7 @@ export function SettingsPage({
       tools={tools}
       maxWidth={720}
     >
-      <div className="den-settings-stack">{children}</div>
+      <div className="cowork-settings-stack">{children}</div>
     </Page>
   );
 }
@@ -59,16 +59,16 @@ export function SettingsSection({
   children,
 }: SettingsSectionProps) {
   return (
-    <section className="den-settings-section">
-      <div className="den-settings-section-head">
+    <section className="cowork-settings-section">
+      <div className="cowork-settings-section-head">
         <div>
-          <h2 className="den-settings-section-title">{title}</h2>
-          {description ? <p className="den-settings-section-desc">{description}</p> : null}
+          <h2 className="cowork-settings-section-title">{title}</h2>
+          {description ? <p className="cowork-settings-section-desc">{description}</p> : null}
         </div>
-        {actions ? <div className="den-settings-section-actions">{actions}</div> : null}
+        {actions ? <div className="cowork-settings-section-actions">{actions}</div> : null}
       </div>
-      <div className="den-settings-group" data-padded={padded ? "" : undefined}>
-        {padded ? children : <div className="den-settings-list">{children}</div>}
+      <div className="cowork-settings-group" data-padded={padded ? "" : undefined}>
+        {padded ? children : <div className="cowork-settings-list">{children}</div>}
       </div>
     </section>
   );
@@ -82,12 +82,12 @@ export interface SettingsRowProps {
 
 export function SettingsRow({ label, description, control }: SettingsRowProps) {
   return (
-    <div className="den-settings-row">
-      <div className="den-settings-row-meta">
-        <div className="den-settings-row-label">{label}</div>
-        {description ? <div className="den-settings-row-desc">{description}</div> : null}
+    <div className="cowork-settings-row">
+      <div className="cowork-settings-row-meta">
+        <div className="cowork-settings-row-label">{label}</div>
+        {description ? <div className="cowork-settings-row-desc">{description}</div> : null}
       </div>
-      <div className="den-settings-row-control">{control}</div>
+      <div className="cowork-settings-row-control">{control}</div>
     </div>
   );
 }
@@ -105,15 +105,15 @@ export interface FlatSectionProps {
  */
 export function FlatSection({ title, description, actions, children }: FlatSectionProps) {
   return (
-    <section className="den-flat-section">
-      <div className="den-flat-section-head">
-        <div className="den-flat-section-meta">
-          <h2 className="den-flat-section-title">{title}</h2>
-          {description ? <p className="den-flat-section-desc">{description}</p> : null}
+    <section className="cowork-flat-section">
+      <div className="cowork-flat-section-head">
+        <div className="cowork-flat-section-meta">
+          <h2 className="cowork-flat-section-title">{title}</h2>
+          {description ? <p className="cowork-flat-section-desc">{description}</p> : null}
         </div>
-        {actions ? <div className="den-flat-section-actions">{actions}</div> : null}
+        {actions ? <div className="cowork-flat-section-actions">{actions}</div> : null}
       </div>
-      <div className="den-flat-section-body">{children}</div>
+      <div className="cowork-flat-section-body">{children}</div>
     </section>
   );
 }

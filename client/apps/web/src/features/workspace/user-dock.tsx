@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   getPendingUpdateSummary,
   installAppUpdate,
@@ -41,7 +41,7 @@ export function UserDock({
   onToggleInbox,
   onLogout,
 }: UserDockProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
   const presence = useMyPresence();
@@ -86,7 +86,7 @@ export function UserDock({
   const renderPopover = () =>
     popoverOpen ? (
       <div
-        className={`absolute z-40 w-[272px] rounded-[14px] coop-l2-overlay p-3 flex flex-col gap-2.5 ${
+        className={`absolute z-40 w-[272px] rounded-[14px] cowork-l2-overlay p-3 flex flex-col gap-2.5 ${
           compact ? "left-2 bottom-[132px]" : "left-2 bottom-[66px]"
         }`}
         role="dialog"
@@ -135,11 +135,11 @@ export function UserDock({
             setPopoverOpen(false);
           }}
         >
-          <label htmlFor="coop-dock-status-input" className="text-[11px] font-medium text-quiet px-0.5">
+          <label htmlFor="cowork-dock-status-input" className="text-[11px] font-medium text-quiet px-0.5">
             상태 메시지
           </label>
           <input
-            id="coop-dock-status-input"
+            id="cowork-dock-status-input"
             type="text"
             value={draftMessage}
             placeholder="예: 집중 작업 중"
@@ -219,7 +219,7 @@ export function UserDock({
     return (
       <div ref={zoneRef} className="relative">
         {renderPopover()}
-        <div className="coop-ws-dock-compact" aria-label="내 계정 및 빠른 도구 (압축)">
+        <div className="cowork-ws-dock-compact" aria-label="내 계정 및 빠른 도구 (압축)">
           <button
             type="button"
             className={`relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
@@ -282,9 +282,9 @@ export function UserDock({
   }
 
   return (
-    <div ref={zoneRef} className="coop-ws-dock-zone">
+    <div ref={zoneRef} className="cowork-ws-dock-zone">
       {renderPopover()}
-      <div className="coop-ws-dock-box" aria-label="내 계정 및 빠른 도구">
+      <div className="cowork-ws-dock-box" aria-label="내 계정 및 빠른 도구">
         <button
           type="button"
           className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[7px] py-1 pr-1.5 pl-0 hover:bg-neutral-normal/70 transition-colors"

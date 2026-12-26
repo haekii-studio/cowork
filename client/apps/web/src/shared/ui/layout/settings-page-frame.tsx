@@ -30,7 +30,7 @@ export function SettingsPageFrame({
   children,
 }: SettingsPageFrameProps) {
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       <header className="hidden md:flex px-10 pt-9 pb-5 shrink-0 flex-col gap-3 border-b border-surface">
         <div className="flex items-start justify-between gap-4 min-w-0">
           <div className="flex flex-col gap-1 min-w-0">
@@ -46,12 +46,12 @@ export function SettingsPageFrame({
         {tabs ? <div>{tabs}</div> : null}
       </header>
 
-      <header className="coop-mobile-bar md:hidden">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar md:hidden">
+        <div className="cowork-mobile-bar-left">
           <Link
             to={backTo}
             aria-label="설정 목록으로"
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={17} />
           </Link>
@@ -59,7 +59,7 @@ export function SettingsPageFrame({
             {mobileTitle ?? title}
           </h1>
         </div>
-        {headerAction ? <div className="coop-mobile-bar-right">{headerAction}</div> : null}
+        {headerAction ? <div className="cowork-mobile-bar-right">{headerAction}</div> : null}
       </header>
 
       <div className="flex-1 px-5 md:px-10 pt-[68px] md:pt-5 pb-28 md:pb-24 flex flex-col gap-6">

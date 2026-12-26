@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { AdminMessagingPolicyView } from "@/shared/api/types";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -31,8 +31,8 @@ const ROLE_CANDIDATES = ["소유자", "관리자", "멤버"];
  */
 function AdminMessagingPolicyPage() {
   const policyQuery = useQuery({
-    queryKey: denQueryKeys.adminMessagingPolicy,
-    queryFn: () => denApi.adminMessaging.getPolicy(),
+    queryKey: coworkQueryKeys.adminMessagingPolicy,
+    queryFn: () => coworkApi.adminMessaging.getPolicy(),
   });
 
   if (policyQuery.isLoading || !policyQuery.data) {
@@ -66,7 +66,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      denApi.adminMessaging.updatePolicy({
+      coworkApi.adminMessaging.updatePolicy({
         defaultChannelIds: draft.defaultChannelIds,
         editWindowHours: draft.editWindowHours,
         maxAttachmentMb: draft.maxAttachmentMb,
@@ -76,7 +76,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
         allowModelOverride: draft.allowModelOverride,
       }),
     onSuccess: (updated) => {
-      queryClient.setQueryData(denQueryKeys.adminMessagingPolicy, updated);
+      queryClient.setQueryData(coworkQueryKeys.adminMessagingPolicy, updated);
       setDraft(updated);
       toast.show({ title: "메시징 정책을 저장했어요.", color: "success" });
     },
@@ -89,8 +89,8 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
   });
 
   const roomsQuery = useQuery({
-    queryKey: denQueryKeys.messagingRooms,
-    queryFn: () => denApi.messaging.listRooms(),
+    queryKey: coworkQueryKeys.messagingRooms,
+    queryFn: () => coworkApi.messaging.listRooms(),
     staleTime: 30_000,
   });
 
@@ -189,7 +189,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
               <select
                 value={addChannelId}
                 onChange={(e) => setAddChannelId(e.target.value)}
-                className="coop-select flex-1 !h-9"
+                className="cowork-select flex-1 !h-9"
                 aria-label="추가할 채널 선택"
               >
                 <option value="">채널 선택</option>
@@ -210,7 +210,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   }));
                   setAddChannelId("");
                 }}
-                className="coop-btn-secondary h-9 px-3.5 shrink-0 disabled:opacity-50"
+                className="cowork-btn-secondary h-9 px-3.5 shrink-0 disabled:opacity-50"
               >
                 + 채널 추가
               </button>
@@ -229,7 +229,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   editWindowHours: Number(e.target.value),
                 }))
               }
-              className="coop-select"
+              className="cowork-select"
             >
               {EDIT_WINDOW_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -249,7 +249,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   maxAttachmentMb: Number(e.target.value),
                 }))
               }
-              className="coop-select"
+              className="cowork-select"
             >
               {ATTACHMENT_LIMIT_OPTIONS.map((mb) => (
                 <option key={mb} value={mb}>
@@ -269,7 +269,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
               사설망 주소와 메타데이터 IP는 서버에서 항상 차단해요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.linkPreviewEnabled}
             ariaLabel="외부 URL 미리보기"
             onChange={(next) => setDraft((prev) => ({ ...prev, linkPreviewEnabled: next }))}
@@ -329,7 +329,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                     monthlyBudgetUsd: Math.max(10, Number(e.target.value) || 0),
                   }))
                 }
-                className="coop-input !h-9 w-[110px] font-mono !text-[13px]"
+                className="cowork-input !h-9 w-[110px] font-mono !text-[13px]"
                 aria-label="월간 토큰 예산 상한 (달러)"
               />
               <span className="text-[12.5px] text-quiet">/ 월</span>
@@ -367,7 +367,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
               끄면 에이전트 상세에 지정된 기본 모델로만 실행해요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.allowModelOverride}
             ariaLabel="대화 중 모델 및 추론 강도 임시 전환 허용"
             onChange={(next) => setDraft((prev) => ({ ...prev, allowModelOverride: next }))}

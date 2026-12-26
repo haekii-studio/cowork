@@ -3,7 +3,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Popover, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   buildPermissionsFromDomainLevels,
   deriveDomainLevels,
@@ -11,7 +11,7 @@ import {
   resolveDomains,
   type RoleDomainLevelMap,
 } from "@/features/admin/role-permissions-model";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { PermissionDomainId, RoleView, UserView } from "@/shared/api/types";
@@ -36,16 +36,16 @@ export const Route = createFileRoute("/_app/admin/roles_/$roleId")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.roles,
-        queryFn: () => denApi.roles.list(),
+        queryKey: coworkQueryKeys.roles,
+        queryFn: () => coworkApi.roles.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.permissionCatalog,
-        queryFn: () => denApi.roles.permissions(),
+        queryKey: coworkQueryKeys.permissionCatalog,
+        queryFn: () => coworkApi.roles.permissions(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.users,
-        queryFn: () => denApi.auth.listUsers(),
+        queryKey: coworkQueryKeys.users,
+        queryFn: () => coworkApi.auth.listUsers(),
       }),
     ]),
   component: AdminRoleDetailPage,
@@ -85,21 +85,21 @@ function AdminRoleDetailPage() {
 
   const { data: me } = useQuery(meQueryOptions());
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.permissionCatalog,
-    queryFn: () => denApi.roles.permissions(),
+    queryKey: coworkQueryKeys.permissionCatalog,
+    queryFn: () => coworkApi.roles.permissions(),
   });
   const usersQuery = useQuery({
-    queryKey: denQueryKeys.users,
-    queryFn: () => denApi.auth.listUsers(),
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
   });
 
   if (rolesQuery.isLoading) {
     return (
-      <div className="coop-v2-page items-center justify-center py-20">
+      <div className="cowork-v2-page items-center justify-center py-20">
         <Spinner label="역할 정보 불러오는 중" />
       </div>
     );
@@ -110,7 +110,7 @@ function AdminRoleDetailPage() {
 
   if (!role) {
     return (
-      <div className="coop-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
+      <div className="cowork-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
         <Link to="/admin/roles" className="inline-flex items-center gap-1 text-[13px] text-quiet hover:text-normal self-start">
           <Icon name="arrow-left" size={14} />
           <span>역할</span>
@@ -154,7 +154,7 @@ function RoleDetailEditor({
   const queryClient = useQueryClient();
   const toast = useToast();
   const isMobile = useIsMobile();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const isOwnerRole = role.isSystem && role.slug === "owner";
   const isReadOnly = !canManage || isOwnerRole;
@@ -219,16 +219,16 @@ function RoleDetailEditor({
   const saveMutation = useMutation({
     mutationFn: () => {
       const permissions = buildPermissionsFromDomainLevels(levels, domains);
-      return denApi.roles.update(role.id, {
+      return coworkApi.roles.update(role.id, {
         name: name.trim() || role.name,
         description: description.trim(),
         permissions,
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
       toast.show({ title: "변경 사항을 저장했어요.", color: "success" });
     },
     onError: (err) => {
@@ -240,11 +240,11 @@ function RoleDetailEditor({
   });
 
   const membersMutation = useMutation({
-    mutationFn: (nextIds: string[]) => denApi.roles.replaceMembers(role.id, nextIds),
+    mutationFn: (nextIds: string[]) => coworkApi.roles.replaceMembers(role.id, nextIds),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
     },
     onError: (err) => {
       toast.show({
@@ -256,10 +256,10 @@ function RoleDetailEditor({
 
   const deleteMutation = useMutation({
     mutationFn: () =>
-      denApi.roles.remove(role.id, role.memberCount > 0 ? resolvedFallbackId : undefined),
+      coworkApi.roles.remove(role.id, role.memberCount > 0 ? resolvedFallbackId : undefined),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
       toast.show({ title: "역할을 삭제했어요.", color: "success" });
       setDeleteOpen(false);
       void navigate({ to: "/admin/roles" });
@@ -335,7 +335,7 @@ function RoleDetailEditor({
   );
 
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       {/* 데스크톱 헤더 */}
       <header className="hidden md:flex px-10 pt-8 pb-4 flex-col gap-3 shrink-0">
         <Link
@@ -371,9 +371,9 @@ function RoleDetailEditor({
       </header>
 
       {/* 모바일 텔레그램식 중앙 대형 헤더 */}
-      <header className="coop-mobile-bar md:hidden" data-hero="">
-        <div className="coop-mobile-bar-left">
-          <Link to="/admin/roles" aria-label="역할 목록" className="coop-liquid-glass-btn shrink-0">
+      <header className="cowork-mobile-bar md:hidden" data-hero="">
+        <div className="cowork-mobile-bar-left">
+          <Link to="/admin/roles" aria-label="역할 목록" className="cowork-liquid-glass-btn shrink-0">
             <Icon name="arrow-left" size={18} />
           </Link>
         </div>
@@ -409,7 +409,7 @@ function RoleDetailEditor({
                 value={name}
                 readOnly={isReadOnly}
                 onChange={(e) => setName(e.target.value)}
-                className={`coop-input h-10 ${isReadOnly ? "text-quiet cursor-default bg-surface-lowered border-0" : ""}`}
+                className={`cowork-input h-10 ${isReadOnly ? "text-quiet cursor-default bg-surface-lowered border-0" : ""}`}
               />
             </label>
             <div className="flex flex-col gap-1.5 min-w-0">
@@ -418,7 +418,7 @@ function RoleDetailEditor({
                 type="text"
                 value={role.slug}
                 readOnly
-                className="coop-input h-10 font-mono text-[13px] text-quiet bg-surface-lowered border-0 cursor-default"
+                className="cowork-input h-10 font-mono text-[13px] text-quiet bg-surface-lowered border-0 cursor-default"
               />
             </div>
             <label className="flex flex-col gap-1.5 md:col-span-2 min-w-0">
@@ -429,7 +429,7 @@ function RoleDetailEditor({
                 readOnly={isReadOnly}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="이 역할이 맡는 범위를 짧게 적어 주세요."
-                className={`coop-input h-10 ${isReadOnly ? "text-quiet cursor-default bg-surface-lowered border-0" : ""}`}
+                className={`cowork-input h-10 ${isReadOnly ? "text-quiet cursor-default bg-surface-lowered border-0" : ""}`}
               />
             </label>
           </section>
@@ -567,7 +567,7 @@ function RoleDetailEditor({
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
                       placeholder="멤버 검색"
-                      className="coop-input h-9 pl-9 pr-8"
+                      className="cowork-input h-9 pl-9 pr-8"
                     />
                     {memberSearch ? (
                       <button
@@ -612,7 +612,7 @@ function RoleDetailEditor({
                   setAssignSearch("");
                   setAssignOpen(true);
                 }}
-                className="coop-btn-secondary h-8 md:h-9 px-2.5 md:px-3 shrink-0"
+                className="cowork-btn-secondary h-8 md:h-9 px-2.5 md:px-3 shrink-0"
               >
                 <Icon name="plus" size={14} />
                 <span className="md:hidden">배정</span>
@@ -628,7 +628,7 @@ function RoleDetailEditor({
           ) : (
             <>
               <div className="hidden md:block -mx-3.5">
-                <table className="coop-table" aria-label="배정 멤버 목록">
+                <table className="cowork-table" aria-label="배정 멤버 목록">
                   <thead>
                     <tr>
                       <th className="w-[46%]">멤버</th>
@@ -755,20 +755,20 @@ function RoleDetailEditor({
 
       {/* 멤버 배정 (데스크톱 모달 / 모바일 풀페이지) */}
       <ResponsiveFormDialog
-        id="coop-role-assign-modal"
+        id="cowork-role-assign-modal"
         open={assignOpen}
         label="멤버 배정"
         onClose={() => setAssignOpen(false)}
       >
         <div className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"}>
           {isMobile ? (
-            <header className="coop-mobile-bar border-b border-surface/70">
-              <div className="coop-mobile-bar-left min-w-0">
+            <header className="cowork-mobile-bar border-b border-surface/70">
+              <div className="cowork-mobile-bar-left min-w-0">
                 <button
                   type="button"
                   aria-label="닫기"
                   onClick={() => setAssignOpen(false)}
-                  className="coop-liquid-glass-btn shrink-0"
+                  className="cowork-liquid-glass-btn shrink-0"
                 >
                   <Icon name="arrow-left" size={18} />
                 </button>
@@ -809,7 +809,7 @@ function RoleDetailEditor({
                 value={assignSearch}
                 onChange={(e) => setAssignSearch(e.target.value)}
                 placeholder="이름 또는 이메일 검색"
-                className="coop-input h-10 pl-9"
+                className="cowork-input h-10 pl-9"
                 autoFocus={!isMobile}
               />
             </label>
@@ -849,7 +849,7 @@ function RoleDetailEditor({
                           },
                         });
                       }}
-                      className="coop-btn-secondary h-8 px-3 shrink-0"
+                      className="cowork-btn-secondary h-8 px-3 shrink-0"
                     >
                       배정
                     </button>

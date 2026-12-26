@@ -1,6 +1,6 @@
-# Co-op
+# Cowork
 
-셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP 플랫폼입니다. *(이전 코드명: Den)*  
+셀프호스트 AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP 플랫폼입니다. *(이전 코드명: Co-op · Den)*  
 모든 문서, ADR, 주석은 한국어로 작성하며 계층 명칭은 **레이어 1 · 레이어 2 · 레이어 3**을 사용합니다.
 
 <!-- managed:context:start -->
@@ -13,11 +13,11 @@
 
 <!-- managed:context:end -->
 
-## 프로젝트 문서 (Co-op 고유)
+## 프로젝트 문서 (Cowork 고유)
 
 | 작업 대상 | 먼저 읽을 문서 |
 | --- | --- |
-| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md`, `docs/adr/0004-managed-context-delivery.md`, `docs/adr/0005-skill-runtime-and-cas-storage.md`, `docs/adr/0006-bot-studio-and-org-bots.md`, `docs/adr/0007-in-app-platform-and-foundation.md`, `docs/adr/0008-unified-messaging-and-rich-editor.md`, `docs/adr/0009-coop-git-first-rearchitecture.md`, `docs/adr/0010-ui-v2-and-admin-ia.md`, `docs/adr/0011-domain-level-rbac-and-mobile-forms.md`, `docs/adr/0012-desktop-app-and-local-providers.md` |
+| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md`, `docs/adr/0004-managed-context-delivery.md`, `docs/adr/0005-skill-runtime-and-cas-storage.md`, `docs/adr/0006-bot-studio-and-org-bots.md`, `docs/adr/0007-in-app-platform-and-foundation.md`, `docs/adr/0008-unified-messaging-and-rich-editor.md`, `docs/adr/0009-coop-git-first-rearchitecture.md`, `docs/adr/0010-ui-v2-and-admin-ia.md`, `docs/adr/0011-domain-level-rbac-and-mobile-forms.md`, `docs/adr/0012-desktop-app-and-local-providers.md`, `docs/adr/0013-cowork-rebrand.md` |
 | UI v2 디자인 시스템 · 화면 규약 | `docs/design/DESIGN.md` (Google Stitch V2 `9142113608756845957` 1:1 동기화) |
 | 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/desktop-app/{spec,design}.md`, `docs/specs/messaging/{spec,design}.md`, `docs/specs/in-app-platform/{spec,design}.md`, `docs/specs/personal-assistant/{spec,design}.md`, `docs/specs/context-delivery/{spec,design}.md`, `docs/specs/skill-runtime-cas/{spec,design}.md` |
 | 이슈 생성 · 조회 · 트리아지 | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
@@ -25,11 +25,11 @@
 ## 모노레포 경계와 스택
 
 - **`client/`**: 멀티 플랫폼 클라이언트 `pnpm workspace` (단일 락파일 · `catalog:` 버전 고정).
-  - **`client/apps/web/`**: React 19 + TypeScript + Vite + **Tailwind CSS v4** + `vite-plugin-pwa`(웹 빌드 전용) + **`@haekii-studio/ui` · `@haekii-studio/ui-react`** (`^0.9.0`, 단일 기본 테마 `neutral` · 잉크 블랙 `#14161B` · `solid` 기본 재질 + `frost`/`glass` 3단계 사다리 · `@haekii-studio/ui/tailwind.css` · Bite Crew 기본 / Glyph Crew 전환 자산) + **Solar 아이콘**(`@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, v2 40종 포함).
-  - **`client/apps/desktop/`**: Electron 셸(`coop://app`, `sandbox: true`, `safeStorage`, `isTrustedSender` IPC). 추후 로컬 프로바이더 3종(Claude · Codex · Antigravity) 내장.
+  - **`client/apps/web/`**: React 19 + TypeScript + Vite + **Tailwind CSS v4** + `vite-plugin-pwa`(웹 빌드 전용) + **`@haekii-studio/ui` · `@haekii-studio/ui-react`** (`^0.10.0`, 단일 기본 테마 `neutral` · 잉크 블랙 `#14161B` · `solid`/`flat` 기본 + `frost`/`glass` 3단계 사다리 · `@haekii-studio/ui/tailwind.css` · Bite Crew 기본 / Glyph Crew 전환 자산) + **Solar 아이콘**(`@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, v2 40종 포함).
+  - **`client/apps/desktop/`**: Electron 셸(`cowork://app`, `sandbox: true`, `safeStorage`, `isTrustedSender` IPC, 자동 업데이터, 로컬 프로바이더 3종 Claude · Codex · Antigravity).
   - **`client/packages/desktop-contract/`**: 순수 TS + Zod v4 IPC 계약(Node · Electron 의존성 0).
 - **`server/`**: Node.js 24 + TypeScript + **NestJS 12 (Fastify 5)** + **Drizzle ORM** + **PostgreSQL 17 (`pgvector`)** + `@modelcontextprotocol/sdk`(Streamable HTTP `/mcp`) + `AgentRuntimePort`(기본 구현체 Vercel AI SDK `ai` · `@ai-sdk/mcp`). 빌드·락파일을 `server/` 내부에 고립합니다.
-- **`deploy/`**: `docker-compose.yml` 2컨테이너(`den-app` + `postgres`) 셀프호스팅 구성. Dockerfile은 `--filter @coop/web...`과 `ELECTRON_SKIP_BINARY_DOWNLOAD=1`로 데스크톱 바이너리를 격리합니다.
+- **`deploy/`**: `docker-compose.yml` 2컨테이너(`cowork-app` + `postgres`) 셀프호스팅 구성. Dockerfile은 `--filter @cowork/web...`과 `ELECTRON_SKIP_BINARY_DOWNLOAD=1`로 데스크톱 바이너리를 격리합니다.
 - **`client/`와 `server/`는 서로의 소스를 직접 import하지 않고**, HTTP API·OpenAPI·WebSocket 계약으로만 통신합니다.
 
 ## 핵심 불변 원칙

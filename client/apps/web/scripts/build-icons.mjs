@@ -1,4 +1,4 @@
-// @iconify-json/solar에서 Den이 쓰는 아이콘만 linear · bold-duotone · bold 3가지 스타일로 미리 추출한다.
+// @iconify-json/solar에서 Cowork가 쓰는 아이콘만 linear · bold-duotone · bold 3가지 스타일로 미리 추출한다.
 // 외부 CDN 요청 없이 오프라인 PWA에서도 동작하며 실제 쓰는 아이콘만 번들에 포함한다.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,8 +11,8 @@ const configPath = join(root, "src/shared/config/icons.ts");
 const outPath = join(root, "src/shared/ui/solar-icons.gen.ts");
 
 const source = readFileSync(configPath, "utf8");
-const block = source.match(/export const DEN_ICONS = \{([\s\S]*?)\} as const;/)?.[1];
-if (!block) throw new Error("src/shared/config/icons.ts에서 DEN_ICONS를 찾지 못했습니다.");
+const block = source.match(/export const COWORK_ICONS = \{([\s\S]*?)\} as const;/)?.[1];
+if (!block) throw new Error("src/shared/config/icons.ts에서 COWORK_ICONS를 찾지 못했습니다.");
 
 const VARIANT_SUFFIX = {
   linear: "-linear",

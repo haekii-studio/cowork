@@ -8,7 +8,7 @@ import type {
   LocalProviderModelOption,
   LocalProviderThinkingLevel,
   LocalProviderToolCallSummary,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { resolveExecutablePath, resolveSpawnSpec } from "../../process/command-resolver.js";
 import { buildSanitizedChildEnv, tokenizeCliArgs } from "../../process/env-sanitizer.js";
 import { safeSpawn, spawnAndCollect } from "../../process/safe-spawn.js";
@@ -530,7 +530,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
             terminal: false,
           },
           clientInfo: {
-            name: "coop-desktop",
+            name: "cowork-desktop",
             version: "0.3.0",
           },
         },

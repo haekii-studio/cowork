@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField } from "@haekii-studio/ui-react";
-import { meQueryOptions } from "@/shared/api/den-api";
+import { meQueryOptions } from "@/shared/api/cowork-api";
 import { isAdminRole } from "@/shared/lib/permissions";
 import {
   SEARCH_SCOPE_OPTIONS,
   useCommandSearch,
   type SearchScope,
 } from "@/shared/lib/use-command-search";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
 export const Route = createFileRoute("/_app/search")({
@@ -63,23 +63,23 @@ function MobileSearchPage() {
   };
 
   return (
-    <div className="den-search-page">
-      <h1 className="den-sr-only">통합 검색</h1>
+    <div className="cowork-search-page">
+      <h1 className="cowork-sr-only">통합 검색</h1>
 
-      <header className="den-search-page-head">
-        <div className="den-search-page-bar">
+      <header className="cowork-search-page-head">
+        <div className="cowork-search-page-bar">
           <Button
             type="button"
             variant="plain"
             size="s"
-            className="den-header-icon-btn den-search-back-btn"
+            className="cowork-header-icon-btn cowork-search-back-btn"
             aria-label="이전 화면으로 돌아가기"
             onClick={handleBack}
           >
             <Icon name="chevron-left" size={20} />
           </Button>
 
-          <div className="den-search-page-input">
+          <div className="cowork-search-page-input">
             <TextField
               ref={inputRef}
               variant="filled"
@@ -95,7 +95,7 @@ function MobileSearchPage() {
                 ) : query ? (
                   <button
                     type="button"
-                    className="den-table-search-clear"
+                    className="cowork-table-search-clear"
                     aria-label="검색어 지우기"
                     onClick={() => {
                       setQuery("");
@@ -112,7 +112,7 @@ function MobileSearchPage() {
           </div>
         </div>
 
-        <div className="den-search-scope-rail" role="tablist" aria-label="검색 범위">
+        <div className="cowork-search-scope-rail" role="tablist" aria-label="검색 범위">
           {SEARCH_SCOPE_OPTIONS.map((opt) => {
             const active = scope === opt.value;
             return (
@@ -121,7 +121,7 @@ function MobileSearchPage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className="den-search-scope-chip"
+                className="cowork-search-scope-chip"
                 data-active={active ? "" : undefined}
                 onClick={() => setScope(opt.value)}
               >
@@ -132,10 +132,10 @@ function MobileSearchPage() {
         </div>
       </header>
 
-      <div className="den-search-page-body">
+      <div className="cowork-search-page-body">
         {results.length === 0 ? (
-          <div className="den-search-page-empty">
-            <DenEmptyState
+          <div className="cowork-search-page-empty">
+            <CoworkEmptyState
               kind="search"
               size="s"
               title="일치하는 결과가 없습니다"
@@ -158,25 +158,25 @@ function MobileSearchPage() {
             />
           </div>
         ) : (
-          <div className="den-search-page-groups">
+          <div className="cowork-search-page-groups">
             {grouped.map(([groupName, entries]) => (
-              <section key={groupName} className="den-search-page-group" aria-label={groupName}>
-                <div className="den-search-page-group-label">{groupName}</div>
-                <div className="den-search-page-list">
+              <section key={groupName} className="cowork-search-page-group" aria-label={groupName}>
+                <div className="cowork-search-page-group-label">{groupName}</div>
+                <div className="cowork-search-page-list">
                   {entries.map(({ item }) => (
                     <button
                       key={item.id}
                       type="button"
-                      className="den-search-page-item"
+                      className="cowork-search-page-item"
                       onClick={() => void item.onSelect()}
                     >
-                      <span className="den-search-page-item-icon" aria-hidden="true">
+                      <span className="cowork-search-page-item-icon" aria-hidden="true">
                         <Icon name={item.icon} variant="duotone" size={18} />
                       </span>
-                      <span className="den-search-page-item-text">
-                        <span className="den-search-page-item-title">{item.title}</span>
+                      <span className="cowork-search-page-item-text">
+                        <span className="cowork-search-page-item-title">{item.title}</span>
                         {item.subtitle ? (
-                          <span className="den-search-page-item-sub">{item.subtitle}</span>
+                          <span className="cowork-search-page-item-sub">{item.subtitle}</span>
                         ) : null}
                       </span>
                       {item.badge ? (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   getPendingUpdateSummary,
   installAppUpdate,
@@ -29,7 +29,7 @@ export function DesktopTitlebar() {
 
 function DesktopTitlebarInner() {
   const branding = useWorkspaceBranding();
-  const { scheme } = useDenTheme();
+  const { scheme } = useCoworkTheme();
   const updaterSnapshot = useDesktopUpdaterState();
   const pending = getPendingUpdateSummary(updaterSnapshot);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -44,7 +44,7 @@ function DesktopTitlebarInner() {
       .getInfo()
       .then((info) => {
         if (!disposed) {
-          root.setAttribute("data-coop-desktop", info.platform);
+          root.setAttribute("data-cowork-desktop", info.platform);
         }
       })
       .catch(() => undefined);
@@ -71,12 +71,12 @@ function DesktopTitlebarInner() {
   useEffect(() => {
     const root = document.documentElement;
     if (isFullScreen) {
-      root.setAttribute("data-coop-fullscreen", "true");
+      root.setAttribute("data-cowork-fullscreen", "true");
     } else {
-      root.removeAttribute("data-coop-fullscreen");
+      root.removeAttribute("data-cowork-fullscreen");
     }
     return () => {
-      root.removeAttribute("data-coop-fullscreen");
+      root.removeAttribute("data-cowork-fullscreen");
     };
   }, [isFullScreen]);
 
@@ -100,11 +100,11 @@ function DesktopTitlebarInner() {
   if (isFullScreen) return null;
 
   return (
-    <header className="coop-desktop-titlebar" aria-label="데스크톱 창 제목 표시줄">
-      <div className="coop-desktop-titlebar-left">
+    <header className="cowork-desktop-titlebar" aria-label="데스크톱 창 제목 표시줄">
+      <div className="cowork-desktop-titlebar-left">
         <button
           type="button"
-          className="coop-desktop-titlebar-btn"
+          className="cowork-desktop-titlebar-btn"
           aria-label="뒤로 가기"
           title="뒤로 가기"
           onClick={() => window.history.back()}
@@ -113,7 +113,7 @@ function DesktopTitlebarInner() {
         </button>
         <button
           type="button"
-          className="coop-desktop-titlebar-btn"
+          className="cowork-desktop-titlebar-btn"
           aria-label="앞으로 가기"
           title="앞으로 가기"
           onClick={() => window.history.forward()}
@@ -122,22 +122,22 @@ function DesktopTitlebarInner() {
         </button>
       </div>
 
-      <div className="coop-desktop-titlebar-center">
-        <span className="truncate">{branding.name || "Co-op"}</span>
+      <div className="cowork-desktop-titlebar-center">
+        <span className="truncate">{branding.name || "Cowork"}</span>
       </div>
 
-      <div className="coop-desktop-titlebar-right">
+      <div className="cowork-desktop-titlebar-right">
         {pending.appDownloaded ? (
           <button
             type="button"
-            className="coop-desktop-titlebar-badge"
+            className="cowork-desktop-titlebar-badge"
             onClick={() => void installAppUpdate()}
           >
             <Icon name="download" size={12} />
             <span>재시작하여 설치</span>
           </button>
         ) : pending.total > 0 ? (
-          <Link to="/account/updates" className="coop-desktop-titlebar-badge">
+          <Link to="/account/updates" className="cowork-desktop-titlebar-badge">
             <Icon name="download" size={12} />
             <span>업데이트 {pending.total}</span>
           </Link>

@@ -77,14 +77,14 @@ export class SmtpSettingsService {
   async sendTestMail(body: SendTestMailRequest): Promise<TestMailResultView> {
     return this.mailSender.send({
       to: body.to,
-      subject: "[Co-op] SMTP 테스트 메일",
-      text: "Co-op 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
+      subject: "[Cowork] SMTP 테스트 메일",
+      text: "Cowork 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
     });
   }
 
   private static masterSecret(): string {
     const env = getEnv();
-    return env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   private static toView(settings: WorkspaceSmtpSettings): WorkspaceSmtpView {

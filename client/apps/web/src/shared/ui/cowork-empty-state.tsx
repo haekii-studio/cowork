@@ -5,25 +5,25 @@ import {
   scene2dDataUri,
   type EmptyStateLineKind,
 } from "@haekii-studio/ui/assets/empty-state";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   mapToSceneKind,
   resolveCrewScene3d,
   resolveLineFallbackKind,
 } from "./crew-scenes";
 
-export type DenEmptyStateKind = EmptyStateLineKind | "welcome" | "done";
-export type DenEmptyStateColor = "brand" | "neutral" | "info" | "success" | "warning" | "danger";
+export type CoworkEmptyStateKind = EmptyStateLineKind | "welcome" | "done";
+export type CoworkEmptyStateColor = "brand" | "neutral" | "info" | "success" | "warning" | "danger";
 
-export interface DenEmptyStateProps {
+export interface CoworkEmptyStateProps {
   /** 상태 일러스트 종류 (핵심 5종 + welcome · done · all-done · no-access · offline) */
-  kind?: DenEmptyStateKind;
+  kind?: CoworkEmptyStateKind;
   /** 사용할 크루. 생략하면 화면 설정의 현재 크루(기본 Bite Crew)를 따른다 */
   crew?: CrewId;
   /** 일러스트 스타일. 기본은 3d 매트 WebP(no-access · offline은 line-field 폴백) */
   art?: "3d" | "2d" | "line-field";
   /** 라인 필드 포인트 색. 생략하면 현재 Haekii UI 테마의 브랜드 색을 실시간으로 따른다 */
-  color?: DenEmptyStateColor;
+  color?: CoworkEmptyStateColor;
   size?: "s" | "m" | "l";
   /** 넓은 공간 풀블리드(hero, 기본) vs 모달·좁은 슬롯용(compact) */
   layout?: "hero" | "compact";
@@ -41,7 +41,7 @@ export interface DenEmptyStateProps {
  * 기본은 선택된 크루(Bite Crew 기본, Glyph Crew 전환 가능)의 3D 매트 WebP이며,
  * `no-access` · `offline`은 테마 연동 순수 SVG 라인 필드로 자동 폴백합니다.
  */
-export function DenEmptyState({
+export function CoworkEmptyState({
   kind = "empty",
   crew: crewProp,
   art = "3d",
@@ -53,8 +53,8 @@ export function DenEmptyState({
   title,
   description,
   actions,
-}: DenEmptyStateProps) {
-  const { crew: themeCrew } = useDenTheme();
+}: CoworkEmptyStateProps) {
+  const { crew: themeCrew } = useCoworkTheme();
   const activeCrew = crewProp ?? themeCrew;
   const isCompact = layout === "compact";
   const resolvedSize = isCompact ? "s" : size;
@@ -64,10 +64,10 @@ export function DenEmptyState({
   const usesLineField = hideIllustration !== true && !scene3d && !scene2dKind;
 
   const classNames = [
-    usesLineField ? "den-empty-line" : "",
-    isCompact ? "den-empty-compact" : "den-empty-hero",
-    stage ? "den-empty-stage" : "",
-    hideIllustration === "desktop" ? "den-empty-hide-desktop" : "",
+    usesLineField ? "cowork-empty-line" : "",
+    isCompact ? "cowork-empty-compact" : "cowork-empty-hero",
+    stage ? "cowork-empty-stage" : "",
+    hideIllustration === "desktop" ? "cowork-empty-hide-desktop" : "",
   ]
     .filter(Boolean)
     .join(" ");

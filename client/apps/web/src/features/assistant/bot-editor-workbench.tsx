@@ -18,7 +18,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { FlatSection } from "@/shared/ui/layout/settings-page";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantMemoryCategory,
@@ -130,33 +130,33 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
   }
 
   const memoriesQuery = useQuery({
-    queryKey: denQueryKeys.assistantBotMemories(bot.id),
-    queryFn: () => denApi.assistant.listBotMemories(bot.id),
+    queryKey: coworkQueryKeys.assistantBotMemories(bot.id),
+    queryFn: () => coworkApi.assistant.listBotMemories(bot.id),
   });
 
   const statsQuery = useQuery({
-    queryKey: denQueryKeys.assistantBotStats(bot.id),
-    queryFn: () => denApi.assistant.getBotStats(bot.id),
+    queryKey: coworkQueryKeys.assistantBotStats(bot.id),
+    queryFn: () => coworkApi.assistant.getBotStats(bot.id),
   });
 
   const skillsQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({
+    queryKey: coworkQueryKeys.catalogList({
       itemType: "skill",
       compatibleWith: "assistant",
       size: 50,
     }),
     queryFn: () =>
-      denApi.catalog.list({ itemType: "skill", compatibleWith: "assistant", size: 50 }),
+      coworkApi.catalog.list({ itemType: "skill", compatibleWith: "assistant", size: 50 }),
   });
 
   const mcpsQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ itemType: "mcp", status: "verified", size: 50 }),
-    queryFn: () => denApi.catalog.list({ itemType: "mcp", status: "verified", size: 50 }),
+    queryKey: coworkQueryKeys.catalogList({ itemType: "mcp", status: "verified", size: 50 }),
+    queryFn: () => coworkApi.catalog.list({ itemType: "mcp", status: "verified", size: 50 }),
   });
 
   const saveBotMutation = useMutation({
     mutationFn: () =>
-      denApi.assistant.updateBot(bot.id, {
+      coworkApi.assistant.updateBot(bot.id, {
         name: nameDraft.trim(),
         description: descDraft.trim(),
         avatarShape: shapeDraft,
@@ -169,8 +169,8 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
       }),
     onSuccess: (updated) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       setRoutinesDraft(updated.routines);
       setDirty(false);
@@ -186,9 +186,9 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
   });
 
   const deleteBotMutation = useMutation({
-    mutationFn: () => denApi.assistant.deleteBot(bot.id),
+    mutationFn: () => coworkApi.assistant.deleteBot(bot.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
       setDeleteConfirmOpen(false);
       toast.show({ title: "조직 봇을 삭제했습니다.", color: "neutral" });
       onDeleted?.();
@@ -206,7 +206,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
     mutationFn: (payload: {
       mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
       dataBase64: string;
-    }) => denApi.feed.uploadMedia(payload),
+    }) => coworkApi.feed.uploadMedia(payload),
     onSuccess: (res) => {
       setAvatarUrlDraft(res.url);
       setDirty(true);
@@ -226,11 +226,11 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
   const equipMutation = useMutation({
     mutationFn: (payload: { itemType: "skill" | "mcp"; slug: string }) =>
-      denApi.assistant.equipBot(bot.id, payload),
+      coworkApi.assistant.equipBot(bot.id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       setSelectedCatalogKey("");
       toast.show({ title: "봇에 도구를 장착했습니다.", color: "success" });
@@ -245,11 +245,11 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
   });
 
   const unequipMutation = useMutation({
-    mutationFn: (canonicalKey: string) => denApi.assistant.unequipBot(bot.id, canonicalKey),
+    mutationFn: (canonicalKey: string) => coworkApi.assistant.unequipBot(bot.id, canonicalKey),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: "도구 장착을 해제했습니다.", color: "neutral" });
     },
@@ -257,17 +257,17 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
   const addMemoryMutation = useMutation({
     mutationFn: () =>
-      denApi.assistant.createBotMemory(bot.id, {
+      coworkApi.assistant.createBotMemory(bot.id, {
         category: memCategory,
         content: memContent.trim(),
         importance: Number(memImportance) || 3,
       }),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBotMemories(bot.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBotStats(bot.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBotMemories(bot.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBotStats(bot.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       setMemContent("");
       toast.show({ title: "기억을 추가했습니다.", color: "success" });
@@ -275,12 +275,12 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
   });
 
   const deleteMemoryMutation = useMutation({
-    mutationFn: (memoryId: string) => denApi.assistant.deleteMemory(memoryId),
+    mutationFn: (memoryId: string) => coworkApi.assistant.deleteMemory(memoryId),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBotMemories(bot.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBotStats(bot.id) }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBotMemories(bot.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBotStats(bot.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
       ]);
       toast.show({ title: "기억을 삭제했습니다.", color: "neutral" });
     },
@@ -288,7 +288,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
   const runRoutineMutation = useMutation({
     mutationFn: ({ routineId, title }: { routineId: string; title: string }) =>
-      denApi.assistant.runBotRoutine(bot.id, routineId).then((res) => ({ ...res, title })),
+      coworkApi.assistant.runBotRoutine(bot.id, routineId).then((res) => ({ ...res, title })),
     onSuccess: (res) => {
       setLastRoutineOutput({
         title: res.title,
@@ -296,9 +296,9 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
         feedPostId: res.feedPostId,
       });
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.feedRoot }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedRoot }),
       ]);
       toast.show({
         title: res.feedPostId
@@ -376,16 +376,16 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
     BOT_AVATAR_COLORS.find((c) => c.id === colorDraft) ?? BOT_AVATAR_COLORS[8]!;
 
   return (
-    <div className="coop-bot-studio-grid">
+    <div className="cowork-bot-studio-grid">
       {/* 좌측: 고요한 플랫 기하학 캐릭터 무대 + 실시간 채팅 인사말 미리보기 */}
-      <aside className="coop-bot-stage-col" aria-label="봇 캐릭터 미리보기">
+      <aside className="cowork-bot-stage-col" aria-label="봇 캐릭터 미리보기">
         {botSwitcher}
 
         <div
-          className="coop-bot-pedestal"
-          style={{ ["--coop-bot-glow" as string]: activeColorMeta.fill }}
+          className="cowork-bot-pedestal"
+          style={{ ["--cowork-bot-glow" as string]: activeColorMeta.fill }}
         >
-          <div className="coop-bot-pedestal-header">
+          <div className="cowork-bot-pedestal-header">
             <Badge
               color={bot.scope === "org" ? "brand" : "neutral"}
               variant="filled"
@@ -394,11 +394,11 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               {bot.scope === "org" ? "사내 봇" : "내 봇"}
             </Badge>
             {bot.activeLlm.model ? (
-              <span className="den-mono coop-bot-model-chip">{bot.activeLlm.model}</span>
+              <span className="cowork-mono cowork-bot-model-chip">{bot.activeLlm.model}</span>
             ) : null}
           </div>
 
-          <div className="coop-bot-pedestal-canvas">
+          <div className="cowork-bot-pedestal-canvas">
             <BotAvatar
               shape={shapeDraft}
               color={colorDraft}
@@ -409,7 +409,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             />
           </div>
 
-          <div className="den-studio-moods" role="group" aria-label="표정 미리보기">
+          <div className="cowork-studio-moods" role="group" aria-label="표정 미리보기">
             {(
               [
                 { id: "idle", label: "기본" },
@@ -420,7 +420,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               <button
                 key={m.id}
                 type="button"
-                className="den-studio-mood-pill"
+                className="cowork-studio-mood-pill"
                 data-active={previewMood === m.id ? "" : undefined}
                 onClick={() => setPreviewMood(m.id)}
               >
@@ -429,13 +429,13 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             ))}
           </div>
 
-          <p className="coop-bot-pedestal-caption">
+          <p className="cowork-bot-pedestal-caption">
             워크스페이스 전역에 표시되는 캐릭터예요
           </p>
         </div>
 
-        <div className="coop-bot-chat-preview" aria-label="채팅창 표시 미리보기">
-          <div className="coop-bot-chat-preview-row">
+        <div className="cowork-bot-chat-preview" aria-label="채팅창 표시 미리보기">
+          <div className="cowork-bot-chat-preview-row">
             <BotAvatar
               shape={shapeDraft}
               color={colorDraft}
@@ -443,17 +443,17 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               size="xs"
               mood={previewMood}
             />
-            <div className="coop-bot-chat-preview-body">
-              <div className="coop-bot-chat-preview-name">
+            <div className="cowork-bot-chat-preview-body">
+              <div className="cowork-bot-chat-preview-name">
                 {nameDraft.trim() || "이름 없는 봇"}
               </div>
-              <p className="coop-bot-chat-preview-bubble">
+              <p className="cowork-bot-chat-preview-bubble">
                 안녕하세요! {nameDraft.trim() || "봇"}이에요.{" "}
                 {descDraft.trim() || "사내 가이드나 자주 쓰는 웹 앱이 궁금하면 편하게 물어보세요."}
               </p>
             </div>
           </div>
-          <div className="coop-bot-chat-preview-chips">
+          <div className="cowork-bot-chat-preview-chips">
             <span>연결된 도구 {bot.equipments.length}개</span>
             <span>·</span>
             <span>
@@ -464,8 +464,8 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
       </aside>
 
       {/* 우측: 4탭 커스터마이징 스튜디오 */}
-      <section className="coop-bot-config-col">
-        <div className="coop-bot-tabs-bar">
+      <section className="cowork-bot-config-col">
+        <div className="cowork-bot-tabs-bar">
           <Tabs
             label="봇 설정 탭"
             variant="plain"
@@ -481,7 +481,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             </TabsList>
           </Tabs>
 
-          <div className="coop-bot-head-actions">
+          <div className="cowork-bot-head-actions">
             <Button
               variant="filled"
               size="s"
@@ -506,14 +506,14 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
         {/* 탭 1: 외형 · 소개 */}
         {studioTab === "appearance" ? (
-          <div className="coop-bot-panel-stack">
+          <div className="cowork-bot-panel-stack">
             <FlatSection
               title="캐릭터"
               actions={
                 canEdit ? (
                   <button
                     type="button"
-                    className="den-ghost-link"
+                    className="cowork-ghost-link"
                     onClick={() => {
                       setShapeDraft(bot.scope === "org" ? "triangle" : "cat");
                       setColorDraft(bot.scope === "org" ? "violet" : "emerald");
@@ -526,8 +526,8 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                 ) : null
               }
             >
-              <div className="coop-bot-character-box">
-                <div className="coop-bot-color-row" role="radiogroup" aria-label="캐릭터 색상">
+              <div className="cowork-bot-character-box">
+                <div className="cowork-bot-color-row" role="radiogroup" aria-label="캐릭터 색상">
                   {BOT_AVATAR_COLORS.map((c) => {
                     const active = !avatarUrlDraft && colorDraft === c.id;
                     return (
@@ -536,7 +536,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        className="coop-bot-color-dot"
+                        className="cowork-bot-color-dot"
                         data-active={active ? "" : undefined}
                         disabled={!canEdit}
                         aria-label={c.label}
@@ -553,9 +553,9 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                   })}
                 </div>
 
-                <div className="coop-bot-character-divider" aria-hidden="true" />
+                <div className="cowork-bot-character-divider" aria-hidden="true" />
 
-                <div className="coop-bot-shape-strip" role="radiogroup" aria-label="캐릭터 모양">
+                <div className="cowork-bot-shape-strip" role="radiogroup" aria-label="캐릭터 모양">
                   {BOT_AVATAR_SHAPES.map((shape) => {
                     const active = !avatarUrlDraft && shapeDraft === shape.id;
                     return (
@@ -564,7 +564,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        className="coop-bot-shape-chip"
+                        className="cowork-bot-shape-chip"
                         data-active={active ? "" : undefined}
                         disabled={!canEdit}
                         aria-label={shape.label}
@@ -586,7 +586,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                   })}
                 </div>
 
-                <div className="coop-bot-upload-row">
+                <div className="cowork-bot-upload-row">
                   <input
                     ref={avatarFileInputRef}
                     type="file"
@@ -617,7 +617,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                       벡터 캐릭터로 돌아가기
                     </Button>
                   ) : (
-                    <span className="coop-bot-upload-hint">
+                    <span className="cowork-bot-upload-hint">
                       직접 만든 심볼이나 마스코트 이미지를 올릴 수도 있어요
                     </span>
                   )}
@@ -626,7 +626,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             </FlatSection>
 
             <FlatSection title="이름 · 소개">
-              <div className="den-stack-m">
+              <div className="cowork-stack-m">
                 <Field label="이름" required>
                   <TextField
                     variant="filled"
@@ -645,7 +645,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                   label="소개"
                   description="팀원들이 봇을 열었을 때 어떤 도움을 받을 수 있는지 자연스럽게 적어 주세요."
                 >
-                  <div className="coop-textarea-wrap">
+                  <div className="cowork-textarea-wrap">
                     <Textarea
                       variant="filled"
                       rows={4}
@@ -660,7 +660,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                         setDirty(true);
                       }}
                     />
-                    <div className="coop-textarea-counter" aria-live="polite">
+                    <div className="cowork-textarea-counter" aria-live="polite">
                       {descDraft.length} / 200
                     </div>
                   </div>
@@ -669,50 +669,50 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             </FlatSection>
 
             <FlatSection title="연결 요약">
-              <div className="coop-bot-summary-list">
-                <div className="coop-bot-summary-row">
-                  <span className="coop-bot-summary-key">사용 모델</span>
-                  <span className="coop-bot-summary-val">
+              <div className="cowork-bot-summary-list">
+                <div className="cowork-bot-summary-row">
+                  <span className="cowork-bot-summary-key">사용 모델</span>
+                  <span className="cowork-bot-summary-val">
                     {bot.activeLlm.model ? (
-                      <code className="den-mono">{bot.activeLlm.model}</code>
+                      <code className="cowork-mono">{bot.activeLlm.model}</code>
                     ) : (
                       "회사 기본 모델"
                     )}
                   </span>
                   <button
                     type="button"
-                    className="den-ghost-link"
+                    className="cowork-ghost-link"
                     onClick={() => setStudioTab("instructions")}
                   >
                     변경
                   </button>
                 </div>
 
-                <div className="coop-bot-summary-row">
-                  <span className="coop-bot-summary-key">연결된 도구 · 지식</span>
-                  <span className="coop-bot-summary-val">
+                <div className="cowork-bot-summary-row">
+                  <span className="cowork-bot-summary-key">연결된 도구 · 지식</span>
+                  <span className="cowork-bot-summary-val">
                     {bot.equipments.length > 0
                       ? `${bot.equipments.length}개 연결됨`
                       : "기본 온톨로지 · 사내 문서"}
                   </span>
                   <button
                     type="button"
-                    className="den-ghost-link"
+                    className="cowork-ghost-link"
                     onClick={() => setStudioTab("tools")}
                   >
                     편집
                   </button>
                 </div>
 
-                <div className="coop-bot-summary-row">
-                  <span className="coop-bot-summary-key">누적 토큰 · 추정 비용</span>
-                  <span className="coop-bot-summary-val den-tabular">
+                <div className="cowork-bot-summary-row">
+                  <span className="cowork-bot-summary-key">누적 토큰 · 추정 비용</span>
+                  <span className="cowork-bot-summary-val cowork-tabular">
                     {formatTokens((stats?.totalInputTokens ?? 0) + (stats?.totalOutputTokens ?? 0))}{" "}
                     · {formatUsd(stats?.totalEstimatedCostUsd ?? 0)}
                   </span>
                   <button
                     type="button"
-                    className="den-ghost-link"
+                    className="cowork-ghost-link"
                     onClick={() => setStudioTab("telemetry")}
                   >
                     상세
@@ -722,8 +722,8 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             </FlatSection>
 
             {canEdit ? (
-              <div className="coop-bot-save-bar">
-                <span className="coop-bot-save-hint">
+              <div className="cowork-bot-save-bar">
+                <span className="cowork-bot-save-hint">
                   {dirty ? "저장하지 않은 변경사항이 있어요" : "모든 변경사항이 저장되어 있어요"}
                 </span>
                 <Button
@@ -744,9 +744,9 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
       {/* 탭 2: 지침 · 모델 · 루틴 */}
       {studioTab === "instructions" ? (
-        <div className="den-flat-stack">
+        <div className="cowork-flat-stack">
           <FlatSection title="시스템 지침 · AI 모델">
-            <div className="den-stack-m">
+            <div className="cowork-stack-m">
               <Field
                 label="응답 지침 (Instructions)"
                 description="이 봇의 말투, 출력 형식, 주로 맡길 업무 기준을 적어 두세요."
@@ -764,7 +764,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                 />
               </Field>
 
-              <div className="den-form-grid-2">
+              <div className="cowork-form-grid-2">
                 <Field label="선호 AI 서비스">
                   <Select
                     variant="filled"
@@ -798,7 +798,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               </div>
 
               {dirty && canEdit ? (
-                <div className="den-row-end">
+                <div className="cowork-row-end">
                   <Button
                     color="brand"
                     variant="accent"
@@ -828,10 +828,10 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               ) : null
             }
           >
-            <div className="den-stack-m">
+            <div className="cowork-stack-m">
               {addingRoutine ? (
-                <form className="den-studio-routine-form" onSubmit={handleAddRoutine}>
-                  <div className="den-form-grid-2">
+                <form className="cowork-studio-routine-form" onSubmit={handleAddRoutine}>
+                  <div className="cowork-form-grid-2">
                     <Field label="루틴 이름" required>
                       <TextField
                         variant="filled"
@@ -863,9 +863,9 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                       required
                     />
                   </Field>
-                  <div className="den-row-between">
+                  <div className="cowork-row-between">
                     {bot.scope === "org" ? (
-                      <label className="den-switch-label">
+                      <label className="cowork-switch-label">
                         <Switch
                           size="s"
                           checked={routinePostToFeed}
@@ -876,7 +876,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                     ) : (
                       <span />
                     )}
-                    <div className="den-row">
+                    <div className="cowork-row">
                       <Button
                         type="button"
                         variant="plain"
@@ -894,16 +894,16 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               ) : null}
 
               {routinesDraft.length === 0 ? (
-                <p className="den-muted" style={{ margin: 0 }}>
+                <p className="cowork-muted" style={{ margin: 0 }}>
                   아직 등록된 루틴이 없습니다. 자주 반복하는 요약·점검 프롬프트를 등록해 두면 버튼
                   한 번으로 실행할 수 있습니다.
                 </p>
               ) : (
-                <div className="den-stack-xs">
+                <div className="cowork-stack-xs">
                   {routinesDraft.map((rt) => (
-                    <div key={rt.id} className="den-studio-routine-row">
-                      <div className="den-stack-2xs" style={{ minWidth: 0, flex: 1 }}>
-                        <div className="den-row" style={{ gap: "6px" }}>
+                    <div key={rt.id} className="cowork-studio-routine-row">
+                      <div className="cowork-stack-2xs" style={{ minWidth: 0, flex: 1 }}>
+                        <div className="cowork-row" style={{ gap: "6px" }}>
                           <strong>{rt.title}</strong>
                           <Badge color="neutral" variant="outlined" size="xs">
                             {rt.schedule}
@@ -914,17 +914,17 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="den-muted" style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                        <p className="cowork-muted" style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-xs)" }}>
                           {rt.prompt}
                         </p>
                         {rt.lastRunAt ? (
-                          <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-2xs)" }}>
+                          <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-2xs)" }}>
                             최근 실행: {new Date(rt.lastRunAt).toLocaleString("ko-KR")}
                           </span>
                         ) : null}
                       </div>
                       {canEdit ? (
-                        <div className="den-row" style={{ gap: "6px" }}>
+                        <div className="cowork-row" style={{ gap: "6px" }}>
                           <Button
                             variant="filled"
                             size="xs"
@@ -960,7 +960,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
               {dirty && canEdit ? (
                 <Callout color="brand" size="xs">
-                  <div className="den-row-between">
+                  <div className="cowork-row-between">
                     <span>루틴 변경 사항이 있습니다. 저장하면 바로 실행할 수 있습니다.</span>
                     <Button
                       color="brand"
@@ -977,8 +977,8 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
               {lastRoutineOutput ? (
                 <Callout color="success" variant="filled-outlined" size="s">
-                  <div className="den-stack-xs">
-                    <div className="den-row-between">
+                  <div className="cowork-stack-xs">
+                    <div className="cowork-row-between">
                       <strong>최근 실행 결과: {lastRoutineOutput.title}</strong>
                       {lastRoutineOutput.feedPostId ? (
                         <Link to="/" style={{ textDecoration: "underline", fontWeight: 600 }}>
@@ -1012,9 +1012,9 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             </Button>
           }
         >
-          <div className="den-stack-m">
+          <div className="cowork-stack-m">
             {canEdit ? (
-              <div className="den-row">
+              <div className="cowork-row">
                 <div style={{ flex: "1 1 260px" }}>
                   <Select
                     variant="filled"
@@ -1052,23 +1052,23 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
             ) : null}
 
             {bot.equipments.length === 0 ? (
-              <p className="den-muted" style={{ margin: 0 }}>
+              <p className="cowork-muted" style={{ margin: 0 }}>
                 추가로 장착된 스킬이나 외부 MCP가 없습니다. 회사 지식 검색·익스텐션·장기 기억은
                 기본으로 활성화됩니다.
               </p>
             ) : (
-              <div className="den-stack-xs">
+              <div className="cowork-stack-xs">
                 {bot.equipments.map((eq) => (
-                  <div key={eq.id} className="den-studio-routine-row">
+                  <div key={eq.id} className="cowork-studio-routine-row">
                     <div style={{ minWidth: 0 }}>
-                      <div className="den-row" style={{ gap: "8px" }}>
+                      <div className="cowork-row" style={{ gap: "8px" }}>
                         <Badge color={eq.itemType === "skill" ? "brand" : "success"} size="xs">
                           {CATALOG_TYPE_LABELS[eq.itemType]}
                         </Badge>
                         <strong>{eq.title}</strong>
                       </div>
                       {eq.description ? (
-                        <p className="den-muted" style={{ margin: "2px 0 0", fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                        <p className="cowork-muted" style={{ margin: "2px 0 0", fontSize: "var(--hkui-sys-font-size-xs)" }}>
                           {eq.description}
                         </p>
                       ) : null}
@@ -1094,52 +1094,52 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
       {/* 탭 4: 메모리 · 용량 · API 비용 통계 */}
       {studioTab === "telemetry" ? (
-        <div className="den-flat-stack">
-          <div className="den-grid-stats">
-            <div className="den-stat-tile">
-              <div className="den-muted">누적 대화 · 메시지</div>
-              <div className="den-stat-value">
+        <div className="cowork-flat-stack">
+          <div className="cowork-grid-stats">
+            <div className="cowork-stat-tile">
+              <div className="cowork-muted">누적 대화 · 메시지</div>
+              <div className="cowork-stat-value">
                 {stats?.threadCount ?? 0}
-                <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-s)", fontWeight: 500, marginLeft: "6px" }}>
+                <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-s)", fontWeight: 500, marginLeft: "6px" }}>
                   ({stats?.messageCount ?? 0}건)
                 </span>
               </div>
             </div>
-            <div className="den-stat-tile">
-              <div className="den-muted">누적 입력 토큰</div>
-              <div className="den-stat-value">{formatTokens(stats?.totalInputTokens ?? 0)}</div>
+            <div className="cowork-stat-tile">
+              <div className="cowork-muted">누적 입력 토큰</div>
+              <div className="cowork-stat-value">{formatTokens(stats?.totalInputTokens ?? 0)}</div>
             </div>
-            <div className="den-stat-tile">
-              <div className="den-muted">누적 출력 토큰</div>
-              <div className="den-stat-value">{formatTokens(stats?.totalOutputTokens ?? 0)}</div>
+            <div className="cowork-stat-tile">
+              <div className="cowork-muted">누적 출력 토큰</div>
+              <div className="cowork-stat-value">{formatTokens(stats?.totalOutputTokens ?? 0)}</div>
             </div>
-            <div className="den-stat-tile">
-              <div className="den-muted">추정 API 비용 (USD)</div>
-              <div className="den-stat-value">{formatUsd(stats?.totalEstimatedCostUsd ?? 0)}</div>
+            <div className="cowork-stat-tile">
+              <div className="cowork-muted">추정 API 비용 (USD)</div>
+              <div className="cowork-stat-value">{formatUsd(stats?.totalEstimatedCostUsd ?? 0)}</div>
             </div>
           </div>
 
-          <div className="den-grid-two">
+          <div className="cowork-grid-two">
             <FlatSection title="최근 30일 일별 토큰 사용량">
               {!stats || stats.last30Days.length === 0 ? (
-                <p className="den-muted" style={{ margin: 0 }}>
+                <p className="cowork-muted" style={{ margin: 0 }}>
                   아직 대화가 없습니다. 대화를 시작하면 일별 토큰 및 추정 API 비용이 자동 집계됩니다.
                 </p>
               ) : (
-                <div className="den-usage-chart" role="img" aria-label="최근 30일 일별 토큰 사용량 막대 차트">
+                <div className="cowork-usage-chart" role="img" aria-label="최근 30일 일별 토큰 사용량 막대 차트">
                   {stats.last30Days.map((day) => {
                     const total = day.inputTokens + day.outputTokens;
                     const pct = Math.max(8, Math.round((total / maxDailyTokens) * 100));
                     return (
                       <div
                         key={day.date}
-                        className="den-usage-bar-col"
+                        className="cowork-usage-bar-col"
                         title={`${day.date} · ${formatTokens(total)} tokens · ${formatUsd(day.estimatedCostUsd)}`}
                       >
-                        <div className="den-usage-bar-track">
-                          <div className="den-usage-bar-fill" style={{ height: `${pct}%` }} />
+                        <div className="cowork-usage-bar-track">
+                          <div className="cowork-usage-bar-fill" style={{ height: `${pct}%` }} />
                         </div>
-                        <span className="den-usage-bar-date">{day.date.slice(5)}</span>
+                        <span className="cowork-usage-bar-date">{day.date.slice(5)}</span>
                       </div>
                     );
                   })}
@@ -1149,7 +1149,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
             <FlatSection title="모델별 API 사용 통계">
               {!stats || stats.byModel.length === 0 ? (
-                <p className="den-muted" style={{ margin: 0 }}>
+                <p className="cowork-muted" style={{ margin: 0 }}>
                   집계된 모델 호출 이력이 없습니다.
                 </p>
               ) : (
@@ -1171,14 +1171,14 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                   <tbody>
                     {stats.byModel.map((row) => (
                       <tr key={row.model}>
-                        <td className="den-mono">{row.model}</td>
-                        <td className="den-tabular" data-align="end">
+                        <td className="cowork-mono">{row.model}</td>
+                        <td className="cowork-tabular" data-align="end">
                           {row.messageCount}
                         </td>
-                        <td className="den-tabular" data-align="end">
+                        <td className="cowork-tabular" data-align="end">
                           {formatTokens(row.inputTokens + row.outputTokens)}
                         </td>
-                        <td className="den-tabular" data-align="end">
+                        <td className="cowork-tabular" data-align="end">
                           {formatUsd(row.estimatedCostUsd)}
                         </td>
                       </tr>
@@ -1194,14 +1194,14 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               bot.scope === "org" ? "조직 봇 공용 기억 및 용량" : "내 봇 장기 기억 및 용량"
             }
             actions={
-              <span className="den-muted den-tabular" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+              <span className="cowork-muted cowork-tabular" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                 {stats?.memoryCount ?? memories.length} / {stats?.memoryCapacityMax ?? 50}개 ·{" "}
                 {(stats?.memoryCharsUsed ?? 0).toLocaleString()} /{" "}
                 {(stats?.memoryCharsMax ?? 24000).toLocaleString()}자
               </span>
             }
           >
-            <div className="den-stack-m">
+            <div className="cowork-stack-m">
               <ProgressBar
                 label="메모리 문자 용량 사용률"
                 value={Math.min(
@@ -1216,14 +1216,14 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
 
               {canEdit ? (
                 <form
-                  className="den-stack-xs"
+                  className="cowork-stack-xs"
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (!memContent.trim()) return;
                     addMemoryMutation.mutate();
                   }}
                 >
-                  <div className="den-row">
+                  <div className="cowork-row">
                     <Select
                       variant="filled"
                       size="s"
@@ -1273,19 +1273,19 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
               ) : null}
 
               {memories.length === 0 ? (
-                <p className="den-muted" style={{ margin: 0 }}>
+                <p className="cowork-muted" style={{ margin: 0 }}>
                   저장된 장기 기억이 없습니다.
                 </p>
               ) : (
-                <div className="den-stack-xs">
+                <div className="cowork-stack-xs">
                   {memories.map((mem) => (
-                    <div key={mem.id} className="den-tool-pill">
-                      <div className="den-row-between">
-                        <div className="den-row" style={{ gap: "6px" }}>
+                    <div key={mem.id} className="cowork-tool-pill">
+                      <div className="cowork-row-between">
+                        <div className="cowork-row" style={{ gap: "6px" }}>
                           <Badge color="neutral" variant="outlined" size="xs">
                             {MEMORY_CATEGORY_LABELS[mem.category]}
                           </Badge>
-                          <span className="den-muted">★{mem.importance}</span>
+                          <span className="cowork-muted">★{mem.importance}</span>
                         </div>
                         {canEdit ? (
                           <Button
@@ -1299,7 +1299,7 @@ export function BotEditorWorkbench({ bot, botSwitcher, onDeleted }: BotEditorWor
                           </Button>
                         ) : null}
                       </div>
-                      <p className="den-feed-body" style={{ marginTop: "4px" }}>
+                      <p className="cowork-feed-body" style={{ marginTop: "4px" }}>
                         {mem.content}
                       </p>
                     </div>

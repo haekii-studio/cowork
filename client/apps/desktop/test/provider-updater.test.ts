@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import type { LocalProviderKind } from "@coop/desktop-contract";
+import type { LocalProviderKind } from "@cowork/desktop-contract";
 import { ProcessTreeTracker } from "../src/main/process/windows-job.js";
 import type { LocalProviderDriver, ProviderProbeResult } from "../src/main/providers/drivers/driver-types.js";
 import { ProviderRegistry } from "../src/main/providers/provider-registry.js";
@@ -116,7 +116,7 @@ test("detectProviderInstallMethod: OS 및 경로별 설치 방식 판별", () =>
 });
 
 test("ProviderUpdaterService: npm 버전 비교 · prepareForUpdate 선행 · AGY_CLI_DISABLE_AUTO_UPDATE 제거", async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-provider-updater-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-provider-updater-"));
   const tracker = new ProcessTreeTracker();
   const callOrder: string[] = [];
   let sawAgyAutoUpdateEnv: string | undefined = "sentinel";
@@ -202,7 +202,7 @@ test("ProviderUpdaterService: npm 버전 비교 · prepareForUpdate 선행 · AG
 });
 
 test("ProviderUpdaterService: 활성 턴 실행 중이면 업데이트를 차단", async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-provider-busy-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-provider-busy-"));
   const tracker = new ProcessTreeTracker();
   let releaseTurn: (() => void) | null = null;
   let prepareCalled = false;
@@ -256,7 +256,7 @@ test("ProviderUpdaterService: 활성 턴 실행 중이면 업데이트를 차단
 });
 
 test("DesktopUpdaterCoordinator: updateAll 실행 시 앱 다운로드와 스냅샷 일관성 유지", async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-updater-coord-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-updater-coord-"));
   const tracker = new ProcessTreeTracker();
   const listeners = new Map<string, Array<(...args: unknown[]) => void>>();
   let downloadCalled = 0;

@@ -1,4 +1,4 @@
-export interface CoopToggleProps {
+export interface CoworkToggleProps {
   id?: string;
   checked: boolean;
   disabled?: boolean;
@@ -9,13 +9,13 @@ export interface CoopToggleProps {
 /**
  * Stitch V2 규격 36×20px 알약 토글 스위치.
  */
-export function CoopToggle({
+export function CoworkToggle({
   id,
   checked,
   disabled = false,
   ariaLabel,
   onChange,
-}: CoopToggleProps) {
+}: CoworkToggleProps) {
   return (
     <button
       id={id}
@@ -24,13 +24,13 @@ export function CoopToggle({
       aria-checked={checked}
       aria-label={ariaLabel}
       disabled={disabled}
-      className="coop-toggle"
+      className="cowork-toggle"
       onClick={() => {
         if (disabled) return;
         onChange(!checked);
       }}
     >
-      <span className="coop-toggle-thumb" aria-hidden="true" />
+      <span className="cowork-toggle-thumb" aria-hidden="true" />
     </button>
   );
 }

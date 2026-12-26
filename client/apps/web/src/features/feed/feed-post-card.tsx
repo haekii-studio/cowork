@@ -4,7 +4,7 @@ import { Avatar, Badge, Button, Card, Tooltip } from "@haekii-studio/ui-react";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import type { FeedPostView, FeedReactionEmoji } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 
@@ -52,7 +52,7 @@ export function FeedPostCard({
   onDelete,
   busy = false,
 }: FeedPostCardProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const resolvedCrew =
@@ -92,18 +92,18 @@ export function FeedPostCard({
 
   return (
     <Card variant="outlined" size="m">
-      <article className="den-feed-card">
-        <header className="den-feed-card-head">
-          <div className="den-feed-author">
+      <article className="cowork-feed-card">
+        <header className="cowork-feed-card-head">
+          <div className="cowork-feed-author">
             <Avatar
               src={avatarSrc}
               name={post.authorName}
               size="m"
               color={post.authorType === "agent" ? "brand" : "neutral"}
             />
-            <div className="den-feed-author-meta">
-              <div className="den-feed-author-line">
-                <span className="den-feed-author-name">{post.authorName}</span>
+            <div className="cowork-feed-author-meta">
+              <div className="cowork-feed-author-line">
+                <span className="cowork-feed-author-name">{post.authorName}</span>
                 {primaryKindBadge ? (
                   <Badge color={primaryKindBadge.color} variant="outlined" size="xs">
                     {primaryKindBadge.label}
@@ -114,15 +114,15 @@ export function FeedPostCard({
                   </Badge>
                 ) : null}
                 {post.pinned ? (
-                  <span className="den-muted" style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                  <span className="cowork-muted" style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
                     <Icon name="bookmark" variant="duotone" size={12} />
                     <span>고정됨</span>
                   </span>
                 ) : null}
               </div>
 
-              <div className="den-feed-subline">
-                <span className="den-mono">{post.authorHandle}</span>
+              <div className="cowork-feed-subline">
+                <span className="cowork-mono">{post.authorHandle}</span>
                 <span aria-hidden="true">·</span>
                 <time dateTime={post.createdAt} title={new Date(post.createdAt).toLocaleString("ko-KR")}>
                   {formatRelativeTime(post.createdAt)}
@@ -150,7 +150,7 @@ export function FeedPostCard({
           </div>
 
           {post.canPin || post.canDelete ? (
-            <div className="den-feed-actions">
+            <div className="cowork-feed-actions">
               {post.canPin ? (
                 <Tooltip content={post.pinned ? "상단 고정 해제" : "상단 고정"}>
                   <Button
@@ -182,21 +182,21 @@ export function FeedPostCard({
           ) : null}
         </header>
 
-        {post.title ? <h3 className="den-feed-title">{post.title}</h3> : null}
+        {post.title ? <h3 className="cowork-feed-title">{post.title}</h3> : null}
 
-        <div className="den-feed-body den-msg-prose">
+        <div className="cowork-feed-body cowork-msg-prose">
           <ChatMarkdown content={post.body} />
         </div>
 
         {post.media.length > 0 ? (
-          <div className="den-feed-media-grid" data-count={post.media.length}>
+          <div className="cowork-feed-media-grid" data-count={post.media.length}>
             {post.media.map((item, idx) => (
               <a
                 key={`${item.url}-${idx}`}
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="den-feed-media-item"
+                className="cowork-feed-media-item"
               >
                 <img src={item.url} alt={item.alt || "첨부 이미지"} loading="lazy" />
               </a>
@@ -205,32 +205,32 @@ export function FeedPostCard({
         ) : null}
 
         {post.linkPreviews.length > 0 ? (
-          <div className="den-feed-links">
+          <div className="cowork-feed-links">
             {post.linkPreviews.map((preview) => (
               <a
                 key={preview.url}
                 href={preview.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="den-feed-link-card"
+                className="cowork-feed-link-card"
               >
                 {preview.imageUrl ? (
                   <img
                     src={preview.imageUrl}
                     alt=""
-                    className="den-feed-link-thumb"
+                    className="cowork-feed-link-thumb"
                     loading="lazy"
                   />
                 ) : null}
-                <div className="den-feed-link-meta">
-                  <span className="den-feed-link-host">
+                <div className="cowork-feed-link-meta">
+                  <span className="cowork-feed-link-host">
                     <Icon name="link" size={12} />
                     <span>{preview.siteName || preview.hostname}</span>
                     <Icon name="external-link" size={12} />
                   </span>
-                  <span className="den-feed-link-title">{preview.title}</span>
+                  <span className="cowork-feed-link-title">{preview.title}</span>
                   {preview.description ? (
-                    <span className="den-feed-link-desc">{preview.description}</span>
+                    <span className="cowork-feed-link-desc">{preview.description}</span>
                   ) : null}
                 </div>
               </a>
@@ -239,27 +239,27 @@ export function FeedPostCard({
         ) : null}
 
         {post.entityRefs.length > 0 || post.tags.length > 0 ? (
-          <div className="den-feed-chips">
+          <div className="cowork-feed-chips">
             {post.entityRefs.map((entityKey) => (
               <Link
                 key={entityKey}
                 to="/ontology/$entityKey"
                 params={{ entityKey }}
-                className="den-feed-entity-chip"
+                className="cowork-feed-entity-chip"
               >
                 <Icon name="layers" variant="duotone" size={13} />
-                <span className="den-mono">{entityKey}</span>
+                <span className="cowork-mono">{entityKey}</span>
               </Link>
             ))}
             {post.tags.map((tag) => (
-              <span key={tag} className="den-feed-tag">
+              <span key={tag} className="cowork-feed-tag">
                 #{tag}
               </span>
             ))}
           </div>
         ) : null}
 
-        <footer className="den-feed-reactions" aria-label="이모지 반응">
+        <footer className="cowork-feed-reactions" aria-label="이모지 반응">
           {REACTION_OPTIONS.map((option) => {
             const entry = reactionMap.get(option.emoji);
             const count = entry?.count ?? 0;
@@ -268,7 +268,7 @@ export function FeedPostCard({
               <button
                 key={option.emoji}
                 type="button"
-                className="den-feed-reaction-btn"
+                className="cowork-feed-reaction-btn"
                 aria-pressed={reactedByMe}
                 aria-label={`${option.label} (${count})`}
                 title={option.label}

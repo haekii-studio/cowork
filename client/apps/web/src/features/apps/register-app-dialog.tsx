@@ -15,7 +15,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { AppAuthMode, OAuthScope, RegisteredAppView } from "@/shared/api/types";
 import { OAUTH_SCOPE_LIST } from "@/shared/lib/oauth-scopes";
@@ -58,16 +58,16 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
   const [registered, setRegistered] = useState<RegisteredAppView | null>(null);
 
   const groupsQuery = useQuery({
-    queryKey: denQueryKeys.groups,
-    queryFn: () => denApi.groups.list(),
+    queryKey: coworkQueryKeys.groups,
+    queryFn: () => coworkApi.groups.list(),
   });
 
   const registerMutation = useMutation({
-    mutationFn: denApi.apps.register,
+    mutationFn: coworkApi.apps.register,
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.apps });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.adminNavApps });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps });
       setRegistered(res);
       toast.show({
         title: `인앱 '${res.app.title}'을 익스텐션에 등록했습니다.`,
@@ -177,9 +177,9 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
       onClose={resetForm}
     >
       {registered ? (
-        <div className="den-dialog-content">
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">인앱 등록 완료</h2>
+        <div className="cowork-dialog-content">
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">인앱 등록 완료</h2>
             <Button type="button" variant="plain" size="xs" aria-label="닫기" onClick={handleClose}>
               <Icon name="close" size={16} />
             </Button>
@@ -195,23 +195,23 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
           </Callout>
 
           {registered.oauthCredentials ? (
-            <div className="den-oauth-creds-box">
-              <div className="den-row-between">
+            <div className="cowork-oauth-creds-box">
+              <div className="cowork-row-between">
                 <strong>OAuth 2.0 클라이언트 자격 증명 (1회 표시)</strong>
                 <Badge color="warning" variant="filled" size="xs">
                   지금 복사하세요
                 </Badge>
               </div>
-              <p className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)", margin: 0 }}>
+              <p className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)", margin: 0 }}>
                 clientSecret은 이 창을 닫으면 다시 확인할 수 없습니다. 외부 인앱 서버 환경 변수에 저장하세요.
               </p>
 
               <Field label="Client ID">
-                <div className="den-row" style={{ gap: "8px" }}>
+                <div className="cowork-row" style={{ gap: "8px" }}>
                   <TextField
                     variant="filled"
                     size="s"
-                    className="den-mono"
+                    className="cowork-mono"
                     value={registered.oauthCredentials.clientId}
                     readOnly
                     style={{ flex: 1 }}
@@ -229,11 +229,11 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
               </Field>
 
               <Field label="Client Secret">
-                <div className="den-row" style={{ gap: "8px" }}>
+                <div className="cowork-row" style={{ gap: "8px" }}>
                   <TextField
                     variant="filled"
                     size="s"
-                    className="den-mono"
+                    className="cowork-mono"
                     value={registered.oauthCredentials.clientSecret}
                     readOnly
                     style={{ flex: 1 }}
@@ -253,7 +253,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
             </div>
           ) : null}
 
-          <div className="den-linear-footer">
+          <div className="cowork-linear-footer">
             <Button type="button" variant="plain" size="s" onClick={handleClose}>
               닫기
             </Button>
@@ -275,10 +275,10 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
           </div>
         </div>
       ) : (
-        <form className="den-dialog-content" onSubmit={handleSubmit}>
-          <div className="den-row-between">
-            <div className="den-row" style={{ gap: "8px" }}>
-              <h2 className="den-dialog-title">새 인앱 등록</h2>
+        <form className="cowork-dialog-content" onSubmit={handleSubmit}>
+          <div className="cowork-row-between">
+            <div className="cowork-row" style={{ gap: "8px" }}>
+              <h2 className="cowork-dialog-title">새 인앱 등록</h2>
               <Badge color="neutral" variant="filled" size="xs">
                 {step + 1} / {APP_WIZARD_STEPS.length}
               </Badge>
@@ -298,7 +298,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
 
           {step === 0 ? (
             <FieldGroup>
-              <div className="den-form-grid-2">
+              <div className="cowork-form-grid-2">
                 <Field label="인앱 이름" required>
                   <TextField
                     variant="filled"
@@ -361,21 +361,21 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                   label="요청할 파운데이션 권한 (Scopes)"
                   description="최초 실행 시 사용자에게 1클릭 동의 시트로 표시됩니다."
                 >
-                  <div className="den-scope-checklist">
+                  <div className="cowork-scope-checklist">
                     {OAUTH_SCOPE_LIST.map((item) => (
-                      <label key={item.scope} className="den-scope-check-row">
+                      <label key={item.scope} className="cowork-scope-check-row">
                         <Checkbox
                           checked={scopes.has(item.scope)}
                           onChange={(e) => toggleScope(item.scope, e.target.checked)}
                         />
-                        <div className="den-table-entity-text">
-                          <div className="den-table-title">
+                        <div className="cowork-table-entity-text">
+                          <div className="cowork-table-title">
                             {item.label}{" "}
-                            <span className="den-mono den-muted" style={{ fontSize: "11px" }}>
+                            <span className="cowork-mono cowork-muted" style={{ fontSize: "11px" }}>
                               ({item.scope})
                             </span>
                           </div>
-                          <div className="den-table-sub">{item.description}</div>
+                          <div className="cowork-table-sub">{item.description}</div>
                         </div>
                       </label>
                     ))}
@@ -383,7 +383,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                 </Field>
               ) : null}
 
-              <div className="den-form-grid-2">
+              <div className="cowork-form-grid-2">
                 <Field
                   label="관리 화면 URL (선택)"
                   description="입력 시 운영·관리 메뉴에 자동 노출"
@@ -417,15 +417,15 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                   description="비워 두면 모든 워크스페이스 멤버가 사용할 수 있습니다."
                 >
                   {allowedGroupIds.size > 0 ? (
-                    <div className="den-combo-chips">
+                    <div className="cowork-combo-chips">
                       {groups
                         .filter((g) => allowedGroupIds.has(g.id))
                         .map((g) => (
-                          <span key={g.id} className="den-combo-chip">
+                          <span key={g.id} className="cowork-combo-chip">
                             <span>{g.name}</span>
                             <button
                               type="button"
-                              className="den-combo-chip-remove"
+                              className="cowork-combo-chip-remove"
                               aria-label={`${g.name} 제거`}
                               onClick={() => toggleGroup(g.id, false)}
                             >
@@ -455,8 +455,8 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
               ) : null}
 
               <Field label="태그 (프리셋 탭 또는 직접 입력)">
-                <div className="den-stack-xs">
-                  <div className="den-preset-chips">
+                <div className="cowork-stack-xs">
+                  <div className="cowork-preset-chips">
                     {APP_TAG_PRESETS.map((preset) => {
                       const currentList = tags
                         .split(",")
@@ -467,7 +467,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                         <button
                           key={preset}
                           type="button"
-                          className="den-preset-chip"
+                          className="cowork-preset-chip"
                           data-active={active ? "" : undefined}
                           onClick={() => {
                             const next = active
@@ -491,8 +491,8 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                 </div>
               </Field>
 
-              <div className="den-row" style={{ gap: "var(--hkui-sys-space-l)", flexWrap: "wrap" }}>
-                <label className="den-row" style={{ gap: "8px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
+              <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-l)", flexWrap: "wrap" }}>
+                <label className="cowork-row" style={{ gap: "8px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
                   <Switch
                     checked={installForOrg}
                     onChange={(e) => setInstallForOrg(e.target.checked)}
@@ -500,25 +500,25 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                   <span>등록 즉시 조직 전체에 설치</span>
                 </label>
                 {installForOrg ? (
-                  <label className="den-row" style={{ gap: "8px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                  <label className="cowork-row" style={{ gap: "8px", fontSize: "var(--hkui-sys-font-size-xs)" }}>
                     <Switch checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
                     <span>탐색 상단에 기본 고정</span>
                   </label>
                 ) : null}
               </div>
 
-              <div className="den-wizard-summary">
-                <div className="den-wizard-summary-row">
+              <div className="cowork-wizard-summary">
+                <div className="cowork-wizard-summary-row">
                   <span>인앱</span>
                   <strong>
                     {title || "-"} ({slug || "-"})
                   </strong>
                 </div>
-                <div className="den-wizard-summary-row">
+                <div className="cowork-wizard-summary-row">
                   <span>실행 주소</span>
-                  <strong className="den-mono">{launchUrl || "-"}</strong>
+                  <strong className="cowork-mono">{launchUrl || "-"}</strong>
                 </div>
-                <div className="den-wizard-summary-row">
+                <div className="cowork-wizard-summary-row">
                   <span>인증 방식</span>
                   <strong>
                     {authMode === "oauth"
@@ -540,7 +540,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
               step === 2
                 ? authMode === "oauth"
                   ? "등록 시 OAuth 2.0 Client ID · Secret이 자동 발급됩니다."
-                  : "외부 URL을 Co-op 탐색 탭에서 바로 실행할 수 있습니다."
+                  : "외부 URL을 Cowork 탐색 탭에서 바로 실행할 수 있습니다."
                 : undefined
             }
             onCancel={handleClose}

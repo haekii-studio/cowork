@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "@/features/apps/oauth-consent-dialog";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
@@ -14,12 +14,12 @@ import type {
   OAuthScope,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
 
 const LAUNCHER_TAB_ID = "__launcher__";
-const OPEN_TABS_KEY = "den:explore:open-tabs:v1";
+const OPEN_TABS_KEY = "cowork:explore:open-tabs:v1";
 
 const VALID_SCOPES = new Set<string>([
   "identity:read",
@@ -88,13 +88,13 @@ export const Route = createFileRoute("/_app/explore")({
   loader: async ({ context, deps }) => {
     await Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.apps,
-        queryFn: () => denApi.apps.list(),
+        queryKey: coworkQueryKeys.apps,
+        queryFn: () => coworkApi.apps.list(),
       }),
       deps.app
         ? prefetchQuiet(context.queryClient, {
-            queryKey: denQueryKeys.appDetail(deps.app),
-            queryFn: () => denApi.apps.get(deps.app!),
+            queryKey: coworkQueryKeys.appDetail(deps.app),
+            queryFn: () => coworkApi.apps.get(deps.app!),
           })
         : Promise.resolve(),
     ]);
@@ -109,7 +109,7 @@ function AppsWorkspacePage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { scheme } = useDenTheme();
+  const { scheme } = useCoworkTheme();
   const isAdmin = isAdminRole(user.role);
 
   const resolvedMode: "light" | "dark" =
@@ -137,6 +137,7 @@ function AppsWorkspacePage() {
 
   const iframeMapRef = useRef<Map<string, HTMLIFrameElement>>(new Map());
   const connectedOriginsRef = useRef<Map<string, string>>(new Map());
+  const bridgeNsMapRef = useRef<Map<string, "cowork" | "den">>(new Map());
   const detailCacheRef = useRef<Map<string, AppDetailView>>(new Map());
 
   // URL search(?app=<slug>)가 사이드바 즐겨찾기 클릭 등으로 변경되면 해당 탭을 즉시 목록에 반영합니다.
@@ -158,8 +159,8 @@ function AppsWorkspacePage() {
   }
 
   const appsQuery = useQuery({
-    queryKey: denQueryKeys.apps,
-    queryFn: () => denApi.apps.list(),
+    queryKey: coworkQueryKeys.apps,
+    queryFn: () => coworkApi.apps.list(),
   });
 
   // 미설치 대기(pending_install) 상태의 앱은 익스텐션에서 관리자 승인 후 런처에 노출합니다.
@@ -172,16 +173,16 @@ function AppsWorkspacePage() {
   const favoriteMutation = useMutation({
     mutationFn: async ({ slug, favorited }: { slug: string; favorited: boolean }) => {
       if (favorited) {
-        await denApi.apps.removeFavorite(slug);
+        await coworkApi.apps.removeFavorite(slug);
       } else {
-        await denApi.apps.addFavorite(slug);
+        await coworkApi.apps.addFavorite(slug);
       }
       return { slug, nextFavorited: !favorited };
     },
     onSuccess: ({ nextFavorited }) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appFavorites }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
       toast.show({
         title: nextFavorited
@@ -201,8 +202,8 @@ function AppsWorkspacePage() {
   const activeAppSlug = activeTabId !== LAUNCHER_TAB_ID ? activeTabId : null;
 
   const activeAppDetailQuery = useQuery({
-    queryKey: denQueryKeys.appDetail(activeAppSlug ?? ""),
-    queryFn: () => denApi.apps.get(activeAppSlug!),
+    queryKey: coworkQueryKeys.appDetail(activeAppSlug ?? ""),
+    queryFn: () => coworkApi.apps.get(activeAppSlug!),
     enabled: Boolean(activeAppSlug),
   });
 
@@ -295,13 +296,16 @@ function AppsWorkspacePage() {
       const frameWin = iframeMapRef.current.get(matchedSlug)?.contentWindow;
       if (!frameWin) return;
 
-      if (data.type === "den:app:ready") {
+      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
+        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
+        bridgeNsMapRef.current.set(matchedSlug, ns);
         connectedOriginsRef.current.set(matchedSlug, event.origin);
         const tab = openTabs.find((t) => t.slug === matchedSlug);
         frameWin.postMessage(
           {
-            type: "den:host:init",
+            type: `${ns}:host:init`,
             payload: {
+              coworkOrigin: window.location.origin,
               denOrigin: window.location.origin,
               appSlug: matchedSlug,
               mode: resolvedMode,
@@ -314,7 +318,10 @@ function AppsWorkspacePage() {
         return;
       }
 
-      if (data.type === "den:app:toast" && typeof data.title === "string") {
+      if (
+        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
+        typeof data.title === "string"
+      ) {
         const color =
           data.color === "success" || data.color === "warning" || data.color === "danger"
             ? data.color
@@ -323,12 +330,14 @@ function AppsWorkspacePage() {
         return;
       }
 
-      if (data.type === "den:app:auth-request") {
+      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
+        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
+        bridgeNsMapRef.current.set(matchedSlug, ns);
         const detail = appDetail;
         if (!detail || detail.authMode !== "oauth" || !detail.oauthClientId) {
           frameWin.postMessage(
             {
-              type: "den:host:auth-response",
+              type: `${ns}:host:auth-response`,
               state: typeof data.state === "string" ? data.state : undefined,
               error: "이 앱은 OAuth 인증을 사용하지 않습니다.",
             },
@@ -366,7 +375,8 @@ function AppsWorkspacePage() {
     for (const [slug, origin] of connectedOriginsRef.current.entries()) {
       const win = iframeMapRef.current.get(slug)?.contentWindow;
       if (win) {
-        win.postMessage({ type: "den:host:theme", payload: { mode: resolvedMode } }, origin);
+        const ns = bridgeNsMapRef.current.get(slug) ?? "cowork";
+        win.postMessage({ type: `${ns}:host:theme`, payload: { mode: resolvedMode } }, origin);
       }
     }
   }, [resolvedMode]);
@@ -399,8 +409,9 @@ function AppsWorkspacePage() {
     if (!effectiveConsent) return;
     const targetWin = iframeMapRef.current.get(effectiveConsent.appSlug)?.contentWindow;
     if (decision === "deny") {
+      const ns = bridgeNsMapRef.current.get(effectiveConsent.appSlug) ?? "cowork";
       targetWin?.postMessage(
-        { type: "den:host:auth-response", error: "access_denied", state: effectiveConsent.state },
+        { type: `${ns}:host:auth-response`, error: "access_denied", state: effectiveConsent.state },
         effectiveConsent.origin,
       );
       setPendingConsent(null);
@@ -410,7 +421,7 @@ function AppsWorkspacePage() {
 
     setConsentSubmitting(true);
     try {
-      const res = await denApi.oauth.authorizeDecide({
+      const res = await coworkApi.oauth.authorizeDecide({
         clientId: effectiveConsent.clientId,
         scopes: effectiveConsent.scopes,
         codeChallenge: effectiveConsent.codeChallenge,
@@ -419,11 +430,12 @@ function AppsWorkspacePage() {
         approve: true,
       });
       if (res.status === "authorized" && res.code) {
+        const ns = bridgeNsMapRef.current.get(effectiveConsent.appSlug) ?? "cowork";
         targetWin?.postMessage(
-          { type: "den:host:auth-response", code: res.code, state: effectiveConsent.state },
+          { type: `${ns}:host:auth-response`, code: res.code, state: effectiveConsent.state },
           effectiveConsent.origin,
         );
-        void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
         toast.show({
           title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`,
           color: "success",
@@ -479,7 +491,7 @@ function AppsWorkspacePage() {
         key={app.id}
         role="button"
         tabIndex={0}
-        className="den-explore-app-card"
+        className="cowork-explore-app-card"
         data-open={isOpen ? "" : undefined}
         onClick={() => openOrFocusApp(app.slug)}
         onKeyDown={(e) => {
@@ -489,15 +501,15 @@ function AppsWorkspacePage() {
           }
         }}
       >
-        <div className="den-explore-app-card-top">
-          <span className="den-explore-app-icon" aria-hidden="true">
+        <div className="cowork-explore-app-card-top">
+          <span className="cowork-explore-app-icon" aria-hidden="true">
             {app.iconUrl ? (
               <img src={app.iconUrl} alt="" />
             ) : (
               <Icon name="grid" variant="duotone" size={22} />
             )}
           </span>
-          <div className="den-row" style={{ gap: "4px", alignItems: "center" }}>
+          <div className="cowork-row" style={{ gap: "4px", alignItems: "center" }}>
             {isOpen ? (
               <Badge color="success" variant="filled" size="xs">
                 열림
@@ -511,7 +523,7 @@ function AppsWorkspacePage() {
             <Tooltip content={app.favorited ? "즐겨찾기 해제" : "사이드바 즐겨찾기에 고정"}>
               <button
                 type="button"
-                className="coop-app-fav-btn"
+                className="cowork-app-fav-btn"
                 data-favorited={app.favorited ? "" : undefined}
                 aria-label={app.favorited ? `${app.title} 즐겨찾기 해제` : `${app.title} 즐겨찾기 추가`}
                 aria-pressed={Boolean(app.favorited)}
@@ -525,19 +537,19 @@ function AppsWorkspacePage() {
             </Tooltip>
           </div>
         </div>
-        <div className="den-explore-app-card-body">
-          <strong className="den-explore-app-title">{app.title}</strong>
-          <p className="den-explore-app-desc">{app.description}</p>
+        <div className="cowork-explore-app-card-body">
+          <strong className="cowork-explore-app-title">{app.title}</strong>
+          <p className="cowork-explore-app-desc">{app.description}</p>
         </div>
-        <div className="den-explore-app-card-foot">
-          <div className="coop-cap-badges">
+        <div className="cowork-explore-app-card-foot">
+          <div className="cowork-cap-badges">
             {caps.map((cap) => (
               <Badge key={cap} color={cap === "mcp" ? "brand" : "neutral"} variant="outlined" size="xs">
                 {CAPABILITY_LABELS[cap]}
               </Badge>
             ))}
           </div>
-          <span className="den-explore-app-open-label">
+          <span className="cowork-explore-app-open-label">
             {isOpen ? "탭으로 이동" : "열기"}
             <Icon name="arrow-right" size={12} />
           </span>
@@ -547,18 +559,18 @@ function AppsWorkspacePage() {
   };
 
   return (
-    <div className="den-explore-workspace">
-      <h1 className="den-sr-only">앱 — 설치된 사내 인앱 및 즐겨찾기 멀티탭 워크스페이스</h1>
+    <div className="cowork-explore-workspace">
+      <h1 className="cowork-sr-only">앱 — 설치된 사내 인앱 및 즐겨찾기 멀티탭 워크스페이스</h1>
 
-      <header className="den-explore-topbar">
-        <span className="den-desktop-only den-explore-sidebar-slot">{sidebarToggle}</span>
+      <header className="cowork-explore-topbar">
+        <span className="cowork-desktop-only cowork-explore-sidebar-slot">{sidebarToggle}</span>
 
-        <div className="den-explore-tabstrip" role="tablist" aria-label="열린 인앱 탭">
+        <div className="cowork-explore-tabstrip" role="tablist" aria-label="열린 인앱 탭">
           <button
             type="button"
             role="tab"
             aria-selected={activeTabId === LAUNCHER_TAB_ID}
-            className="den-explore-tab"
+            className="cowork-explore-tab"
             data-active={activeTabId === LAUNCHER_TAB_ID ? "" : undefined}
             onClick={() => {
               void navigate({ to: "/explore", search: {}, replace: true });
@@ -578,22 +590,22 @@ function AppsWorkspacePage() {
             return (
               <div
                 key={tab.slug}
-                className="den-explore-tab-pill"
+                className="cowork-explore-tab-pill"
                 data-active={active ? "" : undefined}
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  className="den-explore-tab-select"
+                  className="cowork-explore-tab-select"
                   onClick={() => openOrFocusApp(tab.slug, tab.deepLinkPath)}
                 >
                   <Icon name="grid" variant={active ? "duotone" : "linear"} size={14} />
-                  <span className="den-explore-tab-title">{meta?.title ?? tab.slug}</span>
+                  <span className="cowork-explore-tab-title">{meta?.title ?? tab.slug}</span>
                 </button>
                 <button
                   type="button"
-                  className="den-explore-tab-close"
+                  className="cowork-explore-tab-close"
                   aria-label={`${meta?.title ?? tab.slug} 탭 닫기`}
                   onClick={() => closeTab(tab.slug)}
                 >
@@ -604,13 +616,13 @@ function AppsWorkspacePage() {
           })}
         </div>
 
-        <div className="den-explore-topbar-actions">
+        <div className="cowork-explore-topbar-actions">
           {activeSummary ? (
             <>
               <Tooltip content={activeSummary.favorited ? "즐겨찾기 해제" : "즐겨찾기에 추가"}>
                 <button
                   type="button"
-                  className="coop-app-fav-btn"
+                  className="cowork-app-fav-btn"
                   data-favorited={activeSummary.favorited ? "" : undefined}
                   aria-label={activeSummary.favorited ? "즐겨찾기 해제" : "즐겨찾기 추가"}
                   onClick={() =>
@@ -627,7 +639,7 @@ function AppsWorkspacePage() {
                 color={activeSummary.authMode === "oauth" ? "brand" : "neutral"}
                 variant="filled"
                 size="xs"
-                className="den-desktop-only"
+                className="cowork-desktop-only"
               >
                 {activeSummary.authMode === "oauth" ? "SSO" : "무인증"}
               </Badge>
@@ -635,7 +647,7 @@ function AppsWorkspacePage() {
                 <Button
                   variant="plain"
                   size="xs"
-                  className="den-desktop-only"
+                  className="cowork-desktop-only"
                   start={<Icon name="settings" size={14} />}
                   render={<Link to="/admin/apps/$slug" params={{ slug: activeSummary.slug }} />}
                 >
@@ -646,7 +658,7 @@ function AppsWorkspacePage() {
                 <Button
                   variant="plain"
                   size="s"
-                  className="den-header-icon-btn"
+                  className="cowork-header-icon-btn"
                   aria-label="현재 탭 새로고침"
                   onClick={reloadActiveTab}
                 >
@@ -657,7 +669,7 @@ function AppsWorkspacePage() {
                 <Button
                   variant="plain"
                   size="s"
-                  className="den-header-icon-btn den-desktop-only"
+                  className="cowork-header-icon-btn cowork-desktop-only"
                   aria-label="새 창으로 열기"
                   render={
                     <a
@@ -675,7 +687,7 @@ function AppsWorkspacePage() {
             <Button
               variant="plain"
               size="xs"
-              className="den-desktop-only"
+              className="cowork-desktop-only"
               start={<Icon name="shapes" size={14} />}
               render={<Link to="/catalog" search={{ tab: "apps" }} />}
             >
@@ -685,25 +697,25 @@ function AppsWorkspacePage() {
         </div>
       </header>
 
-      <div className="den-explore-stage">
+      <div className="cowork-explore-stage">
         <section
-          className="den-explore-launcher"
+          className="cowork-explore-launcher"
           hidden={activeTabId !== LAUNCHER_TAB_ID}
           aria-label="설치된 인앱 런처"
         >
-          <div className="den-explore-launcher-inner">
-            <div className="den-explore-launcher-head">
-              <div className="den-stack-2xs">
-                <h2 className="den-explore-launcher-title">앱</h2>
+          <div className="cowork-explore-launcher-inner">
+            <div className="cowork-explore-launcher-head">
+              <div className="cowork-stack-2xs">
+                <h2 className="cowork-explore-launcher-title">앱</h2>
                 <p
-                  className="den-muted"
+                  className="cowork-muted"
                   style={{ margin: 0, fontSize: "var(--hkui-sys-font-size-s)" }}
                 >
                   별표를 눌러 즐겨찾기하면 데스크탑 사이드바와 모바일 상단에서 1클릭으로 열 수
                   있습니다.
                 </p>
               </div>
-              <div className="den-explore-launcher-search">
+              <div className="cowork-explore-launcher-search">
                 <TextField
                   variant="filled"
                   size="s"
@@ -717,11 +729,11 @@ function AppsWorkspacePage() {
             </div>
 
             {appsQuery.isLoading ? (
-              <div className="den-app-host-state">
+              <div className="cowork-app-host-state">
                 <Spinner label="설치된 인앱 불러오는 중" />
               </div>
             ) : filteredLauncherApps.length === 0 ? (
-              <DenEmptyState
+              <CoworkEmptyState
                 stage
                 kind={launcherSearch.trim() ? "search" : "empty"}
                 title={
@@ -729,7 +741,7 @@ function AppsWorkspacePage() {
                     ? "검색어와 일치하는 앱이 없습니다"
                     : "아직 설치된 사내 앱이 없습니다"
                 }
-                description="Git 저장소에 coop-app.json을 추가하거나 익스텐션에서 승인된 업무 앱을 설치해 보세요."
+                description="Git 저장소에 cowork-app.json을 추가하거나 익스텐션에서 승인된 업무 앱을 설치해 보세요."
                 actions={
                   <Button
                     color="brand"
@@ -745,23 +757,23 @@ function AppsWorkspacePage() {
             ) : (
               <>
                 {favoriteLauncherApps.length > 0 ? (
-                  <div className="coop-app-section">
-                    <div className="coop-app-section-head">
-                      <h3 className="coop-app-section-title">
+                  <div className="cowork-app-section">
+                    <div className="cowork-app-section-head">
+                      <h3 className="cowork-app-section-title">
                         <Icon name="star" variant="solid" size={14} />
                         <span>즐겨찾기 ({favoriteLauncherApps.length})</span>
                       </h3>
                     </div>
-                    <div className="den-explore-app-grid">
+                    <div className="cowork-explore-app-grid">
                       {favoriteLauncherApps.map((app) => renderAppCard(app))}
                     </div>
                   </div>
                 ) : null}
 
-                <div className="coop-app-section">
+                <div className="cowork-app-section">
                   {favoriteLauncherApps.length > 0 ? (
-                    <div className="coop-app-section-head">
-                      <h3 className="coop-app-section-title">
+                    <div className="cowork-app-section-head">
+                      <h3 className="cowork-app-section-title">
                         <span>
                           {nonFavoriteLauncherApps.length > 0
                             ? `전체 앱 (${nonFavoriteLauncherApps.length})`
@@ -771,7 +783,7 @@ function AppsWorkspacePage() {
                     </div>
                   ) : null}
                   {nonFavoriteLauncherApps.length > 0 ? (
-                    <div className="den-explore-app-grid">
+                    <div className="cowork-explore-app-grid">
                       {nonFavoriteLauncherApps.map((app) => renderAppCard(app))}
                     </div>
                   ) : null}
@@ -786,7 +798,7 @@ function AppsWorkspacePage() {
           const active = activeTabId === tab.slug;
           const src = meta ? buildIframeSrc(meta.launchUrl, tab.deepLinkPath) : null;
           return (
-            <div key={tab.slug} className="den-explore-tab-panel" hidden={!active}>
+            <div key={tab.slug} className="cowork-explore-tab-panel" hidden={!active}>
               {src ? (
                 <iframe
                   key={`${src}-${tab.reloadNonce}`}
@@ -796,12 +808,12 @@ function AppsWorkspacePage() {
                   }}
                   src={src}
                   title={meta?.title ?? tab.slug}
-                  className="den-app-host-iframe"
+                  className="cowork-app-host-iframe"
                   sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
                   referrerPolicy="strict-origin-when-cross-origin"
                 />
               ) : (
-                <div className="den-app-host-state">
+                <div className="cowork-app-host-state">
                   <Spinner label="인앱 연결 중" />
                 </div>
               )}

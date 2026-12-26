@@ -14,7 +14,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { BotEditorWorkbench } from "@/features/assistant/bot-editor-workbench";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import {
@@ -22,7 +22,7 @@ import {
   BOT_AVATAR_SHAPES,
   BotAvatar,
 } from "@/shared/ui/bot-avatar";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -76,8 +76,8 @@ export const Route = createFileRoute("/_app/admin/bots")({
   },
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.assistantBots,
-      queryFn: () => denApi.assistant.listBots(),
+      queryKey: coworkQueryKeys.assistantBots,
+      queryFn: () => coworkApi.assistant.listBots(),
     }),
   component: AdminOrgBotsPage,
 });
@@ -104,8 +104,8 @@ function AdminOrgBotsPage() {
   };
 
   const botsQuery = useQuery({
-    queryKey: denQueryKeys.assistantBots,
-    queryFn: () => denApi.assistant.listBots(),
+    queryKey: coworkQueryKeys.assistantBots,
+    queryFn: () => coworkApi.assistant.listBots(),
   });
 
   const orgBots = useMemo(
@@ -124,7 +124,7 @@ function AdminOrgBotsPage() {
 
   const createOrgBotMutation = useMutation({
     mutationFn: () =>
-      denApi.assistant.createBot({
+      coworkApi.assistant.createBot({
         scope: "org",
         name: createName.trim(),
         description: createDesc.trim(),
@@ -133,7 +133,7 @@ function AdminOrgBotsPage() {
         systemInstructions: createInstructions.trim(),
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
       setSelectedBotId(created.id);
       setCreateName("");
       setCreateDesc("");
@@ -166,22 +166,22 @@ function AdminOrgBotsPage() {
           color="brand"
           variant="accent"
           size="s"
-          className="den-header-mobile-circle"
+          className="cowork-header-mobile-circle"
           aria-label="새 사내 봇"
           title="새 사내 봇"
           start={<Icon name="plus" size={18} />}
           onClick={openCreateDialog}
         >
-          <span className="den-desktop-only">새 사내 봇</span>
+          <span className="cowork-desktop-only">새 사내 봇</span>
         </Button>
       }
     >
       {botsQuery.isLoading ? (
-        <div className="den-row" style={{ justifyContent: "center", padding: "64px 0" }}>
+        <div className="cowork-row" style={{ justifyContent: "center", padding: "64px 0" }}>
           <Spinner label="사내 봇 불러오는 중" />
         </div>
       ) : !activeBot ? (
-        <DenEmptyState
+        <CoworkEmptyState
           kind="empty"
           title="아직 만든 사내 봇이 없어요"
           description="사내 가이드 안내나 반복 브리핑을 도와줄 우리 팀 대표 봇을 하나 만들어 보세요."
@@ -202,14 +202,14 @@ function AdminOrgBotsPage() {
           bot={activeBot}
           botSwitcher={
             orgBots.length > 1 ? (
-              <div className="coop-bot-switcher" role="tablist" aria-label="사내 봇 전환">
+              <div className="cowork-bot-switcher" role="tablist" aria-label="사내 봇 전환">
                 {orgBots.map((bot) => (
                   <button
                     key={bot.id}
                     type="button"
                     role="tab"
                     aria-selected={bot.id === activeBot.id}
-                    className="coop-bot-switcher-pill"
+                    className="cowork-bot-switcher-pill"
                     data-active={bot.id === activeBot.id ? "" : undefined}
                     onClick={() => setSelectedBotId(bot.id)}
                   >
@@ -236,7 +236,7 @@ function AdminOrgBotsPage() {
         label="새 조직 공용 봇 만들기"
       >
         <form
-          className="den-dialog-content"
+          className="cowork-dialog-content"
           onSubmit={(e) => {
             e.preventDefault();
             if (createStep < BOT_WIZARD_STEPS.length - 1) {
@@ -246,9 +246,9 @@ function AdminOrgBotsPage() {
             createOrgBotMutation.mutate();
           }}
         >
-          <div className="den-row-between">
-            <div className="den-row" style={{ gap: "8px" }}>
-              <h2 className="den-dialog-title">새 조직 공용 봇 만들기</h2>
+          <div className="cowork-row-between">
+            <div className="cowork-row" style={{ gap: "8px" }}>
+              <h2 className="cowork-dialog-title">새 조직 공용 봇 만들기</h2>
               <Badge color="neutral" variant="filled" size="xs">
                 {createStep + 1} / {BOT_WIZARD_STEPS.length}
               </Badge>
@@ -272,15 +272,15 @@ function AdminOrgBotsPage() {
 
           {createStep === 0 ? (
             <FieldGroup>
-              <div className="den-studio-create-preview">
+              <div className="cowork-studio-create-preview">
                 <BotAvatar shape={createShape} color={createColor} size="l" mood="happy" />
-                <div className="den-stack-xs" style={{ flex: 1, minWidth: 0 }}>
-                  <div className="den-studio-color-grid">
+                <div className="cowork-stack-xs" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="cowork-studio-color-grid">
                     {BOT_AVATAR_COLORS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
-                        className="den-studio-color-swatch"
+                        className="cowork-studio-color-swatch"
                         data-active={createColor === c.id ? "" : undefined}
                         aria-label={c.label}
                         onClick={() => setCreateColor(c.id)}
@@ -289,12 +289,12 @@ function AdminOrgBotsPage() {
                       </button>
                     ))}
                   </div>
-                  <div className="den-studio-shape-mini-row">
+                  <div className="cowork-studio-shape-mini-row">
                     {BOT_AVATAR_SHAPES.slice(0, 10).map((s) => (
                       <button
                         key={s.id}
                         type="button"
-                        className="den-studio-shape-mini"
+                        className="cowork-studio-shape-mini"
                         data-active={createShape === s.id ? "" : undefined}
                         title={s.label}
                         onClick={() => setCreateShape(s.id)}

@@ -6,7 +6,7 @@ import test from "node:test";
 import { discoverLocalMcpServers } from "../src/main/mcp/local-mcp-discovery.js";
 
 test("discoverLocalMcpServers scans read-only, keeps env refs, clears literal secrets, merges duplicates", () => {
-  const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-mcp-scan-"));
+  const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-mcp-scan-"));
   try {
     const claudePath = path.join(homeDir, ".claude.json");
     const claudeContent = `{
@@ -110,7 +110,7 @@ bearer_token_env_var = "CODEX_API_TOKEN"
 });
 
 test("discoverLocalMcpServers skips broken files gracefully", () => {
-  const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), "coop-mcp-broken-"));
+  const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-mcp-broken-"));
   try {
     fs.writeFileSync(path.join(homeDir, ".claude.json"), "{ invalid json", "utf8");
     const agyDir = path.join(homeDir, ".gemini", "antigravity");

@@ -1,27 +1,27 @@
-/* Co-op 개편 전용 스타일 (ADR-0009) — Haekii UI 시스템 토큰 전용, den.css 충돌 분리 */
+/* Cowork 개편 전용 스타일 (ADR-0009) — Haekii UI 시스템 토큰 전용, cowork-base.css 충돌 분리 */
 
 /* ============================================================================
  * 1. 데스크탑 사이드바 · 앱 즐겨찾기 하위 트리
  * ============================================================================ */
 
-.coop-nav-apps-group {
+.cowork-nav-apps-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.coop-nav-apps-head {
+.cowork-nav-apps-head {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.coop-nav-apps-head > :first-child {
+.cowork-nav-apps-head > :first-child {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.coop-nav-apps-toggle {
+.cowork-nav-apps-toggle {
   position: absolute;
   inset-inline-end: 6px;
   top: 50%;
@@ -39,12 +39,12 @@
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-.coop-nav-apps-toggle:hover {
+.cowork-nav-apps-toggle:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-nav-fav-tree {
+.cowork-nav-fav-tree {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -53,7 +53,7 @@
   border-inline-start: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-nav-fav-item {
+.cowork-nav-fav-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -68,18 +68,18 @@
   min-width: 0;
 }
 
-.coop-nav-fav-item:hover {
+.cowork-nav-fav-item:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-nav-fav-item[aria-current="page"] {
+.cowork-nav-fav-item[aria-current="page"] {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
   font-weight: 600;
 }
 
-.coop-nav-fav-icon {
+.cowork-nav-fav-icon {
   width: 18px;
   height: 18px;
   border-radius: 5px;
@@ -92,13 +92,13 @@
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-nav-fav-icon img {
+.cowork-nav-fav-icon img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.coop-nav-fav-label {
+.cowork-nav-fav-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -108,24 +108,24 @@
  * 2. 앱 런처 — 즐겨찾기 우선 섹션 · 별표 토글 · 능력 배지
  * ============================================================================ */
 
-.coop-app-section {
+.cowork-app-section {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-app-section + .coop-app-section {
+.cowork-app-section + .cowork-app-section {
   margin-top: var(--hkui-sys-space-l);
 }
 
-.coop-app-section-head {
+.cowork-app-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-app-section-title {
+.cowork-app-section-title {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   font-weight: 600;
@@ -135,13 +135,13 @@
   gap: 6px;
 }
 
-.coop-app-card-wrap {
+.cowork-app-card-wrap {
   position: relative;
   display: flex;
   flex-direction: column;
 }
 
-.coop-app-fav-btn {
+.cowork-app-fav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -155,16 +155,16 @@
   transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
 }
 
-.coop-app-fav-btn:hover {
+.cowork-app-fav-btn:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-app-fav-btn[data-favorited] {
+.cowork-app-fav-btn[data-favorited] {
   color: var(--hkui-sys-color-warning-fill-loud);
 }
 
-.coop-cap-badges {
+.cowork-cap-badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -175,7 +175,7 @@
  * 3. 익스텐션 2축(앱 · 스킬) + 출처 필터 + 보안 승인 배너
  * ============================================================================ */
 
-.coop-ext-toolbar {
+.cowork-ext-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -184,13 +184,13 @@
   margin-top: var(--hkui-sys-space-m);
 }
 
-.coop-ext-axis-tabs {
+.cowork-ext-axis-tabs {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.coop-ext-source-chips {
+.cowork-ext-source-chips {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -203,7 +203,7 @@
   border: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-source-chip {
+.cowork-source-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -219,18 +219,18 @@
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-.coop-source-chip:hover {
+.cowork-source-chip:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-source-chip[data-active] {
+.cowork-source-chip[data-active] {
   background: var(--hkui-sys-color-neutral-fill-loud);
   color: var(--hkui-sys-color-neutral-on-loud);
   font-weight: 600;
 }
 
-.coop-ext-subfilter-bar {
+.cowork-ext-subfilter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -243,7 +243,7 @@
   -webkit-backdrop-filter: blur(10px);
 }
 
-.coop-ext-card {
+.cowork-ext-card {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-s);
@@ -256,19 +256,19 @@
   transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
-.coop-ext-card:hover {
+.cowork-ext-card:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   border-color: var(--hkui-sys-color-neutral-border-normal);
 }
 
-.coop-ext-card-top {
+.cowork-ext-card-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-ext-card-body {
+.cowork-ext-card-body {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -276,7 +276,7 @@
   flex: 1 1 auto;
 }
 
-.coop-ext-card-title {
+.cowork-ext-card-title {
   font-size: var(--hkui-sys-font-size-m);
   font-weight: 600;
   color: var(--hkui-sys-color-text-normal);
@@ -286,7 +286,7 @@
   flex-wrap: wrap;
 }
 
-.coop-ext-card-desc {
+.cowork-ext-card-desc {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   color: var(--hkui-sys-color-text-quiet);
@@ -297,7 +297,7 @@
   line-height: 1.48;
 }
 
-.coop-ext-card-foot {
+.cowork-ext-card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -308,7 +308,7 @@
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-pending-banner {
+.cowork-pending-banner {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-s);
@@ -318,7 +318,7 @@
   border: 1px solid color-mix(in oklch, var(--hkui-sys-color-warning-fill-loud) 38%, var(--hkui-sys-color-surface-border));
 }
 
-.coop-pending-row {
+.cowork-pending-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -328,7 +328,7 @@
   border-top: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-pending-row:first-of-type {
+.cowork-pending-row:first-of-type {
   border-top: 0;
   padding-top: 0;
 }
@@ -337,13 +337,13 @@
  * 4. 다중 Git 호스팅 연동 (/admin/git) — Kaneo식 아코디언 · 피커 · 웹훅
  * ============================================================================ */
 
-.coop-git-accordion-list {
+.cowork-git-accordion-list {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-git-accordion {
+.cowork-git-accordion {
   border-radius: var(--hkui-sys-radius-l);
   background: var(--hkui-sys-color-surface-default);
   border: 1px solid var(--hkui-sys-color-surface-border);
@@ -351,7 +351,7 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.coop-git-accordion-head {
+.cowork-git-accordion-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -362,11 +362,11 @@
   transition: background-color 150ms ease;
 }
 
-.coop-git-accordion-head:hover {
+.cowork-git-accordion-head:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-git-accordion-left {
+.cowork-git-accordion-left {
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-s);
@@ -374,7 +374,7 @@
   flex: 1 1 auto;
 }
 
-.coop-git-provider-badge {
+.cowork-git-provider-badge {
   width: 38px;
   height: 38px;
   border-radius: var(--hkui-sys-radius-m);
@@ -390,14 +390,14 @@
   letter-spacing: -0.02em;
 }
 
-.coop-git-accordion-meta {
+.cowork-git-accordion-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.coop-git-accordion-title {
+.cowork-git-accordion-title {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -407,7 +407,7 @@
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-git-accordion-sub {
+.cowork-git-accordion-sub {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
   overflow: hidden;
@@ -415,14 +415,14 @@
   white-space: nowrap;
 }
 
-.coop-git-accordion-right {
+.cowork-git-accordion-right {
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-xs);
   flex-shrink: 0;
 }
 
-.coop-git-accordion-body {
+.cowork-git-accordion-body {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
@@ -431,7 +431,7 @@
   background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 36%, var(--hkui-sys-color-surface-default));
 }
 
-.coop-git-webhook-bar {
+.cowork-git-webhook-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--hkui-sys-space-s);
@@ -442,7 +442,7 @@
   border: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-git-webhook-url {
+.cowork-git-webhook-url {
   font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-normal);
@@ -451,13 +451,13 @@
   white-space: nowrap;
 }
 
-.coop-git-repo-action-col {
+.cowork-git-repo-action-col {
   width: 1%;
   white-space: nowrap;
   text-align: end;
 }
 
-.coop-git-repo-actions {
+.cowork-git-repo-actions {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -465,13 +465,13 @@
   white-space: nowrap;
 }
 
-.coop-git-provider-grid {
+.cowork-git-provider-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--hkui-sys-space-xs);
 }
 
-.coop-git-provider-choice {
+.cowork-git-provider-choice {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -486,16 +486,16 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.coop-git-provider-choice:hover {
+.cowork-git-provider-choice:hover {
   border-color: var(--hkui-sys-color-neutral-border-normal);
 }
 
-.coop-git-provider-choice[data-active] {
+.cowork-git-provider-choice[data-active] {
   border-color: var(--hkui-sys-color-brand-border-normal);
   background: var(--hkui-sys-color-brand-fill-quiet);
 }
 
-.coop-git-repo-picker-list {
+.cowork-git-repo-picker-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -503,7 +503,7 @@
   overflow-y: auto;
 }
 
-.coop-git-repo-picker-row {
+.cowork-git-repo-picker-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -514,7 +514,7 @@
   border: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-git-repo-picker-meta {
+.cowork-git-repo-picker-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -522,7 +522,7 @@
   flex: 1 1 auto;
 }
 
-.coop-git-repo-picker-name {
+.cowork-git-repo-picker-name {
   font-weight: 600;
   font-size: var(--hkui-sys-font-size-s);
   color: var(--hkui-sys-color-text-normal);
@@ -531,7 +531,7 @@
   white-space: nowrap;
 }
 
-.coop-git-repo-picker-desc {
+.cowork-git-repo-picker-desc {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
   overflow: hidden;
@@ -539,13 +539,13 @@
   white-space: nowrap;
 }
 
-.coop-git-convention-grid {
+.cowork-git-convention-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-git-convention-item {
+.cowork-git-convention-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -557,22 +557,22 @@
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-git-convention-item strong {
+.cowork-git-convention-item strong {
   color: var(--hkui-sys-color-text-normal);
   font-size: var(--hkui-sys-font-size-s);
 }
 
 @media (max-width: 767px) {
-  .coop-git-provider-grid,
-  .coop-git-convention-grid {
+  .cowork-git-provider-grid,
+  .cowork-git-convention-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coop-git-webhook-bar {
+  .cowork-git-webhook-bar {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coop-git-accordion-head {
+  .cowork-git-accordion-head {
     flex-wrap: wrap;
   }
 }
@@ -581,13 +581,13 @@
    5. 공용 집중 문서 리더 (DocumentReader) & 스킬 관계 맵 (SkillGraphView)
    ============================================================================ */
 
-.coop-doc-detail-shell {
+.cowork-doc-detail-shell {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
 }
 
-.coop-doc-detail-head {
+.cowork-doc-detail-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -597,7 +597,7 @@
   border-bottom: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-doc-detail-identity {
+.cowork-doc-detail-identity {
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-s);
@@ -605,21 +605,21 @@
   flex: 1 1 320px;
 }
 
-.coop-doc-detail-meta {
+.cowork-doc-detail-meta {
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
 }
 
-.coop-doc-detail-title-row {
+.cowork-doc-detail-title-row {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.coop-doc-detail-title {
+.cowork-doc-detail-title {
   margin: 0;
   font-size: var(--hkui-sys-font-size-l);
   font-weight: 700;
@@ -627,28 +627,28 @@
   color: var(--hkui-sys-color-text-loud);
 }
 
-.coop-doc-detail-desc {
+.cowork-doc-detail-desc {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   color: var(--hkui-sys-color-text-quiet);
   line-height: 1.5;
 }
 
-.coop-doc-detail-actions {
+.cowork-doc-detail-actions {
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-xs);
   flex-wrap: wrap;
 }
 
-.coop-doc-info-grid {
+.cowork-doc-info-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 290px;
   gap: var(--hkui-sys-space-l);
   align-items: start;
 }
 
-.coop-reader-shell {
+.cowork-reader-shell {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--hkui-sys-color-surface-border);
@@ -657,7 +657,7 @@
   overflow: hidden;
 }
 
-.coop-reader-topbar {
+.cowork-reader-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -668,7 +668,7 @@
   background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 58%, var(--hkui-sys-color-surface-default));
 }
 
-.coop-reader-crumb {
+.cowork-reader-crumb {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -677,17 +677,17 @@
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-reader-crumb-root {
+.cowork-reader-crumb-root {
   font-weight: 600;
   color: var(--hkui-sys-color-text-normal);
   flex-shrink: 0;
 }
 
-.coop-reader-crumb-sep {
+.cowork-reader-crumb-sep {
   opacity: 0.45;
 }
 
-.coop-reader-crumb-path {
+.cowork-reader-crumb-path {
   color: var(--hkui-sys-color-text-loud);
   font-weight: 600;
   overflow: hidden;
@@ -695,14 +695,14 @@
   white-space: nowrap;
 }
 
-.coop-reader-controls {
+.cowork-reader-controls {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
 
-.coop-reader-mobile-drawer-btn {
+.cowork-reader-mobile-drawer-btn {
   display: none;
   appearance: none;
   border: 1px solid var(--hkui-sys-color-surface-border);
@@ -718,39 +718,39 @@
   cursor: pointer;
 }
 
-.coop-reader-body {
+.cowork-reader-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 540px;
 }
 
-.coop-reader-shell[data-left] .coop-reader-body {
+.cowork-reader-shell[data-left] .cowork-reader-body {
   grid-template-columns: 236px minmax(0, 1fr);
 }
 
-.coop-reader-shell[data-right] .coop-reader-body {
+.cowork-reader-shell[data-right] .cowork-reader-body {
   grid-template-columns: minmax(0, 1fr) 244px;
 }
 
-.coop-reader-shell[data-left][data-right] .coop-reader-body {
+.cowork-reader-shell[data-left][data-right] .cowork-reader-body {
   grid-template-columns: 232px minmax(0, 1fr) 236px;
 }
 
-.coop-reader-left {
+.cowork-reader-left {
   border-right: 1px solid var(--hkui-sys-color-surface-border);
   background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 44%, var(--hkui-sys-color-surface-default));
   padding: 14px 10px;
   min-width: 0;
 }
 
-.coop-reader-right {
+.cowork-reader-right {
   border-left: 1px solid var(--hkui-sys-color-surface-border);
   background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 44%, var(--hkui-sys-color-surface-default));
   padding: 16px 14px;
   min-width: 0;
 }
 
-.coop-reader-rail-head {
+.cowork-reader-rail-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -761,7 +761,7 @@
   padding: 0 8px 6px;
 }
 
-.coop-reader-tree {
+.cowork-reader-tree {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -769,20 +769,20 @@
   top: 16px;
 }
 
-.coop-reader-tree-list {
+.cowork-reader-tree-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.coop-reader-folder-group {
+.cowork-reader-folder-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin-top: 6px;
 }
 
-.coop-reader-folder-toggle {
+.cowork-reader-folder-toggle {
   appearance: none;
   border: 0;
   background: transparent;
@@ -800,18 +800,18 @@
   cursor: pointer;
 }
 
-.coop-reader-folder-toggle:hover {
+.cowork-reader-folder-toggle:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-reader-folder-children {
+.cowork-reader-folder-children {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.coop-reader-tree-item {
+.cowork-reader-tree-item {
   appearance: none;
   border: 0;
   background: transparent;
@@ -829,21 +829,21 @@
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.coop-reader-tree-item-nested {
+.cowork-reader-tree-item-nested {
   padding-left: 22px;
 }
 
-.coop-reader-tree-item:hover {
+.cowork-reader-tree-item:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-reader-tree-item[data-active] {
+.cowork-reader-tree-item[data-active] {
   background: var(--hkui-sys-color-brand-fill-quiet);
   color: var(--hkui-sys-color-brand-text-normal);
   font-weight: 600;
 }
 
-.coop-reader-tree-label {
+.cowork-reader-tree-label {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -852,14 +852,14 @@
   font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
 }
 
-.coop-reader-tree-meta {
+.cowork-reader-tree-meta {
   font-size: 10.5px;
   color: var(--hkui-sys-color-text-quiet);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
-.coop-reader-role-dot {
+.cowork-reader-role-dot {
   width: 7px;
   height: 7px;
   border-radius: 999px;
@@ -867,41 +867,41 @@
   background: var(--hkui-sys-color-neutral-fill-loud);
 }
 
-.coop-reader-role-dot[data-role="entry"] {
+.cowork-reader-role-dot[data-role="entry"] {
   background: var(--hkui-sys-color-brand-fill-loud);
 }
 
-.coop-reader-role-dot[data-role="reference"] {
+.cowork-reader-role-dot[data-role="reference"] {
   background: var(--hkui-sys-color-success-fill-loud);
 }
 
-.coop-reader-role-dot[data-role="script"] {
+.cowork-reader-role-dot[data-role="script"] {
   background: var(--hkui-sys-color-warning-fill-loud);
 }
 
 /* 중앙 집중 읽기 캔버스 */
-.coop-reader-canvas {
+.cowork-reader-canvas {
   min-width: 0;
   padding: 32px clamp(20px, 4vw, 48px) 44px;
   background: var(--hkui-sys-color-surface-default);
 }
 
-.coop-reader-prose {
+.cowork-reader-prose {
   max-width: 70ch;
   margin: 0 auto;
 }
 
-.coop-reader-shell[data-focus] .coop-reader-prose {
+.cowork-reader-shell[data-focus] .cowork-reader-prose {
   max-width: 76ch;
 }
 
-.coop-reader-loading {
+.cowork-reader-loading {
   display: flex;
   justify-content: center;
   padding: 72px 0;
 }
 
-.coop-reader-fm-strip {
+.cowork-reader-fm-strip {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -909,12 +909,12 @@
   margin-bottom: var(--hkui-sys-space-m);
 }
 
-.coop-reader-markdown {
+.cowork-reader-markdown {
   font-size: 15px;
   line-height: 1.78;
 }
 
-.coop-reader-markdown h1 {
+.cowork-reader-markdown h1 {
   font-size: 1.65em;
   line-height: 1.28;
   letter-spacing: -0.025em;
@@ -923,7 +923,7 @@
   scroll-margin-top: 24px;
 }
 
-.coop-reader-markdown h2 {
+.cowork-reader-markdown h2 {
   font-size: 1.25em;
   line-height: 1.35;
   letter-spacing: -0.015em;
@@ -934,14 +934,14 @@
   scroll-margin-top: 24px;
 }
 
-.coop-reader-markdown h3,
-.coop-reader-markdown h4 {
+.cowork-reader-markdown h3,
+.cowork-reader-markdown h4 {
   margin-top: 1.5em;
   margin-bottom: 0.45em;
   scroll-margin-top: 24px;
 }
 
-.coop-doc-inline-ref {
+.cowork-doc-inline-ref {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -959,11 +959,11 @@
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.coop-doc-inline-ref:hover {
+.cowork-doc-inline-ref:hover {
   border-color: var(--hkui-sys-color-brand-border-normal);
 }
 
-.coop-reader-binary-image {
+.cowork-reader-binary-image {
   display: flex;
   justify-content: center;
   padding: var(--hkui-sys-space-m);
@@ -971,20 +971,20 @@
   background: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-reader-binary-image img {
+.cowork-reader-binary-image img {
   max-width: 100%;
   max-height: 520px;
   border-radius: var(--hkui-sys-radius-s);
 }
 
-.coop-reader-raw-code {
+.cowork-reader-raw-code {
   margin: 0;
   font-size: 13px;
   line-height: 1.65;
 }
 
 /* 우측 인스펙터 / 목차 */
-.coop-reader-inspector-body {
+.cowork-reader-inspector-body {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
@@ -992,13 +992,13 @@
   top: 16px;
 }
 
-.coop-reader-insp-section {
+.cowork-reader-insp-section {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.coop-reader-toc {
+.cowork-reader-toc {
   list-style: none;
   margin: 0;
   padding: 0 0 0 10px;
@@ -1008,15 +1008,15 @@
   gap: 2px;
 }
 
-.coop-reader-toc li[data-level="3"] {
+.cowork-reader-toc li[data-level="3"] {
   padding-left: 10px;
 }
 
-.coop-reader-toc li[data-level="4"] {
+.cowork-reader-toc li[data-level="4"] {
   padding-left: 18px;
 }
 
-.coop-reader-toc-link {
+.cowork-reader-toc-link {
   appearance: none;
   border: 0;
   background: transparent;
@@ -1032,22 +1032,22 @@
   transition: color 140ms ease;
 }
 
-.coop-reader-toc-link:hover {
+.cowork-reader-toc-link:hover {
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-reader-toc-link[data-active] {
+.cowork-reader-toc-link[data-active] {
   color: var(--hkui-sys-color-brand-text-normal);
   font-weight: 600;
 }
 
-.coop-reader-rel-list {
+.cowork-reader-rel-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.coop-reader-rel-item {
+.cowork-reader-rel-item {
   appearance: none;
   display: flex;
   flex-direction: column;
@@ -1065,12 +1065,12 @@
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.coop-reader-rel-item:hover {
+.cowork-reader-rel-item:hover {
   border-color: var(--hkui-sys-color-brand-border-normal);
   background: var(--hkui-sys-color-brand-fill-quiet);
 }
 
-.coop-reader-rel-name {
+.cowork-reader-rel-name {
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 600;
   width: 100%;
@@ -1079,22 +1079,22 @@
   white-space: nowrap;
 }
 
-.coop-reader-rel-hint {
+.cowork-reader-rel-hint {
   font-size: var(--hkui-sys-font-size-2xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-reader-insp-footer {
+.cowork-reader-insp-footer {
   padding-top: var(--hkui-sys-space-s);
   border-top: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-reader-insp-footer .hkui-button {
+.cowork-reader-insp-footer .hkui-button {
   width: 100%;
   justify-content: center;
 }
 
-.coop-reader-mobile-sheet {
+.cowork-reader-mobile-sheet {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
@@ -1103,14 +1103,14 @@
   overflow-y: auto;
 }
 
-.coop-reader-mobile-sheet-head {
+.cowork-reader-mobile-sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 /* 에이전트 스킬 관계 맵 (도트 그리드 + 베지어 노드-엣지) */
-.coop-graph-shell {
+.cowork-graph-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 288px;
   border: 1px solid var(--hkui-sys-color-surface-border);
@@ -1120,7 +1120,7 @@
   min-height: 520px;
 }
 
-.coop-graph-canvas-wrap {
+.cowork-graph-canvas-wrap {
   position: relative;
   min-width: 0;
   background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 56%, var(--hkui-sys-color-surface-default));
@@ -1131,7 +1131,7 @@
   background-size: 18px 18px;
 }
 
-.coop-graph-scroll {
+.cowork-graph-scroll {
   width: 100%;
   height: 100%;
   min-height: 520px;
@@ -1139,19 +1139,19 @@
   padding: 12px;
 }
 
-.coop-graph-stage {
+.cowork-graph-stage {
   position: relative;
   transform-origin: top left;
   transition: transform 160ms ease;
 }
 
-.coop-graph-edges {
+.cowork-graph-edges {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.coop-graph-edge {
+.cowork-graph-edge {
   fill: none;
   stroke: var(--hkui-sys-color-text-quiet);
   stroke-opacity: 0.34;
@@ -1160,30 +1160,30 @@
   transition: stroke 150ms ease, stroke-opacity 150ms ease, stroke-width 150ms ease;
 }
 
-.coop-graph-edge[data-explicit] {
+.cowork-graph-edge[data-explicit] {
   stroke-opacity: 0.52;
 }
 
-.coop-graph-edge[data-hot] {
+.cowork-graph-edge[data-hot] {
   stroke: var(--hkui-sys-color-brand-fill-loud);
   stroke-opacity: 0.96;
   stroke-width: 2.1;
 }
 
-.coop-graph-port {
+.cowork-graph-port {
   fill: var(--hkui-sys-color-surface-default);
   stroke: var(--hkui-sys-color-text-quiet);
   stroke-opacity: 0.45;
   stroke-width: 1.5;
 }
 
-.coop-graph-port[data-hot] {
+.cowork-graph-port[data-hot] {
   fill: var(--hkui-sys-color-brand-fill-loud);
   stroke: var(--hkui-sys-color-brand-fill-loud);
   stroke-opacity: 1;
 }
 
-.coop-graph-node {
+.cowork-graph-node {
   position: absolute;
   appearance: none;
   display: flex;
@@ -1200,24 +1200,24 @@
   transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
-.coop-graph-node:hover {
+.cowork-graph-node:hover {
   border-color: var(--hkui-sys-color-brand-border-normal);
   transform: translateY(-1px);
 }
 
-.coop-graph-node[data-selected] {
+.cowork-graph-node[data-selected] {
   border-color: var(--hkui-sys-color-brand-fill-loud);
   box-shadow: 0 0 0 3px var(--hkui-sys-color-brand-fill-quiet), var(--hkui-sys-shadow-m);
 }
 
-.coop-graph-node-head {
+.cowork-graph-node-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
 }
 
-.coop-graph-node-pill {
+.cowork-graph-node-pill {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
@@ -1226,28 +1226,28 @@
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-graph-node-pill[data-kind="entry"] {
+.cowork-graph-node-pill[data-kind="entry"] {
   background: var(--hkui-sys-color-brand-fill-quiet);
   color: var(--hkui-sys-color-brand-text-normal);
 }
 
-.coop-graph-node-pill[data-kind="ontology"] {
+.cowork-graph-node-pill[data-kind="ontology"] {
   background: var(--hkui-sys-color-success-fill-quiet);
   color: var(--hkui-sys-color-success-text-normal);
 }
 
-.coop-graph-node-pill[data-kind="script"] {
+.cowork-graph-node-pill[data-kind="script"] {
   background: var(--hkui-sys-color-warning-fill-quiet);
   color: var(--hkui-sys-color-warning-text-normal);
 }
 
-.coop-graph-node-meta {
+.cowork-graph-node-meta {
   font-size: 10px;
   color: var(--hkui-sys-color-text-quiet);
   font-variant-numeric: tabular-nums;
 }
 
-.coop-graph-node-title {
+.cowork-graph-node-title {
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 700;
   color: var(--hkui-sys-color-text-loud);
@@ -1256,7 +1256,7 @@
   white-space: nowrap;
 }
 
-.coop-graph-node-summary {
+.cowork-graph-node-summary {
   margin: 0;
   font-size: 11px;
   line-height: 1.42;
@@ -1267,7 +1267,7 @@
   overflow: hidden;
 }
 
-.coop-graph-zoom {
+.cowork-graph-zoom {
   position: absolute;
   left: 14px;
   bottom: 14px;
@@ -1281,8 +1281,8 @@
   box-shadow: var(--hkui-sys-shadow-m);
 }
 
-.coop-graph-zoom-btn,
-.coop-graph-zoom-val {
+.cowork-graph-zoom-btn,
+.cowork-graph-zoom-val {
   appearance: none;
   border: 0;
   background: transparent;
@@ -1295,12 +1295,12 @@
   padding: 3px 7px;
 }
 
-.coop-graph-zoom-btn:hover,
-.coop-graph-zoom-val:hover {
+.cowork-graph-zoom-btn:hover,
+.cowork-graph-zoom-val:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-graph-inspector {
+.cowork-graph-inspector {
   border-left: 1px solid var(--hkui-sys-color-surface-border);
   background: var(--hkui-sys-color-surface-default);
   padding: var(--hkui-sys-space-m);
@@ -1310,13 +1310,13 @@
   gap: var(--hkui-sys-space-m);
 }
 
-.coop-graph-insp-top {
+.cowork-graph-insp-top {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.coop-graph-insp-title {
+.cowork-graph-insp-title {
   margin: 2px 0 0;
   font-size: var(--hkui-sys-font-size-m);
   font-weight: 700;
@@ -1324,20 +1324,20 @@
   word-break: break-all;
 }
 
-.coop-graph-insp-path {
+.cowork-graph-insp-path {
   margin: 0;
   font-size: var(--hkui-sys-font-size-2xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-graph-insp-desc {
+.cowork-graph-insp-desc {
   margin: 4px 0 6px;
   font-size: var(--hkui-sys-font-size-xs);
   line-height: 1.6;
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-graph-insp-footer .hkui-button {
+.cowork-graph-insp-footer .hkui-button {
   width: 100%;
   justify-content: center;
 }
@@ -1346,7 +1346,7 @@
    6. 고품질 파일 첨부 UI (이중 베젤 드롭존 · 알약 행 · 오디오 파형 · 이미지 스트립)
    ============================================================================ */
 
-.coop-dropzone-bezel {
+.cowork-dropzone-bezel {
   padding: 6px;
   border-radius: 20px;
   background: var(--hkui-sys-color-neutral-fill-quiet);
@@ -1354,17 +1354,17 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.coop-dropzone-bezel[data-dragging] {
+.cowork-dropzone-bezel[data-dragging] {
   border-color: var(--hkui-sys-color-brand-border-normal);
   background: var(--hkui-sys-color-brand-fill-quiet);
 }
 
-.coop-dropzone-bezel[data-disabled] {
+.cowork-dropzone-bezel[data-disabled] {
   opacity: 0.6;
   pointer-events: none;
 }
 
-.coop-dropzone-inner {
+.cowork-dropzone-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1379,19 +1379,19 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.coop-dropzone-bezel[data-compact] .coop-dropzone-inner {
+.cowork-dropzone-bezel[data-compact] .cowork-dropzone-inner {
   flex-direction: row;
   padding: 14px 16px;
   text-align: left;
 }
 
-.coop-dropzone-inner:hover,
-.coop-dropzone-bezel[data-dragging] .coop-dropzone-inner {
+.cowork-dropzone-inner:hover,
+.cowork-dropzone-bezel[data-dragging] .cowork-dropzone-inner {
   border-color: var(--hkui-sys-color-brand-fill-loud);
   background: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 45%, var(--hkui-sys-color-surface-default));
 }
 
-.coop-dropzone-icon {
+.cowork-dropzone-icon {
   width: 38px;
   height: 38px;
   border-radius: 12px;
@@ -1403,49 +1403,49 @@
   flex-shrink: 0;
 }
 
-.coop-dropzone-copy {
+.cowork-dropzone-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.coop-dropzone-title {
+.cowork-dropzone-title {
   font-size: var(--hkui-sys-font-size-s);
   font-weight: 600;
   color: var(--hkui-sys-color-text-loud);
 }
 
-.coop-dropzone-desc {
+.cowork-dropzone-desc {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-att-queue {
+.cowork-att-queue {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 8px 10px 4px;
 }
 
-.coop-att-rows {
+.cowork-att-rows {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.coop-att-pill-frame {
+.cowork-att-pill-frame {
   padding: 3px;
   border-radius: 14px;
   background: var(--hkui-sys-color-neutral-fill-quiet);
   border: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-att-pill-frame[data-status="error"] {
+.cowork-att-pill-frame[data-status="error"] {
   border-color: var(--hkui-sys-color-danger-border-normal);
   background: var(--hkui-sys-color-danger-fill-quiet);
 }
 
-.coop-att-row {
+.cowork-att-row {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1456,16 +1456,16 @@
   min-width: 0;
 }
 
-.coop-att-row-link {
+.cowork-att-row-link {
   text-decoration: none;
   transition: background-color 140ms ease;
 }
 
-.coop-att-row-link:hover {
+.cowork-att-row-link:hover {
   background: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 32%, var(--hkui-sys-color-surface-default));
 }
 
-.coop-att-type-icon {
+.cowork-att-type-icon {
   width: 26px;
   height: 26px;
   border-radius: 8px;
@@ -1477,7 +1477,7 @@
   flex-shrink: 0;
 }
 
-.coop-att-name {
+.cowork-att-name {
   flex: 1 1 auto;
   min-width: 0;
   font-size: var(--hkui-sys-font-size-xs);
@@ -1488,21 +1488,21 @@
   white-space: nowrap;
 }
 
-.coop-att-size,
-.coop-att-time {
+.cowork-att-size,
+.cowork-att-time {
   font-size: 11px;
   color: var(--hkui-sys-color-text-quiet);
   flex-shrink: 0;
 }
 
-.coop-att-sep {
+.cowork-att-sep {
   width: 1px;
   height: 16px;
   background: var(--hkui-sys-color-surface-border);
   flex-shrink: 0;
 }
 
-.coop-att-icon-btn {
+.cowork-att-icon-btn {
   appearance: none;
   border: 0;
   background: transparent;
@@ -1518,17 +1518,17 @@
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.coop-att-icon-btn:hover {
+.cowork-att-icon-btn:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
   color: var(--hkui-sys-color-text-loud);
 }
 
 /* 오디오 파형 */
-.coop-att-audio-row {
+.cowork-att-audio-row {
   gap: 8px;
 }
 
-.coop-att-wave {
+.cowork-att-wave {
   flex: 1 1 auto;
   display: flex;
   align-items: center;
@@ -1539,18 +1539,18 @@
   min-width: 96px;
 }
 
-.coop-att-wave-bar {
+.cowork-att-wave-bar {
   flex: 1 1 0;
   border-radius: 999px;
   background: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 32%, transparent);
   transition: background-color 120ms ease;
 }
 
-.coop-att-wave-bar[data-played] {
+.cowork-att-wave-bar[data-played] {
   background: var(--hkui-sys-color-brand-fill-loud);
 }
 
-.coop-att-play-btn {
+.cowork-att-play-btn {
   appearance: none;
   border: 0;
   width: 28px;
@@ -1566,14 +1566,14 @@
 }
 
 /* 이미지 썸네일 스트립 */
-.coop-att-thumb-strip {
+.cowork-att-thumb-strip {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.coop-att-thumb-tile {
+.cowork-att-thumb-tile {
   position: relative;
   width: 78px;
   height: 78px;
@@ -1582,7 +1582,7 @@
   background: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-.coop-att-thumb-img {
+.cowork-att-thumb-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1590,7 +1590,7 @@
   display: block;
 }
 
-.coop-att-thumb-badge {
+.cowork-att-thumb-badge {
   position: absolute;
   left: 6px;
   bottom: 6px;
@@ -1604,7 +1604,7 @@
   pointer-events: none;
 }
 
-.coop-att-thumb-remove {
+.cowork-att-thumb-remove {
   position: absolute;
   top: -7px;
   right: -7px;
@@ -1621,7 +1621,7 @@
   box-shadow: var(--hkui-sys-shadow-s);
 }
 
-.coop-att-thumb-add {
+.cowork-att-thumb-add {
   appearance: none;
   width: 78px;
   height: 78px;
@@ -1636,46 +1636,46 @@
   transition: border-color 140ms ease, color 140ms ease;
 }
 
-.coop-att-thumb-add:hover {
+.cowork-att-thumb-add:hover {
   border-color: var(--hkui-sys-color-brand-fill-loud);
   color: var(--hkui-sys-color-brand-text-normal);
 }
 
-.den-attach-img-btn {
+.cowork-attach-img-btn {
   position: relative;
 }
 
 @media (max-width: 960px) {
-  .coop-reader-shell[data-left] .coop-reader-body,
-  .coop-reader-shell[data-right] .coop-reader-body,
-  .coop-reader-shell[data-left][data-right] .coop-reader-body {
+  .cowork-reader-shell[data-left] .cowork-reader-body,
+  .cowork-reader-shell[data-right] .cowork-reader-body,
+  .cowork-reader-shell[data-left][data-right] .cowork-reader-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coop-reader-left,
-  .coop-reader-right,
-  .coop-reader-desktop-only {
+  .cowork-reader-left,
+  .cowork-reader-right,
+  .cowork-reader-desktop-only {
     display: none;
   }
 
-  .coop-reader-mobile-drawer-btn {
+  .cowork-reader-mobile-drawer-btn {
     display: inline-flex;
   }
 
-  .coop-reader-canvas {
+  .cowork-reader-canvas {
     padding: 22px 16px 32px;
   }
 
-  .coop-graph-shell {
+  .cowork-graph-shell {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coop-graph-inspector {
+  .cowork-graph-inspector {
     border-left: 0;
     border-top: 1px solid var(--hkui-sys-color-surface-border);
   }
 
-  .coop-doc-info-grid {
+  .cowork-doc-info-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1685,30 +1685,30 @@
  * 모든 색·여백·반경은 --hkui-sys-* 토큰만 사용하며 2중 카드 중첩을 피합니다.
  * ============================================================================ */
 
-.coop-members-section {
+.cowork-members-section {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-split-directory {
+.cowork-split-directory {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--hkui-sys-space-l);
   align-items: start;
 }
 
-.coop-split-directory[data-has-detail] {
+.cowork-split-directory[data-has-detail] {
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
 }
 
-.coop-flat-list {
+.cowork-flat-list {
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-flat-row {
+.cowork-flat-row {
   appearance: none;
   border: 0;
   border-bottom: 1px solid var(--hkui-sys-color-surface-border);
@@ -1726,15 +1726,15 @@
   transition: background-color 140ms ease;
 }
 
-button.coop-flat-row:hover {
+button.cowork-flat-row:hover {
   background: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
-button.coop-flat-row[data-selected] {
+button.cowork-flat-row[data-selected] {
   background: var(--hkui-sys-color-brand-fill-quiet);
 }
 
-.coop-flat-row-main {
+.cowork-flat-row-main {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -1742,7 +1742,7 @@ button.coop-flat-row[data-selected] {
   gap: 2px;
 }
 
-.coop-flat-row-title {
+.cowork-flat-row-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1752,13 +1752,13 @@ button.coop-flat-row[data-selected] {
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-member-title {
+.cowork-member-title {
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 500;
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-flat-row-sub {
+.cowork-flat-row-sub {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
   overflow: hidden;
@@ -1766,7 +1766,7 @@ button.coop-flat-row[data-selected] {
   white-space: nowrap;
 }
 
-.coop-split-detail {
+.cowork-split-detail {
   min-width: 0;
   padding-inline-start: var(--hkui-sys-space-l);
   border-inline-start: 1px solid var(--hkui-sys-color-surface-border);
@@ -1774,78 +1774,78 @@ button.coop-flat-row[data-selected] {
   top: 12px;
 }
 
-.coop-detail-root {
+.cowork-detail-root {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
 }
 
-.coop-detail-loading {
+.cowork-detail-loading {
   display: flex;
   justify-content: center;
   padding: 40px 0;
 }
 
-.coop-detail-header {
+.cowork-detail-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-detail-identity {
+.cowork-detail-identity {
   display: flex;
   align-items: center;
   gap: var(--hkui-sys-space-s);
   min-width: 0;
 }
 
-.coop-detail-identity-text {
+.cowork-detail-identity-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.coop-detail-title-row {
+.cowork-detail-title-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.coop-detail-title {
+.cowork-detail-title {
   margin: 0;
   font-size: var(--hkui-sys-font-size-l);
   font-weight: 700;
   color: var(--hkui-sys-color-text-loud);
 }
 
-.coop-detail-subtitle {
+.cowork-detail-subtitle {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-inline-actions {
+.cowork-inline-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
 
-.coop-switch-row {
+.cowork-switch-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--hkui-sys-space-m);
 }
 
-.coop-role-check-list {
+.cowork-role-check-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.coop-role-check-row {
+.cowork-role-check-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1853,7 +1853,7 @@ button.coop-flat-row[data-selected] {
   cursor: pointer;
 }
 
-.coop-usage-right {
+.cowork-usage-right {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1861,14 +1861,14 @@ button.coop-flat-row[data-selected] {
   justify-content: flex-end;
 }
 
-.coop-quota-bar-wrap {
+.cowork-quota-bar-wrap {
   padding: 0 var(--hkui-sys-space-m) var(--hkui-sys-space-s);
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.coop-quota-bar-track {
+.cowork-quota-bar-track {
   width: 100%;
   height: 6px;
   border-radius: 999px;
@@ -1876,23 +1876,23 @@ button.coop-flat-row[data-selected] {
   overflow: hidden;
 }
 
-.coop-quota-bar-fill {
+.cowork-quota-bar-fill {
   height: 100%;
   border-radius: 999px;
   background: var(--hkui-sys-color-brand-fill-loud);
   transition: width 200ms ease;
 }
 
-.coop-quota-bar-fill[data-status="warn_80"] {
+.cowork-quota-bar-fill[data-status="warn_80"] {
   background: var(--hkui-sys-color-warning-fill-loud);
 }
 
-.coop-quota-bar-fill[data-status="warn_100"],
-.coop-quota-bar-fill[data-status="blocked"] {
+.cowork-quota-bar-fill[data-status="warn_100"],
+.cowork-quota-bar-fill[data-status="blocked"] {
   background: var(--hkui-sys-color-danger-fill-loud);
 }
 
-.coop-quota-bar-meta {
+.cowork-quota-bar-meta {
   display: flex;
   justify-content: space-between;
   font-size: var(--hkui-sys-font-size-2xs);
@@ -1900,11 +1900,11 @@ button.coop-flat-row[data-selected] {
 }
 
 @media (max-width: 960px) {
-  .coop-split-directory[data-has-detail] {
+  .cowork-split-directory[data-has-detail] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coop-split-detail {
+  .cowork-split-detail {
     padding-inline-start: 0;
     border-inline-start: 0;
     position: static;
@@ -1917,59 +1917,59 @@ button.coop-flat-row[data-selected] {
  * ============================================================================ */
 
 /* 사이드바 하단 유저 독: 상단 가로 경계선 없이 부드러운 면색 인셋 박스로 분리 */
-.den-rail-footer .den-user-box {
+.cowork-rail-footer .cowork-user-box {
   background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 76%, transparent);
   padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-s);
 }
 
-.den-rail-footer .den-user-box:hover,
-.den-rail-footer .den-user-box[data-open] {
+.cowork-rail-footer .cowork-user-box:hover,
+.cowork-rail-footer .cowork-user-box[data-open] {
   background-color: var(--hkui-sys-color-neutral-fill-normal);
 }
 
-.coop-inline-link {
+.cowork-inline-link {
   color: var(--hkui-sys-color-brand-on-quiet);
   font-weight: 600;
 }
 
-.coop-inline-link:hover {
+.cowork-inline-link:hover {
   text-decoration: underline;
 }
 
 /* Day-0 전용 온보딩 (/onboarding) — 사이드바 없는 중앙 집중 1컬럼 */
-.coop-onboarding-shell {
+.cowork-onboarding-shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: var(--hkui-sys-color-surface-default);
 }
 
-.coop-onboarding-header {
+.cowork-onboarding-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: var(--hkui-sys-space-m) clamp(1.25rem, 4vw, 2.5rem);
 }
 
-.coop-onboarding-brand {
+.cowork-onboarding-brand {
   display: inline-flex;
   align-items: center;
   gap: var(--hkui-sys-space-xs);
 }
 
-.coop-onboarding-brand-name {
+.cowork-onboarding-brand-name {
   font-size: var(--hkui-sys-font-size-m);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.coop-onboarding-header-actions {
+.cowork-onboarding-header-actions {
   display: inline-flex;
   align-items: center;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-onboarding-step {
+.cowork-onboarding-step {
   padding: 4px 10px;
   border-radius: 999px;
   background-color: var(--hkui-sys-color-surface-lowered);
@@ -1979,21 +1979,21 @@ button.coop-flat-row[data-selected] {
   font-variant-numeric: tabular-nums;
 }
 
-.coop-onboarding-main {
+.cowork-onboarding-main {
   flex: 1;
   display: grid;
   place-items: center;
   padding: var(--hkui-sys-space-l) var(--hkui-sys-space-l) var(--hkui-sys-space-2xl);
 }
 
-.coop-onboarding-column {
+.cowork-onboarding-column {
   width: min(560px, 100%);
   display: flex;
   flex-direction: column;
   gap: 2.25rem;
 }
 
-.coop-onboarding-intro h1 {
+.cowork-onboarding-intro h1 {
   margin: 0;
   font-size: clamp(1.5rem, 2.4vw, 1.75rem);
   font-weight: 700;
@@ -2001,44 +2001,44 @@ button.coop-flat-row[data-selected] {
   line-height: 1.3;
 }
 
-.coop-onboarding-intro p {
+.cowork-onboarding-intro p {
   margin: 8px 0 0;
   font-size: var(--hkui-sys-font-size-m);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-onboarding-form {
+.cowork-onboarding-form {
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
-.coop-onboarding-section {
+.cowork-onboarding-section {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.coop-onboarding-invite-list {
+.cowork-onboarding-invite-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.coop-onboarding-invite-row {
+.cowork-onboarding-invite-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 116px;
   gap: 10px;
   align-items: center;
 }
 
-.coop-onboarding-add-wrap {
+.cowork-onboarding-add-wrap {
   display: flex;
   justify-content: flex-start;
   margin-inline-start: calc(var(--hkui-sys-space-xs) * -1);
 }
 
-.coop-onboarding-link-row {
+.cowork-onboarding-link-row {
   margin-top: 24px;
   padding-top: 24px;
   border-top: 1px solid var(--hkui-sys-color-surface-border);
@@ -2047,47 +2047,47 @@ button.coop-flat-row[data-selected] {
   gap: 12px;
 }
 
-.coop-onboarding-link-label {
+.cowork-onboarding-link-label {
   flex: none;
   font-size: var(--hkui-sys-font-size-s);
   font-weight: 600;
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-onboarding-link-field {
+.cowork-onboarding-link-field {
   flex: 1;
   min-width: 0;
 }
 
-.coop-onboarding-link-input .hkui-text-field-input {
+.cowork-onboarding-link-input .hkui-text-field-input {
   background-color: var(--hkui-pal-neutral-98, var(--hkui-sys-color-surface-lowered));
   font-family: var(--hkui-thm-font-mono);
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-onboarding-optional {
+.cowork-onboarding-optional {
   margin-top: 40px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.coop-onboarding-section-kicker {
+.cowork-onboarding-section-kicker {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   font-weight: 500;
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-onboarding-opt-list {
+.cowork-onboarding-opt-list {
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--hkui-sys-color-surface-border);
   border-bottom: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-onboarding-opt-row {
+.cowork-onboarding-opt-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2095,11 +2095,11 @@ button.coop-flat-row[data-selected] {
   padding: 14px 0;
 }
 
-.coop-onboarding-opt-row + .coop-onboarding-opt-row {
+.cowork-onboarding-opt-row + .cowork-onboarding-opt-row {
   border-top: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-onboarding-opt-text {
+.cowork-onboarding-opt-text {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -2107,17 +2107,17 @@ button.coop-flat-row[data-selected] {
   gap: 3px;
 }
 
-.coop-onboarding-opt-text strong {
+.cowork-onboarding-opt-text strong {
   font-size: var(--hkui-sys-font-size-s);
   font-weight: 600;
 }
 
-.coop-onboarding-opt-text span {
+.cowork-onboarding-opt-text span {
   font-size: var(--hkui-sys-font-size-s);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-onboarding-footer {
+.cowork-onboarding-footer {
   margin-top: 40px;
   display: flex;
   align-items: center;
@@ -2125,14 +2125,14 @@ button.coop-flat-row[data-selected] {
 }
 
 /* 사내 봇 / 내 봇 스튜디오 — 비대칭 2단 (좌 38% 캐릭터 무대 · 우 62% 커스터마이징) */
-.coop-bot-studio-grid {
+.cowork-bot-studio-grid {
   display: grid;
   grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
   gap: var(--hkui-sys-space-xl);
   align-items: start;
 }
 
-.coop-bot-stage-col {
+.cowork-bot-stage-col {
   position: sticky;
   top: var(--hkui-sys-space-m);
   display: flex;
@@ -2140,13 +2140,13 @@ button.coop-flat-row[data-selected] {
   gap: var(--hkui-sys-space-m);
 }
 
-.coop-bot-switcher {
+.cowork-bot-switcher {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.coop-bot-switcher-pill {
+.cowork-bot-switcher-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2162,13 +2162,13 @@ button.coop-flat-row[data-selected] {
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.coop-bot-switcher-pill[data-active] {
+.cowork-bot-switcher-pill[data-active] {
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
   border-color: var(--hkui-sys-color-brand-border-normal);
   color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-bot-pedestal {
+.cowork-bot-pedestal {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2178,13 +2178,13 @@ button.coop-flat-row[data-selected] {
   border-radius: var(--hkui-sys-radius-box);
   background: radial-gradient(
       circle at 50% 40%,
-      color-mix(in oklch, var(--coop-bot-glow, var(--hkui-sys-color-brand-fill-loud)) 12%, transparent) 0%,
+      color-mix(in oklch, var(--cowork-bot-glow, var(--hkui-sys-color-brand-fill-loud)) 12%, transparent) 0%,
       transparent 66%
     ),
     var(--hkui-sys-color-surface-lowered);
 }
 
-.coop-bot-pedestal-header {
+.cowork-bot-pedestal-header {
   width: 100%;
   display: flex;
   align-items: center;
@@ -2192,7 +2192,7 @@ button.coop-flat-row[data-selected] {
   gap: var(--hkui-sys-space-xs);
 }
 
-.coop-bot-model-chip {
+.cowork-bot-model-chip {
   font-size: var(--hkui-sys-font-size-2xs);
   color: var(--hkui-sys-color-text-quiet);
   overflow: hidden;
@@ -2200,19 +2200,19 @@ button.coop-flat-row[data-selected] {
   white-space: nowrap;
 }
 
-.coop-bot-pedestal-canvas {
+.cowork-bot-pedestal-canvas {
   display: grid;
   place-items: center;
   min-height: 164px;
 }
 
-.coop-bot-pedestal-caption {
+.cowork-bot-pedestal-caption {
   margin: 0;
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-bot-chat-preview {
+.cowork-bot-chat-preview {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-s);
@@ -2221,13 +2221,13 @@ button.coop-flat-row[data-selected] {
   background-color: var(--hkui-sys-color-surface-lowered);
 }
 
-.coop-bot-chat-preview-row {
+.cowork-bot-chat-preview-row {
   display: flex;
   align-items: flex-start;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-bot-chat-preview-body {
+.cowork-bot-chat-preview-body {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -2235,12 +2235,12 @@ button.coop-flat-row[data-selected] {
   gap: 4px;
 }
 
-.coop-bot-chat-preview-name {
+.cowork-bot-chat-preview-name {
   font-size: var(--hkui-sys-font-size-xs);
   font-weight: 700;
 }
 
-.coop-bot-chat-preview-bubble {
+.cowork-bot-chat-preview-bubble {
   margin: 0;
   font-size: var(--hkui-sys-font-size-s);
   line-height: 1.5;
@@ -2249,7 +2249,7 @@ button.coop-flat-row[data-selected] {
   word-break: keep-all;
 }
 
-.coop-bot-chat-preview-chips {
+.cowork-bot-chat-preview-chips {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2257,14 +2257,14 @@ button.coop-flat-row[data-selected] {
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-bot-config-col {
+.cowork-bot-config-col {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-l);
   min-width: 0;
 }
 
-.coop-bot-tabs-bar {
+.cowork-bot-tabs-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2274,19 +2274,19 @@ button.coop-flat-row[data-selected] {
   padding-bottom: var(--hkui-sys-space-xs);
 }
 
-.coop-bot-head-actions {
+.cowork-bot-head-actions {
   display: inline-flex;
   align-items: center;
   gap: var(--hkui-sys-space-2xs);
 }
 
-.coop-bot-panel-stack {
+.cowork-bot-panel-stack {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-l);
 }
 
-.coop-bot-character-box {
+.cowork-bot-character-box {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
@@ -2295,13 +2295,13 @@ button.coop-flat-row[data-selected] {
   background-color: var(--hkui-sys-color-surface-lowered);
 }
 
-.coop-bot-color-row {
+.cowork-bot-color-row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.coop-bot-color-dot {
+.cowork-bot-color-dot {
   width: 36px;
   height: 36px;
   padding: 3px;
@@ -2314,33 +2314,33 @@ button.coop-flat-row[data-selected] {
   transition: transform 140ms ease, border-color 140ms ease;
 }
 
-.coop-bot-color-dot > span {
+.cowork-bot-color-dot > span {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   display: block;
 }
 
-.coop-bot-color-dot:hover:not(:disabled) {
+.cowork-bot-color-dot:hover:not(:disabled) {
   transform: scale(1.08);
 }
 
-.coop-bot-color-dot[data-active] {
+.cowork-bot-color-dot[data-active] {
   border-color: var(--hkui-sys-color-text-normal);
 }
 
-.coop-bot-character-divider {
+.cowork-bot-character-divider {
   height: 1px;
   background-color: var(--hkui-sys-color-surface-border);
 }
 
-.coop-bot-shape-strip {
+.cowork-bot-shape-strip {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 8px;
 }
 
-.coop-bot-shape-chip {
+.cowork-bot-shape-chip {
   aspect-ratio: 1;
   border-radius: 50%;
   border: 2px solid transparent;
@@ -2352,47 +2352,47 @@ button.coop-flat-row[data-selected] {
   transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
-.coop-bot-shape-chip:hover:not(:disabled) {
+.cowork-bot-shape-chip:hover:not(:disabled) {
   background-color: color-mix(in oklch, var(--hkui-sys-color-surface-default) 70%, transparent);
   transform: scale(1.06);
 }
 
-.coop-bot-shape-chip[data-active] {
+.cowork-bot-shape-chip[data-active] {
   border-color: var(--hkui-sys-color-text-normal);
   background-color: var(--hkui-sys-color-surface-default);
 }
 
-.coop-bot-upload-row {
+.cowork-bot-upload-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--hkui-sys-space-s);
 }
 
-.coop-bot-upload-hint {
+.cowork-bot-upload-hint {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-textarea-wrap {
+.cowork-textarea-wrap {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.coop-textarea-counter {
+.cowork-textarea-counter {
   align-self: flex-end;
   font-size: var(--hkui-sys-font-size-2xs);
   color: var(--hkui-sys-color-text-quiet);
   font-variant-numeric: tabular-nums;
 }
 
-.coop-bot-summary-list {
+.cowork-bot-summary-list {
   display: flex;
   flex-direction: column;
 }
 
-.coop-bot-summary-row {
+.cowork-bot-summary-row {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) auto;
   align-items: center;
@@ -2400,16 +2400,16 @@ button.coop-flat-row[data-selected] {
   padding: var(--hkui-sys-space-s) 0;
 }
 
-.coop-bot-summary-row + .coop-bot-summary-row {
+.cowork-bot-summary-row + .cowork-bot-summary-row {
   border-top: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-bot-summary-key {
+.cowork-bot-summary-key {
   font-size: var(--hkui-sys-font-size-s);
   color: var(--hkui-sys-color-text-quiet);
 }
 
-.coop-bot-summary-val {
+.cowork-bot-summary-val {
   font-size: var(--hkui-sys-font-size-s);
   font-weight: 500;
   min-width: 0;
@@ -2418,7 +2418,7 @@ button.coop-flat-row[data-selected] {
   white-space: nowrap;
 }
 
-.coop-bot-save-bar {
+.cowork-bot-save-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2427,21 +2427,21 @@ button.coop-flat-row[data-selected] {
   border-top: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.coop-bot-save-hint {
+.cowork-bot-save-hint {
   font-size: var(--hkui-sys-font-size-xs);
   color: var(--hkui-sys-color-text-quiet);
 }
 
 @media (max-width: 1024px) {
-  .coop-bot-studio-grid {
+  .cowork-bot-studio-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .coop-bot-stage-col {
+  .cowork-bot-stage-col {
     position: static;
   }
 
-  .coop-bot-shape-strip {
+  .cowork-bot-shape-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PermissionKey, RoleView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
@@ -76,14 +76,14 @@ export function AdminRoleCreateModal({
 
   const createMutation = useMutation({
     mutationFn: () =>
-      denApi.roles.create({
+      coworkApi.roles.create({
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim() || undefined,
         permissions: resolveSeedPermissions(),
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
       toast.show({ title: `'${created.name}' 역할을 만들었어요.`, color: "success" });
       onCreated?.(created);
       onClose();
@@ -120,13 +120,13 @@ export function AdminRoleCreateModal({
   const content = (
     <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="coop-mobile-bar border-b border-surface/70">
-          <div className="coop-mobile-bar-left min-w-0">
+        <header className="cowork-mobile-bar border-b border-surface/70">
+          <div className="cowork-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={onClose}
-              className="coop-liquid-glass-btn shrink-0"
+              className="cowork-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -180,7 +180,7 @@ export function AdminRoleCreateModal({
             value={name}
             onChange={(e) => handleNameChange(e.target.value)}
             placeholder="예: 프로젝트 매니저"
-            className="coop-input h-11 md:h-10"
+            className="cowork-input h-11 md:h-10"
             autoFocus={!isMobile}
           />
         </label>
@@ -195,7 +195,7 @@ export function AdminRoleCreateModal({
               setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
             }}
             placeholder="project-manager"
-            className="coop-input h-11 md:h-10 font-mono text-[13px]"
+            className="cowork-input h-11 md:h-10 font-mono text-[13px]"
           />
         </label>
 
@@ -206,7 +206,7 @@ export function AdminRoleCreateModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="이 역할이 맡는 범위를 짧게 적어 주세요."
-            className="coop-input h-auto py-2 resize-none"
+            className="cowork-input h-auto py-2 resize-none"
           />
         </label>
 
@@ -257,7 +257,7 @@ export function AdminRoleCreateModal({
             : "px-0 pt-3.5 pb-0 border-t border-surface/80 flex items-center justify-end gap-2"
         }
       >
-        <button type="button" onClick={onClose} className="coop-btn-secondary h-11 md:h-9 px-4">
+        <button type="button" onClick={onClose} className="cowork-btn-secondary h-11 md:h-9 px-4">
           취소
         </button>
         <button
@@ -273,7 +273,7 @@ export function AdminRoleCreateModal({
 
   return (
     <ResponsiveFormDialog
-      id="coop-role-create-modal"
+      id="cowork-role-create-modal"
       open={open}
       label="새 역할 만들기"
       onClose={onClose}

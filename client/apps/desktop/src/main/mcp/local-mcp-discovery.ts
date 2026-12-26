@@ -11,7 +11,7 @@ import {
   type LocalMcpTransport,
   type LocalProviderKind,
   type SavedLocalMcpServer,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 
 /**
  * 평문 리터럴 시크릿 및 폴백 표현(`${TOKEN:-sk-...}`)은 복사하지 않고,

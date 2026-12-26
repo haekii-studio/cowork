@@ -239,7 +239,7 @@ function renderInline(
           <button
             key={key}
             type="button"
-            className="coop-doc-inline-ref"
+            className="cowork-doc-inline-ref"
             onClick={() => onRelativeLinkClick(href)}
           >
             <span>{label}</span>
@@ -296,12 +296,12 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   };
 
   return (
-    <div className="den-md-code">
-      <div className="den-md-code-head">
-        <span className="den-md-code-lang">{lang || "text"}</span>
+    <div className="cowork-md-code">
+      <div className="cowork-md-code-head">
+        <span className="cowork-md-code-lang">{lang || "text"}</span>
         <button
           type="button"
-          className="den-md-code-copy"
+          className="cowork-md-code-copy"
           aria-label="코드 복사"
           onClick={() => void handleCopy()}
         >
@@ -361,18 +361,18 @@ export function ChatMarkdown({
             );
           case "tasklist":
             return (
-              <ul key={key} className="den-task-list" data-type="taskList">
+              <ul key={key} className="cowork-task-list" data-type="taskList">
                 {block.items.map((item, i) => (
                   <li
                     key={i}
-                    className="den-task-item"
+                    className="cowork-task-item"
                     data-type="taskItem"
                     data-checked={item.checked ? "true" : "false"}
                   >
-                    <span className="den-task-check" aria-hidden="true">
+                    <span className="cowork-task-check" aria-hidden="true">
                       {item.checked ? <Icon name="check" size={11} /> : null}
                     </span>
-                    <div className="den-task-body">{renderInline(item.text, onRelativeLinkClick)}</div>
+                    <div className="cowork-task-body">{renderInline(item.text, onRelativeLinkClick)}</div>
                   </li>
                 ))}
               </ul>
@@ -395,7 +395,7 @@ export function ChatMarkdown({
             );
           case "table":
             return (
-              <div key={key} className="den-md-table-wrap">
+              <div key={key} className="cowork-md-table-wrap">
                 <table>
                   <thead>
                     <tr>

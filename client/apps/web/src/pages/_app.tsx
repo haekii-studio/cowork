@@ -4,7 +4,7 @@ import {
   hasUsableActiveHost,
   useHostCatalogState,
 } from "@/features/hosts/host-catalog-store";
-import { denApi, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { AppShell } from "@/shared/ui/layout/app-shell";
 
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_app")({
     }
     let needsSetup = false;
     try {
-      const status = await denApi.auth.setupStatus();
+      const status = await coworkApi.auth.setupStatus();
       needsSetup = status.needsSetup;
     } catch {
       // 서버 일시 오류 시 로그인 화면으로 폴백합니다.

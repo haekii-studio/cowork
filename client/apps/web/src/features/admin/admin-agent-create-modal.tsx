@@ -5,7 +5,7 @@ import {
   createDefaultAgentExtras,
   normalizeAgentHandle,
 } from "@/features/admin/agent-extras-adapter";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import {
@@ -59,7 +59,7 @@ export function AdminAgentCreateModal({
   const createMutation = useMutation({
     mutationFn: () => {
       const defaults = createDefaultAgentExtras("new", name.trim());
-      return denApi.assistant.createBot({
+      return coworkApi.assistant.createBot({
         scope: "org",
         name: name.trim(),
         description: description.trim(),
@@ -75,7 +75,7 @@ export function AdminAgentCreateModal({
       });
     },
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
       toast.show({ title: `'${created.name}' 에이전트를 만들었어요.`, color: "success" });
       reset();
       onCreated(created.id);
@@ -102,13 +102,13 @@ export function AdminAgentCreateModal({
   const content = (
     <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="coop-mobile-bar border-b border-surface/70">
-          <div className="coop-mobile-bar-left min-w-0">
+        <header className="cowork-mobile-bar border-b border-surface/70">
+          <div className="cowork-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={handleClose}
-              className="coop-liquid-glass-btn shrink-0"
+              className="cowork-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -143,7 +143,7 @@ export function AdminAgentCreateModal({
           </div>
         ) : null}
 
-        <div className="rounded-[12px] border border-surface coop-dot-stage p-4 flex items-center gap-4">
+        <div className="rounded-[12px] border border-surface cowork-dot-stage p-4 flex items-center gap-4">
           <div className="relative w-[68px] h-[68px] flex items-center justify-center shrink-0">
             <div
               className="absolute inset-0 rounded-full transition-colors"
@@ -214,7 +214,7 @@ export function AdminAgentCreateModal({
               placeholder="예: 온보딩 도우미"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="coop-input h-11 md:h-10"
+              className="cowork-input h-11 md:h-10"
               required
             />
           </label>
@@ -228,7 +228,7 @@ export function AdminAgentCreateModal({
               placeholder="@onboarding"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
-              className="coop-input h-11 md:h-10 font-mono text-[13px]"
+              className="cowork-input h-11 md:h-10 font-mono text-[13px]"
             />
           </label>
         </div>
@@ -243,7 +243,7 @@ export function AdminAgentCreateModal({
             placeholder="예: 문서를 찾아 질문에 답해요."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="coop-input h-11 md:h-10"
+            className="cowork-input h-11 md:h-10"
           />
         </label>
       </div>
@@ -252,7 +252,7 @@ export function AdminAgentCreateModal({
         <button
           type="button"
           onClick={handleClose}
-          className="coop-btn-secondary h-11 md:h-9 px-4"
+          className="cowork-btn-secondary h-11 md:h-9 px-4"
         >
           취소
         </button>
@@ -269,7 +269,7 @@ export function AdminAgentCreateModal({
 
   return (
     <ResponsiveFormDialog
-      id="coop-create-agent-modal"
+      id="cowork-create-agent-modal"
       open={open}
       label="새 에이전트"
       onClose={handleClose}

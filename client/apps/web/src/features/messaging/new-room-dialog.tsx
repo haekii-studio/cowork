@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import type {
   ChatRoomKind,
   ChatRoomType,
@@ -68,7 +68,7 @@ function NewRoomDialogInner({
   onClose,
   onCreate,
 }: NewRoomDialogProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const [mode, setMode] = useState<ModalMode>(initialMode);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -142,7 +142,7 @@ function NewRoomDialogInner({
 
   return (
     <ResponsiveFormDialog
-      id="coop-new-room-dialog"
+      id="cowork-new-room-dialog"
       open={open}
       label={mode === "channel" ? "새 채널 만들기" : mode === "group" ? "새 그룹 대화" : "새 대화 시작"}
       size="m"
@@ -198,7 +198,7 @@ function NewRoomDialogInner({
               />
               <input
                 type="search"
-                className="coop-input pl-9"
+                className="cowork-input pl-9"
                 placeholder="멤버 이름 또는 이메일 검색"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -249,7 +249,7 @@ function NewRoomDialogInner({
               />
               <input
                 type="search"
-                className="coop-input pl-9"
+                className="cowork-input pl-9"
                 placeholder="에이전트 이름 검색"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -282,7 +282,7 @@ function NewRoomDialogInner({
                         <span className="text-[13.5px] font-medium text-normal truncate">
                           {bot.name}
                         </span>
-                        <span className="coop-ai-tag" aria-label="에이전트">
+                        <span className="cowork-ai-tag" aria-label="에이전트">
                           AI
                         </span>
                       </span>
@@ -303,13 +303,13 @@ function NewRoomDialogInner({
         {isFormMode ? (
           <form className="flex flex-col gap-4" onSubmit={handleGroupSubmit}>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="coop-new-room-name" className="text-[12.5px] font-medium text-normal">
+              <label htmlFor="cowork-new-room-name" className="text-[12.5px] font-medium text-normal">
                 {mode === "channel" ? "채널 이름" : "그룹 이름"}
               </label>
               <input
-                id="coop-new-room-name"
+                id="cowork-new-room-name"
                 type="text"
-                className="coop-input"
+                className="cowork-input"
                 placeholder={mode === "channel" ? "예: 제품-런칭" : "예: v2.4 배포 TF"}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -318,13 +318,13 @@ function NewRoomDialogInner({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="coop-new-room-desc" className="text-[12.5px] font-medium text-normal">
+              <label htmlFor="cowork-new-room-desc" className="text-[12.5px] font-medium text-normal">
                 설명 (선택)
               </label>
               <input
-                id="coop-new-room-desc"
+                id="cowork-new-room-desc"
                 type="text"
-                className="coop-input"
+                className="cowork-input"
                 placeholder="주로 나누는 주제를 짧게 적어 주세요."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -343,10 +343,10 @@ function NewRoomDialogInner({
                   type="button"
                   role="switch"
                   aria-checked={isPrivateChannel}
-                  className="coop-toggle"
+                  className="cowork-toggle"
                   onClick={() => setIsPrivateChannel((v) => !v)}
                 >
-                  <span className="coop-toggle-thumb" />
+                  <span className="cowork-toggle-thumb" />
                 </button>
               </div>
             ) : null}
@@ -423,7 +423,7 @@ function NewRoomDialogInner({
                           />
                         </span>
                         <span className="text-[13px] text-normal">{bot.name}</span>
-                        <span className="coop-ai-tag ml-auto" aria-label="에이전트">
+                        <span className="cowork-ai-tag ml-auto" aria-label="에이전트">
                           AI
                         </span>
                       </label>
@@ -436,7 +436,7 @@ function NewRoomDialogInner({
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
               <button
                 type="button"
-                className="coop-btn-secondary"
+                className="cowork-btn-secondary"
                 onClick={onClose}
               >
                 취소

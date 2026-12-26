@@ -701,8 +701,8 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
 
     // LocalCasBlobStorage 실제 디스크 저장·중복 제거 검증
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "den-cas-test-"));
-    const prevBlobDir = process.env.DEN_BLOB_DIR;
-    process.env.DEN_BLOB_DIR = tmpDir;
+    const prevBlobDir = process.env.COWORK_BLOB_DIR;
+    process.env.COWORK_BLOB_DIR = tmpDir;
     resetEnvCacheForTest();
     try {
       const storage = new LocalCasBlobStorage();
@@ -713,8 +713,8 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
       expect((await storage.getBlob(first.sha256))?.equals(pngBytes)).toBe(true);
       expect(await storage.getBlob("../invalid")).toBeNull();
     } finally {
-      if (prevBlobDir === undefined) delete process.env.DEN_BLOB_DIR;
-      else process.env.DEN_BLOB_DIR = prevBlobDir;
+      if (prevBlobDir === undefined) delete process.env.COWORK_BLOB_DIR;
+      else process.env.COWORK_BLOB_DIR = prevBlobDir;
       resetEnvCacheForTest();
       await fs.rm(tmpDir, { recursive: true, force: true });
     }

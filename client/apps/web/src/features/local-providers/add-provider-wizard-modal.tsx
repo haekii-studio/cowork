@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Callout, useToast } from "@haekii-studio/ui-react";
-import type { LocalProviderKind, LocalProviderSummary } from "@coop/desktop-contract";
+import type { LocalProviderKind, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -163,7 +163,7 @@ export function AddProviderWizardModal({
 
   return (
     <ResponsiveFormDialog
-      id="coop-add-local-provider-dialog"
+      id="cowork-add-local-provider-dialog"
       open={open}
       label="제공자 추가"
       size="m"
@@ -267,7 +267,7 @@ export function AddProviderWizardModal({
             <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-surface">
               <button
                 type="button"
-                className="coop-btn-secondary h-9 px-3.5"
+                className="cowork-btn-secondary h-9 px-3.5"
                 onClick={() => setStep(2)}
                 disabled={submitting}
               >
@@ -295,7 +295,7 @@ export function AddProviderWizardModal({
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder={`예: ${selectedCard.defaultLabel} (업무용)`}
-                  className="coop-input"
+                  className="cowork-input"
                   maxLength={80}
                 />
               </label>
@@ -306,7 +306,7 @@ export function AddProviderWizardModal({
                   value={instanceId}
                   onChange={(e) => setInstanceId(e.target.value)}
                   placeholder={`${kind}_2`}
-                  className="coop-input font-mono"
+                  className="cowork-input font-mono"
                   maxLength={64}
                 />
               </label>
@@ -344,7 +344,7 @@ export function AddProviderWizardModal({
             <div className="flex items-center justify-between pt-2 border-t border-surface">
               <button
                 type="button"
-                className="coop-btn-secondary h-9 px-3.5"
+                className="cowork-btn-secondary h-9 px-3.5"
                 onClick={() => setStep(1)}
               >
                 이전
@@ -371,7 +371,7 @@ export function AddProviderWizardModal({
                 value={binaryPath}
                 onChange={(e) => setBinaryPath(e.target.value)}
                 placeholder={kind === "antigravity" ? "agy" : kind}
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
 
@@ -388,7 +388,7 @@ export function AddProviderWizardModal({
                 value={homePath}
                 onChange={(e) => setHomePath(e.target.value)}
                 placeholder="비우면 기본 경로 사용"
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
 
@@ -402,7 +402,7 @@ export function AddProviderWizardModal({
                   value={shadowHomePath}
                   onChange={(e) => setShadowHomePath(e.target.value)}
                   placeholder="예: ~/.codex-work"
-                  className="coop-input font-mono"
+                  className="cowork-input font-mono"
                 />
               </label>
             ) : null}
@@ -414,14 +414,14 @@ export function AddProviderWizardModal({
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
                 placeholder="예: --profile work"
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
 
             <div className="flex items-center justify-between pt-2 border-t border-surface">
               <button
                 type="button"
-                className="coop-btn-secondary h-9 px-3.5"
+                className="cowork-btn-secondary h-9 px-3.5"
                 onClick={() => setStep(2)}
                 disabled={submitting}
               >

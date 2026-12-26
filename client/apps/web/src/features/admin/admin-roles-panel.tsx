@@ -13,12 +13,12 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PermissionKey, RoleView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsRow, SettingsSection } from "@/shared/ui/layout/settings-page";
 
@@ -44,14 +44,14 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
 
   const createMutation = useMutation({
-    mutationFn: () => denApi.roles.create({ slug, name, description, permissions: [] }),
+    mutationFn: () => coworkApi.roles.create({ slug, name, description, permissions: [] }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
       setSlug("");
       setName("");
       setDescription("");
@@ -94,7 +94,7 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
 
   if (rolesQuery.isLoading) {
     return (
-      <div className="coop-detail-loading">
+      <div className="cowork-detail-loading">
         <Spinner label="역할 목록 불러오는 중" />
       </div>
     );
@@ -103,7 +103,7 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
   return (
     <>
       {roles.length === 0 ? (
-        <DenEmptyState
+        <CoworkEmptyState
           stage
           kind="empty"
           title="등록된 역할이 없습니다"
@@ -114,8 +114,8 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
           }
         />
       ) : (
-        <div className="coop-split-directory" data-has-detail={activeRole ? "" : undefined}>
-          <div className="coop-flat-list" role="list" aria-label="역할 목록">
+        <div className="cowork-split-directory" data-has-detail={activeRole ? "" : undefined}>
+          <div className="cowork-flat-list" role="list" aria-label="역할 목록">
             {roles.map((role) => {
               const isSelected = activeRole?.id === role.id;
               return (
@@ -123,7 +123,7 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
                   key={role.id}
                   type="button"
                   role="listitem"
-                  className="coop-flat-row"
+                  className="cowork-flat-row"
                   data-selected={isSelected ? "" : undefined}
                   onClick={() => {
                     if (isMobile) {
@@ -133,8 +133,8 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
                     }
                   }}
                 >
-                  <div className="coop-flat-row-main">
-                    <div className="coop-flat-row-title">
+                  <div className="cowork-flat-row-main">
+                    <div className="cowork-flat-row-title">
                       <span>{role.name}</span>
                       {role.isSystem ? (
                         <Badge variant="outlined" size="xs">
@@ -142,8 +142,8 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
                         </Badge>
                       ) : null}
                     </div>
-                    <div className="coop-flat-row-sub">
-                      <span className="den-mono">@{role.slug}</span>
+                    <div className="cowork-flat-row-sub">
+                      <span className="cowork-mono">@{role.slug}</span>
                       {" · "}
                       <span>권한 {role.permissions.length}종</span>
                       {" · "}
@@ -157,24 +157,24 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
           </div>
 
           {activeRole ? (
-            <div className="coop-split-detail">
+            <div className="cowork-split-detail">
               <RoleEditorView role={activeRole} onDeleted={() => setSelectedRoleId(null)} />
             </div>
           ) : null}
         </div>
       )}
 
-      <ModalDialog id="coop-create-role-dialog" ref={createDialogRef} size="s" label="새 역할 만들기">
+      <ModalDialog id="cowork-create-role-dialog" ref={createDialogRef} size="s" label="새 역할 만들기">
         <form
-          className="den-dialog-content"
+          className="cowork-dialog-content"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             setFormError(null);
             createMutation.mutate();
           }}
         >
-          <div className="den-row-between">
-            <h2 className="den-dialog-title">새 역할 만들기</h2>
+          <div className="cowork-row-between">
+            <h2 className="cowork-dialog-title">새 역할 만들기</h2>
             <Button
               type="button"
               variant="plain"
@@ -218,9 +218,9 @@ export function AdminRolesPanel({ actionRef }: AdminRolesPanelProps) {
               />
             </Field>
           </FieldGroup>
-          <div className="den-linear-footer">
+          <div className="cowork-linear-footer">
             <span />
-            <div className="den-row">
+            <div className="cowork-row">
               <Button
                 type="button"
                 variant="plain"
@@ -272,22 +272,22 @@ export function RoleEditorView({ role, onDeleted }: RoleEditorViewProps) {
   }
 
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.permissionCatalog,
-    queryFn: () => denApi.roles.permissions(),
+    queryKey: coworkQueryKeys.permissionCatalog,
+    queryFn: () => coworkApi.roles.permissions(),
     staleTime: 60 * 60 * 1000,
   });
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      denApi.roles.update(role.id, {
+      coworkApi.roles.update(role.id, {
         name,
         description,
         permissions: Array.from(permissions),
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
       toast.show({ title: `'${name}' 역할 권한을 저장했습니다.`, color: "success" });
     },
     onError: (err) => {
@@ -299,10 +299,10 @@ export function RoleEditorView({ role, onDeleted }: RoleEditorViewProps) {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => denApi.roles.remove(role.id),
+    mutationFn: () => coworkApi.roles.remove(role.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
       setConfirmDeleteOpen(false);
       toast.show({ title: `'${role.name}' 역할을 삭제했습니다.`, color: "success" });
       onDeleted?.();
@@ -328,26 +328,26 @@ export function RoleEditorView({ role, onDeleted }: RoleEditorViewProps) {
   const catalog = catalogQuery.data;
 
   return (
-    <div className="den-settings-stack">
-      <div className="coop-detail-header">
-        <div className="coop-detail-identity-text">
-          <div className="coop-detail-title-row">
-            <h2 className="coop-detail-title">{role.name}</h2>
+    <div className="cowork-settings-stack">
+      <div className="cowork-detail-header">
+        <div className="cowork-detail-identity-text">
+          <div className="cowork-detail-title-row">
+            <h2 className="cowork-detail-title">{role.name}</h2>
             {role.isSystem ? (
               <Badge variant="outlined" size="xs">
                 시스템 역할
               </Badge>
             ) : null}
           </div>
-          <div className="coop-detail-subtitle">
-            <span className="den-mono">@{role.slug}</span>
+          <div className="cowork-detail-subtitle">
+            <span className="cowork-mono">@{role.slug}</span>
             {" · "}
             <span>멤버 {role.memberCount}명</span>
             {" · "}
             <span>권한 {permissions.size} / 16종</span>
           </div>
         </div>
-        <div className="den-row" style={{ gap: "8px" }}>
+        <div className="cowork-row" style={{ gap: "8px" }}>
           {!role.isSystem ? (
             <Button
               type="button"
@@ -381,7 +381,7 @@ export function RoleEditorView({ role, onDeleted }: RoleEditorViewProps) {
       ) : null}
 
       <SettingsSection title="기본 정보" padded>
-        <div className="den-form-grid-2">
+        <div className="cowork-form-grid-2">
           <Field label="역할 이름" required>
             <TextField
               variant="filled"

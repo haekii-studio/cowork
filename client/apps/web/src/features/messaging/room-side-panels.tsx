@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
 } from "@/features/workspace/bookmarks-adapter";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   BotScheduleKind,
   ChatAttachmentView,
@@ -72,7 +72,7 @@ export function ParticipantsPanel({
   directoryBots,
   onClose,
 }: ParticipantsPanelProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -91,10 +91,10 @@ export function ParticipantsPanel({
 
   const addMembersMutation = useMutation({
     mutationFn: (payload: { userIds?: string[]; botIds?: string[] }) =>
-      denApi.messaging.addMembers(room.id, payload),
+      coworkApi.messaging.addMembers(room.id, payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       setInviteUserId("");
       setInviteBotId("");
       setInviteOpen(false);
@@ -128,12 +128,12 @@ export function ParticipantsPanel({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 coop-sb-scroll px-4 py-4 flex flex-col gap-5">
+      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-4 flex flex-col gap-5">
         {room.kind === "group" && (invitableUsers.length > 0 || invitableBots.length > 0) ? (
           <div className="flex flex-col gap-2">
             <button
               type="button"
-              className="coop-btn-secondary h-8 w-full"
+              className="cowork-btn-secondary h-8 w-full"
               onClick={() => setInviteOpen((v) => !v)}
             >
               <Icon name="user-plus" size={14} className="text-quiet" />
@@ -144,7 +144,7 @@ export function ParticipantsPanel({
                 {invitableUsers.length > 0 ? (
                   <div className="flex gap-1.5">
                     <select
-                      className="coop-select !h-8 text-[12px] flex-1"
+                      className="cowork-select !h-8 text-[12px] flex-1"
                       value={inviteUserId}
                       onChange={(e) => setInviteUserId(e.target.value)}
                     >
@@ -168,7 +168,7 @@ export function ParticipantsPanel({
                 {invitableBots.length > 0 ? (
                   <div className="flex gap-1.5">
                     <select
-                      className="coop-select !h-8 text-[12px] flex-1"
+                      className="cowork-select !h-8 text-[12px] flex-1"
                       value={inviteBotId}
                       onChange={(e) => setInviteBotId(e.target.value)}
                     >
@@ -315,7 +315,7 @@ export function ThreadPanel({
   onClose,
   onSendReply,
 }: ThreadPanelProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -355,7 +355,7 @@ export function ThreadPanel({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 coop-sb-scroll px-4 py-4 flex flex-col gap-4">
+      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-4 flex flex-col gap-4">
         {/* 원글 */}
         <div className="flex items-start gap-2.5 pb-4 border-b border-surface">
           {rootMessage.senderType === "bot" ? (
@@ -384,7 +384,7 @@ export function ThreadPanel({
                 {rootMessage.senderName}
               </span>
               {rootMessage.senderType === "bot" ? (
-                <span className="coop-ai-tag" aria-label="에이전트">
+                <span className="cowork-ai-tag" aria-label="에이전트">
                   AI
                 </span>
               ) : null}
@@ -433,7 +433,7 @@ export function ThreadPanel({
                       {reply.senderName}
                     </span>
                     {reply.senderType === "bot" ? (
-                      <span className="coop-ai-tag" aria-label="에이전트">
+                      <span className="cowork-ai-tag" aria-label="에이전트">
                         AI
                       </span>
                     ) : null}
@@ -460,7 +460,7 @@ export function ThreadPanel({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="스레드에 답글 쓰기"
-          className="coop-input !h-9 flex-1 text-[13px]"
+          className="cowork-input !h-9 flex-1 text-[13px]"
         />
         <button
           type="submit"
@@ -530,20 +530,20 @@ export function SearchPinsPanel({
   );
 
   const filesQuery = useQuery({
-    queryKey: denQueryKeys.messagingAttachments(room.id),
-    queryFn: () => denApi.messaging.listAttachments(room.id, 50),
+    queryKey: coworkQueryKeys.messagingAttachments(room.id),
+    queryFn: () => coworkApi.messaging.listAttachments(room.id, 50),
     enabled: tab === "files",
   });
 
   const schedulesQuery = useQuery({
-    queryKey: denQueryKeys.messagingSchedules(room.id),
-    queryFn: () => denApi.messaging.listSchedules(room.id),
+    queryKey: coworkQueryKeys.messagingSchedules(room.id),
+    queryFn: () => coworkApi.messaging.listSchedules(room.id),
     enabled: tab === "schedules",
   });
 
   const createScheduleMutation = useMutation({
     mutationFn: () =>
-      denApi.messaging.createSchedule(room.id, {
+      coworkApi.messaging.createSchedule(room.id, {
         botId: roomBotMembers[0]?.botId ?? undefined,
         title: schedTitle.trim(),
         prompt: schedPrompt.trim(),
@@ -553,8 +553,8 @@ export function SearchPinsPanel({
         timezone: "Asia/Seoul",
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
       setSchedTitle("");
       setSchedPrompt("");
       setSchedFormOpen(false);
@@ -571,26 +571,26 @@ export function SearchPinsPanel({
 
   const toggleScheduleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      denApi.messaging.updateSchedule(room.id, id, { enabled }),
+      coworkApi.messaging.updateSchedule(room.id, id, { enabled }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
     },
   });
 
   const deleteScheduleMutation = useMutation({
-    mutationFn: (id: string) => denApi.messaging.deleteSchedule(room.id, id),
+    mutationFn: (id: string) => coworkApi.messaging.deleteSchedule(room.id, id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
       toast.show({ title: "예약 작업을 삭제했어요.", color: "neutral" });
     },
   });
 
   const runScheduleNowMutation = useMutation({
-    mutationFn: (id: string) => denApi.messaging.runScheduleNow(room.id, id),
+    mutationFn: (id: string) => coworkApi.messaging.runScheduleNow(room.id, id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(room.id) });
       toast.show({ title: "예약 작업을 실행했어요.", color: "success" });
     },
   });
@@ -645,7 +645,7 @@ export function SearchPinsPanel({
         })}
       </div>
 
-      <div className="flex-1 min-h-0 coop-sb-scroll px-4 py-3 flex flex-col gap-3">
+      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3 flex flex-col gap-3">
         {tab === "search" ? (
           <>
             <div className="relative">
@@ -659,7 +659,7 @@ export function SearchPinsPanel({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="대화 내용 · 작성자 검색"
-                className="coop-input !h-9 pl-8 text-[13px]"
+                className="cowork-input !h-9 pl-8 text-[13px]"
               />
             </div>
             <div className="flex flex-col divide-y divide-surface/70">
@@ -766,7 +766,7 @@ export function SearchPinsPanel({
               <>
                 <button
                   type="button"
-                  className="coop-btn-secondary h-8 w-full"
+                  className="cowork-btn-secondary h-8 w-full"
                   onClick={() => setSchedFormOpen((v) => !v)}
                 >
                   <Icon name="clock" size={14} className="text-quiet" />
@@ -783,7 +783,7 @@ export function SearchPinsPanel({
                   >
                     <input
                       type="text"
-                      className="coop-input !h-8 text-[12.5px]"
+                      className="cowork-input !h-8 text-[12.5px]"
                       placeholder="예약 제목"
                       value={schedTitle}
                       onChange={(e) => setSchedTitle(e.target.value)}
@@ -805,7 +805,7 @@ export function SearchPinsPanel({
                     {schedKind === "cron" ? (
                       <>
                         <select
-                          className="coop-select !h-8 text-[12px]"
+                          className="cowork-select !h-8 text-[12px]"
                           value={
                             CRON_PRESETS.some((p) => p.value === schedCron) ? schedCron : "__custom"
                           }
@@ -822,7 +822,7 @@ export function SearchPinsPanel({
                         </select>
                         <input
                           type="text"
-                          className="coop-input !h-8 text-[12px] font-mono"
+                          className="cowork-input !h-8 text-[12px] font-mono"
                           value={schedCron}
                           onChange={(e) => setSchedCron(e.target.value)}
                           placeholder="0 9 * * 1-5"
@@ -831,14 +831,14 @@ export function SearchPinsPanel({
                     ) : (
                       <input
                         type="datetime-local"
-                        className="coop-input !h-8 text-[12px]"
+                        className="cowork-input !h-8 text-[12px]"
                         value={schedRunAt}
                         onChange={(e) => setSchedRunAt(e.target.value)}
                       />
                     )}
                     <textarea
                       rows={2}
-                      className="coop-input !h-auto py-2 text-[12.5px] resize-none"
+                      className="cowork-input !h-auto py-2 text-[12.5px] resize-none"
                       placeholder="에이전트에게 맡길 내용"
                       value={schedPrompt}
                       onChange={(e) => setSchedPrompt(e.target.value)}
@@ -1011,7 +1011,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
             {artifact.content}
           </pre>
         ) : (
-          <div className="den-msg-prose text-[13.5px] leading-[1.65]">
+          <div className="cowork-msg-prose text-[13.5px] leading-[1.65]">
             <ChatMarkdown content={artifact.content} />
           </div>
         )}

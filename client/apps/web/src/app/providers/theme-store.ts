@@ -1,42 +1,56 @@
 import { useSyncExternalStore } from "react";
 import type { AvatarCrew } from "@haekii-studio/ui/assets/avatars";
 
-export type DenColorScheme = "system" | "light" | "dark";
-export type DenShellLayout = "inset" | "split";
-export type DenScale = "95" | "100" | "105";
-export type DenArtworkDitherStyle = "bayer" | "halftone" | "palette";
-export type DenMaterial = "solid" | "frost" | "glass";
-export type DenDepth = "flat" | "raised";
+export type CoworkColorScheme = "system" | "light" | "dark";
+export type CoworkShellLayout = "inset" | "split";
+export type CoworkScale = "95" | "100" | "105";
+export type CoworkArtworkDitherStyle = "bayer" | "halftone" | "palette";
+export type CoworkMaterial = "solid" | "frost" | "glass";
+export type CoworkDepth = "flat" | "raised";
 
-export const MATERIAL_DEFAULTS: Readonly<Record<DenMaterial, { opacity: number; blur: number }>> = {
+export const MATERIAL_DEFAULTS: Readonly<Record<CoworkMaterial, { opacity: number; blur: number }>> = {
   solid: { opacity: 100, blur: 0 },
   frost: { opacity: 84, blur: 14 },
   glass: { opacity: 74, blur: 22 },
 };
 
 const SURFACE_DEFAULTS = {
-  material: "solid" as DenMaterial,
-  depth: "flat" as DenDepth,
+  material: "solid" as CoworkMaterial,
+  depth: "flat" as CoworkDepth,
   surfaceOpacity: 84,
   surfaceBlur: 14,
   shadowStrength: 32,
 };
 
-interface DenAppearanceState {
-  scheme: DenColorScheme;
-  layout: DenShellLayout;
-  scale: DenScale;
-  material: DenMaterial;
-  depth: DenDepth;
+interface CoworkAppearanceState {
+  scheme: CoworkColorScheme;
+  layout: CoworkShellLayout;
+  scale: CoworkScale;
+  material: CoworkMaterial;
+  depth: CoworkDepth;
   surfaceOpacity: number;
   surfaceBlur: number;
   shadowStrength: number;
   crew: AvatarCrew;
-  artworkDitherStyle: DenArtworkDitherStyle;
+  artworkDitherStyle: CoworkArtworkDitherStyle;
   artworkShimmer: boolean;
 }
 
 const STORAGE_KEYS = {
+  scheme: "cowork:hkui:color-scheme",
+  layout: "cowork:v2:layout",
+  scale: "cowork:hkui:scale",
+  material: "cowork:hkui:material",
+  depth: "cowork:hkui:depth",
+  surfaceOpacity: "cowork:hkui:surface-opacity",
+  surfaceBlur: "cowork:hkui:surface-blur",
+  shadowStrength: "cowork:hkui:shadow-strength",
+  crew: "cowork:hkui:crew",
+  artworkDitherStyle: "cowork:hkui:artwork-dither",
+  artworkShimmer: "cowork:hkui:artwork-shimmer",
+} as const;
+
+const LEGACY_STORAGE_KEYS: Readonly<Record<keyof typeof STORAGE_KEYS, string>> = {
   scheme: "den:hkui:color-scheme",
   layout: "coop:v2:layout",
   scale: "den:hkui:scale",
@@ -48,9 +62,15 @@ const STORAGE_KEYS = {
   crew: "coop:hkui:crew",
   artworkDitherStyle: "den:hkui:artwork-dither",
   artworkShimmer: "den:hkui:artwork-shimmer",
-} as const;
+};
 
-function parseDitherStyle(raw: string | null): DenArtworkDitherStyle | null {
+function readStorageWithLegacy(key: keyof typeof STORAGE_KEYS): string | null {
+  const primary = localStorage.getItem(STORAGE_KEYS[key]);
+  if (primary !== null) return primary;
+  return localStorage.getItem(LEGACY_STORAGE_KEYS[key]);
+}
+
+function parseDitherStyle(raw: string | null): CoworkArtworkDitherStyle | null {
   if (raw === "bayer" || raw === "halftone" || raw === "palette") return raw;
   return null;
 }
@@ -61,31 +81,31 @@ function clampInt(raw: string | number | null, min: number, max: number, fallbac
   return Math.round(Math.min(max, Math.max(min, num)));
 }
 
-function parseMaterial(raw: string | null): DenMaterial {
+function parseMaterial(raw: string | null): CoworkMaterial {
   if (raw === "frost" || raw === "glass") return raw;
   return "solid";
 }
 
-function parseDepth(raw: string | null): DenDepth {
+function parseDepth(raw: string | null): CoworkDepth {
   return raw === "raised" ? "raised" : "flat";
 }
 
-function readInitialState(): DenAppearanceState {
-  const rawScheme = localStorage.getItem(STORAGE_KEYS.scheme);
-  const rawLayout = localStorage.getItem(STORAGE_KEYS.layout);
-  const rawScale = localStorage.getItem(STORAGE_KEYS.scale);
-  const rawMaterial = localStorage.getItem(STORAGE_KEYS.material);
-  const rawDepth = localStorage.getItem(STORAGE_KEYS.depth);
-  const rawOpacity = localStorage.getItem(STORAGE_KEYS.surfaceOpacity);
-  const rawBlur = localStorage.getItem(STORAGE_KEYS.surfaceBlur);
-  const rawShadow = localStorage.getItem(STORAGE_KEYS.shadowStrength);
-  const rawCrew = localStorage.getItem(STORAGE_KEYS.crew);
+function readInitialState(): CoworkAppearanceState {
+  const rawScheme = readStorageWithLegacy("scheme");
+  const rawLayout = readStorageWithLegacy("layout");
+  const rawScale = readStorageWithLegacy("scale");
+  const rawMaterial = readStorageWithLegacy("material");
+  const rawDepth = readStorageWithLegacy("depth");
+  const rawOpacity = readStorageWithLegacy("surfaceOpacity");
+  const rawBlur = readStorageWithLegacy("surfaceBlur");
+  const rawShadow = readStorageWithLegacy("shadowStrength");
+  const rawCrew = readStorageWithLegacy("crew");
   const queryDither = parseDitherStyle(new URLSearchParams(window.location.search).get("dither"));
   if (queryDither) {
     localStorage.setItem(STORAGE_KEYS.artworkDitherStyle, queryDither);
   }
-  const rawDither = queryDither ?? parseDitherStyle(localStorage.getItem(STORAGE_KEYS.artworkDitherStyle));
-  const rawShimmer = localStorage.getItem(STORAGE_KEYS.artworkShimmer);
+  const rawDither = queryDither ?? parseDitherStyle(readStorageWithLegacy("artworkDitherStyle"));
+  const rawShimmer = readStorageWithLegacy("artworkShimmer");
 
   return {
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
@@ -102,25 +122,25 @@ function readInitialState(): DenAppearanceState {
   };
 }
 
-let currentState: DenAppearanceState = readInitialState();
+let currentState: CoworkAppearanceState = readInitialState();
 const listeners = new Set<() => void>();
 
-function applyDomAttributes(state: DenAppearanceState): void {
+function applyDomAttributes(state: CoworkAppearanceState): void {
   const root = document.documentElement;
   root.setAttribute("data-hkui-theme", "neutral");
-  root.setAttribute("data-den-layout", state.layout);
+  root.setAttribute("data-cowork-layout", state.layout);
   root.setAttribute("data-hkui-material", state.material);
   root.setAttribute("data-hkui-depth", state.depth);
 
   const darkOffset = state.material === "glass" ? 12 : 6;
   root.style.setProperty("--hkui-thm-glass-opacity", `${state.surfaceOpacity}%`);
   root.style.setProperty("--hkui-thm-shadow-strength", `${state.shadowStrength}%`);
-  root.style.setProperty("--coop-surface-opacity", `${state.surfaceOpacity}%`);
+  root.style.setProperty("--cowork-surface-opacity", `${state.surfaceOpacity}%`);
   root.style.setProperty(
-    "--coop-surface-opacity-dark",
+    "--cowork-surface-opacity-dark",
     `${Math.max(38, state.surfaceOpacity - darkOffset)}%`,
   );
-  root.style.setProperty("--coop-surface-blur", `${state.surfaceBlur}px`);
+  root.style.setProperty("--cowork-surface-blur", `${state.surfaceBlur}px`);
 
   if (state.scheme === "system") {
     root.removeAttribute("data-hkui-color-scheme");
@@ -135,7 +155,7 @@ function applyDomAttributes(state: DenAppearanceState): void {
   }
 }
 
-function updateState(patch: Partial<DenAppearanceState>): void {
+function updateState(patch: Partial<CoworkAppearanceState>): void {
   currentState = { ...currentState, ...patch };
   localStorage.setItem(STORAGE_KEYS.scheme, currentState.scheme);
   localStorage.setItem(STORAGE_KEYS.layout, currentState.layout);
@@ -161,7 +181,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-function getSnapshot(): DenAppearanceState {
+function getSnapshot(): CoworkAppearanceState {
   return currentState;
 }
 
@@ -170,15 +190,15 @@ export function initThemeOnBoot(): void {
   applyDomAttributes(currentState);
 }
 
-export function useDenTheme() {
+export function useCoworkTheme() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   return {
     ...state,
-    setScheme: (scheme: DenColorScheme) => updateState({ scheme }),
-    setLayout: (layout: DenShellLayout) => updateState({ layout }),
-    setScale: (scale: DenScale) => updateState({ scale }),
-    setMaterial: (material: DenMaterial) => {
+    setScheme: (scheme: CoworkColorScheme) => updateState({ scheme }),
+    setLayout: (layout: CoworkShellLayout) => updateState({ layout }),
+    setScale: (scale: CoworkScale) => updateState({ scale }),
+    setMaterial: (material: CoworkMaterial) => {
       if (material === "frost" || material === "glass") {
         const nextOpacity =
           currentState.surfaceOpacity === MATERIAL_DEFAULTS.frost.opacity ||
@@ -195,7 +215,7 @@ export function useDenTheme() {
       }
       updateState({ material });
     },
-    setDepth: (depth: DenDepth) => updateState({ depth }),
+    setDepth: (depth: CoworkDepth) => updateState({ depth }),
     setSurfaceOpacity: (value: number) =>
       updateState({ surfaceOpacity: clampInt(value, 50, 96, SURFACE_DEFAULTS.surfaceOpacity) }),
     setSurfaceBlur: (value: number) =>
@@ -204,7 +224,7 @@ export function useDenTheme() {
       updateState({ shadowStrength: clampInt(value, 0, 80, SURFACE_DEFAULTS.shadowStrength) }),
     resetSurfaceEffects: () => updateState({ ...SURFACE_DEFAULTS }),
     setCrew: (crew: AvatarCrew) => updateState({ crew }),
-    setArtworkDitherStyle: (artworkDitherStyle: DenArtworkDitherStyle) =>
+    setArtworkDitherStyle: (artworkDitherStyle: CoworkArtworkDitherStyle) =>
       updateState({ artworkDitherStyle }),
     setArtworkShimmer: (artworkShimmer: boolean) => updateState({ artworkShimmer }),
   };

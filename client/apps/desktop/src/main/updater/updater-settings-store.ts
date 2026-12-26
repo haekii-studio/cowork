@@ -5,7 +5,7 @@ import {
   DesktopUpdaterSettingsSchema,
   type DesktopUpdaterSettings,
   type UpdaterUpdateSettingsRequest,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 
 export function createDefaultUpdaterSettings(appVersion: string): DesktopUpdaterSettings {
   return {

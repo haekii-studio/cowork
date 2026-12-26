@@ -108,12 +108,12 @@ export function TextDiff({ before, after, beforeLabel, afterLabel }: TextDiffPro
   }, [before, after]);
 
   return (
-    <div className="den-diff-box">
-      <div className="den-diff-head">
-        <span className="den-muted">
+    <div className="cowork-diff-box">
+      <div className="cowork-diff-head">
+        <span className="cowork-muted">
           {beforeLabel ?? "이전"} → {afterLabel ?? "제안"}
         </span>
-        <div className="den-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+        <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
           <Badge color="success" variant="filled-outlined" size="xs">
             +{added}
           </Badge>
@@ -124,21 +124,21 @@ export function TextDiff({ before, after, beforeLabel, afterLabel }: TextDiffPro
       </div>
 
       {added === 0 && removed === 0 ? (
-        <div className="den-diff-empty">본문 내용 변경 사항이 없습니다.</div>
+        <div className="cowork-diff-empty">본문 내용 변경 사항이 없습니다.</div>
       ) : (
-        <div className="den-diff-scroll" role="region" aria-label="변경 내용 비교">
+        <div className="cowork-diff-scroll" role="region" aria-label="변경 내용 비교">
           {lines.map((line, index) => (
-            <div key={index} className="den-diff-line" data-kind={line.kind}>
-              <span className="den-diff-ln" aria-hidden="true">
+            <div key={index} className="cowork-diff-line" data-kind={line.kind}>
+              <span className="cowork-diff-ln" aria-hidden="true">
                 {line.oldLine ?? ""}
               </span>
-              <span className="den-diff-ln" aria-hidden="true">
+              <span className="cowork-diff-ln" aria-hidden="true">
                 {line.newLine ?? ""}
               </span>
-              <span className="den-diff-sign" aria-hidden="true">
+              <span className="cowork-diff-sign" aria-hidden="true">
                 {line.kind === "add" ? "+" : line.kind === "del" ? "-" : " "}
               </span>
-              <span className="den-diff-text">{line.text || " "}</span>
+              <span className="cowork-diff-text">{line.text || " "}</span>
             </div>
           ))}
         </div>

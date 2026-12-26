@@ -12,14 +12,14 @@ import { initDesktopHostCatalog } from "@/features/hosts/host-catalog-store";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "@fontsource-variable/jetbrains-mono";
-import "@/app/styles/den.css";
-import "@/app/styles/coop-theme.css";
-import "@/app/styles/coop.css";
+import "@/app/styles/cowork-base.css";
+import "@/app/styles/cowork-theme.css";
+import "@/app/styles/cowork.css";
 
 configureIcons(solarCoreIcons("duotone"));
 initThemeOnBoot();
 if (isDesktopRuntime()) {
-  document.documentElement.setAttribute("data-coop-desktop", "win32");
+  document.documentElement.setAttribute("data-cowork-desktop", "win32");
 }
 
 const rootEl = document.getElementById("root");

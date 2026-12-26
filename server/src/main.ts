@@ -13,7 +13,7 @@ import { ProblemDetailsExceptionFilter } from "./shared/web/problem-details.filt
 import { registerSpaStaticAssets } from "./shared/web/spa-fallback";
 import { registerTraceIdHook } from "./shared/web/trace-id.context";
 
-export async function createDenApp(): Promise<NestFastifyApplication> {
+export async function createCoworkApp(): Promise<NestFastifyApplication> {
   const env = getEnv();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
@@ -54,6 +54,8 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
       ...env.WEB_ORIGIN.split(",")
         .map((s) => s.trim())
         .filter(Boolean),
+      "cowork://app",
+      "cowork-dev://app",
       "coop://app",
       "coop-dev://app",
     ]),
@@ -65,18 +67,18 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
     exposedHeaders: ["X-Trace-Id"],
   });
 
-  const spaIndexHtml = await registerSpaStaticAssets(fastify, env.DEN_STATIC_DIR);
+  const spaIndexHtml = await registerSpaStaticAssets(fastify, env.COWORK_STATIC_DIR);
   const brandingFacade = app.get<BrandingFacade>(BRANDING_FACADE_TOKEN);
   app.useGlobalFilters(
     new ProblemDetailsExceptionFilter(spaIndexHtml, (html) => brandingFacade.renderSpaHtml(html)),
   );
 
   const openApiConfig = new DocumentBuilder()
-    .setTitle("Co-op API")
+    .setTitle("Cowork API")
     .setDescription("셀프호스트 팀 워크스페이스 · 온톨로지 허브 · 에이전트 · Remote MCP API")
     .setVersion("0.3.0-rc.1")
     .addBearerAuth()
-    .addCookieAuth("den_session")
+    .addCookieAuth("cowork_session")
     .build();
   const openApiDocument = SwaggerModule.createDocument(app, openApiConfig);
 
@@ -93,17 +95,17 @@ export async function createDenApp(): Promise<NestFastifyApplication> {
 
 async function bootstrap(): Promise<void> {
   const env = getEnv();
-  const app = await createDenApp();
+  const app = await createCoworkApp();
   await app.listen(env.PORT, "0.0.0.0");
   Logger.log(
-    `Co-op 서버가 http://0.0.0.0:${env.PORT} 에서 기동되었습니다 (NestJS 12 + Fastify 5).`,
+    `Cowork 서버가 http://0.0.0.0:${env.PORT} 에서 기동되었습니다 (NestJS 12 + Fastify 5).`,
     "Bootstrap",
   );
 }
 
 if (require.main === module) {
   bootstrap().catch((err: unknown) => {
-    console.error("[den:server] 기동 실패:", err);
+    console.error("[cowork:server] 기동 실패:", err);
     process.exit(1);
   });
 }

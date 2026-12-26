@@ -8,9 +8,9 @@ import {
   validateLogoFile,
   type GeneratedBrandingIconPack,
 } from "@/features/branding/icon-pack-generator";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -177,19 +177,19 @@ function AdminBrandingPage() {
 
       let latest = branding;
       if (identityChanged) {
-        latest = await denApi.branding.update({
+        latest = await coworkApi.branding.update({
           name: name.trim(),
           tagline: tagline.trim(),
           themeColor: themeColor.trim(),
         });
       }
       if (generatedPack) {
-        latest = await denApi.branding.uploadLogo(generatedPack.payload);
+        latest = await coworkApi.branding.uploadLogo(generatedPack.payload);
       }
       return latest;
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData(denQueryKeys.branding, updated);
+      queryClient.setQueryData(coworkQueryKeys.branding, updated);
       setNameDraft(null);
       setTaglineDraft(null);
       setThemeColorDraft(null);
@@ -208,9 +208,9 @@ function AdminBrandingPage() {
   });
 
   const resetLogoMutation = useMutation({
-    mutationFn: denApi.branding.resetLogo,
+    mutationFn: coworkApi.branding.resetLogo,
     onSuccess: (updated) => {
-      queryClient.setQueryData(denQueryKeys.branding, updated);
+      queryClient.setQueryData(coworkQueryKeys.branding, updated);
       setSelectedFile(null);
       setGeneratedPack(null);
       setFormError(null);
@@ -466,7 +466,7 @@ function AdminBrandingPage() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="coop-btn-secondary h-9 px-3.5"
+              className="cowork-btn-secondary h-9 px-3.5"
             >
               <Icon name="upload" size={15} />
               <span>로고 변경</span>
@@ -561,7 +561,7 @@ function AdminBrandingPage() {
                 브라우저 탭 아이콘을 배경 없이 투명하게 유지해요.
               </span>
             </div>
-            <CoopToggle
+            <CoworkToggle
               checked={transparentFavicon}
               ariaLabel="파비콘 투명 배경"
               onChange={setTransparentFavicon}
@@ -591,7 +591,7 @@ function AdminBrandingPage() {
             maxLength={40}
             value={name}
             onChange={(e) => setNameDraft(e.target.value)}
-            className="coop-input"
+            className="cowork-input"
           />
         </div>
 
@@ -610,7 +610,7 @@ function AdminBrandingPage() {
             maxLength={120}
             value={tagline}
             onChange={(e) => setTaglineDraft(e.target.value)}
-            className="coop-input"
+            className="cowork-input"
           />
           <span className="text-[12px] leading-4 text-quiet">
             로그인 화면과 브라우저 탭 부제로 표시돼요.
@@ -661,7 +661,7 @@ function AdminBrandingPage() {
                   setThemeColorDraft(val);
                 }
               }}
-              className="coop-input !w-[92px] !h-9 !px-2.5 font-mono !text-[12.5px]"
+              className="cowork-input !w-[92px] !h-9 !px-2.5 font-mono !text-[12.5px]"
             />
           </div>
         </div>

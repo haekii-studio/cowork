@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 
-import type { DesktopBridge } from "@coop/desktop-contract";
+import type { DesktopBridge } from "@cowork/desktop-contract";
 
 declare global {
   interface Window {
-    coopDesktop?: DesktopBridge;
+    coworkDesktop?: DesktopBridge;
   }
 }

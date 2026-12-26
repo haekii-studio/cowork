@@ -4,7 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
 import { Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { ComposerModelPicker } from "@/features/local-providers/composer-model-picker";
 import type {
@@ -17,7 +17,7 @@ import {
   useSavedBookmarks,
   useToggleMessageBookmark,
 } from "@/features/workspace/bookmarks-adapter";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AssistantToolCallRecord,
   ChatAttachmentView,
@@ -27,17 +27,17 @@ import type {
   UserView,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import {
   AttachmentUploadQueue,
   type StagedUploadItem,
 } from "@/shared/ui/rich-editor/attachment-components";
 import {
-  DenChatComposerEditor,
+  CoworkChatComposerEditor,
   type DenChatComposerHandle,
   type MentionCandidate,
-} from "@/shared/ui/rich-editor/den-chat-composer-editor";
+} from "@/shared/ui/rich-editor/cowork-chat-composer-editor";
 import { fileToBase64, readImageDimensions } from "@/shared/ui/rich-editor/editor-utils";
 import { MessageItemRow } from "./message-item-row";
 import { resolveRoomPref } from "./room-prefs-adapter";
@@ -177,7 +177,7 @@ export function RoomConversationPane({
   onRespondLocalApproval,
   onRetryLocalSync,
 }: RoomConversationPaneProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const toast = useToast();
   const pref = resolveRoomPref(room);
   const bookmarks = useSavedBookmarks();
@@ -233,8 +233,8 @@ export function RoomConversationPane({
   }, [messages]);
 
   const ontologySuggestQuery = useQuery({
-    queryKey: denQueryKeys.ontologyList({ size: 40 }),
-    queryFn: () => denApi.ontology.list({ size: 40 }),
+    queryKey: coworkQueryKeys.ontologyList({ size: 40 }),
+    queryFn: () => coworkApi.ontology.list({ size: 40 }),
     staleTime: 60_000,
   });
 
@@ -362,7 +362,7 @@ export function RoomConversationPane({
             fileToBase64(file),
             readImageDimensions(file),
           ]);
-          const uploaded = await denApi.messaging.uploadAttachment(room.id, {
+          const uploaded = await coworkApi.messaging.uploadAttachment(room.id, {
             fileName: file.name,
             mimeType: file.type || "application/octet-stream",
             contentBase64,
@@ -505,11 +505,11 @@ export function RoomConversationPane({
       ) : null}
 
       {/* 모바일 플로팅 유리 헤더 */}
-      <header className="coop-mobile-bar">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar">
+        <div className="cowork-mobile-bar-left">
           <button
             type="button"
-            className="coop-liquid-glass-btn"
+            className="cowork-liquid-glass-btn"
             aria-label="대화 목록으로 돌아가기"
             onClick={onBackMobile}
           >
@@ -524,10 +524,10 @@ export function RoomConversationPane({
           <span className="text-[11px] text-quiet truncate">{headerSubtitle}</span>
         </div>
 
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           <button
             type="button"
-            className="coop-liquid-glass-btn"
+            className="cowork-liquid-glass-btn"
             aria-label="대화 설정"
             onClick={onOpenSettings}
           >
@@ -535,7 +535,7 @@ export function RoomConversationPane({
           </button>
           <button
             type="button"
-            className="coop-liquid-glass-btn"
+            className="cowork-liquid-glass-btn"
             aria-label="참여자 목록 열기"
             onClick={onToggleParticipants}
           >
@@ -584,7 +584,7 @@ export function RoomConversationPane({
               {room.title}
             </h1>
             {room.kind === "bot_dm" ? (
-              <span className="coop-ai-tag" aria-label="에이전트">
+              <span className="cowork-ai-tag" aria-label="에이전트">
                 AI
               </span>
             ) : null}
@@ -688,7 +688,7 @@ export function RoomConversationPane({
             <div className="flex justify-center mb-3">
               <button
                 type="button"
-                className="coop-btn-secondary h-8"
+                className="cowork-btn-secondary h-8"
                 disabled={loadingMoreBefore}
                 onClick={() => void handleLoadOlder()}
               >
@@ -703,7 +703,7 @@ export function RoomConversationPane({
             </div>
           ) : messages.length === 0 ? (
             <div className="py-16">
-              <DenEmptyState
+              <CoworkEmptyState
                 size="s"
                 kind="empty"
                 title={
@@ -816,7 +816,7 @@ export function RoomConversationPane({
                   <span className="text-[14px] font-semibold text-normal">
                     {stream.botName}
                   </span>
-                  <span className="coop-ai-tag" aria-label="에이전트">
+                  <span className="cowork-ai-tag" aria-label="에이전트">
                     AI
                   </span>
                   <span className="text-[11.5px] text-quiet ml-1">
@@ -848,11 +848,11 @@ export function RoomConversationPane({
                 ) : null}
 
                 {stream.text ? (
-                  <div className="den-msg-prose">
+                  <div className="cowork-msg-prose">
                     <ChatMarkdown content={stream.text} />
                   </div>
                 ) : (
-                  <div className="den-msg-thinking-dots" aria-label="응답 준비 중">
+                  <div className="cowork-msg-thinking-dots" aria-label="응답 준비 중">
                     <span />
                     <span />
                     <span />
@@ -890,7 +890,7 @@ export function RoomConversationPane({
                       {localStream.pendingApproval.allowSession ? (
                         <button
                           type="button"
-                          className="coop-btn-secondary h-7 px-3 text-[12px]"
+                          className="cowork-btn-secondary h-7 px-3 text-[12px]"
                           onClick={() =>
                             onRespondLocalApproval?.(
                               localStream.pendingApproval!.runId,
@@ -904,7 +904,7 @@ export function RoomConversationPane({
                       ) : null}
                       <button
                         type="button"
-                        className="coop-btn-secondary h-7 px-3 text-[12px] text-danger"
+                        className="cowork-btn-secondary h-7 px-3 text-[12px] text-danger"
                         onClick={() =>
                           onRespondLocalApproval?.(
                             localStream.pendingApproval!.runId,
@@ -926,7 +926,7 @@ export function RoomConversationPane({
         {showScrollBottom ? (
           <button
             type="button"
-            className="fixed md:sticky bottom-24 md:bottom-2 left-1/2 -translate-x-1/2 h-8 px-3.5 rounded-full coop-liquid-glass-capsule text-[12px] font-medium text-normal inline-flex items-center gap-1 z-20"
+            className="fixed md:sticky bottom-24 md:bottom-2 left-1/2 -translate-x-1/2 h-8 px-3.5 rounded-full cowork-liquid-glass-capsule text-[12px] font-medium text-normal inline-flex items-center gap-1 z-20"
             onClick={() => scrollToBottom("smooth")}
           >
             <Icon name="chevron-down" size={14} />
@@ -952,7 +952,7 @@ export function RoomConversationPane({
                 </span>
                 <button
                   type="button"
-                  className="coop-btn-secondary h-7 px-2.5 text-[11.5px] shrink-0"
+                  className="cowork-btn-secondary h-7 px-2.5 text-[11.5px] shrink-0"
                   onClick={() => onRetryLocalSync?.(item)}
                 >
                   다시 시도
@@ -991,7 +991,7 @@ export function RoomConversationPane({
           />
 
           <div className="px-2 pt-1.5">
-            <DenChatComposerEditor
+            <CoworkChatComposerEditor
               ref={composerRef}
               showToolbar={showFormatBar}
               mentionCandidates={mentionCandidates}

@@ -18,8 +18,8 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { useCoworkTheme } from "@/app/providers/theme-store";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AssistantMemoryCategory,
   BotScheduleKind,
@@ -67,7 +67,7 @@ export function RoomInspectorPane({
   onClose,
   onPreviewImage,
 }: RoomInspectorPaneProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState<InspectorTab>("members");
@@ -99,32 +99,32 @@ export function RoomInspectorPane({
   const invitableBots = directoryBots.filter((b) => !existingBotIds.has(b.id));
 
   const filesQuery = useQuery({
-    queryKey: denQueryKeys.messagingAttachments(room.id),
-    queryFn: () => denApi.messaging.listAttachments(room.id, 50),
+    queryKey: coworkQueryKeys.messagingAttachments(room.id),
+    queryFn: () => coworkApi.messaging.listAttachments(room.id, 50),
     enabled: tab === "files",
   });
 
   const schedulesQuery = useQuery({
-    queryKey: denQueryKeys.messagingSchedules(room.id),
-    queryFn: () => denApi.messaging.listSchedules(room.id),
+    queryKey: coworkQueryKeys.messagingSchedules(room.id),
+    queryFn: () => coworkApi.messaging.listSchedules(room.id),
     enabled: tab === "schedules",
   });
 
   const roomMemoriesQuery = useQuery({
-    queryKey: denQueryKeys.messagingRoomMemories(room.id),
-    queryFn: () => denApi.messaging.listRoomMemories(room.id),
+    queryKey: coworkQueryKeys.messagingRoomMemories(room.id),
+    queryFn: () => coworkApi.messaging.listRoomMemories(room.id),
     enabled: room.kind === "group" && tab === "memories",
   });
 
   const createRoomMemoryMutation = useMutation({
     mutationFn: () =>
-      denApi.messaging.createRoomMemory(room.id, {
+      coworkApi.messaging.createRoomMemory(room.id, {
         category: memCategory,
         content: memContent.trim(),
         importance: memImportance,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoomMemories(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoomMemories(room.id) });
       setMemContent("");
       setMemImportance(3);
       setMemFormOpen(false);
@@ -140,19 +140,19 @@ export function RoomInspectorPane({
   });
 
   const deleteRoomMemoryMutation = useMutation({
-    mutationFn: (memoryId: string) => denApi.messaging.deleteRoomMemory(room.id, memoryId),
+    mutationFn: (memoryId: string) => coworkApi.messaging.deleteRoomMemory(room.id, memoryId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoomMemories(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoomMemories(room.id) });
       toast.show({ title: "방 공유 기억을 삭제했어요.", color: "neutral" });
     },
   });
 
   const addMembersMutation = useMutation({
     mutationFn: (payload: { userIds?: string[]; botIds?: string[] }) =>
-      denApi.messaging.addMembers(room.id, payload),
+      coworkApi.messaging.addMembers(room.id, payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       setInviteUserId("");
       setInviteBotId("");
       setInviteOpen(false);
@@ -161,17 +161,17 @@ export function RoomInspectorPane({
   });
 
   const removeMemberMutation = useMutation({
-    mutationFn: (memberId: string) => denApi.messaging.removeMember(room.id, memberId),
+    mutationFn: (memberId: string) => coworkApi.messaging.removeMember(room.id, memberId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       toast.show({ title: "참여자를 정리했습니다.", color: "neutral" });
     },
   });
 
   const createScheduleMutation = useMutation({
     mutationFn: () =>
-      denApi.messaging.createSchedule(room.id, {
+      coworkApi.messaging.createSchedule(room.id, {
         botId: roomBotMembers[0]?.botId ?? undefined,
         title: schedTitle.trim(),
         prompt: schedPrompt.trim(),
@@ -181,8 +181,8 @@ export function RoomInspectorPane({
         timezone: "Asia/Seoul",
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
       setSchedTitle("");
       setSchedPrompt("");
       setSchedFormOpen(false);
@@ -199,26 +199,26 @@ export function RoomInspectorPane({
 
   const toggleScheduleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      denApi.messaging.updateSchedule(room.id, id, { enabled }),
+      coworkApi.messaging.updateSchedule(room.id, id, { enabled }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
     },
   });
 
   const deleteScheduleMutation = useMutation({
-    mutationFn: (id: string) => denApi.messaging.deleteSchedule(room.id, id),
+    mutationFn: (id: string) => coworkApi.messaging.deleteSchedule(room.id, id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
       toast.show({ title: "예약 일정을 삭제했습니다.", color: "neutral" });
     },
   });
 
   const runScheduleNowMutation = useMutation({
-    mutationFn: (id: string) => denApi.messaging.runScheduleNow(room.id, id),
+    mutationFn: (id: string) => coworkApi.messaging.runScheduleNow(room.id, id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(room.id) });
       toast.show({ title: "봇 일정 실행을 완료했습니다.", color: "success" });
     },
     onError: (err) => {
@@ -237,13 +237,13 @@ export function RoomInspectorPane({
   };
 
   return (
-    <aside className="den-msg-inspector" aria-label="대화방 정보 및 일정">
-      <div className="den-msg-pane-head">
-        <strong className="den-msg-inspector-title">대화방 정보</strong>
+    <aside className="cowork-msg-inspector" aria-label="대화방 정보 및 일정">
+      <div className="cowork-msg-pane-head">
+        <strong className="cowork-msg-inspector-title">대화방 정보</strong>
         <Button
           variant="plain"
           size="s"
-          className="den-header-icon-btn"
+          className="cowork-header-icon-btn"
           aria-label="정보 패널 닫기"
           onClick={onClose}
         >
@@ -251,7 +251,7 @@ export function RoomInspectorPane({
         </Button>
       </div>
 
-      <div className="den-msg-inspector-tabs">
+      <div className="cowork-msg-inspector-tabs">
         <Tabs
           label="정보 탭"
           variant="plain"
@@ -268,14 +268,14 @@ export function RoomInspectorPane({
         </Tabs>
       </div>
 
-      <div className="den-msg-inspector-scroll">
+      <div className="cowork-msg-inspector-scroll">
         {tab === "members" ? (
-          <div className="den-stack-m">
-            {room.description ? <p className="den-muted" style={{ margin: 0 }}>{room.description}</p> : null}
+          <div className="cowork-stack-m">
+            {room.description ? <p className="cowork-muted" style={{ margin: 0 }}>{room.description}</p> : null}
 
             {room.kind === "bot_dm" ? (
-              <div className="den-inspector-tip-box">
-                <span className="den-muted">
+              <div className="cowork-inspector-tip-box">
+                <span className="cowork-muted">
                   이 봇의 지침·장착 스킬·장기 기억은 봇 설정에서 자유롭게 바꿀 수 있습니다.
                 </span>
                 <Button
@@ -290,7 +290,7 @@ export function RoomInspectorPane({
             ) : null}
 
             {room.kind === "group" ? (
-              <div className="den-stack-xs">
+              <div className="cowork-stack-xs">
                 <Button
                   variant="outlined"
                   size="s"
@@ -301,9 +301,9 @@ export function RoomInspectorPane({
                 </Button>
 
                 {inviteOpen ? (
-                  <div className="den-inspector-form-box">
+                  <div className="cowork-inspector-form-box">
                     {invitableUsers.length > 0 ? (
-                      <div className="den-row" style={{ gap: "6px" }}>
+                      <div className="cowork-row" style={{ gap: "6px" }}>
                         <Select
                           variant="filled"
                           size="s"
@@ -332,7 +332,7 @@ export function RoomInspectorPane({
                     ) : null}
 
                     {invitableBots.length > 0 ? (
-                      <div className="den-row" style={{ gap: "6px" }}>
+                      <div className="cowork-row" style={{ gap: "6px" }}>
                         <Select
                           variant="filled"
                           size="s"
@@ -361,16 +361,16 @@ export function RoomInspectorPane({
                     ) : null}
 
                     {invitableUsers.length === 0 && invitableBots.length === 0 ? (
-                      <span className="den-muted">초대 가능한 팀원이나 봇이 모두 참여 중입니다.</span>
+                      <span className="cowork-muted">초대 가능한 팀원이나 봇이 모두 참여 중입니다.</span>
                     ) : null}
                   </div>
                 ) : null}
               </div>
             ) : null}
 
-            <div className="den-stack-xs">
+            <div className="cowork-stack-xs">
               {room.members.map((m) => (
-                <div key={m.id} className="den-inspector-member-row">
+                <div key={m.id} className="cowork-inspector-member-row">
                   {m.memberType === "bot" ? (
                     <BotAvatar
                       shape={m.avatarShape ?? "cat"}
@@ -389,12 +389,12 @@ export function RoomInspectorPane({
                       color="brand"
                     />
                   )}
-                  <div className="den-inspector-member-meta">
-                    <span className="den-inspector-member-name">
+                  <div className="cowork-inspector-member-meta">
+                    <span className="cowork-inspector-member-name">
                       {m.displayName}
                       {m.userId === currentUserId ? " (나)" : ""}
                     </span>
-                    <span className="den-inspector-member-sub">
+                    <span className="cowork-inspector-member-sub">
                       {m.memberType === "bot"
                         ? m.botHandle
                           ? `${m.botHandle} · ${m.botScope === "org" ? "조직 에이전트" : "개인 에이전트"}`
@@ -428,39 +428,39 @@ export function RoomInspectorPane({
 
         {tab === "files" ? (
           filesQuery.isLoading ? (
-            <div className="den-inbox-center-state">
+            <div className="cowork-inbox-center-state">
               <Spinner size="s" label="첨부 파일 불러오는 중" />
             </div>
           ) : (filesQuery.data ?? []).length === 0 ? (
-            <p className="den-muted" style={{ textAlign: "center", padding: "24px 8px" }}>
+            <p className="cowork-muted" style={{ textAlign: "center", padding: "24px 8px" }}>
               이 대화방에 공유된 파일이 아직 없습니다.
             </p>
           ) : (
-            <div className="den-stack-xs">
+            <div className="cowork-stack-xs">
               {(filesQuery.data ?? []).map((file) => (
-                <div key={file.id} className="den-inspector-file-row">
+                <div key={file.id} className="cowork-inspector-file-row">
                   {file.isImage ? (
                     <button
                       type="button"
-                      className="den-inspector-file-thumb"
+                      className="cowork-inspector-file-thumb"
                       onClick={() => onPreviewImage(file)}
                     >
                       <img src={file.url} alt={file.fileName} />
                     </button>
                   ) : (
-                    <span className="den-inspector-file-icon" aria-hidden="true">
+                    <span className="cowork-inspector-file-icon" aria-hidden="true">
                       <Icon name="file-text" size={16} />
                     </span>
                   )}
-                  <div className="den-inspector-member-meta">
+                  <div className="cowork-inspector-member-meta">
                     <a
                       href={file.url}
                       download={file.fileName}
-                      className="den-inspector-member-name"
+                      className="cowork-inspector-member-name"
                     >
                       {file.fileName}
                     </a>
-                    <span className="den-inspector-member-sub">
+                    <span className="cowork-inspector-member-sub">
                       {formatFileSize(file.sizeBytes)} · {formatRelativeDate(file.createdAt)}
                     </span>
                   </div>
@@ -471,9 +471,9 @@ export function RoomInspectorPane({
         ) : null}
 
         {tab === "schedules" ? (
-          <div className="den-stack-m">
+          <div className="cowork-stack-m">
             {roomBotMembers.length === 0 ? (
-              <p className="den-muted" style={{ margin: 0 }}>
+              <p className="cowork-muted" style={{ margin: 0 }}>
                 자율 일정을 예약하려면 먼저 이 대화방에 봇을 초대해 주세요.
               </p>
             ) : (
@@ -488,7 +488,7 @@ export function RoomInspectorPane({
                 </Button>
 
                 {schedFormOpen ? (
-                  <form className="den-inspector-form-box den-stack-s" onSubmit={handleScheduleSubmit}>
+                  <form className="cowork-inspector-form-box cowork-stack-s" onSubmit={handleScheduleSubmit}>
                     <Field label="일정 제목" required>
                       <TextField
                         variant="filled"
@@ -512,7 +512,7 @@ export function RoomInspectorPane({
                     />
 
                     {schedKind === "cron" ? (
-                      <div className="den-stack-xs">
+                      <div className="cowork-stack-xs">
                         <Select
                           variant="filled"
                           size="s"
@@ -546,7 +546,7 @@ export function RoomInspectorPane({
                       <Field label="실행 시각 (Asia/Seoul)" required>
                         <input
                           type="datetime-local"
-                          className="den-native-datetime"
+                          className="cowork-native-datetime"
                           value={schedRunAt}
                           onChange={(e) => setSchedRunAt(e.target.value)}
                         />
@@ -581,20 +581,20 @@ export function RoomInspectorPane({
             <Divider decorative />
 
             {schedulesQuery.isLoading ? (
-              <div className="den-inbox-center-state">
+              <div className="cowork-inbox-center-state">
                 <Spinner size="s" label="일정 불러오는 중" />
               </div>
             ) : (schedulesQuery.data ?? []).length === 0 ? (
-              <p className="den-muted" style={{ textAlign: "center", padding: "12px 4px", margin: 0 }}>
+              <p className="cowork-muted" style={{ textAlign: "center", padding: "12px 4px", margin: 0 }}>
                 등록된 자율 일정이 없습니다. 채팅에서 봇에게 "매일 오전 9시에 알려 줘"라고 말해도
                 자동으로 등록됩니다.
               </p>
             ) : (
-              <div className="den-stack-s">
+              <div className="cowork-stack-s">
                 {(schedulesQuery.data ?? []).map((sched) => (
-                  <div key={sched.id} className="den-schedule-card" data-disabled={!sched.enabled ? "" : undefined}>
-                    <div className="den-schedule-head">
-                      <strong className="den-schedule-title">{sched.title}</strong>
+                  <div key={sched.id} className="cowork-schedule-card" data-disabled={!sched.enabled ? "" : undefined}>
+                    <div className="cowork-schedule-head">
+                      <strong className="cowork-schedule-title">{sched.title}</strong>
                       <Badge
                         size="xs"
                         variant={sched.enabled ? "filled" : "outlined"}
@@ -603,8 +603,8 @@ export function RoomInspectorPane({
                         {sched.enabled ? "활성" : "중지"}
                       </Badge>
                     </div>
-                    <div className="den-schedule-meta">
-                      <span className="den-mono">
+                    <div className="cowork-schedule-meta">
+                      <span className="cowork-mono">
                         {sched.scheduleKind === "cron"
                           ? sched.cronExpr
                           : sched.runAt
@@ -615,8 +615,8 @@ export function RoomInspectorPane({
                         <span>다음 실행: {formatFullDateTime(sched.nextRunAt)}</span>
                       ) : null}
                     </div>
-                    <p className="den-schedule-prompt">{sched.prompt}</p>
-                    <div className="den-schedule-actions">
+                    <p className="cowork-schedule-prompt">{sched.prompt}</p>
+                    <div className="cowork-schedule-actions">
                       <Button
                         variant="outlined"
                         size="xs"
@@ -659,9 +659,9 @@ export function RoomInspectorPane({
         ) : null}
 
         {room.kind === "group" && tab === "memories" ? (
-          <div className="den-stack-m">
-            <div className="den-inspector-tip-box">
-              <span className="den-muted">
+          <div className="cowork-stack-m">
+            <div className="cowork-inspector-tip-box">
+              <span className="cowork-muted">
                 이 기억은 현재 그룹 대화방의 에이전트만 참고하며, 각 팀원의 개인 에이전트 기억과는 완전히 격리돼요.
               </span>
             </div>
@@ -677,7 +677,7 @@ export function RoomInspectorPane({
 
             {memFormOpen ? (
               <form
-                className="den-inspector-form-box den-stack-s"
+                className="cowork-inspector-form-box cowork-stack-s"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!memContent.trim()) return;
@@ -738,28 +738,28 @@ export function RoomInspectorPane({
             <Divider decorative />
 
             {roomMemoriesQuery.isLoading ? (
-              <div className="den-inbox-center-state">
+              <div className="cowork-inbox-center-state">
                 <Spinner size="s" label="공유 기억 불러오는 중" />
               </div>
             ) : (roomMemoriesQuery.data ?? []).length === 0 ? (
-              <p className="den-muted" style={{ textAlign: "center", padding: "12px 4px", margin: 0 }}>
+              <p className="cowork-muted" style={{ textAlign: "center", padding: "12px 4px", margin: 0 }}>
                 아직 저장된 방 공유 기억이 없어요. 위 버튼으로 추가하거나 채팅에서 &ldquo;/기억&rdquo; 명령으로 에이전트에게 저장을 요청해 보세요.
               </p>
             ) : (
-              <div className="den-stack-s">
+              <div className="cowork-stack-s">
                 {(roomMemoriesQuery.data ?? []).map((mem) => (
-                  <div key={mem.id} className="den-schedule-card">
-                    <div className="den-schedule-head">
+                  <div key={mem.id} className="cowork-schedule-card">
+                    <div className="cowork-schedule-head">
                       <Badge size="xs" variant="outlined" color="neutral">
                         {ROOM_MEMORY_CATEGORY_LABELS[mem.category]}
                       </Badge>
-                      <span className="den-muted" style={{ fontSize: "11px" }}>
+                      <span className="cowork-muted" style={{ fontSize: "11px" }}>
                         중요도 {mem.importance}
                       </span>
                     </div>
-                    <p className="den-schedule-prompt">{mem.content}</p>
-                    <div className="den-schedule-actions">
-                      <span className="den-muted" style={{ fontSize: "11px", marginRight: "auto" }}>
+                    <p className="cowork-schedule-prompt">{mem.content}</p>
+                    <div className="cowork-schedule-actions">
+                      <span className="cowork-muted" style={{ fontSize: "11px", marginRight: "auto" }}>
                         {formatRelativeDate(mem.updatedAt)}
                       </span>
                       <Button

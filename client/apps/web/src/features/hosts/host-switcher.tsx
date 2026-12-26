@@ -79,7 +79,7 @@ export function HostSwitcherMenuSection({ onClose }: HostSwitcherMenuSectionProp
             <button
               key={profile.connectionId}
               type="button"
-              className="coop-menu-item justify-between gap-2"
+              className="cowork-menu-item justify-between gap-2"
               role="menuitem"
               disabled={busy}
               onClick={() => void handleSelect(profile.connectionId)}
@@ -122,7 +122,7 @@ export function HostSwitcherMenuSection({ onClose }: HostSwitcherMenuSectionProp
 
       <Link
         to="/connect"
-        className="coop-menu-item mt-0.5"
+        className="cowork-menu-item mt-0.5"
         role="menuitem"
         onClick={onClose}
       >

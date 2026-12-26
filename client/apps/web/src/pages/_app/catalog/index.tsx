@@ -17,7 +17,7 @@ import {
 import { RegisterAppDialog } from "@/features/apps/register-app-dialog";
 import { CatalogSquareTile } from "@/features/catalog/catalog-artwork";
 import { RUNTIME_EXPLORER_TABS, RUNTIME_SHORT_LABELS } from "@/features/catalog/catalog-categories";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -29,7 +29,7 @@ import type {
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -81,16 +81,16 @@ export const Route = createFileRoute("/_app/catalog/")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.apps,
-        queryFn: () => denApi.apps.list(),
+        queryKey: coworkQueryKeys.apps,
+        queryFn: () => coworkApi.apps.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.catalogList({ size: 100 }),
-        queryFn: () => denApi.catalog.list({ size: 100 }),
+        queryKey: coworkQueryKeys.catalogList({ size: 100 }),
+        queryFn: () => coworkApi.catalog.list({ size: 100 }),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.assistantProfile,
-        queryFn: () => denApi.assistant.getProfile(),
+        queryKey: coworkQueryKeys.assistantProfile,
+        queryFn: () => coworkApi.assistant.getProfile(),
       }),
     ]),
   component: ExtensionsPage,
@@ -124,18 +124,18 @@ function ExtensionsPage() {
   } | null>(null);
 
   const appsQuery = useQuery({
-    queryKey: denQueryKeys.apps,
-    queryFn: () => denApi.apps.list(),
+    queryKey: coworkQueryKeys.apps,
+    queryFn: () => coworkApi.apps.list(),
   });
 
   const catalogQuery = useQuery({
-    queryKey: denQueryKeys.catalogList({ size: 100 }),
-    queryFn: () => denApi.catalog.list({ size: 100 }),
+    queryKey: coworkQueryKeys.catalogList({ size: 100 }),
+    queryFn: () => coworkApi.catalog.list({ size: 100 }),
   });
 
   const profileQuery = useQuery({
-    queryKey: denQueryKeys.assistantProfile,
-    queryFn: () => denApi.assistant.getProfile(),
+    queryKey: coworkQueryKeys.assistantProfile,
+    queryFn: () => coworkApi.assistant.getProfile(),
   });
 
   const allApps = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
@@ -206,11 +206,11 @@ function ExtensionsPage() {
   }, [skillItems, queryText, sourceFilter, runtimeFilter]);
 
   const approveAppMutation = useMutation({
-    mutationFn: (slug: string) => denApi.apps.approve(slug, { installForOrg: true }),
+    mutationFn: (slug: string) => coworkApi.apps.approve(slug, { installForOrg: true }),
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.adminNavApps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
       ]);
       if (res.oauthCredentials) {
@@ -234,9 +234,9 @@ function ExtensionsPage() {
   });
 
   const rejectUpdateMutation = useMutation({
-    mutationFn: (slug: string) => denApi.apps.rejectUpdate(slug),
+    mutationFn: (slug: string) => coworkApi.apps.rejectUpdate(slug),
     onSuccess: (app) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.apps });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
       toast.show({
         title: `'${app.title}' 변경 요청을 거절하고 기존 설정을 유지했습니다.`,
         color: "neutral",
@@ -247,16 +247,16 @@ function ExtensionsPage() {
   const favoriteMutation = useMutation({
     mutationFn: async ({ slug, favorited }: { slug: string; favorited: boolean }) => {
       if (favorited) {
-        await denApi.apps.removeFavorite(slug);
+        await coworkApi.apps.removeFavorite(slug);
       } else {
-        await denApi.apps.addFavorite(slug);
+        await coworkApi.apps.addFavorite(slug);
       }
       return !favorited;
     },
     onSuccess: (next) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.appFavorites }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
       toast.show({
         title: next ? "앱 즐겨찾기에 고정했습니다." : "즐겨찾기에서 해제했습니다.",
@@ -279,14 +279,14 @@ function ExtensionsPage() {
       maxWidth={1000}
       borderlessChrome
       backdrop={
-        <div className="den-store-banner-art">
+        <div className="cowork-store-banner-art">
           <DitherArtwork
             src="/brand/market-banner.webp"
             pixelSize={2}
             focalX={0.5}
             focalY={0.56}
             fadeBottom
-            className="den-store-banner-dither"
+            className="cowork-store-banner-dither"
           />
         </div>
       }
@@ -295,13 +295,13 @@ function ExtensionsPage() {
           <Button
             variant="outlined"
             size="s"
-            className="den-header-mobile-circle"
+            className="cowork-header-mobile-circle"
             aria-label="인앱 수동 등록"
             title="인앱 수동 등록"
             start={<Icon name="plus" size={16} />}
             onClick={() => registerAppDialogRef.current?.showModal()}
           >
-            <span className="den-desktop-only">인앱 수동 등록</span>
+            <span className="cowork-desktop-only">인앱 수동 등록</span>
           </Button>
         ) : null
       }
@@ -312,29 +312,29 @@ function ExtensionsPage() {
             color="brand"
             variant="accent"
             size="s"
-            className="den-header-mobile-circle"
+            className="cowork-header-mobile-circle"
             aria-label="Git 저장소 연동"
             title="Git 저장소 연동"
             start={<Icon name="git-branch" size={16} />}
           >
-            <span className="den-desktop-only">Git 연동</span>
+            <span className="cowork-desktop-only">Git 연동</span>
           </Button>
         ) : null
       }
     >
-      <div className="den-store-shell">
+      <div className="cowork-store-shell">
         {/* 에디토리얼 헤더 + 통합 검색 */}
-        <header className="den-store-hero">
-          <div className="den-store-hero-row">
-            <div className="den-stack-2xs" style={{ minWidth: 0 }}>
-              <h2 className="den-store-hero-title">익스텐션</h2>
-              <p className="den-store-hero-sub">
+        <header className="cowork-store-hero">
+          <div className="cowork-store-hero-row">
+            <div className="cowork-stack-2xs" style={{ minWidth: 0 }}>
+              <h2 className="cowork-store-hero-title">익스텐션</h2>
+              <p className="cowork-store-hero-sub">
                 연결된 Git 저장소와 Haekii 공식 피드에서 자동 동기화되는 사내 앱과 AI 스킬을
                 탐색하고 장착합니다.
               </p>
             </div>
 
-            <div className="den-store-hero-search">
+            <div className="cowork-store-hero-search">
               <TextField
                 variant="filled"
                 size="s"
@@ -349,7 +349,7 @@ function ExtensionsPage() {
                   queryText ? (
                     <button
                       type="button"
-                      className="den-table-search-clear"
+                      className="cowork-table-search-clear"
                       aria-label="검색어 지우기"
                       onClick={() => setQueryText("")}
                     >
@@ -364,7 +364,7 @@ function ExtensionsPage() {
           </div>
 
           {/* 2축 메인 탭 (앱 · 스킬) + 출처 필터 */}
-          <div className="coop-ext-toolbar">
+          <div className="cowork-ext-toolbar">
             <Tabs
               label="익스텐션 분류"
               variant="plain"
@@ -385,7 +385,7 @@ function ExtensionsPage() {
               </TabsList>
             </Tabs>
 
-            <div className="coop-ext-source-chips" role="group" aria-label="출처 필터">
+            <div className="cowork-ext-source-chips" role="group" aria-label="출처 필터">
               {(
                 [
                   { value: "all", label: "전체 출처" },
@@ -396,7 +396,7 @@ function ExtensionsPage() {
                 <button
                   key={opt.value}
                   type="button"
-                  className="coop-source-chip"
+                  className="cowork-source-chip"
                   data-active={sourceFilter === opt.value ? "" : undefined}
                   onClick={() => setSourceFilter(opt.value)}
                 >
@@ -409,9 +409,9 @@ function ExtensionsPage() {
 
         {/* OAuth 클라이언트 최초 발급 자격증명 1회 표시 */}
         {issuedOAuth ? (
-          <div className="den-stack-xs">
+          <div className="cowork-stack-xs">
             <Callout color="success" size="s">
-              <div className="den-row-between">
+              <div className="cowork-row-between">
                 <strong>
                   &lsquo;{issuedOAuth.appTitle}&rsquo; OAuth 2.0 SSO 클라이언트가 발급되었습니다
                 </strong>
@@ -428,7 +428,7 @@ function ExtensionsPage() {
             </Callout>
             <CodeSnippet
               title="발급된 OAuth 자격증명"
-              code={`COOP_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOOP_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+              code={`COWORK_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOWORK_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
             />
           </div>
         ) : null}
@@ -437,12 +437,12 @@ function ExtensionsPage() {
         {/* 축 1: 앱 (Apps)                                                  */}
         {/* =============================================================== */}
         {activeTab === "apps" ? (
-          <div className="den-stack-l">
+          <div className="cowork-stack-l">
             {/* 관리자용 보안 승인 게이트 배너 (최초 미설치 · 스코프/Origin 변경 재승인) */}
             {isAdmin && pendingApprovalApps.length > 0 ? (
-              <section className="coop-pending-banner" aria-label="앱 설치 및 보안 재승인 대기">
-                <div className="den-row-between">
-                  <div className="den-row" style={{ gap: "8px" }}>
+              <section className="cowork-pending-banner" aria-label="앱 설치 및 보안 재승인 대기">
+                <div className="cowork-row-between">
+                  <div className="cowork-row" style={{ gap: "8px" }}>
                     <Icon name="shield" variant="duotone" size={18} />
                     <strong>관리자 승인이 필요한 앱 ({pendingApprovalApps.length})</strong>
                   </div>
@@ -454,11 +454,11 @@ function ExtensionsPage() {
                 {pendingApprovalApps.map((app) => {
                   const isReapproval = app.approvalStatus === "pending_reapproval";
                   return (
-                    <div key={app.id} className="coop-pending-row">
-                      <div className="den-stack-2xs" style={{ minWidth: 0, flex: "1 1 280px" }}>
-                        <div className="den-row" style={{ gap: "6px", flexWrap: "wrap" }}>
+                    <div key={app.id} className="cowork-pending-row">
+                      <div className="cowork-stack-2xs" style={{ minWidth: 0, flex: "1 1 280px" }}>
+                        <div className="cowork-row" style={{ gap: "6px", flexWrap: "wrap" }}>
                           <strong>{app.title}</strong>
-                          <span className="den-mono den-muted">/{app.slug}</span>
+                          <span className="cowork-mono cowork-muted">/{app.slug}</span>
                           <Badge
                             color={isReapproval ? "danger" : "warning"}
                             variant="filled"
@@ -468,11 +468,11 @@ function ExtensionsPage() {
                           </Badge>
                         </div>
                         {isReapproval && app.pendingManifest?.reasons?.length ? (
-                          <div className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                          <div className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                             {app.pendingManifest.reasons.join(" · ")}
                           </div>
                         ) : (
-                          <div className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+                          <div className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                             {app.launchUrl} ·{" "}
                             {app.authMode === "oauth"
                               ? `OAuth 스코프: ${app.requestedScopes.join(", ")}`
@@ -481,7 +481,7 @@ function ExtensionsPage() {
                         )}
                       </div>
 
-                      <div className="den-row" style={{ gap: "6px" }}>
+                      <div className="cowork-row" style={{ gap: "6px" }}>
                         {isReapproval ? (
                           <Button
                             type="button"
@@ -517,7 +517,7 @@ function ExtensionsPage() {
             ) : null}
 
             {/* 능력 배지 필터 */}
-            <div className="coop-ext-subfilter-bar">
+            <div className="cowork-ext-subfilter-bar">
               <SegmentedControl
                 label="앱 능력 필터"
                 size="xs"
@@ -531,27 +531,27 @@ function ExtensionsPage() {
                   { value: "a2ui", label: "A2UI" },
                 ]}
               />
-              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+              <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                 {filteredApps.length}개 앱
               </span>
             </div>
 
             {appsQuery.isLoading ? (
-              <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+              <div className="cowork-row" style={{ justifyContent: "center", padding: "48px 0" }}>
                 <Spinner label="앱 목록 불러오는 중" />
               </div>
             ) : filteredApps.length === 0 ? (
-              <DenEmptyState
+              <CoworkEmptyState
                 kind={queryText.trim() || capabilityFilter !== "all" ? "search" : "empty"}
                 title={
                   queryText.trim() || capabilityFilter !== "all"
                     ? "조건에 맞는 앱이 없습니다"
                     : "연결된 업무 앱이 없습니다"
                 }
-                description="사내 Git 저장소 루트에 coop-app.json을 푸시하거나 Git 연동에서 저장소를 연결하면 자동으로 감지됩니다."
+                description="사내 Git 저장소 루트에 cowork-app.json을 푸시하거나 Git 연동에서 저장소를 연결하면 자동으로 감지됩니다."
                 actions={
                   isAdmin ? (
-                    <div className="den-row" style={{ gap: "8px" }}>
+                    <div className="cowork-row" style={{ gap: "8px" }}>
                       <Button
                         render={<Link to="/admin/git" />}
                         color="brand"
@@ -573,7 +573,7 @@ function ExtensionsPage() {
                 }
               />
             ) : (
-              <div className="den-store-featured-grid">
+              <div className="cowork-store-featured-grid">
                 {filteredApps.map((app) => (
                   <AppExtensionCard
                     key={app.id}
@@ -593,10 +593,10 @@ function ExtensionsPage() {
           /* =============================================================== */
           /* 축 2: 스킬 (Skills + Guides + 추천 팩)                           */
           /* =============================================================== */
-          <div className="den-stack-l">
+          <div className="cowork-stack-l">
             {bundleItems.length > 0 && !queryText.trim() && sourceFilter === "all" ? (
               <FlatSection title={`추천 팩 (${bundleItems.length})`}>
-                <div className="den-store-featured-grid">
+                <div className="cowork-store-featured-grid">
                   {bundleItems.map((bundle) => (
                     <SkillExtensionCard
                       key={bundle.id}
@@ -608,7 +608,7 @@ function ExtensionsPage() {
               </FlatSection>
             ) : null}
 
-            <div className="coop-ext-subfilter-bar">
+            <div className="cowork-ext-subfilter-bar">
               <SegmentedControl
                 label="실행 환경 필터"
                 size="xs"
@@ -617,17 +617,17 @@ function ExtensionsPage() {
                 onValueChange={(v) => setRuntimeFilter(v as "all" | CatalogRuntime)}
                 options={[...RUNTIME_EXPLORER_TABS]}
               />
-              <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+              <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
                 {filteredSkills.length}개 스킬 · 규칙
               </span>
             </div>
 
             {catalogQuery.isLoading ? (
-              <div className="den-row" style={{ justifyContent: "center", padding: "48px 0" }}>
+              <div className="cowork-row" style={{ justifyContent: "center", padding: "48px 0" }}>
                 <Spinner label="스킬 목록 불러오는 중" />
               </div>
             ) : filteredSkills.length === 0 ? (
-              <DenEmptyState
+              <CoworkEmptyState
                 kind={
                   queryText.trim() || sourceFilter !== "all" || runtimeFilter !== "all"
                     ? "search"
@@ -654,7 +654,7 @@ function ExtensionsPage() {
                 }
               />
             ) : (
-              <div className="den-store-featured-grid">
+              <div className="cowork-store-featured-grid">
                 {filteredSkills.map((item) => (
                   <SkillExtensionCard
                     key={item.id}
@@ -689,9 +689,9 @@ function AppExtensionCard({
     <Link
       to="/catalog/$itemType/$slug"
       params={{ itemType: "app", slug: app.slug }}
-      className="coop-ext-card"
+      className="cowork-ext-card"
     >
-      <div className="coop-ext-card-top">
+      <div className="cowork-ext-card-top">
         <CatalogSquareTile
           item={{
             canonicalKey: app.canonicalKey,
@@ -706,7 +706,7 @@ function AppExtensionCard({
           size="compact"
         />
 
-        <div className="den-row" style={{ gap: "4px", alignItems: "center" }}>
+        <div className="cowork-row" style={{ gap: "4px", alignItems: "center" }}>
           {isPendingInstall ? (
             <Badge color="warning" variant="filled" size="xs">
               미설치
@@ -725,7 +725,7 @@ function AppExtensionCard({
             <Tooltip content={app.favorited ? "즐겨찾기 해제" : "사이드바 즐겨찾기"}>
               <button
                 type="button"
-                className="coop-app-fav-btn"
+                className="cowork-app-fav-btn"
                 data-favorited={app.favorited ? "" : undefined}
                 aria-label={app.favorited ? `${app.title} 즐겨찾기 해제` : `${app.title} 즐겨찾기 추가`}
                 onClick={(e) => {
@@ -741,13 +741,13 @@ function AppExtensionCard({
         </div>
       </div>
 
-      <div className="coop-ext-card-body">
-        <div className="coop-ext-card-title">{app.title}</div>
-        <p className="coop-ext-card-desc">{app.description}</p>
+      <div className="cowork-ext-card-body">
+        <div className="cowork-ext-card-title">{app.title}</div>
+        <p className="cowork-ext-card-desc">{app.description}</p>
       </div>
 
-      <div className="coop-ext-card-foot">
-        <div className="coop-cap-badges">
+      <div className="cowork-ext-card-foot">
+        <div className="cowork-cap-badges">
           {caps.map((cap) => (
             <Badge
               key={cap}
@@ -759,7 +759,7 @@ function AppExtensionCard({
             </Badge>
           ))}
         </div>
-        <span className="den-mono den-tabular">v{app.version}</span>
+        <span className="cowork-mono cowork-tabular">v{app.version}</span>
       </div>
     </Link>
   );
@@ -778,11 +778,11 @@ function SkillExtensionCard({
     <Link
       to="/catalog/$itemType/$slug"
       params={{ itemType: item.itemType, slug: item.slug }}
-      className="coop-ext-card"
+      className="cowork-ext-card"
     >
-      <div className="coop-ext-card-top">
+      <div className="cowork-ext-card-top">
         <CatalogSquareTile item={item} size="compact" />
-        <div className="den-row" style={{ gap: "4px" }}>
+        <div className="cowork-row" style={{ gap: "4px" }}>
           <Badge
             color={sourceOrigin === "official" ? "brand" : "neutral"}
             variant="filled-outlined"
@@ -798,19 +798,19 @@ function SkillExtensionCard({
         </div>
       </div>
 
-      <div className="coop-ext-card-body">
-        <div className="coop-ext-card-title">{item.title}</div>
-        <p className="coop-ext-card-desc">{item.description}</p>
+      <div className="cowork-ext-card-body">
+        <div className="cowork-ext-card-title">{item.title}</div>
+        <p className="cowork-ext-card-desc">{item.description}</p>
       </div>
 
-      <div className="coop-ext-card-foot">
-        <div className="coop-cap-badges">
+      <div className="cowork-ext-card-foot">
+        <div className="cowork-cap-badges">
           <Badge variant="outlined" size="xs">
             {SKILL_KIND_LABELS[item.itemType] ?? item.itemType}
           </Badge>
           <span>{RUNTIME_SHORT_LABELS[item.runtime]}</span>
         </div>
-        <span className="den-mono den-tabular">v{item.version}</span>
+        <span className="cowork-mono cowork-tabular">v{item.version}</span>
       </div>
     </Link>
   );

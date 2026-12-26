@@ -47,6 +47,7 @@ export class BotScheduleRunner implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (
       process.env.NODE_ENV === "test" ||
+      process.env.COWORK_DISABLE_SCHEDULER === "1" ||
       process.env.COOP_DISABLE_SCHEDULER === "1" ||
       process.env.DEN_DISABLE_SCHEDULER === "1"
     ) {

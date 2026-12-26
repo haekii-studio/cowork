@@ -15,9 +15,9 @@ export class BootstrapOwnerRunner implements OnApplicationBootstrap {
     }
     try {
       await this.authService.bootstrapInitialOwnerIfEmpty({
-        email: env.DEN_BOOTSTRAP_ADMIN_EMAIL,
-        password: env.DEN_BOOTSTRAP_ADMIN_PASSWORD,
-        displayName: env.DEN_BOOTSTRAP_ADMIN_NAME,
+        email: env.COWORK_BOOTSTRAP_ADMIN_EMAIL,
+        password: env.COWORK_BOOTSTRAP_ADMIN_PASSWORD,
+        displayName: env.COWORK_BOOTSTRAP_ADMIN_NAME,
       });
     } catch (err) {
       this.logger.warn(

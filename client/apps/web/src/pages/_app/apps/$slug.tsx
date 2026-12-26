@@ -2,17 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   OAuthConsentDialog,
   type PendingOAuthConsent,
 } from "@/features/apps/oauth-consent-dialog";
 import { resolveAppTileColor } from "@/features/workspace/workspace-app-rail";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { OAuthScope } from "@/shared/api/types";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
 const VALID_SCOPES = new Set<string>([
@@ -52,12 +52,12 @@ export const Route = createFileRoute("/_app/apps/$slug")({
   loader: ({ context, params }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.apps,
-        queryFn: () => denApi.apps.list(),
+        queryKey: coworkQueryKeys.apps,
+        queryFn: () => coworkApi.apps.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.appDetail(params.slug),
-        queryFn: () => denApi.apps.get(params.slug),
+        queryKey: coworkQueryKeys.appDetail(params.slug),
+        queryFn: () => coworkApi.apps.get(params.slug),
       }),
     ]),
   component: ExternalAppFullbleedPage,
@@ -71,7 +71,7 @@ function ExternalAppFullbleedPage() {
   const { slug } = Route.useParams();
   const { path: deepLinkPath, consent: routeConsent } = Route.useSearch();
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { scheme } = useDenTheme();
+  const { scheme } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -85,6 +85,7 @@ function ExternalAppFullbleedPage() {
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const connectedOriginRef = useRef<string | null>(null);
+  const bridgeNsRef = useRef<"cowork" | "den">("cowork");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [pendingConsent, setPendingConsent] = useState<PendingOAuthConsent | null>(null);
   const [previewDismissed, setPreviewDismissed] = useState(false);
@@ -92,14 +93,14 @@ function ExternalAppFullbleedPage() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const appsQuery = useQuery({
-    queryKey: denQueryKeys.apps,
-    queryFn: () => denApi.apps.list(),
+    queryKey: coworkQueryKeys.apps,
+    queryFn: () => coworkApi.apps.list(),
     staleTime: 30_000,
   });
 
   const appDetailQuery = useQuery({
-    queryKey: denQueryKeys.appDetail(slug),
-    queryFn: () => denApi.apps.get(slug),
+    queryKey: coworkQueryKeys.appDetail(slug),
+    queryFn: () => coworkApi.apps.get(slug),
   });
 
   const app = appDetailQuery.data;
@@ -125,12 +126,15 @@ function ExternalAppFullbleedPage() {
       const data = event.data as Record<string, unknown> | null;
       if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 
-      if (data.type === "den:app:ready") {
+      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
+        const ns = data.type.startsWith("cowork:") ? "cowork" : "den";
+        bridgeNsRef.current = ns;
         connectedOriginRef.current = event.origin;
         postToApp(
           {
-            type: "den:host:init",
+            type: `${ns}:host:init`,
             payload: {
+              coworkOrigin: window.location.origin,
               denOrigin: window.location.origin,
               appSlug: slug,
               mode: resolvedMode,
@@ -143,7 +147,10 @@ function ExternalAppFullbleedPage() {
         return;
       }
 
-      if (data.type === "den:app:toast" && typeof data.title === "string") {
+      if (
+        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
+        typeof data.title === "string"
+      ) {
         const color =
           data.color === "success" || data.color === "warning" || data.color === "danger"
             ? data.color
@@ -152,7 +159,8 @@ function ExternalAppFullbleedPage() {
         return;
       }
 
-      if (data.type === "den:app:auth-request") {
+      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
+        bridgeNsRef.current = data.type.startsWith("cowork:") ? "cowork" : "den";
         if (app.authMode !== "oauth" || !app.oauthClientId) return;
         const rawClientId = typeof data.clientId === "string" ? data.clientId : app.oauthClientId;
         const rawScopes = Array.isArray(data.scopes)
@@ -181,7 +189,7 @@ function ExternalAppFullbleedPage() {
   useEffect(() => {
     const targetOrigin = connectedOriginRef.current ?? app?.allowedOrigins[0];
     if (!targetOrigin) return;
-    postToApp({ type: "den:host:theme", payload: { mode: resolvedMode } }, targetOrigin);
+    postToApp({ type: `${bridgeNsRef.current}:host:theme`, payload: { mode: resolvedMode } }, targetOrigin);
   }, [app, postToApp, resolvedMode]);
 
   const effectiveConsent: PendingOAuthConsent | null = useMemo(() => {
@@ -211,7 +219,11 @@ function ExternalAppFullbleedPage() {
     if (!effectiveConsent) return;
     if (decision === "deny") {
       postToApp(
-        { type: "den:host:auth-response", error: "access_denied", state: effectiveConsent.state },
+        {
+          type: `${bridgeNsRef.current}:host:auth-response`,
+          error: "access_denied",
+          state: effectiveConsent.state,
+        },
         effectiveConsent.origin,
       );
       setPendingConsent(null);
@@ -220,7 +232,7 @@ function ExternalAppFullbleedPage() {
     }
     setConsentSubmitting(true);
     try {
-      const res = await denApi.oauth.authorizeDecide({
+      const res = await coworkApi.oauth.authorizeDecide({
         clientId: effectiveConsent.clientId,
         scopes: effectiveConsent.scopes,
         codeChallenge: effectiveConsent.codeChallenge,
@@ -230,10 +242,14 @@ function ExternalAppFullbleedPage() {
       });
       if (res.status === "authorized" && res.code) {
         postToApp(
-          { type: "den:host:auth-response", code: res.code, state: effectiveConsent.state },
+          {
+            type: `${bridgeNsRef.current}:host:auth-response`,
+            code: res.code,
+            state: effectiveConsent.state,
+          },
           effectiveConsent.origin,
         );
-        void queryClient.invalidateQueries({ queryKey: denQueryKeys.oauthGrants });
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
         toast.show({
           title: `${effectiveConsent.appTitle} 계정 연결을 승인했어요.`,
           color: "success",
@@ -279,7 +295,7 @@ function ExternalAppFullbleedPage() {
           ) : null}
           {app?.authMode === "oauth" ? (
             <span className="px-1.5 py-[1px] rounded-[4px] bg-success-quiet text-success-on-quiet text-[10.5px] font-medium shrink-0">
-              Co-op SSO
+              Cowork SSO
             </span>
           ) : null}
         </div>
@@ -346,10 +362,10 @@ function ExternalAppFullbleedPage() {
         </div>
 
         {switcherOpen ? (
-          <div className="absolute left-3 top-11 w-[220px] coop-menu-popover z-30">
+          <div className="absolute left-3 top-11 w-[220px] cowork-menu-popover z-30">
             <Link
               to="/explore"
-              className="coop-menu-item"
+              className="cowork-menu-item"
               onClick={() => setSwitcherOpen(false)}
             >
               <Icon name="widget-4" size={15} className="text-quiet" />
@@ -361,7 +377,7 @@ function ExternalAppFullbleedPage() {
                 key={item.slug}
                 to="/apps/$slug"
                 params={{ slug: item.slug }}
-                className="coop-menu-item"
+                className="cowork-menu-item"
                 onClick={() => setSwitcherOpen(false)}
               >
                 <span
@@ -384,13 +400,13 @@ function ExternalAppFullbleedPage() {
           </div>
         ) : appDetailQuery.isError || !app || !iframeSrc ? (
           <div className="flex-1 flex items-center justify-center p-8">
-            <DenEmptyState
+            <CoworkEmptyState
               stage
               kind="not-found"
               title="외부 제품을 불러오지 못했어요"
               description="제품이 등록되어 있는지, 접근 권한이 있는지 확인해 주세요."
               actions={
-                <Link to="/explore" className="coop-btn-secondary">
+                <Link to="/explore" className="cowork-btn-secondary">
                   제품 목록으로 이동
                 </Link>
               }

@@ -3,11 +3,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Callout, Spinner } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { denApi, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { OAuthScope } from "@/shared/api/types";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
-import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon } from "@/shared/ui/icon";
 
 interface AuthorizeSearch {
@@ -91,7 +91,7 @@ function OAuthAuthorizePage() {
 
   const clientQuery = useQuery({
     queryKey: ["oauth", "client-preview", search.client_id ?? ""],
-    queryFn: () => denApi.oauth.getClientPreview(search.client_id!),
+    queryFn: () => coworkApi.oauth.getClientPreview(search.client_id!),
     enabled: !validationError && Boolean(search.client_id),
     retry: false,
   });
@@ -127,7 +127,7 @@ function OAuthAuthorizePage() {
     setActionError(null);
     setSubmitting(true);
     try {
-      const res = await denApi.oauth.authorizeDecide({
+      const res = await coworkApi.oauth.authorizeDecide({
         clientId: search.client_id,
         scopes: requestedScopes,
         codeChallenge: search.code_challenge,
@@ -183,7 +183,7 @@ function OAuthAuthorizePage() {
       mobileOverlapClass="-mt-6"
       footer={
         <div className="flex items-center gap-2 shrink-0">
-          <CoopEntryBrandMark branding={branding} />
+          <CoworkEntryBrandMark branding={branding} />
           <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
         </div>
       }

@@ -95,7 +95,7 @@ export class PatService {
   }
 
   async authenticatePat(rawToken: string): Promise<AuthPrincipal | null> {
-    if (!rawToken.startsWith("den_pat_")) {
+    if (!rawToken.startsWith("cowork_pat_") && !rawToken.startsWith("den_pat_")) {
       return null;
     }
     const tokenHash = PersonalAccessToken.hash(rawToken);

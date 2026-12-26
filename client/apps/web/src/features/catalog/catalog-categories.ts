@@ -28,7 +28,7 @@ export const CATALOG_CATEGORIES: readonly CatalogCategorySpec[] = [
     slug: "apps",
     label: "인앱",
     description:
-      "Co-op 워크스페이스 안에서 바로 열어 쓰고 OAuth 2.0으로 안전하게 연결하는 업무 미니앱입니다.",
+      "Cowork 워크스페이스 안에서 바로 열어 쓰고 OAuth 2.0으로 안전하게 연결하는 업무 미니앱입니다.",
     icon: "grid",
     accent: "oklch(0.60 0.20 258)",
     kicker: "IN-APPS",

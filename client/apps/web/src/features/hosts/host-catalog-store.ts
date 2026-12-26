@@ -4,7 +4,7 @@ import type {
   HostBackgroundStateMap,
   HostProbeResult,
   HostProfile,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { queryClient } from "@/app/providers/query-client";
 import { setActiveHostRuntime } from "@/shared/api/host-connection";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
@@ -169,7 +169,7 @@ export async function initDesktopHostCatalog(): Promise<void> {
   });
 }
 
-export async function probeCoopServer(serverUrl: string): Promise<HostProbeResult> {
+export async function probeCoworkServer(serverUrl: string): Promise<HostProbeResult> {
   const bridge = getDesktopBridge();
   if (!bridge?.hosts.probe) {
     return {

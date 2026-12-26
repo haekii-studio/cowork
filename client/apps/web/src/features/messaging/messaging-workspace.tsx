@@ -25,14 +25,14 @@ import {
   type FailedLocalSyncItem,
 } from "@/features/local-providers/local-provider-store";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type {
   ChatAttachmentView,
   ChatMention,
   ChatMessageView,
   MessagingWsEvent,
 } from "@/shared/api/types";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
 import {
@@ -166,14 +166,14 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const showArtifact = !inboxOpen && rightPanel.kind === "artifact";
 
   const roomsQuery = useQuery({
-    queryKey: denQueryKeys.messagingRooms,
-    queryFn: () => denApi.messaging.listRooms(),
+    queryKey: coworkQueryKeys.messagingRooms,
+    queryFn: () => coworkApi.messaging.listRooms(),
     staleTime: 10_000,
   });
 
   const directoryQuery = useQuery({
-    queryKey: denQueryKeys.messagingDirectory,
-    queryFn: () => denApi.messaging.directory(),
+    queryKey: coworkQueryKeys.messagingDirectory,
+    queryFn: () => coworkApi.messaging.directory(),
     staleTime: 30_000,
   });
 
@@ -212,7 +212,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const persistCompletedLocalTurn = useCallback(
     async (item: FailedLocalSyncItem, tempUserMsgId?: string, tempBotMsgId?: string) => {
       try {
-        const res = await denApi.messaging.syncLocalRun(item.roomId, {
+        const res = await coworkApi.messaging.syncLocalRun(item.roomId, {
           clientRunId: item.runId,
           providerKind: item.providerKind,
           providerLabel: item.providerLabel,
@@ -244,7 +244,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             [item.roomId]: mergeMessagesBySeq(filtered, [res.userMessage, res.assistantMessage]),
           };
         });
-        void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : "호스트 서버와 통신할 수 없어요.";
@@ -360,22 +360,22 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   }, [persistCompletedLocalTurn, toast]);
 
   const roomDetailQuery = useQuery({
-    queryKey: denQueryKeys.messagingRoom(activeRoomId ?? "__none__"),
-    queryFn: () => denApi.messaging.getRoom(activeRoomId!),
+    queryKey: coworkQueryKeys.messagingRoom(activeRoomId ?? "__none__"),
+    queryFn: () => coworkApi.messaging.getRoom(activeRoomId!),
     enabled: Boolean(activeRoomId),
     staleTime: 10_000,
   });
 
   const settingsRoomDetailQuery = useQuery({
-    queryKey: denQueryKeys.messagingRoom(effectiveSettingsRoomId ?? "__none__"),
-    queryFn: () => denApi.messaging.getRoom(effectiveSettingsRoomId!),
+    queryKey: coworkQueryKeys.messagingRoom(effectiveSettingsRoomId ?? "__none__"),
+    queryFn: () => coworkApi.messaging.getRoom(effectiveSettingsRoomId!),
     enabled: Boolean(effectiveSettingsRoomId),
     staleTime: 10_000,
   });
 
   const messagesQuery = useQuery({
-    queryKey: denQueryKeys.messagingMessages(activeRoomId ?? "__none__"),
-    queryFn: () => denApi.messaging.listMessages(activeRoomId!, { limit: 50 }),
+    queryKey: coworkQueryKeys.messagingMessages(activeRoomId ?? "__none__"),
+    queryFn: () => coworkApi.messaging.listMessages(activeRoomId!, { limit: 50 }),
     enabled: Boolean(activeRoomId),
     staleTime: 5_000,
   });
@@ -413,15 +413,15 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
               return next;
             });
           }
-          void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId && ev.message.senderUserId !== user.id) {
-            void denApi.messaging.markRead(ev.roomId, ev.message.seq);
+            void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
           break;
         }
         case "message.deleted": {
           void queryClient.invalidateQueries({
-            queryKey: denQueryKeys.messagingMessages(ev.roomId),
+            queryKey: coworkQueryKeys.messagingMessages(ev.roomId),
           });
           setExtraMessagesByRoom((prev) => {
             const list = prev[ev.roomId];
@@ -437,7 +437,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         }
         case "reaction.updated": {
           void queryClient.invalidateQueries({
-            queryKey: denQueryKeys.messagingMessages(ev.roomId),
+            queryKey: coworkQueryKeys.messagingMessages(ev.roomId),
           });
           setExtraMessagesByRoom((prev) => {
             const list = prev[ev.roomId];
@@ -464,10 +464,10 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           break;
         }
         case "room.updated": {
-          void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId) {
             void queryClient.invalidateQueries({
-              queryKey: denQueryKeys.messagingRoom(ev.roomId),
+              queryKey: coworkQueryKeys.messagingRoom(ev.roomId),
             });
           }
           break;
@@ -532,9 +532,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             ...prev,
             [ev.roomId]: mergeMessagesBySeq(prev[ev.roomId] ?? [], [ev.message]),
           }));
-          void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId) {
-            void denApi.messaging.markRead(ev.roomId, ev.message.seq);
+            void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
           break;
         }
@@ -553,7 +553,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         }
         case "approval.updated": {
           void queryClient.invalidateQueries({
-            queryKey: denQueryKeys.messagingMessages(ev.roomId),
+            queryKey: coworkQueryKeys.messagingMessages(ev.roomId),
           });
           setExtraMessagesByRoom((prev) => {
             const list = prev[ev.roomId];
@@ -577,10 +577,10 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         case "schedule.updated":
         case "schedule.deleted": {
           void queryClient.invalidateQueries({
-            queryKey: denQueryKeys.messagingSchedules(ev.roomId),
+            queryKey: coworkQueryKeys.messagingSchedules(ev.roomId),
           });
           void queryClient.invalidateQueries({
-            queryKey: denQueryKeys.messagingRoom(ev.roomId),
+            queryKey: coworkQueryKeys.messagingRoom(ev.roomId),
           });
           break;
         }
@@ -594,7 +594,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   );
 
   const handleWsReconnect = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
     const rid = activeRoomIdRef.current;
     if (!rid) return;
     const maxSeq = activeMessagesRef.current.reduce(
@@ -602,7 +602,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       0,
     );
     if (maxSeq > 0) {
-      void denApi.messaging.listMessages(rid, { afterSeq: maxSeq, limit: 100 }).then((page) => {
+      void coworkApi.messaging.listMessages(rid, { afterSeq: maxSeq, limit: 100 }).then((page) => {
         if (page.items.length > 0) {
           setExtraMessagesByRoom((prev) => ({
             ...prev,
@@ -610,20 +610,20 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           }));
           const latestSyncedSeq = page.items[page.items.length - 1]!.seq;
           if (activeRoomIdRef.current === rid && latestSyncedSeq > 0) {
-            void denApi.messaging.markRead(rid, latestSyncedSeq).then(() => {
-              void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+            void coworkApi.messaging.markRead(rid, latestSyncedSeq).then(() => {
+              void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
             });
           }
         }
       });
     } else {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(rid) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(rid) });
     }
   }, [optimisticIds, queryClient]);
 
   const handleSessionRevoked = useCallback(() => {
     void clearActiveHostCredential();
-    queryClient.removeQueries({ queryKey: denQueryKeys.me });
+    queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
     toast.show({
       title: "다른 기기에서 현재 기기가 로그아웃되었어요.",
       description: "다시 로그인해 주세요.",
@@ -644,17 +644,17 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     const summary = rooms.find((r) => r.id === activeRoomId);
     if (summary && summary.unreadCount > 0) {
       sendRead(activeRoomId, latestSeqInActiveRoom);
-      void denApi.messaging.markRead(activeRoomId, latestSeqInActiveRoom).then(() => {
-        void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      void coworkApi.messaging.markRead(activeRoomId, latestSeqInActiveRoom).then(() => {
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       });
     }
   }, [activeRoomId, latestSeqInActiveRoom, rooms, sendRead, queryClient]);
 
   const resetContextMutation = useMutation({
-    mutationFn: (roomId: string) => denApi.messaging.resetContext(roomId),
+    mutationFn: (roomId: string) => coworkApi.messaging.resetContext(roomId),
     onSuccess: (_res, roomId) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(roomId) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(roomId) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(roomId) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(roomId) });
       toast.show({
         title: "대화 문맥을 초기화했어요.",
         description: "이전 기록은 남고 다음 질문부터 새 문맥으로 답해요.",
@@ -669,7 +669,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     if (!oldestSeq || oldestSeq <= 1) return;
     setLoadingMoreBefore(true);
     try {
-      const page = await denApi.messaging.listMessages(activeRoomId, {
+      const page = await coworkApi.messaging.listMessages(activeRoomId, {
         beforeSeq: oldestSeq,
         limit: 50,
       });
@@ -869,7 +869,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       }));
 
       try {
-        const saved = await denApi.messaging.sendMessage(activeRoomId, {
+        const saved = await coworkApi.messaging.sendMessage(activeRoomId, {
           clientMsgId,
           bodyText: payload.bodyText,
           bodyDoc: payload.bodyDoc,
@@ -886,7 +886,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           ...prev,
           [activeRoomId]: mergeMessagesBySeq(prev[activeRoomId] ?? [], [saved]),
         }));
-        void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       } catch (err) {
         setOptimisticIds((prev) => {
           const next = new Set(prev);
@@ -930,9 +930,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const handleDeleteMessage = useCallback(
     (messageId: string) => {
       if (!activeRoomId) return;
-      void denApi.messaging.deleteMessage(activeRoomId, messageId).then(() => {
+      void coworkApi.messaging.deleteMessage(activeRoomId, messageId).then(() => {
         void queryClient.invalidateQueries({
-          queryKey: denQueryKeys.messagingMessages(activeRoomId),
+          queryKey: coworkQueryKeys.messagingMessages(activeRoomId),
         });
         setExtraMessagesByRoom((prev) => ({
           ...prev,
@@ -948,9 +948,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const handleToggleReaction = useCallback(
     (messageId: string, emoji: string) => {
       if (!activeRoomId) return;
-      void denApi.messaging.toggleReaction(activeRoomId, messageId, emoji).then((reactions) => {
+      void coworkApi.messaging.toggleReaction(activeRoomId, messageId, emoji).then((reactions) => {
         void queryClient.invalidateQueries({
-          queryKey: denQueryKeys.messagingMessages(activeRoomId),
+          queryKey: coworkQueryKeys.messagingMessages(activeRoomId),
         });
         setExtraMessagesByRoom((prev) => ({
           ...prev,
@@ -967,9 +967,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     async (approvalId: string, decision: "approve" | "reject") => {
       setApprovalBusyId(approvalId);
       try {
-        const updated = await denApi.messaging.decideApproval(approvalId, { decision });
+        const updated = await coworkApi.messaging.decideApproval(approvalId, { decision });
         void queryClient.invalidateQueries({
-          queryKey: denQueryKeys.messagingMessages(updated.roomId),
+          queryKey: coworkQueryKeys.messagingMessages(updated.roomId),
         });
         setExtraMessagesByRoom((prev) => {
           const list = prev[updated.roomId];
@@ -1075,7 +1075,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           {roomsQuery.isLoading ? (
             <Spinner size="s" label="대화방 준비 중" />
           ) : (
-            <DenEmptyState
+            <CoworkEmptyState
               size="m"
               stage
               kind="unselected"
@@ -1084,7 +1084,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
               actions={
                 <button
                   type="button"
-                  className="coop-btn-secondary h-9"
+                  className="cowork-btn-secondary h-9"
                   onClick={() => openNewRoom("channel")}
                 >
                   새 대화 시작

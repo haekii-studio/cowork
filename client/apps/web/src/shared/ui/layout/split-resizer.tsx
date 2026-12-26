@@ -41,7 +41,7 @@ export function SplitResizer({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
-    el.style.setProperty("--den-resize-y", `${Math.round(y)}px`);
+    el.style.setProperty("--cowork-resize-y", `${Math.round(y)}px`);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -67,7 +67,7 @@ export function SplitResizer({
   return (
     <div
       ref={ref}
-      className={className ? `den-split-resizer ${className}` : "den-split-resizer"}
+      className={className ? `cowork-split-resizer ${className}` : "cowork-split-resizer"}
       data-edge={edge}
       data-active={active ? "" : undefined}
       role="separator"

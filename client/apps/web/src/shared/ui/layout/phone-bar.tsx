@@ -60,8 +60,8 @@ export function PhoneBar({
   }
 
   return (
-    <div className="coop-phone-bar-wrap">
-      <nav className="coop-phone-bar" aria-label="모바일 하단 내비게이션">
+    <div className="cowork-phone-bar-wrap">
+      <nav className="cowork-phone-bar" aria-label="모바일 하단 내비게이션">
         {MOBILE_TABS.map((tab) => {
           const active = tab.match(pathname);
           const showDot = tab.id === "inbox" && unreadNotificationCount > 0;
@@ -69,7 +69,7 @@ export function PhoneBar({
             <Link
               key={tab.id}
               to={tab.to}
-              className="coop-phone-tab"
+              className="cowork-phone-tab"
               aria-current={active ? "page" : undefined}
               aria-label={
                 showDot

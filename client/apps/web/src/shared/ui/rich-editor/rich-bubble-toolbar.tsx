@@ -36,7 +36,7 @@ export function InlineLinkBar({ editor, onDone }: InlineLinkBarProps) {
 
   return (
     <div
-      className="den-link-inline-bar"
+      className="cowork-link-inline-bar"
       role="dialog"
       aria-label="링크 주소 입력"
       onMouseDown={(e) => e.stopPropagation()}
@@ -46,7 +46,7 @@ export function InlineLinkBar({ editor, onDone }: InlineLinkBarProps) {
         ref={inputRef}
         type="url"
         inputMode="url"
-        className="den-link-inline-input"
+        className="cowork-link-inline-input"
         placeholder="https://..."
         value={url}
         onChange={(e) => setUrl(e.target.value)}
@@ -63,13 +63,13 @@ export function InlineLinkBar({ editor, onDone }: InlineLinkBarProps) {
           }
         }}
       />
-      <button type="button" className="den-link-inline-apply" onClick={apply}>
+      <button type="button" className="cowork-link-inline-apply" onClick={apply}>
         적용
       </button>
       {existingHref ? (
         <button
           type="button"
-          className="den-link-inline-remove"
+          className="cowork-link-inline-remove"
           aria-label="링크 제거"
           title="링크 제거"
           onClick={() => {
@@ -82,7 +82,7 @@ export function InlineLinkBar({ editor, onDone }: InlineLinkBarProps) {
       ) : null}
       <button
         type="button"
-        className="den-link-inline-remove"
+        className="cowork-link-inline-remove"
         aria-label="닫기"
         onClick={() => {
           editor.commands.focus();
@@ -159,7 +159,7 @@ export function RichBubbleToolbar({
       const topRel = Math.min(start.top, end.top) - containerRect.top;
       const bottomRel = Math.max(start.bottom, end.bottom) - containerRect.top;
       const topBar = containerRef.current.querySelector<HTMLElement>(
-        ".den-rich-toolbar, .den-composer-format-bar",
+        ".cowork-rich-toolbar, .cowork-composer-format-bar",
       );
       const topClearance = topBar
         ? topBar.getBoundingClientRect().bottom - containerRect.top
@@ -222,7 +222,7 @@ export function RichBubbleToolbar({
   return (
     <div
       ref={barRef}
-      className="den-bubble-toolbar"
+      className="cowork-bubble-toolbar"
       role="toolbar"
       aria-label="선택 텍스트 서식"
       data-placement={coords.below ? "below" : "above"}
@@ -240,7 +240,7 @@ export function RichBubbleToolbar({
         <>
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("bold") ? "" : undefined}
             aria-label="굵게"
             title="굵게 (Ctrl+B)"
@@ -250,7 +250,7 @@ export function RichBubbleToolbar({
           </button>
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("italic") ? "" : undefined}
             aria-label="기울임"
             title="기울임 (Ctrl+I)"
@@ -260,7 +260,7 @@ export function RichBubbleToolbar({
           </button>
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("underline") ? "" : undefined}
             aria-label="밑줄"
             title="밑줄 (Ctrl+U)"
@@ -270,7 +270,7 @@ export function RichBubbleToolbar({
           </button>
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("strike") ? "" : undefined}
             aria-label="취소선"
             title="취소선"
@@ -280,7 +280,7 @@ export function RichBubbleToolbar({
           </button>
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("highlight") ? "" : undefined}
             aria-label="형광펜 강조"
             title="형광펜 강조"
@@ -290,7 +290,7 @@ export function RichBubbleToolbar({
           </button>
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("code") ? "" : undefined}
             aria-label="인라인 코드"
             title="인라인 코드"
@@ -298,10 +298,10 @@ export function RichBubbleToolbar({
           >
             <Icon name="code" size={14} />
           </button>
-          <span className="den-bubble-sep" aria-hidden="true" />
+          <span className="cowork-bubble-sep" aria-hidden="true" />
           <button
             type="button"
-            className="den-bubble-btn"
+            className="cowork-bubble-btn"
             data-active={editor.isActive("link") ? "" : undefined}
             aria-label="링크"
             title="링크 삽입"

@@ -83,8 +83,8 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
   };
 
   return (
-    <div className="coop-att-pill-frame">
-      <div className="coop-att-row coop-att-audio-row">
+    <div className="cowork-att-pill-frame">
+      <div className="cowork-att-row cowork-att-audio-row">
         <audio
           ref={audioRef}
           src={resolveHostAssetUrl(file.url)}
@@ -98,12 +98,12 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         />
-        <span className="coop-att-type-icon" aria-hidden="true">
+        <span className="cowork-att-type-icon" aria-hidden="true">
           <Icon name="play" variant="duotone" size={14} />
         </span>
-        <span className="coop-att-time den-tabular">{formatAudioSeconds(currentTime)}</span>
+        <span className="cowork-att-time cowork-tabular">{formatAudioSeconds(currentTime)}</span>
         <div
-          className="coop-att-wave"
+          className="cowork-att-wave"
           role="slider"
           aria-label={`${file.fileName} 재생 위치`}
           aria-valuemin={0}
@@ -122,29 +122,29 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
             return (
               <span
                 key={idx}
-                className="coop-att-wave-bar"
+                className="cowork-att-wave-bar"
                 data-played={played ? "" : undefined}
                 style={{ height: `${heightPct}%` }}
               />
             );
           })}
         </div>
-        <span className="coop-att-time den-tabular">
+        <span className="cowork-att-time cowork-tabular">
           {duration > 0 ? formatAudioSeconds(duration) : formatFileSize(file.sizeBytes)}
         </span>
         <button
           type="button"
-          className="coop-att-play-btn"
+          className="cowork-att-play-btn"
           aria-label={playing ? "일시정지" : "재생"}
           onClick={togglePlay}
         >
           <Icon name={playing ? "pause" : "play"} size={14} />
         </button>
-        <span className="coop-att-sep" aria-hidden="true" />
+        <span className="cowork-att-sep" aria-hidden="true" />
         <a
           href={resolveHostAssetUrl(file.url)}
           download={file.fileName}
-          className="coop-att-icon-btn"
+          className="cowork-att-icon-btn"
           aria-label={`${file.fileName} 다운로드`}
         >
           <Icon name="download" size={14} />
@@ -170,19 +170,19 @@ export function AttachmentUploadQueue({
   const fileItems = items.filter((item) => !item.previewUrl);
 
   return (
-    <div className="coop-att-queue" aria-label="첨부 대기 파일">
+    <div className="cowork-att-queue" aria-label="첨부 대기 파일">
       {fileItems.length > 0 ? (
-        <div className="coop-att-rows">
+        <div className="cowork-att-rows">
           {fileItems.map((item) => (
-            <div key={item.localId} className="coop-att-pill-frame" data-status={item.status}>
-              <div className="coop-att-row">
-                <span className="coop-att-type-icon" aria-hidden="true">
+            <div key={item.localId} className="cowork-att-pill-frame" data-status={item.status}>
+              <div className="cowork-att-row">
+                <span className="cowork-att-type-icon" aria-hidden="true">
                   <Icon name={fileIconForMime(item.mimeType, item.fileName)} size={15} />
                 </span>
-                <span className="coop-att-name" title={item.fileName}>
+                <span className="cowork-att-name" title={item.fileName}>
                   {item.fileName}
                 </span>
-                <span className="coop-att-size den-tabular">
+                <span className="cowork-att-size cowork-tabular">
                   {item.status === "uploading"
                     ? "업로드 중..."
                     : item.status === "error"
@@ -190,10 +190,10 @@ export function AttachmentUploadQueue({
                       : formatFileSize(item.sizeBytes)}
                 </span>
                 {item.status === "uploading" ? <Spinner size="s" label="업로드 중" /> : null}
-                <span className="coop-att-sep" aria-hidden="true" />
+                <span className="cowork-att-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="coop-att-icon-btn"
+                  className="cowork-att-icon-btn"
                   aria-label={`${item.fileName} 첨부 취소`}
                   onClick={() => onRemove(item.localId)}
                 >
@@ -206,11 +206,11 @@ export function AttachmentUploadQueue({
       ) : null}
 
       {imageItems.length > 0 ? (
-        <div className="coop-att-thumb-strip">
+        <div className="cowork-att-thumb-strip">
           {imageItems.map((item) => (
-            <div key={item.localId} className="coop-att-thumb-tile" data-status={item.status}>
-              <img src={item.previewUrl!} alt={item.fileName} className="coop-att-thumb-img" />
-              <span className="coop-att-thumb-badge den-tabular">
+            <div key={item.localId} className="cowork-att-thumb-tile" data-status={item.status}>
+              <img src={item.previewUrl!} alt={item.fileName} className="cowork-att-thumb-img" />
+              <span className="cowork-att-thumb-badge cowork-tabular">
                 {item.status === "uploading"
                   ? "업로드..."
                   : item.status === "error"
@@ -219,7 +219,7 @@ export function AttachmentUploadQueue({
               </span>
               <button
                 type="button"
-                className="coop-att-thumb-remove"
+                className="cowork-att-thumb-remove"
                 aria-label={`${item.fileName} 첨부 취소`}
                 onClick={() => onRemove(item.localId)}
               >
@@ -230,7 +230,7 @@ export function AttachmentUploadQueue({
           {onAddMore ? (
             <button
               type="button"
-              className="coop-att-thumb-add"
+              className="cowork-att-thumb-add"
               aria-label="이미지 더 추가"
               onClick={onAddMore}
             >
@@ -256,16 +256,16 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
   const files = attachments.filter((a) => !a.isImage && !a.mimeType.toLowerCase().startsWith("audio/"));
 
   return (
-    <div className="den-attach-list">
+    <div className="cowork-attach-list">
       {images.length > 0 ? (
-        <div className="den-attach-img-grid" data-count={Math.min(images.length, 3)}>
+        <div className="cowork-attach-img-grid" data-count={Math.min(images.length, 3)}>
           {images.map((img) => {
             const thumbSrc = img.thumbnailUrl ?? img.url;
             return (
               <button
                 key={img.id}
                 type="button"
-                className="den-attach-img-btn"
+                className="cowork-attach-img-btn"
                 onClick={() => onPreviewImage?.(img)}
                 aria-label={`${img.fileName} 크게 보기`}
               >
@@ -276,9 +276,9 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
                   width={img.width}
                   height={img.height}
                   dominantColor={img.dominantColor}
-                  className="den-attach-img-frame"
+                  className="cowork-attach-img-frame"
                 />
-                <span className="coop-att-thumb-badge den-tabular">
+                <span className="cowork-att-thumb-badge cowork-tabular">
                   {formatFileSize(img.sizeBytes)}
                 </span>
               </button>
@@ -288,7 +288,7 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
       ) : null}
 
       {audios.length > 0 ? (
-        <div className="coop-att-rows">
+        <div className="cowork-att-rows">
           {audios.map((audio) => (
             <AudioAttachmentPillRow key={audio.id} file={audio} />
           ))}
@@ -296,23 +296,23 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
       ) : null}
 
       {files.length > 0 ? (
-        <div className="coop-att-rows">
+        <div className="cowork-att-rows">
           {files.map((file) => (
-            <div key={file.id} className="coop-att-pill-frame">
+            <div key={file.id} className="cowork-att-pill-frame">
               <a
                 href={resolveHostAssetUrl(file.url)}
                 download={file.fileName}
-                className="coop-att-row coop-att-row-link"
+                className="cowork-att-row cowork-att-row-link"
               >
-                <span className="coop-att-type-icon" aria-hidden="true">
+                <span className="cowork-att-type-icon" aria-hidden="true">
                   <Icon name={fileIconForMime(file.mimeType, file.fileName)} variant="duotone" size={15} />
                 </span>
-                <span className="coop-att-name" title={file.fileName}>
+                <span className="cowork-att-name" title={file.fileName}>
                   {file.fileName}
                 </span>
-                <span className="coop-att-size den-tabular">{formatFileSize(file.sizeBytes)}</span>
-                <span className="coop-att-sep" aria-hidden="true" />
-                <span className="coop-att-icon-btn" aria-hidden="true">
+                <span className="cowork-att-size cowork-tabular">{formatFileSize(file.sizeBytes)}</span>
+                <span className="cowork-att-sep" aria-hidden="true" />
+                <span className="cowork-att-icon-btn" aria-hidden="true">
                   <Icon name="download" size={14} />
                 </span>
               </a>
@@ -343,18 +343,18 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
 
   return (
     <div
-      className="den-lightbox-backdrop"
+      className="cowork-lightbox-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={attachment.fileName}
       onClick={onClose}
     >
-      <div className="den-lightbox-bar" onClick={(e) => e.stopPropagation()}>
-        <div className="den-lightbox-meta">
+      <div className="cowork-lightbox-bar" onClick={(e) => e.stopPropagation()}>
+        <div className="cowork-lightbox-meta">
           <strong>{attachment.fileName}</strong>
           <span>{formatFileSize(attachment.sizeBytes)}</span>
         </div>
-        <div className="den-row" style={{ gap: "6px" }}>
+        <div className="cowork-row" style={{ gap: "6px" }}>
           <Button
             variant="outlined"
             size="s"
@@ -368,7 +368,7 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
           </Button>
         </div>
       </div>
-      <div className="den-lightbox-stage" onClick={(e) => e.stopPropagation()}>
+      <div className="cowork-lightbox-stage" onClick={(e) => e.stopPropagation()}>
         <SmoothImage
           src={attachment.displayUrl ?? attachment.url}
           fallbackSrc={attachment.displayUrl ? attachment.url : undefined}
@@ -378,8 +378,8 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
           dominantColor={attachment.dominantColor}
           fit="contain"
           loading="eager"
-          className="den-lightbox-img-frame"
-          imgClassName="den-lightbox-img"
+          className="cowork-lightbox-img-frame"
+          imgClassName="cowork-lightbox-img"
         />
       </div>
     </div>

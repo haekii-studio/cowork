@@ -1,17 +1,19 @@
 /**
- * Den In-App Bridge SDK (의존성 0개 · 브라우저 표준 Web Crypto + postMessage)
- * 외부 서버에서 동작하는 미니앱이 Den 호스트 창과 테마·딥링크·OAuth 2.0 PKCE(S256) 인증을 주고받습니다.
+ * Cowork In-App Bridge SDK (의존성 0개 · 브라우저 표준 Web Crypto + postMessage)
+ * 외부 서버에서 동작하는 미니앱이 Cowork 호스트 창과 테마·딥링크·OAuth 2.0 PKCE(S256) 인증을 주고받습니다.
  */
 
-export type DenOAuthScope =
+export type CoworkOAuthScope =
   | "identity:read"
   | "notifications:write"
   | "files:read"
   | "files:write"
   | "ontology:read";
 
-export interface DenHostInitPayload {
-  denOrigin: string;
+export interface CoworkHostInitPayload {
+  coworkOrigin: string;
+  /** @deprecated 하위 호환용 별칭 (`coworkOrigin`과 동일) */
+  denOrigin?: string;
   appSlug: string;
   mode: "light" | "dark";
   deepLinkPath: string | null;
@@ -22,14 +24,16 @@ export interface DenHostInitPayload {
   };
 }
 
-export interface DenAuthCodeResult {
+export interface CoworkAuthCodeResult {
   code: string;
   codeVerifier: string;
   state: string;
 }
 
-export interface DenBridgeOptions {
-  /** 허용할 Den 호스트 origin (예: "https://den.example.com"). 미지정 시 최초 수신 origin 고정 */
+export interface CoworkBridgeOptions {
+  /** 허용할 Cowork 호스트 origin (예: "https://cowork.example.com"). 미지정 시 최초 수신 origin 고정 */
+  coworkOrigin?: string;
+  /** @deprecated 하위 호환용 별칭 (`coworkOrigin` 우선) */
   denOrigin?: string;
 }
 
@@ -53,8 +57,8 @@ async function computeS256Challenge(verifier: string): Promise<string> {
   return base64UrlEncode(new Uint8Array(digest));
 }
 
-/** 현재 페이지가 Den 인앱 iframe 안에서 실행 중인지 판별합니다(듀얼 모드 웹앱 분기용). */
-export function isInsideDen(): boolean {
+/** 현재 페이지가 Cowork 인앱 iframe 안에서 실행 중인지 판별합니다(듀얼 모드 웹앱 분기용). */
+export function isInsideCowork(): boolean {
   try {
     return typeof window !== "undefined" && window.parent !== window;
   } catch {
@@ -62,17 +66,20 @@ export function isInsideDen(): boolean {
   }
 }
 
-export function createDenBridge(options: DenBridgeOptions = {}) {
-  let trustedOrigin = options.denOrigin ?? null;
-  let initPayload: DenHostInitPayload | null = null;
-  const initWaiters: Array<(payload: DenHostInitPayload) => void> = [];
+/** @deprecated 하위 호환 별칭 (`isInsideCowork` 사용 권장) */
+export const isInsideDen = isInsideCowork;
+
+export function createCoworkBridge(options: CoworkBridgeOptions = {}) {
+  let trustedOrigin = options.coworkOrigin ?? options.denOrigin ?? null;
+  let initPayload: CoworkHostInitPayload | null = null;
+  const initWaiters: Array<(payload: CoworkHostInitPayload) => void> = [];
   const deepLinkListeners = new Set<(path: string) => void>();
   const themeListeners = new Set<(mode: "light" | "dark") => void>();
   const pendingAuth = new Map<
     string,
     {
       codeVerifier: string;
-      resolve: (res: DenAuthCodeResult) => void;
+      resolve: (res: CoworkAuthCodeResult) => void;
       reject: (err: Error) => void;
     }
   >();
@@ -84,9 +91,13 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
     const data = event.data as Record<string, unknown> | null;
     if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 
-    if (data.type === "den:host:init") {
+    if (data.type === "cowork:host:init" || data.type === "den:host:init") {
       if (!trustedOrigin) trustedOrigin = event.origin;
-      const payload = data.payload as DenHostInitPayload;
+      const rawPayload = data.payload as CoworkHostInitPayload;
+      const payload: CoworkHostInitPayload = {
+        ...rawPayload,
+        coworkOrigin: rawPayload.coworkOrigin ?? rawPayload.denOrigin ?? event.origin,
+      };
       initPayload = payload;
       while (initWaiters.length > 0) {
         initWaiters.shift()?.(payload);
@@ -97,7 +108,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       return;
     }
 
-    if (data.type === "den:host:deeplink") {
+    if (data.type === "cowork:host:deeplink" || data.type === "den:host:deeplink") {
       const nextPath = typeof data.path === "string" ? data.path : null;
       if (nextPath) {
         for (const cb of deepLinkListeners) cb(nextPath);
@@ -105,7 +116,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       return;
     }
 
-    if (data.type === "den:host:theme") {
+    if (data.type === "cowork:host:theme" || data.type === "den:host:theme") {
       const payload = data.payload as { mode?: unknown } | undefined;
       if (payload?.mode === "light" || payload?.mode === "dark") {
         for (const cb of themeListeners) cb(payload.mode);
@@ -113,7 +124,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       return;
     }
 
-    if (data.type === "den:host:auth-response") {
+    if (data.type === "cowork:host:auth-response" || data.type === "den:host:auth-response") {
       const state = typeof data.state === "string" ? data.state : "";
       const waiter = pendingAuth.get(state);
       if (!waiter) return;
@@ -140,35 +151,35 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
   };
 
   return {
-    /** Den 호스트에 준비 완료 신호를 보내고 초기 컨텍스트(테마·딥링크)를 받습니다. */
-    ready(timeoutMs = 5_000): Promise<DenHostInitPayload> {
+    /** Cowork 호스트에 준비 완료 신호를 보내고 초기 컨텍스트(테마·딥링크)를 받습니다. */
+    ready(timeoutMs = 5_000): Promise<CoworkHostInitPayload> {
       if (initPayload) return Promise.resolve(initPayload);
       return new Promise((resolve, reject) => {
         const timer = window.setTimeout(() => {
-          reject(new Error("Den 호스트와 연결되지 않았습니다."));
+          reject(new Error("Cowork 호스트와 연결되지 않았습니다."));
         }, timeoutMs);
         initWaiters.push((payload) => {
           window.clearTimeout(timer);
           resolve(payload);
         });
-        postToHost({ type: "den:app:ready" });
+        postToHost({ type: "cowork:app:ready" });
       });
     },
 
-    /** Den 호스트에 1클릭 OAuth 2.0 + PKCE(S256) 인가 코드를 요청합니다. */
+    /** Cowork 호스트에 1클릭 OAuth 2.0 + PKCE(S256) 인가 코드를 요청합니다. */
     async requestAuth(params: {
       clientId: string;
-      scopes: DenOAuthScope[];
+      scopes: CoworkOAuthScope[];
       redirectUri?: string;
-    }): Promise<DenAuthCodeResult> {
+    }): Promise<CoworkAuthCodeResult> {
       const codeVerifier = randomVerifier(48);
       const codeChallenge = await computeS256Challenge(codeVerifier);
       const state = randomVerifier(16);
 
-      return new Promise<DenAuthCodeResult>((resolve, reject) => {
+      return new Promise<CoworkAuthCodeResult>((resolve, reject) => {
         pendingAuth.set(state, { codeVerifier, resolve, reject });
         postToHost({
-          type: "den:app:auth-request",
+          type: "cowork:app:auth-request",
           clientId: params.clientId,
           scopes: params.scopes,
           codeChallenge,
@@ -185,7 +196,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
       return () => deepLinkListeners.delete(listener);
     },
 
-    /** Den 호스트의 라이트/다크 모드가 바뀔 때 구독합니다. */
+    /** Cowork 호스트의 라이트/다크 모드가 바뀔 때 구독합니다. */
     onThemeChange(listener: (mode: "light" | "dark") => void): () => void {
       themeListeners.add(listener);
       return () => themeListeners.delete(listener);
@@ -193,7 +204,7 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
 
     /** 호스트 상단 토스트 알림을 띄웁니다. */
     toast(title: string, color: "neutral" | "success" | "warning" | "danger" = "neutral"): void {
-      postToHost({ type: "den:app:toast", title, color });
+      postToHost({ type: "cowork:app:toast", title, color });
     },
 
     destroy(): void {
@@ -204,3 +215,6 @@ export function createDenBridge(options: DenBridgeOptions = {}) {
     },
   };
 }
+
+/** @deprecated 하위 호환 별칭 (`createCoworkBridge` 사용 권장) */
+export const createDenBridge = createCoworkBridge;

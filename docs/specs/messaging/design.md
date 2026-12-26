@@ -81,7 +81,7 @@ messaging (신규)
   - `{ type: "approval.updated", roomId, approval }`
   - `{ type: "schedule.updated", roomId, schedule }`
 
-## 5. 프론트엔드 설계 (`den/web`)
+## 5. 프론트엔드 설계 (`client/apps/web`)
 
 - **공용 리치 에디터 (`src/shared/ui/rich-editor/`)**:
   - `DenRichDocument`: 온톨로지 상세 문서용 Tiptap 3 편집·보기 컴포넌트(헤딩, 목록, 표, 코드 블록, 링크, 마크다운 양방향 호환).

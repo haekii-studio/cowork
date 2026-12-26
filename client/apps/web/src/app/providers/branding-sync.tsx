@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { brandingQueryOptions, DEFAULT_BRANDING } from "@/shared/api/den-api";
+import { brandingQueryOptions, DEFAULT_BRANDING } from "@/shared/api/cowork-api";
 import {
   getActiveHostRuntime,
   resolveHostAssetUrl,
@@ -41,7 +41,7 @@ function upsertHeadMeta(name: string, content: string): void {
   meta.content = content;
 }
 
-const BOOT_BRAND_STORAGE_KEY = "den:boot-brand:v1";
+const BOOT_BRAND_STORAGE_KEY = "cowork:boot-brand:v1";
 
 function persistBootBrand(branding: PublicBrandingView): void {
   const desktop = isDesktopRuntime();

@@ -29,11 +29,11 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           if [[ "${VERSION}" == *-* ]]; then
             echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
-            echo "docker_tags=ghcr.io/haekii-studio/co-op:${VERSION},ghcr.io/haekii-studio/co-op:rc" >> "$GITHUB_OUTPUT"
+            echo "docker_tags=ghcr.io/haekii-studio/cowork:${VERSION},ghcr.io/haekii-studio/cowork:rc" >> "$GITHUB_OUTPUT"
           else
             MAJOR_MINOR="$(echo "${VERSION}" | cut -d. -f1-2)"
             echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
-            echo "docker_tags=ghcr.io/haekii-studio/co-op:${VERSION},ghcr.io/haekii-studio/co-op:${MAJOR_MINOR},ghcr.io/haekii-studio/co-op:latest" >> "$GITHUB_OUTPUT"
+            echo "docker_tags=ghcr.io/haekii-studio/cowork:${VERSION},ghcr.io/haekii-studio/cowork:${MAJOR_MINOR},ghcr.io/haekii-studio/cowork:latest" >> "$GITHUB_OUTPUT"
           fi
 
   docker:
@@ -54,7 +54,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push Co-op container image
+      - name: Build and push Cowork container image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -103,7 +103,7 @@ jobs:
         working-directory: client
         shell: bash
         run: |
-          pnpm build:app && pnpm build:desktop && pnpm --filter @coop/desktop test
+          pnpm build:app && pnpm build:desktop && pnpm --filter @cowork/desktop test
 
       - name: Sync desktop package version to Git tag
         shell: bash
@@ -135,7 +135,7 @@ jobs:
             fi
           fi
 
-      - name: Package Co-op Desktop
+      - name: Package Cowork Desktop
         working-directory: client
         shell: bash
         env:
@@ -147,7 +147,7 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          pnpm --filter @coop/desktop exec electron-builder ${{ matrix.builder_args }}
+          pnpm --filter @cowork/desktop exec electron-builder ${{ matrix.builder_args }}
 
       - name: Stage publishable release assets
         shell: bash
@@ -215,7 +215,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.meta.outputs.tag }}
-          name: Co-op ${{ needs.meta.outputs.tag }}
+          name: Cowork ${{ needs.meta.outputs.tag }}
           prerelease: ${{ needs.meta.outputs.is_prerelease }}
           generate_release_notes: true
           files: |

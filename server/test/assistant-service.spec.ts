@@ -77,7 +77,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       defaultModel: "gpt-4o-mini",
       apiKeyEncrypted: encryptSecret(
         "dummy-key-1234567890",
-        env.DEN_SECRET_KEY ?? env.SESSION_SECRET,
+        env.COWORK_SECRET_KEY ?? env.SESSION_SECRET,
       ),
       apiKeyHint: "dumm...7890",
       isDefault: true,

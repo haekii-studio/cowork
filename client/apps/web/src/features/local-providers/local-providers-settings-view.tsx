@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
-import type { LocalProviderAuthMethod, LocalProviderSummary } from "@coop/desktop-contract";
+import type { LocalProviderAuthMethod, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getActiveHostProfile } from "@/features/hosts/host-catalog-store";
 import {
   updateLocalProviderCli,
@@ -8,7 +8,7 @@ import {
 } from "@/features/updater/desktop-updater-store";
 import { getDesktopBridge, isDesktopRuntime, openExternalUrl } from "@/shared/platform/runtime";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { AddProviderWizardModal } from "./add-provider-wizard-modal";
@@ -120,11 +120,11 @@ export function LocalProvidersSettingsView() {
         title="로컬 프로바이더"
         mobileTitle="로컬 프로바이더"
         backTo="/account"
-        description="Co-op 데스크톱 앱에서만 내 PC의 로컬 CLI 에이전트를 연결할 수 있어요."
+        description="Cowork 데스크톱 앱에서만 내 PC의 로컬 CLI 에이전트를 연결할 수 있어요."
       >
         <Callout color="info">
           <p>
-            브라우저에서는 로컬 프로세스를 직접 실행할 수 없어요. Co-op 데스크톱 앱을 설치해
+            브라우저에서는 로컬 프로세스를 직접 실행할 수 없어요. Cowork 데스크톱 앱을 설치해
             Claude · Codex · Antigravity를 연결해 주세요.
           </p>
         </Callout>
@@ -155,7 +155,7 @@ export function LocalProvidersSettingsView() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            className="coop-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
+            className="cowork-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
             disabled={refreshing}
             onClick={() => void handleRefresh()}
           >
@@ -477,7 +477,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <CoopToggle
+            <CoworkToggle
               checked={provider.enabled}
               ariaLabel={`${provider.label} 활성화`}
               onChange={(next) =>
@@ -493,7 +493,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               provider.status === "outdated") ? (
               <button
                 type="button"
-                className="coop-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
+                className="cowork-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
                 disabled={updateItem.status === "updating"}
                 onClick={() => void updateLocalProviderCli(provider.kind)}
               >
@@ -511,7 +511,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 className={
                   provider.status === "unauthenticated"
                     ? "h-8 px-3 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12.5px] font-medium"
-                    : "coop-btn-secondary h-8 px-3"
+                    : "cowork-btn-secondary h-8 px-3"
                 }
                 disabled={Boolean(loginActive)}
                 onClick={() => void handleStartLogin()}
@@ -568,7 +568,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             {loginState.authorizationUrl ? (
               <button
                 type="button"
-                className="coop-btn-secondary h-8 px-3 self-start inline-flex items-center gap-1.5"
+                className="cowork-btn-secondary h-8 px-3 self-start inline-flex items-center gap-1.5"
                 onClick={() => void openExternalUrl(loginState.authorizationUrl!)}
               >
                 <Icon name="external-link" size={13} />
@@ -583,7 +583,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                   value={loginCodeInput}
                   onChange={(e) => setLoginCodeInput(e.target.value)}
                   placeholder={loginState.promptLabel ?? "인증 코드 입력"}
-                  className="coop-input flex-1 font-mono"
+                  className="cowork-input flex-1 font-mono"
                 />
                 <button
                   type="button"
@@ -609,7 +609,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="coop-input"
+              className="cowork-input"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -617,7 +617,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             <select
               value={authMethod}
               onChange={(e) => setAuthMethod(e.target.value as LocalProviderAuthMethod)}
-              className="coop-select"
+              className="cowork-select"
             >
               {AUTH_METHODS_BY_KIND[provider.kind].map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -633,7 +633,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               value={binaryPath}
               onChange={(e) => setBinaryPath(e.target.value)}
               placeholder={provider.kind === "antigravity" ? "agy (자동 탐색)" : `${provider.kind} (자동 탐색)`}
-              className="coop-input font-mono"
+              className="cowork-input font-mono"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -649,7 +649,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               value={homePath}
               onChange={(e) => setHomePath(e.target.value)}
               placeholder="기본 경로"
-              className="coop-input font-mono"
+              className="cowork-input font-mono"
             />
           </label>
           {provider.kind === "codex" ? (
@@ -660,7 +660,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 value={shadowHomePath}
                 onChange={(e) => setShadowHomePath(e.target.value)}
                 placeholder="계정별 auth.json 분리"
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
           ) : (
@@ -671,7 +671,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
                 placeholder="예: --model ..."
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
           )}
@@ -683,7 +683,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
                 placeholder="예: --profile work"
-                className="coop-input font-mono"
+                className="cowork-input font-mono"
               />
             </label>
           ) : null}
@@ -755,18 +755,18 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             value={envKey}
             onChange={(e) => setEnvKey(e.target.value)}
             placeholder="변수명 (예: GEMINI_API_KEY)"
-            className="coop-input sm:w-[200px] font-mono"
+            className="cowork-input sm:w-[200px] font-mono"
           />
           <input
             type="password"
             value={envValue}
             onChange={(e) => setEnvValue(e.target.value)}
             placeholder="값 입력"
-            className="coop-input flex-1 font-mono"
+            className="cowork-input flex-1 font-mono"
           />
           <button
             type="button"
-            className="coop-btn-secondary h-10 px-3.5 shrink-0"
+            className="cowork-btn-secondary h-10 px-3.5 shrink-0"
             disabled={!envKey.trim() || !envValue.trim() || saving}
             onClick={() => {
               const key = envKey.trim();
@@ -831,7 +831,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             value={customModelInput}
             onChange={(e) => setCustomModelInput(e.target.value)}
             placeholder="사용자 지정 모델 ID 추가"
-            className="coop-input flex-1 font-mono"
+            className="cowork-input flex-1 font-mono"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -841,7 +841,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           />
           <button
             type="button"
-            className="coop-btn-secondary h-10 px-3.5 shrink-0"
+            className="cowork-btn-secondary h-10 px-3.5 shrink-0"
             disabled={!customModelInput.trim() || saving}
             onClick={handleAddCustomModel}
           >
@@ -887,12 +887,12 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           <div className="flex flex-col gap-0.5">
             <span className="text-[13px] font-medium text-normal">인스턴스 삭제</span>
             <span className="text-[12px] text-quiet">
-              Co-op 앱에 저장된 이 인스턴스 설정만 삭제되며 CLI 자체 파일은 유지돼요.
+              Cowork 앱에 저장된 이 인스턴스 설정만 삭제되며 CLI 자체 파일은 유지돼요.
             </span>
           </div>
           <button
             type="button"
-            className="coop-btn-secondary h-9 px-3.5 text-danger shrink-0"
+            className="cowork-btn-secondary h-9 px-3.5 text-danger shrink-0"
             onClick={() => setConfirmRemove(true)}
           >
             삭제
@@ -904,7 +904,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         id="remove-local-provider-dialog"
         open={confirmRemove}
         title={`${provider.label} 인스턴스를 삭제할까요?`}
-        description="이 기기의 Co-op 암호화 저장소에서 인스턴스 설정과 환경 변수가 제거돼요."
+        description="이 기기의 Cowork 암호화 저장소에서 인스턴스 설정과 환경 변수가 제거돼요."
         confirmLabel="삭제"
         onCancel={() => setConfirmRemove(false)}
         onConfirm={() => void handleRemove()}

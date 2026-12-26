@@ -9,7 +9,7 @@ import {
   resolveAgentExtras,
   type AgentEngine,
 } from "@/features/admin/agent-extras-adapter";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -19,7 +19,7 @@ import type {
 } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { BotAvatar, resolveBotColorHex } from "@/shared/ui/bot-avatar";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
@@ -74,12 +74,12 @@ export const Route = createFileRoute("/_app/admin/agents")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.assistantBots,
-        queryFn: () => denApi.assistant.listBots(),
+        queryKey: coworkQueryKeys.assistantBots,
+        queryFn: () => coworkApi.assistant.listBots(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.llmProviders,
-        queryFn: () => denApi.llmProviders.list(),
+        queryKey: coworkQueryKeys.llmProviders,
+        queryFn: () => coworkApi.llmProviders.list(),
       }),
     ]),
   component: AdminAgentsPage,
@@ -124,12 +124,12 @@ function AdminAgentsPage() {
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const botsQuery = useQuery({
-    queryKey: denQueryKeys.assistantBots,
-    queryFn: () => denApi.assistant.listBots(),
+    queryKey: coworkQueryKeys.assistantBots,
+    queryFn: () => coworkApi.assistant.listBots(),
   });
   const providersQuery = useQuery({
-    queryKey: denQueryKeys.llmProviders,
-    queryFn: () => denApi.llmProviders.list(),
+    queryKey: coworkQueryKeys.llmProviders,
+    queryFn: () => coworkApi.llmProviders.list(),
   });
 
   useEffect(() => {
@@ -226,9 +226,9 @@ function AdminAgentsPage() {
   }, [providers, keySortKey, keySortDir]);
 
   const deleteBotMutation = useMutation({
-    mutationFn: (botId: string) => denApi.assistant.deleteBot(botId),
+    mutationFn: (botId: string) => coworkApi.assistant.deleteBot(botId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
       setDeleteBotTarget(null);
       toast.show({ title: "에이전트를 삭제했어요.", color: "success" });
     },
@@ -242,11 +242,11 @@ function AdminAgentsPage() {
 
   const updateKeyMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: { isDefault?: boolean; enabled?: boolean } }) =>
-      denApi.llmProviders.update(id, payload),
+      coworkApi.llmProviders.update(id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
       ]);
       toast.show({ title: "AI 키 상태를 바꿨어요.", color: "success" });
     },
@@ -259,11 +259,11 @@ function AdminAgentsPage() {
   });
 
   const deleteKeyMutation = useMutation({
-    mutationFn: (id: string) => denApi.llmProviders.remove(id),
+    mutationFn: (id: string) => coworkApi.llmProviders.remove(id),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
       ]);
       setDeleteKeyTarget(null);
       toast.show({ title: "AI 키를 삭제했어요.", color: "success" });
@@ -381,14 +381,14 @@ function AdminAgentsPage() {
   );
 
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       {/* 모바일 플로팅 헤더 */}
-      <header className="coop-mobile-bar md:hidden">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar md:hidden">
+        <div className="cowork-mobile-bar-left">
           <Link
             to="/admin"
             aria-label="설정 목록으로 돌아가기"
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -397,7 +397,7 @@ function AdminAgentsPage() {
           </h1>
         </div>
         {!isAgentsEmpty ? (
-          <div className="coop-mobile-bar-right">
+          <div className="cowork-mobile-bar-right">
             {activeTab === "agents" ? (
               <>
                 {!mobileShowSearch ? (
@@ -408,7 +408,7 @@ function AdminAgentsPage() {
                       setMobileSearchOpen(true);
                       window.setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
                     }}
-                    className="coop-liquid-glass-btn shrink-0"
+                    className="cowork-liquid-glass-btn shrink-0"
                   >
                     <Icon name="search" size={17} />
                   </button>
@@ -417,7 +417,7 @@ function AdminAgentsPage() {
                   type="button"
                   aria-label="새 에이전트"
                   onClick={() => setCreateBotOpen(true)}
-                  className="coop-liquid-primary-pill w-9 h-9 px-0 shrink-0"
+                  className="cowork-liquid-primary-pill w-9 h-9 px-0 shrink-0"
                 >
                   <Icon name="plus" size={17} />
                 </button>
@@ -428,7 +428,7 @@ function AdminAgentsPage() {
                   type="button"
                   aria-label="연결 상태 새로고침"
                   onClick={() => void providersQuery.refetch()}
-                  className="coop-liquid-glass-btn shrink-0"
+                  className="cowork-liquid-glass-btn shrink-0"
                 >
                   <Icon name="refresh" size={16} />
                 </button>
@@ -436,7 +436,7 @@ function AdminAgentsPage() {
                   type="button"
                   aria-label="AI 키 연결"
                   onClick={() => setConnectKeyOpen(true)}
-                  className="coop-liquid-primary-pill w-9 h-9 px-0 shrink-0"
+                  className="cowork-liquid-primary-pill w-9 h-9 px-0 shrink-0"
                 >
                   <Icon name="plus" size={17} />
                 </button>
@@ -466,7 +466,7 @@ function AdminAgentsPage() {
               <button
                 type="button"
                 onClick={() => setCreateBotOpen(true)}
-                className="coop-liquid-primary-pill shrink-0"
+                className="cowork-liquid-primary-pill shrink-0"
               >
                 <Icon name="plus" size={15} />
                 <span>새 에이전트</span>
@@ -478,14 +478,14 @@ function AdminAgentsPage() {
                 type="button"
                 aria-label="연결 상태 새로고침"
                 onClick={() => void providersQuery.refetch()}
-                className="coop-liquid-glass-btn shrink-0"
+                className="cowork-liquid-glass-btn shrink-0"
               >
                 <Icon name="refresh" size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => setConnectKeyOpen(true)}
-                className="coop-liquid-primary-pill shrink-0"
+                className="cowork-liquid-primary-pill shrink-0"
               >
                 <Icon name="plus" size={15} />
                 <span>키 연결</span>
@@ -503,7 +503,7 @@ function AdminAgentsPage() {
             </div>
           ) : isAgentsEmpty ? (
             <div className="pt-8">
-              <DenEmptyState
+              <CoworkEmptyState
                 kind="empty"
                 title="아직 만든 에이전트가 없어요"
                 description={
@@ -538,7 +538,7 @@ function AdminAgentsPage() {
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="검색"
                     aria-label="에이전트 검색"
-                    className="coop-input h-9 pl-9 pr-8 text-[13.5px]"
+                    className="cowork-input h-9 pl-9 pr-8 text-[13.5px]"
                   />
                   {searchText ? (
                     <button
@@ -581,7 +581,7 @@ function AdminAgentsPage() {
               </div>
 
               <div className="-mx-3.5">
-                <table className="coop-table" aria-label="에이전트 목록">
+                <table className="cowork-table" aria-label="에이전트 목록">
                   <thead>
                     <tr>
                       {(
@@ -721,13 +721,13 @@ function AdminAgentsPage() {
                             {openMenuId === `bot-${row.bot.id}` ? (
                               <div
                                 role="menu"
-                                className="coop-menu-popover absolute right-3.5 top-12 z-30"
+                                className="cowork-menu-popover absolute right-3.5 top-12 z-30"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="coop-menu-item"
+                                  className="cowork-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     void navigate({
@@ -742,7 +742,7 @@ function AdminAgentsPage() {
                                   type="button"
                                   role="menuitem"
                                   data-danger=""
-                                  className="coop-menu-item"
+                                  className="cowork-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     setDeleteBotTarget(row);
@@ -761,7 +761,7 @@ function AdminAgentsPage() {
 
                 {visibleAgents.length === 0 ? (
                   <div className="pt-4">
-                    <DenEmptyState
+                    <CoworkEmptyState
                       kind="search"
                       layout="compact"
                       title={
@@ -777,7 +777,7 @@ function AdminAgentsPage() {
                             setSearchText("");
                             setEngineFilter("all");
                           }}
-                          className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                          className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                         >
                           <Icon name="refresh" size={14} />
                           <span>검색 · 필터 초기화</span>
@@ -806,7 +806,7 @@ function AdminAgentsPage() {
                 <Spinner label="AI 키 목록 불러오는 중" />
               </div>
             ) : providers.length === 0 ? (
-              <DenEmptyState
+              <CoworkEmptyState
                 kind="empty"
                 title="아직 연결한 AI 키가 없어요"
                 description="OpenAI, Anthropic, Google Gemini 키를 연결하면 모든 에이전트가 바로 동작해요."
@@ -823,7 +823,7 @@ function AdminAgentsPage() {
               />
             ) : (
               <div className="-mx-3.5">
-                <table className="coop-table" aria-label="연결된 AI 키 목록">
+                <table className="cowork-table" aria-label="연결된 AI 키 목록">
                   <thead>
                     <tr>
                       {(
@@ -934,14 +934,14 @@ function AdminAgentsPage() {
                           {openMenuId === `key-${prov.id}` ? (
                             <div
                               role="menu"
-                              className="coop-menu-popover absolute right-3.5 top-12 z-30"
+                              className="cowork-menu-popover absolute right-3.5 top-12 z-30"
                               onClick={(e) => e.stopPropagation()}
                             >
                               {!prov.isDefault && prov.enabled ? (
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="coop-menu-item"
+                                  className="cowork-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     updateKeyMutation.mutate({
@@ -956,7 +956,7 @@ function AdminAgentsPage() {
                               <button
                                 type="button"
                                 role="menuitem"
-                                className="coop-menu-item"
+                                className="cowork-menu-item"
                                 onClick={() => {
                                   setOpenMenuId(null);
                                   updateKeyMutation.mutate({
@@ -974,7 +974,7 @@ function AdminAgentsPage() {
                                 type="button"
                                 role="menuitem"
                                 data-danger=""
-                                className="coop-menu-item"
+                                className="cowork-menu-item"
                                 onClick={() => {
                                   setOpenMenuId(null);
                                   setDeleteKeyTarget(prov);
@@ -1006,7 +1006,7 @@ function AdminAgentsPage() {
             </div>
           ) : isAgentsEmpty ? (
             <div className="flex-1 flex flex-col items-center justify-center px-3 py-10">
-              <DenEmptyState
+              <CoworkEmptyState
                 kind="empty"
                 layout="compact"
                 title="아직 만든 에이전트가 없어요"
@@ -1044,7 +1044,7 @@ function AdminAgentsPage() {
                       onChange={(e) => setSearchText(e.target.value)}
                       placeholder="검색"
                       aria-label="에이전트 검색"
-                      className="coop-input h-10 pl-9 pr-9 text-[13.5px]"
+                      className="cowork-input h-10 pl-9 pr-9 text-[13.5px]"
                     />
                     <button
                       type="button"
@@ -1216,7 +1216,7 @@ function AdminAgentsPage() {
 
             {providers.length === 0 ? (
               <div className="px-3 pt-10">
-                <DenEmptyState
+                <CoworkEmptyState
                   kind="empty"
                   layout="compact"
                   title="아직 연결한 AI 키가 없어요"

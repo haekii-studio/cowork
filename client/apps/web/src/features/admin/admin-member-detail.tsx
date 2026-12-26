@@ -17,8 +17,8 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { useCoworkTheme } from "@/app/providers/theme-store";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { DeviceType, MemberDetailView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
@@ -64,7 +64,7 @@ export function AdminMemberDetail({
 }: AdminMemberDetailProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const [tab, setTab] = useState<DetailTab>("profile");
   const [prevUserId, setPrevUserId] = useState(userId);
@@ -74,30 +74,30 @@ export function AdminMemberDetail({
   }
 
   const detailQuery = useQuery({
-    queryKey: denQueryKeys.memberDetail(userId),
-    queryFn: () => denApi.auth.getMemberDetail(userId),
+    queryKey: coworkQueryKeys.memberDetail(userId),
+    queryFn: () => coworkApi.auth.getMemberDetail(userId),
   });
 
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
 
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
   });
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.memberDetail(userId) });
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(userId) });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
   };
 
   if (detailQuery.isLoading) {
     return (
-      <div className="coop-detail-loading">
+      <div className="cowork-detail-loading">
         <Spinner size="s" label="멤버 정보 불러오는 중" />
       </div>
     );
@@ -118,24 +118,24 @@ export function AdminMemberDetail({
   const teamsEnabled = Boolean(teamsData?.teamsEnabled && teams.length > 0);
 
   return (
-    <div className="coop-detail-root">
-      <div className="coop-detail-header">
-        <div className="coop-detail-identity">
+    <div className="cowork-detail-root">
+      <div className="cowork-detail-header">
+        <div className="cowork-detail-identity">
           <Avatar
             src={avatarPresetDataUri({ crew, seed: member.id })}
             name={member.displayName}
             size={compactHeader ? "m" : "l"}
             color={member.isActive ? "brand" : "neutral"}
           />
-          <div className="coop-detail-identity-text">
-            <div className="coop-detail-title-row">
-              <h2 className="coop-detail-title">{member.displayName}</h2>
+          <div className="cowork-detail-identity-text">
+            <div className="cowork-detail-title-row">
+              <h2 className="cowork-detail-title">{member.displayName}</h2>
               <StatusDotBadge color={member.isActive ? "success" : "neutral"}>
                 {member.isActive ? "활성" : "비활성"}
               </StatusDotBadge>
             </div>
-            <div className="coop-detail-subtitle">
-              <span className="den-mono">{member.email}</span>
+            <div className="cowork-detail-subtitle">
+              <span className="cowork-mono">{member.email}</span>
               {member.title ? <span> · {member.title}</span> : null}
             </div>
           </div>
@@ -225,7 +225,7 @@ function MemberProfileTab({
   }
 
   const saveMutation = useMutation({
-    mutationFn: () => denApi.auth.updateMember(member.id, { displayName, title }),
+    mutationFn: () => coworkApi.auth.updateMember(member.id, { displayName, title }),
     onSuccess: () => {
       onUpdated();
       toast.show({ title: "프로필을 저장했습니다.", color: "success" });
@@ -239,7 +239,7 @@ function MemberProfileTab({
   });
 
   const statusMutation = useMutation({
-    mutationFn: (isActive: boolean) => denApi.auth.updateUserStatus(member.id, isActive),
+    mutationFn: (isActive: boolean) => coworkApi.auth.updateUserStatus(member.id, isActive),
     onSuccess: (updated) => {
       onUpdated();
       toast.show({
@@ -263,7 +263,7 @@ function MemberProfileTab({
   };
 
   return (
-    <form className="den-settings-stack" onSubmit={handleSubmit}>
+    <form className="cowork-settings-stack" onSubmit={handleSubmit}>
       <SettingsSection title="기본 정보" padded>
         <FieldGroup>
           <Field label="표시 이름" required>
@@ -285,7 +285,7 @@ function MemberProfileTab({
               onChange={(e) => setTitle(e.target.value)}
             />
           </Field>
-          <div className="coop-inline-actions">
+          <div className="cowork-inline-actions">
             <Button
               type="submit"
               color="brand"
@@ -312,7 +312,7 @@ function MemberProfileTab({
         <SettingsRow
           label="가입 일시"
           control={
-            <span className="den-muted">
+            <span className="cowork-muted">
               {new Date(member.createdAt).toLocaleDateString("ko-KR")}
             </span>
           }
@@ -365,7 +365,7 @@ function MemberAccessTab({
   }
 
   const saveRolesMutation = useMutation({
-    mutationFn: () => denApi.auth.replaceUserRoles(member.id, Array.from(selectedRoleIds)),
+    mutationFn: () => coworkApi.auth.replaceUserRoles(member.id, Array.from(selectedRoleIds)),
     onSuccess: () => {
       onUpdated();
       toast.show({ title: "역할 구성을 저장했습니다.", color: "success" });
@@ -380,7 +380,7 @@ function MemberAccessTab({
 
   const saveTeamsMutation = useMutation({
     mutationFn: () =>
-      denApi.auth.replaceUserTeams(
+      coworkApi.auth.replaceUserTeams(
         member.id,
         Array.from(selectedTeamIds),
         primaryTeamId && selectedTeamIds.has(primaryTeamId)
@@ -425,7 +425,7 @@ function MemberAccessTab({
   };
 
   return (
-    <div className="den-settings-stack">
+    <div className="cowork-settings-stack">
       <SettingsSection
         title="부여된 역할 (다중 선택)"
         description="기능 스위치 권한은 부여된 모든 역할의 합집합으로 계산됩니다."
@@ -448,7 +448,7 @@ function MemberAccessTab({
             <SettingsRow
               key={r.id}
               label={
-                <span className="den-row" style={{ gap: "6px" }}>
+                <span className="cowork-row" style={{ gap: "6px" }}>
                   <span>{r.name}</span>
                   {r.isSystem ? (
                     <Badge variant="outlined" size="xs">
@@ -501,7 +501,7 @@ function MemberAccessTab({
                 }
                 description={isPrimary ? "대표 소속 팀" : `@${t.slug}`}
                 control={
-                  <div className="den-row" style={{ gap: "8px" }}>
+                  <div className="cowork-row" style={{ gap: "8px" }}>
                     {checked ? (
                       <Button
                         type="button"
@@ -539,7 +539,7 @@ function MemberSessionsTab({
   toast: ReturnType<typeof useToast>;
 }) {
   const revokeOneMutation = useMutation({
-    mutationFn: (sessionId: string) => denApi.auth.revokeUserSession(member.id, sessionId),
+    mutationFn: (sessionId: string) => coworkApi.auth.revokeUserSession(member.id, sessionId),
     onSuccess: () => {
       onUpdated();
       toast.show({ title: "선택한 기기 세션을 해제했습니다.", color: "success" });
@@ -553,7 +553,7 @@ function MemberSessionsTab({
   });
 
   const revokeAllMutation = useMutation({
-    mutationFn: () => denApi.auth.revokeUserSessions(member.id),
+    mutationFn: () => coworkApi.auth.revokeUserSessions(member.id),
     onSuccess: (res) => {
       onUpdated();
       toast.show({
@@ -601,7 +601,7 @@ function MemberSessionsTab({
           <SettingsRow
             key={sess.id}
             label={
-              <span className="den-row" style={{ gap: "8px" }}>
+              <span className="cowork-row" style={{ gap: "8px" }}>
                 <Icon name={deviceIcon(sess.deviceType)} variant="duotone" size={16} />
                 <span>{sess.deviceName}</span>
               </span>
@@ -654,7 +654,7 @@ function MemberAiQuotaTab({
   const saveMutation = useMutation({
     mutationFn: () => {
       const parsed = limitText.trim() === "" ? null : Number.parseInt(limitText.trim(), 10);
-      return denApi.auth.updateMember(member.id, {
+      return coworkApi.auth.updateMember(member.id, {
         monthlyTokenLimit: parsed && Number.isFinite(parsed) && parsed > 0 ? parsed : null,
         quotaEnforceHardBlock: hardBlock,
       });
@@ -674,7 +674,7 @@ function MemberAiQuotaTab({
   const percentClamped = Math.min(100, Math.max(0, usage.usagePercent));
 
   return (
-    <div className="den-settings-stack">
+    <div className="cowork-settings-stack">
       <SettingsSection
         title={`당월 사용량 (${usage.monthKey})`}
         description="회사 공용 키(org)와 개인 BYOK 키(personal)를 분리 집계합니다."
@@ -683,22 +683,22 @@ function MemberAiQuotaTab({
           label="회사 공용 키 (org)"
           description={`입력 ${formatTokens(usage.orgInputTokens)} · 출력 ${formatTokens(usage.orgOutputTokens)} · 추정 $${usage.orgEstimatedCostUsd.toFixed(4)}`}
           control={
-            <div className="coop-usage-right">
-              <strong className="den-tabular">{formatTokens(usage.orgTotalTokens)}</strong>
+            <div className="cowork-usage-right">
+              <strong className="cowork-tabular">{formatTokens(usage.orgTotalTokens)}</strong>
               {quotaStatusBadge(usage.status)}
             </div>
           }
         />
         {usage.monthlyTokenLimit ? (
-          <div className="coop-quota-bar-wrap">
-            <div className="coop-quota-bar-track">
+          <div className="cowork-quota-bar-wrap">
+            <div className="cowork-quota-bar-track">
               <div
-                className="coop-quota-bar-fill"
+                className="cowork-quota-bar-fill"
                 data-status={usage.status}
                 style={{ width: `${percentClamped}%` }}
               />
             </div>
-            <div className="coop-quota-bar-meta">
+            <div className="cowork-quota-bar-meta">
               <span>{usage.usagePercent}% 사용</span>
               <span>한도 {formatTokens(usage.monthlyTokenLimit)} 토큰</span>
             </div>
@@ -708,7 +708,7 @@ function MemberAiQuotaTab({
           label="개인 BYOK 키 (personal)"
           description="추후 데스크탑 앱 개인 LLM 키 사용량입니다. 한도 초과 시에도 차단되지 않습니다."
           control={
-            <span className="den-tabular den-muted">
+            <span className="cowork-tabular cowork-muted">
               {formatTokens(usage.personalTotalTokens)} 토큰
             </span>
           }
@@ -737,10 +737,10 @@ function MemberAiQuotaTab({
                 onChange={(e) => setLimitText(e.target.value)}
               />
             </Field>
-            <div className="coop-switch-row">
+            <div className="cowork-switch-row">
               <div>
-                <div className="den-settings-row-label">한도 초과 시 회사 키 호출 차단</div>
-                <div className="den-settings-row-desc">
+                <div className="cowork-settings-row-label">한도 초과 시 회사 키 호출 차단</div>
+                <div className="cowork-settings-row-desc">
                   켜면 100% 도달 시 회사 공용 키 호출을 차단합니다. 개인 BYOK 키는 항상 허용됩니다.
                 </div>
               </div>
@@ -750,7 +750,7 @@ function MemberAiQuotaTab({
                 aria-label="한도 초과 시 회사 키 호출 차단"
               />
             </div>
-            <div className="coop-inline-actions">
+            <div className="cowork-inline-actions">
               <Button
                 type="submit"
                 color="brand"

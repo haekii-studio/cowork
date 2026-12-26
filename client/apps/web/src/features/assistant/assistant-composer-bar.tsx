@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, ChatComposer, useToast } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { AssistantProfileView, LlmProviderType } from "@/shared/api/types";
 
@@ -76,15 +76,15 @@ export function AssistantComposerBar({
       preferredModel: string | null;
     }) => {
       if (!profile) return Promise.reject(new Error("비서 프로필이 준비되지 않았습니다."));
-      return denApi.assistant.updateBot(profile.id, {
+      return coworkApi.assistant.updateBot(profile.id, {
         preferredProviderId: payload.preferredProviderId,
         preferredModel: payload.preferredModel,
       });
     },
     onSuccess: (nextProfile) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
       ]);
       setModelPopoverOpen(false);
       setCustomModel("");
@@ -276,7 +276,7 @@ export function AssistantComposerBar({
   const equippedCount = profile?.equipments.length ?? 0;
 
   return (
-    <div ref={wrapRef} className="den-composer-host">
+    <div ref={wrapRef} className="cowork-composer-host">
       <ChatComposer
         value={value}
         streaming={streaming}
@@ -297,10 +297,10 @@ export function AssistantComposerBar({
         onKeyDown={handleKeyDown}
         popup={
           slashMenuOpen ? (
-            <div className="den-slash-menu" role="listbox" aria-label="빠른 명령 및 내 스킬">
-              <div className="den-slash-menu-head">
+            <div className="cowork-slash-menu" role="listbox" aria-label="빠른 명령 및 내 스킬">
+              <div className="cowork-slash-menu-head">
                 <span>빠른 명령 · 스킬</span>
-                <span className="den-mono">/</span>
+                <span className="cowork-mono">/</span>
               </div>
               {visibleSlashCommands.map((item, idx) => (
                 <button
@@ -308,16 +308,16 @@ export function AssistantComposerBar({
                   type="button"
                   role="option"
                   aria-selected={idx === activeSlashIndex}
-                  className="den-slash-item"
+                  className="cowork-slash-item"
                   data-active={idx === activeSlashIndex ? "" : undefined}
                   onMouseEnter={() => setSlashIndex(idx)}
                   onClick={() => executeSlashCommand(item)}
                 >
-                  <span className="den-slash-item-main">
-                    <span className="den-slash-cmd den-mono">{item.command}</span>
-                    <span className="den-slash-desc">{item.description}</span>
+                  <span className="cowork-slash-item-main">
+                    <span className="cowork-slash-cmd cowork-mono">{item.command}</span>
+                    <span className="cowork-slash-desc">{item.description}</span>
                   </span>
-                  <span className="den-slash-source">
+                  <span className="cowork-slash-source">
                     <Icon name={item.kind === "skill" ? "sparkles" : "layers"} size={11} />
                     {item.sourceLabel}
                   </span>
@@ -325,22 +325,22 @@ export function AssistantComposerBar({
               ))}
             </div>
           ) : modelPopoverOpen ? (
-            <div className="den-model-popover" role="dialog" aria-label="AI 모델 선택">
+            <div className="cowork-model-popover" role="dialog" aria-label="AI 모델 선택">
               {providers.length > 0 ? (
-                <div className="den-model-popover-grid">
-                  <div className="den-model-rail" aria-label="AI 서비스">
+                <div className="cowork-model-popover-grid">
+                  <div className="cowork-model-rail" aria-label="AI 서비스">
                     {providers.map((prov) => {
                       const active = prov.id === activeRailProvider?.id;
                       return (
                         <button
                           key={prov.id}
                           type="button"
-                          className="den-model-rail-btn"
+                          className="cowork-model-rail-btn"
                           data-active={active ? "" : undefined}
                           title={`${prov.name} (${prov.providerType})`}
                           onClick={() => setSelectedProviderId(prov.id)}
                         >
-                          <span className="den-provider-monogram">
+                          <span className="cowork-provider-monogram">
                             {PROVIDER_MONOGRAM[prov.providerType]}
                           </span>
                         </button>
@@ -349,7 +349,7 @@ export function AssistantComposerBar({
                     {isAdmin ? (
                       <Link
                         to="/admin/llm"
-                        className="den-model-rail-btn den-model-rail-add"
+                        className="cowork-model-rail-btn cowork-model-rail-add"
                         title="AI 모델 설정"
                         onClick={() => setModelPopoverOpen(false)}
                       >
@@ -358,11 +358,11 @@ export function AssistantComposerBar({
                     ) : null}
                   </div>
 
-                  <div className="den-model-col">
-                    <div className="den-model-col-head">
+                  <div className="cowork-model-col">
+                    <div className="cowork-model-col-head">
                       <span>{activeRailProvider?.name ?? "AI 서비스"}</span>
                     </div>
-                    <div className="den-model-list">
+                    <div className="cowork-model-list">
                       {candidateModels.map((model) => {
                         const isSelected =
                           activeLlm?.model === model &&
@@ -372,7 +372,7 @@ export function AssistantComposerBar({
                           <button
                             key={model}
                             type="button"
-                            className="den-model-row"
+                            className="cowork-model-row"
                             data-selected={isSelected ? "" : undefined}
                             disabled={updateModelMutation.isPending || profile?.canEdit === false}
                             onClick={() => {
@@ -384,7 +384,7 @@ export function AssistantComposerBar({
                               });
                             }}
                           >
-                            <span className="den-mono">{model}</span>
+                            <span className="cowork-mono">{model}</span>
                             {isSelected ? <Icon name="check" size={13} /> : null}
                           </button>
                         );
@@ -392,7 +392,7 @@ export function AssistantComposerBar({
                     </div>
 
                     <form
-                      className="den-model-custom-form"
+                      className="cowork-model-custom-form"
                       onSubmit={(e) => {
                         e.preventDefault();
                         const trimmed = customModel.trim();
@@ -405,7 +405,7 @@ export function AssistantComposerBar({
                     >
                       <input
                         type="text"
-                        className="den-model-custom-input"
+                        className="cowork-model-custom-input"
                         placeholder="직접 모델 ID 입력..."
                         aria-label="직접 모델 ID 입력"
                         value={customModel}
@@ -423,14 +423,14 @@ export function AssistantComposerBar({
                   </div>
                 </div>
               ) : (
-                <div className="den-model-empty">
-                  <p className="den-muted" style={{ margin: 0 }}>
+                <div className="cowork-model-empty">
+                  <p className="cowork-muted" style={{ margin: 0 }}>
                     등록된 AI 모델이 없습니다.
                   </p>
                   {isAdmin ? (
                     <Link
                       to="/admin/llm"
-                      className="den-bottom-link"
+                      className="cowork-bottom-link"
                       onClick={() => setModelPopoverOpen(false)}
                     >
                       AI 모델 설정 열기 →
@@ -439,15 +439,15 @@ export function AssistantComposerBar({
                 </div>
               )}
 
-              <div className="den-model-popover-foot">
-                <span className="den-composer-perm-caption">
+              <div className="cowork-model-popover-foot">
+                <span className="cowork-composer-perm-caption">
                   <Icon name="shield" size={11} />
                   <span>조회 자동 · 변경 시 확인 요청</span>
                 </span>
                 {profile?.preferredProviderId || profile?.preferredModel ? (
                   <button
                     type="button"
-                    className="den-ghost-link"
+                    className="cowork-ghost-link"
                     disabled={updateModelMutation.isPending}
                     onClick={() =>
                       updateModelMutation.mutate({
@@ -467,7 +467,7 @@ export function AssistantComposerBar({
           <>
             <button
               type="button"
-              className="den-composer-icon-btn"
+              className="cowork-composer-icon-btn"
               data-open={slashMenuOpen ? "" : undefined}
               aria-label="빠른 명령 및 스킬 열기"
               aria-expanded={slashMenuOpen}
@@ -483,7 +483,7 @@ export function AssistantComposerBar({
             {equippedCount > 0 ? (
               <button
                 type="button"
-                className="den-composer-context-btn"
+                className="cowork-composer-context-btn"
                 aria-label={`연결된 도구 ${equippedCount}건 보기`}
                 title="도구 · 내 기억"
                 onClick={() => {
@@ -501,7 +501,7 @@ export function AssistantComposerBar({
         end={
           <button
             type="button"
-            className="den-model-trigger"
+            className="cowork-model-trigger"
             data-open={modelPopoverOpen ? "" : undefined}
             aria-label="모델 선택"
             aria-expanded={modelPopoverOpen}
@@ -512,15 +512,15 @@ export function AssistantComposerBar({
           >
             {activeLlm?.configured && activeLlm.providerType ? (
               <>
-                <span className="den-provider-dot">
+                <span className="cowork-provider-dot">
                   {PROVIDER_MONOGRAM[activeLlm.providerType]}
                 </span>
-                <span className="den-model-trigger-name">{activeLlm.model}</span>
+                <span className="cowork-model-trigger-name">{activeLlm.model}</span>
               </>
             ) : (
               <>
                 <Icon name="warning" size={13} />
-                <span className="den-model-trigger-name">모델 미설정</span>
+                <span className="cowork-model-trigger-name">모델 미설정</span>
               </>
             )}
             <Icon name="chevron-down" size={12} />

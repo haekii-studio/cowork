@@ -9,7 +9,7 @@ interface BrandMarkProps {
 export function BrandMark({ branding, size = "s" }: BrandMarkProps) {
   return (
     <span
-      className="den-brand-mark"
+      className="cowork-brand-mark"
       data-size={size}
       data-custom={branding.hasCustomLogo ? "" : undefined}
       aria-hidden="true"
@@ -17,7 +17,7 @@ export function BrandMark({ branding, size = "s" }: BrandMarkProps) {
       <img
         src={resolveHostAssetUrl(branding.logoUrl)}
         alt={`${branding.name} 로고`}
-        className="den-brand-mark-img"
+        className="cowork-brand-mark-img"
       />
     </span>
   );

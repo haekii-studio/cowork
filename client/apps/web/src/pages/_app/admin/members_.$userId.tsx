@@ -3,12 +3,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Callout, Combobox, DatePicker, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
 } from "@/features/admin/admin-combobox-options";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { MemberDetailView, RoleView, TeamView } from "@/shared/api/types";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
@@ -36,21 +36,21 @@ function AdminMemberDetailPage() {
   const { userId } = Route.useParams();
 
   const detailQuery = useQuery({
-    queryKey: denQueryKeys.memberDetail(userId),
-    queryFn: () => denApi.auth.getMemberDetail(userId),
+    queryKey: coworkQueryKeys.memberDetail(userId),
+    queryFn: () => coworkApi.auth.getMemberDetail(userId),
   });
   const rolesQuery = useQuery({
-    queryKey: denQueryKeys.roles,
-    queryFn: () => denApi.roles.list(),
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
   });
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
   });
 
   if (detailQuery.isLoading) {
     return (
-      <div className="coop-v2-page items-center justify-center py-20">
+      <div className="cowork-v2-page items-center justify-center py-20">
         <Spinner label="멤버 정보 불러오는 중" />
       </div>
     );
@@ -58,7 +58,7 @@ function AdminMemberDetailPage() {
 
   if (detailQuery.isError || !detailQuery.data) {
     return (
-      <div className="coop-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
+      <div className="cowork-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
         <Link to="/admin/members" className="inline-flex items-center gap-1 text-[13px] text-quiet hover:text-normal self-start">
           <Icon name="arrow-left" size={14} />
           <span>멤버</span>
@@ -92,7 +92,7 @@ function MemberDetailEditor({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const initialExtras = useMemo(
     () => ({
@@ -132,10 +132,10 @@ function MemberDetailEditor({
     note !== initialExtras.note;
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.memberDetail(member.id) });
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.roles });
-    void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(member.id) });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
   };
 
   const saveMutation = useMutation({
@@ -147,7 +147,7 @@ function MemberDetailEditor({
         birthDate !== initialExtras.birthDate ||
         note !== initialExtras.note
       ) {
-        await denApi.auth.updateMember(member.id, {
+        await coworkApi.auth.updateMember(member.id, {
           displayName: displayName.trim() || member.displayName,
           title: title.trim(),
           phone: phone.trim(),
@@ -156,14 +156,14 @@ function MemberDetailEditor({
         });
       }
       if (roleId && roleId !== initialRoleId) {
-        await denApi.auth.replaceUserRoles(member.id, [roleId]);
+        await coworkApi.auth.replaceUserRoles(member.id, [roleId]);
       }
       if (teamId !== initialTeamId) {
         const existingTeamIds = (member.teams ?? []).map((t) => t.id);
         const nextTeamIds = teamId
           ? Array.from(new Set([teamId, ...existingTeamIds.filter((id) => id !== initialTeamId)]))
           : existingTeamIds.filter((id) => id !== initialTeamId);
-        await denApi.auth.replaceUserTeams(member.id, nextTeamIds, teamId || null);
+        await coworkApi.auth.replaceUserTeams(member.id, nextTeamIds, teamId || null);
       }
     },
     onSuccess: () => {
@@ -179,7 +179,7 @@ function MemberDetailEditor({
   });
 
   const removeMutation = useMutation({
-    mutationFn: () => denApi.auth.updateUserStatus(member.id, false),
+    mutationFn: () => coworkApi.auth.updateUserStatus(member.id, false),
     onSuccess: () => {
       invalidateAll();
       setRemoveOpen(false);
@@ -195,7 +195,7 @@ function MemberDetailEditor({
   });
 
   const reactivateMutation = useMutation({
-    mutationFn: () => denApi.auth.updateUserStatus(member.id, true),
+    mutationFn: () => coworkApi.auth.updateUserStatus(member.id, true),
     onSuccess: () => {
       invalidateAll();
       toast.show({ title: "멤버를 다시 활성화했어요.", color: "success" });
@@ -227,7 +227,7 @@ function MemberDetailEditor({
   const teamComboboxKey = `member-team-${teams.length > 0 ? "ready" : "loading"}-${resetSeq}`;
 
   return (
-    <div className="coop-v2-page">
+    <div className="cowork-v2-page">
       {/* 데스크톱 헤더 */}
       <header className="hidden md:flex px-10 pt-8 pb-5 border-b border-surface shrink-0 flex-col">
         <Link
@@ -270,12 +270,12 @@ function MemberDetailEditor({
       </header>
 
       {/* 모바일 텔레그램식 헤더 (좌측 원형 ←만, 우측 ⋮ 미표시) */}
-      <header className="coop-mobile-bar md:hidden" data-no-fade="">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar md:hidden" data-no-fade="">
+        <div className="cowork-mobile-bar-left">
           <Link
             to="/admin/members"
             aria-label="멤버 목록으로 돌아가기"
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -433,7 +433,7 @@ function MemberDetailEditor({
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="coop-input"
+                className="cowork-input"
               />
             </label>
 
@@ -446,7 +446,7 @@ function MemberDetailEditor({
                 type="email"
                 value={member.email}
                 readOnly
-                className="coop-input text-quiet cursor-default"
+                className="cowork-input text-quiet cursor-default"
               />
             </div>
 
@@ -461,7 +461,7 @@ function MemberDetailEditor({
                   placeholder="미입력"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="coop-input text-[13px] md:text-[14px] tabular-nums"
+                  className="cowork-input text-[13px] md:text-[14px] tabular-nums"
                 />
               </label>
 
@@ -501,7 +501,7 @@ function MemberDetailEditor({
                 placeholder="미입력"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="coop-input"
+                className="cowork-input"
               />
             </label>
 
@@ -515,7 +515,7 @@ function MemberDetailEditor({
                 placeholder="미입력"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="coop-input"
+                className="cowork-input"
               />
             </label>
           </div>
@@ -547,7 +547,7 @@ function MemberDetailEditor({
                 type="button"
                 disabled={reactivateMutation.isPending}
                 onClick={() => reactivateMutation.mutate()}
-                className="coop-btn-secondary w-full md:w-auto h-10 md:h-9 px-3.5 shrink-0"
+                className="cowork-btn-secondary w-full md:w-auto h-10 md:h-9 px-3.5 shrink-0"
               >
                 {reactivateMutation.isPending ? "처리 중..." : "다시 활성화"}
               </button>

@@ -4,7 +4,7 @@ import type { JSONContent } from "@tiptap/core";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 
-interface DenRichMessageViewProps {
+interface CoworkRichMessageViewProps {
   bodyText: string;
   bodyDoc: Record<string, unknown> | null;
 }
@@ -34,12 +34,12 @@ function RichCodeBlock({ lang, code }: { lang: string; code: string }) {
   };
 
   return (
-    <div className="den-md-code">
-      <div className="den-md-code-head">
-        <span className="den-md-code-lang">{lang || "text"}</span>
+    <div className="cowork-md-code">
+      <div className="cowork-md-code-head">
+        <span className="cowork-md-code-lang">{lang || "text"}</span>
         <button
           type="button"
-          className="den-md-code-copy"
+          className="cowork-md-code-copy"
           aria-label="코드 복사"
           onClick={() => void handleCopy()}
         >
@@ -129,7 +129,7 @@ function renderNode(node: JSONContent, key: string): ReactNode {
             key={key}
             to="/ontology/$entityKey"
             params={{ entityKey: id }}
-            className="den-mention-chip"
+            className="cowork-mention-chip"
             data-kind="entity"
           >
             #{label}
@@ -137,7 +137,7 @@ function renderNode(node: JSONContent, key: string): ReactNode {
         );
       }
       return (
-        <span key={key} className="den-mention-chip" data-kind={kind}>
+        <span key={key} className="cowork-mention-chip" data-kind={kind}>
           @{label}
         </span>
       );
@@ -169,7 +169,7 @@ function renderNode(node: JSONContent, key: string): ReactNode {
       );
     case "taskList":
       return (
-        <ul key={key} className="den-task-list" data-type="taskList">
+        <ul key={key} className="cowork-task-list" data-type="taskList">
           {(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}
         </ul>
       );
@@ -178,14 +178,14 @@ function renderNode(node: JSONContent, key: string): ReactNode {
       return (
         <li
           key={key}
-          className="den-task-item"
+          className="cowork-task-item"
           data-type="taskItem"
           data-checked={checked ? "true" : "false"}
         >
-          <span className="den-task-check" aria-hidden="true">
+          <span className="cowork-task-check" aria-hidden="true">
             {checked ? <Icon name="check" size={11} /> : null}
           </span>
-          <div className="den-task-body">
+          <div className="cowork-task-body">
             {(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}
           </div>
         </li>
@@ -193,7 +193,7 @@ function renderNode(node: JSONContent, key: string): ReactNode {
     }
     case "table":
       return (
-        <div key={key} className="den-md-table-wrap">
+        <div key={key} className="cowork-md-table-wrap">
           <table>
             <tbody>{(node.content ?? []).map((c, i) => renderNode(c, `${key}-${i}`))}</tbody>
           </table>
@@ -246,13 +246,13 @@ function renderNode(node: JSONContent, key: string): ReactNode {
  * 가상 스크롤 성능을 위해 Tiptap JSON(bodyDoc)을 ProseMirror 인스턴스 없이 경량 React 트리로 렌더링합니다.
  * 봇의 마크다운 응답 등 bodyDoc이 없는 메시지는 ChatMarkdown으로 자연스럽게 폴백합니다.
  */
-export function DenRichMessageView({ bodyText, bodyDoc }: DenRichMessageViewProps) {
+export function CoworkRichMessageView({ bodyText, bodyDoc }: CoworkRichMessageViewProps) {
   if (bodyDoc && bodyDoc.type === "doc" && Array.isArray(bodyDoc.content)) {
-    return <div className="den-msg-prose">{renderNode(bodyDoc as JSONContent, "doc")}</div>;
+    return <div className="cowork-msg-prose">{renderNode(bodyDoc as JSONContent, "doc")}</div>;
   }
   if (!bodyText.trim()) return null;
   return (
-    <div className="den-msg-prose">
+    <div className="cowork-msg-prose">
       <ChatMarkdown content={bodyText} />
     </div>
   );

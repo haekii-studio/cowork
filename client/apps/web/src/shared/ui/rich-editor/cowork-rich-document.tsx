@@ -21,7 +21,7 @@ import {
   type SlashCommandItem,
 } from "./slash-command-menu";
 
-interface DenRichDocumentProps {
+interface CoworkRichDocumentProps {
   value: string;
   editable?: boolean;
   placeholder?: string;
@@ -40,14 +40,14 @@ interface ActiveSlash {
  * 온톨로지 상세 문서 · 피드 게시물 · 마켓 가이드 편집에 쓰는 Tiptap 3 공용 리치 문서 에디터입니다.
  * 상단 풀 서식 툴바, 텍스트 선택 플로팅 버블, '/' 슬래시 명령 팔레트, 인라인 링크 편집을 통합 제공합니다.
  */
-export function DenRichDocument({
+export function CoworkRichDocument({
   value,
   editable = false,
   placeholder = "내용을 입력하세요. '/'를 입력해 제목, 체크리스트, 표, 코드 블록을 바로 삽입할 수 있습니다...",
   onChangeHtml,
   onChangeMarkdown,
   minHeight = 200,
-}: DenRichDocumentProps) {
+}: CoworkRichDocumentProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string>(value);
 
@@ -229,16 +229,16 @@ export function DenRichDocument({
   const inTable = editor.isActive("table");
 
   return (
-    <div ref={shellRef} className="den-rich-doc" data-editable={editable ? "" : undefined}>
+    <div ref={shellRef} className="cowork-rich-doc" data-editable={editable ? "" : undefined}>
       {editable ? (
-        <div className="den-rich-toolbar" role="toolbar" aria-label="문서 서식 도구">
+        <div className="cowork-rich-toolbar" role="toolbar" aria-label="문서 서식 도구">
           {linkBarOpen ? (
             <InlineLinkBar editor={editor} onDone={() => setLinkBarOpen(false)} />
           ) : (
             <>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("heading", { level: 2 }) ? "" : undefined}
                 aria-label="제목 2"
                 title="제목 2"
@@ -248,7 +248,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("heading", { level: 3 }) ? "" : undefined}
                 aria-label="제목 3"
                 title="제목 3"
@@ -256,10 +256,10 @@ export function DenRichDocument({
               >
                 H3
               </button>
-              <span className="den-rich-tool-sep" aria-hidden="true" />
+              <span className="cowork-rich-tool-sep" aria-hidden="true" />
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("bold") ? "" : undefined}
                 aria-label="굵게"
                 title="굵게 (Ctrl+B)"
@@ -269,7 +269,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("italic") ? "" : undefined}
                 aria-label="기울임"
                 title="기울임 (Ctrl+I)"
@@ -279,7 +279,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("underline") ? "" : undefined}
                 aria-label="밑줄"
                 title="밑줄 (Ctrl+U)"
@@ -289,7 +289,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("strike") ? "" : undefined}
                 aria-label="취소선"
                 title="취소선"
@@ -299,7 +299,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("highlight") ? "" : undefined}
                 aria-label="형광펜 강조"
                 title="형광펜 강조"
@@ -309,7 +309,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("code") ? "" : undefined}
                 aria-label="인라인 코드"
                 title="인라인 코드"
@@ -317,10 +317,10 @@ export function DenRichDocument({
               >
                 <Icon name="code" size={15} />
               </button>
-              <span className="den-rich-tool-sep" aria-hidden="true" />
+              <span className="cowork-rich-tool-sep" aria-hidden="true" />
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("taskList") ? "" : undefined}
                 aria-label="체크리스트"
                 title="체크리스트"
@@ -330,7 +330,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("bulletList") ? "" : undefined}
                 aria-label="글머리 목록"
                 title="글머리 목록"
@@ -340,7 +340,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("orderedList") ? "" : undefined}
                 aria-label="번호 목록"
                 title="번호 목록"
@@ -348,10 +348,10 @@ export function DenRichDocument({
               >
                 <Icon name="list-ordered" size={15} />
               </button>
-              <span className="den-rich-tool-sep" aria-hidden="true" />
+              <span className="cowork-rich-tool-sep" aria-hidden="true" />
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("blockquote") ? "" : undefined}
                 aria-label="인용구"
                 title="인용구"
@@ -361,7 +361,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("codeBlock") ? "" : undefined}
                 aria-label="코드 블록"
                 title="코드 블록"
@@ -371,7 +371,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={editor.isActive("link") ? "" : undefined}
                 aria-label="링크 삽입"
                 title="링크 삽입"
@@ -381,7 +381,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 data-active={inTable ? "" : undefined}
                 aria-label="표 삽입"
                 title={inTable ? "표 삭제" : "3×3 표 삽입"}
@@ -399,17 +399,17 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 aria-label="구분선"
                 title="구분선 삽입"
                 onClick={() => editor.chain().focus().setHorizontalRule().run()}
               >
                 <Icon name="divider" size={15} />
               </button>
-              <span className="den-rich-tool-sep" aria-hidden="true" />
+              <span className="cowork-rich-tool-sep" aria-hidden="true" />
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 aria-label="슬래시 명령어"
                 title="슬래시 명령어 (/)"
                 onClick={() => {
@@ -425,10 +425,10 @@ export function DenRichDocument({
               >
                 <Icon name="slash" size={15} />
               </button>
-              <span className="den-rich-tool-sep" aria-hidden="true" />
+              <span className="cowork-rich-tool-sep" aria-hidden="true" />
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 aria-label="실행 취소"
                 title="실행 취소 (Ctrl+Z)"
                 disabled={!editor.can().undo()}
@@ -438,7 +438,7 @@ export function DenRichDocument({
               </button>
               <button
                 type="button"
-                className="den-rich-tool-btn"
+                className="cowork-rich-tool-btn"
                 aria-label="다시 실행"
                 title="다시 실행 (Ctrl+Y)"
                 disabled={!editor.can().redo()}
@@ -452,38 +452,38 @@ export function DenRichDocument({
       ) : null}
 
       {editable && inTable ? (
-        <div className="den-rich-table-bar" role="toolbar" aria-label="표 편집">
+        <div className="cowork-rich-table-bar" role="toolbar" aria-label="표 편집">
           <button
             type="button"
-            className="den-rich-table-btn"
+            className="cowork-rich-table-btn"
             onClick={() => editor.chain().focus().addRowAfter().run()}
           >
             + 행 추가
           </button>
           <button
             type="button"
-            className="den-rich-table-btn"
+            className="cowork-rich-table-btn"
             onClick={() => editor.chain().focus().addColumnAfter().run()}
           >
             + 열 추가
           </button>
           <button
             type="button"
-            className="den-rich-table-btn"
+            className="cowork-rich-table-btn"
             onClick={() => editor.chain().focus().deleteRow().run()}
           >
             행 삭제
           </button>
           <button
             type="button"
-            className="den-rich-table-btn"
+            className="cowork-rich-table-btn"
             onClick={() => editor.chain().focus().deleteColumn().run()}
           >
             열 삭제
           </button>
           <button
             type="button"
-            className="den-rich-table-btn"
+            className="cowork-rich-table-btn"
             data-danger=""
             onClick={() => editor.chain().focus().deleteTable().run()}
           >
@@ -506,7 +506,7 @@ export function DenRichDocument({
       ) : null}
 
       <div
-        className="den-rich-doc-body den-doc-markdown"
+        className="cowork-rich-doc-body cowork-doc-markdown"
         style={editable ? { minHeight: `${minHeight}px` } : undefined}
       >
         <EditorContent editor={editor} />

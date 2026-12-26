@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MessagingWorkspace } from "@/features/messaging/messaging-workspace";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 
 export const Route = createFileRoute("/_app/messages/")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.messagingRooms,
-      queryFn: () => denApi.messaging.listRooms(),
+      queryKey: coworkQueryKeys.messagingRooms,
+      queryFn: () => coworkApi.messaging.listRooms(),
     }),
   component: MessagesIndexPage,
 });

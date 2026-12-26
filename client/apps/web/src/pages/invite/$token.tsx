@@ -3,10 +3,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel } from "@/shared/lib/permissions";
-import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/invite/$token")({
   component: InviteAcceptPage,
@@ -31,7 +31,7 @@ function InviteAcceptPage() {
 
   const inspectQuery = useQuery({
     queryKey: ["invitation", "public", token],
-    queryFn: () => denApi.invitations.inspect(token),
+    queryFn: () => coworkApi.invitations.inspect(token),
     enabled: !isPreview,
     retry: false,
   });
@@ -57,11 +57,11 @@ function InviteAcceptPage() {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      const user = await denApi.invitations.accept(token, {
+      const user = await coworkApi.invitations.accept(token, {
         displayName: displayName.trim(),
         password,
       });
-      queryClient.setQueryData(denQueryKeys.me, user);
+      queryClient.setQueryData(coworkQueryKeys.me, user);
       toast.show({
         title: `${user.displayName}님, 워크스페이스에 합류했어요`,
         color: "success",
@@ -86,7 +86,7 @@ function InviteAcceptPage() {
       mobileOverlapClass="-mt-6"
       footer={
         <div className="flex items-center gap-2 shrink-0">
-          <CoopEntryBrandMark branding={branding} />
+          <CoworkEntryBrandMark branding={branding} />
           <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
         </div>
       }
@@ -112,7 +112,7 @@ function InviteAcceptPage() {
                 : "만료되었거나 유효하지 않은 초대 링크예요."}
             </p>
           </Callout>
-          <Link to="/login" className="coop-btn-secondary h-11 w-full text-[14px]">
+          <Link to="/login" className="cowork-btn-secondary h-11 w-full text-[14px]">
             로그인 화면으로 이동
           </Link>
         </div>
@@ -135,7 +135,7 @@ function InviteAcceptPage() {
             <span className="text-[13px] font-medium text-normal">이름</span>
             <input
               type="text"
-              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
               placeholder="예: 이서연"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -149,7 +149,7 @@ function InviteAcceptPage() {
               type="password"
               minLength={12}
               autoComplete="new-password"
-              className="coop-input h-12 md:h-11 px-4 md:px-3.5"
+              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
               placeholder="영문·숫자 포함 12자 이상"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

@@ -37,7 +37,7 @@ export class ProjectController {
   }
 
   @Get(":slug/snippets")
-  @ApiOperation({ summary: "로컬 .mcp.json 및 2중 격리용 .den-project.json 스니펫 생성" })
+  @ApiOperation({ summary: "로컬 .mcp.json 및 2중 격리용 .cowork-project.json 스니펫 생성" })
   getSnippets(@Param("slug") slug: string): Promise<ProjectSnippetsView> {
     return this.projectService.getSnippets(slug);
   }

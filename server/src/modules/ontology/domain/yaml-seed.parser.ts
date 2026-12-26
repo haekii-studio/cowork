@@ -28,7 +28,7 @@ const KNOWN_SECTIONS: ReadonlyArray<SectionSpec> = [
 ];
 
 /**
- * 구 hq 저장소의 map/*.yaml 포맷을 Den 레이어 1 시드 엔티티 배열로 정규화합니다.
+ * 구 hq 저장소의 map/*.yaml 포맷을 Cowork 레이어 1 시드 엔티티 배열로 정규화합니다.
  */
 export function parseHqLayer1YamlDocuments(
   files: ReadonlyArray<{ filename: string; content: string }>,

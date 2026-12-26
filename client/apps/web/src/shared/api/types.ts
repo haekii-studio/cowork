@@ -1475,7 +1475,7 @@ export type MessagingWsEvent =
   | { type: "notification.created"; notification: NotificationView };
 
 // ============================================================================
-// Co-op 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)
+// Cowork 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)
 // ============================================================================
 
 export type GitProvider = "github" | "gitlab" | "gitea";

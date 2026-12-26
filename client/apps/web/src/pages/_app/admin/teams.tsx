@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import {
   TEAM_QUICK_TEMPLATES,
@@ -13,13 +13,13 @@ import {
   type TeamQuickTemplate,
   type TeamTreeRow,
 } from "@/features/admin/team-extras-adapter";
-import { DEFAULT_BRANDING, denApi, denQueryKeys } from "@/shared/api/den-api";
+import { DEFAULT_BRANDING, coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { TeamView } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import { DenEmptyState } from "@/shared/ui/den-empty-state";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 
@@ -32,16 +32,16 @@ export const Route = createFileRoute("/_app/admin/teams")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.teams,
-        queryFn: () => denApi.teams.list(),
+        queryKey: coworkQueryKeys.teams,
+        queryFn: () => coworkApi.teams.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.users,
-        queryFn: () => denApi.auth.listUsers(),
+        queryKey: coworkQueryKeys.users,
+        queryFn: () => coworkApi.auth.listUsers(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.branding,
-        queryFn: () => denApi.branding.get(),
+        queryKey: coworkQueryKeys.branding,
+        queryFn: () => coworkApi.branding.get(),
       }),
     ]),
   component: AdminTeamsPage,
@@ -234,19 +234,19 @@ function AdminTeamsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const isMobile = useIsMobile();
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
 
   const teamsQuery = useQuery({
-    queryKey: denQueryKeys.teams,
-    queryFn: () => denApi.teams.list(),
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
   });
   const usersQuery = useQuery({
-    queryKey: denQueryKeys.users,
-    queryFn: () => denApi.auth.listUsers(),
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
   });
   const brandingQuery = useQuery({
-    queryKey: denQueryKeys.branding,
-    queryFn: () => denApi.branding.get(),
+    queryKey: coworkQueryKeys.branding,
+    queryFn: () => coworkApi.branding.get(),
   });
 
   const teams = useMemo(() => teamsQuery.data?.items ?? [], [teamsQuery.data?.items]);
@@ -323,11 +323,11 @@ function AdminTeamsPage() {
   const reorderMutation = useMutation({
     mutationFn: async (updates: Array<{ id: string; position: number }>) => {
       await Promise.all(
-        updates.map((u) => denApi.teams.update(u.id, { position: u.position })),
+        updates.map((u) => coworkApi.teams.update(u.id, { position: u.position })),
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
       toast.show({ title: "팀 순서를 변경했어요.", color: "success" });
     },
     onError: (err) => {
@@ -339,10 +339,10 @@ function AdminTeamsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => denApi.teams.remove(id),
+    mutationFn: (id: string) => coworkApi.teams.remove(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
       toast.show({ title: "팀을 삭제했어요.", color: "success" });
       setDeleteTarget(null);
     },
@@ -459,7 +459,7 @@ function AdminTeamsPage() {
 
   if (teamsQuery.isPending && teams.length === 0) {
     return (
-      <div className="coop-v2-page items-center justify-center py-24">
+      <div className="cowork-v2-page items-center justify-center py-24">
         <Spinner />
       </div>
     );
@@ -468,13 +468,13 @@ function AdminTeamsPage() {
   // 4-T0 / 4-T0M: 0개 빈 상태 (상단 CTA · 검색 · 보기 전환 탭 숨김)
   if (teams.length === 0) {
     return (
-      <div className="coop-v2-page">
-        <header className="coop-mobile-bar md:hidden">
-          <div className="coop-mobile-bar-left">
+      <div className="cowork-v2-page">
+        <header className="cowork-mobile-bar md:hidden">
+          <div className="cowork-mobile-bar-left">
             <Link
               to="/admin"
               aria-label="설정 목록으로 돌아가기"
-              className="coop-liquid-glass-btn"
+              className="cowork-liquid-glass-btn"
             >
               <Icon name="arrow-left" size={18} />
             </Link>
@@ -499,7 +499,7 @@ function AdminTeamsPage() {
 
           <div className="flex-1 flex flex-col justify-center md:flex-none md:justify-start gap-5 md:gap-6 md:pt-8">
             <div>
-              <DenEmptyState
+              <CoworkEmptyState
                 kind="empty"
                 title="아직 만든 팀이 없어요"
                 description="필요할 때 팀을 만들어 소속을 나눌 수 있어요."
@@ -572,14 +572,14 @@ function AdminTeamsPage() {
       : "멤버 계정과 문서는 그대로 유지돼요. 되돌릴 수 없으니 신중하게 확인해 주세요.";
 
   return (
-    <div className="coop-v2-page" ref={menuContainerRef}>
+    <div className="cowork-v2-page" ref={menuContainerRef}>
       {/* 모바일 플로팅 56px 헤더 */}
-      <header className="coop-mobile-bar md:hidden">
-        <div className="coop-mobile-bar-left">
+      <header className="cowork-mobile-bar md:hidden">
+        <div className="cowork-mobile-bar-left">
           <Link
             to="/admin"
             aria-label="설정 목록으로 돌아가기"
-            className="coop-liquid-glass-btn"
+            className="cowork-liquid-glass-btn"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -587,7 +587,7 @@ function AdminTeamsPage() {
             팀
           </h1>
         </div>
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           {viewMode === "list" ? (
             <button
               type="button"
@@ -597,7 +597,7 @@ function AdminTeamsPage() {
                 setMobileSearchOpen((prev) => !prev);
                 if (mobileSearchOpen) setSearchText("");
               }}
-              className="coop-liquid-glass-btn"
+              className="cowork-liquid-glass-btn"
             >
               <Icon name="search" size={17} />
             </button>
@@ -606,7 +606,7 @@ function AdminTeamsPage() {
             type="button"
             aria-label="팀 만들기"
             onClick={() => openCreateModal()}
-            className="coop-liquid-primary-pill w-9 h-9 px-0 rounded-full"
+            className="cowork-liquid-primary-pill w-9 h-9 px-0 rounded-full"
           >
             <Icon name="plus" size={17} />
           </button>
@@ -631,7 +631,7 @@ function AdminTeamsPage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="팀 검색"
-              className="coop-input h-9 pl-9 pr-8"
+              className="cowork-input h-9 pl-9 pr-8"
               autoFocus
             />
             {searchText ? (
@@ -665,7 +665,7 @@ function AdminTeamsPage() {
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="coop-liquid-primary-pill px-4 shrink-0"
+            className="cowork-liquid-primary-pill px-4 shrink-0"
           >
             <Icon name="plus" size={15} />
             <span>팀 만들기</span>
@@ -684,7 +684,7 @@ function AdminTeamsPage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="검색"
-              className="coop-input h-9 pl-9 pr-8"
+              className="cowork-input h-9 pl-9 pr-8"
             />
             {searchText ? (
               <button
@@ -707,7 +707,7 @@ function AdminTeamsPage() {
           {/* 데스크톱 오픈 캔버스 테이블 */}
           <div className="hidden md:block px-10 pb-12">
             <div className="-mx-3.5">
-              <table className="coop-table" aria-label="팀 목록">
+              <table className="cowork-table" aria-label="팀 목록">
                 <thead>
                   <tr>
                     <th scope="col" className="w-[50%]">
@@ -945,12 +945,12 @@ function AdminTeamsPage() {
                           </button>
 
                           {openMenuId === team.id ? (
-                            <div className="coop-menu-popover absolute right-3.5 top-[48px] z-30">
+                            <div className="cowork-menu-popover absolute right-3.5 top-[48px] z-30">
                               <Link
                                 to="/admin/teams/$teamId"
                                 params={{ teamId: team.id }}
                                 onClick={() => setOpenMenuId(null)}
-                                className="coop-menu-item no-underline"
+                                className="cowork-menu-item no-underline"
                               >
                                 <Icon name="edit" size={14} />
                                 <span>상세 보기</span>
@@ -961,7 +961,7 @@ function AdminTeamsPage() {
                                   setOpenMenuId(null);
                                   openCreateModal({ parentId: team.id });
                                 }}
-                                className="coop-menu-item"
+                                className="cowork-menu-item"
                               >
                                 <Icon name="plus" size={14} />
                                 <span>하위 팀 추가</span>
@@ -973,7 +973,7 @@ function AdminTeamsPage() {
                                   setOpenMenuId(null);
                                   setDeleteTarget(row);
                                 }}
-                                className="coop-menu-item"
+                                className="cowork-menu-item"
                               >
                                 <Icon name="trash" size={14} />
                                 <span>삭제</span>
@@ -989,7 +989,7 @@ function AdminTeamsPage() {
 
               {visibleListRows.length === 0 ? (
                 <div className="pt-4">
-                  <DenEmptyState
+                  <CoworkEmptyState
                     kind="search"
                     layout="compact"
                     title={
@@ -1002,7 +1002,7 @@ function AdminTeamsPage() {
                       <button
                         type="button"
                         onClick={() => setSearchText("")}
-                        className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                        className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                       >
                         <Icon name="refresh" size={14} />
                         <span>검색어 초기화</span>
@@ -1018,7 +1018,7 @@ function AdminTeamsPage() {
           <div className="md:hidden pb-10">
             {visibleListRows.length === 0 ? (
               <div className="px-5 pt-4">
-                <DenEmptyState
+                <CoworkEmptyState
                   kind="search"
                   layout="compact"
                   title={
@@ -1031,7 +1031,7 @@ function AdminTeamsPage() {
                     <button
                       type="button"
                       onClick={() => setSearchText("")}
-                      className="coop-btn-secondary h-9 px-3.5 text-[13px]"
+                      className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                     >
                       <Icon name="refresh" size={14} />
                       <span>검색어 초기화</span>
@@ -1209,7 +1209,7 @@ function AdminTeamsPage() {
         <div className="md:px-10 md:pb-12 flex-1 flex flex-col">
           <section
             aria-label="팀 조직도"
-            className="coop-dot-stage relative w-full overflow-auto md:rounded-box md:border md:border-surface/80 min-h-[calc(100dvh-118px)] md:min-h-[540px]"
+            className="cowork-dot-stage relative w-full overflow-auto md:rounded-box md:border md:border-surface/80 min-h-[calc(100dvh-118px)] md:min-h-[540px]"
           >
             <div
               className="relative mx-auto origin-top"
@@ -1269,7 +1269,7 @@ function AdminTeamsPage() {
                   />
                 </svg>
                 <span className="text-[12.5px] md:text-[13.5px] font-semibold tracking-[-0.02em] text-normal whitespace-nowrap">
-                  {branding.name || "Co-op"}
+                  {branding.name || "Cowork"}
                 </span>
               </div>
 

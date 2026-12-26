@@ -7,9 +7,9 @@ import type {
   ProviderInstallMethod,
   ProviderUpdateItem,
   UpdateChannel,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { getDesktopBridge, isDesktopRuntime, openExternalUrl } from "@/shared/platform/runtime";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import {
@@ -104,7 +104,7 @@ export function DesktopUpdatesSettingsView() {
         title="업데이트"
         mobileTitle="업데이트"
         backTo="/account"
-        description="Co-op 데스크톱 앱과 로컬 CLI 프로바이더 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
+        description="Cowork 데스크톱 앱과 로컬 CLI 프로바이더 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
       >
         <Callout color="info">
           <p>웹 브라우저에서는 서버 배포 버전이 자동으로 적용돼요.</p>
@@ -159,12 +159,12 @@ export function DesktopUpdatesSettingsView() {
       title="업데이트"
       mobileTitle="업데이트"
       backTo="/account"
-      description="Co-op 데스크톱 앱과 PC에 설치된 로컬 프로바이더 CLI(Claude · Codex · Antigravity)를 한곳에서 최신 상태로 유지해요."
+      description="Cowork 데스크톱 앱과 PC에 설치된 로컬 프로바이더 CLI(Claude · Codex · Antigravity)를 한곳에서 최신 상태로 유지해요."
       headerAction={
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            className="coop-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
+            className="cowork-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
             disabled={checkingAll || Boolean(snapshot?.updatingAll)}
             onClick={() => void handleCheckAll()}
           >
@@ -187,10 +187,10 @@ export function DesktopUpdatesSettingsView() {
         </div>
       }
     >
-      {/* Co-op 데스크톱 앱 자체 업데이트 */}
-      <section aria-label="Co-op 데스크톱 앱" className="flex flex-col gap-3">
+      {/* Cowork 데스크톱 앱 자체 업데이트 */}
+      <section aria-label="Cowork 데스크톱 앱" className="flex flex-col gap-3">
         <h2 className="text-[12px] font-semibold tracking-[0.02em] text-quiet m-0">
-          Co-op 데스크톱 앱
+          Cowork 데스크톱 앱
         </h2>
 
         {!appState ? (
@@ -203,7 +203,7 @@ export function DesktopUpdatesSettingsView() {
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[14.5px] font-semibold text-normal">Co-op Desktop</span>
+                  <span className="text-[14.5px] font-semibold text-normal">Cowork Desktop</span>
                   <span className="text-[12px] font-mono text-quiet">v{appState.currentVersion}</span>
                   <span
                     className={`inline-flex items-center h-5 px-2 rounded-full text-[11px] font-medium ${appMeta.className}`}
@@ -253,7 +253,7 @@ export function DesktopUpdatesSettingsView() {
                 ) : appState.releaseUrl && !appState.canAutoInstall ? (
                   <button
                     type="button"
-                    className="coop-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
+                    className="cowork-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
                     onClick={() => void openExternalUrl(appState.releaseUrl!)}
                   >
                     <Icon name="external-link" size={13} />
@@ -268,7 +268,7 @@ export function DesktopUpdatesSettingsView() {
                 <ProgressBar
                   value={appState.downloadPercent ?? 0}
                   max={100}
-                  label="Co-op 데스크톱 앱 다운로드 진행률"
+                  label="Cowork 데스크톱 앱 다운로드 진행률"
                 />
                 <div className="flex items-center justify-between text-[11.5px] font-mono text-quiet">
                   <span>{appState.downloadPercent ?? 0}%</span>
@@ -370,7 +370,7 @@ export function DesktopUpdatesSettingsView() {
                         className={
                           item.status === "update_available"
                             ? "h-8 px-3 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12.5px] font-medium inline-flex items-center gap-1.5"
-                            : "coop-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
+                            : "cowork-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
                         }
                         disabled={isBusy || Boolean(snapshot?.updatingAll)}
                         onClick={() => void updateLocalProviderCli(kind)}
@@ -449,7 +449,7 @@ export function DesktopUpdatesSettingsView() {
                   앱 실행 시와 주기적으로 데스크톱 앱 및 로컬 프로바이더 새 버전을 확인해요.
                 </span>
               </div>
-              <CoopToggle
+              <CoworkToggle
                 checked={settings.autoCheck}
                 ariaLabel="자동 업데이트 확인"
                 onChange={(next) => void updateUpdaterSettings({ autoCheck: next })}
@@ -465,7 +465,7 @@ export function DesktopUpdatesSettingsView() {
                   패키징된 설치판에서 새 릴리스를 발견하면 백그라운드에서 미리 내려받아요.
                 </span>
               </div>
-              <CoopToggle
+              <CoworkToggle
                 checked={settings.autoDownload}
                 ariaLabel="데스크톱 앱 자동 다운로드"
                 onChange={(next) => void updateUpdaterSettings({ autoDownload: next })}
@@ -503,7 +503,7 @@ export function DesktopUpdatesSettingsView() {
                   실행 중인 로컬 대화가 없을 때 새 버전이 있는 CLI 에이전트를 자동으로 업데이트해요.
                 </span>
               </div>
-              <CoopToggle
+              <CoworkToggle
                 checked={settings.autoUpdateProviders}
                 ariaLabel="유휴 시 로컬 프로바이더 자동 업데이트"
                 onChange={(next) => void updateUpdaterSettings({ autoUpdateProviders: next })}

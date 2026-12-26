@@ -5,15 +5,17 @@ import type { HostIdentityGuard } from "./host-client.js";
 import type { SecureCatalogStore } from "./secure-catalog.js";
 
 export const APP_HOST = "app";
-export const PROD_APP_SCHEME = "coop";
-export const DEV_APP_SCHEME = "coop-dev";
-const HOST_PROXY_PREFIX = "/__coop_host/";
+export const PROD_APP_SCHEME = "cowork";
+export const DEV_APP_SCHEME = "cowork-dev";
+const HOST_PROXY_PREFIX = "/__cowork_host/";
 const ALLOWED_PROXY_PATH_PREFIXES = ["/api/", "/oauth/", "/manifest.webmanifest", "/brand/"];
 const ALLOWED_REQUEST_HEADERS = new Set([
   "content-type",
   "accept",
   "if-none-match",
   "range",
+  "x-cowork-auth-mode",
+  "x-cowork-device-id",
   "x-coop-auth-mode",
   "x-coop-device-id",
   "authorization",
@@ -161,7 +163,7 @@ async function proxyToDevServer(request: Request, devServerUrl: string): Promise
   } catch (err: unknown) {
     const detail = err instanceof Error ? err.message : "Vite 개발 서버에 연결할 수 없습니다.";
     return new Response(
-      `<!doctype html><html lang="ko"><meta charset="utf-8"><title>Co-op Desktop</title><body style="font-family:system-ui;padding:32px;background:#14161b;color:#f5f6f8;"><h1>개발 서버 연결 대기 중</h1><p>${detail}</p></body></html>`,
+      `<!doctype html><html lang="ko"><meta charset="utf-8"><title>Cowork Desktop</title><body style="font-family:system-ui;padding:32px;background:#14161b;color:#f5f6f8;"><h1>개발 서버 연결 대기 중</h1><p>${detail}</p></body></html>`,
       { status: 502, headers: { "content-type": "text/html; charset=utf-8" } },
     );
   }
@@ -187,7 +189,7 @@ function isPublicAuthOrBrandingPath(upstreamPath: string): boolean {
   return upstreamPath.startsWith("/api/v1/auth/login/") || upstreamPath.startsWith("/brand/");
 }
 
-async function proxyToCoopHost(
+async function proxyToCoworkHost(
   request: Request,
   parsedUrl: URL,
   options: {
@@ -220,7 +222,7 @@ async function proxyToCoopHost(
   const catalog = await options.catalogStore.getCachedSnapshot();
   const profile = catalog.profiles[connectionId];
   if (!profile) {
-    return jsonProblemResponse(404, "HOST_NOT_FOUND", "Not Found", "등록되지 않은 Co-op 호스트입니다.");
+    return jsonProblemResponse(404, "HOST_NOT_FOUND", "Not Found", "등록되지 않은 Cowork 호스트입니다.");
   }
 
   const credential = catalog.credentials[connectionId];
@@ -231,9 +233,9 @@ async function proxyToCoopHost(
       headers.set(key, value);
     }
   });
-  headers.set("User-Agent", `Co-op Desktop/${options.appVersion} (${process.platform})`);
-  if (!headers.has("x-coop-device-id") && catalog.deviceId) {
-    headers.set("X-Coop-Device-Id", catalog.deviceId);
+  headers.set("User-Agent", `Cowork Desktop/${options.appVersion} (${process.platform})`);
+  if (!headers.has("x-cowork-device-id") && !headers.has("x-coop-device-id") && catalog.deviceId) {
+    headers.set("X-Cowork-Device-Id", catalog.deviceId);
   }
 
   const isPublic = isPublicAuthOrBrandingPath(upstreamPath);
@@ -273,7 +275,7 @@ async function proxyToCoopHost(
   try {
     upstreamRes = await fetch(upstreamUrl.toString(), init);
   } catch (err: unknown) {
-    const detail = err instanceof Error ? err.message : "Co-op 호스트에 연결하지 못했습니다.";
+    const detail = err instanceof Error ? err.message : "Cowork 호스트에 연결하지 못했습니다.";
     return jsonProblemResponse(502, "HOST_UNREACHABLE", "Bad Gateway", detail);
   }
 
@@ -310,7 +312,7 @@ export function registerAppProtocolHandler(options: {
   protocol.handle(scheme, async (request) => {
     const parsed = new URL(request.url);
     if (parsed.host === APP_HOST && parsed.pathname.startsWith(HOST_PROXY_PREFIX)) {
-      return proxyToCoopHost(request, parsed, {
+      return proxyToCoworkHost(request, parsed, {
         catalogStore: options.catalogStore,
         hostGuard: options.hostGuard,
         appVersion: options.appVersion,

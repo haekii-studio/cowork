@@ -5,14 +5,14 @@ import { AppManifest } from "../src/modules/catalog/domain/app/app-manifest";
 import {
   detectAppSecurityEscalation,
   extractWebhookPushInfo,
-  parseCoopAppJson,
+  parseCoworkAppJson,
   verifyGitWebhookSignature,
-} from "../src/modules/catalog/domain/git-connection/coop-app-manifest.policy";
+} from "../src/modules/catalog/domain/git-connection/cowork-app-manifest.policy";
 import { GitConnection } from "../src/modules/catalog/domain/git-connection/git-connection";
 
 const FIXED_NOW = new Date("2026-12-21T03:00:00.000Z");
 
-describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
+describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
   it("GitConnection은 baseUrl 변경 시 새 토큰 없이 기존 토큰 재사용을 차단한다(SSRF 자격증명 유출 방지)", () => {
     const conn = GitConnection.create({
       id: "conn-1",
@@ -24,7 +24,7 @@ describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
       tokenEncrypted: "enc-old",
       tokenHint: "glpa...1234",
       webhookSecretEncrypted: "enc-wh",
-      webhookSecretHint: "coop...9999",
+      webhookSecretHint: "cowork...9999",
       createdBy: "user-1",
       now: FIXED_NOW,
     });
@@ -71,7 +71,7 @@ describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
     ).toThrow(DomainRuleViolation);
   });
 
-  it("coop-app.json을 정규화하고 스코프 증가·Origin 변경 시 재승인 사유를 정확히 탐지한다", () => {
+  it("cowork-app.json을 정규화하고 스코프 증가·Origin 변경 시 재승인 사유를 정확히 탐지한다", () => {
     const raw = JSON.stringify({
       schemaVersion: 1,
       slug: "hohocowork-hr",
@@ -87,7 +87,7 @@ describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
       tags: ["HR", "Payroll"],
     });
 
-    const parsed = parseCoopAppJson(raw, "coop-app.json");
+    const parsed = parseCoworkAppJson(raw, "cowork-app.json");
     expect(parsed.slug).toBe("hohocowork-hr");
     expect(parsed.capabilities).toEqual(["ui", "mcp", "a2ui"]);
     expect(parsed.allowedOrigins).toEqual(["https://hr.example.com"]);
@@ -116,23 +116,23 @@ describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
     expect(manifest.isAccessibleTo("member", [])).toBe(true);
 
     // 동일 도메인 경로 변경 및 설명 업데이트는 재승인 불필요
-    const safeUpdate = parseCoopAppJson(
+    const safeUpdate = parseCoworkAppJson(
       JSON.stringify({
         ...JSON.parse(raw),
         launchUrl: "https://hr.example.com/v2/app",
       }),
-      "coop-app.json",
+      "cowork-app.json",
     );
     expect(detectAppSecurityEscalation(manifest, safeUpdate)).toEqual([]);
 
     // 스코프 증가 + Origin 변경은 즉시 보안 승격으로 탐지
-    const escalated = parseCoopAppJson(
+    const escalated = parseCoworkAppJson(
       JSON.stringify({
         ...JSON.parse(raw),
         launchUrl: "https://evil-hr.example.net/app",
         requestedScopes: ["identity:read", "notifications:write", "files:write"],
       }),
-      "coop-app.json",
+      "cowork-app.json",
     );
     const reasons = detectAppSecurityEscalation(manifest, escalated);
     expect(reasons.length).toBeGreaterThanOrEqual(2);
@@ -176,11 +176,11 @@ describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
   });
 
   it("GitHub · GitLab · Gitea 웹훅 서명과 푸시 메타데이터를 정확히 검증한다", () => {
-    const secret = "coop_wh_test_secret_123456";
+    const secret = "cowork_wh_test_secret_123456";
     const body = JSON.stringify({
       ref: "refs/heads/main",
       after: "deadbeef1234",
-      repository: { full_name: "haekii-studio/coop-app" },
+      repository: { full_name: "haekii-studio/cowork-app" },
     });
     const hmacHex = crypto.createHmac("sha256", secret).update(body, "utf8").digest("hex");
 
@@ -221,7 +221,7 @@ describe("Co-op 다중 Git 호스팅 도메인 및 보안 정책", () => {
 
     const ghPush = extractWebhookPushInfo("github", JSON.parse(body));
     expect(ghPush).toEqual({
-      repoFullName: "haekii-studio/coop-app",
+      repoFullName: "haekii-studio/cowork-app",
       ref: "refs/heads/main",
       commitSha: "deadbeef1234",
     });

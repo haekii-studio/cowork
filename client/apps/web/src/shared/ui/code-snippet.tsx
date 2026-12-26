@@ -31,10 +31,10 @@ export function CodeSnippet({ title, description, code }: CodeSnippetProps) {
       variant="outlined"
       size="m"
       header={
-        <div className="den-row-between">
+        <div className="cowork-row-between">
           <div>
             <strong>{title}</strong>
-            {description ? <div className="den-muted">{description}</div> : null}
+            {description ? <div className="cowork-muted">{description}</div> : null}
           </div>
           <Button variant="outlined" size="s" onClick={() => void handleCopy()}>
             복사
@@ -42,7 +42,7 @@ export function CodeSnippet({ title, description, code }: CodeSnippetProps) {
         </div>
       }
     >
-      <pre className="den-code">{code}</pre>
+      <pre className="cowork-code">{code}</pre>
     </Card>
   );
 }

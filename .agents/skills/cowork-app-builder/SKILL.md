@@ -1,17 +1,17 @@
 ---
-name: den-app-builder
-description: Den 인앱 플랫폼(ADR-0007) 규격에 맞춰 외부 미니앱(Tier 1 무인증 · Tier 2 OAuth 2.0 PKCE SSO + 파운데이션 API)을 설계·구현·등록할 때 사용합니다.
+name: cowork-app-builder
+description: Cowork 인앱 플랫폼(ADR-0007) 규격에 맞춰 외부 미니앱(Tier 1 무인증 · Tier 2 OAuth 2.0 PKCE SSO + 파운데이션 API)을 설계·구현·등록할 때 사용합니다.
 ---
 
-# Den 인앱 빌더 가이드
+# Cowork 인앱 빌더 가이드
 
-Den은 사내·팀용 미니앱을 외부 서버(또는 별도 포트)에서 독립 운영하되, **Den 워크스페이스 안에서 하나의 앱처럼 실행·인증·알림·파일 저장을 통합**할 수 있는 인앱 플랫폼입니다.
+Cowork은 사내·팀용 미니앱을 외부 서버(또는 별도 포트)에서 독립 운영하되, **Cowork 워크스페이스 안에서 하나의 앱처럼 실행·인증·알림·파일 저장을 통합**할 수 있는 인앱 플랫폼입니다.
 
 ## 1. 인증 단계 선택
 
 | 단계 | `authMode` | 적합한 앱 | 동작 |
 | --- | --- | --- | --- |
-| **Tier 1** | `"none"` | 사내 계산기, 단순 현황판, 정적 도구 | Den iframe으로 즉시 로드 (`postMessage`로 테마·딥링크 수신) |
+| **Tier 1** | `"none"` | 사내 계산기, 단순 현황판, 정적 도구 | Cowork iframe으로 즉시 로드 (`postMessage`로 테마·딥링크 수신) |
 | **Tier 2** | `"oauth"` | 근태·연차, 회의실 예약, 결재, 팀 도구 | OAuth 2.0 Authorization Code + PKCE(S256) 1클릭 승인 후 파운데이션 API 호출 |
 
 ## 2. 인앱 등록 규격 (`POST /api/v1/apps`)
@@ -29,13 +29,13 @@ Den은 사내·팀용 미니앱을 외부 서버(또는 별도 포트)에서 독
 }
 ```
 
-- `adminUrl`을 지정하고 조직 전체(`org`)로 설치하면 Den `/admin/*` 사이드바의 **설치된 앱 관리** 섹션에 자동으로 메뉴가 나타납니다.
-- 앱 내부 역할(예: 연차 승인권자)은 Den 평면 그룹과 섞지 않고, 앱 자체 DB에서 `(iss, sub)` 기준으로 관리합니다.
+- `adminUrl`을 지정하고 조직 전체(`org`)로 설치하면 Cowork `/admin/*` 사이드바의 **설치된 앱 관리** 섹션에 자동으로 메뉴가 나타납니다.
+- 앱 내부 역할(예: 연차 승인권자)은 Cowork 평면 그룹과 섞지 않고, 앱 자체 DB에서 `(iss, sub)` 기준으로 관리합니다.
 - `authMode: "oauth"` 등록 직후 1회 반환되는 `clientId` / `clientSecret`을 앱 서버 환경 변수에 보관합니다.
 
-## 3. 호스트 ↔ 인앱 브리지 규약 (`sdk/den-app-sdk/index.ts`)
+## 3. 호스트 ↔ 인앱 브리지 규약 (`sdk/cowork-app-sdk/index.ts`)
 
-1. 인앱 로드 직후 `bridge.ready()` 호출 → 호스트가 `den:host:init` (`mode`, `deepLinkPath`, `user`) 응답.
+1. 인앱 로드 직후 `bridge.ready()` 호출 → 호스트가 `cowork:host:init` (`mode`, `deepLinkPath`, `user`) 응답.
 2. 로그인이 필요하면 `bridge.requestAuth({ clientId, scopes })` 호출 → 호스트가 1클릭 동의 시트 표시 후 `code` + `codeVerifier` 반환.
 3. 인앱이 `POST <DEN_URL>/api/v1/oauth/token`으로 `accessToken` 교환 후 파운데이션 API 호출:
    - `GET /api/v1/oauth/userinfo`: `{ iss, sub, email, displayName, role, groups }`

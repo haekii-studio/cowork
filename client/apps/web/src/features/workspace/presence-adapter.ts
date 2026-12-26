@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type { PresenceStatus, UserPreferencesView } from "@/shared/api/types";
 
 export type { PresenceStatus };
@@ -34,8 +34,8 @@ const DEFAULT_PRESENCE: UserPresenceState = {
  */
 export function useMyPresence(): UserPresenceState {
   const { data } = useQuery({
-    queryKey: denQueryKeys.myPreferences,
-    queryFn: () => denApi.auth.getMyPreferences(),
+    queryKey: coworkQueryKeys.myPreferences,
+    queryFn: () => coworkApi.auth.getMyPreferences(),
     staleTime: 30_000,
   });
 
@@ -55,15 +55,15 @@ export function useUpdateMyPresence() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: (patch: Partial<Omit<UserPresenceState, "updatedAt">>) =>
-      denApi.auth.updateMyPreferences({
+      coworkApi.auth.updateMyPreferences({
         ...(patch.status !== undefined ? { presenceStatus: patch.status } : {}),
         ...(patch.message !== undefined ? { statusMessage: patch.message } : {}),
         ...(patch.clearLabel !== undefined ? { statusClearLabel: patch.clearLabel } : {}),
       }),
     onSuccess: (updated: UserPreferencesView) => {
-      queryClient.setQueryData(denQueryKeys.myPreferences, updated);
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingDirectory });
+      queryClient.setQueryData(coworkQueryKeys.myPreferences, updated);
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
     },
   });
 

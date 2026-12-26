@@ -4,7 +4,7 @@ import { ALL_OAUTH_SCOPES, type OAuthScope } from "../../../identity";
 import type { AppAuthMode, AppCapability, AppManifest } from "../app/app-manifest";
 import type { GitProvider } from "./git-connection";
 
-export interface ParsedCoopAppManifest {
+export interface ParsedCoworkAppManifest {
   schemaVersion: number;
   slug: string;
   title: string;
@@ -50,9 +50,9 @@ function parseOptionalHttpUrl(raw: unknown, field: string, sourcePath: string): 
 }
 
 /**
- * 저장소의 coop-app.json을 파싱·검증해 Co-op 인앱 매니페스트 규격으로 정규화합니다.
+ * 저장소의 cowork-app.json(또는 하위 호환 coop-app.json)을 파싱·검증해 Cowork 인앱 매니페스트 규격으로 정규화합니다.
  */
-export function parseCoopAppJson(rawJson: string, sourcePath: string): ParsedCoopAppManifest {
+export function parseCoworkAppJson(rawJson: string, sourcePath: string): ParsedCoworkAppManifest {
   let doc: unknown;
   try {
     doc = JSON.parse(rawJson);
@@ -178,7 +178,7 @@ function originOf(url: string | null): string | null {
 }
 
 /**
- * 이미 승인·설치된 인앱에 대해 Git 푸시로 전달된 새 coop-app.json이 보안 경계(스코프 증가 또는 Origin 변경)를 넘는지 판정합니다.
+ * 이미 승인·설치된 인앱에 대해 Git 푸시로 전달된 새 cowork-app.json이 보안 경계(스코프 증가 또는 Origin 변경)를 넘는지 판정합니다.
  * 빈 배열이 아니면 자동 반영을 차단하고 관리자 재승인 대기로 전환해야 합니다.
  */
 export function detectAppSecurityEscalation(
@@ -187,7 +187,7 @@ export function detectAppSecurityEscalation(
     "launchUrl" | "adminUrl" | "mcpUrl" | "allowedOrigins" | "authMode" | "requestedScopes"
   >,
   incoming: Pick<
-    ParsedCoopAppManifest,
+    ParsedCoworkAppManifest,
     "launchUrl" | "adminUrl" | "mcpUrl" | "allowedOrigins" | "authMode" | "requestedScopes"
   >,
 ): string[] {

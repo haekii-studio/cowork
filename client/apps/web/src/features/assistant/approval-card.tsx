@@ -30,24 +30,24 @@ export function ApprovalCard({ approval, busy = false, onDecide }: ApprovalCardP
   const entries = Object.entries(approval.toolArgs ?? {});
 
   return (
-    <div className="den-approval-card" data-status={approval.status}>
-      <div className="den-approval-head">
-        <div className="den-approval-title-group">
+    <div className="cowork-approval-card" data-status={approval.status}>
+      <div className="cowork-approval-head">
+        <div className="cowork-approval-title-group">
           <Icon name="shield" variant="duotone" size={15} />
-          <strong className="den-approval-title">{approval.title}</strong>
-          <span className="den-mono den-muted">{approval.toolName}</span>
+          <strong className="cowork-approval-title">{approval.title}</strong>
+          <span className="cowork-mono cowork-muted">{approval.toolName}</span>
         </div>
         <Badge color={meta.color} variant="filled" size="xs" shape="pill">
           {meta.label}
         </Badge>
       </div>
 
-      {approval.summary ? <p className="den-approval-summary">{approval.summary}</p> : null}
+      {approval.summary ? <p className="cowork-approval-summary">{approval.summary}</p> : null}
 
       {entries.length > 0 ? (
-        <dl className="den-approval-kv">
+        <dl className="cowork-approval-kv">
           {entries.slice(0, 6).map(([key, val]) => (
-            <div key={key} className="den-approval-kv-item">
+            <div key={key} className="cowork-approval-kv-item">
               <dt>{key}</dt>
               <dd>{formatArgValue(val)}</dd>
             </div>
@@ -55,10 +55,10 @@ export function ApprovalCard({ approval, busy = false, onDecide }: ApprovalCardP
         </dl>
       ) : null}
 
-      <div className="den-approval-foot">
+      <div className="cowork-approval-foot">
         {approval.status === "pending" ? (
           <>
-            <div className="den-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+            <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
               <Button
                 variant="accent"
                 color="brand"
@@ -79,13 +79,13 @@ export function ApprovalCard({ approval, busy = false, onDecide }: ApprovalCardP
                 거절
               </Button>
             </div>
-            <details className="den-approval-raw">
+            <details className="cowork-approval-raw">
               <summary>원본 JSON</summary>
-              <pre className="den-code">{JSON.stringify(approval.toolArgs, null, 2)}</pre>
+              <pre className="cowork-code">{JSON.stringify(approval.toolArgs, null, 2)}</pre>
             </details>
           </>
         ) : (
-          <span className="den-muted">
+          <span className="cowork-muted">
             {approval.resultSummary ??
               (approval.status === "rejected" ? "사용자가 실행을 거절했습니다." : "처리됨")}
           </span>

@@ -1,5 +1,5 @@
-appId: org.haekii.coop.desktop
-productName: Co-op
+appId: org.haekii.cowork.desktop
+productName: Cowork
 copyright: Copyright © Haekii Studio
 npmRebuild: false
 
@@ -19,7 +19,7 @@ artifactName: "${productName}-${version}-${os}-${arch}.${ext}"
 publish:
   provider: github
   owner: haekii-studio
-  repo: co-op
+  repo: cowork
 
 generateUpdatesFilesForAllChannels: true
 

@@ -11,4 +11,9 @@ dist
 .codex
 coverage
 *.log
+.cowork-sync-cache
+.cowork-uploads
+.cowork-blobs
 .den-sync-cache
+.den-uploads
+.den-blobs

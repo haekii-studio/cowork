@@ -20,7 +20,7 @@ export class GitFeedFetcherImpl implements GitFeedFetcher {
     gitRef: string;
     paths: ReadonlyArray<string>;
   }): Promise<GitFeedFetchResult> {
-    const workdirRoot = path.resolve(getEnv().DEN_SYNC_WORKDIR);
+    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
     const targetDir = path.join(workdirRoot, `${params.sourceSlug}-${Date.now()}`);
 

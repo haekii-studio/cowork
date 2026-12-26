@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 
 export const Route = createFileRoute("/_app/inbox")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.notifications(false),
-      queryFn: () => denApi.notifications.list({ limit: 80 }),
+      queryKey: coworkQueryKeys.notifications(false),
+      queryFn: () => coworkApi.notifications.list({ limit: 80 }),
     }),
   component: InboxPage,
 });

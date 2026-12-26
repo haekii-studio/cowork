@@ -1,22 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MessagingWorkspace } from "@/features/messaging/messaging-workspace";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 
 export const Route = createFileRoute("/_app/messages/$roomId")({
   loader: ({ context, params }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.messagingRooms,
-        queryFn: () => denApi.messaging.listRooms(),
+        queryKey: coworkQueryKeys.messagingRooms,
+        queryFn: () => coworkApi.messaging.listRooms(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.messagingRoom(params.roomId),
-        queryFn: () => denApi.messaging.getRoom(params.roomId),
+        queryKey: coworkQueryKeys.messagingRoom(params.roomId),
+        queryFn: () => coworkApi.messaging.getRoom(params.roomId),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: denQueryKeys.messagingMessages(params.roomId),
-        queryFn: () => denApi.messaging.listMessages(params.roomId, { limit: 50 }),
+        queryKey: coworkQueryKeys.messagingMessages(params.roomId),
+        queryFn: () => coworkApi.messaging.listMessages(params.roomId, { limit: 50 }),
       }),
     ]),
   component: MessagesRoomPage,

@@ -71,11 +71,11 @@ export function SkillGraphView({
   };
 
   return (
-    <div className="coop-graph-shell">
-      <div className="coop-graph-canvas-wrap">
-        <div className="coop-graph-scroll">
+    <div className="cowork-graph-shell">
+      <div className="cowork-graph-canvas-wrap">
+        <div className="cowork-graph-scroll">
           <div
-            className="coop-graph-stage"
+            className="cowork-graph-stage"
             style={{
               width: `${graph.width}px`,
               height: `${graph.height}px`,
@@ -83,7 +83,7 @@ export function SkillGraphView({
             }}
           >
             <svg
-              className="coop-graph-edges"
+              className="cowork-graph-edges"
               viewBox={`0 0 ${graph.width} ${graph.height}`}
               width={graph.width}
               height={graph.height}
@@ -104,7 +104,7 @@ export function SkillGraphView({
                   <g key={edge.id}>
                     <path
                       d={d}
-                      className="coop-graph-edge"
+                      className="cowork-graph-edge"
                       data-hot={isHot ? "" : undefined}
                       data-explicit={edge.explicit ? "" : undefined}
                     />
@@ -112,14 +112,14 @@ export function SkillGraphView({
                       cx={sx}
                       cy={sy}
                       r={3.2}
-                      className="coop-graph-port"
+                      className="cowork-graph-port"
                       data-hot={isHot ? "" : undefined}
                     />
                     <circle
                       cx={tx}
                       cy={ty}
                       r={3.2}
-                      className="coop-graph-port"
+                      className="cowork-graph-port"
                       data-hot={isHot ? "" : undefined}
                     />
                   </g>
@@ -133,7 +133,7 @@ export function SkillGraphView({
                 <button
                   key={node.id}
                   type="button"
-                  className="coop-graph-node"
+                  className="cowork-graph-node"
                   data-kind={node.kind}
                   data-selected={isSelected ? "" : undefined}
                   style={{
@@ -147,26 +147,26 @@ export function SkillGraphView({
                     if (node.filePath) onOpenFileInReader(node.filePath);
                   }}
                 >
-                  <div className="coop-graph-node-head">
-                    <span className="coop-graph-node-pill" data-kind={node.kind}>
+                  <div className="cowork-graph-node-head">
+                    <span className="cowork-graph-node-pill" data-kind={node.kind}>
                       {node.roleLabel}
                     </span>
-                    <span className="coop-graph-node-meta">{node.meta}</span>
+                    <span className="cowork-graph-node-meta">{node.meta}</span>
                   </div>
-                  <div className="coop-graph-node-title den-mono" title={node.id}>
+                  <div className="cowork-graph-node-title cowork-mono" title={node.id}>
                     {node.label}
                   </div>
-                  <p className="coop-graph-node-summary">{node.summary}</p>
+                  <p className="cowork-graph-node-summary">{node.summary}</p>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="coop-graph-zoom" role="toolbar" aria-label="관계 맵 확대 축소">
+        <div className="cowork-graph-zoom" role="toolbar" aria-label="관계 맵 확대 축소">
           <button
             type="button"
-            className="coop-graph-zoom-btn"
+            className="cowork-graph-zoom-btn"
             aria-label="축소"
             onClick={() => adjustZoom(-10)}
           >
@@ -174,7 +174,7 @@ export function SkillGraphView({
           </button>
           <button
             type="button"
-            className="coop-graph-zoom-val"
+            className="cowork-graph-zoom-val"
             title="100%로 초기화"
             onClick={() => setZoom(100)}
           >
@@ -182,7 +182,7 @@ export function SkillGraphView({
           </button>
           <button
             type="button"
-            className="coop-graph-zoom-btn"
+            className="cowork-graph-zoom-btn"
             aria-label="확대"
             onClick={() => adjustZoom(10)}
           >
@@ -192,11 +192,11 @@ export function SkillGraphView({
       </div>
 
       {/* 우측 선택 노드 인스펙터 */}
-      <aside className="coop-graph-inspector" aria-label="선택한 지침 노드 정보">
+      <aside className="cowork-graph-inspector" aria-label="선택한 지침 노드 정보">
         {activeNode ? (
           <>
-            <div className="coop-graph-insp-top">
-              <div className="den-row" style={{ gap: "6px", flexWrap: "wrap" }}>
+            <div className="cowork-graph-insp-top">
+              <div className="cowork-row" style={{ gap: "6px", flexWrap: "wrap" }}>
                 <Badge
                   color={
                     activeNode.kind === "entry"
@@ -210,30 +210,30 @@ export function SkillGraphView({
                 >
                   {activeNode.roleLabel}
                 </Badge>
-                <span className="den-muted" style={{ fontSize: "var(--hkui-sys-font-size-2xs)" }}>
+                <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-2xs)" }}>
                   {activeNode.meta}
                 </span>
               </div>
 
-              <h3 className="coop-graph-insp-title den-mono">{activeNode.label}</h3>
-              <p className="coop-graph-insp-path den-mono">{activeNode.subPath}</p>
-              <p className="coop-graph-insp-desc">{activeNode.summary}</p>
+              <h3 className="cowork-graph-insp-title cowork-mono">{activeNode.label}</h3>
+              <p className="cowork-graph-insp-path cowork-mono">{activeNode.subPath}</p>
+              <p className="cowork-graph-insp-desc">{activeNode.summary}</p>
 
               {outgoing.length > 0 ? (
-                <div className="coop-reader-insp-section">
-                  <div className="coop-reader-rail-head">
+                <div className="cowork-reader-insp-section">
+                  <div className="cowork-reader-rail-head">
                     <span>참조하는 대상 ({outgoing.length})</span>
                   </div>
-                  <div className="coop-reader-rel-list">
+                  <div className="cowork-reader-rel-list">
                     {outgoing.map((item) => (
                       <button
                         key={item.node.id}
                         type="button"
-                        className="coop-reader-rel-item"
+                        className="cowork-reader-rel-item"
                         onClick={() => onSelectNode(item.node.id)}
                       >
-                        <span className="coop-reader-rel-name den-mono">{item.node.label}</span>
-                        <span className="coop-reader-rel-hint">{item.label}</span>
+                        <span className="cowork-reader-rel-name cowork-mono">{item.node.label}</span>
+                        <span className="cowork-reader-rel-hint">{item.label}</span>
                       </button>
                     ))}
                   </div>
@@ -241,20 +241,20 @@ export function SkillGraphView({
               ) : null}
 
               {incoming.length > 0 ? (
-                <div className="coop-reader-insp-section">
-                  <div className="coop-reader-rail-head">
+                <div className="cowork-reader-insp-section">
+                  <div className="cowork-reader-rail-head">
                     <span>이 문서를 참조함 ({incoming.length})</span>
                   </div>
-                  <div className="coop-reader-rel-list">
+                  <div className="cowork-reader-rel-list">
                     {incoming.map((item) => (
                       <button
                         key={item.node.id}
                         type="button"
-                        className="coop-reader-rel-item"
+                        className="cowork-reader-rel-item"
                         onClick={() => onSelectNode(item.node.id)}
                       >
-                        <span className="coop-reader-rel-name den-mono">{item.node.label}</span>
-                        <span className="coop-reader-rel-hint">{item.label}</span>
+                        <span className="cowork-reader-rel-name cowork-mono">{item.node.label}</span>
+                        <span className="cowork-reader-rel-hint">{item.label}</span>
                       </button>
                     ))}
                   </div>
@@ -262,7 +262,7 @@ export function SkillGraphView({
               ) : null}
             </div>
 
-            <div className="coop-graph-insp-footer">
+            <div className="cowork-graph-insp-footer">
               {activeNode.filePath ? (
                 <Button
                   type="button"

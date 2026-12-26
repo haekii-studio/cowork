@@ -1,6 +1,6 @@
 import path from "node:path";
 import { BrowserWindow, app, session, shell } from "electron";
-import { DESKTOP_IPC_CHANNELS } from "@coop/desktop-contract";
+import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract";
 import { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { HostIdentityGuard } from "./host-client.js";
 import { readWindowState, registerIpcHandlers } from "./ipc.js";
@@ -19,7 +19,10 @@ import { SecureCatalogStore, configureLinuxSecretStore } from "./secure-catalog.
 import { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
 import { attachWindowStatePersistence, loadWindowBounds } from "./window-state.js";
 
-const devServerUrl = process.env.COOP_DEV_SERVER_URL?.trim() || null;
+const devServerUrl =
+  process.env.COWORK_DEV_SERVER_URL?.trim() ||
+  process.env.COOP_DEV_SERVER_URL?.trim() ||
+  null;
 const isDev = Boolean(devServerUrl);
 const appScheme = getAppScheme(isDev);
 const appOriginUrl = getAppOriginUrl(isDev);
@@ -80,7 +83,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     backgroundColor: "#14161b",
-    title: "Co-op",
+    title: "Cowork",
     titleBarStyle: isMac ? "hiddenInset" : "hidden",
     ...(isMac
       ? {}

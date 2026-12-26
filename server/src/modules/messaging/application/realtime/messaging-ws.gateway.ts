@@ -128,7 +128,10 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
 
     const cookieMap = req.cookies as Record<string, string | undefined> | undefined;
     const sessionToken =
-      cookieMap?.den_session ?? MessagingWsGateway.extractCookieValue(req.headers.cookie, "den_session");
+      cookieMap?.cowork_session ??
+      MessagingWsGateway.extractCookieValue(req.headers.cookie, "cowork_session") ??
+      cookieMap?.den_session ??
+      MessagingWsGateway.extractCookieValue(req.headers.cookie, "den_session");
     if (!sessionToken) return null;
     return this.identity.authenticateSessionToken(sessionToken, req.ip ?? null);
   }

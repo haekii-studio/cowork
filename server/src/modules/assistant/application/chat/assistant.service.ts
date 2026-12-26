@@ -489,7 +489,7 @@ export class AssistantService {
       const created = await this.feed.publishSystemPost({
         authorType: "agent",
         authorName: profile.name,
-        authorHandle: `@bot-${slugHandle || "den"}`,
+        authorHandle: `@bot-${slugHandle || "cowork"}`,
         authorAvatarStyle: "aura",
         authorBadge: profile.scope === "org" ? "조직 봇 보고" : "봇 루틴 보고",
         postKind: "agent_report",
@@ -1234,7 +1234,7 @@ export class AssistantService {
 
     if (chosen) {
       const env = getEnv();
-      const masterSecret = env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+      const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
       const apiKey = decryptSecret(chosen.apiKeyEncrypted, masterSecret);
       return {
         providerType: chosen.providerType,
@@ -1245,15 +1245,15 @@ export class AssistantService {
     }
 
     const env = getEnv();
-    if (env.DEN_LLM_PROVIDER && env.DEN_LLM_API_KEY) {
+    if (env.COWORK_LLM_PROVIDER && env.COWORK_LLM_API_KEY) {
       return {
-        providerType: env.DEN_LLM_PROVIDER,
+        providerType: env.COWORK_LLM_PROVIDER,
         model:
           profile.preferredModel ||
-          env.DEN_LLM_MODEL ||
-          AssistantService.defaultModelFor(env.DEN_LLM_PROVIDER),
-        apiKey: env.DEN_LLM_API_KEY,
-        baseUrl: env.DEN_LLM_BASE_URL ?? null,
+          env.COWORK_LLM_MODEL ||
+          AssistantService.defaultModelFor(env.COWORK_LLM_PROVIDER),
+        apiKey: env.COWORK_LLM_API_KEY,
+        baseUrl: env.COWORK_LLM_BASE_URL ?? null,
       };
     }
 
@@ -1302,17 +1302,17 @@ export class AssistantService {
     }
 
     const env = getEnv();
-    if (env.DEN_LLM_PROVIDER && env.DEN_LLM_API_KEY) {
+    if (env.COWORK_LLM_PROVIDER && env.COWORK_LLM_API_KEY) {
       return {
         configured: true,
         source: "env",
         providerId: null,
         providerName: "환경변수 기본 프로바이더",
-        providerType: env.DEN_LLM_PROVIDER,
+        providerType: env.COWORK_LLM_PROVIDER,
         model:
           profile.preferredModel ||
-          env.DEN_LLM_MODEL ||
-          AssistantService.defaultModelFor(env.DEN_LLM_PROVIDER),
+          env.COWORK_LLM_MODEL ||
+          AssistantService.defaultModelFor(env.COWORK_LLM_PROVIDER),
       };
     }
 

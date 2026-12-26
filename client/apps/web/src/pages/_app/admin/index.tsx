@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { meQueryOptions } from "@/shared/api/den-api";
+import { meQueryOptions } from "@/shared/api/cowork-api";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
@@ -53,7 +53,7 @@ function AdminSettingsIndexPage() {
             {item.label}
           </span>
         </div>
-        <span className="coop-settings-mobile-row-end" aria-hidden="true">
+        <span className="cowork-settings-mobile-row-end" aria-hidden="true">
           <Icon name="chevron-right" size={16} />
         </span>
       </>
@@ -61,7 +61,7 @@ function AdminSettingsIndexPage() {
 
     if (item.disabled) {
       return (
-        <span key={key} className="coop-settings-mobile-row" aria-disabled="true">
+        <span key={key} className="cowork-settings-mobile-row" aria-disabled="true">
           {inner}
         </span>
       );
@@ -72,7 +72,7 @@ function AdminSettingsIndexPage() {
         key={key}
         to={item.to}
         search={item.search as never}
-        className="coop-settings-mobile-row active:bg-surface-raised transition-colors"
+        className="cowork-settings-mobile-row active:bg-surface-raised transition-colors"
       >
         {inner}
       </Link>
@@ -80,19 +80,19 @@ function AdminSettingsIndexPage() {
   };
 
   return (
-    <div className="coop-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
-      <header className="coop-mobile-bar" data-surface="lowered">
-        <div className="coop-mobile-bar-left">
+    <div className="cowork-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
+      <header className="cowork-mobile-bar" data-surface="lowered">
+        <div className="cowork-mobile-bar-left">
           <h1 className="text-[20px] leading-[26px] tracking-[-0.025em] font-bold text-normal pl-1">
             설정
           </h1>
         </div>
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           <button
             type="button"
             aria-label="설정 닫기"
             onClick={handleClose}
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="close" size={17} />
           </button>
@@ -135,10 +135,10 @@ function AdminSettingsIndexPage() {
           <section
             key={group.label}
             aria-label={`${group.label} 설정`}
-            className="coop-settings-mobile-group"
+            className="cowork-settings-mobile-group"
           >
-            <h2 className="coop-settings-mobile-group-label">{group.label}</h2>
-            <div className="coop-settings-mobile-card">{group.items.map(renderRow)}</div>
+            <h2 className="cowork-settings-mobile-group-label">{group.label}</h2>
+            <div className="cowork-settings-mobile-card">{group.items.map(renderRow)}</div>
           </section>
         ))}
       </div>

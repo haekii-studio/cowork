@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Button } from "@haekii-studio/ui-react";
 import { AdminLlmPanel, type AdminLlmPanelHandle } from "@/features/admin/admin-llm-panel";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -13,8 +13,8 @@ export const Route = createFileRoute("/_app/admin/llm")({
   },
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: denQueryKeys.llmProviders,
-      queryFn: () => denApi.llmProviders.list(),
+      queryKey: coworkQueryKeys.llmProviders,
+      queryFn: () => coworkApi.llmProviders.list(),
     }),
   component: AdminLlmKeysPage,
 });
@@ -39,13 +39,13 @@ function AdminLlmKeysPage() {
           color="brand"
           variant="accent"
           size="s"
-          className="den-header-mobile-circle"
+          className="cowork-header-mobile-circle"
           aria-label="API 키 연결"
           title="API 키 연결"
           start={<Icon name="plus" size={18} />}
           onClick={() => llmPanelRef.current?.openCreate()}
         >
-          <span className="den-desktop-only">API 키 연결</span>
+          <span className="cowork-desktop-only">API 키 연결</span>
         </Button>
       }
     >

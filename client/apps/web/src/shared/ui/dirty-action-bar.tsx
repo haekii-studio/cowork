@@ -24,7 +24,7 @@ export function DirtyActionBar({
   if (!dirty) return null;
 
   return (
-    <div role="region" aria-label="저장하지 않은 변경 사항" className="coop-dirty-action-bar">
+    <div role="region" aria-label="저장하지 않은 변경 사항" className="cowork-dirty-action-bar">
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="w-2 h-2 rounded-full bg-brand shrink-0" aria-hidden="true" />
         <span className="text-[13px] font-medium text-normal truncate">{message}</span>

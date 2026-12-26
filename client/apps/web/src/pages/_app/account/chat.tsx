@@ -7,7 +7,7 @@ import {
   useSavePreferencesMutation,
   type AccountChatPrefs,
 } from "@/features/account/account-prefs-adapter";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
@@ -178,7 +178,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
               공유한 링크 카드와 긴 코드 블록의 자동 줄바꿈을 표시해요.
             </span>
           </div>
-          <CoopToggle
+          <CoworkToggle
             checked={draft.linkPreviews && draft.codeWrap}
             ariaLabel="링크 미리보기 및 코드 줄바꿈"
             onChange={(next) =>
@@ -204,7 +204,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                 끄면 1줄 요약으로 접혀서 깔끔하게 보여요.
               </span>
             </div>
-            <CoopToggle
+            <CoworkToggle
               checked={draft.expandThinking}
               ariaLabel="생각 과정 기본 펼침"
               onChange={(next) => setDraft((prev) => ({ ...prev, expandThinking: next }))}
@@ -218,7 +218,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                 에이전트가 호출한 인자와 결과 미리보기를 표시해요.
               </span>
             </div>
-            <CoopToggle
+            <CoworkToggle
               checked={draft.showToolPayload}
               ariaLabel="도구 입출력 상세 표시"
               onChange={(next) => setDraft((prev) => ({ ...prev, showToolPayload: next }))}
@@ -232,7 +232,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                 응답 하단에 사용한 모델 이름과 응답 시간을 함께 보여 줘요.
               </span>
             </div>
-            <CoopToggle
+            <CoworkToggle
               checked={draft.showModelMeta}
               ariaLabel="모델 및 소요 시간 메타 표시"
               onChange={(next) => setDraft((prev) => ({ ...prev, showModelMeta: next }))}
@@ -274,7 +274,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                 <button
                   type="button"
                   onClick={() => revokeToolGrant(grant.id, grant.toolName)}
-                  className="coop-btn-secondary h-8 px-3 text-danger shrink-0"
+                  className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
                 >
                   철회
                 </button>

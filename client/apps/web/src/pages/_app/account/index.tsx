@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   extractProfilePrefs,
   useMyPreferencesQuery,
@@ -16,7 +16,7 @@ import {
   useMyPresence,
   useUpdateMyPresence,
 } from "@/features/workspace/presence-adapter";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
@@ -55,7 +55,7 @@ function AccountIndexPage() {
 
 function AccountMobileMenu() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const myPresence = useMyPresence();
   const navigate = useNavigate();
   const isAdmin = isAdminRole(user.role);
@@ -66,19 +66,19 @@ function AccountMobileMenu() {
     path === "/account" ? "/account/profile" : path;
 
   return (
-    <div className="coop-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
-      <header className="coop-mobile-bar" data-surface="lowered">
-        <div className="coop-mobile-bar-left">
+    <div className="cowork-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
+      <header className="cowork-mobile-bar" data-surface="lowered">
+        <div className="cowork-mobile-bar-left">
           <h1 className="text-[20px] leading-[26px] tracking-[-0.025em] font-bold text-normal pl-1">
             내 설정
           </h1>
         </div>
-        <div className="coop-mobile-bar-right">
+        <div className="cowork-mobile-bar-right">
           <button
             type="button"
             aria-label="설정 닫기"
             onClick={() => void navigate({ to: "/messages" })}
-            className="coop-liquid-glass-btn shrink-0"
+            className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="close" size={17} />
           </button>
@@ -109,13 +109,13 @@ function AccountMobileMenu() {
           </div>
         </div>
 
-        <section aria-label="개인 설정 메뉴" className="coop-settings-mobile-group">
-          <div className="coop-settings-mobile-card">
+        <section aria-label="개인 설정 메뉴" className="cowork-settings-mobile-group">
+          <div className="cowork-settings-mobile-card">
             {ACCOUNT_NAV_ITEMS.filter((item) => !item.desktopOnly || isDesktopRuntime()).map((item) => (
               <Link
                 key={item.id ?? item.to}
                 to={mobileTarget(item.to)}
-                className="coop-settings-mobile-row active:bg-surface-raised transition-colors"
+                className="cowork-settings-mobile-row active:bg-surface-raised transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon name={item.icon} variant="linear" size={19} className="text-quiet shrink-0" />
@@ -123,7 +123,7 @@ function AccountMobileMenu() {
                     {item.label}
                   </span>
                 </div>
-                <span className="coop-settings-mobile-row-end" aria-hidden="true">
+                <span className="cowork-settings-mobile-row-end" aria-hidden="true">
                   <Icon name="chevron-right" size={16} />
                 </span>
               </Link>
@@ -132,11 +132,11 @@ function AccountMobileMenu() {
         </section>
 
         {isAdmin ? (
-          <section aria-label="워크스페이스 관리" className="coop-settings-mobile-group">
-            <div className="coop-settings-mobile-card">
+          <section aria-label="워크스페이스 관리" className="cowork-settings-mobile-group">
+            <div className="cowork-settings-mobile-card">
               <Link
                 to="/admin"
-                className="coop-settings-mobile-row active:bg-surface-raised transition-colors"
+                className="cowork-settings-mobile-row active:bg-surface-raised transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon name="settings" variant="linear" size={19} className="text-quiet shrink-0" />
@@ -144,7 +144,7 @@ function AccountMobileMenu() {
                     워크스페이스 관리
                   </span>
                 </div>
-                <span className="coop-settings-mobile-row-end" aria-hidden="true">
+                <span className="cowork-settings-mobile-row-end" aria-hidden="true">
                   <Icon name="chevron-right" size={16} />
                 </span>
               </Link>
@@ -176,10 +176,10 @@ function AccountProfileStatusEditor({
   user,
   savedPrefs,
 }: {
-  user: ReturnType<typeof useSuspenseQuery<Awaited<ReturnType<typeof denApi.auth.me>>>>["data"];
+  user: ReturnType<typeof useSuspenseQuery<Awaited<ReturnType<typeof coworkApi.auth.me>>>>["data"];
   savedPrefs: AccountProfilePrefs;
 }) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const myPresence = useMyPresence();
@@ -199,9 +199,9 @@ function AccountProfileStatusEditor({
     JSON.stringify(draftPrefs) !== JSON.stringify(savedPrefs);
 
   const saveTitleMutation = useMutation({
-    mutationFn: (nextTitle: string) => denApi.auth.updateMe({ title: nextTitle }),
+    mutationFn: (nextTitle: string) => coworkApi.auth.updateMe({ title: nextTitle }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: denQueryKeys.me });
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
     },
   });
 
@@ -304,7 +304,7 @@ function AccountProfileStatusEditor({
               ) : null}
             </div>
           </div>
-          <Link to="/account/display" className="coop-btn-secondary h-9 px-3.5 shrink-0">
+          <Link to="/account/display" className="cowork-btn-secondary h-9 px-3.5 shrink-0">
             아바타 스타일 변경
           </Link>
         </div>
@@ -316,7 +316,7 @@ function AccountProfileStatusEditor({
               type="text"
               value={user.displayName}
               disabled
-              className="coop-input opacity-70"
+              className="cowork-input opacity-70"
             />
             <span className="text-[11.5px] text-quiet">
               표시 이름 변경은 관리자 멤버 메뉴에서 처리해요.
@@ -330,7 +330,7 @@ function AccountProfileStatusEditor({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예: 프로덕트 엔지니어"
-              className="coop-input"
+              className="cowork-input"
             />
           </label>
 
@@ -341,7 +341,7 @@ function AccountProfileStatusEditor({
               value={draftPrefs.bio}
               onChange={(e) => setDraftPrefs((prev) => ({ ...prev, bio: e.target.value }))}
               placeholder="담당 영역이나 협업하기 편한 시간대를 짧게 적어 주세요."
-              className="coop-input !h-auto py-2.5 resize-none"
+              className="cowork-input !h-auto py-2.5 resize-none"
             />
           </label>
 
@@ -350,7 +350,7 @@ function AccountProfileStatusEditor({
             <select
               value={draftPrefs.timezone}
               onChange={(e) => setDraftPrefs((prev) => ({ ...prev, timezone: e.target.value }))}
-              className="coop-select"
+              className="cowork-select"
             >
               {TIMEZONE_OPTIONS.map((tz) => (
                 <option key={tz} value={tz}>
@@ -425,7 +425,7 @@ function AccountProfileStatusEditor({
             value={newPresetLabel}
             onChange={(e) => setNewPresetLabel(e.target.value)}
             placeholder="새 상태 문구 추가 (예: 고객 미팅 중)"
-            className="coop-input flex-1"
+            className="cowork-input flex-1"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -436,7 +436,7 @@ function AccountProfileStatusEditor({
           <select
             value={newPresetClear}
             onChange={(e) => setNewPresetClear(e.target.value)}
-            className="coop-select sm:w-[130px]"
+            className="cowork-select sm:w-[130px]"
             aria-label="자동 해제 시간"
           >
             {CLEAR_LABEL_OPTIONS.map((opt) => (
@@ -449,7 +449,7 @@ function AccountProfileStatusEditor({
             type="button"
             onClick={handleAddPreset}
             disabled={!newPresetLabel.trim()}
-            className="coop-btn-secondary h-10 px-4 shrink-0 disabled:opacity-50"
+            className="cowork-btn-secondary h-10 px-4 shrink-0 disabled:opacity-50"
           >
             추가
           </button>

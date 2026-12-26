@@ -23,7 +23,7 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   },
   {
     scope: "notifications:write",
-    label: "Co-op 통합 알림 발송",
+    label: "Cowork 통합 알림 발송",
     description: "구성원이나 그룹에게 알림과 딥링크를 보냅니다.",
     icon: "bell",
   },
@@ -60,7 +60,7 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   {
     scope: "mcp:read",
     label: "Remote MCP 연결",
-    description: "외부 개발자 에이전트가 Co-op Remote MCP 서버(/mcp)에 연결합니다.",
+    description: "외부 개발자 에이전트가 Cowork Remote MCP 서버(/mcp)에 연결합니다.",
     icon: "bolt",
   },
 ];

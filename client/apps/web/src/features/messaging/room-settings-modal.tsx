@@ -3,12 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useDenTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
 } from "@/features/workspace/bookmarks-adapter";
-import { denApi, denQueryKeys, meQueryOptions } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type {
   ChatRoomDetailView,
   DirectoryBotSummary,
@@ -17,7 +17,7 @@ import type {
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { hasPermission } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
-import { CoopToggle } from "@/shared/ui/coop-toggle";
+import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { formatFileSize } from "@/shared/ui/rich-editor/editor-utils";
@@ -94,7 +94,7 @@ function RoomSettingsModalInner({
   onClose,
   onLeftRoom,
 }: RoomSettingsModalProps) {
-  const { crew } = useDenTheme();
+  const { crew } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { data: me } = useQuery(meQueryOptions());
@@ -169,15 +169,15 @@ function RoomSettingsModalInner({
   const [inviteBotId, setInviteBotId] = useState("");
 
   const filesQuery = useQuery({
-    queryKey: denQueryKeys.messagingAttachments(room.id),
-    queryFn: () => denApi.messaging.listAttachments(room.id, 30),
+    queryKey: coworkQueryKeys.messagingAttachments(room.id),
+    queryFn: () => coworkApi.messaging.listAttachments(room.id, 30),
     enabled: open && modalKind === "dm" && activeTab === "files",
   });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (modalKind === "channel" || modalKind === "group") {
-        await denApi.messaging.updateRoom(room.id, {
+        await coworkApi.messaging.updateRoom(room.id, {
           name: name.trim() || room.title,
           description: description.trim(),
           pinned,
@@ -191,7 +191,7 @@ function RoomSettingsModalInner({
               : "group",
         });
       } else {
-        await denApi.messaging.updateRoom(room.id, {
+        await coworkApi.messaging.updateRoom(room.id, {
           pinned,
           muted: notifyMode === "mute",
           notifyMode,
@@ -207,8 +207,8 @@ function RoomSettingsModalInner({
     },
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms }),
-        queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) }),
       ]);
       toast.show({ title: "설정을 저장했어요.", color: "success" });
       onClose();
@@ -224,10 +224,10 @@ function RoomSettingsModalInner({
 
   const addMembersMutation = useMutation({
     mutationFn: (payload: { userIds?: string[]; botIds?: string[] }) =>
-      denApi.messaging.addMembers(room.id, payload),
+      coworkApi.messaging.addMembers(room.id, payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       setInviteUserId("");
       setInviteBotId("");
       toast.show({ title: "초대를 완료했어요.", color: "success" });
@@ -235,11 +235,11 @@ function RoomSettingsModalInner({
   });
 
   const removeMemberMutation = useMutation({
-    mutationFn: (memberId: string) => denApi.messaging.removeMember(room.id, memberId),
+    mutationFn: (memberId: string) => coworkApi.messaging.removeMember(room.id, memberId),
     onSuccess: (_res, memberId) => {
       const removedMe = room.members.find((m) => m.id === memberId)?.userId === currentUserId;
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
       if (removedMe) {
         toast.show({ title: "대화방에서 나왔어요.", color: "neutral" });
         onClose();
@@ -251,10 +251,10 @@ function RoomSettingsModalInner({
   });
 
   const resetContextMutation = useMutation({
-    mutationFn: () => denApi.messaging.resetContext(room.id),
+    mutationFn: () => coworkApi.messaging.resetContext(room.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingMessages(room.id) });
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
       toast.show({ title: "대화 문맥을 초기화했어요.", color: "neutral" });
     },
   });
@@ -283,7 +283,7 @@ function RoomSettingsModalInner({
 
   return (
     <ResponsiveFormDialog
-      id="coop-room-settings-dialog"
+      id="cowork-room-settings-dialog"
       open={open}
       label={modalTitle}
       size="l"
@@ -339,25 +339,25 @@ function RoomSettingsModalInner({
             {activeTab === "overview" && (modalKind === "channel" || modalKind === "group") ? (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="coop-room-edit-name" className="text-[12.5px] font-medium text-normal">
+                  <label htmlFor="cowork-room-edit-name" className="text-[12.5px] font-medium text-normal">
                     {modalKind === "channel" ? "채널 이름" : "그룹 이름"}
                   </label>
                   <input
-                    id="coop-room-edit-name"
+                    id="cowork-room-edit-name"
                     type="text"
-                    className="coop-input"
+                    className="cowork-input"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="coop-room-edit-desc" className="text-[12.5px] font-medium text-normal">
+                  <label htmlFor="cowork-room-edit-desc" className="text-[12.5px] font-medium text-normal">
                     {modalKind === "channel" ? "채널 주제" : "설명"}
                   </label>
                   <textarea
-                    id="coop-room-edit-desc"
+                    id="cowork-room-edit-desc"
                     rows={3}
-                    className="coop-input !h-auto py-2.5 resize-none"
+                    className="cowork-input !h-auto py-2.5 resize-none"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="이 대화방에서 다루는 주제를 적어 주세요."
@@ -371,7 +371,7 @@ function RoomSettingsModalInner({
                         초대받은 멤버와 에이전트만 참여할 수 있어요.
                       </div>
                     </div>
-                    <CoopToggle
+                    <CoworkToggle
                       ariaLabel="비공개 채널"
                       checked={isPrivate}
                       onChange={setIsPrivate}
@@ -388,13 +388,13 @@ function RoomSettingsModalInner({
                     </div>
                     <button
                       type="button"
-                      className="coop-btn-secondary h-8 text-danger-on-quiet"
+                      className="cowork-btn-secondary h-8 text-danger-on-quiet"
                       onClick={() => {
-                        void denApi.messaging
+                        void coworkApi.messaging
                           .updateRoom(room.id, { archived: true })
                           .then(async () => {
                             await queryClient.invalidateQueries({
-                              queryKey: denQueryKeys.messagingRooms,
+                              queryKey: coworkQueryKeys.messagingRooms,
                             });
                             toast.show({ title: "채널을 보관했어요.", color: "neutral" });
                             onClose();
@@ -422,7 +422,7 @@ function RoomSettingsModalInner({
                       자주 찾는 대화를 목록 위쪽에 고정해요.
                     </div>
                   </div>
-                  <CoopToggle
+                  <CoworkToggle
                     ariaLabel="사이드바 상단 고정"
                     checked={pinned}
                     onChange={setPinned}
@@ -470,7 +470,7 @@ function RoomSettingsModalInner({
                 {invitableUsers.length > 0 ? (
                   <div className="flex items-center gap-2">
                     <select
-                      className="coop-select flex-1"
+                      className="cowork-select flex-1"
                       value={inviteUserId}
                       onChange={(e) => setInviteUserId(e.target.value)}
                       aria-label="초대할 멤버 선택"
@@ -484,7 +484,7 @@ function RoomSettingsModalInner({
                     </select>
                     <button
                       type="button"
-                      className="coop-btn-secondary h-10"
+                      className="cowork-btn-secondary h-10"
                       disabled={!inviteUserId || addMembersMutation.isPending}
                       onClick={() => addMembersMutation.mutate({ userIds: [inviteUserId] })}
                     >
@@ -531,7 +531,7 @@ function RoomSettingsModalInner({
                 {invitableBots.length > 0 ? (
                   <div className="flex items-center gap-2">
                     <select
-                      className="coop-select flex-1"
+                      className="cowork-select flex-1"
                       value={inviteBotId}
                       onChange={(e) => setInviteBotId(e.target.value)}
                       aria-label="참여시킬 에이전트 선택"
@@ -545,7 +545,7 @@ function RoomSettingsModalInner({
                     </select>
                     <button
                       type="button"
-                      className="coop-btn-secondary h-10"
+                      className="cowork-btn-secondary h-10"
                       disabled={!inviteBotId || addMembersMutation.isPending}
                       onClick={() => addMembersMutation.mutate({ botIds: [inviteBotId] })}
                     >
@@ -576,7 +576,7 @@ function RoomSettingsModalInner({
                             <span className="text-[13.5px] font-medium text-normal truncate">
                               {m.displayName}
                             </span>
-                            <span className="coop-ai-tag" aria-label="에이전트">
+                            <span className="cowork-ai-tag" aria-label="에이전트">
                               AI
                             </span>
                           </div>
@@ -635,17 +635,17 @@ function RoomSettingsModalInner({
                   <div className="pt-1">
                     <button
                       type="button"
-                      className="coop-btn-secondary h-8"
+                      className="cowork-btn-secondary h-8"
                       onClick={() => {
-                        void denApi.messaging
+                        void coworkApi.messaging
                           .updateRoom(room.id, { roomType: "channel_private" })
                           .then(async () => {
                             await Promise.all([
                               queryClient.invalidateQueries({
-                                queryKey: denQueryKeys.messagingRooms,
+                                queryKey: coworkQueryKeys.messagingRooms,
                               }),
                               queryClient.invalidateQueries({
-                                queryKey: denQueryKeys.messagingRoom(room.id),
+                                queryKey: coworkQueryKeys.messagingRoom(room.id),
                               }),
                             ]);
                             toast.show({ title: "비공개 채널로 전환했어요.", color: "success" });
@@ -671,7 +671,7 @@ function RoomSettingsModalInner({
                     </div>
                     <button
                       type="button"
-                      className="coop-btn-secondary h-8 text-danger-on-quiet"
+                      className="cowork-btn-secondary h-8 text-danger-on-quiet"
                       onClick={() => removeMemberMutation.mutate(myMemberRow.id)}
                     >
                       나가기
@@ -694,7 +694,7 @@ function RoomSettingsModalInner({
                     <div className="text-[15px] font-semibold text-normal">{room.title}</div>
                     <div className="text-[12.5px] text-quiet">온라인 · 1:1 대화</div>
                   </div>
-                  <Link to="/org" className="coop-btn-secondary h-8" onClick={onClose}>
+                  <Link to="/org" className="cowork-btn-secondary h-8" onClick={onClose}>
                     조직에서 보기
                   </Link>
                 </div>
@@ -708,13 +708,13 @@ function RoomSettingsModalInner({
                   </div>
                   <button
                     type="button"
-                    className="coop-btn-secondary h-8"
+                    className="cowork-btn-secondary h-8"
                     onClick={() => {
-                      void denApi.messaging
+                      void coworkApi.messaging
                         .updateRoom(room.id, { hidden: true })
                         .then(async () => {
                           await queryClient.invalidateQueries({
-                            queryKey: denQueryKeys.messagingRooms,
+                            queryKey: coworkQueryKeys.messagingRooms,
                           });
                           toast.show({ title: "사이드바 목록에서 숨겼어요.", color: "neutral" });
                           onClose();
@@ -779,7 +779,7 @@ function RoomSettingsModalInner({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[14px] font-semibold text-normal">{room.title}</span>
-                      <span className="coop-ai-tag" aria-label="에이전트">
+                      <span className="cowork-ai-tag" aria-label="에이전트">
                         AI
                       </span>
                     </div>
@@ -791,7 +791,7 @@ function RoomSettingsModalInner({
                     <Link
                       to="/admin/agents/$botId"
                       params={{ botId: room.primaryBotId }}
-                      className="coop-btn-secondary h-8"
+                      className="cowork-btn-secondary h-8"
                       onClick={onClose}
                     >
                       스튜디오 편집
@@ -800,13 +800,13 @@ function RoomSettingsModalInner({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="coop-agent-override-model" className="text-[12.5px] font-medium text-normal">
+                  <label htmlFor="cowork-agent-override-model" className="text-[12.5px] font-medium text-normal">
                     이 대화의 기본 모델 오버라이드 (선택)
                   </label>
                   <input
-                    id="coop-agent-override-model"
+                    id="cowork-agent-override-model"
                     type="text"
-                    className="coop-input font-mono text-[13px]"
+                    className="cowork-input font-mono text-[13px]"
                     value={overrideModel}
                     onChange={(e) => setOverrideModel(e.target.value)}
                     placeholder="비워 두면 에이전트 기본 모델 사용"
@@ -882,7 +882,7 @@ function RoomSettingsModalInner({
                   </div>
                   <button
                     type="button"
-                    className="coop-btn-secondary h-8"
+                    className="cowork-btn-secondary h-8"
                     disabled={resetContextMutation.isPending}
                     onClick={() => resetContextMutation.mutate()}
                   >
@@ -904,7 +904,7 @@ function RoomSettingsModalInner({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-surface shrink-0">
-          <button type="button" className="coop-btn-secondary h-9" onClick={onClose}>
+          <button type="button" className="cowork-btn-secondary h-9" onClick={onClose}>
             {modalKind === "dm" && activeTab === "profile" ? "닫기" : "취소"}
           </button>
           <button

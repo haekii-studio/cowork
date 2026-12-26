@@ -5,7 +5,7 @@ import type {
   LocalProviderModelOption,
   LocalProviderThinkingLevel,
   LocalProviderToolCallSummary,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 import { resolveSpawnSpec } from "../../process/command-resolver.js";
 import { buildSanitizedChildEnv } from "../../process/env-sanitizer.js";
 import { spawnAndCollect } from "../../process/safe-spawn.js";

@@ -24,7 +24,7 @@
     - `ContextRevisionFile`에 `blobSha256`, `mimeType`, `sizeBytes`, `isBinary`, `executable` 필드 확장
   - `domain/item/catalog-item.ts`: `readonly runtime: CatalogRuntime` 추가
 - **Infrastructure**:
-  - `infrastructure/local-cas-blob.storage.ts`: `LocalCasBlobStorage` (`<DEN_BLOB_DIR>/sha256/aa/bb/<sha256>`, 임시파일 후 rename 원자적 쓰기, SHA-256 정규식 검증)
+  - `infrastructure/local-cas-blob.storage.ts`: `LocalCasBlobStorage` (`<COWORK_BLOB_DIR>/sha256/aa/bb/<sha256>`, 임시파일 후 rename 원자적 쓰기, SHA-256 정규식 검증)
 - **Application**:
   - `CatalogItemService` & `ContextDeliveryService` & `FeedSourceService`:
     - 첨부 파일 저장 시 `ArtifactBlobStoragePort.putBlob()`으로 CAS 저장 후 DB에는 매니페스트·메타만 저장
@@ -32,7 +32,7 @@
     - `GET /api/v1/catalog/skills/:slug/file/raw?path=...` 원본 바이트 스트리밍 추가
   - `AssistantService.equipItem`: `itemType === "skill"` && `detail.runtime === "workspace"`일 때 `EQUIPMENT_UNSUPPORTED` 예외 발생
 - **환경 변수 (`server/src/shared/config/env.ts`, `deploy/docker-compose.yml`)**:
-  - `DEN_BLOB_DIR` 기본 `./.den-blobs`, Docker 컨테이너 `/app/data/blobs`
+  - `COWORK_BLOB_DIR` 기본 `./.cowork-blobs` (기존 `./.den-blobs` 자동 폴백), Docker 컨테이너 `/app/data/blobs`
   - Fastify `bodyLimit`: `24 * 1024 * 1024` (다중 파일·바이너리 폴더 업로드 수용)
 
 ## 3. 프론트엔드 UI (`web/src/`)

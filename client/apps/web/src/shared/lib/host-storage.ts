@@ -9,12 +9,21 @@ export function getHostStorageKey(baseKey: string): string {
   if (!isDesktopRuntime()) return baseKey;
   const runtime = getActiveHostRuntime();
   const scope = runtime.hostId ?? runtime.connectionId ?? "none";
+  return `cowork:host:${scope}:${baseKey}`;
+}
+
+export function getLegacyHostStorageKey(baseKey: string): string {
+  if (!isDesktopRuntime()) return baseKey;
+  const runtime = getActiveHostRuntime();
+  const scope = runtime.hostId ?? runtime.connectionId ?? "none";
   return `coop:host:${scope}:${baseKey}`;
 }
 
 export function getHostStorageItem(baseKey: string): string | null {
   try {
-    return localStorage.getItem(getHostStorageKey(baseKey));
+    const primary = localStorage.getItem(getHostStorageKey(baseKey));
+    if (primary !== null) return primary;
+    return localStorage.getItem(getLegacyHostStorageKey(baseKey));
   } catch {
     return null;
   }

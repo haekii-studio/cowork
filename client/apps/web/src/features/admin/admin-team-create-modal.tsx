@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Combobox, useToast } from "@haekii-studio/ui-react";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import {
   normalizeTeamSlug,
   resolveTeamColorStyle,
@@ -84,7 +84,7 @@ export function AdminTeamCreateModal({
 
   const createMutation = useMutation({
     mutationFn: () =>
-      denApi.teams.create({
+      coworkApi.teams.create({
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim() || undefined,
@@ -95,7 +95,7 @@ export function AdminTeamCreateModal({
         position: teams.filter((t) => (t.parentId ?? "") === parentId).length,
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: denQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
       toast.show({ title: `'${created.name}' 팀을 만들었어요.`, color: "success" });
       onCreated?.(created);
       onClose();
@@ -132,13 +132,13 @@ export function AdminTeamCreateModal({
   const body = (
     <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="coop-mobile-bar border-b border-surface/70">
-          <div className="coop-mobile-bar-left min-w-0">
+        <header className="cowork-mobile-bar border-b border-surface/70">
+          <div className="cowork-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={onClose}
-              className="coop-liquid-glass-btn shrink-0"
+              className="cowork-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -201,7 +201,7 @@ export function AdminTeamCreateModal({
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="예: 개발팀"
-              className="coop-input h-11 md:h-10 flex-1 min-w-0"
+              className="cowork-input h-11 md:h-10 flex-1 min-w-0"
               autoFocus={!isMobile}
             />
           </div>
@@ -291,7 +291,7 @@ export function AdminTeamCreateModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="팀이 맡은 역할이나 범위를 짧게 적어 주세요."
-            className="coop-input h-auto py-2 resize-none"
+            className="cowork-input h-auto py-2 resize-none"
           />
         </label>
       </div>
@@ -300,7 +300,7 @@ export function AdminTeamCreateModal({
         <button
           type="button"
           onClick={onClose}
-          className="coop-btn-secondary h-11 md:h-9 px-4"
+          className="cowork-btn-secondary h-11 md:h-9 px-4"
         >
           취소
         </button>
@@ -317,7 +317,7 @@ export function AdminTeamCreateModal({
 
   return (
     <ResponsiveFormDialog
-      id="coop-team-create-modal"
+      id="cowork-team-create-modal"
       open={open}
       label="새 팀 만들기"
       onClose={onClose}

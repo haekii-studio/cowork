@@ -4,12 +4,12 @@ import { Callout, useToast } from "@haekii-studio/ui-react";
 import {
   normalizeServerUrl,
   type HostProbeBranding,
-} from "@coop/desktop-contract";
-import { denApi } from "@/shared/api/den-api";
-import { CoopEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+} from "@cowork/desktop-contract";
+import { coworkApi } from "@/shared/api/cowork-api";
+import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon } from "@/shared/ui/icon";
 import {
-  probeCoopServer,
+  probeCoworkServer,
   removeHost,
   saveProbedHostAndActivate,
   switchActiveHost,
@@ -40,7 +40,7 @@ interface VerifiedPreview {
 }
 
 /**
- * 데스크톱 전용 다중 Co-op 서버 연결 · 검증 · 관리 화면 (/connect).
+ * 데스크톱 전용 다중 Cowork 서버 연결 · 검증 · 관리 화면 (/connect).
  * 저장된 토큰 전송 전에 공개 `/api/v1/branding`의 `hostId` 및 버전을 먼저 검증합니다.
  */
 export function ConnectHostView() {
@@ -66,7 +66,7 @@ export function ConnectHostView() {
     setPreview(null);
     setProbing(true);
     try {
-      const result = await probeCoopServer(urlInput);
+      const result = await probeCoworkServer(urlInput);
       if (!result.ok) {
         setErrorMessage(result.errorMessage);
         return;
@@ -96,7 +96,7 @@ export function ConnectHostView() {
 
       let needsSetup = false;
       try {
-        const status = await denApi.auth.setupStatus();
+        const status = await coworkApi.auth.setupStatus();
         needsSetup = status.needsSetup;
       } catch {
         // 초기 상태 확인이 실패하면 로그인 화면으로 이어갑니다.
@@ -132,7 +132,7 @@ export function ConnectHostView() {
 
   return (
     <EntryStageShell
-      ariaLabel="Co-op 서버 연결"
+      ariaLabel="Cowork 서버 연결"
       tall
       centerContent={savedProfiles.length === 0 && !preview && !hostMismatch}
       mobileBannerHeight={188}
@@ -140,8 +140,8 @@ export function ConnectHostView() {
       footer={
         <>
           <div className="flex items-center gap-2">
-            <CoopEntryBrandMark useWorkspaceLogo={false} />
-            <span className="text-[13px] font-medium text-normal">Co-op Desktop</span>
+            <CoworkEntryBrandMark useWorkspaceLogo={false} />
+            <span className="text-[13px] font-medium text-normal">Cowork Desktop</span>
           </div>
           <span className="font-mono text-[11.5px] text-quiet">
             {savedProfiles.length > 0 ? `${savedProfiles.length}개 서버 등록됨` : "다중 호스트"}
@@ -151,7 +151,7 @@ export function ConnectHostView() {
     >
       <header className="flex flex-col gap-1.5">
         <h1 className="text-[24px] leading-[32px] md:text-[26px] md:leading-[34px] font-semibold tracking-[-0.025em] text-normal break-keep text-balance">
-          연결할 Co-op 서버를
+          연결할 Cowork 서버를
           <br />
           입력해 주세요
         </h1>
@@ -209,7 +209,7 @@ export function ConnectHostView() {
             <span className="text-[12px] font-medium text-quiet">앱에서 표시할 이름</span>
             <input
               type="text"
-              className="coop-input h-10 px-3"
+              className="cowork-input h-10 px-3"
               value={labelDraft}
               maxLength={120}
               onChange={(e) => setLabelDraft(e.target.value)}
@@ -268,13 +268,13 @@ export function ConnectHostView() {
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e) => void handleProbe(e)}>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-normal">Co-op 서버 주소</span>
+            <span className="text-[12.5px] font-medium text-normal">Cowork 서버 주소</span>
             <input
               type="text"
               inputMode="url"
               autoComplete="url"
-              placeholder="https://coop.company.com 또는 localhost:3000"
-              className="coop-input h-12 md:h-11 px-4 md:px-3.5 font-mono text-[13px]"
+              placeholder="https://cowork.company.com 또는 localhost:3000"
+              className="cowork-input h-12 md:h-11 px-4 md:px-3.5 font-mono text-[13px]"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               required

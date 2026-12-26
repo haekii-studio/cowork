@@ -18,7 +18,7 @@ import { NewRoomDialog } from "@/features/messaging/new-room-dialog";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { UserDock } from "@/features/workspace/user-dock";
 import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
-import { denApi, denQueryKeys } from "@/shared/api/den-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
@@ -35,7 +35,8 @@ import {
 } from "./workspace-shell-context";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
-const SIDEBAR_STORAGE_KEY = "coop:ws:sidebar-width";
+const SIDEBAR_STORAGE_KEY = "cowork:ws:sidebar-width";
+const LEGACY_SIDEBAR_STORAGE_KEY = "coop:ws:sidebar-width";
 const SIDEBAR_DEFAULT_WIDTH = 268;
 const SIDEBAR_MIN_WIDTH = 216;
 const SIDEBAR_MAX_WIDTH = 400;
@@ -56,7 +57,9 @@ function clampSidebarWidth(raw: number): number {
 function readInitialSidebarWidth(): number {
   if (typeof window === "undefined") return SIDEBAR_DEFAULT_WIDTH;
   try {
-    const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(SIDEBAR_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_SIDEBAR_STORAGE_KEY);
     if (!raw) return SIDEBAR_DEFAULT_WIDTH;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed <= 0) return SIDEBAR_DEFAULT_WIDTH;
@@ -182,29 +185,29 @@ export function AppShell({ user, children }: AppShellProps) {
   const isExploreActive = pathname === "/explore";
 
   const appsQuery = useQuery({
-    queryKey: denQueryKeys.apps,
-    queryFn: () => denApi.apps.list(),
+    queryKey: coworkQueryKeys.apps,
+    queryFn: () => coworkApi.apps.list(),
     staleTime: 30_000,
     enabled: space === "workspace",
   });
 
   const roomsQuery = useQuery({
-    queryKey: denQueryKeys.messagingRooms,
-    queryFn: () => denApi.messaging.listRooms(),
+    queryKey: coworkQueryKeys.messagingRooms,
+    queryFn: () => coworkApi.messaging.listRooms(),
     staleTime: 10_000,
     enabled: space === "workspace",
   });
 
   const directoryQuery = useQuery({
-    queryKey: denQueryKeys.messagingDirectory,
-    queryFn: () => denApi.messaging.directory(),
+    queryKey: coworkQueryKeys.messagingDirectory,
+    queryFn: () => coworkApi.messaging.directory(),
     staleTime: 30_000,
     enabled: space === "workspace" && newRoomState.open,
   });
 
   const notifSummaryQuery = useQuery({
-    queryKey: denQueryKeys.notifications(false),
-    queryFn: () => denApi.notifications.list({ limit: 20 }),
+    queryKey: coworkQueryKeys.notifications(false),
+    queryFn: () => coworkApi.notifications.list({ limit: 20 }),
     staleTime: 20_000,
     enabled: space === "workspace",
   });
@@ -262,7 +265,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const handleLogout = useCallback(async () => {
     try {
-      await denApi.auth.logout();
+      await coworkApi.auth.logout();
     } catch {
       // 서버가 오프라인이거나 토큰이 만료된 경우에도 로컬 세션 정리는 계속 진행합니다.
     }
@@ -270,7 +273,7 @@ export function AppShell({ user, children }: AppShellProps) {
       await clearActiveHostCredential();
       queryClient.clear();
     } else {
-      queryClient.removeQueries({ queryKey: denQueryKeys.me });
+      queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
     }
     toast.show({ title: "로그아웃했어요.", color: "neutral" });
     await navigate({ to: "/login" });
@@ -286,9 +289,9 @@ export function AppShell({ user, children }: AppShellProps) {
       description?: string;
       memberUserIds?: string[];
       memberBotIds?: string[];
-    }) => denApi.messaging.createOrOpenRoom(payload),
+    }) => coworkApi.messaging.createOrOpenRoom(payload),
     onSuccess: async (detail) => {
-      await queryClient.invalidateQueries({ queryKey: denQueryKeys.messagingRooms });
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       setNewRoomState((prev) => ({ ...prev, open: false }));
       await navigate({ to: "/messages/$roomId", params: { roomId: detail.id } });
     },
@@ -307,7 +310,7 @@ export function AppShell({ user, children }: AppShellProps) {
         <Button
           variant="plain"
           size="s"
-          className="den-header-icon-btn"
+          className="cowork-header-icon-btn"
           aria-label="빠른 검색"
           onClick={openSearch}
         >
@@ -380,15 +383,15 @@ export function AppShell({ user, children }: AppShellProps) {
     <WorkspaceShellProvider value={shellCtxValue}>
       <PageChromeProvider value={chromeValue}>
         <div
-          className="coop-ws-shell"
+          className="cowork-ws-shell"
           data-dragging={isResizingSidebar ? "" : undefined}
         >
-          <a href="#den-main-content" className="den-skip-link">
+          <a href="#cowork-main-content" className="cowork-skip-link">
             본문으로 건너뛰기
           </a>
 
           {isFullbleedExternalApp ? (
-            <aside className="coop-ws-app-rail-solo" aria-label="연결 제품 전환 및 내 계정">
+            <aside className="cowork-ws-app-rail-solo" aria-label="연결 제품 전환 및 내 계정">
               <div className="flex flex-col items-center gap-2">
                 <WorkspaceAppRail
                   branding={branding}
@@ -409,11 +412,11 @@ export function AppShell({ user, children }: AppShellProps) {
             </aside>
           ) : (
             <aside
-              className="coop-ws-left-cluster"
+              className="cowork-ws-left-cluster"
               aria-label="제품 전환 및 워크스페이스 내비게이션"
-              style={{ "--coop-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+              style={{ "--cowork-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
             >
-              <div className="coop-ws-left-upper">
+              <div className="cowork-ws-left-upper">
                 <WorkspaceAppRail
                   branding={branding}
                   apps={apps}
@@ -439,7 +442,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 onLogout={handleLogout}
               />
               <div
-                className="coop-ws-resizer"
+                className="cowork-ws-resizer"
                 role="separator"
                 aria-orientation="vertical"
                 aria-label="사이드바 너비 조절"
@@ -459,8 +462,8 @@ export function AppShell({ user, children }: AppShellProps) {
             </aside>
           )}
 
-          <div className="coop-ws-body">
-            <main id="den-main-content" tabIndex={-1} className="coop-ws-main">
+          <div className="cowork-ws-body">
+            <main id="cowork-main-content" tabIndex={-1} className="cowork-ws-main">
               {children}
             </main>
 

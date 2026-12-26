@@ -6,7 +6,7 @@ import {
   ConnectionCatalogDocumentSchema,
   createEmptyConnectionCatalog,
   type ConnectionCatalogDocument,
-} from "@coop/desktop-contract";
+} from "@cowork/desktop-contract";
 
 interface EncryptedCatalogEnvelope {
   version: 1;
@@ -151,7 +151,7 @@ export class SecureCatalogStore {
           : Buffer.from(serialized, "utf8").toString("base64"),
       };
       if (!canEncrypt) {
-        console.warn("[coop:desktop] safeStorage를 사용할 수 없어 기본 인코딩으로 카탈로그를 저장합니다.");
+        console.warn("[cowork:desktop] safeStorage를 사용할 수 없어 기본 인코딩으로 카탈로그를 저장합니다.");
       }
       atomicWriteFile(this.filePath, JSON.stringify(envelope));
       this.cached = validated;

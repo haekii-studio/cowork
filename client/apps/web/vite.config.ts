@@ -10,16 +10,16 @@ function bootCoverPlugin(): Plugin {
   const cover = createBootCoverMarkup();
   const initScript = createBootInitScript({
     theme: "neutral",
-    schemeStorageKey: "den:hkui:color-scheme",
-    scaleStorageKey: "den:hkui:scale",
-    brandStorageKey: "den:boot-brand:v1",
+    schemeStorageKey: "cowork:hkui:color-scheme",
+    scaleStorageKey: "cowork:hkui:scale",
+    brandStorageKey: "cowork:boot-brand:v1",
   });
 
   const surfaceInitScript =
-    `(function(){var r=document.documentElement;var m="solid",dp="flat",op=84,bl=14,sh=32;try{var rm=localStorage.getItem("coop:hkui:material");if(rm==="frost"||rm==="glass")m=rm;var rd=localStorage.getItem("coop:hkui:depth");if(rd==="raised")dp="raised";var ro=Number(localStorage.getItem("coop:hkui:surface-opacity"));if(isFinite(ro)&&ro>=50&&ro<=96)op=Math.round(ro);var rb=Number(localStorage.getItem("coop:hkui:surface-blur"));if(isFinite(rb)&&rb>=0&&rb<=32)bl=Math.round(rb);var rs=Number(localStorage.getItem("coop:hkui:shadow-strength"));if(isFinite(rs)&&rs>=0&&rs<=80)sh=Math.round(rs);}catch(_){}r.setAttribute("data-hkui-material",m);r.setAttribute("data-hkui-depth",dp);var doff=m==="glass"?12:6;r.style.setProperty("--hkui-thm-glass-opacity",op+"%");r.style.setProperty("--hkui-thm-shadow-strength",sh+"%");r.style.setProperty("--coop-surface-opacity",op+"%");r.style.setProperty("--coop-surface-opacity-dark",Math.max(38,op-doff)+"%");r.style.setProperty("--coop-surface-blur",bl+"px");})();`;
+    `(function(){function rg(k,l){try{var v=localStorage.getItem(k);return v!==null?v:localStorage.getItem(l);}catch(_){return null;}}var r=document.documentElement;var m="solid",dp="flat",op=84,bl=14,sh=32;try{var rm=rg("cowork:hkui:material","coop:hkui:material");if(rm==="frost"||rm==="glass")m=rm;var rd=rg("cowork:hkui:depth","coop:hkui:depth");if(rd==="raised")dp="raised";var ro=Number(rg("cowork:hkui:surface-opacity","coop:hkui:surface-opacity"));if(isFinite(ro)&&ro>=50&&ro<=96)op=Math.round(ro);var rb=Number(rg("cowork:hkui:surface-blur","coop:hkui:surface-blur"));if(isFinite(rb)&&rb>=0&&rb<=32)bl=Math.round(rb);var rs=Number(rg("cowork:hkui:shadow-strength","coop:hkui:shadow-strength"));if(isFinite(rs)&&rs>=0&&rs<=80)sh=Math.round(rs);}catch(_){}r.setAttribute("data-hkui-material",m);r.setAttribute("data-hkui-depth",dp);var doff=m==="glass"?12:6;r.style.setProperty("--hkui-thm-glass-opacity",op+"%");r.style.setProperty("--hkui-thm-shadow-strength",sh+"%");r.style.setProperty("--cowork-surface-opacity",op+"%");r.style.setProperty("--cowork-surface-opacity-dark",Math.max(38,op-doff)+"%");r.style.setProperty("--cowork-surface-blur",bl+"px");})();`;
 
   return {
-    name: "den-boot-cover",
+    name: "cowork-boot-cover",
     transformIndexHtml: {
       order: "pre",
       handler(html) {
@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
               registerType: "autoUpdate",
               // /manifest.webmanifest는 NestJS 서버가 워크스페이스 브랜딩에 맞춰 동적으로 생성합니다.
               manifest: false,
-              includeAssets: ["den-icon.svg", "brand/*"],
+              includeAssets: ["cowork-icon.svg", "brand/*"],
               workbox: {
                 globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
                 maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

@@ -13,9 +13,14 @@ coverage/
 *.secret
 *.secret.*
 .mcp.json
+.cowork-project.json
+.cowork-sync-cache/
+.cowork-uploads/
+.cowork-blobs/
 .den-project.json
 .den-sync-cache/
 .den-uploads/
+.den-blobs/
 
 # 도구별 스킬 심링크·사본 (.agents/skills/만 Git 추적)
 .claude/skills/
