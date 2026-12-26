@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import { ChatMarkdown } from "@/features/assistant/chat-markdown";
@@ -22,6 +22,8 @@ import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
+import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { formatFileSize } from "@/shared/ui/rich-editor/editor-utils";
 
 export interface ArtifactViewerData {
@@ -76,6 +78,15 @@ export function ParticipantsPanel({
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { setPanelResizing } = useWorkspaceShell();
+  const { setPanelNode, width, resizerProps } = useResizablePanel({
+    storageKey: "cowork:ws:aside-participants-width",
+    defaultWidth: 260,
+    minWidth: 220,
+    maxWidth: 420,
+    edge: "start",
+    onResizingChange: setPanelResizing,
+  });
   const sheetRef = useRef<HTMLDialogElement>(null);
 
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -143,10 +154,12 @@ export function ParticipantsPanel({
               <div className="flex flex-col gap-2 p-2.5 rounded-[8px] bg-surface-raised border border-surface/80">
                 {invitableUsers.length > 0 ? (
                   <div className="flex gap-1.5">
-                    <select
-                      className="cowork-select !h-8 text-[12px] flex-1"
+                    <Select
+                      size="s"
+                      className="flex-1"
                       value={inviteUserId}
                       onChange={(e) => setInviteUserId(e.target.value)}
+                      aria-label="추가할 멤버 선택"
                     >
                       <option value="">멤버 선택</option>
                       {invitableUsers.map((u) => (
@@ -154,7 +167,7 @@ export function ParticipantsPanel({
                           {u.displayName}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       type="button"
                       disabled={!inviteUserId || addMembersMutation.isPending}
@@ -167,10 +180,12 @@ export function ParticipantsPanel({
                 ) : null}
                 {invitableBots.length > 0 ? (
                   <div className="flex gap-1.5">
-                    <select
-                      className="cowork-select !h-8 text-[12px] flex-1"
+                    <Select
+                      size="s"
+                      className="flex-1"
                       value={inviteBotId}
                       onChange={(e) => setInviteBotId(e.target.value)}
+                      aria-label="추가할 에이전트 선택"
                     >
                       <option value="">에이전트 선택</option>
                       {invitableBots.map((b) => (
@@ -178,7 +193,7 @@ export function ParticipantsPanel({
                           {b.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       type="button"
                       disabled={!inviteBotId || addMembersMutation.isPending}
@@ -268,31 +283,28 @@ export function ParticipantsPanel({
 
   if (isMobile) {
     return (
-      <dialog
+      <BottomSheet
+        id="cowork-participants-sheet"
         ref={sheetRef}
-        aria-label="참여자 목록"
-        className="fixed inset-x-0 bottom-0 top-auto m-0 p-0 w-full max-w-none max-h-[75dvh] rounded-t-[20px] border-0 bg-surface flex flex-col overflow-hidden"
-        onCancel={(e) => {
-          e.preventDefault();
-          onClose();
-        }}
-        onClick={(e) => {
-          if (e.target === sheetRef.current) onClose();
-        }}
+        label="참여자 목록"
+        onClose={onClose}
       >
-        <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-          <span className="w-9 h-1 rounded-full bg-[var(--hkui-sys-color-neutral-border-normal)]" />
-        </div>
-        {body}
-      </dialog>
+        <div className="flex flex-col max-h-[72dvh] min-h-0 overflow-hidden">{body}</div>
+      </BottomSheet>
     );
   }
 
   return (
     <aside
-      className="hidden md:flex w-[260px] shrink-0 h-full bg-surface border-l border-surface flex-col"
+      ref={setPanelNode}
+      className="hidden md:flex cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex-col"
+      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
       aria-label="참여자"
     >
+      <WorkspacePanelResizer
+        {...resizerProps}
+        label="참여자 패널 너비 조절"
+      />
       {body}
     </aside>
   );
@@ -316,6 +328,15 @@ export function ThreadPanel({
   onSendReply,
 }: ThreadPanelProps) {
   const { crew } = useCoworkTheme();
+  const { setPanelResizing } = useWorkspaceShell();
+  const { setPanelNode, width, resizerProps } = useResizablePanel({
+    storageKey: "cowork:ws:aside-thread-width",
+    defaultWidth: 340,
+    minWidth: 280,
+    maxWidth: 560,
+    edge: "start",
+    onResizingChange: setPanelResizing,
+  });
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -334,9 +355,15 @@ export function ThreadPanel({
 
   return (
     <aside
-      className="fixed inset-0 z-40 md:static md:z-auto md:w-[340px] shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
+      ref={setPanelNode}
+      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto cowork-ws-aside shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
+      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
       aria-label="스레드"
     >
+      <WorkspacePanelResizer
+        {...resizerProps}
+        label="스레드 패널 너비 조절"
+      />
       <div className="h-14 px-4 border-b border-surface flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <Icon name="reply" variant="duotone" size={16} className="text-normal" />
@@ -498,6 +525,15 @@ export function SearchPinsPanel({
 }: SearchPinsPanelProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { setPanelResizing } = useWorkspaceShell();
+  const { setPanelNode, width, resizerProps } = useResizablePanel({
+    storageKey: "cowork:ws:aside-search-width",
+    defaultWidth: 340,
+    minWidth: 280,
+    maxWidth: 560,
+    edge: "start",
+    onResizingChange: setPanelResizing,
+  });
   const bookmarks = useSavedBookmarks();
   const removeMessageBookmark = useRemoveMessageBookmark();
   const [tab, setTab] = useState<SearchPinsTab>(initialTab);
@@ -597,9 +633,15 @@ export function SearchPinsPanel({
 
   return (
     <aside
-      className="fixed inset-0 z-40 md:static md:z-auto md:w-[340px] shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
+      ref={setPanelNode}
+      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto cowork-ws-aside shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
+      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
       aria-label="검색 및 고정 메시지"
     >
+      <WorkspacePanelResizer
+        {...resizerProps}
+        label="대화 도구 패널 너비 조절"
+      />
       <div className="h-14 px-4 border-b border-surface flex items-center justify-between shrink-0">
         <span className="text-[13.5px] font-semibold text-normal">대화 도구</span>
         <button
@@ -804,8 +846,9 @@ export function SearchPinsPanel({
                     </div>
                     {schedKind === "cron" ? (
                       <>
-                        <select
-                          className="cowork-select !h-8 text-[12px]"
+                        <Select
+                          size="s"
+                          aria-label="예약 반복 주기"
                           value={
                             CRON_PRESETS.some((p) => p.value === schedCron) ? schedCron : "__custom"
                           }
@@ -819,7 +862,7 @@ export function SearchPinsPanel({
                             </option>
                           ))}
                           <option value="__custom">직접 입력</option>
-                        </select>
+                        </Select>
                         <input
                           type="text"
                           className="cowork-input !h-8 text-[12px] font-mono"
@@ -836,9 +879,10 @@ export function SearchPinsPanel({
                         onChange={(e) => setSchedRunAt(e.target.value)}
                       />
                     )}
-                    <textarea
+                    <Textarea
                       rows={2}
-                      className="cowork-input !h-auto py-2 text-[12.5px] resize-none"
+                      size="s"
+                      resize="none"
                       placeholder="에이전트에게 맡길 내용"
                       value={schedPrompt}
                       onChange={(e) => setSchedPrompt(e.target.value)}
@@ -944,14 +988,30 @@ interface ArtifactSplitPanelProps {
 
 export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProps) {
   const toast = useToast();
+  const { setPanelResizing } = useWorkspaceShell();
+  const { setPanelNode, width, resizerProps } = useResizablePanel({
+    storageKey: "cowork:ws:aside-artifact-width",
+    defaultWidth: 420,
+    minWidth: 300,
+    maxWidth: 760,
+    edge: "start",
+    maxViewportRatio: 0.55,
+    onResizingChange: setPanelResizing,
+  });
   const [viewMode, setViewMode] = useState<"preview" | "raw">("preview");
   const lines = artifact.content.split(/\r?\n/).length;
 
   return (
     <aside
-      className="fixed inset-0 z-40 md:static md:z-auto md:w-[420px] shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
+      ref={setPanelNode}
+      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto cowork-ws-aside shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
+      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
       aria-label="아티팩트 뷰어"
     >
+      <WorkspacePanelResizer
+        {...resizerProps}
+        label="아티팩트 뷰어 너비 조절"
+      />
       <div className="h-14 px-4 border-b border-surface flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Icon name="document" variant="duotone" size={16} className="text-normal shrink-0" />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
@@ -7,6 +7,8 @@ import type { ChatApprovalView, NotificationView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
+import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
@@ -32,6 +34,17 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { setPanelResizing } = useWorkspaceShell();
+  const { setPanelNode, width, resizerProps } = useResizablePanel({
+    storageKey: "cowork:ws:aside-inbox-width",
+    defaultWidth: 340,
+    minWidth: 280,
+    maxWidth: 560,
+    edge: "start",
+    overlay,
+    maxViewportRatio: 0.5,
+    onResizingChange: setPanelResizing,
+  });
   const [activeTab, setActiveTab] = useState<InboxTab>("all");
   const bookmarks = useSavedBookmarks();
   const removeMessageBookmark = useRemoveMessageBookmark();
@@ -356,10 +369,16 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
 
   return (
     <aside
+      ref={setPanelNode}
       className="cowork-inbox-panel"
       data-overlay={overlay ? "true" : undefined}
+      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
       aria-label="받은함"
     >
+      <WorkspacePanelResizer
+        {...resizerProps}
+        label="받은함 패널 너비 조절"
+      />
       <div className="h-14 px-4 border-b border-surface flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <Icon name="inbox-line" variant="duotone" size={17} className="text-normal" />

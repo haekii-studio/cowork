@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Combobox, ModalDialog, Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Combobox, ModalDialog, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
@@ -554,14 +554,14 @@ function AdminTeamDetailPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] md:text-[13px] font-medium text-normal">설명</span>
-            <textarea
+            <Textarea
               rows={2}
+              resize="none"
               value={draft.description}
               onChange={(e) =>
                 setDraft((prev) => (prev ? { ...prev, description: e.target.value } : prev))
               }
               placeholder="팀이 맡은 역할이나 범위를 적어 주세요."
-              className="cowork-input h-auto py-2 resize-none"
             />
           </label>
 

@@ -135,6 +135,7 @@ export function SettingsShell({
         key={key}
         to={item.to}
         search={item.search as never}
+        activeOptions={{ exact: Boolean(item.exact) }}
         className="cowork-settings-nav-item"
         aria-current={active ? "page" : undefined}
       >
@@ -178,6 +179,7 @@ export function SettingsShell({
         key={key}
         to={item.to}
         search={item.search as never}
+        activeOptions={{ exact: Boolean(item.exact) }}
         className="cowork-settings-mobile-row"
         aria-current={active ? "page" : undefined}
         onClick={() => setMobileMenuOpen(false)}

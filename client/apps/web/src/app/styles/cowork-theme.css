@@ -525,14 +525,15 @@
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
-.cowork-settings-nav-item:hover:not([aria-disabled="true"]) {
-  background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 70%, transparent);
+.cowork-settings-nav-item:hover:not([aria-disabled="true"]):not([aria-current="page"]) {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-normal) 45%, transparent);
   color: var(--hkui-sys-color-text-normal);
 }
 
 .cowork-settings-nav-item[aria-current="page"] {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-neutral-fill-normal);
   color: var(--hkui-sys-color-text-normal);
+  font-weight: 600;
 }
 
 .cowork-settings-nav-item[aria-disabled="true"] {
@@ -1080,6 +1081,11 @@
   z-index: 30;
 }
 
+.cowork-ws-resizer[data-edge="start"] {
+  inset-inline-start: -4px;
+  inset-inline-end: auto;
+}
+
 .cowork-ws-resizer::after {
   content: "";
   position: absolute;
@@ -1164,6 +1170,7 @@
   height: 52px;
   padding: 6px 10px;
   border-radius: 10px;
+  border: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 75%, transparent);
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
@@ -1175,6 +1182,7 @@
   gap: 6px;
   padding: 8px 0;
   border-radius: 10px;
+  border: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 75%, transparent);
   background-color: var(--hkui-sys-color-neutral-fill-quiet);
 }
 
@@ -1395,8 +1403,25 @@
   overflow: hidden;
 }
 
+.cowork-ws-aside {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .cowork-ws-aside {
+    width: var(--cowork-aside-width, 340px);
+  }
+}
+
+@media (max-width: 767px) {
+  .cowork-ws-aside > .cowork-ws-resizer {
+    display: none;
+  }
+}
+
 .cowork-inbox-panel {
-  width: 340px;
+  position: relative;
+  width: var(--cowork-aside-width, 340px);
   flex-shrink: 0;
   height: 100%;
   display: flex;

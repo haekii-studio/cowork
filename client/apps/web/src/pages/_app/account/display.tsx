@@ -6,10 +6,10 @@ import {
   useCoworkTheme,
   type CoworkArtworkDitherStyle,
   type CoworkColorScheme,
-  type CoworkDepth,
-  type CoworkMaterial,
+  type CoworkDepthLevel,
   type CoworkScale,
   type CoworkShellLayout,
+  type CoworkTransparency,
 } from "@/app/providers/theme-store";
 import { meQueryOptions } from "@/shared/api/cowork-api";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
@@ -32,16 +32,10 @@ function AccountDisplayPage() {
     setLayout,
     scale,
     setScale,
-    material,
-    setMaterial,
-    depth,
-    setDepth,
-    surfaceOpacity,
-    setSurfaceOpacity,
-    surfaceBlur,
-    setSurfaceBlur,
-    shadowStrength,
-    setShadowStrength,
+    transparency,
+    setTransparency,
+    depthLevel,
+    setDepthLevel,
     resetSurfaceEffects,
     crew,
     setCrew,
@@ -52,15 +46,16 @@ function AccountDisplayPage() {
   } = useCoworkTheme();
 
   const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
-  const isSolid = material === "solid";
-  const isFlat = depth === "flat";
+  const transparencyLabel = transparency === "frosted" ? "Frosted" : "Solid";
+  const depthLabel =
+    depthLevel === "flat" ? "Flat" : depthLevel === "soft" ? "Soft" : "Deep";
 
   return (
     <SettingsPageFrame
       title="화면"
       mobileTitle="화면"
       backTo="/account"
-      description="밝기 모드, 화면 배치, 크기와 표면 재질 · 입체감을 원하는 대로 맞출 수 있어요."
+      description="밝기 모드, 화면 배치, 크기와 투명도 · 입체감을 원하는 대로 맞출 수 있어요."
     >
       <section aria-label="화면 모드" className="flex flex-col divide-y divide-surface">
         <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -126,10 +121,10 @@ function AccountDisplayPage() {
         </div>
       </section>
 
-      <section aria-label="표면 · 입체감" className="border-t border-surface pt-6 flex flex-col gap-3">
+      <section aria-label="투명도 · 입체감" className="border-t border-surface pt-6 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet m-0">
-            표면 · 입체감
+            투명도 · 입체감
           </h2>
           <button
             type="button"
@@ -143,7 +138,7 @@ function AccountDisplayPage() {
         {/* 실시간 미리보기 무대 */}
         <div
           className="cowork-dot-stage relative rounded-[14px] border border-surface p-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden"
-          aria-label="재질 및 입체감 미리보기"
+          aria-label="투명도 및 입체감 미리보기"
         >
           <div className="flex flex-wrap items-center gap-2.5">
             <Button variant="accent" size="s">
@@ -162,7 +157,7 @@ function AccountDisplayPage() {
             <div className="flex flex-col leading-tight">
               <span className="text-[12px] font-medium text-normal">떠 있는 표면</span>
               <span className="text-[10.5px] text-quiet font-mono">
-                {material} · {depth}
+                {transparencyLabel} · {depthLabel}
               </span>
             </div>
           </div>
@@ -171,130 +166,43 @@ function AccountDisplayPage() {
         <div className="flex flex-col divide-y divide-surface">
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">표면 재질</span>
+              <span className="text-[13.5px] font-medium text-normal">투명도</span>
               <span className="text-[12.5px] text-quiet">
-                기본은 단색 면이며, 반투명 · 글래스를 고르면 떠 있는 창과 헤더에 일괄 적용돼요.
+                기본은 불투명한 Solid이며, Frosted를 고르면 떠 있는 창과 헤더에 반투명 배경 흐림이 적용돼요.
               </span>
             </div>
             <SegmentedControl
-              label="표면 재질"
+              label="투명도"
               size="s"
               fit="content"
-              value={material}
-              onValueChange={(value) => setMaterial(value as CoworkMaterial)}
+              value={transparency}
+              onValueChange={(value) => setTransparency(value as CoworkTransparency)}
               options={[
-                { value: "solid", label: "면" },
-                { value: "frost", label: "반투명" },
-                { value: "glass", label: "글래스" },
+                { value: "solid", label: "Solid" },
+                { value: "frosted", label: "Frosted" },
               ]}
             />
-          </div>
-
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <label htmlFor="cowork-opacity-range" className="text-[13.5px] font-medium text-normal">
-                표면 불투명도
-              </label>
-              <span className="text-[12.5px] text-quiet">
-                {isSolid
-                  ? "반투명 · 글래스 재질에서 조절해요."
-                  : "떠 있는 헤더, 메뉴, 입력창의 불투명도를 일괄 조절해요."}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0 sm:w-[220px]">
-              <input
-                id="cowork-opacity-range"
-                type="range"
-                min={50}
-                max={96}
-                step={2}
-                value={surfaceOpacity}
-                disabled={isSolid}
-                onChange={(e) => setSurfaceOpacity(Number(e.target.value))}
-                className="flex-1 accent-[var(--hkui-sys-color-brand-fill-loud)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              />
-              <span className="w-[38px] text-right font-mono text-[12px] text-quiet tabular-nums">
-                {isSolid ? "100%" : `${surfaceOpacity}%`}
-              </span>
-            </div>
-          </div>
-
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <label htmlFor="cowork-blur-range" className="text-[13.5px] font-medium text-normal">
-                블러 강도
-              </label>
-              <span className="text-[12.5px] text-quiet">
-                {isSolid
-                  ? "반투명 · 글래스 재질에서 조절해요."
-                  : "배경 흐림(backdrop blur) 세기를 일괄 조절해요."}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0 sm:w-[220px]">
-              <input
-                id="cowork-blur-range"
-                type="range"
-                min={0}
-                max={32}
-                step={1}
-                value={surfaceBlur}
-                disabled={isSolid}
-                onChange={(e) => setSurfaceBlur(Number(e.target.value))}
-                className="flex-1 accent-[var(--hkui-sys-color-brand-fill-loud)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              />
-              <span className="w-[38px] text-right font-mono text-[12px] text-quiet tabular-nums">
-                {isSolid ? "0px" : `${surfaceBlur}px`}
-              </span>
-            </div>
           </div>
 
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="text-[13.5px] font-medium text-normal">입체감</span>
               <span className="text-[12.5px] text-quiet">
-                기본은 그림자 없는 평면이며, 입체를 켜면 버튼 · 카드 · 오버레이에 림과 그림자가 더해져요.
+                기본은 그림자가 없는 Flat이며, Soft · Deep으로 림과 그림자 깊이를 높여요. Frosted와 Deep을 함께 켜면 글래스 효과가 적용돼요.
               </span>
             </div>
             <SegmentedControl
               label="입체감"
               size="s"
               fit="content"
-              value={depth}
-              onValueChange={(value) => setDepth(value as CoworkDepth)}
+              value={depthLevel}
+              onValueChange={(value) => setDepthLevel(value as CoworkDepthLevel)}
               options={[
-                { value: "flat", label: "평면" },
-                { value: "raised", label: "입체" },
+                { value: "flat", label: "Flat" },
+                { value: "soft", label: "Soft" },
+                { value: "deep", label: "Deep" },
               ]}
             />
-          </div>
-
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <label htmlFor="cowork-shadow-range" className="text-[13.5px] font-medium text-normal">
-                그림자 강도
-              </label>
-              <span className="text-[12.5px] text-quiet">
-                {isFlat
-                  ? "입체 모드에서 조절해요."
-                  : "입체 모드에서 드리우는 그림자 진하기를 조절해요."}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0 sm:w-[220px]">
-              <input
-                id="cowork-shadow-range"
-                type="range"
-                min={0}
-                max={80}
-                step={4}
-                value={shadowStrength}
-                disabled={isFlat}
-                onChange={(e) => setShadowStrength(Number(e.target.value))}
-                className="flex-1 accent-[var(--hkui-sys-color-brand-fill-loud)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              />
-              <span className="w-[38px] text-right font-mono text-[12px] text-quiet tabular-nums">
-                {isFlat ? "0%" : `${shadowStrength}%`}
-              </span>
-            </div>
           </div>
         </div>
       </section>

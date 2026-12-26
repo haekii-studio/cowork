@@ -60,7 +60,7 @@ export function PhoneBar({
   }
 
   return (
-    <div className="cowork-phone-bar-wrap">
+    <div className="cowork-phone-bar-wrap" data-hkui-transition-pin="bar">
       <nav className="cowork-phone-bar" aria-label="모바일 하단 내비게이션">
         {MOBILE_TABS.map((tab) => {
           const active = tab.match(pathname);

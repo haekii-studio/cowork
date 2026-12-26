@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { AdminMessagingPolicyView } from "@/shared/api/types";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
@@ -11,6 +12,17 @@ import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 export const Route = createFileRoute("/_app/admin/messaging")({
+  loader: ({ context }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: coworkQueryKeys.adminMessagingPolicy,
+        queryFn: () => coworkApi.adminMessaging.getPolicy(),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: coworkQueryKeys.messagingRooms,
+        queryFn: () => coworkApi.messaging.listRooms(),
+      }),
+    ]),
   component: AdminMessagingPolicyPage,
 });
 
@@ -186,10 +198,11 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
           </div>
           {addableChannels.length > 0 ? (
             <div className="flex items-center gap-2 max-w-[360px] pt-1">
-              <select
+              <Select
+                size="s"
                 value={addChannelId}
                 onChange={(e) => setAddChannelId(e.target.value)}
-                className="cowork-select flex-1 !h-9"
+                className="flex-1"
                 aria-label="추가할 채널 선택"
               >
                 <option value="">채널 선택</option>
@@ -198,7 +211,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                     # {room.title}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 disabled={!addChannelId}
@@ -221,7 +234,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4 pt-2 border-t border-surface">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">메시지 수정 허용 시간</span>
-            <select
+            <Select
               value={draft.editWindowHours}
               onChange={(e) =>
                 setDraft((prev) => ({
@@ -229,19 +242,18 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   editWindowHours: Number(e.target.value),
                 }))
               }
-              className="cowork-select"
             >
               {EDIT_WINDOW_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">첨부 파일 최대 용량</span>
-            <select
+            <Select
               value={draft.maxAttachmentMb}
               onChange={(e) =>
                 setDraft((prev) => ({
@@ -249,14 +261,13 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   maxAttachmentMb: Number(e.target.value),
                 }))
               }
-              className="cowork-select"
             >
               {ATTACHMENT_LIMIT_OPTIONS.map((mb) => (
                 <option key={mb} value={mb}>
                   {mb} MB
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 

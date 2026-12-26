@@ -16,6 +16,7 @@ export interface WorkspaceShellContextValue {
   roomSettingsRequest: RoomSettingsRequest | null;
   clearRoomSettingsRequest: () => void;
   openSearch: () => void;
+  setPanelResizing: (active: boolean) => void;
 }
 
 const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
@@ -27,6 +28,7 @@ const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
   roomSettingsRequest: null,
   clearRoomSettingsRequest: () => undefined,
   openSearch: () => undefined,
+  setPanelResizing: () => undefined,
 });
 
 export const WorkspaceShellProvider = WorkspaceShellContext.Provider;

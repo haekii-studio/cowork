@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@haekii-studio/ui-react";
+import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
@@ -354,10 +354,10 @@ function RoomSettingsModalInner({
                   <label htmlFor="cowork-room-edit-desc" className="text-[12.5px] font-medium text-normal">
                     {modalKind === "channel" ? "채널 주제" : "설명"}
                   </label>
-                  <textarea
+                  <Textarea
                     id="cowork-room-edit-desc"
                     rows={3}
-                    className="cowork-input !h-auto py-2.5 resize-none"
+                    resize="none"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="이 대화방에서 다루는 주제를 적어 주세요."
@@ -469,8 +469,8 @@ function RoomSettingsModalInner({
               <div className="flex flex-col gap-4">
                 {invitableUsers.length > 0 ? (
                   <div className="flex items-center gap-2">
-                    <select
-                      className="cowork-select flex-1"
+                    <Select
+                      className="flex-1"
                       value={inviteUserId}
                       onChange={(e) => setInviteUserId(e.target.value)}
                       aria-label="초대할 멤버 선택"
@@ -481,7 +481,7 @@ function RoomSettingsModalInner({
                           {u.displayName} ({u.email})
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       type="button"
                       className="cowork-btn-secondary h-10"
@@ -530,8 +530,8 @@ function RoomSettingsModalInner({
               <div className="flex flex-col gap-4">
                 {invitableBots.length > 0 ? (
                   <div className="flex items-center gap-2">
-                    <select
-                      className="cowork-select flex-1"
+                    <Select
+                      className="flex-1"
                       value={inviteBotId}
                       onChange={(e) => setInviteBotId(e.target.value)}
                       aria-label="참여시킬 에이전트 선택"
@@ -542,7 +542,7 @@ function RoomSettingsModalInner({
                           {b.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       type="button"
                       className="cowork-btn-secondary h-10"

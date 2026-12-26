@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Callout, ModalDialog, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Callout, ModalDialog, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   AGENT_ENGINE_META,
   normalizeAgentHandle,
@@ -650,11 +650,12 @@ function AgentStudioEditor({
               </div>
               <label className="flex flex-col gap-1.5 min-w-0">
                 <span className="text-[12px] md:text-[13px] font-medium text-normal">소개</span>
-                <textarea
+                <Textarea
                   rows={3}
+                  resize="vertical"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="cowork-input h-auto min-h-[84px] md:min-h-[104px] py-2.5 leading-[1.55] resize-y"
+                  className="min-h-[84px] md:min-h-[104px]"
                 />
               </label>
             </div>
@@ -687,13 +688,14 @@ function AgentStudioEditor({
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <textarea
+                <Textarea
                   id="agent-instructions-input"
                   rows={5}
+                  resize="vertical"
                   maxLength={4000}
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  className="cowork-input h-auto min-h-[112px] md:min-h-[124px] py-2.5 leading-[1.55] resize-y"
+                  className="min-h-[112px] md:min-h-[124px]"
                 />
                 <span className="self-end font-mono text-[11px] leading-4 text-quiet tabular-nums">
                   {instructions.length.toLocaleString("ko-KR")} / 4,000

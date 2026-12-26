@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useToast } from "@haekii-studio/ui-react";
+import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import {
@@ -17,6 +17,7 @@ import {
   useUpdateMyPresence,
 } from "@/features/workspace/presence-adapter";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
@@ -27,6 +28,12 @@ import { ACCOUNT_NAV_ITEMS, type DenNavPath } from "@/shared/ui/layout/nav";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 export const Route = createFileRoute("/_app/account/")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: coworkQueryKeys.myPreferences,
+      queryFn: () => coworkApi.auth.getMyPreferences(),
+      staleTime: 30_000,
+    }),
   component: AccountIndexPage,
 });
 
@@ -336,28 +343,27 @@ function AccountProfileStatusEditor({
 
           <label className="md:col-span-2 flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">소개</span>
-            <textarea
+            <Textarea
               rows={2}
+              resize="none"
               value={draftPrefs.bio}
               onChange={(e) => setDraftPrefs((prev) => ({ ...prev, bio: e.target.value }))}
               placeholder="담당 영역이나 협업하기 편한 시간대를 짧게 적어 주세요."
-              className="cowork-input !h-auto py-2.5 resize-none"
             />
           </label>
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">시간대</span>
-            <select
+            <Select
               value={draftPrefs.timezone}
               onChange={(e) => setDraftPrefs((prev) => ({ ...prev, timezone: e.target.value }))}
-              className="cowork-select"
             >
               {TIMEZONE_OPTIONS.map((tz) => (
                 <option key={tz} value={tz}>
                   {tz}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -433,10 +439,10 @@ function AccountProfileStatusEditor({
               }
             }}
           />
-          <select
+          <Select
             value={newPresetClear}
             onChange={(e) => setNewPresetClear(e.target.value)}
-            className="cowork-select sm:w-[130px]"
+            className="sm:w-[130px]"
             aria-label="자동 해제 시간"
           >
             {CLEAR_LABEL_OPTIONS.map((opt) => (
@@ -444,7 +450,7 @@ function AccountProfileStatusEditor({
                 {opt}
               </option>
             ))}
-          </select>
+          </Select>
           <button
             type="button"
             onClick={handleAddPreset}

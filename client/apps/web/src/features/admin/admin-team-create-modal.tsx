@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Combobox, useToast } from "@haekii-studio/ui-react";
+import { Combobox, Textarea, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import {
   normalizeTeamSlug,
@@ -286,12 +286,12 @@ export function AdminTeamCreateModal({
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[12.5px] md:text-[13px] font-medium text-normal">설명</span>
-          <textarea
+          <Textarea
             rows={2}
+            resize="none"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="팀이 맡은 역할이나 범위를 짧게 적어 주세요."
-            className="cowork-input h-auto py-2 resize-none"
           />
         </label>
       </div>

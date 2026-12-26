@@ -131,7 +131,7 @@ export function WorkspaceSidebar({
       <div ref={wsMenuRef} className="relative flex items-center justify-between px-2 h-14 shrink-0">
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 min-w-0 -ml-1 px-1 py-1 rounded-[6px] hover:bg-neutral-quiet/70 transition-colors"
+          className="inline-flex items-center gap-1.5 min-w-0 -ml-1 px-1 py-1 rounded-[6px] hover:bg-neutral-normal/45 transition-colors"
           aria-expanded={wsMenuOpen}
           aria-haspopup="menu"
           onClick={() => setWsMenuOpen((prev) => !prev)}
@@ -222,7 +222,7 @@ export function WorkspaceSidebar({
 
       <button
         type="button"
-        className="w-full h-8 px-2 mb-3.5 rounded-[8px] bg-neutral-quiet/70 hover:bg-neutral-quiet text-quiet flex items-center justify-between transition-colors shrink-0"
+        className="w-full h-8 px-2 mb-3.5 rounded-[8px] bg-neutral-normal/40 hover:bg-neutral-normal/65 text-quiet flex items-center justify-between transition-colors shrink-0"
         aria-label="빠른 검색 열기"
         onClick={onOpenSearch}
       >
@@ -242,10 +242,10 @@ export function WorkspaceSidebar({
         <div className="flex flex-col gap-0.5 mb-4">
           <Link
             to="/org"
-            className={`h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[13px] font-medium transition-colors ${
+            className={`h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[13px] transition-colors ${
               isOrgActive
-                ? "bg-neutral-quiet text-normal"
-                : "text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
+                ? "bg-neutral-normal text-normal font-semibold"
+                : "text-quiet font-medium hover:bg-neutral-normal/45 hover:text-normal"
             }`}
             aria-current={isOrgActive ? "page" : undefined}
           >
@@ -276,7 +276,7 @@ export function WorkspaceSidebar({
           </button>
           <button
             type="button"
-            className="w-5 h-5 rounded-[5px] inline-flex items-center justify-center text-quiet hover:bg-neutral-quiet hover:text-normal shrink-0"
+            className="w-5 h-5 rounded-[5px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/45 hover:text-normal shrink-0"
             aria-label="채널 또는 그룹 만들기"
             title="채널 또는 그룹 만들기"
             onClick={() => onOpenNewRoom("channel")}
@@ -290,7 +290,7 @@ export function WorkspaceSidebar({
             {channelGroupRooms.length === 0 ? (
               <button
                 type="button"
-                className="h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[12.5px] text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
+                className="h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[12.5px] text-quiet hover:bg-neutral-normal/45 hover:text-normal"
                 onClick={() => onOpenNewRoom("channel")}
               >
                 <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
@@ -309,8 +309,8 @@ export function WorkspaceSidebar({
                     key={room.id}
                     className={`cowork-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
                       active
-                        ? "bg-neutral-quiet text-normal font-medium"
-                        : "text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
+                        ? "bg-neutral-normal text-normal font-semibold"
+                        : "text-quiet hover:bg-neutral-normal/45 hover:text-normal"
                     }`}
                     data-active={active ? "true" : "false"}
                   >
@@ -395,7 +395,7 @@ export function WorkspaceSidebar({
           </button>
           <button
             type="button"
-            className="w-5 h-5 rounded-[5px] inline-flex items-center justify-center text-quiet hover:bg-neutral-quiet hover:text-normal shrink-0"
+            className="w-5 h-5 rounded-[5px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/45 hover:text-normal shrink-0"
             aria-label="새 메시지 시작"
             title="새 메시지 시작"
             onClick={() => onOpenNewRoom("dm")}
@@ -420,8 +420,8 @@ export function WorkspaceSidebar({
                   key={room.id}
                   className={`cowork-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
                     active
-                      ? "bg-neutral-quiet text-normal font-medium"
-                      : "text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
+                      ? "bg-neutral-normal text-normal font-semibold"
+                      : "text-quiet hover:bg-neutral-normal/45 hover:text-normal"
                   }`}
                   data-active={active ? "true" : "false"}
                 >

@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { Checkbox } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/app/providers/theme-store";
 import type {
@@ -368,13 +369,12 @@ function NewRoomDialogInner({
                         key={u.id}
                         className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-raised cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="s"
                           checked={checked}
                           onChange={() =>
                             toggleId(selectedUserIds, u.id, setSelectedUserIds)
                           }
-                          className="rounded-[4px] border-neutral-normal text-normal focus:ring-brand"
                         />
                         <img
                           src={avatarPresetDataUri({ crew, seed: u.id })}
@@ -405,13 +405,12 @@ function NewRoomDialogInner({
                         key={bot.id}
                         className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-raised cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="s"
                           checked={checked}
                           onChange={() =>
                             toggleId(selectedBotIds, bot.id, setSelectedBotIds)
                           }
-                          className="rounded-[4px] border-neutral-normal text-normal focus:ring-brand"
                         />
                         <span className="w-6 h-6 rounded-[6px] bg-surface-lowered inline-flex items-center justify-center">
                           <BotAvatar

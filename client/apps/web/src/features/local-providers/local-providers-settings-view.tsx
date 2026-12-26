@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Callout, Select, Spinner, Tabs, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderAuthMethod, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getActiveHostProfile } from "@/features/hosts/host-catalog-store";
 import {
@@ -12,6 +12,7 @@ import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { AddProviderWizardModal } from "./add-provider-wizard-modal";
+import { ProviderBrandIcon } from "./provider-brand-icon";
 import {
   refreshLocalProviders,
   removeLocalProviderSummary,
@@ -190,56 +191,54 @@ export function LocalProvidersSettingsView() {
         ) : null}
       </div>
 
-      {/* 마스터-디테일 2열 레이아웃 */}
-      <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-5 items-start">
-        <aside className="flex flex-col gap-1.5" aria-label="로컬 프로바이더 목록">
-          {providers.length === 0 ? (
-            <div className="p-4 flex items-center gap-2 text-[13px] text-quiet">
-              <Spinner size="s" label="목록 불러오는 중" />
-              <span>불러오는 중...</span>
-            </div>
-          ) : (
-            providers.map((item) => {
+      {/* 상단 탭 + 풀폭 상세 영역 */}
+      <div className="flex flex-col gap-5 min-w-0">
+        {providers.length === 0 ? (
+          <div className="p-4 flex items-center gap-2 text-[13px] text-quiet">
+            <Spinner size="s" label="목록 불러오는 중" />
+            <span>불러오는 중...</span>
+          </div>
+        ) : (
+          <Tabs
+            variant="plain"
+            size="m"
+            value={activeId}
+            onValueChange={setSelectedId}
+            label="로컬 프로바이더 목록"
+            items={providers.map((item) => {
               const meta = STATUS_META[item.status];
               const selected = item.instanceId === activeId;
-              return (
-                <button
-                  key={item.instanceId}
-                  type="button"
-                  onClick={() => setSelectedId(item.instanceId)}
-                  className={`w-full text-left px-3 py-2.5 rounded-[10px] border transition-colors flex flex-col gap-1 ${
-                    selected
-                      ? "bg-surface-raised border-brand"
-                      : "bg-surface border-transparent hover:bg-surface-lowered"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: item.accentColor ?? "var(--hkui-sys-color-text-quiet)" }}
-                        aria-hidden="true"
-                      />
-                      <span className="text-[13.5px] font-medium text-normal truncate">
-                        {item.label}
-                      </span>
-                    </span>
-                    <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${item.enabled ? meta.dotClass : "bg-surface-lowered"}`}
-                      title={item.enabled ? meta.label : "비활성"}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-quiet pl-[18px]">
-                    <span className="truncate font-mono">{item.version ?? meta.label}</span>
-                    {!item.enabled ? <span>꺼짐</span> : null}
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </aside>
+              return {
+                value: item.instanceId,
+                icon: (
+                  <ProviderBrandIcon
+                    kind={item.kind}
+                    color={item.accentColor}
+                    size={16}
+                    className={selected ? "opacity-100" : "opacity-75"}
+                  />
+                ),
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{item.label}</span>
+                    {!item.enabled ? (
+                      <span className="text-[11px] text-quiet font-normal">꺼짐</span>
+                    ) : null}
+                  </span>
+                ),
+                badge: (
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${item.enabled ? meta.dotClass : "bg-surface-lowered"}`}
+                    title={item.enabled ? meta.label : "비활성"}
+                    aria-hidden="true"
+                  />
+                ),
+              };
+            })}
+          />
+        )}
 
-        <div className="min-w-0">
+        <div className="min-w-0 w-full">
           {activeProvider ? (
             <ProviderDetailPanel
               key={[
@@ -257,11 +256,11 @@ export function LocalProvidersSettingsView() {
                 setSelectedId("");
               }}
             />
-          ) : (
+          ) : providers.length > 0 ? (
             <p className="text-[13px] text-quiet py-6 m-0">
               선택된 로컬 프로바이더가 없어요.
             </p>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -449,9 +448,11 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: provider.accentColor ?? "var(--hkui-sys-color-text-quiet)" }}
+              <ProviderBrandIcon
+                kind={provider.kind}
+                color={provider.accentColor}
+                size={18}
+                className="shrink-0"
               />
               <h2 className="text-[15px] font-semibold text-normal m-0">{provider.label}</h2>
               <span className={`inline-flex items-center gap-1.5 h-5 px-2 rounded-full text-[11px] font-medium ${meta.badgeClass}`}>
@@ -614,17 +615,16 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">인증 방식</span>
-            <select
+            <Select
               value={authMethod}
               onChange={(e) => setAuthMethod(e.target.value as LocalProviderAuthMethod)}
-              className="cowork-select"
             >
               {AUTH_METHODS_BY_KIND[provider.kind].map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="flex flex-col gap-1.5 sm:col-span-2">
             <span className="text-[12.5px] font-medium text-normal">바이너리 경로</span>

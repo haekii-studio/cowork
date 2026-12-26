@@ -7,11 +7,19 @@ import {
   useSavePreferencesMutation,
   type AccountChatPrefs,
 } from "@/features/account/account-prefs-adapter";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 export const Route = createFileRoute("/_app/account/chat")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: coworkQueryKeys.myPreferences,
+      queryFn: () => coworkApi.auth.getMyPreferences(),
+      staleTime: 30_000,
+    }),
   component: AccountChatAgentPage,
 });
 

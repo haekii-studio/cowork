@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { StorageDriver, WorkspaceStorageView } from "@/shared/api/types";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
@@ -11,6 +12,11 @@ import { Icon, type IconName } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 
 export const Route = createFileRoute("/_app/admin/storage")({
+  loader: ({ context }) =>
+    prefetchQuiet(context.queryClient, {
+      queryKey: coworkQueryKeys.storageSettings,
+      queryFn: () => coworkApi.storage.get(),
+    }),
   component: AdminStoragePage,
 });
 
