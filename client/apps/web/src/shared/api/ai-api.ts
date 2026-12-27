@@ -20,6 +20,7 @@ import type {
   AssistantToolCallRecord,
   BotRoutineConfig,
   BotStatsView,
+  LlmProviderModelsView,
   LlmProviderType,
   LlmProviderView,
   RunRoutineResultView,
@@ -28,6 +29,21 @@ import type {
 /** LLM 공급자 및 에이전트(어시스턴트) API 묶음입니다. */
 export const llmProvidersApi = {
   list: () => apiRequest<LlmProviderView[]>("/api/v1/admin/llm-providers"),
+  listModels: (id: string, options?: { refresh?: boolean }) =>
+    apiRequest<LlmProviderModelsView>(
+      `/api/v1/admin/llm-providers/${encodeURIComponent(id)}/models${
+        options?.refresh ? "?refresh=1" : ""
+      }`,
+    ),
+  discoverModels: (payload: {
+    providerType: LlmProviderType;
+    apiKey: string;
+    baseUrl?: string | null;
+  }) =>
+    apiRequest<LlmProviderModelsView>("/api/v1/admin/llm-providers/discover-models", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   create: (payload: {
     name: string;
     providerType: LlmProviderType;

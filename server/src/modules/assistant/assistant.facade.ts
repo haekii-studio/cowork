@@ -125,6 +125,22 @@ export interface AssistantFacade {
     importance?: number;
   }): Promise<RoomMemorySummary>;
   deleteRoomMemory(roomId: string, memoryId: string): Promise<boolean>;
+  updateBotProfile(
+    actor: { userId: string; email: string; displayName: string; role: "owner" | "admin" | "member" },
+    botId: string,
+    patch: {
+      name?: string;
+      description?: string;
+      systemInstructions?: string;
+      preferredModel?: string | null;
+    },
+  ): Promise<BotSummary>;
+  summarizeConversation(params: {
+    botId: string;
+    existingSummary: string;
+    messages: ReadonlyArray<{ speaker: string; content: string }>;
+    maxChars?: number;
+  }): Promise<string>;
   runBotTurn(input: BotTurnInput): Promise<BotTurnResult>;
 }
 

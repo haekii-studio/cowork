@@ -602,6 +602,21 @@ export interface LlmProviderView {
   updatedAt: string;
 }
 
+export interface DiscoveredLlmModelView {
+  id: string;
+  label: string;
+  ownedBy?: string | null;
+}
+
+export interface LlmProviderModelsView {
+  providerId: string | null;
+  providerType: LlmProviderType;
+  models: DiscoveredLlmModelView[];
+  source: "remote" | "fallback";
+  errorMessage: string | null;
+  fetchedAt: string;
+}
+
 export interface AvailableLlmProviderOptionView {
   id: string;
   name: string;
@@ -1275,6 +1290,7 @@ export interface ChatRoomSummaryView {
   avatarColor: string | null;
   avatarUrl: string | null;
   isDefaultPersonalBot: boolean;
+  isDefaultChannel?: boolean;
   memberCount: number;
   botCount: number;
   lastSeq: number;
@@ -1450,6 +1466,9 @@ export type MessagingWsEvent =
       runId: string;
       botId: string;
       botName: string;
+      botAvatarShape?: string | null;
+      botAvatarColor?: string | null;
+      botAvatarUrl?: string | null;
       triggerType?: "dm" | "mention" | "schedule";
     }
   | { type: "bot.delta"; roomId: string; runId: string; botId: string; text: string }

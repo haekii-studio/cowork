@@ -1,3 +1,5 @@
+import type { AuthPrincipal } from "../identity";
+
 export const BRANDING_FACADE_TOKEN = Symbol("BRANDING_FACADE_TOKEN");
 
 export interface PublicBrandingView {
@@ -18,5 +20,9 @@ export interface PublicBrandingView {
 
 export interface BrandingFacade {
   getPublicBranding(): Promise<PublicBrandingView>;
+  updateBranding(
+    principal: AuthPrincipal,
+    input: { name?: string; tagline?: string; themeColor?: string },
+  ): Promise<PublicBrandingView>;
   renderSpaHtml(templateHtml: string): Promise<string>;
 }

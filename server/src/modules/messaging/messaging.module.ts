@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AssistantModule } from "../assistant";
+import { BrandingModule } from "../branding";
 import { FeedModule } from "../feed";
 import { IdentityModule } from "../identity";
 import { NotificationsModule } from "../notifications";
@@ -45,6 +46,7 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
 @Module({
   imports: [
     IdentityModule,
+    BrandingModule,
     AssistantModule,
     StorageModule,
     NotificationsModule,

@@ -1,20 +1,29 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { BRANDING_FACADE_TOKEN, type BrandingFacade } from "../../../branding";
 import { CATALOG_FACADE_TOKEN, type CatalogFacade } from "../../../catalog";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
-import type { AuthPrincipal } from "../../../identity";
+import {
+  IDENTITY_FACADE_TOKEN,
+  type AuthPrincipal,
+  type IdentityFacade,
+} from "../../../identity";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type { AssistantMemoryCategory } from "../../assistant.facade";
 import type { AgentRuntimeTool } from "../../domain/agent-runtime.port";
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from "../../domain/assistant.repository";
 import { AssistantMemory } from "../../domain/memory/assistant-memory";
+import {
+  LLM_PROVIDER_REPOSITORY,
+  type LlmProviderRepository,
+} from "../../domain/provider/llm-provider.repository";
 import { AssistantApproval } from "../../domain/thread/assistant-approval";
 
 /**
- * 개인 비서가 사용하는 내부 코어 도구(*Facade 직접 호출)와 2단계 승인 쓰기 도구를 조립합니다.
+ * 워크스페이스 에이전트가 사용하는 내부 코어 도구(*Facade 직접 호출)와 2단계 승인 쓰기 도구를 조립합니다.
  */
 @Injectable()
 export class AssistantToolBuilder {
@@ -25,6 +34,9 @@ export class AssistantToolBuilder {
     @Inject(ASSISTANT_REPOSITORY) private readonly repo: AssistantRepository,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(BRANDING_FACADE_TOKEN) private readonly branding?: BrandingFacade,
+    @Optional() @Inject(IDENTITY_FACADE_TOKEN) private readonly identity?: IdentityFacade,
+    @Optional() @Inject(LLM_PROVIDER_REPOSITORY) private readonly providerRepo?: LlmProviderRepository,
   ) {}
 
   buildCoreTools(params: CoreToolBuildParams): AgentRuntimeTool[] {
@@ -41,6 +53,66 @@ export class AssistantToolBuilder {
     } = params;
 
     const readTools: AgentRuntimeTool[] = [
+      {
+        name: "workspace_overview",
+        description:
+          "현재 Cowork 워크스페이스의 브랜딩(이름·소개·버전), 등록된 조직 에이전트, 활성 AI 프로바이더(키 제외), 활성 멤버 수를 조회합니다.",
+        source: "core",
+        inputJsonSchema: { type: "object", properties: {} },
+        execute: async () => {
+          const [brandingInfo, users, profiles, providers] = await Promise.all([
+            this.branding ? this.branding.getPublicBranding() : Promise.resolve(null),
+            this.identity ? this.identity.listActiveUsers() : Promise.resolve([]),
+            this.tx.inReadTx(() => this.repo.listAccessibleProfiles(principal.userId)),
+            this.providerRepo ? this.tx.inReadTx(() => this.providerRepo!.listActive()) : Promise.resolve([]),
+          ]);
+          const orgAgents = profiles.filter((p) => p.scope !== "personal");
+          return {
+            branding: brandingInfo
+              ? {
+                  name: brandingInfo.name,
+                  tagline: brandingInfo.tagline,
+                  serverVersion: brandingInfo.serverVersion,
+                }
+              : null,
+            activeMemberCount: users.length,
+            agents: orgAgents.map((a) => ({
+              id: a.id,
+              name: a.name,
+              handle: a.handle,
+              engine: a.engine,
+              preferredModel: a.preferredModel,
+              description: a.description,
+            })),
+            llmProviders: providers
+              .filter((p) => p.enabled)
+              .map((p) => ({
+                id: p.id,
+                name: p.name,
+                providerType: p.providerType,
+                defaultModel: p.defaultModel,
+                isDefault: p.isDefault,
+              })),
+          };
+        },
+      },
+      {
+        name: "workspace_list_members",
+        description: "현재 워크스페이스의 활성 멤버 목록(이름·이메일·역할·직함)을 조회합니다.",
+        source: "core",
+        inputJsonSchema: { type: "object", properties: {} },
+        execute: async () => {
+          if (!this.identity) return [];
+          const users = await this.identity.listActiveUsers();
+          return users.map((u) => ({
+            id: u.id,
+            displayName: u.displayName,
+            email: u.email,
+            role: u.role,
+            title: u.title ?? "",
+          }));
+        },
+      },
       {
         name: "ontology_search",
         description: "회사 레이어 1 온톨로지(제품·인프라·정책·역할·용어·시크릿 위치표)를 키워드나 네임스페이스로 검색합니다.",
@@ -420,7 +492,138 @@ export class AssistantToolBuilder {
       },
     ];
 
-    return [...readTools, ...writeTools];
+    const isAdmin = principal.role === "owner" || principal.role === "admin";
+    const adminWriteTools: AgentRuntimeTool[] = isAdmin
+      ? [
+          {
+            name: "workspace_update_branding",
+            description:
+              "워크스페이스 이름이나 소개 문구(태그라인) 변경을 요청합니다. 즉시 반영되지 않고 관리자 승인 카드가 생성됩니다.",
+            source: "core",
+            inputJsonSchema: {
+              type: "object",
+              properties: {
+                name: { type: "string", description: "새 워크스페이스 이름 (1~40자)" },
+                tagline: { type: "string", description: "새 소개 문구 (최대 120자)" },
+                reason: { type: "string", description: "변경 사유" },
+              },
+            },
+            execute: async (args) => {
+              const name = typeof args.name === "string" ? args.name.trim() : undefined;
+              const tagline = typeof args.tagline === "string" ? args.tagline.trim() : undefined;
+              const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+              const summaryParts = [
+                name ? `이름 → "${name}"` : "",
+                tagline !== undefined ? `소개 → "${tagline}"` : "",
+                reason ? `(${reason})` : "",
+              ].filter(Boolean);
+              const proposal = {
+                toolName: "workspace_update_branding",
+                title: "워크스페이스 브랜딩 변경 요청",
+                summary: summaryParts.join(" · ") || "워크스페이스 기본 정보를 변경합니다.",
+                toolArgs: { name, tagline, reason },
+              };
+              if (createExternalApproval) {
+                const approvalId = await createExternalApproval(proposal);
+                return {
+                  __coworkApprovalRequired: true,
+                  approvalId,
+                  message: "워크스페이스 브랜딩 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
+                };
+              }
+              const approval = AssistantApproval.createPending({
+                id: crypto.randomUUID(),
+                ownerUserId: principal.userId,
+                threadId,
+                toolName: proposal.toolName,
+                title: proposal.title,
+                summary: proposal.summary,
+                toolArgs: proposal.toolArgs,
+                now: this.clock.now(),
+              });
+              await this.tx.inWriteTx(async () => {
+                await this.repo.saveApproval(approval);
+              });
+              onApprovalCreated(approval);
+              return {
+                __coworkApprovalRequired: true,
+                approvalId: approval.id,
+                message: "워크스페이스 브랜딩 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
+              };
+            },
+          },
+          {
+            name: "agent_update_profile",
+            description:
+              "조직 에이전트의 이름·설명·지침·기본 모델 변경을 요청합니다. 즉시 반영되지 않고 관리자 승인 카드가 생성됩니다.",
+            source: "core",
+            inputJsonSchema: {
+              type: "object",
+              properties: {
+                botId: { type: "string", description: "대상 에이전트 ID (workspace_overview로 확인)" },
+                name: { type: "string", description: "새 이름" },
+                description: { type: "string", description: "새 설명" },
+                systemInstructions: { type: "string", description: "새 시스템 지침" },
+                preferredModel: { type: "string", description: "새 모델 ID" },
+                reason: { type: "string", description: "변경 사유" },
+              },
+              required: ["botId"],
+            },
+            execute: async (args) => {
+              const botId = String(args.botId ?? "").trim();
+              const name = typeof args.name === "string" ? args.name.trim() : undefined;
+              const description = typeof args.description === "string" ? args.description.trim() : undefined;
+              const systemInstructions =
+                typeof args.systemInstructions === "string" ? args.systemInstructions.trim() : undefined;
+              const preferredModel =
+                typeof args.preferredModel === "string" ? args.preferredModel.trim() : undefined;
+              const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+              const summaryParts = [
+                name ? `이름 → "${name}"` : "",
+                description !== undefined ? `설명 변경` : "",
+                systemInstructions !== undefined ? `지침 변경` : "",
+                preferredModel ? `모델 → ${preferredModel}` : "",
+                reason ? `(${reason})` : "",
+              ].filter(Boolean);
+              const proposal = {
+                toolName: "agent_update_profile",
+                title: "에이전트 설정 변경 요청",
+                summary: summaryParts.join(" · ") || `에이전트(${botId}) 설정을 변경합니다.`,
+                toolArgs: { botId, name, description, systemInstructions, preferredModel, reason },
+              };
+              if (createExternalApproval) {
+                const approvalId = await createExternalApproval(proposal);
+                return {
+                  __coworkApprovalRequired: true,
+                  approvalId,
+                  message: "에이전트 설정 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
+                };
+              }
+              const approval = AssistantApproval.createPending({
+                id: crypto.randomUUID(),
+                ownerUserId: principal.userId,
+                threadId,
+                toolName: proposal.toolName,
+                title: proposal.title,
+                summary: proposal.summary,
+                toolArgs: proposal.toolArgs,
+                now: this.clock.now(),
+              });
+              await this.tx.inWriteTx(async () => {
+                await this.repo.saveApproval(approval);
+              });
+              onApprovalCreated(approval);
+              return {
+                __coworkApprovalRequired: true,
+                approvalId: approval.id,
+                message: "에이전트 설정 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
+              };
+            },
+          },
+        ]
+      : [];
+
+    return [...readTools, ...writeTools, ...adminWriteTools];
   }
 
   async executeApprovedTool(
@@ -467,6 +670,42 @@ export class AssistantToolBuilder {
         tags,
       });
       return `피드 게시 완료 (ID: ${res.id})`;
+    }
+
+    if (approval.toolName === "workspace_update_branding") {
+      if (principal.role !== "owner" && principal.role !== "admin") {
+        throw new Error("워크스페이스 브랜딩 변경은 관리자만 승인할 수 있습니다.");
+      }
+      if (!this.branding) {
+        throw new Error("브랜딩 서비스를 사용할 수 없습니다.");
+      }
+      const updated = await this.branding.updateBranding(principal, {
+        name: typeof args.name === "string" ? args.name : undefined,
+        tagline: typeof args.tagline === "string" ? args.tagline : undefined,
+      });
+      return `워크스페이스 브랜딩 변경 완료 (${updated.name})`;
+    }
+
+    if (approval.toolName === "agent_update_profile") {
+      if (principal.role !== "owner" && principal.role !== "admin") {
+        throw new Error("에이전트 설정 변경은 관리자만 승인할 수 있습니다.");
+      }
+      const botId = String(args.botId ?? "").trim();
+      const target = await this.tx.inReadTx(() => this.repo.findProfileById(botId));
+      if (!target || target.scope === "personal") {
+        throw new Error("대상 조직 에이전트를 찾을 수 없습니다.");
+      }
+      target.update({
+        name: typeof args.name === "string" ? args.name : undefined,
+        description: typeof args.description === "string" ? args.description : undefined,
+        systemInstructions:
+          typeof args.systemInstructions === "string" ? args.systemInstructions : undefined,
+        preferredModel:
+          typeof args.preferredModel === "string" ? args.preferredModel : undefined,
+        now: this.clock.now(),
+      });
+      await this.tx.inWriteTx(() => this.repo.saveProfile(target));
+      return `에이전트('${target.name}') 설정 변경 완료`;
     }
 
     throw new Error(`지원하지 않는 승인 도구입니다: ${approval.toolName}`);

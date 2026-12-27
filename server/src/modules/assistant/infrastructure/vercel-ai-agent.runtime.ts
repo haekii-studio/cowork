@@ -37,9 +37,15 @@ export class VercelAiAgentRuntime implements AgentRuntimePort {
 
     const toolSourceByName = new Map<string, "core" | "mcp">();
     const aiTools: ToolSet = {};
+    const callCountByKey = new Map<string, number>();
+    const emptySearchCountByTool = new Map<string, number>();
     for (const def of request.tools) {
       toolSourceByName.set(def.name, def.source);
-      aiTools[def.name] = VercelAiAgentRuntime.toAiTool(def);
+      aiTools[def.name] = VercelAiAgentRuntime.toAiTool(
+        def,
+        callCountByKey,
+        emptySearchCountByTool,
+      );
     }
 
     const result = streamText({
@@ -160,12 +166,64 @@ export class VercelAiAgentRuntime implements AgentRuntimePort {
     return compat.chatModel(llm.model);
   }
 
-  private static toAiTool(def: AgentRuntimeTool) {
+  private static readonly REPEAT_GUARD_SEARCH_TOOLS = new Set([
+    "ontology_search",
+    "catalog_search",
+    "memory_search",
+  ]);
+
+  private static toAiTool(
+    def: AgentRuntimeTool,
+    callCountByKey: Map<string, number>,
+    emptySearchCountByTool: Map<string, number>,
+  ) {
     return tool({
       description: def.description,
       inputSchema: jsonSchema<Record<string, unknown>>(def.inputJsonSchema as JSONSchema7),
-      execute: async (input) => def.execute(VercelAiAgentRuntime.toRecord(input)),
+      execute: async (input) => {
+        const args = VercelAiAgentRuntime.toRecord(input);
+        const callKey = `${def.name}:${VercelAiAgentRuntime.canonicalizeArgs(args)}`;
+        const prevCalls = callCountByKey.get(callKey) ?? 0;
+        const emptyCount = emptySearchCountByTool.get(def.name) ?? 0;
+        const isSearchTool = VercelAiAgentRuntime.REPEAT_GUARD_SEARCH_TOOLS.has(def.name);
+
+        // 검색 도구의 동일 인자 재호출이나 빈 검색 반복으로 스텝 한도를 소진하지 않도록 조기 차단합니다.
+        if (isSearchTool && (prevCalls >= 1 || emptyCount >= 2)) {
+          return {
+            empty: true,
+            stopRetrying: true,
+            note: "더 이상 같은 검색을 반복하지 말고 현재 확인된 내용으로 사용자에게 바로 답변하세요.",
+          };
+        }
+
+        callCountByKey.set(callKey, prevCalls + 1);
+        const output = await def.execute(args);
+        if (isSearchTool && VercelAiAgentRuntime.isEmptyToolResult(output)) {
+          emptySearchCountByTool.set(def.name, emptyCount + 1);
+        }
+        return output;
+      },
     });
+  }
+
+  private static canonicalizeArgs(args: Record<string, unknown>): string {
+    const keys = Object.keys(args).sort();
+    const sorted: Record<string, unknown> = {};
+    for (const k of keys) {
+      const val = args[k];
+      sorted[k] = typeof val === "string" ? val.trim().toLowerCase() : val;
+    }
+    return JSON.stringify(sorted);
+  }
+
+  private static isEmptyToolResult(output: unknown): boolean {
+    if (output === null || output === undefined) return true;
+    if (Array.isArray(output)) return output.length === 0;
+    if (typeof output === "object") {
+      const rec = output as Record<string, unknown>;
+      if (rec.found === false || rec.empty === true) return true;
+    }
+    return false;
   }
 
   private static compactToolMessages(

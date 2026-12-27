@@ -8,6 +8,8 @@ const GITHUB_OWNER = "haekii-studio";
 const GITHUB_REPO = "cowork";
 const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases?per_page=15`;
 const GITHUB_RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
+const GITHUB_RELEASES_LATEST_URL = `${GITHUB_RELEASES_URL}/latest`;
+const GITHUB_RELEASES_ATOM_URL = `${GITHUB_RELEASES_URL}.atom`;
 const REQUEST_TIMEOUT_MS = 8_000;
 
 export const DEV_UNSUPPORTED_REASON =
@@ -50,22 +52,71 @@ interface GitHubReleaseRecord {
   published_at?: string | null;
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number.parseInt(code, 10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * GitHub releases.atom 피드의 HTML 릴리스 노트를 읽기 좋은 평문으로 정제합니다.
+ * 일반 텍스트/Markdown은 그대로 보존하고 HTML 태그와 엔티티만 정리합니다.
+ */
+export function sanitizeReleaseNotesHtml(raw: string): string {
+  const looksLikeHtml = /<(?:h[1-6]|ul|ol|li|p|br|div|a|strong|em|code|pre|tt|span)\b/i.test(raw)
+    || /&(?:lt|gt|quot|amp|#39);/i.test(raw);
+  if (!looksLikeHtml) {
+    return raw.trim();
+  }
+  const withStructure = raw
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/h[1-6]>/gi, "\n")
+    .replace(/<\/p>/gi, "\n\n")
+    .replace(/<li[^>]*>/gi, "- ")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<\/(?:ul|ol|div|pre)>/gi, "\n")
+    .replace(/<[^>]+>/g, "");
+  return decodeHtmlEntities(withStructure)
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function normalizeReleaseNotes(
   notes: AutoUpdaterInfoLike["releaseNotes"],
 ): string | null {
   if (!notes) return null;
   if (typeof notes === "string") {
-    const trimmed = notes.trim();
-    return trimmed ? trimmed.slice(0, 4000) : null;
+    const cleaned = sanitizeReleaseNotesHtml(notes);
+    return cleaned ? cleaned.slice(0, 4000) : null;
   }
   if (Array.isArray(notes)) {
     const joined = notes
-      .map((entry) => entry.note?.trim() ?? "")
+      .map((entry) => (entry.note ? sanitizeReleaseNotesHtml(entry.note) : ""))
       .filter(Boolean)
       .join("\n\n");
     return joined ? joined.slice(0, 4000) : null;
   }
   return null;
+}
+
+function extractAtomReleaseTags(atomXml: string): string[] {
+  const tags: string[] = [];
+  const regex = /\/releases\/tag\/(v?[^"'<>\s/]+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(atomXml)) !== null) {
+    const tag = match[1];
+    if (tag && !tags.includes(tag)) {
+      tags.push(tag);
+    }
+  }
+  return tags;
 }
 
 function stripLeadingV(tag: string): string {
@@ -250,7 +301,16 @@ export class AppUpdaterService {
     this.emit({ status: "checking", errorMessage: null });
     try {
       const adapter = await this.ensureAdapter();
-      this.applySettings(this.getSettings());
+      const settings = this.getSettings();
+      this.applySettings(settings);
+      // electron-updater GitHubProvider는 alpha/beta 외 -rc 프리릴리스에서 정식판 졸업을 건너뛰므로
+      // 더 높은 정식판이 최신이면 1회성으로 stable 피드를 조회하도록 전환합니다.
+      if (settings.channel === "prerelease" && this.currentVersion.includes("-")) {
+        const graduateToStable = await this.shouldUseStableFeedForPrereleaseGraduation();
+        if (graduateToStable) {
+          adapter.allowPrerelease = false;
+        }
+      }
       await adapter.checkForUpdates();
       return this.state;
     } catch (err) {
@@ -260,6 +320,42 @@ export class AppUpdaterService {
         errorMessage:
           err instanceof Error ? err.message : "업데이트 확인 중 오류가 발생했습니다.",
       });
+    }
+  }
+
+  private async shouldUseStableFeedForPrereleaseGraduation(): Promise<boolean> {
+    try {
+      const [latestRes, atomRes] = await Promise.all([
+        this.fetchFn(GITHUB_RELEASES_LATEST_URL, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        }),
+        this.fetchFn(GITHUB_RELEASES_ATOM_URL, {
+          method: "GET",
+          headers: { Accept: "application/atom+xml, application/xml, text/xml" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        }),
+      ]);
+      if (!latestRes.ok) return false;
+      const latestJson = (await latestRes.json()) as { tag_name?: string };
+      const latestStableVer = latestJson.tag_name ? stripLeadingV(latestJson.tag_name) : "";
+      if (!latestStableVer) return false;
+      const cmpStable = compareSemver(latestStableVer, this.currentVersion);
+      if (cmpStable === null || cmpStable <= 0) return false;
+
+      if (!atomRes.ok) return true;
+      const atomXml = await atomRes.text();
+      const tags = extractAtomReleaseTags(atomXml);
+      const hasNewerPrerelease = tags.some((tag) => {
+        const ver = stripLeadingV(tag);
+        if (!ver.includes("-")) return false;
+        const cmp = compareSemver(ver, latestStableVer);
+        return cmp !== null && cmp > 0;
+      });
+      return !hasNewerPrerelease;
+    } catch {
+      return false;
     }
   }
 

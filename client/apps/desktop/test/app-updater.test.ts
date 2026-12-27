@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import {
   AppUpdaterService,
+  sanitizeReleaseNotesHtml,
   type AutoUpdaterInfoLike,
   type AutoUpdaterProgressLike,
   type ElectronAutoUpdaterAdapter,
@@ -191,4 +192,82 @@ test("UpdaterSettingsStore: 기본 채널 추론 및 원자적 저장/복원", (
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("AppUpdaterService: -rc.N + prerelease 채널에서 더 높은 정식판이 최신이면 stable 피드로 졸업", async () => {
+  const fake = createFakeAdapter();
+  const mockFetch = (async (url: string | URL) => {
+    const target = String(url);
+    if (target.endsWith("/releases/latest")) {
+      return new Response(JSON.stringify({ tag_name: "v0.3.0" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response(
+      `<feed><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.0"/></entry><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.0-rc.5"/></entry></feed>`,
+      { status: 200, headers: { "content-type": "application/atom+xml" } },
+    );
+  }) as unknown as typeof fetch;
+
+  const service = new AppUpdaterService({
+    currentVersion: "0.3.0-rc.5",
+    isPackaged: true,
+    getSettings: () => ({
+      autoCheck: true,
+      autoDownload: true,
+      channel: "prerelease",
+      autoUpdateProviders: false,
+    }),
+    onStateChange: () => undefined,
+    adapter: fake.adapter,
+    fetchFn: mockFetch,
+  });
+
+  await service.checkForUpdates();
+  assert.equal(fake.adapter.allowPrerelease, false);
+});
+
+test("AppUpdaterService: -rc.N + prerelease 채널에서 더 높은 RC가 있으면 allowPrerelease 유지", async () => {
+  const fake = createFakeAdapter();
+  const mockFetch = (async (url: string | URL) => {
+    const target = String(url);
+    if (target.endsWith("/releases/latest")) {
+      return new Response(JSON.stringify({ tag_name: "v0.3.0" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response(
+      `<feed><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.1-rc.1"/></entry><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.0"/></entry></feed>`,
+      { status: 200, headers: { "content-type": "application/atom+xml" } },
+    );
+  }) as unknown as typeof fetch;
+
+  const service = new AppUpdaterService({
+    currentVersion: "0.3.0-rc.5",
+    isPackaged: true,
+    getSettings: () => ({
+      autoCheck: true,
+      autoDownload: true,
+      channel: "prerelease",
+      autoUpdateProviders: false,
+    }),
+    onStateChange: () => undefined,
+    adapter: fake.adapter,
+    fetchFn: mockFetch,
+  });
+
+  await service.checkForUpdates();
+  assert.equal(fake.adapter.allowPrerelease, true);
+});
+
+test("sanitizeReleaseNotesHtml: GitHub releases.atom HTML 태그·엔티티를 평문으로 정제", () => {
+  const html = `<h2>What&#39;s Changed</h2><ul><li>fix: 업데이트 버그 수정 by <a href="https://github.com/x">@user</a></li></ul><p><strong>Full Changelog</strong>: v0.3.0...v0.3.1</p>`;
+  const cleaned = sanitizeReleaseNotesHtml(html);
+  assert.equal(cleaned.includes("<h2>"), false);
+  assert.equal(cleaned.includes("<li>"), false);
+  assert.match(cleaned, /What's Changed/);
+  assert.match(cleaned, /- fix: 업데이트 버그 수정 by @user/);
+  assert.match(cleaned, /Full Changelog: v0\.3\.0\.\.\.v0\.3\.1/);
 });

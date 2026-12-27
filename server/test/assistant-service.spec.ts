@@ -617,10 +617,10 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       }),
     ).rejects.toThrow(BusinessException);
 
-    // userB는 조직 봇과 본인의 기본 개인 봇 1개만 보인다
+    // userB에게는 조직 에이전트만 노출되고 자동 생성된 personal 봇은 목록에 섞이지 않는다
     const bobBots = await service.listBots(userB);
     expect(bobBots.some((b) => b.id === orgBot.id)).toBe(true);
-    expect(bobBots.filter((b) => b.scope === "personal")).toHaveLength(1);
+    expect(bobBots.filter((b) => b.scope === "personal")).toHaveLength(0);
 
     // 일반 멤버는 조직 봇 수정 불가
     await expect(

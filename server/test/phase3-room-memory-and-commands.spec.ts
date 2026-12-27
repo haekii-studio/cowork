@@ -100,6 +100,42 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
       });
       expect(explicitPrimary[0]?.botId).toBe("bot-ops");
     });
+
+    it("단톡방에서 에이전트 메시지에 답장 시 @멘션 없이도 해당 에이전트를 호출하고 타 봇 멘션 시엔 멘션 봇만 호출한다", () => {
+      const replyToBot = RoomCommandPolicy.resolveGroupBotTriggers({
+        bodyText: "방금 설명한 내용 다시 예시 들어줘",
+        mentions: [],
+        bots,
+        primaryBotId: null,
+        defaultBotIds: [],
+        replyToBotId: "bot-ops",
+      });
+      expect(replyToBot).toEqual([
+        { botId: "bot-ops", triggerType: "mention", commandDirective: null },
+      ]);
+
+      const replyWithOtherMention = RoomCommandPolicy.resolveGroupBotTriggers({
+        bodyText: "@hq 이 답변 검토해 줘",
+        mentions: [],
+        bots,
+        primaryBotId: null,
+        defaultBotIds: [],
+        replyToBotId: "bot-ops",
+      });
+      expect(replyWithOtherMention).toEqual([
+        { botId: "bot-hq", triggerType: "mention", commandDirective: null },
+      ]);
+
+      const replyToMissingBot = RoomCommandPolicy.resolveGroupBotTriggers({
+        bodyText: "고마워",
+        mentions: [],
+        bots,
+        primaryBotId: null,
+        defaultBotIds: [],
+        replyToBotId: "bot-not-in-room",
+      });
+      expect(replyToMissingBot).toEqual([]);
+    });
   });
 
   describe("방 공유 기억과 개인 기억의 완전 격리", () => {

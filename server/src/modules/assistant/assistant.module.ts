@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { BrandingModule } from "../branding";
 import { CatalogModule } from "../catalog";
 import { FeedModule } from "../feed";
 import { IdentityModule } from "../identity";
@@ -21,11 +22,19 @@ import { DrizzleAssistantQuery } from "./infrastructure/drizzle-assistant.query"
 import { DrizzleAssistantRepository } from "./infrastructure/drizzle-assistant.repository";
 import { DrizzleLlmProviderRepository } from "./infrastructure/drizzle-llm-provider.repository";
 import { ExternalAcpAgentRuntime } from "./infrastructure/external-acp-agent.runtime";
+import { LlmModelDiscoveryClient } from "./infrastructure/llm-model-discovery.client";
 import { RoutingAgentRuntime } from "./infrastructure/routing-agent.runtime";
 import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
 
 @Module({
-  imports: [IdentityModule, NotificationsModule, OntologyModule, CatalogModule, FeedModule],
+  imports: [
+    IdentityModule,
+    BrandingModule,
+    NotificationsModule,
+    OntologyModule,
+    CatalogModule,
+    FeedModule,
+  ],
   controllers: [AssistantController, LlmProviderController],
   providers: [
     { provide: LLM_PROVIDER_REPOSITORY, useClass: DrizzleLlmProviderRepository },
@@ -36,6 +45,7 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     { provide: AGENT_RUNTIME_PORT, useClass: RoutingAgentRuntime },
     { provide: EXTERNAL_MCP_CLIENT_PORT, useClass: AiSdkMcpClient },
     AssistantToolBuilder,
+    LlmModelDiscoveryClient,
     LlmProviderService,
     AssistantService,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },

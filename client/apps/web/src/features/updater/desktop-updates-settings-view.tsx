@@ -117,10 +117,10 @@ export function DesktopUpdatesSettingsView() {
   const appState = snapshot?.app;
   const settings = snapshot?.settings;
   const appMeta = appState ? APP_STATUS_META[appState.status] : APP_STATUS_META.idle;
-  const canRunUpdateAll =
-    Boolean(snapshot) &&
-    !snapshot!.updatingAll &&
-    (pending.providerKinds.length > 0 || (pending.appAvailable && Boolean(appState?.canAutoInstall)));
+  const updateAllCount =
+    pending.providerKinds.length +
+    (pending.appNeedsDownload && Boolean(appState?.canAutoInstall) ? 1 : 0);
+  const canRunUpdateAll = Boolean(snapshot) && !snapshot!.updatingAll && updateAllCount > 0;
 
   const handleCheckAll = async () => {
     try {
@@ -180,7 +180,7 @@ export function DesktopUpdatesSettingsView() {
             >
               <Icon name="download" size={14} />
               <span>
-                {snapshot?.updatingAll ? "업데이트 중..." : `모두 업데이트 (${pending.total})`}
+                {snapshot?.updatingAll ? "업데이트 중..." : `모두 업데이트 (${updateAllCount})`}
               </span>
             </button>
           ) : null}

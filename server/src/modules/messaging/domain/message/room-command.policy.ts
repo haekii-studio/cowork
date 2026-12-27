@@ -57,6 +57,7 @@ export class RoomCommandPolicy {
     bots: ReadonlyArray<GroupBotCandidate>;
     primaryBotId: string | null;
     defaultBotIds: ReadonlyArray<string>;
+    replyToBotId?: string | null;
   }): GroupBotTriggerDecision[] {
     if (params.bots.length === 0) return [];
 
@@ -82,6 +83,19 @@ export class RoomCommandPolicy {
           commandDirective: null,
         });
       }
+    }
+
+    // 명시적으로 다른 봇을 멘션하지 않은 상태에서 에이전트 메시지에 답장하면 해당 에이전트를 자동 호출합니다.
+    if (
+      decisions.size === 0 &&
+      params.replyToBotId &&
+      botsById.has(params.replyToBotId)
+    ) {
+      decisions.set(params.replyToBotId, {
+        botId: params.replyToBotId,
+        triggerType: "mention",
+        commandDirective: null,
+      });
     }
 
     const parsed = RoomCommandPolicy.parse(params.bodyText);

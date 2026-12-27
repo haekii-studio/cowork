@@ -53,7 +53,7 @@ const ROLE_PRESETS: ReadonlyArray<{ id: string; label: string; text: string }> =
 
 const THINKING_LEVELS: readonly AgentThinkingLevel[] = ["꺼짐", "낮음", "보통", "높음"];
 const INVOKE_SCOPES: readonly AgentInvokeScope[] = ["전체", "지정 팀", "초대 방"];
-const DEFAULT_MODELS = ["claude-sonnet-4-5", "gpt-4.1-mini", "gemini-2.5-flash"];
+const CUSTOM_MODEL_OPTION = "__custom__";
 
 function engineIcon(engine: AgentEngine): IconName {
   if (engine === "claude_code") return "code";
@@ -139,12 +139,17 @@ function AgentStudioEditor({
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const enabledProviders = useMemo(() => providers.filter((p) => p.enabled), [providers]);
   const initialExtras = useMemo(() => resolveAgentExtras(bot), [bot]);
+  const initialProviderId =
+    bot.preferredProviderId && enabledProviders.some((p) => p.id === bot.preferredProviderId)
+      ? bot.preferredProviderId
+      : bot.activeLlm.providerId && enabledProviders.some((p) => p.id === bot.activeLlm.providerId)
+        ? bot.activeLlm.providerId
+        : enabledProviders.find((p) => p.isDefault)?.id ?? enabledProviders[0]?.id ?? "";
+  const initialProvider = enabledProviders.find((p) => p.id === initialProviderId) ?? null;
   const initialModel =
-    bot.preferredModel ||
-    bot.activeLlm.model ||
-    providers.find((p) => p.isDefault)?.defaultModel ||
-    DEFAULT_MODELS[0]!;
+    bot.preferredModel || bot.activeLlm.model || initialProvider?.defaultModel || "";
 
   const [mood, setMood] = useState<BotAvatarMood>("idle");
   const [color, setColor] = useState(bot.avatarColor === "cobalt" ? "blue" : bot.avatarColor);
@@ -156,7 +161,10 @@ function AgentStudioEditor({
   const [instructions, setInstructions] = useState(bot.systemInstructions);
   const [engine, setEngine] = useState<AgentEngine>(initialExtras.engine);
   const [acpEndpoint, setAcpEndpoint] = useState(initialExtras.acpEndpoint);
+  const [selectedProviderId, setSelectedProviderId] = useState(initialProviderId);
   const [model, setModel] = useState(initialModel);
+  const [useCustomModel, setUseCustomModel] = useState(false);
+  const [customModel, setCustomModel] = useState("");
   const [thinkingLevel, setThinkingLevel] = useState<AgentThinkingLevel>(
     initialExtras.thinkingLevel,
   );
@@ -167,14 +175,48 @@ function AgentStudioEditor({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [equipPickerType, setEquipPickerType] = useState<AssistantEquipmentType | null>(null);
 
+  const providerModelsQuery = useQuery({
+    queryKey: coworkQueryKeys.llmProviderModels(selectedProviderId),
+    queryFn: () => coworkApi.llmProviders.listModels(selectedProviderId),
+    enabled: Boolean(selectedProviderId) && engine === "builtin",
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const selectedProvider = enabledProviders.find((p) => p.id === selectedProviderId) ?? null;
+
   const modelChoices = useMemo(() => {
-    const set = new Set<string>(DEFAULT_MODELS);
-    for (const p of providers) {
-      if (p.defaultModel) set.add(p.defaultModel);
+    const items = new Map<string, string>();
+    for (const m of providerModelsQuery.data?.models ?? []) {
+      items.set(m.id, m.label || m.id);
     }
-    if (model) set.add(model);
-    return Array.from(set);
-  }, [providers, model]);
+    if (selectedProvider?.defaultModel && !items.has(selectedProvider.defaultModel)) {
+      items.set(selectedProvider.defaultModel, selectedProvider.defaultModel);
+    }
+    if (model && !items.has(model)) {
+      items.set(model, model);
+    }
+    return Array.from(items.entries()).map(([id, label]) => ({ id, label }));
+  }, [providerModelsQuery.data, selectedProvider, model]);
+
+  const resolvedModel = useCustomModel ? customModel.trim() : model;
+
+  const handleRefreshModels = async () => {
+    if (!selectedProviderId) return;
+    try {
+      const fresh = await coworkApi.llmProviders.listModels(selectedProviderId, { refresh: true });
+      queryClient.setQueryData(coworkQueryKeys.llmProviderModels(selectedProviderId), fresh);
+      if (fresh.source === "remote") {
+        toast.show({ title: `${fresh.models.length}개 모델을 불러왔어요.`, color: "success" });
+      } else if (fresh.errorMessage) {
+        toast.show({ title: "기본 모델로 표시 중", description: fresh.errorMessage, color: "neutral" });
+      }
+    } catch (err) {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "모델 목록 새로고침에 실패했어요.",
+        color: "danger",
+      });
+    }
+  };
 
   const isDirty =
     color !== (bot.avatarColor === "cobalt" ? "blue" : bot.avatarColor) ||
@@ -186,7 +228,8 @@ function AgentStudioEditor({
     instructions !== bot.systemInstructions ||
     engine !== initialExtras.engine ||
     acpEndpoint !== initialExtras.acpEndpoint ||
-    model !== initialModel ||
+    selectedProviderId !== initialProviderId ||
+    resolvedModel !== initialModel ||
     thinkingLevel !== initialExtras.thinkingLevel ||
     invokeScope !== initialExtras.invokeScope ||
     coreConn.knowledge !== initialExtras.coreConnections.knowledge ||
@@ -205,7 +248,6 @@ function AgentStudioEditor({
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const matchedProvider = providers.find((p) => p.defaultModel === model);
       await coworkApi.assistant.updateBot(bot.id, {
         name: name.trim() || bot.name,
         description: description.trim(),
@@ -220,8 +262,8 @@ function AgentStudioEditor({
         coreConnections: coreConn,
         disabledEquipmentKeys: disabledEq,
         systemInstructions: instructions,
-        preferredProviderId: matchedProvider?.id ?? bot.preferredProviderId,
-        preferredModel: model,
+        preferredProviderId: selectedProviderId || null,
+        preferredModel: resolvedModel || null,
       });
     },
     onSuccess: () => {
@@ -804,30 +846,118 @@ function AgentStudioEditor({
               ) : null}
             </section>
 
-            {/* 2. 모델 · 추론 강도 */}
+            {/* 2. AI 키 · 모델 · 추론 강도 */}
             <section className="border-t border-surface pt-5 md:pt-6 flex flex-col gap-4 md:gap-5">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-6">
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <label htmlFor="studio-model-select" className="text-[13px] font-medium text-normal">
-                    모델
-                  </label>
-                  <span className="hidden md:block text-[12.5px] leading-4 text-quiet">
-                    기본 응답에 사용할 모델
-                  </span>
-                </div>
-                <Select
-                  id="studio-model-select"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="md:w-[280px] shrink-0 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
-                >
-                  {modelChoices.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              {enabledProviders.length === 0 ? (
+                <Callout color="info" size="s">
+                  <p className="text-[12.5px]">
+                    연결된 활성 AI 키가 없어요.{" "}
+                    <Link
+                      to="/admin/agents"
+                      search={{ tab: "settings" }}
+                      className="underline font-medium"
+                    >
+                      에이전트 설정
+                    </Link>
+                    에서 API 키를 먼저 등록해 주세요.
+                  </p>
+                </Callout>
+              ) : (
+                <>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-6">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <label htmlFor="studio-provider-select" className="text-[13px] font-medium text-normal">
+                        AI 키
+                      </label>
+                      <span className="hidden md:block text-[12.5px] leading-4 text-quiet">
+                        응답에 사용할 연결된 API 키
+                      </span>
+                    </div>
+                    <Select
+                      id="studio-provider-select"
+                      value={selectedProviderId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setSelectedProviderId(nextId);
+                        const nextProv = enabledProviders.find((p) => p.id === nextId);
+                        setUseCustomModel(false);
+                        setCustomModel("");
+                        setModel(nextProv?.defaultModel ?? "");
+                      }}
+                      className="md:w-[280px] shrink-0 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
+                    >
+                      {enabledProviders.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.providerType})
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-2 md:gap-6">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <label htmlFor="studio-model-select" className="text-[13px] font-medium text-normal">
+                        모델
+                      </label>
+                      <span className="hidden md:block text-[12.5px] leading-4 text-quiet">
+                        {providerModelsQuery.isFetching
+                          ? "선택한 키의 모델 목록을 불러오는 중..."
+                          : providerModelsQuery.data?.source === "remote"
+                            ? `연결된 키에서 ${providerModelsQuery.data.models.length}개 모델을 확인했어요.`
+                            : providerModelsQuery.data?.errorMessage ?? "기본 응답에 사용할 모델"}
+                      </span>
+                    </div>
+                    <div className="md:w-[280px] shrink-0 flex flex-col gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Select
+                          id="studio-model-select"
+                          value={useCustomModel ? CUSTOM_MODEL_OPTION : model}
+                          onChange={(e) => {
+                            if (e.target.value === CUSTOM_MODEL_OPTION) {
+                              setUseCustomModel(true);
+                              setCustomModel(model);
+                            } else {
+                              setUseCustomModel(false);
+                              setModel(e.target.value);
+                            }
+                          }}
+                          className="flex-1 min-w-0 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
+                        >
+                          {modelChoices.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.label}
+                            </option>
+                          ))}
+                          <option value={CUSTOM_MODEL_OPTION}>직접 입력...</option>
+                        </Select>
+                        <button
+                          type="button"
+                          aria-label="모델 목록 새로고침"
+                          title="모델 목록 새로고침"
+                          disabled={providerModelsQuery.isFetching || !selectedProviderId}
+                          onClick={() => void handleRefreshModels()}
+                          className="cowork-btn-secondary h-10 w-10 px-0 shrink-0 inline-flex items-center justify-center"
+                        >
+                          <Icon
+                            name="refresh"
+                            size={15}
+                            className={providerModelsQuery.isFetching ? "animate-spin" : undefined}
+                          />
+                        </button>
+                      </div>
+                      {useCustomModel ? (
+                        <input
+                          type="text"
+                          placeholder="모델 ID 직접 입력"
+                          value={customModel}
+                          onChange={(e) => setCustomModel(e.target.value)}
+                          className="cowork-input h-9 font-mono text-[12.5px]"
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-6">
                 <div className="flex flex-col gap-0.5 min-w-0">

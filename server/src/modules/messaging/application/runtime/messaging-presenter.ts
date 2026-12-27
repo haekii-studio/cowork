@@ -205,6 +205,7 @@ export class MessagingPresenter {
       avatarColor,
       avatarUrl,
       isDefaultPersonalBot,
+      isDefaultChannel: room.isDefaultChannel(),
       memberCount: activeMembers.length,
       botCount: botMembers.length,
       lastSeq: room.lastSeq,

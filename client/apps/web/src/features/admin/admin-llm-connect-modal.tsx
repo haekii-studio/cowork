@@ -3,36 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Select, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { LlmProviderType } from "@/shared/api/types";
+import type { DiscoveredLlmModelView, LlmProviderType } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
-const MODEL_OPTIONS: Record<LlmProviderType, ReadonlyArray<{ value: string; label: string }>> = {
-  openai: [
-    { value: "gpt-4.1-mini", label: "gpt-4.1-mini" },
-    { value: "gpt-4.1", label: "gpt-4.1" },
-    { value: "o4-mini", label: "o4-mini" },
-    { value: "__custom__", label: "직접 입력..." },
-  ],
-  anthropic: [
-    { value: "claude-sonnet-4-5", label: "claude-sonnet-4-5" },
-    { value: "claude-haiku-4-5", label: "claude-haiku-4-5" },
-    { value: "claude-opus-4-1", label: "claude-opus-4-1" },
-    { value: "__custom__", label: "직접 입력..." },
-  ],
-  google: [
-    { value: "gemini-2.5-flash", label: "gemini-2.5-flash" },
-    { value: "gemini-2.5-pro", label: "gemini-2.5-pro" },
-    { value: "__custom__", label: "직접 입력..." },
-  ],
-  openai_compatible: [
-    { value: "qwen2.5:14b", label: "qwen2.5:14b" },
-    { value: "llama3.3:70b", label: "llama3.3:70b" },
-    { value: "__custom__", label: "직접 입력..." },
-  ],
-};
+const CUSTOM_MODEL_VALUE = "__custom__";
 
 export interface AdminLlmConnectModalProps {
   open: boolean;
@@ -49,7 +26,9 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
   const [providerType, setProviderType] = useState<LlmProviderType>("openai");
   const [name, setName] = useState("");
-  const [selectedModel, setSelectedModel] = useState("gpt-4.1-mini");
+  const [discoveredModels, setDiscoveredModels] = useState<DiscoveredLlmModelView[]>([]);
+  const [discoverStatus, setDiscoverStatus] = useState<string | null>(null);
+  const [selectedModel, setSelectedModel] = useState(CUSTOM_MODEL_VALUE);
   const [customModel, setCustomModel] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [showBaseUrl, setShowBaseUrl] = useState(false);
@@ -60,7 +39,9 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const reset = () => {
     setProviderType("openai");
     setName("");
-    setSelectedModel("gpt-4.1-mini");
+    setDiscoveredModels([]);
+    setDiscoverStatus(null);
+    setSelectedModel(CUSTOM_MODEL_VALUE);
     setCustomModel("");
     setApiKey("");
     setShowBaseUrl(false);
@@ -68,6 +49,32 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
     setIsDefault(true);
     setErrorMessage(null);
   };
+
+  const discoverMutation = useMutation({
+    mutationFn: coworkApi.llmProviders.discoverModels,
+    onSuccess: (res) => {
+      if (res.source === "remote" && res.models.length > 0) {
+        setDiscoveredModels(res.models);
+        setSelectedModel(res.models[0]!.id);
+        setCustomModel("");
+        setErrorMessage(null);
+        setDiscoverStatus(`${res.models.length}개 모델을 불러왔어요.`);
+      } else {
+        setDiscoveredModels([]);
+        setSelectedModel(CUSTOM_MODEL_VALUE);
+        setDiscoverStatus(null);
+        setErrorMessage(
+          res.errorMessage ?? "사용 가능한 모델을 불러오지 못했어요. 모델 ID를 직접 입력해 주세요.",
+        );
+      }
+    },
+    onError: (err) => {
+      setDiscoverStatus(null);
+      setErrorMessage(
+        err instanceof ProblemDetailsError ? err.message : "연결 확인 및 모델 조회에 실패했어요.",
+      );
+    },
+  });
 
   const handleClose = () => {
     reset();
@@ -177,8 +184,9 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               onChange={(e) => {
                 const next = e.target.value as LlmProviderType;
                 setProviderType(next);
-                const first = MODEL_OPTIONS[next][0]?.value ?? "__custom__";
-                setSelectedModel(first);
+                setDiscoveredModels([]);
+                setDiscoverStatus(null);
+                setSelectedModel(CUSTOM_MODEL_VALUE);
                 setCustomModel("");
               }}
             >
@@ -203,6 +211,45 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
           </label>
         </div>
 
+        <label className="flex flex-col gap-1.5 min-w-0">
+          <span className="text-[13px] font-medium text-normal">API 키</span>
+          <div className="flex items-center gap-2">
+            <input
+              type="password"
+              autoComplete="new-password"
+              placeholder="API 키 입력"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              className="cowork-input h-11 md:h-10 font-mono text-[13px] flex-1 min-w-0"
+              required
+            />
+            <button
+              type="button"
+              disabled={
+                discoverMutation.isPending ||
+                !apiKey.trim() ||
+                (providerType === "openai_compatible" && !baseUrl.trim())
+              }
+              onClick={() => {
+                setErrorMessage(null);
+                discoverMutation.mutate({
+                  providerType,
+                  apiKey: apiKey.trim(),
+                  baseUrl: baseUrl.trim() || null,
+                });
+              }}
+              className="cowork-btn-secondary h-11 md:h-10 px-3 shrink-0 whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed"
+            >
+              {discoverMutation.isPending ? "확인 중..." : "연결 확인 · 모델 불러오기"}
+            </button>
+          </div>
+          <span className="text-[12px] leading-4 text-quiet">
+            {discoverStatus
+              ? discoverStatus
+              : "암호화해 저장하며 이후 힌트만 표시돼요. 키 입력 후 버튼을 눌러 실제 모델 목록을 불러올 수 있어요."}
+          </span>
+        </label>
+
         <div className="flex flex-col gap-1.5 min-w-0">
           <label htmlFor="llm-model-select" className="text-[13px] font-medium text-normal">
             기본 모델
@@ -213,16 +260,17 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
             onChange={(e) => setSelectedModel(e.target.value)}
             className="font-mono text-[13px]"
           >
-            {MODEL_OPTIONS[providerType].map((opt) => (
-              <option key={opt.value} value={opt.value}>
+            {discoveredModels.map((opt) => (
+              <option key={opt.id} value={opt.id}>
                 {opt.label}
               </option>
             ))}
+            <option value={CUSTOM_MODEL_VALUE}>직접 입력...</option>
           </Select>
-          {selectedModel === "__custom__" ? (
+          {selectedModel === CUSTOM_MODEL_VALUE ? (
             <input
               type="text"
-              placeholder="모델 ID 직접 입력"
+              placeholder="예: gemini-2.5-flash 또는 gpt-4.1-mini"
               value={customModel}
               onChange={(e) => setCustomModel(e.target.value)}
               className="cowork-input h-10 font-mono text-[13px]"
@@ -230,22 +278,6 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
             />
           ) : null}
         </div>
-
-        <label className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-[13px] font-medium text-normal">API 키</span>
-          <input
-            type="password"
-            autoComplete="new-password"
-            placeholder="API 키 입력"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            className="cowork-input h-11 md:h-10 font-mono text-[13px]"
-            required
-          />
-          <span className="text-[12px] leading-4 text-quiet">
-            암호화해 저장하며 이후 힌트만 표시돼요.
-          </span>
-        </label>
 
         {needsBaseUrl ? (
           <label className="flex flex-col gap-1.5 min-w-0">

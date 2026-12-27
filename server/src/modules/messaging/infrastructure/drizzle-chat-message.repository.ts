@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   chatAttachments,
@@ -61,6 +61,30 @@ export class DrizzleChatMessageRepository implements ChatMessageRepository {
       .orderBy(desc(chatMessages.seq))
       .limit(params.limit);
     return rows.reverse().map((row) => ChatMessage.reconstitute(row));
+  }
+
+  async listMessagesBySeqRange(params: {
+    roomId: string;
+    afterSeq: number;
+    upToSeq: number;
+    limit: number;
+  }): Promise<ChatMessage[]> {
+    if (params.upToSeq <= params.afterSeq || params.limit <= 0) return [];
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.roomId, params.roomId),
+          gt(chatMessages.seq, params.afterSeq),
+          lte(chatMessages.seq, params.upToSeq),
+          isNull(chatMessages.deletedAt),
+        ),
+      )
+      .orderBy(asc(chatMessages.seq))
+      .limit(params.limit);
+    return rows.map((row) => ChatMessage.reconstitute(row));
   }
 
   async saveMessage(message: ChatMessage): Promise<void> {
