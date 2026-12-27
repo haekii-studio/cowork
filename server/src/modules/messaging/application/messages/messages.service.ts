@@ -26,6 +26,7 @@ import {
   type ChatMessageRepository,
 } from "../../domain/message/chat-message.repository";
 import { RoomCommandPolicy } from "../../domain/message/room-command.policy";
+import { WorkspaceMessagingPolicy } from "../../domain/policy/workspace-messaging-policy";
 import {
   WORKSPACE_MESSAGING_POLICY_REPOSITORY,
   type WorkspaceMessagingPolicyRepository,
@@ -41,6 +42,7 @@ import {
 import { MessagingErrorCode } from "../messaging.error-code";
 import { MESSAGING_QUERY, type MessagingQuery } from "../messaging.query";
 import type {
+  EditMessageRequest,
   ListMessagesQuery,
   SendMessageRequest,
   SyncLocalRunRequest,
@@ -526,6 +528,140 @@ export class MessagesService {
       assistantMessage: assistantView!,
       duplicate: writeResult.duplicate,
     };
+  }
+
+  async editMessage(
+    principal: AuthPrincipal,
+    roomId: string,
+    messageId: string,
+    body: EditMessageRequest,
+  ): Promise<ChatMessageView> {
+    const now = this.clock.now();
+
+    const writeResult = await this.tx.inWriteTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      const membership = room
+        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        : null;
+      if (!room || !membership) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+      const message = await this.messageRepo.findMessageById(messageId);
+      if (!message || message.roomId !== roomId) {
+        throw new BusinessException(MessagingErrorCode.MESSAGE_NOT_FOUND);
+      }
+      if (!message.canBeEditedBy(principal.userId)) {
+        throw new BusinessException(
+          MessagingErrorCode.MESSAGE_FORBIDDEN,
+          "본인이 작성한 텍스트 메시지만 수정할 수 있습니다.",
+        );
+      }
+
+      const storedPolicy = this.policyRepo ? await this.policyRepo.findSingleton() : null;
+      const policy = storedPolicy ?? WorkspaceMessagingPolicy.createDefault(now);
+      if (policy.isEditWindowExpired(message.createdAt, now)) {
+        throw new BusinessException(
+          MessagingErrorCode.MESSAGE_FORBIDDEN,
+          `메시지 수정 가능 시간(${policy.editWindowHours}시간)이 지났습니다.`,
+        );
+      }
+
+      const attachments = await this.messageRepo.listAttachmentsByMessageId(messageId);
+      // bodyDoc 생략 시 null로 초기화해 이전 리치 문서가 수정된 평문 본문을 가리지 않도록 합니다.
+      message.edit({
+        bodyText: body.bodyText,
+        bodyDoc: body.bodyDoc ?? null,
+        mentions: body.mentions,
+        allowEmptyBody: attachments.length > 0,
+        now,
+      });
+      await this.messageRepo.saveMessage(message);
+
+      let previewUpdated = false;
+      if (message.seq >= room.lastSeq) {
+        room.replaceLatestPreview(message.previewText(attachments.length), now);
+        await this.roomRepo.saveRoom(room);
+        previewUpdated = true;
+      }
+
+      const [reactionRows, replyTargetRaw, memberUserIds] = await Promise.all([
+        this.messageRepo.listReactionsForMessage(messageId),
+        message.replyToMessageId
+          ? this.messageRepo.findMessageById(message.replyToMessageId)
+          : Promise.resolve(null),
+        this.roomRepo.listActiveUserIdsInRoom(roomId),
+      ]);
+      const replyTarget =
+        replyTargetRaw && replyTargetRaw.roomId === roomId ? replyTargetRaw : null;
+
+      return {
+        message,
+        attachments,
+        reactionRows,
+        replyTarget,
+        memberUserIds,
+        previewUpdated,
+      };
+    });
+
+    const userIds = [
+      principal.userId,
+      ...(writeResult.replyTarget?.senderUserId ? [writeResult.replyTarget.senderUserId] : []),
+    ];
+    const botIds = [
+      ...(writeResult.replyTarget?.senderBotId ? [writeResult.replyTarget.senderBotId] : []),
+    ];
+    const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+
+    const attachmentsMap = new Map<string, ChatAttachment[]>();
+    if (writeResult.attachments.length > 0) {
+      attachmentsMap.set(writeResult.message.id, writeResult.attachments);
+    }
+    const reactionsMap = new Map<string, Array<{ userId: string; emoji: string }>>();
+    if (writeResult.reactionRows.length > 0) {
+      reactionsMap.set(
+        writeResult.message.id,
+        writeResult.reactionRows.map((row) => ({ userId: row.userId, emoji: row.emoji })),
+      );
+    }
+    const replyMap = new Map<string, ChatMessage>();
+    if (writeResult.replyTarget) {
+      replyMap.set(writeResult.replyTarget.id, writeResult.replyTarget);
+    }
+
+    const [baseView] = this.presenter.toMessageViews({
+      messages: [writeResult.message],
+      viewerUserId: principal.userId,
+      users,
+      bots,
+      attachmentsByMessageId: attachmentsMap,
+      reactionsByMessageId: reactionsMap,
+      approvalsByMessageId: new Map(),
+      replyTargetsById: replyMap,
+    });
+
+    for (const uid of writeResult.memberUserIds) {
+      const viewForUser =
+        uid === principal.userId
+          ? baseView!
+          : {
+              ...baseView!,
+              reactions: this.presenter.summarizeReactionsForViewer(writeResult.reactionRows, uid),
+            };
+      this.broker.publishToUser(uid, {
+        type: "message.updated",
+        roomId,
+        message: viewForUser,
+      });
+    }
+    if (writeResult.previewUpdated) {
+      this.broker.publishToUsers(writeResult.memberUserIds, {
+        type: "room.updated",
+        roomId,
+      });
+    }
+
+    return baseView!;
   }
 
   async deleteMessage(

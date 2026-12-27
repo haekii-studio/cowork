@@ -143,6 +143,22 @@ export const messagingApi = {
         body: JSON.stringify(payload),
       },
     ),
+  editMessage: (
+    roomId: string,
+    messageId: string,
+    payload: {
+      bodyText: string;
+      bodyDoc?: Record<string, unknown> | null;
+      mentions?: ChatMention[];
+    },
+  ) =>
+    apiRequest<ChatMessageView>(
+      `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(messageId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    ),
   deleteMessage: (roomId: string, messageId: string) =>
     apiRequest<void>(
       `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(messageId)}`,

@@ -115,6 +115,7 @@ export class DrizzleChatMessageRepository implements ChatMessageRepository {
         set: {
           bodyText: message.bodyText,
           bodyDoc: message.bodyDoc ? structuredClone(message.bodyDoc) : null,
+          mentionsJson: structuredClone([...message.mentionsJson]),
           toolCallsJson: structuredClone([...message.toolCallsJson]),
           modelUsed: message.modelUsed,
           editedAt: message.editedAt,
@@ -148,6 +149,16 @@ export class DrizzleChatMessageRepository implements ChatMessageRepository {
           isNull(chatAttachments.deletedAt),
         ),
       );
+    return rows.map((row) => ChatAttachment.reconstitute(row));
+  }
+
+  async listAttachmentsByMessageId(messageId: string): Promise<ChatAttachment[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(chatAttachments)
+      .where(and(eq(chatAttachments.messageId, messageId), isNull(chatAttachments.deletedAt)))
+      .orderBy(asc(chatAttachments.createdAt));
     return rows.map((row) => ChatAttachment.reconstitute(row));
   }
 

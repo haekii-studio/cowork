@@ -188,7 +188,7 @@ function AccountProfileStatusEditor({
   const queryClient = useQueryClient();
   const toast = useToast();
   const myPresence = useMyPresence();
-  const updateMyPresence = useUpdateMyPresence();
+  const { updatePresence, isPending: isSyncingPresence } = useUpdateMyPresence();
   const savePreferences = useSavePreferencesMutation();
 
   const [title, setTitle] = useState(user.title ?? "");
@@ -304,8 +304,20 @@ function AccountProfileStatusEditor({
   };
 
   const applyPresetNow = (preset: StatusPresetItem) => {
-    updateMyPresence({ message: preset.label, clearLabel: preset.clearLabel });
-    toast.show({ title: `상태를 '${preset.label}'으로 바꿨어요.`, color: "success" });
+    if (
+      myPresence.message === preset.label &&
+      myPresence.clearLabel === preset.clearLabel
+    ) {
+      return;
+    }
+    updatePresence(
+      { message: preset.label, clearLabel: preset.clearLabel },
+      {
+        onSuccess: () => {
+          toast.show({ title: `상태를 '${preset.label}'으로 바꿨어요.`, color: "success" });
+        },
+      },
+    );
   };
 
   return (
@@ -346,9 +358,19 @@ function AccountProfileStatusEditor({
                 <span className="text-[13px] text-quiet truncate">
                   {user.email} · {roleLabel}
                 </span>
-                {myPresence.message ? (
-                  <span className="text-[12px] text-quiet truncate mt-0.5">
-                    현재 상태: {myPresence.message}
+                {myPresence.message || isSyncingPresence ? (
+                  <span className="inline-flex items-center gap-1.5 text-[12px] text-quiet truncate mt-0.5">
+                    <span className="truncate">
+                      현재 상태: {myPresence.message || PRESENCE_META[myPresence.status].label}
+                    </span>
+                    {isSyncingPresence ? (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0 cowork-presence-syncing"
+                        style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
+                        title="상태 동기화 중"
+                        aria-label="상태 동기화 중"
+                      />
+                    ) : null}
                   </span>
                 ) : null}
               </div>

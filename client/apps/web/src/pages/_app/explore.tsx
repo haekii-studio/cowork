@@ -19,6 +19,11 @@ import type {
   AppSummaryView,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import {
+  patchAppsFavoriteCache,
+  restoreAppsCaches,
+  snapshotAppsCaches,
+} from "@/shared/lib/optimistic-apps";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { usePageChrome } from "@/shared/ui/layout/page-chrome";
@@ -122,6 +127,7 @@ function AppsWorkspacePage() {
   const iframeMapRef = useRef<Map<string, HTMLIFrameElement>>(new Map());
   const detailCacheRef = useRef<Map<string, AppDetailView>>(new Map());
   const openTabsRef = useRef<OpenAppTab[]>(openTabs);
+  const favInFlightRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     openTabsRef.current = openTabs;
@@ -166,25 +172,49 @@ function AppsWorkspacePage() {
       }
       return { slug, nextFavorited: !favorited };
     },
+    onMutate: async ({ slug, favorited }) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.appFavorites }),
+      ]);
+      const snapshot = snapshotAppsCaches(queryClient);
+      patchAppsFavoriteCache(queryClient, slug, !favorited);
+      return { snapshot };
+    },
     onSuccess: ({ nextFavorited }) => {
+      toast.show({
+        title: nextFavorited
+          ? "즐겨찾기에 추가했어요. 사이드바에서도 바로 열 수 있어요."
+          : "즐겨찾기에서 해제했어요.",
+        color: nextFavorited ? "success" : "neutral",
+      });
+    },
+    onError: (err, _vars, context) => {
+      if (context) {
+        restoreAppsCaches(queryClient, context.snapshot);
+      }
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "즐겨찾기를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    },
+    onSettled: (_data, _err, { slug }) => {
+      favInFlightRef.current.delete(slug);
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
-      toast.show({
-        title: nextFavorited
-          ? "즐겨찾기에 추가했습니다. 데스크탑 사이드바에서도 바로 열 수 있습니다."
-          : "즐겨찾기에서 해제했습니다.",
-        color: nextFavorited ? "success" : "neutral",
-      });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "즐겨찾기 변경에 실패했습니다.",
-        color: "danger",
-      });
     },
   });
+
+  const handleToggleFavorite = (slug: string, favorited: boolean) => {
+    if (favInFlightRef.current.has(slug)) return;
+    favInFlightRef.current.add(slug);
+    favoriteMutation.mutate({ slug, favorited });
+  };
 
   const activeAppSlug = activeTabId !== LAUNCHER_TAB_ID ? activeTabId : null;
 
@@ -392,7 +422,7 @@ function AppsWorkspacePage() {
                 aria-pressed={Boolean(app.favorited)}
                 onClick={(e) => {
                   e.stopPropagation();
-                  favoriteMutation.mutate({ slug: app.slug, favorited: Boolean(app.favorited) });
+                  handleToggleFavorite(app.slug, Boolean(app.favorited));
                 }}
               >
                 <Icon name="star" variant={app.favorited ? "solid" : "linear"} size={16} />
@@ -501,10 +531,7 @@ function AppsWorkspacePage() {
                   data-favorited={activeSummary.favorited ? "" : undefined}
                   aria-label={activeSummary.favorited ? "즐겨찾기 해제" : "즐겨찾기 추가"}
                   onClick={() =>
-                    favoriteMutation.mutate({
-                      slug: activeSummary.slug,
-                      favorited: Boolean(activeSummary.favorited),
-                    })
+                    handleToggleFavorite(activeSummary.slug, Boolean(activeSummary.favorited))
                   }
                 >
                   <Icon name="star" variant={activeSummary.favorited ? "solid" : "linear"} size={16} />

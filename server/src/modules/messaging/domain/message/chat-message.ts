@@ -97,6 +97,46 @@ export class ChatMessage {
     return this.deletedAt === null && this.senderType === "user" && this.senderUserId === userId;
   }
 
+  canBeEditedBy(userId: string): boolean {
+    return (
+      this.deletedAt === null &&
+      this.senderType === "user" &&
+      this.senderUserId === userId &&
+      this.messageKind === "text"
+    );
+  }
+
+  edit(params: {
+    bodyText: string;
+    bodyDoc?: Record<string, unknown> | null;
+    mentions?: ReadonlyArray<ChatMention>;
+    allowEmptyBody?: boolean;
+    now: Date;
+  }): void {
+    if (this.deletedAt !== null) {
+      throw new DomainRuleViolation("삭제된 메시지는 수정할 수 없습니다.");
+    }
+    if (this.messageKind !== "text") {
+      throw new DomainRuleViolation("텍스트 메시지만 수정할 수 있습니다.");
+    }
+    const trimmed = params.bodyText.trim();
+    if (!params.allowEmptyBody && trimmed.length === 0) {
+      throw new DomainRuleViolation("메시지 내용이나 첨부 파일이 필요합니다.");
+    }
+    if (trimmed.length > ChatMessage.MAX_BODY_LENGTH) {
+      throw new DomainRuleViolation(
+        `메시지는 최대 ${ChatMessage.MAX_BODY_LENGTH}자까지 입력할 수 있습니다.`,
+      );
+    }
+
+    this.assign({
+      bodyText: trimmed,
+      bodyDoc: params.bodyDoc ?? null,
+      mentionsJson: params.mentions !== undefined ? [...params.mentions] : this.mentionsJson,
+      editedAt: params.now,
+    });
+  }
+
   softDelete(now: Date): void {
     this.assign({
       bodyText: "",

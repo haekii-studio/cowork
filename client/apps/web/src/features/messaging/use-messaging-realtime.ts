@@ -4,7 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { clearActiveHostCredential } from "@/features/hosts";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
-import type { ChatMessageView, ChatRoomSummaryView, MessagingWsEvent } from "@/shared/api/types";
+import type {
+  ChatMessageView,
+  ChatMessagesPageView,
+  ChatRoomSummaryView,
+  MessagingWsEvent,
+} from "@/shared/api/types";
 import { mergeMessagesBySeq } from "./messaging-workspace-utils";
 import type { LiveBotStreamState } from "./room-conversation-pane";
 import { useMessagingSocket } from "./use-messaging-socket";
@@ -64,6 +69,27 @@ export function useMessagingRealtime({
           if (activeRoomIdRef.current === ev.roomId && ev.message.senderUserId !== currentUserId) {
             void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
+          break;
+        }
+        case "message.updated": {
+          queryClient.setQueryData<ChatMessagesPageView>(
+            coworkQueryKeys.messagingMessages(ev.roomId),
+            (old) => {
+              if (!old || !old.items.some((m) => m.id === ev.message.id)) return old;
+              return {
+                ...old,
+                items: old.items.map((m) => (m.id === ev.message.id ? ev.message : m)),
+              };
+            },
+          );
+          setExtraMessagesByRoom((prev) => {
+            const list = prev[ev.roomId];
+            if (!list || !list.some((m) => m.id === ev.message.id)) return prev;
+            return {
+              ...prev,
+              [ev.roomId]: list.map((m) => (m.id === ev.message.id ? ev.message : m)),
+            };
+          });
           break;
         }
         case "message.deleted": {

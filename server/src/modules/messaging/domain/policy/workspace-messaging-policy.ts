@@ -90,6 +90,12 @@ export class WorkspaceMessagingPolicy {
     });
   }
 
+  /** 수정 가능 시간(0이면 무제한)이 지났는지 판정합니다. */
+  isEditWindowExpired(createdAt: Date, now: Date): boolean {
+    if (this.editWindowHours <= 0) return false;
+    return now.getTime() - createdAt.getTime() > this.editWindowHours * 60 * 60 * 1000;
+  }
+
   private assign(patch: Partial<EntityData<WorkspaceMessagingPolicy>>): void {
     Object.assign(this, patch);
   }

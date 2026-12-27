@@ -1,4 +1,5 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useToast } from "@haekii-studio/ui-react";
 import type {
   AvatarArtStyle,
   ChatApprovalView,
@@ -10,6 +11,7 @@ import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { AttachmentCardList } from "@/shared/ui/rich-editor/attachment-components";
 import { CoworkRichMessageView } from "@/shared/ui/rich-editor/cowork-rich-message-view";
+import { MessageContextMenu } from "./message-context-menu";
 
 const REACTION_DEFS: ReadonlyArray<{
   key: string;
@@ -82,6 +84,19 @@ function formatClockTime(iso: string): string {
   }).format(date);
 }
 
+function formatFullDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("ko-KR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+}
+
 interface MessageItemRowProps {
   message: ChatMessageView;
   currentUserId: string;
@@ -105,11 +120,13 @@ interface MessageItemRowProps {
   touchActionsOpen?: boolean;
   onToggleTouchActions?: (messageId: string) => void;
   approvalBusyId?: string | null;
+  pendingReactionKeys?: ReadonlySet<string>;
   onReply: (message: ChatMessageView) => void;
   onOpenThread: (message: ChatMessageView) => void;
   onToggleBookmark: (message: ChatMessageView) => void;
   onOpenArtifact?: (message: ChatMessageView) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
+  onEdit: (messageId: string, bodyText: string) => Promise<ChatMessageView>;
   onDelete: (messageId: string) => void;
   onDecideApproval: (approvalId: string, decision: "approve" | "reject") => void;
   onPreviewImage: (attachment: ChatAttachmentView) => void;
@@ -129,16 +146,25 @@ export const MessageItemRow = memo(function MessageItemRow({
   touchActionsOpen = false,
   onToggleTouchActions,
   approvalBusyId,
+  pendingReactionKeys,
   onReply,
   onOpenThread,
   onToggleBookmark,
   onOpenArtifact,
   onToggleReaction,
+  onEdit,
   onDelete,
   onDecideApproval,
   onPreviewImage,
 }: MessageItemRowProps) {
+  const toast = useToast();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!confirmingDelete) return;
@@ -146,12 +172,92 @@ export const MessageItemRow = memo(function MessageItemRow({
     return () => window.clearTimeout(timer);
   }, [confirmingDelete]);
 
+  useLayoutEffect(() => {
+    if (!editing) return;
+    const el = editTextareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
+  }, [editing, editDraft]);
+
+  useEffect(() => {
+    if (!editing) return;
+    const el = editTextareaRef.current;
+    if (!el) return;
+    el.focus();
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
+  }, [editing]);
+
   const isMine = message.senderType === "user" && message.senderUserId === currentUserId;
   const isAgent = message.senderType === "bot";
   const isSystem =
     message.senderType === "system" ||
     message.messageKind === "system" ||
     message.messageKind === "context_reset";
+  const canEdit = isMine && !message.deleted && !optimistic && message.messageKind === "text";
+
+  const isReactionPending = (emoji: string) =>
+    Boolean(pendingReactionKeys?.has(`${message.roomId}:${message.id}:${emoji}`));
+
+  const startEdit = useCallback(() => {
+    if (!canEdit) return;
+    setConfirmingDelete(false);
+    setContextMenuPos(null);
+    setEditDraft(message.bodyText);
+    setEditError(null);
+    setEditing(true);
+  }, [canEdit, message.bodyText]);
+
+  const cancelEdit = useCallback(() => {
+    if (savingEdit) return;
+    setEditing(false);
+    setEditError(null);
+  }, [savingEdit]);
+
+  const submitEdit = useCallback(async () => {
+    if (savingEdit) return;
+    const trimmed = editDraft.trim();
+    if (!trimmed && message.attachments.length === 0) {
+      setEditError("메시지 내용을 입력해 주세요.");
+      editTextareaRef.current?.focus();
+      return;
+    }
+    if (trimmed === message.bodyText.trim()) {
+      setEditing(false);
+      setEditError(null);
+      return;
+    }
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      await onEdit(message.id, trimmed);
+      setEditing(false);
+    } catch {
+      // 오류 토스트는 상위에서 표시하고 작성 중인 초안은 유지합니다.
+      requestAnimationFrame(() => editTextareaRef.current?.focus());
+    } finally {
+      setSavingEdit(false);
+    }
+  }, [editDraft, message.attachments.length, message.bodyText, message.id, onEdit, savingEdit]);
+
+  const handleCopyText = useCallback(
+    (text: string) => {
+      if (!navigator.clipboard?.writeText) {
+        toast.show({ title: "클립보드 복사를 지원하지 않는 환경이에요.", color: "warning" });
+        return;
+      }
+      void navigator.clipboard
+        .writeText(text)
+        .then(() => {
+          toast.show({ title: "메시지 텍스트를 복사했어요.", color: "neutral" });
+        })
+        .catch(() => {
+          toast.show({ title: "텍스트를 복사하지 못했어요.", color: "danger" });
+        });
+    },
+    [toast],
+  );
 
   return (
     <div className="cowork-msg-row-wrap">
@@ -190,15 +296,28 @@ export const MessageItemRow = memo(function MessageItemRow({
         </div>
       ) : (
         <article
-          className={`group relative rounded-[10px] px-2 -mx-2 transition-colors hover:bg-surface-hover active:bg-surface-active ${
+          className={`cowork-msg-row relative rounded-[10px] px-2 -mx-2 transition-colors ${
             grouped ? "py-1" : "py-2 mt-1"
           } ${optimistic ? "opacity-75" : ""}`}
-          data-actions-open={touchActionsOpen ? "" : undefined}
+          data-actions-open={touchActionsOpen && !editing ? "" : undefined}
           onClick={(e) => {
-            if (message.deleted || optimistic || !onToggleTouchActions) return;
+            if (message.deleted || optimistic || editing || !onToggleTouchActions) return;
             const target = e.target as HTMLElement | null;
-            if (target?.closest("button, a, input, summary, [role='toolbar']")) return;
+            if (
+              target?.closest(
+                "button, a, input, textarea, summary, [role='toolbar'], [role='menu'], [data-msg-editor]",
+              )
+            ) {
+              return;
+            }
             onToggleTouchActions(message.id);
+          }}
+          onContextMenu={(e) => {
+            if (message.deleted || optimistic || editing) return;
+            const target = e.target as HTMLElement | null;
+            if (target?.closest("input, textarea, [contenteditable='true'], a[href]")) return;
+            e.preventDefault();
+            setContextMenuPos({ x: e.clientX, y: e.clientY });
           }}
         >
           {/* 인용 답장 연결선 */}
@@ -221,7 +340,7 @@ export const MessageItemRow = memo(function MessageItemRow({
             <div className="w-8 shrink-0 flex justify-center">
               {grouped ? (
                 <time
-                  className="text-[10.5px] text-quiet/75 opacity-0 group-hover:opacity-100 leading-[22px] whitespace-nowrap transition-opacity"
+                  className="cowork-msg-time-mini text-[10.5px] text-quiet/75 leading-[22px] whitespace-nowrap transition-opacity"
                   dateTime={message.createdAt}
                 >
                   {formatClockTime(message.createdAt)}
@@ -268,6 +387,14 @@ export const MessageItemRow = memo(function MessageItemRow({
                   <time className="text-[11.5px] text-quiet ml-0.5" dateTime={message.createdAt}>
                     {optimistic ? "전송 중..." : formatClockTime(message.createdAt)}
                   </time>
+                  {message.editedAt && !message.deleted ? (
+                    <span
+                      className="text-[11px] text-quiet/75 whitespace-nowrap select-none"
+                      title={`수정됨 · ${formatFullDateTime(message.editedAt)}`}
+                    >
+                      (수정됨)
+                    </span>
+                  ) : null}
                   {message.modelUsed ? (
                     message.modelUsed.startsWith("local:") ? (
                       <span className="inline-flex items-center gap-1 h-4 px-1.5 rounded-[4px] bg-surface-lowered text-[10.5px] font-mono text-quiet">
@@ -336,7 +463,80 @@ export const MessageItemRow = memo(function MessageItemRow({
                     </details>
                   ) : null}
 
-                  <CoworkRichMessageView bodyText={message.bodyText} bodyDoc={message.bodyDoc} />
+                  {editing ? (
+                    <div className="mt-1 flex flex-col gap-1.5" data-msg-editor="">
+                      <textarea
+                        ref={editTextareaRef}
+                        value={editDraft}
+                        disabled={savingEdit}
+                        aria-label="메시지 수정"
+                        rows={2}
+                        className="w-full min-h-[56px] max-h-[320px] py-2 px-3 rounded-[8px] border border-[var(--hkui-sys-color-surface-border)] bg-surface-raised text-[14px] leading-[1.55] text-normal resize-y focus:outline-none focus:bg-surface focus:border-[var(--hkui-sys-color-brand-fill-loud)] disabled:opacity-60"
+                        onChange={(e) => {
+                          setEditDraft(e.target.value);
+                          if (editError) setEditError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            cancelEdit();
+                            return;
+                          }
+                          if (
+                            e.key === "Enter" &&
+                            !e.shiftKey &&
+                            !e.nativeEvent.isComposing &&
+                            e.nativeEvent.keyCode !== 229
+                          ) {
+                            e.preventDefault();
+                            void submitEdit();
+                          }
+                        }}
+                      />
+                      {editError ? (
+                        <p className="m-0 text-[12px] text-danger-on-quiet">{editError}</p>
+                      ) : null}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-[11px] text-quiet">
+                          Enter 저장 · Shift+Enter 줄바꿈 · Esc 취소
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={savingEdit}
+                            className="cowork-btn-secondary h-7 px-2.5 text-[12px]"
+                            onClick={cancelEdit}
+                          >
+                            취소
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingEdit}
+                            className="h-7 px-3 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[12px] font-medium disabled:opacity-50 inline-flex items-center gap-1"
+                            onClick={() => void submitEdit()}
+                          >
+                            {savingEdit ? "저장 중..." : "저장"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <CoworkRichMessageView
+                        bodyText={message.bodyText}
+                        bodyDoc={message.bodyDoc}
+                      />
+                      {grouped && message.editedAt ? (
+                        <span
+                          className="inline-block text-[10.5px] text-quiet/75 mt-0.5 select-none"
+                          title={`수정됨 · ${formatFullDateTime(message.editedAt)}`}
+                        >
+                          (수정됨)
+                        </span>
+                      ) : null}
+                    </>
+                  )}
 
                   <AttachmentCardList
                     attachments={message.attachments}
@@ -437,15 +637,18 @@ export const MessageItemRow = memo(function MessageItemRow({
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
                       {message.reactions.map((r) => {
                         const meta = resolveReactionMeta(r.emoji);
+                        const pending = isReactionPending(r.emoji);
                         return (
                           <button
                             key={r.emoji}
                             type="button"
-                            className={`h-6 px-2 rounded-full inline-flex items-center gap-1 text-[11.5px] font-medium transition-colors ${
+                            aria-busy={pending || undefined}
+                            disabled={pending}
+                            className={`h-6 px-2 rounded-full inline-flex items-center gap-1 text-[11.5px] font-medium transition-all ${
                               r.reactedByMe
                                 ? "bg-brand-quiet text-normal"
                                 : "bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal"
-                            }`}
+                            } ${pending ? "opacity-65 cursor-wait" : "cursor-pointer"}`}
                             onClick={() => onToggleReaction(message.id, r.emoji)}
                           >
                             <Icon
@@ -512,31 +715,34 @@ export const MessageItemRow = memo(function MessageItemRow({
           </div>
 
           {/* 우상단 L2 호버 액션 툴바 */}
-          {!message.deleted && !optimistic ? (
+          {!message.deleted && !optimistic && !editing ? (
             <div
-              className={`absolute right-2 -top-3 z-10 h-8 px-1 rounded-[9px] cowork-l2-overlay inline-flex items-center gap-0.5 transition-opacity ${
-                touchActionsOpen
-                  ? "opacity-100 pointer-events-auto"
-                  : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
-              }`}
+              className="cowork-msg-toolbar absolute right-2 -top-3 z-10 h-8 px-1 rounded-[9px] cowork-l2-overlay inline-flex items-center gap-0.5 transition-opacity"
               role="toolbar"
               aria-label="메시지 동작"
             >
-              {REACTION_DEFS.map((def) => (
-                <button
-                  key={def.key}
-                  type="button"
-                  className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
-                  aria-label={`${def.label} 반응`}
-                  title={def.label}
-                  onClick={() => onToggleReaction(message.id, def.key)}
-                >
-                  <Icon name={def.icon} size={14} />
-                </button>
-              ))}
+              {REACTION_DEFS.map((def) => {
+                const pending = isReactionPending(def.key);
+                return (
+                  <button
+                    key={def.key}
+                    type="button"
+                    aria-busy={pending || undefined}
+                    disabled={pending}
+                    className={`cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center ${
+                      pending ? "opacity-55 cursor-wait" : ""
+                    }`}
+                    aria-label={`${def.label} 반응`}
+                    title={def.label}
+                    onClick={() => onToggleReaction(message.id, def.key)}
+                  >
+                    <Icon name={def.icon} size={14} />
+                  </button>
+                );
+              })}
               <button
                 type="button"
-                className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="답장"
                 title="답장"
                 onClick={() => onReply(message)}
@@ -545,7 +751,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               </button>
               <button
                 type="button"
-                className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="스레드 열기"
                 title="스레드"
                 onClick={() => onOpenThread(message)}
@@ -554,7 +760,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               </button>
               <button
                 type="button"
-                className={`w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active inline-flex items-center justify-center ${
+                className={`cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active inline-flex items-center justify-center ${
                   bookmarked ? "text-normal" : "text-quiet hover:text-normal"
                 }`}
                 aria-label={bookmarked ? "북마크 해제" : "북마크 저장"}
@@ -566,12 +772,23 @@ export const MessageItemRow = memo(function MessageItemRow({
               {isAgent && onOpenArtifact ? (
                 <button
                   type="button"
-                  className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="아티팩트로 열기"
                   title="아티팩트"
                   onClick={() => onOpenArtifact(message)}
                 >
                   <Icon name="document" size={14} />
+                </button>
+              ) : null}
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                  aria-label="수정"
+                  title="수정"
+                  onClick={startEdit}
+                >
+                  <Icon name="edit" size={14} />
                 </button>
               ) : null}
               {isMine ? (
@@ -590,7 +807,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                 ) : (
                   <button
                     type="button"
-                    className="w-7 h-7 rounded-[6px] hover:bg-danger-quiet text-quiet hover:text-danger-on-quiet inline-flex items-center justify-center"
+                    className="cowork-msg-action-btn-danger w-7 h-7 rounded-[6px] hover:bg-danger-quiet text-quiet hover:text-danger-on-quiet inline-flex items-center justify-center"
                     aria-label="삭제"
                     title="삭제"
                     onClick={() => setConfirmingDelete(true)}
@@ -600,6 +817,23 @@ export const MessageItemRow = memo(function MessageItemRow({
                 )
               ) : null}
             </div>
+          ) : null}
+
+          {contextMenuPos && !message.deleted && !optimistic && !editing ? (
+            <MessageContextMenu
+              position={contextMenuPos}
+              message={message}
+              isMine={isMine}
+              canEdit={canEdit}
+              bookmarked={bookmarked}
+              onClose={() => setContextMenuPos(null)}
+              onCopyText={handleCopyText}
+              onReply={() => onReply(message)}
+              onOpenThread={() => onOpenThread(message)}
+              onToggleBookmark={() => onToggleBookmark(message)}
+              onStartEdit={startEdit}
+              onDelete={() => onDelete(message.id)}
+            />
           ) : null}
         </article>
       )}

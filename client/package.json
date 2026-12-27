@@ -1,6 +1,6 @@
 {
   "name": "@cowork/client",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "private": true,
   "type": "module",
   "description": "Cowork 멀티 플랫폼 클라이언트 워크스페이스 (웹/PWA · Electron 데스크톱 · 추후 Capacitor 모바일)",

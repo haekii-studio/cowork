@@ -243,7 +243,7 @@ export function WorkspaceSidebar({
             className={`cowork-sb-nav-item h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[13px] transition-colors ${
               isOrgActive
                 ? "bg-surface-selected text-normal font-semibold"
-                : "text-quiet font-medium hover:bg-surface-hover active:bg-surface-active hover:text-normal"
+                : "text-quiet font-medium"
             }`}
             aria-current={isOrgActive ? "page" : undefined}
           >
@@ -308,7 +308,7 @@ export function WorkspaceSidebar({
                     className={`cowork-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
                       active
                         ? "bg-surface-selected text-normal font-semibold"
-                        : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
+                        : "text-quiet"
                     }`}
                     data-active={active ? "true" : "false"}
                   >
@@ -416,7 +416,7 @@ export function WorkspaceSidebar({
                   className={`cowork-sb-row flex items-center h-[32px] px-2 rounded-[6px] gap-1.5 text-[13px] transition-colors ${
                     active
                       ? "bg-surface-selected text-normal font-semibold"
-                      : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
+                      : "text-quiet"
                   }`}
                   data-active={active ? "true" : "false"}
                 >
