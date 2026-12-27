@@ -7,7 +7,7 @@
 - **color**: `neutral`(기본) \| `brand` \| `success` \| `warning` \| `danger`
 - **variant** (버튼·카드·콜아웃·배지): `accent` \| `filled` \| `outlined` \| `filled-outlined` \| `plain` (배지는 `plain` 제외)
 - **size**: 조작 요소 `xs` \| `s` \| `m`(기본) \| `l` \| `xl`, 구조/표시 요소는 주로 `s` \| `m` \| `l`
-- **material**: `solid` \| `frost` \| `glass` (지원 면에 한해 개별 덮어쓰기)
+- **material**: `solid` \| `frost` (지원 면에 한해 개별 덮어쓰기)
 
 ## 1. 동작 · 선택 (8종)
 
@@ -47,7 +47,7 @@
 | `page-progress` | `PageProgress`              | `HkuiPageProgress`                | 뷰포트 최상단(`fixed top: 0`) 지연 진행 막대. `active`, `color`(기본 `brand`), `delay`(기본 `150`), `minDuration`(기본 `280`), `label`                                    |
 | `skeleton`      | `Skeleton`                  | `HkuiSkeleton`                    | `shape="text\|circle\|rect"`, `width`, `height` (감싸는 영역에 `aria-busy="true"`)                                                                                        |
 | `callout`       | `Callout`                   | `HkuiCallout`                     | `color`(기본 `brand`), `variant`(기본 `filled-outlined`), `size`, `hideIcon`, `icon`, `.hkui-callout-body`                                                                |
-| `empty-state`   | `EmptyState`                | `HkuiEmptyState`                  | `size="s\|m\|l"`, `scene="empty\|search\|not-found\|error\|unselected\|all-done\|no-access\|offline"`(v0.8.0 순수 SVG 라인 필드 기본), `color`, `illustration`, `actions` |
+| `empty-state`   | `EmptyState`                | `HkuiEmptyState`                  | `size="s\|m\|l"`, `art="3d\|2d"`, `illustration`(크루 씬 7종: 클레이 · 일러스트), `actions`                                                                                                               |
 
 ## 4. 탐색 · 표시 (8종)
 

@@ -409,7 +409,7 @@ export function LocalMcpSettingsView() {
         onClose={() => setSecretDraftServer(null)}
       >
         {secretDraftServer ? (
-          <div className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-3.5 p-5 md:p-0">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-[15px] font-semibold text-normal m-0">
@@ -473,7 +473,7 @@ export function LocalMcpSettingsView() {
         size="s"
         onClose={() => setAddOpen(false)}
       >
-        <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-3.5 p-5 md:p-0">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-normal m-0">MCP 서버 추가</h2>
             <button

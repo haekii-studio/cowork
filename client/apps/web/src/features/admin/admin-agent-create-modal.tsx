@@ -143,7 +143,7 @@ export function AdminAgentCreateModal({
         </header>
       )}
 
-      <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 pb-4 md:pb-5 flex flex-col gap-4"}>
+      <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 py-3 flex flex-col gap-3.5"}>
         {errorMessage ? (
           <div
             role="alert"
@@ -204,7 +204,7 @@ export function AdminAgentCreateModal({
         </label>
       </div>
 
-      <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center gap-2.5 shrink-0" : "px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-end gap-2"}>
+      <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface flex items-center justify-end gap-2"}>
         <button
           type="button"
           onClick={handleClose}

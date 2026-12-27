@@ -10,11 +10,11 @@ catalogs:
       specifier: ^10.0.1
       version: 10.0.1
     '@haekii-studio/ui':
-      specifier: ^0.13.0
-      version: 0.13.0
+      specifier: ^0.14.0
+      version: 0.14.0
     '@haekii-studio/ui-react':
-      specifier: ^0.13.0
-      version: 0.13.0
+      specifier: ^0.14.0
+      version: 0.14.0
     '@types/node':
       specifier: ^22.20.8
       version: 22.20.8
@@ -100,10 +100,10 @@ importers:
         version: 5.3.1
       '@haekii-studio/ui':
         specifier: 'catalog:'
-        version: 0.13.0
+        version: 0.14.0
       '@haekii-studio/ui-react':
         specifier: 'catalog:'
-        version: 0.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 0.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.10(@types/react@19.3.4)(react@19.3.1)
@@ -1065,14 +1065,14 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
-  '@haekii-studio/ui-react@0.13.0':
-    resolution: {integrity: sha512-QKMHZ0Ajq94bqC0W6afne25fZQeJ8lqRa1BpTtCSkesTqmRMk7KF7j1mSEzMt6tJ9EKlp62/VBZzcFTP8OevtQ==}
+  '@haekii-studio/ui-react@0.14.0':
+    resolution: {integrity: sha512-7h0K4fzt2UcBsHE0FpU65ngGoXt+FqUYNOMiVVkaUo/68ADvSrFc4UbGy9ZjEj2Z6uel668zB59z+InC8ySEhw==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@haekii-studio/ui@0.13.0':
-    resolution: {integrity: sha512-pkzs8CC/PI0xa3aWYGT2uauyg5R/dmkybLu4BIGJR0NdlwgjVovlvOOHBP2cks9Xa88ee0n1ah4ZeD6En3lt8w==}
+  '@haekii-studio/ui@0.14.0':
+    resolution: {integrity: sha512-C5ETu7m8eLnEyFvl7roupohn+PJu9/ijUWxpDWA1elGzXte8mqGvpRDOOV9QblpDChHoCKSvmj3Q5SezCL0FPg==}
 
   '@hono/node-server@2.2.0':
     resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
@@ -5406,14 +5406,14 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
-  '@haekii-studio/ui-react@0.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@haekii-studio/ui-react@0.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@haekii-studio/ui': 0.13.0
+      '@haekii-studio/ui': 0.14.0
       '@zag-js/react': 1.49.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@haekii-studio/ui@0.13.0':
+  '@haekii-studio/ui@0.14.0':
     dependencies:
       '@zag-js/combobox': 1.49.0
       '@zag-js/menu': 1.49.0

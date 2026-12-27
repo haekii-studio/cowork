@@ -486,7 +486,7 @@ function AccountSecurityDeveloperPage() {
         size="s"
         onClose={() => setPasswordOpen(false)}
       >
-        <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-4 p-5">
+        <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-3.5 p-5 md:p-0">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-normal m-0">비밀번호 변경</h2>
             <button
@@ -561,7 +561,7 @@ function AccountSecurityDeveloperPage() {
         size="m"
         onClose={() => setCreateTokenOpen(false)}
       >
-        <form onSubmit={handleTokenSubmit} className="flex flex-col gap-4 p-5">
+        <form onSubmit={handleTokenSubmit} className="flex flex-col gap-3.5 p-5 md:p-0">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-normal m-0">새 액세스 토큰 발급</h2>
             <button

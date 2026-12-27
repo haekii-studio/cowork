@@ -1,5 +1,5 @@
 import type { CrewId } from "@haekii-studio/ui/assets/crews";
-import type { EmptyStateLineKind, SceneKind } from "@haekii-studio/ui/assets/empty-state";
+import type { SceneKind } from "@haekii-studio/ui/assets/empty-state";
 
 import biteDone from "@haekii-studio/ui/assets/crews/bite/3d/scenes/done.webp";
 import biteEmpty from "@haekii-studio/ui/assets/crews/bite/3d/scenes/empty.webp";
@@ -16,6 +16,8 @@ import glyphNotFound from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/not-fo
 import glyphSearch from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/search.webp";
 import glyphUnselected from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/unselected.webp";
 import glyphWelcome from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/welcome.webp";
+
+export type CoworkEmptyStateKind = SceneKind | "all-done" | "no-access" | "offline";
 
 export const CREW_SCENE_3D_SRCS: Readonly<Record<CrewId, Readonly<Record<SceneKind, string>>>> = {
   bite: {
@@ -38,36 +40,18 @@ export const CREW_SCENE_3D_SRCS: Readonly<Record<CrewId, Readonly<Record<SceneKi
   },
 };
 
-export function mapToSceneKind(kind: EmptyStateLineKind | "welcome" | "done"): SceneKind | null {
+export function mapToSceneKind(kind: CoworkEmptyStateKind): SceneKind {
   switch (kind) {
-    case "empty":
-    case "search":
-    case "not-found":
-    case "error":
-    case "unselected":
-    case "welcome":
-    case "done":
-      return kind;
     case "all-done":
       return "done";
     case "no-access":
     case "offline":
-      return null;
+      return "error";
+    default:
+      return kind;
   }
 }
 
-export function resolveCrewScene3d(
-  crew: CrewId,
-  kind: EmptyStateLineKind | "welcome" | "done",
-): string | null {
-  const mapped = mapToSceneKind(kind);
-  return mapped ? CREW_SCENE_3D_SRCS[crew][mapped] : null;
-}
-
-export function resolveLineFallbackKind(
-  kind: EmptyStateLineKind | "welcome" | "done",
-): EmptyStateLineKind {
-  if (kind === "welcome") return "empty";
-  if (kind === "done") return "all-done";
-  return kind;
+export function resolveCrewScene3d(crew: CrewId, kind: CoworkEmptyStateKind): string {
+  return CREW_SCENE_3D_SRCS[crew][mapToSceneKind(kind)];
 }

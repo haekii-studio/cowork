@@ -155,7 +155,7 @@ export function AdminRoleCreateModal({
         className={
           isMobile
             ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4"
-            : "px-0 py-2.5 md:pb-4 flex flex-col gap-3.5"
+            : "px-0 py-3 flex flex-col gap-3.5"
         }
       >
         {isMobile ? (
@@ -234,7 +234,7 @@ export function AdminRoleCreateModal({
         className={
           isMobile
             ? "px-5 pt-3 pb-6 bg-surface border-t border-surface/80 flex items-center gap-2.5 shrink-0"
-            : "px-0 pt-3.5 pb-0 border-t border-surface/80 flex items-center justify-end gap-2"
+            : "px-0 pt-3 pb-0 border-t border-surface/80 flex items-center justify-end gap-2"
         }
       >
         <button type="button" onClick={onClose} className="cowork-btn-secondary h-11 md:h-9 px-4">

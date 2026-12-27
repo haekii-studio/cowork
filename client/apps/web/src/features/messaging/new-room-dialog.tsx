@@ -150,7 +150,7 @@ function NewRoomDialogInner({
       size="m"
       onClose={onClose}
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className={isMobile ? "flex flex-col gap-4 p-5" : "flex flex-col gap-3.5"}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-normal m-0">
             {mode === "channel"
