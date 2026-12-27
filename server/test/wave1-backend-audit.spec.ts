@@ -435,9 +435,11 @@ describe("Wave 1 백엔드 감사 보강 회귀 테스트", () => {
 
   describe("N+1 배치 조회 · 스로틀 · 티켓 정리", () => {
     it("AssistantService.listBots는 장비·기억 개수·카탈로그 조회를 배치/캐시한다", async () => {
-      const bot1 = AssistantProfile.createPersonal({
+      const bot1 = AssistantProfile.createBot({
         id: "bot-1",
+        scope: "org",
         ownerUserId: ownerPrincipal.userId,
+        name: "지원 봇",
         now: BASE_TIME,
       });
       const bot2 = AssistantProfile.createBot({

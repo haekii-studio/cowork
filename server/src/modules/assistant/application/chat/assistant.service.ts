@@ -99,11 +99,12 @@ export class AssistantService {
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
-    await this.ensurePersonalProfile(principal);
-    // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+    // 서버 에이전트는 관리자가 직접 등록한 조직/팀 에이전트로 일원화하고 personal 봇 자동 생성을 중단합니다.
     const { profiles, providers, pendingCount, equipmentsByProfile, memoryCounts } =
       await this.tx.inReadTx(async () => {
-        const accessible = await this.repo.listAccessibleProfiles(principal.userId);
+        const accessible = (await this.repo.listAccessibleProfiles(principal.userId)).filter(
+          (p) => p.scope !== "personal",
+        );
         const activeProviders = await this.providerRepo.listActive();
         const pending = await this.repo.countPendingApprovals(principal.userId);
         const eqMap = await this.repo.listEquipmentsByProfileIds(accessible.map((p) => p.id));
@@ -111,7 +112,7 @@ export class AssistantService {
           profiles: accessible.map((p) => ({
             id: p.id,
             scope: p.scope,
-            includeLegacyUnscoped: p.scope === "personal" && p.isDefault,
+            includeLegacyUnscoped: false,
           })),
           ownerUserId: principal.userId,
         });
@@ -850,7 +851,9 @@ export class AssistantService {
 
   async listAccessibleBotSummaries(userId: string): Promise<BotSummary[]> {
     const profiles = await this.tx.inReadTx(() => this.repo.listAccessibleProfiles(userId));
-    return profiles.map(AssistantService.toBotSummary);
+    return profiles
+      .filter((p) => p.scope !== "personal")
+      .map(AssistantService.toBotSummary);
   }
 
   async findBotSummariesByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>> {

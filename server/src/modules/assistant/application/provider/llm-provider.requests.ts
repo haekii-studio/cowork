@@ -25,3 +25,11 @@ export class UpdateLlmProviderRequest extends createZodDto(
     enabled: z.boolean().optional(),
   }),
 ) {}
+
+export class DiscoverLlmModelsRequest extends createZodDto(
+  z.object({
+    providerType: providerTypeSchema,
+    apiKey: z.string().trim().min(1).max(500),
+    baseUrl: z.string().trim().max(500).nullable().optional(),
+  }),
+) {}

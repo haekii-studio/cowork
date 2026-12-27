@@ -61,10 +61,6 @@ export class RoomsService {
   ) {}
 
   async getDirectory(principal: AuthPrincipal): Promise<MessagingDirectoryView> {
-    await this.assistant.ensurePersonalBot({
-      userId: principal.userId,
-      displayName: principal.displayName,
-    });
     const [users, bots] = await Promise.all([
       this.identity.listActiveUsers(),
       this.assistant.listAccessibleBots(principal.userId),
@@ -73,7 +69,7 @@ export class RoomsService {
   }
 
   async listRooms(principal: AuthPrincipal): Promise<ChatRoomSummaryView[]> {
-    await this.ensureDefaultPersonalBotRoom(principal);
+    await this.ensureDefaultGeneralChannel(principal);
     const records = await this.tx.inReadTx(() => this.query.listRoomsForUser(principal.userId));
     if (records.length === 0) return [];
 
@@ -543,46 +539,88 @@ export class RoomsService {
     return view;
   }
 
-  private async ensureDefaultPersonalBotRoom(principal: AuthPrincipal): Promise<void> {
-    const personalBot = await this.assistant.ensurePersonalBot({
-      userId: principal.userId,
-      displayName: principal.displayName,
-    });
-    const directKey = ChatRoom.botDmDirectKey(principal.userId, personalBot.id);
-    const existing = await this.tx.inReadTx(() => this.roomRepo.findByDirectKey(directKey));
-    if (existing) return;
-
+  private async ensureDefaultGeneralChannel(principal: AuthPrincipal): Promise<void> {
+    const existing = await this.tx.inReadTx(() =>
+      this.roomRepo.findByDirectKey(ChatRoom.DEFAULT_CHANNEL_KEY),
+    );
     const now = this.clock.now();
-    await this.tx.inWriteTx(async () => {
-      const doubleCheck = await this.roomRepo.findByDirectKey(directKey);
-      if (doubleCheck) return;
-      const room = ChatRoom.createBotDm({
-        id: crypto.randomUUID(),
-        userId: principal.userId,
-        botId: personalBot.id,
-        botName: personalBot.name,
-        now,
+    if (existing) {
+      const member = await this.tx.inReadTx(() =>
+        this.roomRepo.findActiveUserMember(existing.id, principal.userId),
+      );
+      if (member) return;
+      await this.tx.inWriteTx(async () => {
+        const doubleCheck = await this.roomRepo.findActiveUserMember(existing.id, principal.userId);
+        if (doubleCheck) return;
+        await this.roomRepo.saveMember(
+          ChatRoomMember.createUser({
+            id: crypto.randomUUID(),
+            roomId: existing.id,
+            userId: principal.userId,
+            role: "member",
+            now,
+          }),
+        );
       });
-      await this.roomRepo.saveRoom(room);
-      await this.roomRepo.saveMember(
-        ChatRoomMember.createUser({
+      return;
+    }
+
+    try {
+      await this.tx.inWriteTx(async () => {
+        const doubleCheck = await this.roomRepo.findByDirectKey(ChatRoom.DEFAULT_CHANNEL_KEY);
+        if (doubleCheck) {
+          const member = await this.roomRepo.findActiveUserMember(doubleCheck.id, principal.userId);
+          if (!member) {
+            await this.roomRepo.saveMember(
+              ChatRoomMember.createUser({
+                id: crypto.randomUUID(),
+                roomId: doubleCheck.id,
+                userId: principal.userId,
+                role: "member",
+                now,
+              }),
+            );
+          }
+          return;
+        }
+        const room = ChatRoom.createDefaultChannel({
           id: crypto.randomUUID(),
-          roomId: room.id,
-          userId: principal.userId,
-          role: "owner",
-          pinned: true,
+          createdByUserId: principal.userId,
           now,
-        }),
+        });
+        await this.roomRepo.saveRoom(room);
+        await this.roomRepo.saveMember(
+          ChatRoomMember.createUser({
+            id: crypto.randomUUID(),
+            roomId: room.id,
+            userId: principal.userId,
+            role: "owner",
+            pinned: true,
+            now,
+          }),
+        );
+      });
+    } catch {
+      // 동시 최초 진입으로 unique(direct_key)가 충돌하면 재조회해 현재 사용자만 안전하게 합류시킵니다.
+      const raced = await this.tx.inReadTx(() =>
+        this.roomRepo.findByDirectKey(ChatRoom.DEFAULT_CHANNEL_KEY),
       );
-      await this.roomRepo.saveMember(
-        ChatRoomMember.createBot({
-          id: crypto.randomUUID(),
-          roomId: room.id,
-          botId: personalBot.id,
-          now,
-        }),
-      );
-    });
+      if (!raced) return;
+      await this.tx.inWriteTx(async () => {
+        const member = await this.roomRepo.findActiveUserMember(raced.id, principal.userId);
+        if (!member) {
+          await this.roomRepo.saveMember(
+            ChatRoomMember.createUser({
+              id: crypto.randomUUID(),
+              roomId: raced.id,
+              userId: principal.userId,
+              role: "member",
+              now,
+            }),
+          );
+        }
+      });
+    }
   }
 
   private async openOrCreateDm(
@@ -664,13 +702,11 @@ export class RoomsService {
     principal: AuthPrincipal,
     targetBotId: string | undefined,
   ): Promise<ChatRoomDetailView> {
-    const bot = targetBotId
-      ? await this.assistant.findReadableBot(targetBotId, principal.userId)
-      : await this.assistant.ensurePersonalBot({
-          userId: principal.userId,
-          displayName: principal.displayName,
-        });
-    if (!bot) {
+    if (!targetBotId) {
+      throw new BusinessException(MessagingErrorCode.TARGET_BOT_NOT_FOUND);
+    }
+    const bot = await this.assistant.findReadableBot(targetBotId, principal.userId);
+    if (!bot || bot.scope === "personal") {
       throw new BusinessException(MessagingErrorCode.TARGET_BOT_NOT_FOUND);
     }
 

@@ -55,6 +55,7 @@ export interface ChatRoomSummaryView {
   avatarColor: string | null;
   avatarUrl: string | null;
   isDefaultPersonalBot: boolean;
+  isDefaultChannel: boolean;
   memberCount: number;
   botCount: number;
   lastSeq: number;

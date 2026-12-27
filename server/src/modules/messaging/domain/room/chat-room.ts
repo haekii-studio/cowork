@@ -8,6 +8,8 @@ import type {
 } from "../../messaging.facade";
 
 export class ChatRoom {
+  static readonly DEFAULT_CHANNEL_KEY = "channel:default";
+  static readonly DEFAULT_CHANNEL_NAME = "일반";
   private static readonly MAX_NAME_LENGTH = 80;
   private static readonly MAX_DESCRIPTION_LENGTH = 300;
   private static readonly MAX_PREVIEW_LENGTH = 160;
@@ -161,6 +163,41 @@ export class ChatRoom {
     });
   }
 
+  static createDefaultChannel(params: {
+    id: string;
+    createdByUserId: string;
+    now: Date;
+  }): ChatRoom {
+    return new ChatRoom({
+      id: params.id,
+      kind: "group",
+      directKey: ChatRoom.DEFAULT_CHANNEL_KEY,
+      name: ChatRoom.DEFAULT_CHANNEL_NAME,
+      description: "워크스페이스 기본 공개 채널",
+      roomType: "channel_public",
+      defaultBotIds: [],
+      overrideModel: null,
+      overrideThinking: null,
+      approvalPolicy: "read_auto",
+      retentionDays: 0,
+      createdByUserId: params.createdByUserId,
+      primaryBotId: null,
+      lastSeq: 0,
+      contextResetSeq: 0,
+      rollingSummary: "",
+      summarizedUntilSeq: 0,
+      lastMessagePreview: "",
+      lastMessageAt: params.now,
+      createdAt: params.now,
+      updatedAt: params.now,
+      archivedAt: null,
+    });
+  }
+
+  isDefaultChannel(): boolean {
+    return this.directKey === ChatRoom.DEFAULT_CHANNEL_KEY;
+  }
+
   static reconstitute(row: EntityData<ChatRoom>): ChatRoom {
     return new ChatRoom({
       ...row,
@@ -274,6 +311,9 @@ export class ChatRoom {
   }
 
   archive(now: Date): void {
+    if (this.isDefaultChannel()) {
+      throw new DomainRuleViolation("워크스페이스 기본 채널은 삭제하거나 보관할 수 없습니다.");
+    }
     this.assign({
       archivedAt: now,
       updatedAt: now,

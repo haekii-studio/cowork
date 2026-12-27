@@ -41,6 +41,7 @@ export const coworkQueryKeys = {
   feedRoot: ["feed", "posts"] as const,
   feedPosts: (params: Record<string, unknown>) => ["feed", "posts", params] as const,
   llmProviders: ["admin", "llm-providers"] as const,
+  llmProviderModels: (id: string) => ["admin", "llm-providers", id, "models"] as const,
   assistantBots: ["assistant", "bots"] as const,
   assistantBot: (botId: string) => ["assistant", "bot", botId] as const,
   assistantBotMemories: (botId: string) => ["assistant", "bot", botId, "memories"] as const,

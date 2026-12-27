@@ -379,34 +379,38 @@ function RoomSettingsModalInner({
                   </div>
                 ) : null}
                 {modalKind === "channel" ? (
-                  <div className="pt-3 border-t border-surface flex items-center justify-between">
+                  <div className="pt-3 border-t border-surface flex items-center justify-between gap-4">
                     <div>
                       <div className="text-[13px] font-medium text-normal">채널 보관</div>
                       <div className="text-[12px] text-quiet">
-                        목록에서 숨기고 필요할 때 다시 열 수 있어요.
+                        {room.isDefaultChannel
+                          ? "워크스페이스 기본 채널은 삭제하거나 보관할 수 없어요. 이름 변경은 가능해요."
+                          : "목록에서 숨기고 필요할 때 다시 열 수 있어요."}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="cowork-btn-secondary h-8 text-danger-on-quiet"
-                      onClick={() => {
-                        void coworkApi.messaging
-                          .updateRoom(room.id, { archived: true })
-                          .then(async () => {
-                            await queryClient.invalidateQueries({
-                              queryKey: coworkQueryKeys.messagingRooms,
+                    {room.isDefaultChannel ? null : (
+                      <button
+                        type="button"
+                        className="cowork-btn-secondary h-8 text-danger-on-quiet shrink-0"
+                        onClick={() => {
+                          void coworkApi.messaging
+                            .updateRoom(room.id, { archived: true })
+                            .then(async () => {
+                              await queryClient.invalidateQueries({
+                                queryKey: coworkQueryKeys.messagingRooms,
+                              });
+                              toast.show({ title: "채널을 보관했어요.", color: "neutral" });
+                              onClose();
+                              onLeftRoom?.();
+                            })
+                            .catch(() => {
+                              toast.show({ title: "채널을 보관하지 못했어요.", color: "danger" });
                             });
-                            toast.show({ title: "채널을 보관했어요.", color: "neutral" });
-                            onClose();
-                            onLeftRoom?.();
-                          })
-                          .catch(() => {
-                            toast.show({ title: "채널을 보관하지 못했어요.", color: "danger" });
-                          });
-                      }}
-                    >
-                      채널 보관
-                    </button>
+                        }}
+                      >
+                        채널 보관
+                      </button>
+                    )}
                   </div>
                 ) : null}
               </div>

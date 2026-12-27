@@ -25,6 +25,21 @@ export interface LlmProviderView {
   updatedAt: string;
 }
 
+export interface DiscoveredLlmModelView {
+  id: string;
+  label: string;
+  ownedBy?: string | null;
+}
+
+export interface LlmProviderModelsView {
+  providerId: string | null;
+  providerType: LlmProviderType;
+  models: DiscoveredLlmModelView[];
+  source: "remote" | "fallback";
+  errorMessage: string | null;
+  fetchedAt: string;
+}
+
 export interface AvailableLlmProviderOptionView {
   id: string;
   name: string;
