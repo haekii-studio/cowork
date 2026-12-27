@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
+import { SegmentedControl, Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
@@ -14,6 +14,7 @@ import type {
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { hasPermission } from "@/shared/lib/permissions";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
@@ -95,6 +96,8 @@ function RoomSettingsModalInner({
 }: RoomSettingsModalProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const { data: me } = useQuery(meQueryOptions());
   const canManageAgents = hasPermission(me, "agents.manage");
   const pref = resolveRoomPref(room);
@@ -816,7 +819,7 @@ function RoomSettingsModalInner({
                   <input
                     id="cowork-agent-override-model"
                     type="text"
-                    className="cowork-input font-mono text-[13px]"
+                    className="cowork-input text-[13px]"
                     value={overrideModel}
                     onChange={(e) => setOverrideModel(e.target.value)}
                     placeholder="비워 두면 에이전트 기본 모델 사용"
@@ -825,26 +828,21 @@ function RoomSettingsModalInner({
 
                 <div className="flex flex-col gap-1.5">
                   <div className="text-[12.5px] font-medium text-normal">추론 강도</div>
-                  <div className="inline-flex p-[3px] rounded-[9px] bg-surface-lowered gap-0.5 self-start">
-                    {(["꺼짐", "낮음", "보통", "높음"] as const).map((level) => {
-                      const active = overrideThinking === level;
-                      return (
-                        <button
-                          key={level}
-                          type="button"
-                          aria-pressed={active}
-                          className={`h-7 px-3 rounded-[6px] text-[12px] font-medium ${
-                            active
-                              ? "bg-surface text-normal border border-surface/80"
-                              : "text-quiet"
-                          }`}
-                          onClick={() => setOverrideThinking(level)}
-                        >
-                          {level}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    label="추론 강도"
+                    size={segmentSize}
+                    fit="content"
+                    value={overrideThinking}
+                    onValueChange={(next) =>
+                      setOverrideThinking(next as "꺼짐" | "낮음" | "보통" | "높음")
+                    }
+                    options={[
+                      { value: "꺼짐", label: "꺼짐" },
+                      { value: "낮음", label: "낮음" },
+                      { value: "보통", label: "보통" },
+                      { value: "높음", label: "높음" },
+                    ]}
+                  />
                 </div>
               </div>
             ) : null}

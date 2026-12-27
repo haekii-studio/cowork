@@ -58,6 +58,7 @@ export async function spawnCodexAppServerClient(options: {
   const { child } = await safeSpawn({
     command: spec.command,
     args: spec.args,
+    windowsVerbatimArguments: spec.windowsVerbatimArguments,
     cwd: options.cwd || os.homedir(),
     env,
     tracker: options.tracker,

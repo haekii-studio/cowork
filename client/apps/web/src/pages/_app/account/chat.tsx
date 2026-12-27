@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useToast } from "@haekii-studio/ui-react";
+import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import {
   extractChatPrefs,
   useMyPreferencesQuery,
@@ -39,6 +40,8 @@ function AccountChatAgentPage() {
 
 function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const savePreferences = useSavePreferencesMutation();
   const [draft, setDraft] = useState<AccountChatPrefs>(saved);
 
@@ -86,31 +89,19 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
               긴 에이전트 지시문을 자주 쓴다면 Ctrl+Enter가 안전해요.
             </span>
           </div>
-          <div className="inline-flex p-[3px] rounded-[9px] bg-surface-lowered gap-0.5 self-start sm:self-auto shrink-0">
-            {(
-              [
-                { id: "enter", label: "Enter" },
-                { id: "ctrl_enter", label: "Ctrl+Enter" },
-              ] as const
-            ).map((opt) => {
-              const active = draft.sendKey === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setDraft((prev) => ({ ...prev, sendKey: opt.id }))}
-                  className={
-                    active
-                      ? "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] bg-surface text-normal text-[13px] md:text-[12.5px] font-medium border border-surface"
-                      : "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] text-quiet hover:text-normal text-[13px] md:text-[12.5px] font-medium"
-                  }
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            label="메시지 전송 키"
+            size={segmentSize}
+            fit="content"
+            value={draft.sendKey}
+            onValueChange={(next) =>
+              setDraft((prev) => ({ ...prev, sendKey: next as AccountChatPrefs["sendKey"] }))
+            }
+            options={[
+              { value: "enter", label: "Enter" },
+              { value: "ctrl_enter", label: "Ctrl+Enter" },
+            ]}
+          />
         </div>
 
         <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -120,31 +111,19 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
               여백을 줄여 한 화면에 더 많은 대화를 보여 줘요.
             </span>
           </div>
-          <div className="inline-flex p-[3px] rounded-[9px] bg-surface-lowered gap-0.5 self-start sm:self-auto shrink-0">
-            {(
-              [
-                { id: "comfortable", label: "편안하게" },
-                { id: "compact", label: "컴팩트" },
-              ] as const
-            ).map((opt) => {
-              const active = draft.density === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setDraft((prev) => ({ ...prev, density: opt.id }))}
-                  className={
-                    active
-                      ? "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] bg-surface text-normal text-[13px] md:text-[12.5px] font-medium border border-surface"
-                      : "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] text-quiet hover:text-normal text-[13px] md:text-[12.5px] font-medium"
-                  }
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            label="대화 타임라인 밀도"
+            size={segmentSize}
+            fit="content"
+            value={draft.density}
+            onValueChange={(next) =>
+              setDraft((prev) => ({ ...prev, density: next as AccountChatPrefs["density"] }))
+            }
+            options={[
+              { value: "comfortable", label: "편안하게" },
+              { value: "compact", label: "컴팩트" },
+            ]}
+          />
         </div>
 
         <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -152,31 +131,22 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
             <span className="text-[13.5px] font-medium text-normal">시간 표기</span>
             <span className="text-[12.5px] text-quiet">메시지 타임스탬프 표시 형식을 골라요.</span>
           </div>
-          <div className="inline-flex p-[3px] rounded-[9px] bg-surface-lowered gap-0.5 self-start sm:self-auto shrink-0">
-            {(
-              [
-                { id: "24h", label: "24시간" },
-                { id: "12h", label: "12시간" },
-              ] as const
-            ).map((opt) => {
-              const active = draft.clockFormat === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setDraft((prev) => ({ ...prev, clockFormat: opt.id }))}
-                  className={
-                    active
-                      ? "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] bg-surface text-normal text-[13px] md:text-[12.5px] font-medium border border-surface"
-                      : "h-9 md:h-7 px-3.5 md:px-3 rounded-[6px] text-quiet hover:text-normal text-[13px] md:text-[12.5px] font-medium"
-                  }
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            label="시간 표기"
+            size={segmentSize}
+            fit="content"
+            value={draft.clockFormat}
+            onValueChange={(next) =>
+              setDraft((prev) => ({
+                ...prev,
+                clockFormat: next as AccountChatPrefs["clockFormat"],
+              }))
+            }
+            options={[
+              { value: "24h", label: "24시간" },
+              { value: "12h", label: "12시간" },
+            ]}
+          />
         </div>
 
         <div className="py-3.5 flex items-center justify-between gap-6">

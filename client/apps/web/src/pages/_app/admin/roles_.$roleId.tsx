@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Popover, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Popover, SegmentedControl, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import {
   buildPermissionsFromDomainLevels,
   deriveDomainLevels,
@@ -153,6 +153,7 @@ function RoleDetailEditor({
   const queryClient = useQueryClient();
   const toast = useToast();
   const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
 
   const isOwnerRole = role.isSystem && role.slug === "owner";
   const isReadOnly = !canManage || isOwnerRole;
@@ -473,36 +474,24 @@ function RoleDetailEditor({
                     </div>
                   </div>
 
-                  <div
-                    role="group"
-                    aria-label={`${domain.label} 권한 수준`}
-                    className="inline-flex w-full md:w-auto items-center p-0.5 rounded-[9px] bg-surface-lowered shrink-0"
-                  >
-                    {domain.levels.map((lv) => {
-                      const pressed = lv.id === activeLevelId;
-                      return (
-                        <button
-                          key={lv.id}
-                          type="button"
-                          disabled={isReadOnly}
-                          aria-pressed={pressed}
-                          onClick={() =>
-                            setLevels((prev) => ({
-                              ...prev,
-                              [domain.id as PermissionDomainId]: lv.id,
-                            }))
-                          }
-                          className={`flex-1 md:flex-none min-h-9 md:min-h-0 h-9 md:h-7 px-2.5 rounded-[7px] text-[12px] font-medium whitespace-nowrap transition-colors ${
-                            pressed
-                              ? "bg-surface text-normal border border-surface/90"
-                              : "text-quiet hover:text-normal"
-                          } ${isReadOnly ? "cursor-default opacity-80" : ""}`}
-                        >
-                          {lv.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    label={`${domain.label} 권한 수준`}
+                    size={segmentSize}
+                    fit={isMobile ? "equal" : "content"}
+                    disabled={isReadOnly}
+                    value={activeLevelId}
+                    onValueChange={(next) =>
+                      setLevels((prev) => ({
+                        ...prev,
+                        [domain.id as PermissionDomainId]: next,
+                      }))
+                    }
+                    options={domain.levels.map((lv) => ({
+                      value: lv.id,
+                      label: lv.label,
+                    }))}
+                    style={isMobile ? { width: "100%" } : undefined}
+                  />
                 </div>
               );
             })}

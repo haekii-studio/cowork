@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { SegmentedControl, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { AdminRoleCreateModal } from "@/features/admin/admin-role-create-modal";
 import {
   deriveDomainLevels,
@@ -14,6 +14,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { PermissionDomainMeta, RoleView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
@@ -108,6 +109,8 @@ function AdminRolesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
 
   const { data: me } = useQuery(meQueryOptions());
   const rolesQuery = useQuery({
@@ -179,46 +182,19 @@ function AdminRolesPage() {
     });
   };
 
-  const viewTabs = (mobile: boolean) => {
-    const h = mobile ? "h-9 px-3 text-[13px]" : "h-8 px-3 text-[12.5px]";
-    const isList = viewMode === "list";
-    return (
-      <div
-        role="tablist"
-        aria-label="역할 보기 방식"
-        className="inline-flex items-center p-0.5 rounded-[9px] bg-surface-lowered shrink-0"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isList}
-          onClick={() => switchView("list")}
-          className={`inline-flex items-center gap-1.5 ${h} rounded-[7px] font-medium transition-colors ${
-            isList
-              ? "bg-surface text-normal border border-surface/80"
-              : "text-quiet hover:text-normal"
-          }`}
-        >
-          <Icon name="layout-list" variant={isList ? "duotone" : "linear"} size={14} />
-          <span>목록</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isList}
-          onClick={() => switchView("matrix")}
-          className={`inline-flex items-center gap-1.5 ${h} rounded-[7px] font-medium transition-colors ${
-            !isList
-              ? "bg-surface text-normal border border-surface/80"
-              : "text-quiet hover:text-normal"
-          }`}
-        >
-          <Icon name="layers" variant={!isList ? "duotone" : "linear"} size={14} />
-          <span>비교표</span>
-        </button>
-      </div>
-    );
-  };
+  const viewTabs = () => (
+    <SegmentedControl
+      label="역할 보기 방식"
+      size={segmentSize}
+      fit="content"
+      value={viewMode}
+      onValueChange={(next) => switchView(next as RolesViewMode)}
+      options={[
+        { value: "list", label: "목록" },
+        { value: "matrix", label: "비교표" },
+      ]}
+    />
+  );
 
   if (rolesQuery.isLoading) {
     return (
@@ -270,7 +246,7 @@ function AdminRolesPage() {
           <span className="text-[12px] font-medium text-quiet tabular-nums">
             {viewMode === "matrix" ? `${domains.length}개 영역 · ${roles.length}역할` : `${roles.length}개 역할 · 1인 1역할`}
           </span>
-          {viewTabs(true)}
+          {viewTabs()}
         </div>
         {viewMode === "list" && mobileSearchOpen ? (
           <label className="relative block">
@@ -377,7 +353,7 @@ function AdminRolesPage() {
               </span>
             </div>
           )}
-          {viewTabs(false)}
+          {viewTabs()}
         </div>
       </div>
 

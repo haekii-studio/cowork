@@ -12,6 +12,7 @@ export interface SafeSpawnOptions {
   envOverrides?: Readonly<Record<string, string | undefined>>;
   stdio?: StdioOptions;
   tracker?: ProcessTreeTracker;
+  windowsVerbatimArguments?: boolean;
 }
 
 export interface SafeSpawnHandle {
@@ -35,6 +36,7 @@ export async function safeSpawn(options: SafeSpawnOptions): Promise<SafeSpawnHan
       env: sanitizedEnv,
       stdio: options.stdio ?? ["pipe", "pipe", "pipe"],
       windowsHide: true,
+      windowsVerbatimArguments: options.windowsVerbatimArguments,
       detached: process.platform !== "win32",
     });
 

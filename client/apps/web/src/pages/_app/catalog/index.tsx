@@ -28,6 +28,7 @@ import type {
   CatalogSourceOrigin,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
@@ -110,6 +111,8 @@ function ExtensionsPage() {
   const isAdmin = isAdminRole(user.role);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const registerAppDialogRef = useRef<HTMLDialogElement>(null);
 
   const activeTab: ExtensionTab = search.tab ?? "apps";
@@ -520,7 +523,7 @@ function ExtensionsPage() {
             <div className="cowork-ext-subfilter-bar">
               <SegmentedControl
                 label="앱 능력 필터"
-                size="s"
+                size={segmentSize}
                 fit="content"
                 value={capabilityFilter}
                 onValueChange={(v) => setCapabilityFilter(v as CapabilityFilter)}
@@ -611,7 +614,7 @@ function ExtensionsPage() {
             <div className="cowork-ext-subfilter-bar">
               <SegmentedControl
                 label="실행 환경 필터"
-                size="s"
+                size={segmentSize}
                 fit="content"
                 value={runtimeFilter}
                 onValueChange={(v) => setRuntimeFilter(v as "all" | CatalogRuntime)}

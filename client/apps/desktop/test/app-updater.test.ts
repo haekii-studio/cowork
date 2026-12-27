@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import {
   AppUpdaterService,
+  resolveElectronAutoUpdater,
   sanitizeReleaseNotesHtml,
   type AutoUpdaterInfoLike,
   type AutoUpdaterProgressLike,
@@ -270,4 +271,17 @@ test("sanitizeReleaseNotesHtml: GitHub releases.atom HTML 태그·엔티티를 �
   assert.match(cleaned, /What's Changed/);
   assert.match(cleaned, /- fix: 업데이트 버그 수정 by @user/);
   assert.match(cleaned, /Full Changelog: v0\.3\.0\.\.\.v0\.3\.1/);
+});
+
+test("resolveElectronAutoUpdater: ESM named export와 CJS default interop 모두 해석", () => {
+  const fake = createFakeAdapter();
+
+  assert.equal(resolveElectronAutoUpdater({ autoUpdater: fake.adapter }), fake.adapter);
+  assert.equal(
+    resolveElectronAutoUpdater({ default: { autoUpdater: fake.adapter } }),
+    fake.adapter,
+  );
+  assert.equal(resolveElectronAutoUpdater({ default: {} }), null);
+  assert.equal(resolveElectronAutoUpdater(null), null);
+  assert.equal(resolveElectronAutoUpdater({ autoUpdater: { on: () => undefined } }), null);
 });

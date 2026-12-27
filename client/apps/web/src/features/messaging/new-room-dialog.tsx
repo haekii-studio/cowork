@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Checkbox } from "@haekii-studio/ui-react";
+import { Checkbox, SegmentedControl } from "@haekii-studio/ui-react";
 import type {
   ChatRoomKind,
   ChatRoomType,
@@ -7,6 +7,7 @@ import type {
   DirectoryUserSummary,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -68,6 +69,8 @@ function NewRoomDialogInner({
   onClose,
   onCreate,
 }: NewRoomDialogProps) {
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const [mode, setMode] = useState<ModalMode>(initialMode);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -166,26 +169,14 @@ function NewRoomDialogInner({
           </button>
         </div>
 
-        <div className="inline-flex items-center p-[3px] rounded-[9px] bg-surface-lowered gap-0.5 w-full">
-          {modes.map((m) => {
-            const active = mode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={active}
-                className={`flex-1 h-7 rounded-[6px] text-[12px] font-medium transition-colors ${
-                  active
-                    ? "bg-surface text-normal border border-surface/80"
-                    : "text-quiet hover:text-normal"
-                }`}
-                onClick={() => setMode(m.id)}
-              >
-                {m.label}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          label="대화 유형"
+          size={segmentSize}
+          value={mode}
+          onValueChange={(next) => setMode(next as ModalMode)}
+          options={modes.map((m) => ({ value: m.id, label: m.label }))}
+          style={{ width: "100%" }}
+        />
 
         {mode === "dm" ? (
           <div className="flex flex-col gap-3">

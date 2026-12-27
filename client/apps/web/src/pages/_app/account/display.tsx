@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Button, SegmentedControl } from "@haekii-studio/ui-react";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import {
   useCoworkTheme,
   type CoworkArtworkDitherStyle,
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/_app/account/display")({
  * S-4. 개인 설정 · 화면 (/account/display).
  */
 function AccountDisplayPage() {
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const {
     scheme,
     setScheme,
@@ -60,6 +63,7 @@ function AccountDisplayPage() {
           </div>
           <SegmentedControl
             label="화면 모드"
+            size={segmentSize}
             fit="content"
             value={scheme}
             onValueChange={(value) => setScheme(value as CoworkColorScheme)}
@@ -80,6 +84,7 @@ function AccountDisplayPage() {
           </div>
           <SegmentedControl
             label="레이아웃"
+            size={segmentSize}
             fit="content"
             value={layout}
             onValueChange={(value) => setLayout(value as CoworkShellLayout)}
@@ -99,6 +104,7 @@ function AccountDisplayPage() {
           </div>
           <SegmentedControl
             label="화면 크기"
+            size={segmentSize}
             fit="content"
             value={scale}
             onValueChange={(value) => setScale(value as CoworkScale)}
@@ -163,6 +169,7 @@ function AccountDisplayPage() {
             </div>
             <SegmentedControl
               label="투명도"
+              size={segmentSize}
               fit="content"
               value={transparency}
               onValueChange={(value) => setTransparency(value as CoworkTransparency)}
@@ -182,6 +189,7 @@ function AccountDisplayPage() {
             </div>
             <SegmentedControl
               label="입체감"
+              size={segmentSize}
               fit="content"
               value={depthLevel}
               onValueChange={(value) => setDepthLevel(value as CoworkDepthLevel)}
@@ -209,6 +217,7 @@ function AccountDisplayPage() {
             </div>
             <SegmentedControl
               label="아트워크 디더링 스타일"
+              size={segmentSize}
               fit="content"
               value={artworkDitherStyle}
               onValueChange={(value) => setArtworkDitherStyle(value as CoworkArtworkDitherStyle)}
