@@ -1000,36 +1000,7 @@
   min-height: clamp(320px, 54dvh, 480px);
 }
 
-/* 라인 필드(line-field) 빈 상태 — 패딩 있는 페이지 본문에서는 좌우 끝이 자연스럽게 스며들고, 풀블리드 패널에서는 끝까지 뻗는다 */
-.cowork-empty-line.hkui-empty-state {
-  width: 100%;
-}
-
-.cowork-page-inner .cowork-empty-line.hkui-empty-state > [slot="illustration"][data-art="line-field"] {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
-}
-
-.cowork-empty-compact.hkui-empty-state:has(> [slot="illustration"][data-art="line-field"]) {
-  min-height: 13.5rem;
-  padding-block: 4rem var(--hkui-sys-space-l);
-}
-
-/* 분할 뷰 상세 패널·인앱 호스트·검색 모달에서는 패딩을 걷어내 선이 패널 끝까지 자연스럽게 닿게 한다 */
-.cowork-inbox-center-state:has(> .cowork-empty-line),
-.cowork-app-host-state:has(> .cowork-empty-line),
-.cowork-cmd-empty:has(> .cowork-empty-line) {
-  width: 100%;
-  padding: 0;
-  align-items: stretch;
-}
-
-.cowork-inbox-center-state:has(> .cowork-empty-line) .cowork-empty-line,
-.cowork-app-host-state:has(> .cowork-empty-line) .cowork-empty-line {
-  flex: 1 1 auto;
-}
-
-/* 데스크탑 분할 뷰 좌측 좁은 리스트 영역에서는 중복 배경 선을 숨기고 우측 본문 한쪽에만 집중한다 */
+/* 데스크탑 분할 뷰 좌측 좁은 리스트 영역에서는 중복 일러스트를 숨기고 우측 본문 한쪽에만 집중한다 */
 @media (min-width: 768px) {
   .cowork-inbox-list-pane .cowork-empty-hide-desktop.hkui-empty-state {
     min-height: 0;
@@ -3015,12 +2986,25 @@
   }
 }
 
-/* ModalDialog / AlertDialog 자체에 기본 패딩(space-l)이 있으므로 안쪽 콘텐츠에는 중복 패딩을 두지 않는다 */
+/* 데스크톱 기본 모달 · 알림창 여백 정리 (모바일 풀페이지 규칙이 미디어 쿼리 안에서 덮어씀) */
+.hkui-modal-dialog:not(.cowork-cmd-dialog):not(.cowork-flush-dialog),
+.hkui-alert-dialog {
+  padding: calc(1.25rem * var(--hkui-sys-scale));
+  gap: calc(0.75rem * var(--hkui-sys-scale));
+}
+
+/* 내부 헤더·본문·푸터를 직접 나누는 모달용 플러시 컨테이너 */
+.cowork-flush-dialog {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ModalDialog / AlertDialog 자체에 기본 패딩이 있으므로 안쪽 콘텐츠에는 중복 패딩을 두지 않는다 */
 /* 열린 .hkui-modal-dialog는 grid라 자식의 기본 min-width(auto)가 한 줄 말줄임 텍스트 길이만큼 늘어난다. 0으로 풀어 창 폭 안에 맞춘다 */
 .cowork-dialog-content {
   display: flex;
   flex-direction: column;
-  gap: var(--hkui-sys-space-m);
+  gap: 0.875rem;
   min-width: 0;
   padding: 0;
 }
@@ -5811,13 +5795,12 @@
   background-color: var(--hkui-sys-color-surface-lowered);
 }
 
-/* 모바일 OAuth 동의 BottomSheet 본문 여백 */
+/* 모바일 OAuth 동의 BottomSheet 본문 (패딩은 BottomSheet 컨테이너에 위임) */
 .cowork-consent-shell-mobile {
   display: flex;
   flex-direction: column;
   gap: var(--hkui-sys-space-m);
-  padding: var(--hkui-sys-space-xs) var(--hkui-sys-space-m)
-    max(var(--hkui-sys-space-l), env(safe-area-inset-bottom));
+  padding: 0;
 }
 
 /* ============================================================================

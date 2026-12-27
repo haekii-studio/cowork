@@ -5,12 +5,12 @@ export type CoworkColorScheme = "system" | "light" | "dark";
 export type CoworkShellLayout = "inset" | "split";
 export type CoworkScale = "95" | "100" | "105";
 export type CoworkArtworkDitherStyle = "bayer" | "halftone" | "palette";
-export type CoworkTransparency = "solid" | "frosted";
-export type CoworkDepthLevel = "flat" | "soft" | "deep";
+export type CoworkMaterial = "solid" | "frost";
+export type CoworkDepth = "flat" | "raised";
 
 export interface ResolvedSurfacePreset {
-  material: "solid" | "frost" | "glass";
-  depth: "flat" | "raised";
+  material: CoworkMaterial;
+  depth: CoworkDepth;
   surfaceOpacity: number;
   surfaceOpacityDark: number;
   surfaceBlur: number;
@@ -18,7 +18,7 @@ export interface ResolvedSurfacePreset {
 }
 
 const SURFACE_PRESETS: Readonly<
-  Record<CoworkTransparency, Readonly<Record<CoworkDepthLevel, ResolvedSurfacePreset>>>
+  Record<CoworkMaterial, Readonly<Record<CoworkDepth, ResolvedSurfacePreset>>>
 > = {
   solid: {
     flat: {
@@ -29,24 +29,16 @@ const SURFACE_PRESETS: Readonly<
       surfaceBlur: 0,
       shadowStrength: 0,
     },
-    soft: {
+    raised: {
       material: "solid",
       depth: "raised",
       surfaceOpacity: 100,
       surfaceOpacityDark: 100,
       surfaceBlur: 0,
-      shadowStrength: 28,
-    },
-    deep: {
-      material: "solid",
-      depth: "raised",
-      surfaceOpacity: 100,
-      surfaceOpacityDark: 100,
-      surfaceBlur: 0,
-      shadowStrength: 64,
+      shadowStrength: 32,
     },
   },
-  frosted: {
+  frost: {
     flat: {
       material: "frost",
       depth: "flat",
@@ -55,43 +47,35 @@ const SURFACE_PRESETS: Readonly<
       surfaceBlur: 14,
       shadowStrength: 0,
     },
-    soft: {
+    raised: {
       material: "frost",
       depth: "raised",
-      surfaceOpacity: 82,
-      surfaceOpacityDark: 76,
-      surfaceBlur: 16,
-      shadowStrength: 28,
-    },
-    deep: {
-      material: "glass",
-      depth: "raised",
-      surfaceOpacity: 76,
-      surfaceOpacityDark: 64,
-      surfaceBlur: 20,
-      shadowStrength: 56,
+      surfaceOpacity: 84,
+      surfaceOpacityDark: 78,
+      surfaceBlur: 14,
+      shadowStrength: 32,
     },
   },
 };
 
 export function resolveSurfacePreset(
-  transparency: CoworkTransparency,
-  depthLevel: CoworkDepthLevel,
+  material: CoworkMaterial,
+  depth: CoworkDepth,
 ): ResolvedSurfacePreset {
-  return SURFACE_PRESETS[transparency][depthLevel];
+  return SURFACE_PRESETS[material][depth];
 }
 
 const SURFACE_DEFAULTS = {
-  transparency: "solid" as CoworkTransparency,
-  depthLevel: "flat" as CoworkDepthLevel,
+  material: "solid" as CoworkMaterial,
+  depth: "flat" as CoworkDepth,
 };
 
 interface CoworkAppearanceState {
   scheme: CoworkColorScheme;
   layout: CoworkShellLayout;
   scale: CoworkScale;
-  transparency: CoworkTransparency;
-  depthLevel: CoworkDepthLevel;
+  material: CoworkMaterial;
+  depth: CoworkDepth;
   crew: AvatarCrew;
   artworkDitherStyle: CoworkArtworkDitherStyle;
   artworkShimmer: boolean;
@@ -101,8 +85,8 @@ const STORAGE_KEYS = {
   scheme: "cowork:hkui:color-scheme",
   layout: "cowork:v2:layout",
   scale: "cowork:hkui:scale",
-  transparency: "cowork:hkui:transparency",
-  depthLevel: "cowork:hkui:depth-level",
+  material: "cowork:hkui:material",
+  depth: "cowork:hkui:depth",
   crew: "cowork:hkui:crew",
   artworkDitherStyle: "cowork:hkui:artwork-dither",
   artworkShimmer: "cowork:hkui:artwork-shimmer",
@@ -112,9 +96,10 @@ const LEGACY_STORAGE_KEYS = {
   scheme: "den:hkui:color-scheme",
   layout: "coop:v2:layout",
   scale: "den:hkui:scale",
-  material: ["cowork:hkui:material", "coop:hkui:material"],
-  depth: ["cowork:hkui:depth", "coop:hkui:depth"],
-  shadowStrength: ["cowork:hkui:shadow-strength", "coop:hkui:shadow-strength"],
+  transparency: "cowork:hkui:transparency",
+  material: "coop:hkui:material",
+  depthLevel: "cowork:hkui:depth-level",
+  depth: "coop:hkui:depth",
   crew: "coop:hkui:crew",
   artworkDitherStyle: "den:hkui:artwork-dither",
   artworkShimmer: "den:hkui:artwork-shimmer",
@@ -128,38 +113,40 @@ function readStorageWithLegacy(
   return localStorage.getItem(LEGACY_STORAGE_KEYS[key]);
 }
 
-function readFirstStorage(keys: readonly string[]): string | null {
-  for (const key of keys) {
-    const value = localStorage.getItem(key);
-    if (value !== null) return value;
-  }
-  return null;
-}
-
 function parseDitherStyle(raw: string | null): CoworkArtworkDitherStyle | null {
   if (raw === "bayer" || raw === "halftone" || raw === "palette") return raw;
   return null;
 }
 
-function readInitialTransparency(): CoworkTransparency {
-  const current = localStorage.getItem(STORAGE_KEYS.transparency);
-  if (current === "solid" || current === "frosted") return current;
-  const legacyMaterial = readFirstStorage(LEGACY_STORAGE_KEYS.material);
-  if (legacyMaterial === "frost" || legacyMaterial === "glass") return "frosted";
-  return SURFACE_DEFAULTS.transparency;
+function readInitialMaterial(): CoworkMaterial {
+  const current = localStorage.getItem(STORAGE_KEYS.material);
+  if (current === "solid" || current === "frost") return current;
+  if (current === "glass") return "frost";
+
+  const legacyTransparency = localStorage.getItem(LEGACY_STORAGE_KEYS.transparency);
+  if (legacyTransparency === "frosted") return "frost";
+  if (legacyTransparency === "solid") return "solid";
+
+  const legacyMaterial = localStorage.getItem(LEGACY_STORAGE_KEYS.material);
+  if (legacyMaterial === "frost" || legacyMaterial === "glass") return "frost";
+  if (legacyMaterial === "solid") return "solid";
+
+  return SURFACE_DEFAULTS.material;
 }
 
-function readInitialDepthLevel(): CoworkDepthLevel {
-  const current = localStorage.getItem(STORAGE_KEYS.depthLevel);
-  if (current === "flat" || current === "soft" || current === "deep") return current;
-  const legacyDepth = readFirstStorage(LEGACY_STORAGE_KEYS.depth);
-  if (legacyDepth !== "raised") return SURFACE_DEFAULTS.depthLevel;
-  const legacyMaterial = readFirstStorage(LEGACY_STORAGE_KEYS.material);
-  const legacyShadow = Number(readFirstStorage(LEGACY_STORAGE_KEYS.shadowStrength));
-  if (legacyMaterial === "glass" || (Number.isFinite(legacyShadow) && legacyShadow >= 40)) {
-    return "deep";
-  }
-  return "soft";
+function readInitialDepth(): CoworkDepth {
+  const current = localStorage.getItem(STORAGE_KEYS.depth);
+  if (current === "flat" || current === "raised") return current;
+
+  const legacyDepthLevel = localStorage.getItem(LEGACY_STORAGE_KEYS.depthLevel);
+  if (legacyDepthLevel === "soft" || legacyDepthLevel === "deep") return "raised";
+  if (legacyDepthLevel === "flat") return "flat";
+
+  const legacyDepth = localStorage.getItem(LEGACY_STORAGE_KEYS.depth);
+  if (legacyDepth === "raised") return "raised";
+  if (legacyDepth === "flat") return "flat";
+
+  return SURFACE_DEFAULTS.depth;
 }
 
 function readInitialState(): CoworkAppearanceState {
@@ -178,8 +165,8 @@ function readInitialState(): CoworkAppearanceState {
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
     layout: rawLayout === "inset" ? "inset" : "split",
     scale: rawScale === "95" || rawScale === "105" ? rawScale : "100",
-    transparency: readInitialTransparency(),
-    depthLevel: readInitialDepthLevel(),
+    material: readInitialMaterial(),
+    depth: readInitialDepth(),
     crew: rawCrew === "glyph" ? "glyph" : "bite",
     artworkDitherStyle: rawDither ?? "bayer",
     artworkShimmer: rawShimmer !== "0",
@@ -191,13 +178,12 @@ const listeners = new Set<() => void>();
 
 function applyDomAttributes(state: CoworkAppearanceState): void {
   const root = document.documentElement;
-  const preset = resolveSurfacePreset(state.transparency, state.depthLevel);
+  const preset = resolveSurfacePreset(state.material, state.depth);
   root.setAttribute("data-hkui-theme", "neutral");
   root.setAttribute("data-cowork-layout", state.layout);
   root.setAttribute("data-hkui-material", preset.material);
   root.setAttribute("data-hkui-depth", preset.depth);
 
-  root.style.setProperty("--hkui-thm-glass-opacity", `${preset.surfaceOpacity}%`);
   root.style.setProperty("--hkui-thm-shadow-strength", `${preset.shadowStrength}%`);
   root.style.setProperty("--cowork-surface-opacity", `${preset.surfaceOpacity}%`);
   root.style.setProperty("--cowork-surface-opacity-dark", `${preset.surfaceOpacityDark}%`);
@@ -221,8 +207,8 @@ function updateState(patch: Partial<CoworkAppearanceState>): void {
   localStorage.setItem(STORAGE_KEYS.scheme, currentState.scheme);
   localStorage.setItem(STORAGE_KEYS.layout, currentState.layout);
   localStorage.setItem(STORAGE_KEYS.scale, currentState.scale);
-  localStorage.setItem(STORAGE_KEYS.transparency, currentState.transparency);
-  localStorage.setItem(STORAGE_KEYS.depthLevel, currentState.depthLevel);
+  localStorage.setItem(STORAGE_KEYS.material, currentState.material);
+  localStorage.setItem(STORAGE_KEYS.depth, currentState.depth);
   localStorage.setItem(STORAGE_KEYS.crew, currentState.crew);
   localStorage.setItem(STORAGE_KEYS.artworkDitherStyle, currentState.artworkDitherStyle);
   localStorage.setItem(STORAGE_KEYS.artworkShimmer, currentState.artworkShimmer ? "1" : "0");
@@ -256,8 +242,8 @@ export function useCoworkTheme() {
     setScheme: (scheme: CoworkColorScheme) => updateState({ scheme }),
     setLayout: (layout: CoworkShellLayout) => updateState({ layout }),
     setScale: (scale: CoworkScale) => updateState({ scale }),
-    setTransparency: (transparency: CoworkTransparency) => updateState({ transparency }),
-    setDepthLevel: (depthLevel: CoworkDepthLevel) => updateState({ depthLevel }),
+    setMaterial: (material: CoworkMaterial) => updateState({ material }),
+    setDepth: (depth: CoworkDepth) => updateState({ depth }),
     resetSurfaceEffects: () => updateState({ ...SURFACE_DEFAULTS }),
     setCrew: (crew: AvatarCrew) => updateState({ crew }),
     setArtworkDitherStyle: (artworkDitherStyle: CoworkArtworkDitherStyle) =>

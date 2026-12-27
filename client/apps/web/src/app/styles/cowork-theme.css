@@ -1892,7 +1892,7 @@ html[data-cowork-desktop="linux"] .cowork-desktop-titlebar-right {
 }
 
 /* ============================================================================
- * 전역 재질(solid · frost · glass) · 입체감(flat · raised) 일괄 브리지
+ * 전역 재질(solid · frost) · 입체감(flat · raised) 일괄 브리지
  * CSS 변수 기반 단일 규칙으로 작성해 :is() 특이도 충돌 없이 전 화면에 일괄 적용됩니다.
  * ============================================================================ */
 
@@ -1940,52 +1940,14 @@ html[data-hkui-material="frost"] {
   --cowork-chrome-shadow-tray: inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%));
 }
 
-html[data-hkui-material="glass"] {
-  --cowork-chrome-bg: light-dark(
-    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--cowork-surface-opacity, 74%), transparent),
-    color-mix(in oklch, var(--hkui-sys-color-surface-raised) var(--cowork-surface-opacity-dark, 62%), transparent)
-  );
-  --cowork-chrome-bg-focus: light-dark(
-    color-mix(
-      in oklch,
-      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--cowork-surface-opacity, 74%) + 8%)),
-      transparent
-    ),
-    color-mix(
-      in oklch,
-      var(--hkui-sys-color-surface-raised) min(96%, calc(var(--cowork-surface-opacity-dark, 62%) + 8%)),
-      transparent
-    )
-  );
-  --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
-  --cowork-chrome-image: linear-gradient(
-    155deg,
-    light-dark(oklch(1 0 0 / 48%), oklch(1 0 0 / 16%)) 0%,
-    transparent 52%,
-    light-dark(oklch(1 0 0 / 16%), oklch(1 0 0 / 5%)) 100%
-  );
-  --cowork-chrome-border: light-dark(
-    color-mix(in oklch, var(--hkui-sys-color-text-normal) 11%, transparent),
-    oklch(1 0 0 / 22%)
-  );
-  --cowork-chrome-filter: blur(var(--cowork-surface-blur, 22px)) saturate(190%);
-  --cowork-chrome-shadow-m:
-    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 34%)),
-    inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 35%), oklch(1 0 0 / 10%)),
-    inset 0 0 0 1px light-dark(oklch(1 0 0 / 45%), oklch(1 0 0 / 10%));
-  --cowork-chrome-shadow-l: var(--cowork-chrome-shadow-m);
-  --cowork-chrome-shadow-tray: var(--cowork-chrome-shadow-m);
-}
-
-/* 모바일(<=767px) 페인트 비용 완화: frost/glass 블러 반경 <= 14px · saturate(135%) */
+/* 모바일(<=767px) 페인트 비용 완화: frost 블러 반경 <= 14px · saturate(135%) */
 @media (max-width: 767px) {
-  html[data-hkui-material="frost"],
-  html[data-hkui-material="glass"] {
+  html[data-hkui-material="frost"] {
     --cowork-chrome-filter: blur(min(var(--cowork-surface-blur, 14px), 14px)) saturate(135%);
   }
 }
 
-/* 입체감: raised (직교 합성: solid 베벨 림 / frost·glass 유리 림 + 외곽 그림자) */
+/* 입체감: raised (직교 합성: solid 베벨 림 / frost 반투명 림 + 외곽 그림자) */
 html[data-hkui-depth="raised"] {
   --cowork-chrome-btn-bg: var(--hkui-sys-color-surface-raised);
   --cowork-chrome-shadow-m: inset 0 1px 0 var(--hkui-sys-bevel-top), var(--hkui-sys-shadow-m);
@@ -2012,21 +1974,6 @@ html[data-hkui-depth="raised"][data-hkui-material="frost"] {
     var(--hkui-sys-shadow-m);
   --cowork-chrome-shadow-l:
     inset 0 1px 0 0 light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 14%)),
-    var(--hkui-sys-shadow-l);
-  --cowork-chrome-shadow-tray: var(--cowork-chrome-shadow-m);
-}
-
-html[data-hkui-depth="raised"][data-hkui-material="glass"] {
-  --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
-  --cowork-chrome-shadow-m:
-    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 34%)),
-    inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 35%), oklch(1 0 0 / 10%)),
-    inset 0 0 0 1px light-dark(oklch(1 0 0 / 45%), oklch(1 0 0 / 10%)),
-    var(--hkui-sys-shadow-m);
-  --cowork-chrome-shadow-l:
-    inset 0 1px 0 0 light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 34%)),
-    inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 35%), oklch(1 0 0 / 10%)),
-    inset 0 0 0 1px light-dark(oklch(1 0 0 / 45%), oklch(1 0 0 / 10%)),
     var(--hkui-sys-shadow-l);
   --cowork-chrome-shadow-tray: var(--cowork-chrome-shadow-m);
 }
@@ -2164,21 +2111,6 @@ html[data-hkui-material="frost"] .hkui-toast:not([data-material]):not([data-colo
   background-color: light-dark(
     color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity, 84%), transparent),
     color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity-dark, 78%), transparent)
-  );
-  -webkit-backdrop-filter: var(--cowork-chrome-filter);
-  backdrop-filter: var(--cowork-chrome-filter);
-}
-
-html[data-hkui-material="glass"] :is(
-  .hkui-popover,
-  .hkui-dropdown-menu-positioner:not([data-sheet]) > .hkui-dropdown-menu-content,
-  .hkui-combobox-content,
-  .hkui-date-picker-popup
-):not([data-material]),
-html[data-hkui-material="glass"] .hkui-toast:not([data-material]):not([data-color]:not([data-color="neutral"])) {
-  background-color: light-dark(
-    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity, 74%), transparent),
-    color-mix(in oklch, var(--_bg, var(--hkui-sys-color-surface-raised)) var(--cowork-surface-opacity-dark, 62%), transparent)
   );
   -webkit-backdrop-filter: var(--cowork-chrome-filter);
   backdrop-filter: var(--cowork-chrome-filter);

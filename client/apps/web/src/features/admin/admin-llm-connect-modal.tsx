@@ -151,7 +151,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
           </div>
         </header>
       ) : (
-        <header className="px-0 pt-0 pb-3 md:pb-4 flex items-center justify-between gap-4">
+        <header className="px-0 pt-0 pb-3 flex items-center justify-between gap-4">
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
             AI 키 연결
           </h2>
@@ -166,7 +166,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </header>
       )}
 
-      <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 pb-4 md:pb-5 flex flex-col gap-3.5 md:gap-4"}>
+      <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 py-3 flex flex-col gap-3.5"}>
         {errorMessage ? (
           <div
             role="alert"
@@ -332,7 +332,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </div>
       </div>
 
-      <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center justify-between gap-2.5 shrink-0" : "px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-between gap-4"}>
+      <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center justify-between gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface flex items-center justify-between gap-4"}>
         <div className="hidden md:flex items-center gap-2.5">
           <CoworkToggle
             checked={isDefault}

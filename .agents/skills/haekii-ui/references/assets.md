@@ -56,43 +56,38 @@ configureIcons({
 resetIcons();
 ```
 
-## 2. 빈 상태(`EmptyState`) 8종 순수 SVG 라인 필드 (`@haekii-studio/ui/assets/empty-state`, v0.8.0+)
+## 2. 빈 상태(`EmptyState`) 크루 씬 7종 (`@haekii-studio/ui/assets/empty-state`)
 
-`EmptyState`는 `v0.8.0`부터 이미지 로딩 지연이나 다크 모드 반전 필터 없이 테마 토큰에 실시간 연동되는 **순수 SVG 라인 필드(`line-field`) 8종**을 기본 표현으로 제공합니다.
+`EmptyState`는 크루별 **Scenes 7종**(`illustration` 슬롯, `art="3d" | "2d"`)을 기본 표현으로 제공합니다.
 
-- **상태 8종 (`EMPTY_STATE_LINE_KINDS`)**:
+- **상태 7종 (`SceneKind`)**:
   - `empty`: 빈 화면 (초기 상태·데이터 없음)
   - `search`: 검색·필터 결과 없음
   - `not-found`: 404 · 존재하지 않는 페이지/항목
   - `error`: 50X · 서버/불러오기 오류
   - `unselected`: 목록-상세 분할 보기 미선택
-  - `all-done`: 할 일·알림·검토 모두 완료
-  - `no-access`: 403 · 접근 권한 없음
-  - `offline`: 오프라인 · 네트워크 연결 대기
-- **테마·컬러 자동 연동**: 포인트 색상은 기본적으로 `--hkui-sys-color-brand-fill-loud`를 따르며, 컴포넌트에 `color="success" | "warning" | "danger" | "neutral"`를 지정하면 `--hkui-sys-color-fill-loud`로 자동 전환됩니다. 라이트·다크 및 `modern`/`retro`/`soft`/커스텀 테마 모두 하드코딩 색 없이 즉시 대응합니다.
+  - `welcome`: 첫 방문 환영 화면
+  - `done`: 할 일·알림·검토 모두 완료
+- **표현 스타일**: `클레이(3D WebP)` · `일러스트(2D SVG)` (아바타는 `클레이 · 일러스트 · 픽셀` 3종 지원).
 
 ```tsx
 import { EmptyState } from "@haekii-studio/ui-react";
+import biteDone from "@haekii-studio/ui/assets/crews/bite/3d/scenes/done.webp";
 
-// 권장: scene 속성만으로 8종 라인 필드 렌더링 (포인트 색은 테마 자동 연동)
 <EmptyState
-  scene="all-done"
-  color="success"
+  art="3d"
+  illustration={<img src={biteDone} alt="" loading="lazy" decoding="async" />}
   title="모든 알림을 확인했습니다"
   description="새 알림이 도착하면 여기에 표시됩니다."
 />;
 ```
 
 ```ts
-// 커스텀 래퍼가 필요할 때 순수 SVG 헬퍼 직접 사용
-import {
-  EMPTY_STATE_LINE_KINDS,
-  EMPTY_STATE_LINE_META,
-  renderEmptyStateLineSvg,
-} from "@haekii-studio/ui/assets/empty-state";
+// 2D 일러스트 크루 씬 헬퍼
+import { scene2dDataUri } from "@haekii-studio/ui/assets/empty-state";
 ```
 
-> 레거시 정적 WebP(45장 — `drawing` · `modern-3d` · `pixel-8bit`)와 `EMPTY_STATE_STYLES` / `EMPTY_STATE_ASSETS` / `drawingRecolorMatrix` 내보내기도 하위 호환을 위해 계속 제공됩니다. 신규 화면에서는 `scene` 기반 순수 SVG 라인 필드를 우선 사용합니다.
+> Cowork 래퍼(`CoworkEmptyState`)에서는 `all-done`을 `done`으로, `no-access` · `offline`을 `error`로 매핑해 모든 빈 상태를 크루 씬(`클레이` · `일러스트`)으로 일관되게 렌더링합니다.
 
 ## 3. 아바타(`Avatar`) 기본 프리셋 (`@haekii-studio/ui/assets/avatars`)
 

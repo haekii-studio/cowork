@@ -288,10 +288,11 @@ function RoomSettingsModalInner({
       open={open}
       label={modalTitle}
       size="l"
+      className="cowork-flush-dialog"
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="flex flex-col max-h-[85dvh] md:min-h-[480px]">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-surface shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-surface shrink-0">
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-normal m-0">
               {modalTitle}
@@ -312,7 +313,7 @@ function RoomSettingsModalInner({
 
         <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
           <nav
-            className="flex md:flex-col gap-1 p-3 md:w-[196px] md:border-r border-b md:border-b-0 border-surface bg-surface-lowered/60 overflow-x-auto shrink-0"
+            className="flex md:flex-col gap-1 p-2.5 md:w-[196px] md:border-r border-b md:border-b-0 border-surface bg-surface-lowered/60 overflow-x-auto shrink-0"
             aria-label="설정 항목"
           >
             {tabs.map((tab) => {
@@ -335,7 +336,7 @@ function RoomSettingsModalInner({
             })}
           </nav>
 
-          <div className="flex-1 min-w-0 overflow-y-auto p-5 flex flex-col gap-4">
+          <div className="flex-1 min-w-0 overflow-y-auto p-4 md:p-5 flex flex-col gap-3.5">
             {/* 채널 · 그룹 개요 */}
             {activeTab === "overview" && (modalKind === "channel" || modalKind === "group") ? (
               <div className="flex flex-col gap-4">
@@ -911,7 +912,7 @@ function RoomSettingsModalInner({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-surface shrink-0">
+        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-surface shrink-0">
           <button type="button" className="cowork-btn-secondary h-9" onClick={onClose}>
             {modalKind === "dm" && activeTab === "profile" ? "닫기" : "취소"}
           </button>

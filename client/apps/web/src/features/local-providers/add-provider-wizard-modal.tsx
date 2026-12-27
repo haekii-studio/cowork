@@ -166,7 +166,7 @@ export function AddProviderWizardModal({
       size="m"
       onClose={resetAndClose}
     >
-      <div className="flex flex-col gap-5 p-5">
+      <div className="flex flex-col gap-4 p-5 md:p-0">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h2 className="text-[16px] font-semibold text-normal m-0">제공자 추가</h2>

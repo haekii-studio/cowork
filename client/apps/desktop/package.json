@@ -1,6 +1,6 @@
 {
   "name": "@cowork/desktop",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "type": "module",
   "description": "Cowork Electron 데스크톱 클라이언트 셸 (커스텀 프로토콜 · 보안 저장소 · IPC · 추후 로컬 프로바이더 엔진)",

@@ -5,10 +5,10 @@ import {
   useCoworkTheme,
   type CoworkArtworkDitherStyle,
   type CoworkColorScheme,
-  type CoworkDepthLevel,
+  type CoworkDepth,
+  type CoworkMaterial,
   type CoworkScale,
   type CoworkShellLayout,
-  type CoworkTransparency,
 } from "@/shared/model/theme-store";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
@@ -31,10 +31,10 @@ function AccountDisplayPage() {
     setLayout,
     scale,
     setScale,
-    transparency,
-    setTransparency,
-    depthLevel,
-    setDepthLevel,
+    material,
+    setMaterial,
+    depth,
+    setDepth,
     resetSurfaceEffects,
     artworkDitherStyle,
     setArtworkDitherStyle,
@@ -42,16 +42,15 @@ function AccountDisplayPage() {
     setArtworkShimmer,
   } = useCoworkTheme();
 
-  const transparencyLabel = transparency === "frosted" ? "Frosted" : "Solid";
-  const depthLabel =
-    depthLevel === "flat" ? "Flat" : depthLevel === "soft" ? "Soft" : "Deep";
+  const materialLabel = material === "frost" ? "프로스트" : "솔리드";
+  const depthLabel = depth === "raised" ? "입체" : "면";
 
   return (
     <SettingsPageFrame
       title="화면"
       mobileTitle="화면"
       backTo="/account"
-      description="밝기 모드, 화면 배치, 크기와 투명도 · 입체감을 원하는 대로 맞출 수 있어요."
+      description="밝기 모드, 화면 배치, 크기와 재질 · 입체감을 원하는 대로 맞출 수 있어요."
     >
       <section aria-label="화면 모드" className="flex flex-col divide-y divide-surface">
         <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -117,10 +116,10 @@ function AccountDisplayPage() {
         </div>
       </section>
 
-      <section aria-label="투명도 · 입체감" className="border-t border-surface pt-6 flex flex-col gap-3">
+      <section aria-label="재질 · 입체감" className="border-t border-surface pt-6 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet m-0">
-            투명도 · 입체감
+            재질 · 입체감
           </h2>
           <button
             type="button"
@@ -134,7 +133,7 @@ function AccountDisplayPage() {
         {/* 실시간 미리보기 무대 */}
         <div
           className="cowork-dot-stage relative rounded-[14px] border border-surface p-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden"
-          aria-label="투명도 및 입체감 미리보기"
+          aria-label="재질 및 입체감 미리보기"
         >
           <div className="flex flex-wrap items-center gap-2.5">
             <Button variant="accent" size="s">
@@ -153,7 +152,7 @@ function AccountDisplayPage() {
             <div className="flex flex-col leading-tight">
               <span className="text-[12px] font-medium text-normal">떠 있는 표면</span>
               <span className="text-[10.5px] text-quiet">
-                {transparencyLabel} · {depthLabel}
+                {materialLabel} · {depthLabel}
               </span>
             </div>
           </div>
@@ -162,20 +161,20 @@ function AccountDisplayPage() {
         <div className="flex flex-col divide-y divide-surface">
           <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">투명도</span>
+              <span className="text-[13.5px] font-medium text-normal">재질</span>
               <span className="text-[12.5px] text-quiet">
-                기본은 불투명한 Solid이며, Frosted를 고르면 떠 있는 창과 헤더에 반투명 배경 흐림이 적용돼요.
+                기본은 불투명한 솔리드이며, 프로스트를 고르면 떠 있는 창과 헤더에 반투명 배경 흐림이 적용돼요.
               </span>
             </div>
             <SegmentedControl
-              label="투명도"
+              label="재질"
               size={segmentSize}
               fit="content"
-              value={transparency}
-              onValueChange={(value) => setTransparency(value as CoworkTransparency)}
+              value={material}
+              onValueChange={(value) => setMaterial(value as CoworkMaterial)}
               options={[
-                { value: "solid", label: "Solid" },
-                { value: "frosted", label: "Frosted" },
+                { value: "solid", label: "솔리드" },
+                { value: "frost", label: "프로스트" },
               ]}
             />
           </div>
@@ -184,19 +183,18 @@ function AccountDisplayPage() {
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="text-[13.5px] font-medium text-normal">입체감</span>
               <span className="text-[12.5px] text-quiet">
-                기본은 그림자가 없는 Flat이며, Soft · Deep으로 림과 그림자 깊이를 높여요. Frosted와 Deep을 함께 켜면 글래스 효과가 적용돼요.
+                기본은 그림자가 없는 면이며, 입체를 고르면 상단 림과 은은한 외곽 그림자가 적용돼요.
               </span>
             </div>
             <SegmentedControl
               label="입체감"
               size={segmentSize}
               fit="content"
-              value={depthLevel}
-              onValueChange={(value) => setDepthLevel(value as CoworkDepthLevel)}
+              value={depth}
+              onValueChange={(value) => setDepth(value as CoworkDepth)}
               options={[
-                { value: "flat", label: "Flat" },
-                { value: "soft", label: "Soft" },
-                { value: "deep", label: "Deep" },
+                { value: "flat", label: "면" },
+                { value: "raised", label: "입체" },
               ]}
             />
           </div>

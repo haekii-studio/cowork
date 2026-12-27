@@ -266,7 +266,7 @@ export function AdminMemberInviteModal({
         className={
           isMobile
             ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4"
-            : "px-0 py-3 md:py-4 flex flex-col gap-3.5 md:gap-4"
+            : "px-0 py-3 flex flex-col gap-3.5"
         }
       >
         {errorMessage ? (
@@ -407,7 +407,7 @@ export function AdminMemberInviteModal({
         className={
           isMobile
             ? "shrink-0 px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-surface border-t border-surface flex items-center gap-2.5"
-            : "px-0 pt-3.5 pb-0 border-t border-surface flex items-center justify-end gap-2"
+            : "px-0 pt-3 pb-0 border-t border-surface flex items-center justify-end gap-2"
         }
       >
         <button
