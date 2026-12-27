@@ -29,8 +29,10 @@ import {
 import { JsonRpcStdioClient } from "./json-rpc-stdio.js";
 
 const MIN_AGY_VERSION = "1.5.1";
+const ANTIGRAVITY_APP_DATA_DIR_NAME = "app-data";
 const VERSION_PATTERN = /(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/;
 const AUTH_URL_PATTERN = /https:\/\/accounts\.google\.com\/[^\s"'<>]+/i;
+const AUTH_ERROR_PATTERN = /not signed in|unauthenticated|sign in|login required/i;
 
 const ANTIGRAVITY_STRIPPED_ENV_KEYS = [
   "GEMINI_API_KEY",
@@ -51,28 +53,96 @@ const ANTIGRAVITY_STRIPPED_ENV_KEYS = [
   "PYTHONUNBUFFERED",
 ] as const;
 
-const AGY_THINKING_LEVELS: LocalProviderThinkingLevel[] = ["low", "medium", "high"];
+const AGY_ALL_THINKING_LEVELS: LocalProviderThinkingLevel[] = ["low", "medium", "high", "xhigh"];
+const AGY_STANDARD_THINKING_LEVELS: LocalProviderThinkingLevel[] = ["low", "medium", "high"];
+const VALID_THINKING_LEVELS = new Set<LocalProviderThinkingLevel>([
+  "off",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+]);
 
 export const ANTIGRAVITY_DEFAULT_MODELS: ReadonlyArray<LocalProviderModelOption> = [
   {
-    id: "gemini-2.5-pro",
-    name: "Gemini 2.5 Pro",
+    id: "gemini-4-neon",
+    name: "Gemini Neon",
     isDefault: true,
     isCustom: false,
     hidden: false,
     favorite: false,
-    thinkingLevels: AGY_THINKING_LEVELS,
-    defaultThinking: "medium",
+    thinkingLevels: AGY_ALL_THINKING_LEVELS,
+    defaultThinking: "high",
   },
   {
-    id: "gemini-2.5-flash",
-    name: "Gemini 2.5 Flash",
+    id: "gemini-4-carbon",
+    name: "Gemini Carbon",
     isDefault: false,
     isCustom: false,
     hidden: false,
     favorite: false,
-    thinkingLevels: AGY_THINKING_LEVELS,
-    defaultThinking: "low",
+    thinkingLevels: AGY_STANDARD_THINKING_LEVELS,
+    defaultThinking: "medium",
+  },
+  {
+    id: "gemini-helium",
+    name: "Gemini Helium",
+    isDefault: false,
+    isCustom: false,
+    hidden: false,
+    favorite: false,
+    thinkingLevels: AGY_ALL_THINKING_LEVELS,
+    defaultThinking: "high",
+  },
+  {
+    id: "gemini-4-hydrogen",
+    name: "Gemini Hydrogen",
+    isDefault: false,
+    isCustom: false,
+    hidden: false,
+    favorite: false,
+    thinkingLevels: AGY_ALL_THINKING_LEVELS,
+    defaultThinking: "high",
+  },
+  {
+    id: "gemini-pro-orchestrator-neon",
+    name: "Orchestrator (Neon)",
+    isDefault: false,
+    isCustom: false,
+    hidden: false,
+    favorite: false,
+    thinkingLevels: [],
+    defaultThinking: null,
+  },
+  {
+    id: "gemini-pro-orchestrator",
+    name: "Orchestrator (Carbon)",
+    isDefault: false,
+    isCustom: false,
+    hidden: false,
+    favorite: false,
+    thinkingLevels: [],
+    defaultThinking: null,
+  },
+  {
+    id: "claude-opus-5-5",
+    name: "Claude Opus 5.5",
+    isDefault: false,
+    isCustom: false,
+    hidden: false,
+    favorite: false,
+    thinkingLevels: AGY_STANDARD_THINKING_LEVELS,
+    defaultThinking: "high",
+  },
+  {
+    id: "claude-sonnet-5-5",
+    name: "Claude Sonnet 5.5",
+    isDefault: false,
+    isCustom: false,
+    hidden: false,
+    favorite: false,
+    thinkingLevels: AGY_STANDARD_THINKING_LEVELS,
+    defaultThinking: "medium",
   },
 ];
 
@@ -81,11 +151,264 @@ interface VersionCacheEntry {
   acpSupported: boolean;
 }
 
-interface AntigravityProfileDirs {
+interface AntigravityModelsCacheFile {
+  version: string | null;
+  tierLabel: string | null;
+  thoughtConfigId?: string;
+  fetchedAt: string;
+  models: LocalProviderModelOption[];
+}
+
+export interface AntigravityConfigOptionEntry {
+  id?: string;
+  name?: string;
+  category?: string;
+  type?: string;
+  currentValue?: string;
+  options?: Array<{ value?: string; name?: string }>;
+}
+
+export interface AntigravitySessionNewResponse {
+  sessionId?: string;
+  models?: {
+    availableModels?: Array<{ modelId?: string; name?: string }>;
+    currentModelId?: string;
+  };
+  configOptions?: AntigravityConfigOptionEntry[];
+  _meta?: {
+    antigravity?: {
+      tier?: {
+        name?: string;
+        id?: string;
+      };
+    };
+  };
+}
+
+export interface ParsedAntigravitySessionMetadata {
+  models: LocalProviderModelOption[];
+  thoughtConfigId: string;
+  tierLabel: string | null;
+}
+
+export interface AntigravityProfileDirs {
   profileRoot: string;
   geminiDir: string;
-  appDataDir: string;
+  /** `agy acp --app-data-dir`는 절대 경로를 거부하므로 `--gemini-dir` 하위 상대 디렉토리명을 유지합니다. */
+  appDataDirName: string;
+  appDataDirPath: string;
+  legacyAppDataDirPath: string;
   authMarkerPath: string;
+  modelsCachePath: string;
+}
+
+export function resolveAntigravityProfileDirs(
+  userDataDir: string,
+  instance: Pick<StoredProviderInstance, "instanceId" | "homePath">,
+): AntigravityProfileDirs {
+  const key = crypto.createHash("sha256").update(instance.instanceId).digest("hex").slice(0, 16);
+  const profileRoot = instance.homePath.trim()
+    ? resolveHomeDir(instance.homePath, ".gemini")
+    : path.join(userDataDir, "providers", "antigravity", key);
+  const geminiDir = path.join(profileRoot, "gemini");
+  return {
+    profileRoot,
+    geminiDir,
+    appDataDirName: ANTIGRAVITY_APP_DATA_DIR_NAME,
+    appDataDirPath: path.join(geminiDir, ANTIGRAVITY_APP_DATA_DIR_NAME),
+    legacyAppDataDirPath: path.join(profileRoot, ANTIGRAVITY_APP_DATA_DIR_NAME),
+    authMarkerPath: path.join(profileRoot, "auth-state.json"),
+    modelsCachePath: path.join(profileRoot, "models-cache.json"),
+  };
+}
+
+/**
+ * 이전 버전이 `<profileRoot>/app-data`에 저장해 둔 로그인 토큰과 상태를
+ * 언어 서버가 읽는 `<geminiDir>/app-data`로 안전하게 1회 복사합니다.
+ */
+export function migrateLegacyAppDataIfNeeded(dirs: AntigravityProfileDirs): boolean {
+  const targetTokenPath = path.join(dirs.appDataDirPath, "antigravity-oauth-token");
+  if (fs.existsSync(targetTokenPath)) {
+    return false;
+  }
+  const hasLegacyToken = fs.existsSync(
+    path.join(dirs.legacyAppDataDirPath, "antigravity-oauth-token"),
+  );
+  const hasLegacyAuthState = fs.existsSync(
+    path.join(dirs.legacyAppDataDirPath, "cache", "acp-auth-state.json"),
+  );
+  if (!hasLegacyToken && !hasLegacyAuthState) {
+    return false;
+  }
+  try {
+    fs.mkdirSync(dirs.appDataDirPath, { recursive: true });
+    fs.cpSync(dirs.legacyAppDataDirPath, dirs.appDataDirPath, {
+      recursive: true,
+      force: false,
+      errorOnExist: false,
+    });
+    return true;
+  } catch {
+    // 복사 실패 시 기존 흐름을 깨지 않고 다음 인증 검사로 진행합니다.
+    return false;
+  }
+}
+
+/**
+ * `session/new` 응답의 `configOptions`, `models.availableModels`, `_meta.antigravity.tier`를
+ * 통합 모델 카탈로그와 추론 강도 옵션 ID로 정규화합니다.
+ */
+export function parseAntigravitySessionMetadata(
+  sessionRes: AntigravitySessionNewResponse,
+): ParsedAntigravitySessionMetadata {
+  const configOptions = Array.isArray(sessionRes.configOptions) ? sessionRes.configOptions : [];
+  const availableModels = Array.isArray(sessionRes.models?.availableModels)
+    ? sessionRes.models!.availableModels!.filter(
+        (m): m is { modelId: string; name?: string } => Boolean(m?.modelId),
+      )
+    : [];
+  const availableIdSet = new Set(availableModels.map((m) => m.modelId));
+
+  const modelConfig = configOptions.find(
+    (opt) => opt.id === "model" || opt.category === "model",
+  );
+  const thoughtConfig = configOptions.find(
+    (opt) =>
+      opt.id === "thought_level" ||
+      opt.id === "thinking_level" ||
+      opt.category === "thought_level",
+  );
+  const thoughtConfigId = thoughtConfig?.id?.trim() || "thought_level";
+  const tierLabel = sessionRes._meta?.antigravity?.tier?.name?.trim() || null;
+
+  const configThoughtLevels: LocalProviderThinkingLevel[] = [];
+  if (Array.isArray(thoughtConfig?.options)) {
+    for (const opt of thoughtConfig.options) {
+      const val = opt.value?.trim() as LocalProviderThinkingLevel | undefined;
+      if (val && VALID_THINKING_LEVELS.has(val) && !configThoughtLevels.includes(val)) {
+        configThoughtLevels.push(val);
+      }
+    }
+  }
+  const fallbackThinkingLevels =
+    configThoughtLevels.length > 0 ? configThoughtLevels : AGY_ALL_THINKING_LEVELS;
+
+  const pickDefaultThinking = (
+    levels: LocalProviderThinkingLevel[],
+  ): LocalProviderThinkingLevel | null => {
+    if (levels.length === 0) return null;
+    const currentThought = thoughtConfig?.currentValue?.trim() as
+      | LocalProviderThinkingLevel
+      | undefined;
+    if (currentThought && levels.includes(currentThought)) {
+      return currentThought;
+    }
+    if (levels.includes("high")) {
+      return "high";
+    }
+    return levels[0] ?? null;
+  };
+
+  if (modelConfig && Array.isArray(modelConfig.options) && modelConfig.options.length > 0) {
+    const validEntries = modelConfig.options.filter(
+      (opt): opt is { value: string; name?: string } => Boolean(opt?.value?.trim()),
+    );
+    const hasCurrentMatch = Boolean(
+      modelConfig.currentValue &&
+        validEntries.some((opt) => opt.value.trim() === modelConfig.currentValue?.trim()),
+    );
+
+    const models = validEntries.map((opt, idx): LocalProviderModelOption => {
+      const id = opt.value.trim();
+      const name = opt.name?.trim() || id;
+
+      let thinkingLevels: LocalProviderThinkingLevel[];
+      if (availableIdSet.size > 0) {
+        const matchedSuffixes = AGY_ALL_THINKING_LEVELS.filter((level) =>
+          availableIdSet.has(`${id}-${level}`),
+        );
+        if (matchedSuffixes.length > 0) {
+          thinkingLevels = matchedSuffixes;
+        } else if (availableIdSet.has(id)) {
+          thinkingLevels = [];
+        } else {
+          thinkingLevels = [...fallbackThinkingLevels];
+        }
+      } else {
+        thinkingLevels = [...fallbackThinkingLevels];
+      }
+
+      return {
+        id,
+        name,
+        isDefault: hasCurrentMatch ? id === modelConfig.currentValue?.trim() : idx === 0,
+        isCustom: false,
+        hidden: false,
+        favorite: false,
+        thinkingLevels,
+        defaultThinking: pickDefaultThinking(thinkingLevels),
+      };
+    });
+
+    return { models, thoughtConfigId, tierLabel };
+  }
+
+  // `configOptions`가 없는 구버전 응답은 `models.availableModels` 목록으로 폴백합니다.
+  if (availableModels.length > 0) {
+    const currentId = sessionRes.models?.currentModelId;
+    const hasCurrentMatch = Boolean(
+      currentId && availableModels.some((m) => m.modelId === currentId),
+    );
+    const models = availableModels.map((m, idx): LocalProviderModelOption => ({
+      id: m.modelId,
+      name: m.name?.trim() || m.modelId,
+      isDefault: hasCurrentMatch ? m.modelId === currentId : idx === 0,
+      isCustom: false,
+      hidden: false,
+      favorite: false,
+      thinkingLevels: [...fallbackThinkingLevels],
+      defaultThinking: pickDefaultThinking(fallbackThinkingLevels),
+    }));
+    return { models, thoughtConfigId, tierLabel };
+  }
+
+  return { models: [], thoughtConfigId, tierLabel };
+}
+
+function readModelsCache(dirs: AntigravityProfileDirs): AntigravityModelsCacheFile | null {
+  try {
+    if (!fs.existsSync(dirs.modelsCachePath)) return null;
+    const raw = fs.readFileSync(dirs.modelsCachePath, "utf8");
+    const parsed = JSON.parse(raw) as Partial<AntigravityModelsCacheFile>;
+    if (!Array.isArray(parsed.models) || parsed.models.length === 0) {
+      return null;
+    }
+    return {
+      version: typeof parsed.version === "string" ? parsed.version : null,
+      tierLabel: typeof parsed.tierLabel === "string" ? parsed.tierLabel : null,
+      thoughtConfigId:
+        typeof parsed.thoughtConfigId === "string" ? parsed.thoughtConfigId : undefined,
+      fetchedAt: typeof parsed.fetchedAt === "string" ? parsed.fetchedAt : new Date().toISOString(),
+      models: parsed.models,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeModelsCache(
+  dirs: AntigravityProfileDirs,
+  payload: AntigravityModelsCacheFile,
+): void {
+  try {
+    fs.mkdirSync(dirs.profileRoot, { recursive: true });
+    fs.writeFileSync(dirs.modelsCachePath, JSON.stringify(payload, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+  } catch {
+    // 디스크 캐시 쓰기 실패가 실행 흐름을 막지 않도록 합니다.
+  }
 }
 
 export class AntigravityProviderDriver implements LocalProviderDriver {
@@ -96,6 +419,11 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
   private readonly userDataDir: string;
   private readonly versionCache = new Map<string, VersionCacheEntry>();
   private readonly discoveredModels = new Map<string, LocalProviderModelOption[]>();
+  private readonly discoveredTierLabels = new Map<string, string | null>();
+  private readonly discoveryInFlight = new Map<
+    string,
+    Promise<ParsedAntigravitySessionMetadata>
+  >();
 
   constructor(tracker: ProcessTreeTracker, userDataDir: string) {
     this.tracker = tracker;
@@ -103,16 +431,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
   }
 
   private resolveProfileDirs(instance: StoredProviderInstance): AntigravityProfileDirs {
-    const key = crypto.createHash("sha256").update(instance.instanceId).digest("hex").slice(0, 16);
-    const profileRoot = instance.homePath.trim()
-      ? resolveHomeDir(instance.homePath, ".gemini")
-      : path.join(this.userDataDir, "providers", "antigravity", key);
-    return {
-      profileRoot,
-      geminiDir: path.join(profileRoot, "gemini"),
-      appDataDir: path.join(profileRoot, "app-data"),
-      authMarkerPath: path.join(profileRoot, "auth-state.json"),
-    };
+    return resolveAntigravityProfileDirs(this.userDataDir, instance);
   }
 
   private buildEnv(
@@ -142,11 +461,14 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
     if (instance.authMethod === "gemini-api-key") {
       return Boolean(instance.env.GEMINI_API_KEY?.trim());
     }
+    migrateLegacyAppDataIfNeeded(dirs);
     if (fs.existsSync(dirs.authMarkerPath)) {
       return true;
     }
-    // 격리 디렉토리 안에 기존 OAuth 토큰 파일이 있는지 확인합니다(ACP 기동 금지).
+    // 격리 디렉토리 안에 기존 OAuth 토큰 파일이 있는지 확인합니다.
     const candidates = [
+      path.join(dirs.appDataDirPath, "antigravity-oauth-token"),
+      path.join(dirs.appDataDirPath, "antigravity-oauth-token-unified"),
       path.join(dirs.geminiDir, "antigravity-acp", "token.json"),
       path.join(dirs.geminiDir, "oauth_creds.json"),
       path.join(dirs.geminiDir, "antigravity", "oauth_creds.json"),
@@ -154,16 +476,151 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
     return candidates.some((p) => fs.existsSync(p));
   }
 
+  private getCachedModels(
+    instance: StoredProviderInstance,
+    dirs: AntigravityProfileDirs,
+  ): { models: LocalProviderModelOption[] | null; tierLabel: string | null } {
+    const inMemModels = this.discoveredModels.get(instance.instanceId);
+    if (inMemModels && inMemModels.length > 0) {
+      return {
+        models: inMemModels,
+        tierLabel: this.discoveredTierLabels.get(instance.instanceId) ?? null,
+      };
+    }
+    const diskCache = readModelsCache(dirs);
+    if (diskCache && diskCache.models.length > 0) {
+      this.discoveredModels.set(instance.instanceId, diskCache.models);
+      this.discoveredTierLabels.set(instance.instanceId, diskCache.tierLabel);
+      return { models: diskCache.models, tierLabel: diskCache.tierLabel };
+    }
+    return { models: null, tierLabel: this.discoveredTierLabels.get(instance.instanceId) ?? null };
+  }
+
+  private persistMetadata(
+    instance: StoredProviderInstance,
+    dirs: AntigravityProfileDirs,
+    version: string | null,
+    meta: ParsedAntigravitySessionMetadata,
+  ): void {
+    if (meta.models.length > 0) {
+      this.discoveredModels.set(instance.instanceId, meta.models);
+    }
+    this.discoveredTierLabels.set(instance.instanceId, meta.tierLabel);
+    if (meta.models.length > 0) {
+      writeModelsCache(dirs, {
+        version,
+        tierLabel: meta.tierLabel,
+        thoughtConfigId: meta.thoughtConfigId,
+        fetchedAt: new Date().toISOString(),
+        models: meta.models,
+      });
+    }
+  }
+
+  private discoverSessionMetadata(
+    instance: StoredProviderInstance,
+    dirs: AntigravityProfileDirs,
+    env: Record<string, string>,
+    binaryPath: string,
+    version: string | null,
+  ): Promise<ParsedAntigravitySessionMetadata> {
+    const existing = this.discoveryInFlight.get(instance.instanceId);
+    if (existing) {
+      return existing;
+    }
+
+    const promise = (async (): Promise<ParsedAntigravitySessionMetadata> => {
+      fs.mkdirSync(dirs.appDataDirPath, { recursive: true });
+      migrateLegacyAppDataIfNeeded(dirs);
+      const launchArgs = tokenizeCliArgs(instance.launchArgs);
+      const spec = resolveSpawnSpec(
+        binaryPath,
+        [
+          "acp",
+          "--gemini-dir",
+          dirs.geminiDir,
+          "--app-data-dir",
+          dirs.appDataDirName,
+          ...launchArgs,
+        ],
+        env,
+      );
+      if (!spec) {
+        throw new Error("Antigravity 실행 스펙을 만들지 못했습니다.");
+      }
+
+      let client: JsonRpcStdioClient | null = null;
+      try {
+        const { child } = await safeSpawn({
+          command: spec.command,
+          args: spec.args,
+          cwd: os.homedir(),
+          env,
+          tracker: this.tracker,
+        });
+        client = new JsonRpcStdioClient(child, this.tracker);
+
+        await client.request(
+          "initialize",
+          {
+            protocolVersion: 1,
+            clientCapabilities: {
+              fs: { readTextFile: true, writeTextFile: false },
+              terminal: false,
+            },
+            clientInfo: {
+              name: "cowork-desktop",
+              version: "0.3.0",
+            },
+          },
+          20_000,
+        );
+
+        const sessionRes = (await client.request(
+          "session/new",
+          {
+            cwd: os.homedir(),
+            mcpServers: [],
+          },
+          25_000,
+        )) as AntigravitySessionNewResponse;
+
+        const parsed = parseAntigravitySessionMetadata(sessionRes);
+        this.persistMetadata(instance, dirs, version, parsed);
+        return parsed;
+      } finally {
+        if (client) {
+          await client.close();
+        }
+      }
+    })();
+
+    this.discoveryInFlight.set(instance.instanceId, promise);
+    void promise
+      .finally(() => {
+        if (this.discoveryInFlight.get(instance.instanceId) === promise) {
+          this.discoveryInFlight.delete(instance.instanceId);
+        }
+      })
+      .catch(() => undefined);
+    return promise;
+  }
+
   /**
-   * 수동 헬스체크는 압축 해제 지연을 피하기 위해 ACP 세션을 절대 기동하지 않고
-   * mtime 캐시 기반 `--version` + `acp --help`만 수행합니다.
+   * 수동/주기 헬스체크는 mtime 캐시 기반 `--version` + `acp --help`를 기본으로 하며,
+   * 인증된 상태에서 `force`이거나 아직 모델 캐시가 없을 때만 ACP 세션을 1회 조회해 모델·요금제를 동기화합니다.
    */
-  async probe(instance: StoredProviderInstance, options?: { force?: boolean }): Promise<ProviderProbeResult> {
+  async probe(
+    instance: StoredProviderInstance,
+    options?: { force?: boolean },
+  ): Promise<ProviderProbeResult> {
     const dirs = this.resolveProfileDirs(instance);
     const env = this.buildEnv(instance, dirs);
     const binaryInput = instance.binaryPath.trim() || "agy";
     const resolved = resolveExecutablePath(binaryInput, env);
-    const models = this.discoveredModels.get(instance.instanceId) ?? [...this.defaultModels];
+    const cachedMeta = this.getCachedModels(instance, dirs);
+    let models = cachedMeta.models ?? [...this.defaultModels];
+    let tierLabel = cachedMeta.tierLabel;
 
     if (!resolved) {
       return {
@@ -269,11 +726,44 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
       };
     }
 
+    if (options?.force || !cachedMeta.models) {
+      try {
+        const discovered = await this.discoverSessionMetadata(
+          instance,
+          dirs,
+          env,
+          resolved,
+          cached.version,
+        );
+        if (discovered.models.length > 0) {
+          models = discovered.models;
+        }
+        if (discovered.tierLabel) {
+          tierLabel = discovered.tierLabel;
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (AUTH_ERROR_PATTERN.test(message)) {
+          return {
+            status: "unauthenticated",
+            version: cached.version,
+            minVersion: this.minVersion,
+            authLabel: null,
+            statusMessage: "Google 계정 로그인이 필요합니다.",
+            cliLoginHint: "agy acp --login",
+            models,
+          };
+        }
+        // 일시적 네트워크/타임아웃 오류는 캐시 또는 최신 기본 모델 목록으로 폴백합니다.
+      }
+    }
+
     return {
       status: "ready",
       version: cached.version,
       minVersion: this.minVersion,
-      authLabel: instance.authMethod === "gemini-api-key" ? "Gemini API 키" : "Google 계정",
+      authLabel:
+        tierLabel ?? (instance.authMethod === "gemini-api-key" ? "Gemini API 키" : "Google 계정"),
       statusMessage: null,
       cliLoginHint: "agy acp --login",
       models,
@@ -282,8 +772,8 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
 
   async startLogin(ctx: LoginFlowContext): Promise<ActiveLoginHandle> {
     const dirs = this.resolveProfileDirs(ctx.instance);
-    fs.mkdirSync(dirs.geminiDir, { recursive: true });
-    fs.mkdirSync(dirs.appDataDir, { recursive: true });
+    fs.mkdirSync(dirs.appDataDirPath, { recursive: true });
+    migrateLegacyAppDataIfNeeded(dirs);
 
     let currentState: LocalProviderLoginState = {
       instanceId: ctx.instance.instanceId,
@@ -327,7 +817,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
         "--gemini-dir",
         dirs.geminiDir,
         "--app-data-dir",
-        dirs.appDataDir,
+        dirs.appDataDirName,
       ],
       env,
     );
@@ -407,6 +897,16 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
           JSON.stringify({ method: "oauth-personal", authenticatedAt: new Date().toISOString() }),
           { encoding: "utf8", mode: 0o600 },
         );
+        // 새 계정 로그인 직후 실제 모델·요금제를 다시 읽어 오도록 캐시를 초기화합니다.
+        this.discoveredModels.delete(ctx.instance.instanceId);
+        this.discoveredTierLabels.delete(ctx.instance.instanceId);
+        try {
+          if (fs.existsSync(dirs.modelsCachePath)) {
+            fs.unlinkSync(dirs.modelsCachePath);
+          }
+        } catch {
+          // 캐시 삭제 실패는 무시합니다.
+        }
         void ctx.onAuthenticated().then(() => {
           emitState({
             instanceId: ctx.instance.instanceId,
@@ -469,8 +969,8 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
   async runTurn(ctx: RunTurnContext): Promise<void> {
     const { instance, request, signal, approvalGate, emit } = ctx;
     const dirs = this.resolveProfileDirs(instance);
-    fs.mkdirSync(dirs.geminiDir, { recursive: true });
-    fs.mkdirSync(dirs.appDataDir, { recursive: true });
+    fs.mkdirSync(dirs.appDataDirPath, { recursive: true });
+    migrateLegacyAppDataIfNeeded(dirs);
 
     const env = this.buildEnv(instance, dirs);
     const binaryInput = instance.binaryPath.trim() || "agy";
@@ -482,7 +982,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
         "--gemini-dir",
         dirs.geminiDir,
         "--app-data-dir",
-        dirs.appDataDir,
+        dirs.appDataDirName,
         ...launchArgs,
       ],
       env,
@@ -646,38 +1146,16 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
               : {}),
           },
           60_000,
-        )) as {
-          sessionId?: string;
-          models?: { availableModels?: Array<{ modelId?: string; name?: string }>; currentModelId?: string };
-        };
+        )) as AntigravitySessionNewResponse;
 
         sessionId = sessionRes.sessionId ?? null;
         if (!sessionId) {
           throw new Error("Antigravity ACP 세션을 생성하지 못했습니다.");
         }
 
-        // 실제 런타임이 반환한 모델 목록을 캐시에 저장해 다음 조회에 반영합니다.
-        const available = sessionRes.models?.availableModels;
-        if (Array.isArray(available) && available.length > 0) {
-          const mapped = available
-            .map((m): LocalProviderModelOption | null => {
-              if (!m.modelId) return null;
-              return {
-                id: m.modelId,
-                name: m.name || m.modelId,
-                isDefault: m.modelId === sessionRes.models?.currentModelId,
-                isCustom: false,
-                hidden: false,
-                favorite: false,
-                thinkingLevels: AGY_THINKING_LEVELS,
-                defaultThinking: "medium",
-              };
-            })
-            .filter((m): m is LocalProviderModelOption => m !== null);
-          if (mapped.length > 0) {
-            this.discoveredModels.set(instance.instanceId, mapped);
-          }
-        }
+        // 실제 런타임이 반환한 모델 목록과 요금제를 메모리·디스크 캐시에 저장합니다.
+        const parsedMeta = parseAntigravitySessionMetadata(sessionRes);
+        this.persistMetadata(instance, dirs, null, parsedMeta);
 
         if (request.modelId) {
           await activeClient
@@ -693,7 +1171,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
           await activeClient
             .request(
               "session/set_config_option",
-              { sessionId, configId: "thinking_level", value: request.thinkingLevel },
+              { sessionId, configId: parsedMeta.thoughtConfigId, value: request.thinkingLevel },
               10_000,
             )
             .catch(() => undefined);
