@@ -104,6 +104,11 @@ function makeHarness() {
     replaceUserRoles: async (uid, roleIds) => {
       assignments.set(uid, new Set(roleIds));
     },
+    replaceUsersRole: async (uids, roleId) => {
+      for (const uid of uids) {
+        assignments.set(uid, roleId ? new Set([roleId]) : new Set());
+      }
+    },
     countActiveUsersWithRoleSlug: async (slug) => {
       let count = 0;
       for (const [uid, set] of assignments.entries()) {
@@ -121,7 +126,15 @@ function makeHarness() {
   const userRepo: UserRepository = {
     countActive: async () => [...users.values()].filter((u) => u.isActive).length,
     findById: async (id) => users.get(id) ?? null,
+    findByIds: async (ids) =>
+      ids.map((id) => users.get(id)).filter((u): u is User => Boolean(u)),
     findByEmail: async (email) => [...users.values()].find((u) => u.email === email) ?? null,
+    updatePrimaryRoleByIds: async (ids, role, now) => {
+      for (const id of ids) {
+        const user = users.get(id);
+        if (user) user.syncPrimaryRole(role, now);
+      }
+    },
     save: async (u) => {
       users.set(u.id, u);
     },

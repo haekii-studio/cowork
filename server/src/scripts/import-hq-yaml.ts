@@ -15,7 +15,7 @@ const TARGET_YAML_FILES = [
 ];
 
 /**
- * 기존 정적 hq 저장소의 map/*.yaml 파일들을 읽어 Den PostgreSQL 레이어 1 DB로 일괄 임포트합니다.
+ * 기존 정적 hq 저장소의 map/*.yaml 파일들을 읽어 Cowork PostgreSQL 레이어 1 DB로 일괄 임포트합니다.
  * 사용 예: pnpm import:hq -- /path/to/hq
  */
 async function main(): Promise<void> {
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
     const ontologyService = app.get(OntologyService);
     const result = await ontologyService.importSeedYaml(files, null);
     console.log(
-      `[den:import:hq] 완료 — 생성 ${result.created}건, 갱신 ${result.updated}건, 경고 ${result.warnings.length}건`,
+      `[cowork:import:hq] 완료 — 생성 ${result.created}건, 갱신 ${result.updated}건, 경고 ${result.warnings.length}건`,
     );
     for (const w of result.warnings) {
       console.warn(`  - ${w}`);
@@ -60,6 +60,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error("[den:import:hq] 실패:", err);
+  console.error("[cowork:import:hq] 실패:", err);
   process.exit(1);
 });

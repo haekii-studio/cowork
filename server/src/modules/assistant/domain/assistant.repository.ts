@@ -39,6 +39,9 @@ export interface AssistantRepository {
   saveProfile(profile: AssistantProfile): Promise<void>;
 
   listEquipments(profileId: string): Promise<StoredAssistantEquipment[]>;
+  listEquipmentsByProfileIds(
+    profileIds: ReadonlyArray<string>,
+  ): Promise<Map<string, StoredAssistantEquipment[]>>;
   upsertEquipment(params: {
     id: string;
     profileId: string;
@@ -57,6 +60,14 @@ export interface AssistantRepository {
     includeLegacyUnscoped?: boolean;
     limit: number;
   }): Promise<AssistantMemory[]>;
+  countMemoriesByProfiles(params: {
+    profiles: ReadonlyArray<{
+      id: string;
+      scope: AssistantScope;
+      includeLegacyUnscoped?: boolean;
+    }>;
+    ownerUserId: string;
+  }): Promise<Map<string, number>>;
   searchPersonalMemories(
     ownerUserId: string,
     query: string,

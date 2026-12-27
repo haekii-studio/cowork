@@ -91,7 +91,7 @@ describe("assistant 도메인 정책 및 4층 컨텍스트 예산", () => {
 
   it("4층 컨텍스트 정책이 장착 스킬 목록·기억·최근 창 압축·긴 도구 출력 축약을 수행한다", () => {
     const instructions = ContextBudgetPolicy.buildInstructions({
-      assistantName: "Co-op 개인 비서",
+      assistantName: "Cowork 개인 비서",
       userDisplayName: "개발자",
       userRole: "member",
       customInstructions: "답변은 bullet 중심으로 정리해 주세요.",

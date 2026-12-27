@@ -154,10 +154,15 @@ export interface OnboardedProjectResult {
 
 export interface IdentityFacade {
   authenticatePat(rawToken: string): Promise<AuthPrincipal | null>;
+  authenticateBearerToken(
+    rawToken: string,
+    ipAddress?: string | null,
+  ): Promise<AuthPrincipal | null>;
   authenticateSessionToken(
     sessionToken: string,
     ipAddress?: string | null,
   ): Promise<AuthPrincipal | null>;
+  consumeWsTicket(ticket: string, ipAddress?: string | null): Promise<AuthPrincipal | null>;
   verifyOAuthAccessToken(rawToken: string): Promise<OAuthAccessContext | null>;
   provisionOAuthClient(params: {
     appSlug: string;

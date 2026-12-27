@@ -23,6 +23,7 @@ export class DrizzleBrandingQuery implements BrandingQuery {
     const rows = await this.tx
       .current()
       .select({
+        hostId: workspaceBranding.hostId,
         name: workspaceBranding.name,
         tagline: workspaceBranding.tagline,
         themeColor: workspaceBranding.themeColor,
@@ -37,6 +38,8 @@ export class DrizzleBrandingQuery implements BrandingQuery {
     const row = rows[0];
     if (!row) {
       return {
+        hostId: WorkspaceBranding.FALLBACK_HOST_ID,
+        serverVersion: WorkspaceBranding.SERVER_VERSION,
         name: WorkspaceBranding.DEFAULT_NAME,
         tagline: WorkspaceBranding.DEFAULT_TAGLINE,
         themeColor: WorkspaceBranding.DEFAULT_THEME_COLOR,
@@ -54,6 +57,8 @@ export class DrizzleBrandingQuery implements BrandingQuery {
     const custom = Boolean(row.logoFile);
     const v = row.logoVersion;
     return {
+      hostId: row.hostId,
+      serverVersion: WorkspaceBranding.SERVER_VERSION,
       name: row.name,
       tagline: row.tagline,
       themeColor: row.themeColor,

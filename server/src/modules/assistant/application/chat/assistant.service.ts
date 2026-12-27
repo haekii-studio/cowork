@@ -100,15 +100,40 @@ export class AssistantService {
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
     await this.ensurePersonalProfile(principal);
-    const [profiles, providers, pendingCount] = await Promise.all([
-      this.tx.inReadTx(() => this.repo.listAccessibleProfiles(principal.userId)),
-      this.tx.inReadTx(() => this.providerRepo.listActive()),
-      this.tx.inReadTx(() => this.repo.countPendingApprovals(principal.userId)),
-    ]);
+    // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+    const { profiles, providers, pendingCount, equipmentsByProfile, memoryCounts } =
+      await this.tx.inReadTx(async () => {
+        const accessible = await this.repo.listAccessibleProfiles(principal.userId);
+        const activeProviders = await this.providerRepo.listActive();
+        const pending = await this.repo.countPendingApprovals(principal.userId);
+        const eqMap = await this.repo.listEquipmentsByProfileIds(accessible.map((p) => p.id));
+        const memCounts = await this.repo.countMemoriesByProfiles({
+          profiles: accessible.map((p) => ({
+            id: p.id,
+            scope: p.scope,
+            includeLegacyUnscoped: p.scope === "personal" && p.isDefault,
+          })),
+          ownerUserId: principal.userId,
+        });
+        return {
+          profiles: accessible,
+          providers: activeProviders,
+          pendingCount: pending,
+          equipmentsByProfile: eqMap,
+          memoryCounts: memCounts,
+        };
+      });
 
+    const catalogCache = new Map<string, Promise<CatalogItemDetail | null>>();
     const views: AssistantProfileView[] = [];
     for (const profile of profiles) {
-      views.push(await this.buildProfileView(profile, principal, providers, pendingCount));
+      views.push(
+        await this.buildProfileView(profile, principal, providers, pendingCount, {
+          equipments: equipmentsByProfile.get(profile.id) ?? [],
+          memoryCount: memoryCounts.get(profile.id) ?? 0,
+          catalogCache,
+        }),
+      );
     }
     return views;
   }
@@ -489,7 +514,7 @@ export class AssistantService {
       const created = await this.feed.publishSystemPost({
         authorType: "agent",
         authorName: profile.name,
-        authorHandle: `@bot-${slugHandle || "den"}`,
+        authorHandle: `@bot-${slugHandle || "cowork"}`,
         authorAvatarStyle: "aura",
         authorBadge: profile.scope === "org" ? "조직 봇 보고" : "봇 루틴 보고",
         postKind: "agent_report",
@@ -1024,6 +1049,7 @@ export class AssistantService {
         text: contentToSave,
         toolCalls: Array.from(toolCallsById.values()),
         modelUsed,
+        billingSource: "org",
         inputTokens,
         outputTokens,
         estimatedCostUsd,
@@ -1081,21 +1107,42 @@ export class AssistantService {
       enabled: boolean;
     }>,
     pendingCount: number,
+    preloaded?: {
+      equipments: ReadonlyArray<{
+        id: string;
+        itemType: "skill" | "mcp";
+        canonicalKey: string;
+        enabled: boolean;
+        createdAt: Date;
+      }>;
+      memoryCount: number;
+      catalogCache?: Map<string, Promise<CatalogItemDetail | null>>;
+    },
   ): Promise<AssistantProfileView> {
-    const [equipments, memories] = await Promise.all([
-      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
-      this.tx.inReadTx(() =>
-        this.repo.listMemoriesByProfile({
-          profileId: profile.id,
-          scope: profile.scope,
-          ownerUserId: principal.userId,
-          includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
-          limit: UsageCostPolicy.MAX_MEMORY_ITEMS,
-        }),
-      ),
-    ]);
+    const equipments = preloaded
+      ? preloaded.equipments
+      : await this.tx.inReadTx(() => this.repo.listEquipments(profile.id));
+    const memoryCount = preloaded
+      ? preloaded.memoryCount
+      : await this.tx.inReadTx(async () => {
+          const counts = await this.repo.countMemoriesByProfiles({
+            profiles: [
+              {
+                id: profile.id,
+                scope: profile.scope,
+                includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+              },
+            ],
+            ownerUserId: principal.userId,
+          });
+          return counts.get(profile.id) ?? 0;
+        });
 
-    const enrichedEquipments = await this.enrichEquipments(equipments, principal);
+    const enrichedEquipments = await this.enrichEquipments(
+      equipments,
+      principal,
+      preloaded?.catalogCache,
+    );
     const resolvedLlm = this.resolveActiveLlmStatus(profile, providers);
     const canManage = profile.canBeManagedBy(principal.userId, principal.role);
 
@@ -1134,7 +1181,7 @@ export class AssistantService {
         })),
       equipments: enrichedEquipments,
       pendingApprovalCount: pendingCount,
-      memoryCount: memories.length,
+      memoryCount,
       updatedAt: profile.updatedAt.toISOString(),
     };
   }
@@ -1234,7 +1281,7 @@ export class AssistantService {
 
     if (chosen) {
       const env = getEnv();
-      const masterSecret = env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+      const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
       const apiKey = decryptSecret(chosen.apiKeyEncrypted, masterSecret);
       return {
         providerType: chosen.providerType,
@@ -1245,15 +1292,15 @@ export class AssistantService {
     }
 
     const env = getEnv();
-    if (env.DEN_LLM_PROVIDER && env.DEN_LLM_API_KEY) {
+    if (env.COWORK_LLM_PROVIDER && env.COWORK_LLM_API_KEY) {
       return {
-        providerType: env.DEN_LLM_PROVIDER,
+        providerType: env.COWORK_LLM_PROVIDER,
         model:
           profile.preferredModel ||
-          env.DEN_LLM_MODEL ||
-          AssistantService.defaultModelFor(env.DEN_LLM_PROVIDER),
-        apiKey: env.DEN_LLM_API_KEY,
-        baseUrl: env.DEN_LLM_BASE_URL ?? null,
+          env.COWORK_LLM_MODEL ||
+          AssistantService.defaultModelFor(env.COWORK_LLM_PROVIDER),
+        apiKey: env.COWORK_LLM_API_KEY,
+        baseUrl: env.COWORK_LLM_BASE_URL ?? null,
       };
     }
 
@@ -1302,17 +1349,17 @@ export class AssistantService {
     }
 
     const env = getEnv();
-    if (env.DEN_LLM_PROVIDER && env.DEN_LLM_API_KEY) {
+    if (env.COWORK_LLM_PROVIDER && env.COWORK_LLM_API_KEY) {
       return {
         configured: true,
         source: "env",
         providerId: null,
         providerName: "환경변수 기본 프로바이더",
-        providerType: env.DEN_LLM_PROVIDER,
+        providerType: env.COWORK_LLM_PROVIDER,
         model:
           profile.preferredModel ||
-          env.DEN_LLM_MODEL ||
-          AssistantService.defaultModelFor(env.DEN_LLM_PROVIDER),
+          env.COWORK_LLM_MODEL ||
+          AssistantService.defaultModelFor(env.COWORK_LLM_PROVIDER),
       };
     }
 
@@ -1335,14 +1382,21 @@ export class AssistantService {
       createdAt: Date;
     }>,
     principal: AuthPrincipal,
+    catalogCache?: Map<string, Promise<CatalogItemDetail | null>>,
   ): Promise<AssistantEquipmentView[]> {
     const views: AssistantEquipmentView[] = [];
     for (const eq of equipments) {
       const slug = eq.canonicalKey.replace(/^(skill|mcp)\./, "");
-      const detail =
-        eq.itemType === "skill"
-          ? await this.catalog.getSkillDetail(slug, principal)
-          : await this.catalog.getMcpByKey(eq.canonicalKey, principal);
+      const cacheKey = `${eq.itemType}:${eq.canonicalKey}`;
+      let detailPromise = catalogCache?.get(cacheKey);
+      if (!detailPromise) {
+        detailPromise =
+          eq.itemType === "skill"
+            ? this.catalog.getSkillDetail(slug, principal)
+            : this.catalog.getMcpByKey(eq.canonicalKey, principal);
+        catalogCache?.set(cacheKey, detailPromise);
+      }
+      const detail = await detailPromise;
 
       views.push({
         id: eq.id,

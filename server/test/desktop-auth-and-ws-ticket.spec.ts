@@ -1,0 +1,201 @@
+import type { ExecutionContext } from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Clock } from "../src/shared/domain/clock";
+import {
+  emitNotificationCreated,
+  subscribeNotificationCreated,
+} from "../src/shared/security/notification-event.bus";
+import { emitSessionRevoked } from "../src/shared/security/session-revocation.bus";
+import { parseDeviceAgent } from "../src/modules/identity/domain/session/device-agent.policy";
+import { AuthGuard } from "../src/modules/identity/application/session.guard";
+import type { AuthPrincipal, IdentityFacade } from "../src/modules/identity/identity.facade";
+import { HmacSessionSigner } from "../src/modules/identity/infrastructure/hmac-session-signer";
+import { InMemoryWsTicketStore } from "../src/modules/identity/infrastructure/in-memory-ws-ticket.store";
+
+class MutableClock implements Clock {
+  constructor(private current: Date) {}
+
+  now(): Date {
+    return this.current;
+  }
+
+  advanceSeconds(seconds: number): void {
+    this.current = new Date(this.current.getTime() + seconds * 1000);
+  }
+}
+
+function createHttpContext(headers: Record<string, string | undefined>): {
+  context: ExecutionContext;
+  request: { headers: Record<string, string | undefined>; cookies: Record<string, string>; ip: string; principal?: AuthPrincipal };
+} {
+  const request: {
+    headers: Record<string, string | undefined>;
+    cookies: Record<string, string>;
+    ip: string;
+    principal?: AuthPrincipal;
+  } = {
+    headers,
+    cookies: {},
+    ip: "127.0.0.1",
+  };
+  const context = {
+    switchToHttp: () => ({
+      getRequest: () => request,
+    }),
+    getHandler: () => ({}),
+    getClass: () => class Dummy {},
+  } as unknown as ExecutionContext;
+  return { context, request };
+}
+
+describe("데스크톱 Bearer 세션 · 단기 WS 티켓 · 알림 버스", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("HmacSessionSigner는 cowork_ses_ 신규 발급 및 레거시 coop_ses_ Bearer 토큰을 호환 검증한다", () => {
+    const signer = new HmacSessionSigner();
+    const now = new Date("2026-12-26T09:00:00.000Z");
+
+    const issued = signer.signBearer("user-1", "sess-1", now);
+    expect(issued.token.startsWith("cowork_ses_")).toBe(true);
+    expect(HmacSessionSigner.isBearerSessionToken(issued.token)).toBe(true);
+    expect(HmacSessionSigner.isBearerSessionToken("cowork_pat_abc")).toBe(false);
+    expect(HmacSessionSigner.isBearerSessionToken("den_pat_abc")).toBe(false);
+
+    const verified = signer.verify(issued.token, now);
+    expect(verified?.uid).toBe("user-1");
+    expect(verified?.sid).toBe("sess-1");
+    expect(issued.expiresAt.getTime()).toBeGreaterThan(now.getTime());
+
+    // 레거시 coop_ses_ 접두사 토큰 하위 호환 검증
+    const legacyToken = `coop_ses_${issued.token.slice("cowork_ses_".length)}`;
+    expect(HmacSessionSigner.isBearerSessionToken(legacyToken)).toBe(true);
+    expect(signer.verify(legacyToken, now)?.uid).toBe("user-1");
+
+    // 레거시 den_session 쿠키 폴백 검증
+    expect(HmacSessionSigner.readSessionCookie({ cowork_session: "new", den_session: "old" })).toBe("new");
+    expect(HmacSessionSigner.readSessionCookie({ den_session: "old" })).toBe("old");
+
+    const afterExpiry = new Date(issued.expiresAt.getTime() + 1000);
+    expect(signer.verify(issued.token, afterExpiry)).toBeNull();
+  });
+
+  it("InMemoryWsTicketStore는 1회 소비·TTL 만료·세션 폐기 연동을 보장한다", () => {
+    const clock = new MutableClock(new Date("2026-12-26T09:00:00.000Z"));
+    const store = new InMemoryWsTicketStore(clock);
+    store.onModuleInit();
+
+    try {
+      const first = store.issue({
+        userId: "user-1",
+        authType: "session",
+        sessionId: "sess-1",
+        patId: null,
+      });
+      expect(first.ticket.startsWith(InMemoryWsTicketStore.TICKET_PREFIX)).toBe(true);
+      expect(first.expiresInSeconds).toBe(30);
+
+      const consumed = store.consume(first.ticket);
+      expect(consumed?.userId).toBe("user-1");
+      expect(consumed?.sessionId).toBe("sess-1");
+      expect(store.consume(first.ticket)).toBeNull();
+
+      const expiring = store.issue({
+        userId: "user-1",
+        authType: "session",
+        sessionId: "sess-1",
+        patId: null,
+      });
+      clock.advanceSeconds(31);
+      expect(store.consume(expiring.ticket)).toBeNull();
+
+      const revokedTarget = store.issue({
+        userId: "user-1",
+        authType: "session",
+        sessionId: "sess-revoked",
+        patId: null,
+      });
+      const surviving = store.issue({
+        userId: "user-1",
+        authType: "session",
+        sessionId: "sess-alive",
+        patId: null,
+      });
+      emitSessionRevoked({ userId: "user-1", sessionId: "sess-revoked" });
+      expect(store.consume(revokedTarget.ticket)).toBeNull();
+      expect(store.consume(surviving.ticket)?.sessionId).toBe("sess-alive");
+    } finally {
+      store.onModuleDestroy();
+    }
+  });
+
+  it("AuthGuard는 Bearer 토큰을 authenticateBearerToken으로 위임한다", async () => {
+    const principal: AuthPrincipal = {
+      userId: "user-1",
+      email: "dev@example.org",
+      displayName: "개발자",
+      role: "member",
+      authType: "session",
+      sessionId: "sess-1",
+      scopes: [],
+      allowedProjectIds: null,
+    };
+    const authenticateBearerToken = vi.fn().mockResolvedValue(principal);
+    const identity = { authenticateBearerToken } as unknown as IdentityFacade;
+    const reflector = {
+      getAllAndOverride: vi.fn().mockReturnValue(undefined),
+    } as unknown as Reflector;
+    const guard = new AuthGuard(identity, reflector);
+
+    const { context, request } = createHttpContext({
+      authorization: "Bearer cowork_ses_fake.sig",
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(authenticateBearerToken).toHaveBeenCalledWith("cowork_ses_fake.sig", "127.0.0.1");
+    expect(request.principal).toBe(principal);
+  });
+
+  it("parseDeviceAgent는 Cowork Desktop User-Agent를 OS별로 식별한다", () => {
+    const win = parseDeviceAgent("Cowork Desktop/0.1.0 (win32)");
+    expect(win.deviceType).toBe("desktop");
+    expect(win.os).toBe("Windows");
+    expect(win.browser).toBe("Cowork Desktop");
+    expect(win.defaultDeviceName).toBe("Windows · Cowork Desktop");
+
+    const mac = parseDeviceAgent("Cowork Desktop/0.1.0 (darwin)");
+    expect(mac.os).toBe("macOS");
+    expect(mac.defaultDeviceName).toBe("macOS · Cowork Desktop");
+  });
+
+  it("notification-event.bus는 개별 리스너 예외를 격리하고 다른 구독자에게 전달한다", () => {
+    const received: string[] = [];
+    const unsubBad = subscribeNotificationCreated(() => {
+      throw new Error("boom");
+    });
+    const unsubGood = subscribeNotificationCreated((event) => {
+      received.push(`${event.userId}:${event.notification.id}`);
+    });
+
+    try {
+      emitNotificationCreated({
+        userId: "user-1",
+        notification: {
+          id: "notif-1",
+          appSlug: "messaging",
+          title: "새 멘션",
+          body: "확인해 주세요",
+          deepLinkPath: "/messages/room-1",
+          readAt: null,
+          createdAt: "2026-12-26T09:00:00.000Z",
+        },
+      });
+      expect(received).toEqual(["user-1:notif-1"]);
+    } finally {
+      unsubBad();
+      unsubGood();
+    }
+  });
+});

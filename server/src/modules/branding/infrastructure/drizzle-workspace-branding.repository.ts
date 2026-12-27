@@ -23,6 +23,7 @@ export class DrizzleWorkspaceBrandingRepository implements WorkspaceBrandingRepo
 
     return WorkspaceBranding.reconstitute({
       id: row.id,
+      hostId: row.hostId,
       name: row.name,
       tagline: row.tagline,
       themeColor: row.themeColor,
@@ -43,6 +44,7 @@ export class DrizzleWorkspaceBrandingRepository implements WorkspaceBrandingRepo
       .insert(workspaceBranding)
       .values({
         id: branding.id,
+        hostId: branding.hostId,
         name: branding.name,
         tagline: branding.tagline,
         themeColor: branding.themeColor,

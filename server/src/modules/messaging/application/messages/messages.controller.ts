@@ -19,6 +19,7 @@ import {
   ListMessagesQuery,
   ListRoomAttachmentsQuery,
   SendMessageRequest,
+  SyncLocalRunRequest,
   ToggleReactionRequest,
   UploadAttachmentRequest,
 } from "../messaging.requests";
@@ -27,6 +28,7 @@ import type {
   ChatMessagesPageView,
   ChatMessageView,
   ChatReactionSummaryView,
+  SyncLocalRunResultView,
 } from "../messaging.views";
 import { MessagesService } from "./messages.service";
 
@@ -65,6 +67,17 @@ export class MessagesController {
     @ValidatedBody(SendMessageRequest) body: SendMessageRequest,
   ): Promise<ChatMessageView> {
     return this.messagesService.sendMessage(principal, roomId, body);
+  }
+
+  @Post("rooms/:roomId/local-runs")
+  @HttpCode(201)
+  @ApiOperation({ summary: "로컬 프로바이더 완료 턴 동기화 (멱등 clientRunId · bot_dm 전용)" })
+  syncLocalRun(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @ValidatedBody(SyncLocalRunRequest) body: SyncLocalRunRequest,
+  ): Promise<SyncLocalRunResultView> {
+    return this.messagesService.syncLocalRun(principal, roomId, body);
   }
 
   @Delete("rooms/:roomId/messages/:messageId")

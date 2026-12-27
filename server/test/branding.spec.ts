@@ -73,6 +73,8 @@ class InMemoryBrandingQuery implements BrandingQuery {
     const custom = b.hasCustomLogo();
     const v = b.logoVersion;
     return {
+      hostId: b.hostId,
+      serverVersion: WorkspaceBranding.SERVER_VERSION,
       name: b.name,
       tagline: b.tagline,
       themeColor: b.themeColor,
@@ -138,10 +140,13 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
   afterEach(async () => {
     delete process.env.DEN_UPLOAD_DIR;
     delete process.env.COOP_UPLOAD_DIR;
+    delete process.env.COWORK_UPLOAD_DIR;
     delete process.env.DEN_PUBLIC_URL;
     delete process.env.COOP_PUBLIC_URL;
+    delete process.env.COWORK_PUBLIC_URL;
     delete process.env.DEN_LLM_MODEL;
     delete process.env.COOP_LLM_MODEL;
+    delete process.env.COWORK_LLM_MODEL;
     resetEnvCacheForTest();
     while (tempDirs.length > 0) {
       const dir = tempDirs.pop();
@@ -154,7 +159,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
   it("기본값 생성과 이름·테마 색상 검증 규칙을 지킨다", () => {
     const now = new Date("2026-12-18T00:00:00.000Z");
     const branding = WorkspaceBranding.defaults(now);
-    expect(branding.name).toBe("Co-op");
+    expect(branding.name).toBe("Cowork");
     expect(branding.hasCustomLogo()).toBe(false);
 
     branding.updateIdentity({
@@ -186,6 +191,8 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     const service = new BrandingService(tx, clock, query, repo, storage);
 
     const initial = await service.getPublicBranding();
+    expect(initial.hostId).toBeTruthy();
+    expect(initial.serverVersion).toBe(WorkspaceBranding.SERVER_VERSION);
     expect(initial.hasCustomLogo).toBe(false);
     expect(initial.logoUrl).toBe("/brand/default-logo.svg");
     expect(tx.readTxCount).toBe(1);
@@ -200,11 +207,14 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
       allowedProjectIds: null,
     };
 
-    await service.updateBranding(principal, {
+    const updatedBranding = await service.updateBranding(principal, {
       name: "Haekii <HQ>",
       tagline: "우리 팀 AI 본부",
       themeColor: "#1b1f2a",
     });
+    expect(updatedBranding.hostId).toBe(repo.current?.hostId);
+    expect(updatedBranding.serverVersion).toBe(WorkspaceBranding.SERVER_VERSION);
+    const persistedHostId = updatedBranding.hostId;
     expect(tx.writeTxCount).toBe(1);
 
     const uploaded = await service.uploadLogoSet(principal, {
@@ -215,6 +225,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
       icon512: { mimeType: "image/png", dataBase64: MINIMAL_PNG_BASE64 },
     });
 
+    expect(uploaded.hostId).toBe(persistedHostId);
     expect(uploaded.hasCustomLogo).toBe(true);
     expect(uploaded.logoVersion).toBe(1);
     expect(uploaded.logoUrl).toBe("/api/v1/branding/assets/logo?v=1");
@@ -228,10 +239,10 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
 
     const template = `<!doctype html><html><head>
       <meta name="theme-color" content="#111318" />
-      <meta name="apple-mobile-web-app-title" content="Co-op" />
+      <meta name="apple-mobile-web-app-title" content="Cowork" />
       <link rel="icon" type="image/svg+xml" href="/brand/default-favicon.svg" />
       <link rel="apple-touch-icon" sizes="180x180" href="/brand/default-apple-touch-icon.png" />
-      <title>Co-op</title>
+      <title>Cowork</title>
     </head></html>`;
     const rendered = await service.renderSpaHtml(template);
     expect(rendered).toContain("<title>Haekii &lt;HQ&gt; — 우리 팀 AI 본부</title>");
@@ -240,6 +251,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     expect(rendered).toContain('href="/api/v1/branding/assets/apple-touch-icon?v=1"');
 
     const reset = await service.resetLogo(principal);
+    expect(reset.hostId).toBe(persistedHostId);
     expect(reset.hasCustomLogo).toBe(false);
     expect(reset.logoVersion).toBe(2);
     expect(reset.logoUrl).toBe("/brand/default-logo.svg");
@@ -261,7 +273,7 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
   it("LocalBrandingAssetStorage는 스크립트가 포함된 SVG를 차단하고 정상 SVG/PNG를 저장한다", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "den-branding-"));
     tempDirs.push(tmp);
-    process.env.DEN_UPLOAD_DIR = tmp;
+    process.env.COWORK_UPLOAD_DIR = tmp;
     resetEnvCacheForTest();
 
     const storage = new LocalBrandingAssetStorage();
@@ -295,23 +307,33 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     expect(loadedPng?.mimeType).toBe("image/png");
   });
 
-  it("환경변수는 COOP_*를 우선 적용하고 미설정 시 기존 DEN_*로 폴백한다", () => {
-    process.env.DEN_PUBLIC_URL = "https://legacy.example.org";
-    process.env.DEN_LLM_MODEL = "gpt-4o-mini";
+  it("환경변수는 COWORK_* > COOP_* > DEN_* 우선순위로 정규 키(COWORK_*)에 매핑된다", () => {
+    delete process.env.COWORK_PUBLIC_URL;
+    delete process.env.COWORK_LLM_MODEL;
     delete process.env.COOP_PUBLIC_URL;
     delete process.env.COOP_LLM_MODEL;
+    process.env.DEN_PUBLIC_URL = "https://legacy-den.example.org";
+    process.env.DEN_LLM_MODEL = "gpt-4o-mini";
     resetEnvCacheForTest();
 
-    const legacyEnv = getEnv();
-    expect(legacyEnv.DEN_PUBLIC_URL).toBe("https://legacy.example.org");
-    expect(legacyEnv.DEN_LLM_MODEL).toBe("gpt-4o-mini");
+    const denEnv = getEnv();
+    expect(denEnv.COWORK_PUBLIC_URL).toBe("https://legacy-den.example.org");
+    expect(denEnv.COWORK_LLM_MODEL).toBe("gpt-4o-mini");
 
-    process.env.COOP_PUBLIC_URL = "https://coop.example.org";
-    process.env.COOP_LLM_MODEL = "gpt-4.1";
+    process.env.COOP_PUBLIC_URL = "https://legacy-coop.example.org";
+    process.env.COOP_LLM_MODEL = "gpt-4.1-mini";
     resetEnvCacheForTest();
 
     const coopEnv = getEnv();
-    expect(coopEnv.DEN_PUBLIC_URL).toBe("https://coop.example.org");
-    expect(coopEnv.DEN_LLM_MODEL).toBe("gpt-4.1");
+    expect(coopEnv.COWORK_PUBLIC_URL).toBe("https://legacy-coop.example.org");
+    expect(coopEnv.COWORK_LLM_MODEL).toBe("gpt-4.1-mini");
+
+    process.env.COWORK_PUBLIC_URL = "https://cowork.example.org";
+    process.env.COWORK_LLM_MODEL = "gpt-4.1";
+    resetEnvCacheForTest();
+
+    const coworkEnv = getEnv();
+    expect(coworkEnv.COWORK_PUBLIC_URL).toBe("https://cowork.example.org");
+    expect(coworkEnv.COWORK_LLM_MODEL).toBe("gpt-4.1");
   });
 });

@@ -1,0 +1,264 @@
+import path from "node:path";
+import { BrowserWindow, app, session, shell } from "electron";
+import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract";
+import { BackgroundHostMonitor } from "./background-host-monitor.js";
+import { HostIdentityGuard } from "./host-client.js";
+import { readWindowState, registerIpcHandlers } from "./ipc.js";
+import { installRemoteHeaderFilter } from "./network-headers.js";
+import { ProcessTreeTracker } from "./process/windows-job.js";
+import { ProviderRegistry } from "./providers/provider-registry.js";
+import { ProviderStore } from "./providers/provider-store.js";
+import {
+  getAppOriginUrl,
+  getAppScheme,
+  isSameAppOrigin,
+  registerAppProtocolHandler,
+  registerPrivilegedSchemes,
+} from "./protocol.js";
+import { SecureCatalogStore, configureLinuxSecretStore } from "./secure-catalog.js";
+import { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
+import { attachWindowStatePersistence, loadWindowBounds } from "./window-state.js";
+import { computeNextZoomLevel, resolveZoomShortcutAction } from "./zoom-shortcuts.js";
+
+const devServerUrl =
+  process.env.COWORK_DEV_SERVER_URL?.trim() ||
+  process.env.COOP_DEV_SERVER_URL?.trim() ||
+  null;
+const isDev = Boolean(devServerUrl);
+const appScheme = getAppScheme(isDev);
+const appOriginUrl = getAppOriginUrl(isDev);
+
+const WORKSPACE_TITLEBAR_HEIGHT = 36;
+const MAC_TITLEBAR_HEIGHT = 36;
+
+// app.whenReady() 전에 반드시 동기 실행
+registerPrivilegedSchemes();
+configureLinuxSecretStore();
+
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+
+let mainWindow: BrowserWindow | null = null;
+
+function resolveStaticRootDir(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "web");
+  }
+  // client/apps/desktop/dist/main.cjs -> client/apps/web/dist
+  return path.resolve(__dirname, "../../web/dist");
+}
+
+function updateMacTrafficLights(win: BrowserWindow): void {
+  if (process.platform !== "darwin" || win.isDestroyed()) return;
+  const zoomFactor = win.webContents.getZoomFactor() || 1;
+  const y = Math.round((MAC_TITLEBAR_HEIGHT * zoomFactor) / 2 - 7);
+  win.setWindowButtonPosition({ x: 16, y });
+}
+
+function pushWindowState(win: BrowserWindow): void {
+  if (win.isDestroyed()) return;
+  win.webContents.send(DESKTOP_IPC_CHANNELS.windowStateChanged, readWindowState(win));
+}
+
+function sendToMainWindow(channel: string, payload: unknown): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(channel, payload);
+}
+
+function createMainWindow(): BrowserWindow {
+  const userDataDir = app.getPath("userData");
+  const windowStatePath = path.join(userDataDir, "window-state.json");
+  const bounds = loadWindowBounds(windowStatePath);
+
+  const isMac = process.platform === "darwin";
+  const isLinux = process.platform === "linux";
+
+  const win = new BrowserWindow({
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    minWidth: 520,
+    minHeight: 600,
+    show: false,
+    backgroundColor: "#14161b",
+    title: "Cowork",
+    titleBarStyle: isMac ? "hiddenInset" : "hidden",
+    ...(isMac
+      ? {}
+      : {
+          titleBarOverlay: {
+            // Linux에서 완전 투명(#00000000)은 버그가 있어 최소 알파값을 사용합니다.
+            color: isLinux ? "#01000000" : "#00000000",
+            symbolColor: "#d4d4dc",
+            height: WORKSPACE_TITLEBAR_HEIGHT,
+          },
+        }),
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      backgroundThrottling: false,
+    },
+  });
+
+  if (bounds.isMaximized) {
+    win.maximize();
+  }
+
+  attachWindowStatePersistence(win, windowStatePath);
+
+  win.once("ready-to-show", () => {
+    win.show();
+    win.webContents.setBackgroundThrottling(true);
+    updateMacTrafficLights(win);
+  });
+
+  win.on("maximize", () => pushWindowState(win));
+  win.on("unmaximize", () => pushWindowState(win));
+  win.on("enter-full-screen", () => pushWindowState(win));
+  win.on("leave-full-screen", () => pushWindowState(win));
+  win.on("resize", () => updateMacTrafficLights(win));
+  win.webContents.on("zoom-changed", () => {
+    updateMacTrafficLights(win);
+    pushWindowState(win);
+  });
+
+  win.webContents.on("before-input-event", (event, input) => {
+    const action = resolveZoomShortcutAction(input);
+    if (!action) return;
+    event.preventDefault();
+    const nextLevel = computeNextZoomLevel(win.webContents.getZoomLevel(), action);
+    win.webContents.setZoomLevel(nextLevel);
+    updateMacTrafficLights(win);
+    pushWindowState(win);
+  });
+
+  win.webContents.on("will-navigate", (event, targetUrl) => {
+    if (isSameAppOrigin(targetUrl, appScheme)) return;
+    event.preventDefault();
+    if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
+      void shell.openExternal(targetUrl);
+    }
+  });
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http://") || url.startsWith("https://")) {
+      void shell.openExternal(url);
+    }
+    return { action: "deny" };
+  });
+
+  win.on("closed", () => {
+    if (mainWindow === win) {
+      mainWindow = null;
+    }
+  });
+
+  void win.loadURL(appOriginUrl);
+  return win;
+}
+
+if (gotSingleInstanceLock) {
+  app.on("second-instance", () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) {
+      mainWindow.restore();
+    }
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    const userDataDir = app.getPath("userData");
+    const catalogStore = new SecureCatalogStore(userDataDir);
+    const providerStore = new ProviderStore(userDataDir);
+    const processTracker = new ProcessTreeTracker();
+    const hostGuard = new HostIdentityGuard();
+    const backgroundMonitor = new BackgroundHostMonitor({
+      hostGuard,
+      getMainWindow: () => mainWindow,
+      appVersion: app.getVersion(),
+    });
+    const providerRegistry = new ProviderRegistry({
+      store: providerStore,
+      tracker: processTracker,
+      userDataDir,
+      onStatusChanged: (summaries) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.providersStatusChanged, summaries);
+      },
+      onLoginStateChanged: (state) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.providersLoginStateChanged, state);
+      },
+      onTurnEvent: (event) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.providersTurnEvent, event);
+      },
+    });
+
+    const updater = new DesktopUpdaterCoordinator({
+      userDataDir,
+      currentVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
+      providerRegistry,
+      processTracker,
+      onStateChanged: (snapshot) => {
+        sendToMainWindow(DESKTOP_IPC_CHANNELS.updaterStateChanged, snapshot);
+      },
+      beforeQuitAndInstall: async () => {
+        backgroundMonitor.dispose();
+        await providerRegistry.dispose();
+        await processTracker.dispose();
+      },
+    });
+
+    const [initialCatalog] = await Promise.all([catalogStore.load(), providerStore.load()]);
+
+    installRemoteHeaderFilter(session.defaultSession, appScheme, devServerUrl);
+    registerAppProtocolHandler({
+      isDev,
+      devServerUrl,
+      staticRootDir: resolveStaticRootDir(),
+      catalogStore,
+      hostGuard,
+      appVersion: app.getVersion(),
+    });
+    registerIpcHandlers({
+      getMainWindow: () => mainWindow,
+      catalogStore,
+      hostGuard,
+      backgroundMonitor,
+      providerRegistry,
+      updater,
+    });
+
+    mainWindow = createMainWindow();
+    backgroundMonitor.syncCatalog(initialCatalog);
+
+    // UI 첫 렌더를 막지 않도록 초기 로컬 프로바이더 진단은 비동기로 수행합니다.
+    void providerRegistry.refresh({ force: false });
+    updater.startScheduler();
+
+    app.on("before-quit", () => {
+      updater.dispose();
+      backgroundMonitor.dispose();
+      void providerRegistry.dispose().finally(() => {
+        void processTracker.dispose();
+      });
+    });
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        mainWindow = createMainWindow();
+      }
+    });
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+      app.quit();
+    }
+  });
+}

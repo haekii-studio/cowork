@@ -68,8 +68,8 @@ export class OAuthService {
     allowedScopes: ReadonlyArray<OAuthScope>;
   }): Promise<ProvisionedOAuthClient> {
     const now = this.clock.now();
-    const clientId = generateOpaqueToken("den_app_", 16);
-    const clientSecret = generateOpaqueToken("den_sec_", 24);
+    const clientId = generateOpaqueToken("cowork_app_", 16);
+    const clientSecret = generateOpaqueToken("cowork_sec_", 24);
     const client = OAuthClient.create({
       id: crypto.randomUUID(),
       clientId,
@@ -117,9 +117,9 @@ export class OAuthService {
       ALL_OAUTH_SCOPES,
     );
 
-    const clientId = generateOpaqueToken("coop_mcp_", 16);
+    const clientId = generateOpaqueToken("cowork_mcp_", 16);
     const authMethod = input.token_endpoint_auth_method;
-    const rawSecret = authMethod === "none" ? null : generateOpaqueToken("coop_sec_", 24);
+    const rawSecret = authMethod === "none" ? null : generateOpaqueToken("cowork_sec_", 24);
 
     const client = OAuthClient.createDynamic({
       id: crypto.randomUUID(),
@@ -163,7 +163,7 @@ export class OAuthService {
   }
 
   getAuthorizationServerMetadata(baseUrl?: string): OAuthAuthorizationServerMetadataView {
-    const issuer = (baseUrl ?? getEnv().DEN_PUBLIC_URL).replace(/\/+$/, "");
+    const issuer = (baseUrl ?? getEnv().COWORK_PUBLIC_URL).replace(/\/+$/, "");
     return {
       issuer,
       authorization_endpoint: `${issuer}/oauth/authorize`,
@@ -183,7 +183,7 @@ export class OAuthService {
   }
 
   getProtectedResourceMetadata(baseUrl?: string): OAuthProtectedResourceMetadataView {
-    const issuer = (baseUrl ?? getEnv().DEN_PUBLIC_URL).replace(/\/+$/, "");
+    const issuer = (baseUrl ?? getEnv().COWORK_PUBLIC_URL).replace(/\/+$/, "");
     return {
       resource: `${issuer}/mcp`,
       authorization_servers: [issuer],
@@ -198,7 +198,7 @@ export class OAuthService {
   ): Promise<OAuthAuthorizeDecideView> {
     const now = this.clock.now();
     const requestedScopes = Array.from(new Set(input.scopes));
-    const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
 
     if (!OAuthRedirectUriPolicy.matchesResource(input.resource, publicUrl)) {
       throw new BusinessException(
@@ -284,7 +284,7 @@ export class OAuthService {
 
   async exchangeToken(input: OAuthTokenRequest): Promise<OAuthTokenView> {
     const now = this.clock.now();
-    const issuer = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+    const issuer = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
 
     if (!input.client_id) {
       throw new BusinessException(
@@ -307,7 +307,7 @@ export class OAuthService {
       }
 
       const requiresSecret =
-        client.isDynamic && client.tokenEndpointAuthMethod !== "none" && client.clientSecretHash;
+        Boolean(client.clientSecretHash) && client.tokenEndpointAuthMethod !== "none";
       if (requiresSecret && !input.client_secret) {
         throw new BusinessException(IdentityErrorCode.OAUTH_INVALID_GRANT);
       }
@@ -398,11 +398,10 @@ export class OAuthService {
       const user = await this.userRepo.findById(grant.userId);
       if (!user || !user.isActive) return null;
 
-      const [assignedRoles, memberships, activeTeams] = await Promise.all([
-        this.roleRepo.listRolesByUserId(user.id),
-        this.teamRepo.listMembershipsByUserId(user.id),
-        this.teamRepo.listActive(),
-      ]);
+      // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+      const assignedRoles = await this.roleRepo.listRolesByUserId(user.id);
+      const memberships = await this.teamRepo.listMembershipsByUserId(user.id);
+      const activeTeams = await this.teamRepo.listActive();
 
       const roleIds = assignedRoles.map((r) => r.id);
       const roleSlugs = assignedRoles.map((r) => r.slug);
@@ -452,7 +451,7 @@ export class OAuthService {
   getUserInfo(oauth: OAuthAccessContext): OAuthUserInfoView {
     return {
       sub: oauth.userId,
-      iss: getEnv().DEN_PUBLIC_URL.replace(/\/+$/, ""),
+      iss: getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, ""),
       email: oauth.email,
       displayName: oauth.displayName,
       title: oauth.title,
@@ -470,9 +469,14 @@ export class OAuthService {
   async listMyGrants(principal: AuthPrincipal): Promise<OAuthGrantView[]> {
     return this.tx.inReadTx(async () => {
       const grants = await this.oauthRepo.listActiveGrantsByUserId(principal.userId);
+      if (grants.length === 0) return [];
+      const clients = await this.oauthRepo.findClientsByClientIds(
+        grants.map((grant) => grant.clientId),
+      );
+      const clientById = new Map(clients.map((client) => [client.clientId, client]));
       const views: OAuthGrantView[] = [];
       for (const grant of grants) {
-        const client = await this.oauthRepo.findClientByClientId(grant.clientId);
+        const client = clientById.get(grant.clientId);
         if (!client) continue;
         views.push({
           id: grant.id,

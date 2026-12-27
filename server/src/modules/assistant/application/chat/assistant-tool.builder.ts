@@ -326,7 +326,7 @@ export class AssistantToolBuilder {
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
             return {
-              __denApprovalRequired: true,
+              __coworkApprovalRequired: true,
               approvalId,
               message:
                 "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인 버튼을 누르면 needs-review 초안이 등록됩니다.",
@@ -347,7 +347,7 @@ export class AssistantToolBuilder {
           });
           onApprovalCreated(approval);
           return {
-            __denApprovalRequired: true,
+            __coworkApprovalRequired: true,
             approvalId: approval.id,
             message:
               "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인 버튼을 누르면 needs-review 초안이 등록됩니다.",
@@ -357,7 +357,7 @@ export class AssistantToolBuilder {
       {
         name: "feed_publish_post",
         description:
-          "Co-op 팀 피드 홈에 에이전트 보고서 또는 요약 소식을 게시합니다. 즉시 게시되지 않고 사용자 승인 카드가 생성됩니다.",
+          "Cowork 팀 피드 홈에 에이전트 보고서 또는 요약 소식을 게시합니다. 즉시 게시되지 않고 사용자 승인 카드가 생성됩니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -390,7 +390,7 @@ export class AssistantToolBuilder {
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
             return {
-              __denApprovalRequired: true,
+              __coworkApprovalRequired: true,
               approvalId,
               message:
                 "피드 게시 승인 대기 카드를 생성했습니다. 사용자가 승인하면 팀 피드에 게시됩니다.",
@@ -412,7 +412,7 @@ export class AssistantToolBuilder {
           });
           onApprovalCreated(approval);
           return {
-            __denApprovalRequired: true,
+            __coworkApprovalRequired: true,
             approvalId: approval.id,
             message: "피드 게시 승인 대기 카드를 생성했습니다. 사용자가 승인하면 팀 피드에 게시됩니다.",
           };
@@ -455,7 +455,7 @@ export class AssistantToolBuilder {
 
       const res = await this.feed.publishSystemPost({
         authorType: "agent",
-        authorName: "Co-op 에이전트",
+        authorName: "Cowork 에이전트",
         authorHandle: `@assistant-${principal.email.split("@")[0] ?? "user"}`,
         authorAvatarStyle: "pastel",
         authorBadge: "에이전트 보고",

@@ -106,7 +106,7 @@ export class InvitationController {
     req: FastifyRequest,
     reply: FastifyReply,
   ): ClientDeviceContext {
-    const existing = req.cookies?.[HmacSessionSigner.DEVICE_COOKIE_NAME]?.trim();
+    const existing = HmacSessionSigner.readDeviceCookie(req.cookies);
     const deviceId = existing && existing.length <= 128 ? existing : crypto.randomUUID();
     if (!existing) {
       const env = getEnv();

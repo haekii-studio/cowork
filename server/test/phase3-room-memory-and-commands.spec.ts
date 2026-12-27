@@ -27,7 +27,7 @@ const NOW = new Date("2026-12-26T05:00:00.000Z");
 describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유 기억 격리", () => {
   describe("RoomCommandPolicy", () => {
     const bots = [
-      { id: "bot-personal", name: "Co-op 에이전트", handle: "@coop-agent", scope: "personal" as const },
+      { id: "bot-personal", name: "Cowork 에이전트", handle: "@cowork-agent", scope: "personal" as const },
       { id: "bot-hq", name: "본부 비서", handle: "@hq", scope: "org" as const },
       { id: "bot-ops", name: "운영 도우미", handle: "@ops", scope: "org" as const },
     ];
@@ -151,7 +151,7 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
         name: "Test OpenAI",
         providerType: "openai",
         defaultModel: "gpt-4o-mini",
-        apiKeyEncrypted: encryptSecret("dummy-key-12345678", env.DEN_SECRET_KEY ?? env.SESSION_SECRET),
+        apiKeyEncrypted: encryptSecret("dummy-key-12345678", env.COWORK_SECRET_KEY ?? env.SESSION_SECRET),
         apiKeyHint: "dumm...5678",
         isDefault: true,
         enabled: true,
@@ -175,6 +175,7 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
         listAccessibleProfiles: async () => [personalBot, hqBot],
         saveProfile: async () => undefined,
         listEquipments: async () => [],
+        listEquipmentsByProfileIds: async () => new Map(),
         upsertEquipment: async () => undefined,
         removeEquipment: async () => false,
         findMemoryById: async (id) => memories.get(id) ?? null,
@@ -190,6 +191,18 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
               return m.scope === "personal" && m.ownerUserId === params.ownerUserId;
             })
             .slice(0, params.limit),
+        countMemoriesByProfiles: async (params) => {
+          const map = new Map<string, number>();
+          for (const profile of params.profiles) {
+            const count = Array.from(memories.values()).filter((m) => {
+              if (m.deletedAt !== null || m.roomId !== null || m.scope === "team") return false;
+              if (profile.scope === "org") return m.scope === "org" && m.profileId === profile.id;
+              return m.scope === "personal" && m.ownerUserId === params.ownerUserId;
+            }).length;
+            map.set(profile.id, count);
+          }
+          return map;
+        },
         searchPersonalMemories: async (ownerId, _q, limit) =>
           Array.from(memories.values())
             .filter((m) => m.roomId === null && m.canBeAccessedBy(ownerId))

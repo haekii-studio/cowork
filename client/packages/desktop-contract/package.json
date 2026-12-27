@@ -1,0 +1,34 @@
+{
+  "name": "@cowork/desktop-contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cowork 데스크톱 Electron Main ↔ Renderer IPC 계약(순수 TypeScript · Zod v4)",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./channels": {
+      "types": "./dist/channels.d.ts",
+      "default": "./dist/channels.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.ts\"",
+    "check": "pnpm typecheck && pnpm lint && pnpm build"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
+  }
+}

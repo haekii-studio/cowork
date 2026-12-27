@@ -4,6 +4,7 @@ import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
 import { BusinessException } from "../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
+import { emitNotificationCreated } from "../../../shared/security/notification-event.bus";
 import {
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
@@ -134,6 +135,13 @@ export class NotificationService {
     await this.tx.inWriteTx(async () => {
       await this.repo.saveMany(entities);
     });
+
+    for (const item of entities) {
+      emitNotificationCreated({
+        userId: item.userId,
+        notification: NotificationService.toView(item),
+      });
+    }
 
     return {
       recipientCount: entities.length,

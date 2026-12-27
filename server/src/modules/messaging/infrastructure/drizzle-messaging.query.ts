@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import { escapeLikePattern } from "../../../shared/persistence/escape-like";
 import {
   botSchedules,
   chatAttachments,
@@ -98,8 +99,9 @@ export class DrizzleMessagingQuery implements MessagingQuery {
     // PostgreSQL UTF-8 문자열에 허용되지 않는 NUL 바이트를 제거해 검색 시 500 오류를 방지합니다.
     const trimmedQuery = params.q?.replace(/\0/g, "").trim();
     if (trimmedQuery) {
+      const pattern = `%${escapeLikePattern(trimmedQuery)}%`;
       conditions.push(isNull(chatMessages.deletedAt));
-      conditions.push(ilike(chatMessages.bodyText, `%${trimmedQuery}%`));
+      conditions.push(sql`${chatMessages.bodyText} ILIKE ${pattern} ESCAPE '\\'`);
     }
 
     let rawRows: Array<typeof chatMessages.$inferSelect>;

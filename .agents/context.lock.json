@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "project": "den",
+  "project": "cowork",
   "items": {
     "guide.server-nestjs": {
       "delivery": "guide",

@@ -203,6 +203,16 @@ export class BotSchedule {
     });
   }
 
+  recordManualRunResult(params: { status: "ok" | "failed"; error?: string | null; now: Date }): void {
+    // 수동 즉시 실행은 예정된 활성화 상태와 다음 실행 시각을 유지하고 실행 이력만 갱신합니다.
+    this.assign({
+      lastRunAt: params.now,
+      lastStatus: params.status,
+      lastError: params.error ? params.error.slice(0, 800) : null,
+      updatedAt: params.now,
+    });
+  }
+
   markSkippedAndDisable(reason: string, now: Date): void {
     this.assign({
       enabled: false,

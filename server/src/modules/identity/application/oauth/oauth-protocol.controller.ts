@@ -1,6 +1,7 @@
-import { Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { RateLimitGuard } from "../../../../shared/web";
 import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import type {
   OAuthAuthorizationServerMetadataView,
@@ -45,6 +46,8 @@ export class OAuthProtocolController {
 
   @Post("oauth/register")
   @HttpCode(201)
+  @UseGuards(RateLimitGuard)
+  @RateLimitGuard.limit({ bucket: "oauth:register", max: 20, windowMs: 60_000 })
   @ApiOperation({ summary: "RFC 7591 OAuth 2.1 동적 클라이언트 등록 (DCR)" })
   registerClient(
     @ValidatedBody(OAuthDynamicClientRegisterRequest) body: OAuthDynamicClientRegisterRequest,
@@ -87,9 +90,13 @@ export class OAuthProtocolController {
     const decoded = Buffer.from(value.slice(6).trim(), "base64").toString("utf8");
     const sepIndex = decoded.indexOf(":");
     if (sepIndex < 0) return null;
-    return {
-      clientId: decodeURIComponent(decoded.slice(0, sepIndex)),
-      clientSecret: decodeURIComponent(decoded.slice(sepIndex + 1)),
-    };
+    try {
+      return {
+        clientId: decodeURIComponent(decoded.slice(0, sepIndex)),
+        clientSecret: decodeURIComponent(decoded.slice(sepIndex + 1)),
+      };
+    } catch {
+      return null;
+    }
   }
 }

@@ -50,52 +50,9 @@ export class TeamService {
       }
       const userMap = await this.identityQuery.findUserSummariesByIds(Array.from(userIdSet));
 
-      const items: TeamView[] = flattened.map(({ team, depth }) => {
-        const rawMembers = memberMap.get(team.id) ?? [];
-        const members = rawMembers
-          .map((m) => {
-            const u = userMap.get(m.userId);
-            if (!u) return null;
-            return {
-              userId: u.id,
-              displayName: u.displayName,
-              email: u.email,
-              title: u.title ?? "",
-              isActive: u.isActive ?? true,
-              isPrimary: m.isPrimary,
-            };
-          })
-          .filter((item): item is NonNullable<typeof item> => item !== null)
-          .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.displayName.localeCompare(b.displayName, "ko"));
-
-        const leadSummary = team.leadUserId ? userMap.get(team.leadUserId) : undefined;
-        return {
-          id: team.id,
-          slug: team.slug,
-          name: team.name,
-          description: team.description,
-          colorHex: team.colorHex,
-          icon: team.icon,
-          parentId: team.parentId,
-          leadUserId: team.leadUserId,
-          leadUser: leadSummary
-            ? {
-                id: leadSummary.id,
-                displayName: leadSummary.displayName,
-                email: leadSummary.email,
-                title: leadSummary.title ?? "",
-                isActive: leadSummary.isActive ?? true,
-              }
-            : null,
-          position: team.position,
-          depth,
-          members,
-          memberIds: members.map((m) => m.userId),
-          memberCount: members.length,
-          createdAt: team.createdAt.toISOString(),
-          updatedAt: team.updatedAt.toISOString(),
-        };
-      });
+      const items: TeamView[] = flattened.map(({ team, depth }) =>
+        TeamService.buildTeamView(team, depth, memberMap.get(team.id) ?? [], userMap),
+      );
 
       return { teamsEnabled: true, items };
     });
@@ -140,8 +97,7 @@ export class TeamService {
       metadata: { slug: created.slug, name: created.name, parentId: created.parentId },
     });
 
-    const list = await this.listTeams();
-    return list.items.find((t) => t.id === created.id)!;
+    return this.getTeamViewById(created.id);
   }
 
   async updateTeam(id: string, input: UpdateTeamRequest, actor?: AuthPrincipal): Promise<TeamView> {
@@ -178,8 +134,7 @@ export class TeamService {
       },
     });
 
-    const list = await this.listTeams();
-    return list.items.find((t) => t.id === updated.id)!;
+    return this.getTeamViewById(updated.id);
   }
 
   async replaceMembers(
@@ -204,8 +159,7 @@ export class TeamService {
       metadata: { slug: team.slug, memberCount: members.length },
     });
 
-    const list = await this.listTeams();
-    return list.items.find((t) => t.id === team.id)!;
+    return this.getTeamViewById(team.id);
   }
 
   async deleteTeam(id: string, actor?: AuthPrincipal): Promise<void> {
@@ -246,17 +200,14 @@ export class TeamService {
    */
   async getFoundationOrgSnapshot(): Promise<FoundationOrgSnapshotView> {
     return this.tx.inReadTx(async () => {
-      const [usersList, activeTeams] = await Promise.all([
-        this.identityQuery.listUsers(),
-        this.teamRepo.listActive(),
-      ]);
+      // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+      const usersList = await this.identityQuery.listUsers();
+      const activeTeams = await this.teamRepo.listActive();
 
       const userIds = usersList.map((u) => u.id);
-      const [rolesByUser, membershipsByUser, teamMemberMap] = await Promise.all([
-        this.roleRepo.listRolesByUserIds(userIds),
-        this.teamRepo.listMembershipsByUserIds(userIds),
-        this.teamRepo.listMembersByTeamIds(activeTeams.map((t) => t.id)),
-      ]);
+      const rolesByUser = await this.roleRepo.listRolesByUserIds(userIds);
+      const membershipsByUser = await this.teamRepo.listMembershipsByUserIds(userIds);
+      const teamMemberMap = await this.teamRepo.listMembersByTeamIds(activeTeams.map((t) => t.id));
 
       const activeById = new Map(usersList.map((u) => [u.id, u.isActive]));
 
@@ -300,6 +251,101 @@ export class TeamService {
         teams,
       };
     });
+  }
+
+  private async getTeamViewById(teamId: string): Promise<TeamView> {
+    return this.tx.inReadTx(async () => {
+      const team = await this.teamRepo.findById(teamId);
+      if (!team) {
+        throw new BusinessException(IdentityErrorCode.TEAM_NOT_FOUND);
+      }
+
+      let depth = 0;
+      if (team.parentId !== null) {
+        const activeTeams = await this.teamRepo.listActive();
+        const byId = new Map(activeTeams.map((t) => [t.id, t]));
+        const visited = new Set<string>([team.id]);
+        let cursor: string | null = team.parentId;
+        while (cursor && !visited.has(cursor)) {
+          visited.add(cursor);
+          const parent = byId.get(cursor);
+          if (!parent) break;
+          depth += 1;
+          cursor = parent.parentId;
+        }
+      }
+
+      const memberMap = await this.teamRepo.listMembersByTeamIds([team.id]);
+      const rawMembers = memberMap.get(team.id) ?? [];
+      const userIdSet = new Set<string>();
+      if (team.leadUserId) userIdSet.add(team.leadUserId);
+      for (const row of rawMembers) userIdSet.add(row.userId);
+      const userMap = await this.identityQuery.findUserSummariesByIds(Array.from(userIdSet));
+      return TeamService.buildTeamView(team, depth, rawMembers, userMap);
+    });
+  }
+
+  private static buildTeamView(
+    team: Team,
+    depth: number,
+    rawMembers: ReadonlyArray<{ userId: string; isPrimary: boolean }>,
+    userMap: Map<
+      string,
+      {
+        id: string;
+        displayName: string;
+        email: string;
+        title?: string;
+        isActive?: boolean;
+      }
+    >,
+  ): TeamView {
+    const members = rawMembers
+      .map((m) => {
+        const u = userMap.get(m.userId);
+        if (!u) return null;
+        return {
+          userId: u.id,
+          displayName: u.displayName,
+          email: u.email,
+          title: u.title ?? "",
+          isActive: u.isActive ?? true,
+          isPrimary: m.isPrimary,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort(
+        (a, b) =>
+          Number(b.isPrimary) - Number(a.isPrimary) || a.displayName.localeCompare(b.displayName, "ko"),
+      );
+
+    const leadSummary = team.leadUserId ? userMap.get(team.leadUserId) : undefined;
+    return {
+      id: team.id,
+      slug: team.slug,
+      name: team.name,
+      description: team.description,
+      colorHex: team.colorHex,
+      icon: team.icon,
+      parentId: team.parentId,
+      leadUserId: team.leadUserId,
+      leadUser: leadSummary
+        ? {
+            id: leadSummary.id,
+            displayName: leadSummary.displayName,
+            email: leadSummary.email,
+            title: leadSummary.title ?? "",
+            isActive: leadSummary.isActive ?? true,
+          }
+        : null,
+      position: team.position,
+      depth,
+      members,
+      memberIds: members.map((m) => m.userId),
+      memberCount: members.length,
+      createdAt: team.createdAt.toISOString(),
+      updatedAt: team.updatedAt.toISOString(),
+    };
   }
 
   private async safeAudit(input: {

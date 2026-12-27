@@ -1,9 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { BusinessException } from "../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../shared/error/error-code";
 import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import { escapeLikePattern } from "../../../shared/persistence/escape-like";
 import { feedPosts, feedReactions, projects } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { FeedListCriteria, FeedQuery } from "../application/feed.query";
@@ -56,12 +57,12 @@ export class DrizzleFeedQuery implements FeedQuery {
       conditions.push(eq(feedPosts.projectId, criteria.projectId));
     }
     if (criteria.q && criteria.q.trim().length > 0) {
-      const pattern = `%${criteria.q.trim()}%`;
+      const pattern = `%${escapeLikePattern(criteria.q.trim())}%`;
       conditions.push(
         or(
-          ilike(feedPosts.title, pattern),
-          ilike(feedPosts.body, pattern),
-          ilike(feedPosts.authorName, pattern),
+          sql`${feedPosts.title} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${feedPosts.body} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${feedPosts.authorName} ILIKE ${pattern} ESCAPE '\\'`,
         )!,
       );
     }

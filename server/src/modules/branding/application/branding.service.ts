@@ -258,6 +258,8 @@ export class BrandingService {
     const custom = branding.hasCustomLogo();
     const version = branding.logoVersion;
     return {
+      hostId: branding.hostId,
+      serverVersion: WorkspaceBranding.SERVER_VERSION,
       name: branding.name,
       tagline: branding.tagline,
       themeColor: branding.themeColor,

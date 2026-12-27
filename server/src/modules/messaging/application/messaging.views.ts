@@ -203,3 +203,9 @@ export interface AdminMessagingPolicyView {
   allowModelOverride: boolean;
   updatedAt: string;
 }
+
+export interface SyncLocalRunResultView {
+  userMessage: ChatMessageView;
+  assistantMessage: ChatMessageView;
+  duplicate: boolean;
+}

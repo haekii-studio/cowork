@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { users } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -28,6 +28,31 @@ export class DrizzleUserRepository implements UserRepository {
       .limit(1);
     const row = rows[0];
     return row ? User.reconstitute(row) : null;
+  }
+
+  async findByIds(ids: ReadonlyArray<string>): Promise<User[]> {
+    const unique = Array.from(new Set(ids.filter(Boolean)));
+    if (unique.length === 0) return [];
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(users)
+      .where(and(inArray(users.id, unique), isNull(users.deletedAt)));
+    return rows.map((row) => User.reconstitute(row));
+  }
+
+  async updatePrimaryRoleByIds(
+    ids: ReadonlyArray<string>,
+    role: User["role"],
+    now: Date,
+  ): Promise<void> {
+    const unique = Array.from(new Set(ids.filter(Boolean)));
+    if (unique.length === 0) return;
+    await this.tx
+      .current()
+      .update(users)
+      .set({ role, updatedAt: now })
+      .where(and(inArray(users.id, unique), isNull(users.deletedAt), ne(users.role, role)));
   }
 
   async findByEmail(email: string): Promise<User | null> {

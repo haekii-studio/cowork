@@ -149,6 +149,6 @@ export const IdentityErrorCode = {
   PROJECT_MARKER_INVALID: {
     code: "IDENTITY_PROJECT_MARKER_INVALID",
     httpStatus: 403,
-    defaultMessage: "프로젝트 루트 마커 토큰(.den-project.json)이 누락되었거나 일치하지 않습니다.",
+    defaultMessage: "프로젝트 루트 마커 토큰(.cowork-project.json / 하위 호환 .cowork-project.json)이 누락되었거나 일치하지 않습니다.",
   },
 } as const satisfies Record<string, ErrorCode>;

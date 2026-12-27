@@ -124,11 +124,10 @@ export class RoomsService {
         if (!foundRoom) return [null, null, [], [], 0] as const;
         const foundMember = await this.roomRepo.findActiveUserMember(roomId, principal.userId);
         if (!foundMember) return [foundRoom, null, [], [], 0] as const;
-        const [members, roomApprovals, activeSchedules] = await Promise.all([
-          this.roomRepo.listActiveMembers(roomId),
-          this.approvalRepo.listByRoom(roomId, 30),
-          this.query.countActiveSchedulesByRoom(roomId),
-        ]);
+        // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+        const members = await this.roomRepo.listActiveMembers(roomId);
+        const roomApprovals = await this.approvalRepo.listByRoom(roomId, 30);
+        const activeSchedules = await this.query.countActiveSchedulesByRoom(roomId);
         return [foundRoom, foundMember, members, roomApprovals, activeSchedules] as const;
       },
     );
@@ -171,12 +170,12 @@ export class RoomsService {
     body: UpdateRoomRequest,
   ): Promise<ChatRoomDetailView> {
     const now = this.clock.now();
-    const memberUserIds = await this.tx.inWriteTx(async () => {
-      const room = await this.roomRepo.findById(roomId);
-      const membership = room
+    const { memberUserIds, room, membership, activeMembers } = await this.tx.inWriteTx(async () => {
+      const foundRoom = await this.roomRepo.findById(roomId);
+      const foundMembership = foundRoom
         ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
         : null;
-      if (!room || !membership) {
+      if (!foundRoom || !foundMembership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
 
@@ -186,13 +185,13 @@ export class RoomsService {
         body.notifyMode !== undefined ||
         body.hidden !== undefined
       ) {
-        membership.updatePreferences({
+        foundMembership.updatePreferences({
           pinned: body.pinned,
           muted: body.muted,
           notifyMode: body.notifyMode,
           hidden: body.hidden,
         });
-        await this.roomRepo.saveMember(membership);
+        await this.roomRepo.saveMember(foundMembership);
       }
 
       const hasInfoUpdate = body.name !== undefined || body.description !== undefined;
@@ -203,12 +202,24 @@ export class RoomsService {
         body.overrideThinking !== undefined ||
         body.approvalPolicy !== undefined ||
         body.retentionDays !== undefined;
+      const hasArchiveUpdate = body.archived !== undefined;
+
+      if (hasInfoUpdate || hasSettingsUpdate || hasArchiveUpdate) {
+        const isRoomOwner = foundMembership.role === "owner";
+        const isWorkspaceAdmin = principal.role === "owner" || principal.role === "admin";
+        if (!isRoomOwner && !isWorkspaceAdmin) {
+          throw new BusinessException(
+            MessagingErrorCode.ROOM_FORBIDDEN,
+            "방 소유자 또는 워크스페이스 관리자만 대화방 정보·설정·보관 상태를 변경할 수 있습니다.",
+          );
+        }
+      }
 
       if (hasInfoUpdate) {
-        room.updateInfo({ name: body.name, description: body.description, now });
+        foundRoom.updateInfo({ name: body.name, description: body.description, now });
       }
       if (hasSettingsUpdate) {
-        room.updateSettings(
+        foundRoom.updateSettings(
           {
             roomType: body.roomType,
             defaultBotIds: body.defaultBotIds,
@@ -221,51 +232,47 @@ export class RoomsService {
         );
       }
       if (body.archived === true) {
-        room.archive(now);
+        foundRoom.archive(now);
       } else if (body.archived === false) {
-        room.unarchive(now);
+        foundRoom.unarchive(now);
       }
-      if (hasInfoUpdate || hasSettingsUpdate || body.archived !== undefined) {
-        await this.roomRepo.saveRoom(room);
+      if (hasInfoUpdate || hasSettingsUpdate || hasArchiveUpdate) {
+        await this.roomRepo.saveRoom(foundRoom);
       }
 
-      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+      const members = await this.roomRepo.listActiveMembers(roomId);
+      const userIds = members
+        .filter((m) => m.memberType === "user" && m.userId)
+        .map((m) => m.userId!);
+      return {
+        memberUserIds: userIds,
+        room: foundRoom,
+        membership: foundMembership,
+        activeMembers: members,
+      };
     });
 
     if (body.archived === true) {
       this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId });
+      const userIds = activeMembers
+        .map((m) => m.userId)
+        .filter((id): id is string => typeof id === "string");
+      const botIds = [
+        ...(room.primaryBotId ? [room.primaryBotId] : []),
+        ...activeMembers.map((m) => m.botId).filter((id): id is string => typeof id === "string"),
+      ];
+      const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+      const summary = this.presenter.toRoomSummaryView({
+        room,
+        membership,
+        activeMembers,
+        viewerUserId: principal.userId,
+        users,
+        bots,
+      });
       return {
-        id: roomId,
-        kind: "group",
-        roomType: body.roomType ?? "channel_public",
-        title: body.name ?? "",
-        description: body.description ?? "",
-        primaryBotId: null,
-        defaultBotIds: body.defaultBotIds ?? [],
-        overrideModel: body.overrideModel ?? null,
-        overrideThinking: body.overrideThinking ?? null,
-        approvalPolicy: body.approvalPolicy ?? "read_auto",
-        retentionDays: body.retentionDays ?? 0,
-        avatarLabel: (body.name ?? "채널").slice(0, 1),
-        avatarShape: null,
-        avatarColor: null,
-        avatarUrl: null,
-        isDefaultPersonalBot: false,
-        memberCount: memberUserIds.length,
-        botCount: 0,
-        lastSeq: 0,
-        contextResetSeq: 0,
-        lastReadSeq: 0,
-        unreadCount: 0,
-        pinned: false,
-        muted: false,
-        notifyMode: body.notifyMode ?? "mentions",
-        hidden: true,
-        archived: true,
-        lastMessagePreview: "",
-        lastMessageAt: now.toISOString(),
-        peerUserId: null,
-        members: [],
+        ...summary,
+        members: this.presenter.toMemberViews(activeMembers, users, bots),
         pendingApprovals: [],
         scheduleCount: 0,
       };
@@ -280,7 +287,8 @@ export class RoomsService {
       body.overrideModel !== undefined ||
       body.overrideThinking !== undefined ||
       body.approvalPolicy !== undefined ||
-      body.retentionDays !== undefined
+      body.retentionDays !== undefined ||
+      body.archived !== undefined
     ) {
       this.broker.publishToUsers(memberUserIds, {
         type: "room.updated",
@@ -311,60 +319,63 @@ export class RoomsService {
 
     const activeUsers = await this.identity.listActiveUsers();
     const activeUserMap = new Map(activeUsers.map((u) => [u.id, u]));
-    const addedLabels: string[] = [];
-    const validUserIds: string[] = [];
-    for (const uid of new Set(body.userIds)) {
-      const found = activeUserMap.get(uid);
-      if (found) {
-        validUserIds.push(found.id);
-        addedLabels.push(found.displayName);
-      }
-    }
+    const validUsers = [...new Set(body.userIds)]
+      .map((uid) => activeUserMap.get(uid))
+      .filter((u): u is NonNullable<typeof u> => Boolean(u));
 
-    const validBotIds: string[] = [];
-    for (const bid of new Set(body.botIds)) {
-      const foundBot = await this.assistant.findReadableBot(bid, principal.userId);
-      if (foundBot) {
-        validBotIds.push(foundBot.id);
-        addedLabels.push(`@${foundBot.name}`);
-      }
-    }
+    const requestedBotIds = [...new Set(body.botIds)];
+    const accessibleBots =
+      requestedBotIds.length > 0 ? await this.assistant.listAccessibleBots(principal.userId) : [];
+    const accessibleBotMap = new Map(accessibleBots.map((b) => [b.id, b]));
+    const validBots = requestedBotIds
+      .map((bid) => accessibleBotMap.get(bid))
+      .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
     const now = this.clock.now();
     const { systemMsg, allUserIds } = await this.tx.inWriteTx(async () => {
-      let insertedCount = 0;
-      for (const uid of validUserIds) {
-        const existing = await this.roomRepo.findActiveUserMember(roomId, uid);
-        if (!existing) {
-          await this.roomRepo.saveMember(
-            ChatRoomMember.createUser({
-              id: crypto.randomUUID(),
-              roomId,
-              userId: uid,
-              role: "member",
-              now,
-            }),
-          );
-          insertedCount += 1;
-        }
+      const existingMembers = await this.roomRepo.listActiveMembers(roomId);
+      const existingUserIds = new Set(
+        existingMembers
+          .filter((m) => m.memberType === "user" && m.userId)
+          .map((m) => m.userId!),
+      );
+      const existingBotIds = new Set(
+        existingMembers
+          .filter((m) => m.memberType === "bot" && m.botId)
+          .map((m) => m.botId!),
+      );
+
+      const newMembers: ChatRoomMember[] = [];
+      const insertedLabels: string[] = [];
+      for (const user of validUsers) {
+        if (existingUserIds.has(user.id)) continue;
+        newMembers.push(
+          ChatRoomMember.createUser({
+            id: crypto.randomUUID(),
+            roomId,
+            userId: user.id,
+            role: "member",
+            now,
+          }),
+        );
+        insertedLabels.push(user.displayName);
       }
-      for (const bid of validBotIds) {
-        const existing = await this.roomRepo.findActiveBotMember(roomId, bid);
-        if (!existing) {
-          await this.roomRepo.saveMember(
-            ChatRoomMember.createBot({
-              id: crypto.randomUUID(),
-              roomId,
-              botId: bid,
-              now,
-            }),
-          );
-          insertedCount += 1;
-        }
+      for (const bot of validBots) {
+        if (existingBotIds.has(bot.id)) continue;
+        newMembers.push(
+          ChatRoomMember.createBot({
+            id: crypto.randomUUID(),
+            roomId,
+            botId: bot.id,
+            now,
+          }),
+        );
+        insertedLabels.push(`@${bot.name}`);
       }
 
       let createdMsg: ChatMessage | null = null;
-      if (insertedCount > 0) {
+      if (newMembers.length > 0) {
+        await this.roomRepo.saveMembers(newMembers);
         const seq = await this.roomRepo.allocateNextSeq(roomId);
         createdMsg = ChatMessage.create({
           id: crypto.randomUUID(),
@@ -372,7 +383,7 @@ export class RoomsService {
           seq,
           senderType: "system",
           messageKind: "system",
-          bodyText: `${principal.displayName}님이 ${addedLabels.join(", ")}을(를) 초대했습니다.`,
+          bodyText: `${principal.displayName}님이 ${insertedLabels.join(", ")}을(를) 초대했습니다.`,
           now,
         });
         await this.messageRepo.saveMessage(createdMsg);
@@ -723,11 +734,11 @@ export class RoomsService {
       (id) => id !== principal.userId && activeUserSet.has(id),
     );
 
-    const invitedBotIds: string[] = [];
-    for (const botId of new Set(body.memberBotIds ?? [])) {
-      const found = await this.assistant.findReadableBot(botId, principal.userId);
-      if (found) invitedBotIds.push(found.id);
-    }
+    const requestedBotIds = [...new Set(body.memberBotIds ?? [])];
+    const accessibleBots =
+      requestedBotIds.length > 0 ? await this.assistant.listAccessibleBots(principal.userId) : [];
+    const accessibleBotIdSet = new Set(accessibleBots.map((b) => b.id));
+    const invitedBotIds = requestedBotIds.filter((botId) => accessibleBotIdSet.has(botId));
 
     const now = this.clock.now();
     const room = ChatRoom.createGroup({
@@ -741,7 +752,7 @@ export class RoomsService {
 
     await this.tx.inWriteTx(async () => {
       await this.roomRepo.saveRoom(room);
-      await this.roomRepo.saveMember(
+      const membersToCreate: ChatRoomMember[] = [
         ChatRoomMember.createUser({
           id: crypto.randomUUID(),
           roomId: room.id,
@@ -749,9 +760,7 @@ export class RoomsService {
           role: "owner",
           now,
         }),
-      );
-      for (const uid of invitedUserIds) {
-        await this.roomRepo.saveMember(
+        ...invitedUserIds.map((uid) =>
           ChatRoomMember.createUser({
             id: crypto.randomUUID(),
             roomId: room.id,
@@ -759,18 +768,17 @@ export class RoomsService {
             role: "member",
             now,
           }),
-        );
-      }
-      for (const bid of invitedBotIds) {
-        await this.roomRepo.saveMember(
+        ),
+        ...invitedBotIds.map((bid) =>
           ChatRoomMember.createBot({
             id: crypto.randomUUID(),
             roomId: room.id,
             botId: bid,
             now,
           }),
-        );
-      }
+        ),
+      ];
+      await this.roomRepo.saveMembers(membersToCreate);
 
       const seq = await this.roomRepo.allocateNextSeq(room.id);
       const intro = ChatMessage.create({

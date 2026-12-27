@@ -134,3 +134,28 @@ export class UpdateBotScheduleRequest extends createZodDto(
     notifyOnComplete: z.boolean().optional(),
   }),
 ) {}
+
+export class SyncLocalRunRequest extends createZodDto(
+  z.object({
+    clientRunId: z.string().trim().min(1).max(100),
+    providerKind: z.enum(["claude", "codex", "antigravity"]),
+    providerLabel: z.string().trim().min(1).max(80),
+    modelId: z.string().trim().min(1).max(160),
+    promptText: z.string().trim().min(1).max(16_000),
+    replyText: z.string().trim().min(1).max(16_000),
+    replyToMessageId: z.string().uuid().nullable().optional(),
+    toolCalls: z
+      .array(
+        z.object({
+          callId: z.string().min(1).max(160),
+          toolName: z.string().min(1).max(160),
+          status: z.enum(["running", "completed", "failed"]),
+          summary: z.string().max(400).optional(),
+          inputPreview: z.string().max(1_000).optional(),
+          outputPreview: z.string().max(1_000).optional(),
+        }),
+      )
+      .max(50)
+      .default([]),
+  }),
+) {}

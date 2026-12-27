@@ -21,6 +21,9 @@ import type { CreatePatRequest } from "./pat.requests";
 
 @Injectable()
 export class PatService {
+  // 매 요청 쓰기 트랜잭션을 피하기 위해 last_used_at 갱신을 5분 단위로 제한합니다.
+  static readonly LAST_USED_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
+
   constructor(
     @Inject(PAT_REPOSITORY_TOKEN) private readonly patRepo: PatRepository,
     @Inject(USER_REPOSITORY_TOKEN) private readonly userRepo: UserRepository,
@@ -95,7 +98,7 @@ export class PatService {
   }
 
   async authenticatePat(rawToken: string): Promise<AuthPrincipal | null> {
-    if (!rawToken.startsWith("den_pat_")) {
+    if (!rawToken.startsWith("cowork_pat_") && !rawToken.startsWith("den_pat_")) {
       return null;
     }
     const tokenHash = PersonalAccessToken.hash(rawToken);
@@ -118,7 +121,10 @@ export class PatService {
       return null;
     }
 
-    await this.tx.inWriteTx(() => this.patRepo.touchLastUsedAt(matched.token.id, now));
+    const lastUsedMs = matched.token.lastUsedAt?.getTime() ?? null;
+    if (lastUsedMs === null || now.getTime() - lastUsedMs >= PatService.LAST_USED_TOUCH_INTERVAL_MS) {
+      await this.tx.inWriteTx(() => this.patRepo.touchLastUsedAt(matched.token.id, now));
+    }
 
     const primaryRole =
       matched.roles.length > 0

@@ -1,4 +1,5 @@
 import { Global, Module } from "@nestjs/common";
+import { RateLimitGuard } from "../../shared/web";
 import { AuthController } from "./application/auth/auth.controller";
 import { AuthService } from "./application/auth/auth.service";
 import { IdentityFacadeImpl } from "./application/identity.facade.impl";
@@ -46,6 +47,7 @@ import { DrizzleUserInvitationRepository } from "./infrastructure/drizzle-user-i
 import { DrizzleUserRepository } from "./infrastructure/drizzle-user.repository";
 import { DrizzleUserSessionRepository } from "./infrastructure/drizzle-user-session.repository";
 import { HmacSessionSigner } from "./infrastructure/hmac-session-signer";
+import { InMemoryWsTicketStore } from "./infrastructure/in-memory-ws-ticket.store";
 import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
 
 @Global()
@@ -65,6 +67,7 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
   providers: [
     { provide: PASSWORD_HASHER_TOKEN, useClass: ScryptPasswordHasher },
     HmacSessionSigner,
+    InMemoryWsTicketStore,
     { provide: USER_REPOSITORY_TOKEN, useClass: DrizzleUserRepository },
     { provide: USER_SESSION_REPOSITORY_TOKEN, useClass: DrizzleUserSessionRepository },
     { provide: USER_INVITATION_REPOSITORY_TOKEN, useClass: DrizzleUserInvitationRepository },
@@ -87,6 +90,7 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
     { provide: IDENTITY_FACADE_TOKEN, useClass: IdentityFacadeImpl },
     AuthGuard,
     OAuthScopeGuard,
+    RateLimitGuard,
     BootstrapOwnerRunner,
   ],
   exports: [IDENTITY_FACADE_TOKEN, AuthGuard, OAuthScopeGuard],

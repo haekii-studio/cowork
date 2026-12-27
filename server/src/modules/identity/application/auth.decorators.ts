@@ -11,10 +11,10 @@ import type {
   UserRole,
 } from "../identity.facade";
 
-export const REQUIRED_ROLES_KEY = "den:required_roles";
-export const REQUIRED_PERMISSIONS_KEY = "den:required_permissions";
-export const REQUIRED_SCOPE_KEY = "den:required_scope";
-export const REQUIRED_OAUTH_SCOPES_KEY = "den:required_oauth_scopes";
+export const REQUIRED_ROLES_KEY = "cowork:required_roles";
+export const REQUIRED_PERMISSIONS_KEY = "cowork:required_permissions";
+export const REQUIRED_SCOPE_KEY = "cowork:required_scope";
+export const REQUIRED_OAUTH_SCOPES_KEY = "cowork:required_oauth_scopes";
 
 export interface AuthenticatedFastifyRequest extends FastifyRequest {
   principal?: AuthPrincipal;

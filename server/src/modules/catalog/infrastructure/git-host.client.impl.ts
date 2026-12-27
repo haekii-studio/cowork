@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
+import dns from "node:dns/promises";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Injectable } from "@nestjs/common";
@@ -147,9 +149,28 @@ export class GitHostClientImpl implements GitHostClientPort {
       branch: string;
     },
   ): Promise<FetchedGitRepoAssets> {
-    await GitHostClientImpl.validateTargetUrl(params.cloneUrl, params.allowPrivateNetwork);
+    const cloneParsed = await GitHostClientImpl.validateTargetUrl(
+      params.cloneUrl,
+      params.allowPrivateNetwork,
+    );
+    const baseParsed = new URL(params.baseUrl);
+    const expectedCloneOrigin =
+      params.provider === "github" && baseParsed.hostname.toLowerCase() === "api.github.com"
+        ? "https://github.com"
+        : baseParsed.origin;
+    if (cloneParsed.origin !== expectedCloneOrigin) {
+      throw new SsrfGuardError(
+        "blocked",
+        `저장소 클론 URL 출처(${cloneParsed.origin})가 연결된 Git 서버 출처(${expectedCloneOrigin})와 일치하지 않습니다.`,
+      );
+    }
 
-    const workdirRoot = path.resolve(getEnv().DEN_SYNC_WORKDIR);
+    const branch = params.branch.trim();
+    if (!branch || branch.startsWith("-")) {
+      throw new Error("유효하지 않은 Git 브랜치 이름입니다.");
+    }
+
+    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
     const safeSlug = params.repoFullName.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 48);
     const targetDir = path.join(
@@ -157,25 +178,30 @@ export class GitHostClientImpl implements GitHostClientPort {
       `git-${safeSlug}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
     );
 
-    // 토큰을 clone URL에 넣지 않고 http.extraHeader로 전달해 프로세스 인수·오류 로그 노출을 최소화한다.
+    // 토큰을 CLI 인자나 URL에 노출하지 않고 GIT_CONFIG_* 환경변수로 http.extraHeader를 전달합니다.
     const authHeader = GitHostClientImpl.buildGitCloneAuthHeader(params.provider, params.token);
     const cloneArgs = [
-      "-c",
-      `http.extraHeader=${authHeader}`,
       "clone",
       "--depth",
       "1",
       "--branch",
-      params.branch,
+      branch,
       "--single-branch",
-      params.cloneUrl,
+      "--",
+      cloneParsed.toString(),
       targetDir,
     ];
 
     try {
       await GitHostClientImpl.execFileAsync("git", cloneArgs, {
         timeout: GitHostClientImpl.CLONE_TIMEOUT_MS,
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+          GIT_CONFIG_COUNT: "1",
+          GIT_CONFIG_KEY_0: "http.extraHeader",
+          GIT_CONFIG_VALUE_0: authHeader,
+        },
       });
 
       const { stdout: shaOut } = await GitHostClientImpl.execFileAsync(
@@ -224,12 +250,57 @@ export class GitHostClientImpl implements GitHostClientPort {
     if (parsed.username || parsed.password) {
       throw new SsrfGuardError("blocked", "인증 정보가 포함된 URL은 허용되지 않습니다.");
     }
-    const host = parsed.hostname.toLowerCase();
-    // 사내망 셀프호스트를 허용하더라도 클라우드 메타데이터 엔드포인트는 항상 차단한다.
+    const rawHost = parsed.hostname.toLowerCase();
+    const host = rawHost.startsWith("[") && rawHost.endsWith("]") ? rawHost.slice(1, -1) : rawHost;
+    // 사내망 셀프호스트를 허용하더라도 클라우드 메타데이터 호스트와 169.254.0.0/16 대역은 항상 차단한다.
     if (GitHostClientImpl.ALWAYS_BLOCKED_METADATA_HOSTS.has(host)) {
       throw new SsrfGuardError("blocked", "클라우드 메타데이터 호스트는 허용되지 않습니다.");
     }
+    if (net.isIP(host) !== 0) {
+      if (GitHostClientImpl.isMetadataIp(host)) {
+        throw new SsrfGuardError("blocked", "클라우드 메타데이터 IP 대역은 허용되지 않습니다.");
+      }
+      return parsed;
+    }
+
+    let records: Array<{ address: string; family: number }>;
+    try {
+      records = await dns.lookup(host, { all: true, verbatim: true });
+    } catch {
+      throw new SsrfGuardError("dns_failed", "대상 호스트의 DNS 주소를 확인할 수 없습니다.");
+    }
+    if (records.length === 0) {
+      throw new SsrfGuardError("blocked", "대상 호스트의 주소를 확인할 수 없습니다.");
+    }
+    for (const record of records) {
+      if (GitHostClientImpl.isMetadataIp(record.address)) {
+        throw new SsrfGuardError("blocked", "클라우드 메타데이터 IP 대역은 허용되지 않습니다.");
+      }
+    }
     return parsed;
+  }
+
+  private static isMetadataIp(rawIp: string): boolean {
+    const stripped = rawIp.trim().toLowerCase();
+    const ip = stripped.includes("%") ? stripped.slice(0, stripped.indexOf("%")) : stripped;
+    if (net.isIP(ip) === 4) {
+      const [a, b] = ip.split(".").map(Number);
+      return a === 169 && b === 254;
+    }
+    const mappedDotted = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i.exec(ip);
+    if (mappedDotted?.[1]) {
+      const [a, b] = mappedDotted[1].split(".").map(Number);
+      return a === 169 && b === 254;
+    }
+    const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(ip);
+    if (mappedHex?.[1]) {
+      return parseInt(mappedHex[1], 16) === 0xa9fe;
+    }
+    const fullMapped = /^(?:0+:){5}ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(ip);
+    if (fullMapped?.[1]) {
+      return parseInt(fullMapped[1], 16) === 0xa9fe;
+    }
+    return false;
   }
 
   private static async requestJson(
@@ -351,7 +422,7 @@ export class GitHostClientImpl implements GitHostClientPort {
   private static buildHeaders(provider: GitProvider, token: string): Record<string, string> {
     const base: Record<string, string> = {
       Accept: "application/json",
-      "User-Agent": "Co-op-Git-Sync/1.0",
+      "User-Agent": "Cowork-Git-Sync/1.0",
     };
     if (provider === "github") {
       base.Accept = "application/vnd.github+json";
@@ -613,24 +684,32 @@ export class GitHostClientImpl implements GitHostClientPort {
 
   private static discoverApps(repoRoot: string): DiscoveredAppAsset[] {
     const found: DiscoveredAppAsset[] = [];
-    const rootManifest = path.join(repoRoot, "coop-app.json");
-    if (fs.existsSync(rootManifest) && fs.statSync(rootManifest).isFile()) {
-      found.push({
-        sourcePath: "coop-app.json",
-        rawJson: fs.readFileSync(rootManifest, "utf8"),
-      });
+    const manifestCandidates = ["cowork-app.json", "coop-app.json"] as const;
+
+    for (const filename of manifestCandidates) {
+      const rootManifest = path.join(repoRoot, filename);
+      if (fs.existsSync(rootManifest) && fs.statSync(rootManifest).isFile()) {
+        found.push({
+          sourcePath: filename,
+          rawJson: fs.readFileSync(rootManifest, "utf8"),
+        });
+        break;
+      }
     }
 
     const appsDir = path.join(repoRoot, "apps");
     if (fs.existsSync(appsDir) && fs.statSync(appsDir).isDirectory()) {
       for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
-        const manifestPath = path.join(appsDir, entry.name, "coop-app.json");
-        if (fs.existsSync(manifestPath) && fs.statSync(manifestPath).isFile()) {
-          found.push({
-            sourcePath: `apps/${entry.name}/coop-app.json`,
-            rawJson: fs.readFileSync(manifestPath, "utf8"),
-          });
+        for (const filename of manifestCandidates) {
+          const manifestPath = path.join(appsDir, entry.name, filename);
+          if (fs.existsSync(manifestPath) && fs.statSync(manifestPath).isFile()) {
+            found.push({
+              sourcePath: `apps/${entry.name}/${filename}`,
+              rawJson: fs.readFileSync(manifestPath, "utf8"),
+            });
+            break;
+          }
         }
       }
     }

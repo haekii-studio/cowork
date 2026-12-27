@@ -1,0 +1,56 @@
+import { assistantApi, llmProvidersApi } from "./ai-api";
+import {
+  authApi,
+  brandingApi,
+  groupsApi,
+  invitationsApi,
+  oauthApi,
+  rolesApi,
+  teamsApi,
+} from "./auth-api";
+import { catalogApi, feedApi, gitApi, ontologyApi } from "./knowledge-api";
+import { adminMessagingApi, messagingApi } from "./messaging-api";
+import {
+  appsApi,
+  mcpApi,
+  notificationsApi,
+  projectsApi,
+  securityAuditApi,
+  smtpApi,
+  storageApi,
+  tokensApi,
+} from "./platform-api";
+
+export {
+  brandingQueryOptions,
+  coworkQueryKeys,
+  DEFAULT_BRANDING,
+  meQueryOptions,
+} from "./query-keys";
+
+/** 도메인별로 분할된 API 모듈을 통합 공개하는 진입점입니다. */
+export const coworkApi = {
+  branding: brandingApi,
+  auth: authApi,
+  invitations: invitationsApi,
+  roles: rolesApi,
+  teams: teamsApi,
+  groups: groupsApi,
+  oauth: oauthApi,
+  apps: appsApi,
+  notifications: notificationsApi,
+  smtp: smtpApi,
+  storage: storageApi,
+  securityAudit: securityAuditApi,
+  ontology: ontologyApi,
+  catalog: catalogApi,
+  git: gitApi,
+  projects: projectsApi,
+  tokens: tokensApi,
+  mcp: mcpApi,
+  feed: feedApi,
+  llmProviders: llmProvidersApi,
+  assistant: assistantApi,
+  messaging: messagingApi,
+  adminMessaging: adminMessagingApi,
+};

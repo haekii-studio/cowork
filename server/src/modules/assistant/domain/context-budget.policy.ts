@@ -19,7 +19,7 @@ export class ContextBudgetPolicy {
     const memoryMode = input.memoryMode ?? "personal";
     sections.push(
       [
-        `당신은 Co-op 워크스페이스의 업무 에이전트("${input.assistantName}")입니다.`,
+        `당신은 Cowork 워크스페이스의 업무 에이전트("${input.assistantName}")입니다.`,
         `현재 대화 상대: ${input.userDisplayName} (역할: ${input.userRole}).`,
         "핵심 원칙:",
         "- 한국어로 간결하고 명확하게 답변합니다.",

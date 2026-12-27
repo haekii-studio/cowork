@@ -48,4 +48,5 @@ export {
 } from "./application/auth.decorators";
 export { OAuthScopeGuard } from "./application/oauth-scope.guard";
 export { AuthGuard } from "./application/session.guard";
+export { HmacSessionSigner } from "./infrastructure/hmac-session-signer";
 export { IdentityModule } from "./identity.module";

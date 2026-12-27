@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import { escapeLikePattern } from "../../../shared/persistence/escape-like";
 import {
   ontologyEntities,
   ontologyRelations,
@@ -42,12 +43,12 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       conditions.push(eq(ontologyEntities.status, params.status));
     }
     if (params.q && params.q.trim().length > 0) {
-      const pattern = `%${params.q.trim()}%`;
+      const pattern = `%${escapeLikePattern(params.q.trim())}%`;
       conditions.push(
         or(
-          ilike(ontologyEntities.entityKey, pattern),
-          ilike(ontologyEntities.title, pattern),
-          ilike(ontologyEntities.searchText, pattern),
+          sql`${ontologyEntities.entityKey} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${ontologyEntities.title} ILIKE ${pattern} ESCAPE '\\'`,
+          sql`${ontologyEntities.searchText} ILIKE ${pattern} ESCAPE '\\'`,
         )!,
       );
     }
@@ -301,29 +302,46 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   }
 
   async getStats(): Promise<OntologyStatsView> {
-    const rows = await this.tx
-      .current()
-      .select({
-        namespace: ontologyEntities.namespace,
-        status: ontologyEntities.status,
-      })
-      .from(ontologyEntities)
-      .where(isNull(ontologyEntities.deletedAt));
+    const [statusRows, namespaceRows] = await Promise.all([
+      this.tx
+        .current()
+        .select({
+          status: ontologyEntities.status,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(ontologyEntities)
+        .where(isNull(ontologyEntities.deletedAt))
+        .groupBy(ontologyEntities.status),
+      this.tx
+        .current()
+        .select({
+          namespace: ontologyEntities.namespace,
+          count: sql<number>`COUNT(*)::int`,
+        })
+        .from(ontologyEntities)
+        .where(isNull(ontologyEntities.deletedAt))
+        .groupBy(ontologyEntities.namespace),
+    ]);
 
     const byStatus: Record<OntologyStatus, number> = {
       verified: 0,
       inferred: 0,
       "needs-review": 0,
     };
-    const byNamespace: Record<string, number> = {};
+    let total = 0;
+    for (const row of statusRows) {
+      const count = Number(row.count ?? 0);
+      byStatus[row.status] = count;
+      total += count;
+    }
 
-    for (const row of rows) {
-      byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
-      byNamespace[row.namespace] = (byNamespace[row.namespace] ?? 0) + 1;
+    const byNamespace: Record<string, number> = {};
+    for (const row of namespaceRows) {
+      byNamespace[row.namespace] = Number(row.count ?? 0);
     }
 
     return {
-      total: rows.length,
+      total,
       byStatus,
       byNamespace,
     };

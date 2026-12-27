@@ -108,6 +108,7 @@ export class CatalogItemController {
     void reply
       .header("Content-Type", file.mimeType)
       .header("Content-Disposition", `${disposition}; filename="${safeFilename}"`)
+      .header("Content-Security-Policy", "sandbox; default-src 'none'")
       .header("ETag", `"${file.contentHash}"`)
       .header("Cache-Control", "private, max-age=300")
       .header("X-Content-Type-Options", "nosniff")

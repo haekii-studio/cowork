@@ -1,0 +1,1583 @@
+export type UserRole = "owner" | "admin" | "member";
+export type PermissionKey =
+  | "settings.read"
+  | "settings.manage"
+  | "directory.read"
+  | "directory.manage"
+  | "roles.read"
+  | "roles.manage"
+  | "audit.read"
+  | "agents.use"
+  | "agents.manage"
+  | "apps.use"
+  | "apps.publish"
+  | "apps.approve"
+  | "knowledge.read"
+  | "knowledge.propose"
+  | "knowledge.write";
+
+export type PermissionDomainId =
+  | "settings"
+  | "directory"
+  | "roles"
+  | "audit"
+  | "agents"
+  | "apps"
+  | "knowledge";
+
+export type PermissionGroupId = "org" | "collab" | "apps" | "ontology";
+export type AiQuotaStatus = "ok" | "warn_80" | "warn_100" | "blocked";
+
+export interface PermissionLevelMeta {
+  id: string;
+  label: string;
+  keys: PermissionKey[];
+  tier: 0 | 1 | 2 | 3;
+}
+
+export interface PermissionDomainMeta {
+  id: PermissionDomainId;
+  label: string;
+  description: string;
+  icon: string;
+  levels: PermissionLevelMeta[];
+}
+
+export interface PermissionDefinition {
+  key: PermissionKey;
+  group: PermissionGroupId;
+  domain: PermissionDomainId;
+  title: string;
+  description: string;
+  implies: PermissionKey[];
+}
+
+export interface PermissionGroupMeta {
+  id: PermissionGroupId;
+  label: string;
+  description: string;
+}
+
+export interface PermissionCatalogView {
+  domains: PermissionDomainMeta[];
+  groups: PermissionGroupMeta[];
+  permissions: PermissionDefinition[];
+}
+
+export interface MemberRoleBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isSystem: boolean;
+}
+
+export interface MemberTeamBadgeView {
+  id: string;
+  slug: string;
+  name: string;
+  isPrimary: boolean;
+}
+
+export interface AiUsageSummaryView {
+  monthKey: string;
+  orgInputTokens: number;
+  orgOutputTokens: number;
+  orgTotalTokens: number;
+  orgEstimatedCostUsd: number;
+  personalInputTokens: number;
+  personalOutputTokens: number;
+  personalTotalTokens: number;
+  personalEstimatedCostUsd: number;
+  monthlyTokenLimit: number | null;
+  quotaEnforceHardBlock: boolean;
+  usagePercent: number;
+  status: AiQuotaStatus;
+}
+export type OntologyNamespace =
+  | "infra"
+  | "secret"
+  | "product"
+  | "policy"
+  | "role"
+  | "glossary"
+  | "hr";
+export type OntologyDomainGroup =
+  | "domains"
+  | "accounts"
+  | "secrets"
+  | "products"
+  | "policies"
+  | "roles"
+  | "glossary"
+  | "hr";
+export type OntologyStatus = "verified" | "inferred" | "needs-review";
+export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle" | "app";
+export type CatalogRuntime = "workspace" | "assistant" | "universal";
+export type ContextBindingMode = "tracked" | "frozen";
+export type ContextDriftStatus = "up_to_date" | "outdated" | "drifted" | "frozen";
+export type CatalogProposalStatus = "pending" | "approved" | "rejected";
+export type CatalogVisibility = "public" | "org_private";
+export type CatalogSourceOrigin = "official" | "org" | "external";
+export type CatalogAudience = "dev" | "ops" | "docs" | "all";
+export type PatScope =
+  | "mcp:read"
+  | "ontology:read"
+  | "ontology:propose"
+  | "ontology:write"
+  | "catalog:read"
+  | "catalog:write"
+  | "projects:write";
+
+export interface CursorSlice<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export type DeviceType = "desktop" | "mobile" | "tablet";
+
+export interface UserView {
+  id: string;
+  email: string;
+  displayName: string;
+  title?: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+  presenceStatus?: PresenceStatus;
+  statusMessage?: string;
+  statusClearLabel?: string;
+  role: UserRole;
+  roleIds?: string[];
+  roles?: MemberRoleBadgeView[];
+  permissions?: PermissionKey[];
+  teams?: MemberTeamBadgeView[];
+  primaryTeamId?: string | null;
+  teamsEnabled?: boolean;
+  isActive: boolean;
+  activeSessionCount?: number;
+  monthlyTokenLimit?: number | null;
+  quotaEnforceHardBlock?: boolean;
+  aiUsage?: AiUsageSummaryView;
+  createdAt: string;
+}
+
+export interface MemberDetailView extends UserView {
+  sessions: UserSessionsListView;
+  aiUsage: AiUsageSummaryView;
+  emailMfaEnabledByOrg: boolean;
+}
+
+export interface RoleView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  position: number;
+  isSystem: boolean;
+  permissions: PermissionKey[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamLeadView {
+  id: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+}
+
+export interface TeamMemberView {
+  userId: string;
+  displayName: string;
+  email: string;
+  title: string;
+  isActive: boolean;
+  isPrimary: boolean;
+}
+
+export interface TeamView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  colorHex?: string;
+  icon?: string | null;
+  parentId: string | null;
+  leadUserId: string | null;
+  leadUser: TeamLeadView | null;
+  position: number;
+  depth: number;
+  members: TeamMemberView[];
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamsListView {
+  teamsEnabled: boolean;
+  items: TeamView[];
+}
+
+export interface UserSessionView {
+  id: string;
+  deviceId: string;
+  deviceName: string;
+  deviceType: DeviceType;
+  os: string;
+  browser: string;
+  ipAddress: string | null;
+  isCurrent: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+}
+
+export interface UserSessionsListView {
+  maxDevices: number;
+  items: UserSessionView[];
+}
+
+export interface LoginMfaChallengeView {
+  mfaRequired: true;
+  mfaToken: string;
+  email: string;
+  delivered: boolean;
+  expiresInSeconds: number;
+  devCode?: string;
+}
+
+export interface LoginDeviceLimitChallengeView {
+  mfaRequired?: false;
+  deviceLimitExceeded: true;
+  challengeToken: string;
+  maxDevices: number;
+  currentDevice: {
+    deviceName: string;
+    deviceType: DeviceType;
+    os: string;
+    browser: string;
+    ipAddress: string | null;
+  };
+  activeSessions: UserSessionView[];
+}
+
+export interface BearerSessionTokensView {
+  accessToken?: string;
+  expiresAt?: string;
+  sessionId?: string;
+}
+
+export interface WsTicketView {
+  ticket: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+}
+
+export type AuthUserWithOptionalTokenView = UserView & BearerSessionTokensView;
+
+export type LoginResponseView =
+  | (AuthUserWithOptionalTokenView & { mfaRequired?: false; deviceLimitExceeded?: false })
+  | LoginMfaChallengeView
+  | LoginDeviceLimitChallengeView;
+
+export interface PatView {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  scopes: PatScope[];
+  allowedProjectIds: string[] | null;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface ProjectView {
+  id: string;
+  slug: string;
+  name: string;
+  repoSlug: string | null;
+  ontologyProductKey: string | null;
+  markerToken: string;
+  visibility: "public" | "private" | "internal";
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectSnippets {
+  mcpJson: Record<string, unknown>;
+  markerJson: {
+    schemaVersion: 1;
+    project: string;
+    markerToken: string;
+  };
+}
+
+export interface OntologyStatsView {
+  total: number;
+  byStatus: Record<OntologyStatus, number>;
+  byNamespace: Record<string, number>;
+}
+
+export interface OntologyEntitySummary {
+  id: string;
+  entityKey: string;
+  namespace: OntologyNamespace;
+  domainGroup: OntologyDomainGroup;
+  title: string;
+  summary: string;
+  status: OntologyStatus;
+  currentRevisionNo: number;
+  updatedAt: string;
+}
+
+export interface OntologyRelationEdge {
+  fromEntityKey: string;
+  fromDomainGroup: OntologyDomainGroup;
+  toEntityKey: string;
+  toDomainGroup: OntologyDomainGroup;
+  relationType: string;
+  sourceField: string;
+}
+
+export interface OntologyEntityDetail extends OntologyEntitySummary {
+  attributes: Record<string, unknown>;
+  outgoingRelations: OntologyRelationEdge[];
+  incomingRelations: OntologyRelationEdge[];
+  createdAt: string;
+}
+
+export interface RevisionView {
+  id: string;
+  revisionNo: number;
+  changeType: string;
+  statusSnapshot: OntologyStatus;
+  attributesSnapshot: Record<string, unknown>;
+  diffSummary: string | null;
+  reason: string | null;
+  actorId: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+}
+
+export interface ImpactReport {
+  rootEntityKey: string;
+  rootTitle: string;
+  directEntities: Array<{
+    entityKey: string;
+    title: string;
+    domainGroup: OntologyDomainGroup;
+    status: OntologyStatus;
+    depth: number;
+    viaRelationType: string;
+    viaSourceField: string;
+    path: string[];
+  }>;
+  transitiveEntities: Array<{
+    entityKey: string;
+    title: string;
+    domainGroup: OntologyDomainGroup;
+    status: OntologyStatus;
+    depth: number;
+    viaRelationType: string;
+    viaSourceField: string;
+    path: string[];
+  }>;
+  impactedAssets: Array<{
+    assetType: "guide" | "skill" | "mcp" | "bundle" | "app" | "feed_source";
+    canonicalKey: string;
+    title: string;
+    refField: string;
+    viaEntityKey: string;
+    depth: number;
+  }>;
+}
+
+export interface YamlImportResult {
+  created: number;
+  updated: number;
+  warnings: string[];
+  entityKeys: string[];
+}
+
+export interface CatalogItemSummary {
+  id: string;
+  itemType: CatalogItemType;
+  slug: string;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  visibility: CatalogVisibility;
+  origin: "local" | "synced";
+  sourceOrigin?: CatalogSourceOrigin;
+  sourceRepoId?: string | null;
+  sourcePath?: string | null;
+  audience: CatalogAudience;
+  runtime: CatalogRuntime;
+  autonomy: "advisory" | "draft" | "execute" | null;
+  tier: "core" | "domain" | "product" | null;
+  status: OntologyStatus;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  screenshots: string[];
+  tags: string[];
+  updatedAt: string;
+}
+
+export interface CatalogSkillFileSummary {
+  relPath: string;
+  contentHash: string;
+  blobSha256: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  isBinary: boolean;
+  executable: boolean;
+  lineCount: number;
+  downloadUrl: string;
+  updatedAt: string;
+}
+
+export interface IncomingSkillFileInput {
+  relPath: string;
+  content?: string;
+  contentBase64?: string;
+  mimeType?: string;
+  isBinary?: boolean;
+  executable?: boolean;
+}
+
+export interface CatalogItemDetail extends CatalogItemSummary {
+  feedSourceId: string | null;
+  screenshots: string[];
+  activation: Record<string, unknown>;
+  spec: Record<string, unknown>;
+  contentBody: string | null;
+  refs: Array<{ targetEntityKey: string; refField: string }>;
+  files: CatalogSkillFileSummary[];
+  bundleMembers: CatalogItemSummary[];
+  createdAt: string;
+}
+
+export interface CatalogSkillFileDetail extends CatalogSkillFileSummary {
+  content: string | null;
+}
+
+export interface FeedSourceView {
+  id: string;
+  slug: string;
+  name: string;
+  repoUrl: string;
+  gitRef: string;
+  paths: string[];
+  productEntityKey: string | null;
+  visibility: CatalogVisibility;
+  enabled: boolean;
+  lastSyncedCommit: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: "idle" | "syncing" | "success" | "failed";
+  lastSyncError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SyncFeedResult {
+  sourceSlug: string;
+  commitSha: string;
+  importedCount: number;
+  skippedCount: number;
+  warnings: string[];
+}
+
+export type McpGuardMode = "project_query" | "marker_verified" | "initialize_open" | "rejected";
+export type McpAuditStatus = "ok" | "denied" | "error";
+
+export interface McpAuditLogView {
+  id: string;
+  traceId: string;
+  userId: string | null;
+  patId: string | null;
+  projectSlug: string | null;
+  guardMode: McpGuardMode;
+  method: string;
+  targetName: string | null;
+  status: McpAuditStatus;
+  latencyMs: number;
+  createdAt: string;
+}
+
+export type FeedAuthorType = "user" | "agent" | "system";
+export type FeedAvatarStyle = "bite" | "glyph" | "aura" | "pastel" | "tile";
+export type FeedPostKind = "post" | "agent_report" | "announcement" | "approval_notice";
+export type FeedVisibility = "org" | "project" | "admin_only";
+export type FeedReactionEmoji = "thumbs_up" | "heart" | "sparkles" | "rocket" | "eyes";
+
+export interface FeedMediaAttachment {
+  url: string;
+  alt: string;
+  mimeType?: string;
+}
+
+export interface FeedLinkPreview {
+  url: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  siteName: string | null;
+  hostname: string;
+}
+
+export interface FeedReactionSummaryView {
+  emoji: FeedReactionEmoji;
+  count: number;
+  reactedByMe: boolean;
+}
+
+export interface FeedPostView {
+  id: string;
+  authorType: FeedAuthorType;
+  authorUserId: string | null;
+  authorName: string;
+  authorHandle: string;
+  authorAvatarStyle: FeedAvatarStyle;
+  authorBadge: string | null;
+  postKind: FeedPostKind;
+  visibility: FeedVisibility;
+  projectId: string | null;
+  projectSlug: string | null;
+  projectName: string | null;
+  title: string;
+  body: string;
+  media: FeedMediaAttachment[];
+  linkPreviews: FeedLinkPreview[];
+  entityRefs: string[];
+  tags: string[];
+  pinned: boolean;
+  reactions: FeedReactionSummaryView[];
+  canDelete: boolean;
+  canPin: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UploadedMediaView {
+  filename: string;
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export type LlmProviderType = "openai" | "anthropic" | "google" | "openai_compatible";
+export type AssistantScope = "personal" | "team" | "org";
+export type AssistantEquipmentType = "skill" | "mcp";
+export type AssistantMemoryCategory = "preference" | "fact" | "workflow" | "project";
+export type AssistantApprovalStatus = "pending" | "executed" | "rejected" | "failed";
+
+export interface BotRoutineConfig {
+  id: string;
+  title: string;
+  prompt: string;
+  schedule: string;
+  postToFeed: boolean;
+  enabled: boolean;
+  lastRunAt: string | null;
+}
+
+export interface LlmProviderView {
+  id: string;
+  name: string;
+  providerType: LlmProviderType;
+  baseUrl: string | null;
+  defaultModel: string;
+  apiKeyHint: string;
+  isDefault: boolean;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AvailableLlmProviderOptionView {
+  id: string;
+  name: string;
+  providerType: LlmProviderType;
+  defaultModel: string;
+  isDefault: boolean;
+}
+
+export interface ActiveLlmStatusView {
+  configured: boolean;
+  source: "database" | "env" | "none";
+  providerId: string | null;
+  providerName: string | null;
+  providerType: LlmProviderType | null;
+  model: string | null;
+}
+
+export interface AssistantEquipmentView {
+  id: string;
+  itemType: AssistantEquipmentType;
+  canonicalKey: string;
+  slug: string;
+  title: string;
+  description: string;
+  status: string;
+  transport: string | null;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export type AgentEngine = "builtin" | "claude_code" | "codex" | "custom_acp";
+export type AgentThinkingLevel = "꺼짐" | "낮음" | "보통" | "높음";
+export type AgentInvokeScope = "전체" | "지정 팀" | "초대 방";
+
+export interface AgentCoreConnections {
+  knowledge: boolean;
+  feed: boolean;
+  memory: boolean;
+}
+
+export interface AssistantProfileView {
+  id: string;
+  scope: AssistantScope;
+  ownerUserId: string;
+  name: string;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarUrl: string | null;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
+  routines: BotRoutineConfig[];
+  isDefault: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  systemInstructions: string;
+  preferredProviderId: string | null;
+  preferredModel: string | null;
+  activeLlm: ActiveLlmStatusView;
+  availableProviders: AvailableLlmProviderOptionView[];
+  equipments: AssistantEquipmentView[];
+  pendingApprovalCount: number;
+  memoryCount: number;
+  updatedAt: string;
+}
+
+export interface AssistantMemoryView {
+  id: string;
+  profileId: string | null;
+  category: AssistantMemoryCategory;
+  content: string;
+  importance: number;
+  sourceThreadId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssistantToolCallRecord {
+  callId: string;
+  toolName: string;
+  source: "core" | "mcp";
+  args: Record<string, unknown>;
+  resultPreview: string;
+  status: "ok" | "approval_required" | "error";
+}
+
+export interface AssistantMessageView {
+  id: string;
+  seq: number;
+  role: "user" | "assistant";
+  content: string;
+  toolCalls: AssistantToolCallRecord[];
+  modelUsed: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
+  createdAt: string;
+}
+
+export interface AssistantApprovalView {
+  id: string;
+  threadId: string;
+  messageId: string | null;
+  toolName: string;
+  title: string;
+  summary: string;
+  toolArgs: Record<string, unknown>;
+  status: AssistantApprovalStatus;
+  resultSummary: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface AssistantThreadSummaryView {
+  id: string;
+  profileId: string;
+  title: string;
+  lastMessageAt: string;
+  createdAt: string;
+  pendingApprovalCount: number;
+}
+
+export interface AssistantThreadDetailView {
+  id: string;
+  profileId: string;
+  title: string;
+  rollingSummary: string;
+  lastMessageAt: string;
+  createdAt: string;
+  messages: AssistantMessageView[];
+  approvals: AssistantApprovalView[];
+}
+
+export interface BotDailyUsageView {
+  date: string;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
+  messageCount: number;
+}
+
+export interface BotModelUsageView {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
+  messageCount: number;
+}
+
+export interface BotStatsView {
+  profileId: string;
+  memoryCount: number;
+  memoryCapacityMax: number;
+  memoryCharsUsed: number;
+  memoryCharsMax: number;
+  threadCount: number;
+  messageCount: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalEstimatedCostUsd: number;
+  last30Days: BotDailyUsageView[];
+  byModel: BotModelUsageView[];
+}
+
+export interface RunRoutineResultView {
+  routineId: string;
+  output: string;
+  feedPostId: string | null;
+  ranAt: string;
+}
+
+export interface PublicBrandingView {
+  hostId?: string;
+  serverVersion?: string;
+  name: string;
+  tagline: string;
+  themeColor: string;
+  hasCustomLogo: boolean;
+  logoVersion: number;
+  logoUrl: string;
+  faviconUrl: string;
+  appleTouchIconUrl: string;
+  icon192Url: string;
+  icon512Url: string;
+  updatedAt: string;
+}
+
+export interface UploadBrandingLogoPayload {
+  logo: {
+    mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
+    dataBase64: string;
+  };
+  favicon: { mimeType: "image/png"; dataBase64: string };
+  appleTouchIcon: { mimeType: "image/png"; dataBase64: string };
+  icon192: { mimeType: "image/png"; dataBase64: string };
+  icon512: { mimeType: "image/png"; dataBase64: string };
+}
+
+export interface ContextRevisionFileView {
+  relPath: string;
+  content: string;
+  contentHash: string;
+}
+
+export interface CatalogRevisionView {
+  id: string;
+  catalogItemId: string;
+  version: string;
+  contentHash: string;
+  contentBody: string | null;
+  files: ContextRevisionFileView[];
+  changelog: string;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface ProjectContextBindingView {
+  id: string;
+  projectId: string;
+  catalogItemId: string;
+  canonicalKey: string;
+  itemType: CatalogItemType;
+  slug: string;
+  title: string;
+  targetPath: string;
+  lockedVersion: string;
+  latestVersion: string;
+  baseHash: string;
+  lastObservedHash: string | null;
+  mode: ContextBindingMode;
+  frozenReason: string | null;
+  driftStatus: ContextDriftStatus;
+  lastSyncedAt: string;
+  lastCheckedAt: string | null;
+  updatedAt: string;
+}
+
+export interface CatalogProposalSummaryView {
+  id: string;
+  targetItemId: string;
+  canonicalKey: string;
+  itemType: CatalogItemType;
+  slug: string;
+  itemTitle: string;
+  currentVersion: string;
+  sourceProjectId: string | null;
+  sourceProjectSlug: string | null;
+  sourceProjectName: string | null;
+  baseVersion: string;
+  summary: string;
+  status: CatalogProposalStatus;
+  publishedVersion: string | null;
+  reviewNote: string | null;
+  proposedBy: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface CatalogProposalDetailView extends CatalogProposalSummaryView {
+  currentContentBody: string | null;
+  currentFiles: ContextRevisionFileView[];
+  proposedContentBody: string | null;
+  proposedFiles: ContextRevisionFileView[];
+}
+
+// ============================================================================
+// 인앱 플랫폼 · 파운데이션 타입 (ADR 0007)
+// ============================================================================
+
+export type OAuthScope =
+  | "identity:read"
+  | "org:read"
+  | "notifications:write"
+  | "files:read"
+  | "files:write"
+  | "ontology:read"
+  | "ontology:propose"
+  | "catalog:read"
+  | "mcp:read";
+
+export type AppAuthMode = "none" | "oauth";
+export type AppInstallScope = "org" | "personal";
+export type AppCapability = "ui" | "mcp" | "a2ui";
+export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
+
+export interface PendingAppManifestUpdate {
+  title: string;
+  description: string;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  launchUrl: string;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  allowedOrigins: string[];
+  redirectUris: string[];
+  authMode: AppAuthMode;
+  requestedScopes: OAuthScope[];
+  capabilities: AppCapability[];
+  reasons: string[];
+  detectedCommit: string | null;
+  detectedAt: string;
+}
+
+export interface AppSummaryView {
+  id: string;
+  slug: string;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  visibility: CatalogVisibility;
+  sourceOrigin?: CatalogSourceOrigin;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  launchUrl: string;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  authMode: AppAuthMode;
+  capabilities?: AppCapability[];
+  approvalStatus?: AppApprovalStatus;
+  pendingManifest?: PendingAppManifestUpdate | null;
+  sourceRepoId?: string | null;
+  sourcePath?: string | null;
+  sourceDisconnected?: boolean;
+  sourceDisconnectedReason?: string | null;
+  requestedScopes: OAuthScope[];
+  allowedRoleIds?: string[];
+  allowedGroupIds: string[];
+  installedScopes: AppInstallScope[];
+  pinned: boolean;
+  favorited?: boolean;
+  favoritePosition?: number | null;
+  updatedAt: string;
+}
+
+export interface FavoriteAppItemView {
+  slug: string;
+  title: string;
+  iconUrl: string | null;
+  launchUrl: string;
+  authMode: AppAuthMode;
+  capabilities: AppCapability[];
+  position: number;
+}
+
+export interface AppDetailView extends AppSummaryView {
+  screenshots: string[];
+  allowedOrigins: string[];
+  oauthClientId: string | null;
+  createdAt: string;
+}
+
+export interface RegisteredAppView {
+  app: AppDetailView;
+  oauthCredentials: {
+    clientId: string;
+    clientSecret: string;
+  } | null;
+}
+
+export interface AdminAppNavItemView {
+  slug: string;
+  title: string;
+  iconUrl: string | null;
+  adminUrl: string;
+  allowedOrigins: string[];
+  authMode: AppAuthMode;
+  oauthClientId: string | null;
+  requestedScopes: OAuthScope[];
+}
+
+export interface OAuthAuthorizeDecidePayload {
+  clientId: string;
+  scopes: OAuthScope[];
+  codeChallenge: string;
+  codeChallengeMethod?: "S256";
+  redirectUri?: string;
+  resource?: string;
+  approve: boolean;
+}
+
+export interface OAuthClientPreviewView {
+  clientId: string;
+  name: string;
+  appSlug: string;
+  redirectUris: string[];
+  allowedScopes: OAuthScope[];
+  isDynamic: boolean;
+}
+
+export interface OAuthAuthorizeDecideView {
+  status: "authorized" | "consent_required";
+  code?: string;
+  clientId: string;
+  appSlug: string;
+  appName: string;
+  requestedScopes: OAuthScope[];
+  approvedScopes: OAuthScope[];
+}
+
+export interface OAuthGrantView {
+  id: string;
+  clientId: string;
+  appSlug: string;
+  appName: string;
+  approvedScopes: OAuthScope[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationView {
+  id: string;
+  appSlug: string | null;
+  title: string;
+  body: string;
+  deepLinkPath: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationListView {
+  unreadCount: number;
+  items: NotificationView[];
+}
+
+export interface GroupView {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  memberIds: string[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserInvitationView {
+  id: string;
+  email: string;
+  role: UserRole;
+  roleIds?: string[];
+  teamId?: string | null;
+  invitedBy: string;
+  status?: "pending" | "accepted" | "revoked" | "expired";
+  expiresAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatedInvitationView {
+  invitation: UserInvitationView;
+  inviteUrl: string;
+  delivered: boolean;
+}
+
+export interface PublicInvitationView {
+  email: string;
+  role: UserRole;
+  roleNames?: string[];
+  expiresAt: string;
+  valid: boolean;
+}
+
+export interface WorkspaceSmtpView {
+  enabled: boolean;
+  requireEmailMfa: boolean;
+  host: string | null;
+  port: number | null;
+  secure: boolean;
+  username: string | null;
+  hasPassword: boolean;
+  passwordHint: string | null;
+  fromAddress: string | null;
+  updatedAt: string;
+}
+
+export interface TestMailResultView {
+  delivered: boolean;
+  reason?: string;
+}
+
+export interface SecurityAuditLogView {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorDisplayName: string | null;
+  appSlug: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+// ============================================================================
+// 통합 메시징 · 첨부 · 자율 봇 스케줄 타입 (ADR 0008)
+// ============================================================================
+
+export type ChatRoomKind = "dm" | "group" | "bot_dm";
+export type ChatRoomType = "channel_public" | "channel_private" | "group";
+export type RoomNotifyMode = "all" | "mentions" | "mute";
+export type AgentApprovalPolicy = "ask_all" | "read_auto" | "trusted_read";
+export type AgentThinkingOverride = "꺼짐" | "낮음" | "보통" | "높음";
+export type ChatMemberType = "user" | "bot";
+export type ChatMemberRole = "owner" | "member";
+export type ChatSenderType = "user" | "bot" | "system";
+export type ChatMessageKind = "text" | "system" | "context_reset" | "proactive";
+export type ChatApprovalStatus = "pending" | "executed" | "rejected" | "failed";
+export type BotScheduleKind = "once" | "cron";
+export type BotScheduleLastStatus = "ok" | "failed" | "skipped";
+
+export interface ChatMention {
+  kind: "user" | "bot" | "entity";
+  id: string;
+  label: string;
+}
+
+export type PresenceStatus = "online" | "away" | "dnd" | "offline";
+export type GlobalNotifyLevel = "all" | "mentions" | "off";
+export type ComposerSendKey = "enter" | "ctrl_enter";
+export type TimelineDensity = "comfortable" | "compact";
+export type ClockFormat = "24h" | "12h";
+
+export interface UserPreferencesView {
+  bio: string;
+  timezone: string;
+  statusPresets: Array<{ id: string; label: string; clearLabel: string }>;
+  notificationPrefs: {
+    globalLevel: GlobalNotifyLevel;
+    dndEnabled: boolean;
+    dndStart: string;
+    dndEnd: string;
+    dndWeekends: boolean;
+    pushEnabled: boolean;
+    emailDigestEnabled: boolean;
+    approvalPriorityEnabled: boolean;
+    soundEnabled: boolean;
+    keywords: string[];
+  };
+  chatPrefs: {
+    sendKey: ComposerSendKey;
+    density: TimelineDensity;
+    clockFormat: ClockFormat;
+    linkPreviews: boolean;
+    codeWrap: boolean;
+    expandThinking: boolean;
+    showToolPayload: boolean;
+    showModelMeta: boolean;
+    allowedTools: Array<{
+      id: string;
+      toolName: string;
+      scopeLabel: string;
+      grantedDate: string;
+    }>;
+  };
+  presenceStatus: PresenceStatus;
+  statusMessage: string;
+  statusClearLabel: string;
+  statusUpdatedAt: string | null;
+  updatedAt: string;
+}
+
+export type StorageDriver = "local_cas" | "s3" | "r2" | "custom";
+
+export interface WorkspaceStorageView {
+  driver: StorageDriver;
+  bucket: string;
+  region: string;
+  endpoint: string;
+  accessKeyId: string;
+  hasSecretKey: boolean;
+  publicCdnUrl: string;
+  pathStyle: boolean;
+  updatedAt: string;
+}
+
+export interface TestStorageResultView {
+  ok: boolean;
+  message: string;
+}
+
+export interface DirectoryUserSummary {
+  id: string;
+  email: string;
+  displayName: string;
+  title?: string;
+  role: UserRole;
+  presenceStatus?: PresenceStatus;
+  statusMessage?: string;
+  statusClearLabel?: string;
+}
+
+export interface DirectoryBotSummary {
+  id: string;
+  scope: AssistantScope;
+  ownerUserId: string;
+  name: string;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarUrl: string | null;
+  handle?: string | null;
+  engine?: AgentEngine;
+  acpEndpoint?: string;
+  thinkingLevel?: AgentThinkingLevel;
+  invokeScope?: AgentInvokeScope;
+  coreConnections?: AgentCoreConnections;
+  disabledEquipmentKeys?: string[];
+  isDefault: boolean;
+}
+
+export interface RoomMemoryView {
+  id: string;
+  roomId: string;
+  profileId: string | null;
+  ownerUserId: string;
+  category: AssistantMemoryCategory;
+  content: string;
+  importance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MessagingDirectoryView {
+  users: DirectoryUserSummary[];
+  bots: DirectoryBotSummary[];
+}
+
+export interface ChatRoomMemberView {
+  id: string;
+  memberType: ChatMemberType;
+  role: ChatMemberRole;
+  userId: string | null;
+  botId: string | null;
+  botHandle?: string | null;
+  displayName: string;
+  email: string | null;
+  botScope: AssistantScope | null;
+  avatarShape: string | null;
+  avatarColor: string | null;
+  avatarUrl: string | null;
+  lastReadSeq: number;
+  joinedAt: string;
+}
+
+export interface ChatRoomSummaryView {
+  id: string;
+  kind: ChatRoomKind;
+  roomType?: ChatRoomType;
+  title: string;
+  description: string;
+  primaryBotId: string | null;
+  defaultBotIds?: string[];
+  overrideModel?: string | null;
+  overrideThinking?: AgentThinkingOverride | null;
+  approvalPolicy?: AgentApprovalPolicy;
+  retentionDays?: number;
+  avatarLabel: string;
+  avatarShape: string | null;
+  avatarColor: string | null;
+  avatarUrl: string | null;
+  isDefaultPersonalBot: boolean;
+  memberCount: number;
+  botCount: number;
+  lastSeq: number;
+  contextResetSeq: number;
+  lastReadSeq: number;
+  unreadCount: number;
+  pinned: boolean;
+  muted: boolean;
+  notifyMode?: RoomNotifyMode;
+  hidden?: boolean;
+  archived?: boolean;
+  lastMessagePreview: string;
+  lastMessageAt: string;
+  peerUserId: string | null;
+}
+
+export interface ChatMessageBookmarkView {
+  messageId: string;
+  roomId: string;
+  roomTitle: string;
+  senderName: string;
+  bodyText: string;
+  savedAt: string;
+}
+
+export interface AdminMessagingPolicyView {
+  defaultChannelIds: string[];
+  editWindowHours: number;
+  maxAttachmentMb: number;
+  linkPreviewEnabled: boolean;
+  approvalRoles: string[];
+  monthlyBudgetUsd: number;
+  currentMonthUsageUsd: number;
+  allowModelOverride: boolean;
+  updatedAt: string;
+}
+
+export interface ChatAttachmentView {
+  id: string;
+  roomId: string;
+  messageId: string | null;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  dominantColor?: string | null;
+  url: string;
+  thumbnailUrl?: string | null;
+  displayUrl?: string | null;
+  isImage: boolean;
+  createdAt: string;
+}
+
+export interface ChatReactionSummaryView {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+  userIds: string[];
+}
+
+export interface ChatReplyPreviewView {
+  id: string;
+  seq: number;
+  senderName: string;
+  bodyText: string;
+  deleted: boolean;
+}
+
+export interface ChatApprovalView {
+  id: string;
+  roomId: string;
+  messageId: string | null;
+  botId: string | null;
+  requestedByUserId: string;
+  decidedByUserId: string | null;
+  toolName: string;
+  title: string;
+  summary: string;
+  toolArgs: Record<string, unknown>;
+  status: ChatApprovalStatus;
+  resultSummary: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatMessageView {
+  id: string;
+  roomId: string;
+  seq: number;
+  clientMsgId: string | null;
+  senderType: ChatSenderType;
+  senderUserId: string | null;
+  senderBotId: string | null;
+  senderName: string;
+  senderAvatarShape: string | null;
+  senderAvatarColor: string | null;
+  senderAvatarUrl: string | null;
+  messageKind: ChatMessageKind;
+  bodyText: string;
+  bodyDoc: Record<string, unknown> | null;
+  replyTo: ChatReplyPreviewView | null;
+  mentions: ChatMention[];
+  toolCalls: AssistantToolCallRecord[];
+  modelUsed: string | null;
+  attachments: ChatAttachmentView[];
+  reactions: ChatReactionSummaryView[];
+  approvals: ChatApprovalView[];
+  createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+}
+
+export interface ChatMessagesPageView {
+  roomId: string;
+  items: ChatMessageView[];
+  hasMoreBefore: boolean;
+  oldestSeq: number | null;
+  newestSeq: number | null;
+}
+
+export interface SyncLocalRunResultView {
+  userMessage: ChatMessageView;
+  assistantMessage: ChatMessageView;
+  duplicate: boolean;
+}
+
+export interface ChatRoomDetailView extends ChatRoomSummaryView {
+  members: ChatRoomMemberView[];
+  pendingApprovals: ChatApprovalView[];
+  scheduleCount: number;
+}
+
+export interface BotScheduleView {
+  id: string;
+  roomId: string;
+  botId: string;
+  botName: string;
+  ownerUserId: string;
+  title: string;
+  prompt: string;
+  scheduleKind: BotScheduleKind;
+  cronExpr: string | null;
+  runAt: string | null;
+  timezone: string;
+  enabled: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastStatus: BotScheduleLastStatus | null;
+  lastError: string | null;
+  notifyOnComplete: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MessagingWsEvent =
+  | { type: "connected"; userId: string; serverTime: string }
+  | { type: "pong"; serverTime: string }
+  | { type: "room.updated"; roomId: string; removedUserId?: string | null }
+  | { type: "message.created"; roomId: string; message: ChatMessageView }
+  | { type: "message.deleted"; roomId: string; messageId: string }
+  | {
+      type: "reaction.updated";
+      roomId: string;
+      messageId: string;
+      reactions: ChatReactionSummaryView[];
+    }
+  | { type: "typing"; roomId: string; userId: string; displayName: string; isTyping: boolean }
+  | { type: "read.updated"; roomId: string; userId: string; lastReadSeq: number }
+  | {
+      type: "bot.start";
+      roomId: string;
+      runId: string;
+      botId: string;
+      botName: string;
+      triggerType?: "dm" | "mention" | "schedule";
+    }
+  | { type: "bot.delta"; roomId: string; runId: string; botId: string; text: string }
+  | {
+      type: "bot.tool";
+      roomId: string;
+      runId: string;
+      botId: string;
+      toolCall: AssistantToolCallRecord;
+    }
+  | { type: "bot.approval"; roomId: string; runId: string; approval: ChatApprovalView }
+  | {
+      type: "bot.done";
+      roomId: string;
+      runId: string;
+      botId: string;
+      message: ChatMessageView;
+    }
+  | { type: "bot.error"; roomId: string; runId: string; botId: string; error: string }
+  | { type: "approval.updated"; roomId: string; approval: ChatApprovalView }
+  | { type: "schedule.updated"; roomId: string; schedule: BotScheduleView }
+  | { type: "schedule.deleted"; roomId: string; scheduleId: string }
+  | { type: "notification.created"; notification: NotificationView };
+
+// ============================================================================
+// Cowork 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)
+// ============================================================================
+
+export type GitProvider = "github" | "gitlab" | "gitea";
+export type GitAuthMethod = "pat" | "github_app";
+export type GitRepoSyncStatus = "idle" | "syncing" | "success" | "failed";
+
+export interface GitRepoSyncSummary {
+  skills: number;
+  guides: number;
+  apps: number;
+  appsPendingInstall: number;
+  appsPendingReapproval: number;
+  ontology: number;
+}
+
+export interface GitConnectionRepoView {
+  id: string;
+  connectionId: string;
+  repoFullName: string;
+  cloneUrl: string;
+  webUrl: string;
+  defaultBranch: string;
+  isPrivate: boolean;
+  enabled: boolean;
+  lastSyncedCommit: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: GitRepoSyncStatus;
+  lastSyncError: string | null;
+  lastSyncSummary: GitRepoSyncSummary;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GitConnectionView {
+  id: string;
+  name: string;
+  provider: GitProvider;
+  authMethod: GitAuthMethod;
+  baseUrl: string;
+  allowPrivateNetwork: boolean;
+  tokenHint: string;
+  appId: string | null;
+  installationId: string | null;
+  webhookUrl: string;
+  webhookSecretHint: string;
+  enabled: boolean;
+  pollIntervalSeconds: number;
+  verifiedAccount: string | null;
+  verifiedAt: string | null;
+  lastError: string | null;
+  repos: GitConnectionRepoView[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatedGitConnectionView {
+  connection: GitConnectionView;
+  webhookSecret: string;
+}
+
+export interface RotatedWebhookSecretView {
+  connectionId: string;
+  webhookUrl: string;
+  webhookSecret: string;
+  webhookSecretHint: string;
+}
+
+export interface VerifyGitConnectionResultView {
+  ok: boolean;
+  account: string | null;
+  apiHint: string | null;
+  errorCode?:
+    | "SSRF_BLOCKED"
+    | "REDIRECT_DETECTED"
+    | "NON_JSON_RESPONSE"
+    | "UNAUTHORIZED"
+    | "FORBIDDEN"
+    | "NOT_FOUND"
+    | "NETWORK_ERROR";
+  errorMessage?: string;
+}
+
+export interface RemoteGitRepositoryItem {
+  repoFullName: string;
+  cloneUrl: string;
+  webUrl: string;
+  defaultBranch: string;
+  isPrivate: boolean;
+  description: string | null;
+  updatedAt: string | null;
+  alreadyTracked: boolean;
+}
+
+export interface BrowseGitReposView {
+  items: RemoteGitRepositoryItem[];
+  hasMore: boolean;
+}
+
+export interface SyncGitRepoResultView {
+  repoId: string;
+  repoFullName: string;
+  commitSha: string;
+  summary: GitRepoSyncSummary;
+  warnings: string[];
+}

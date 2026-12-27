@@ -33,7 +33,7 @@ import {
   type OntologyFacade,
 } from "../src/modules/ontology";
 
-const TEST_PAT = "den_pat_test_token_1234567890abcdef";
+const TEST_PAT = "cowork_pat_test_token_1234567890abcdef";
 const TEST_MARKER = "proj_mk_valid_marker_token";
 
 describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스트", () => {
@@ -54,11 +54,13 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
 
     const identityFacade: IdentityFacade = {
       authenticatePat: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
+      authenticateBearerToken: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
       authenticateSessionToken: async () => null,
+      consumeWsTicket: async () => null,
       verifyOAuthAccessToken: async () => null,
       provisionOAuthClient: async (params) => ({
-        clientId: `den_app_${params.appSlug}`,
-        clientSecret: "den_sec_test",
+        clientId: `cowork_app_${params.appSlug}`,
+        clientSecret: "cowork_sec_test",
         appSlug: params.appSlug,
         allowedOrigins: [...params.allowedOrigins],
         allowedScopes: [...params.allowedScopes],
@@ -123,10 +125,10 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         markerToken: TEST_MARKER,
         mcpJson: {
           mcpServers: {
-            den: {
+            cowork: {
               type: "http",
               url: `http://localhost:3000/mcp?project=${slug}`,
-              headers: { Authorization: "Bearer ${DEN_PAT}" },
+              headers: { Authorization: "Bearer ${COWORK_PAT}" },
             },
           },
         },
@@ -398,7 +400,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 3,
         method: "tools/call",
         params: {
-          name: "den_project_context",
+          name: "cowork_project_context",
           arguments: {},
         },
       },
@@ -406,7 +408,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(deniedRes.statusCode).toBe(200);
     const deniedJson = deniedRes.json();
     expect(deniedJson.result.isError).toBe(true);
-    expect(deniedJson.result.content[0].text).toContain("DEN_PROJECT_GUARD_REQUIRED");
+    expect(deniedJson.result.content[0].text).toContain("COWORK_PROJECT_GUARD_REQUIRED");
 
     const allowedRes = await app.inject({
       method: "POST",
@@ -420,7 +422,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 4,
         method: "tools/call",
         params: {
-          name: "den_project_context",
+          name: "cowork_project_context",
           arguments: {
             project_context: { project: "den", markerToken: TEST_MARKER },
           },
@@ -434,7 +436,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(auditLogs.some((log) => log.guardMode === "marker_verified")).toBe(true);
   });
 
-  it("전역 /mcp 연결에서 den_init_project 호출 시 신규 프로젝트 등록·스니펫·추천을 반환하고 MCP 프롬프트를 노출한다", async () => {
+  it("전역 /mcp 연결에서 cowork_init_project 호출 시 신규 프로젝트 등록·스니펫·추천을 반환하고 MCP 프롬프트를 노출한다", async () => {
     const initRes = await app.inject({
       method: "POST",
       url: "/mcp",
@@ -447,7 +449,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 5,
         method: "tools/call",
         params: {
-          name: "den_init_project",
+          name: "cowork_init_project",
           arguments: {
             slug: "new-app",
             name: "New App",
@@ -464,12 +466,12 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       created: boolean;
       project: { slug: string };
       projectContext: { project: string; markerToken: string };
-      mcpJson: { mcpServers: { den: { url: string } } };
+      mcpJson: { mcpServers: { cowork: { url: string } } };
     };
     expect(payload.created).toBe(true);
     expect(payload.project.slug).toBe("new-app");
     expect(payload.projectContext.markerToken).toBe(TEST_MARKER);
-    expect(payload.mcpJson.mcpServers.den.url).toContain("?project=new-app");
+    expect(payload.mcpJson.mcpServers.cowork.url).toContain("?project=new-app");
 
     const promptsRes = await app.inject({
       method: "POST",
@@ -488,7 +490,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(promptsRes.statusCode).toBe(200);
     const promptsJson = promptsRes.json();
     const promptNames = (promptsJson.result.prompts as Array<{ name: string }>).map((p) => p.name);
-    expect(promptNames).toContain("den_onboard");
-    expect(promptNames).toContain("den_doctor");
+    expect(promptNames).toContain("cowork_onboard");
+    expect(promptNames).toContain("cowork_doctor");
   });
 });

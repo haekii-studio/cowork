@@ -158,13 +158,10 @@ export class RoleService {
       const nextIds = Array.from(new Set(userIds));
       const nextSet = new Set(nextIds);
 
-      // 마지막 활성 owner 계정이 해제되지 않도록 트랜잭션 안에서 검증합니다.
+      // 마지막 활성 owner 계정이 해제되지 않도록 트랜잭션 안에서 배치 검증합니다.
       if (role.isOwnerSystemRole()) {
-        let remainingActiveOwners = 0;
-        for (const uid of nextSet) {
-          const user = await this.userRepo.findById(uid);
-          if (user && user.isActive) remainingActiveOwners += 1;
-        }
+        const candidateUsers = await this.userRepo.findByIds(nextIds);
+        const remainingActiveOwners = candidateUsers.filter((user) => user.isActive).length;
         if (remainingActiveOwners === 0) {
           throw new BusinessException(IdentityErrorCode.LAST_OWNER_REQUIRED);
         }
@@ -177,31 +174,35 @@ export class RoleService {
         }
       }
 
-      // 1인 1역할 모델: 새로 배정된 멤버는 이 역할만 보유하도록 교체합니다.
-      for (const uid of nextIds) {
-        await this.roleRepo.replaceUserRoles(uid, [role.id]);
-      }
+      // 1인 1역할 모델: 새로 배정된 멤버는 이 역할만 보유하도록 일괄 교체합니다.
+      await this.roleRepo.replaceUsersRole(nextIds, role.id);
 
-      // 해제된 멤버는 고아 계정이 되지 않도록 기본 '멤버' 역할로 전환합니다.
+      // 해제된 멤버는 고아 계정이 되지 않도록 기본 '멤버' 역할로 일괄 전환합니다.
       const fallbackRole =
         role.id === SYSTEM_ROLE_IDS.member
           ? null
           : await this.roleRepo.findById(SYSTEM_ROLE_IDS.member);
       const removedIds = prevIds.filter((uid) => !nextSet.has(uid));
-      for (const uid of removedIds) {
-        await this.roleRepo.replaceUserRoles(uid, fallbackRole ? [fallbackRole.id] : []);
+      if (removedIds.length > 0) {
+        await this.roleRepo.replaceUsersRole(removedIds, fallbackRole?.id ?? null);
       }
 
       const affectedIds = Array.from(new Set([...prevIds, ...nextIds]));
-      for (const uid of affectedIds) {
-        const user = await this.userRepo.findById(uid);
-        if (!user) continue;
-        const userRoles = await this.roleRepo.listRolesByUserId(uid);
+      const affectedUsers = await this.userRepo.findByIds(affectedIds);
+      const rolesByUser = await this.roleRepo.listRolesByUserIds(affectedUsers.map((u) => u.id));
+      const idsByDerivedRole = new Map<"owner" | "admin" | "member", string[]>();
+      for (const user of affectedUsers) {
+        const userRoles = rolesByUser.get(user.id) ?? [];
         const derived = derivePrimarySystemRole(
           userRoles.filter((r) => r.isSystem).map((r) => r.slug),
         );
-        user.syncPrimaryRole(derived, now);
-        await this.userRepo.save(user);
+        if (user.role === derived) continue;
+        const bucket = idsByDerivedRole.get(derived) ?? [];
+        bucket.push(user.id);
+        idsByDerivedRole.set(derived, bucket);
+      }
+      for (const [derived, ids] of idsByDerivedRole.entries()) {
+        await this.userRepo.updatePrimaryRoleByIds(ids, derived, now);
       }
 
       return { role, memberIds: nextIds };
@@ -256,14 +257,8 @@ export class RoleService {
           throw new BusinessException(IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED);
         }
         const derived = derivePrimarySystemRole(fallbackRole.isSystem ? [fallbackRole.slug] : []);
-        for (const uid of prevIds) {
-          await this.roleRepo.replaceUserRoles(uid, [fallbackRole.id]);
-          const user = await this.userRepo.findById(uid);
-          if (user) {
-            user.syncPrimaryRole(derived, now);
-            await this.userRepo.save(user);
-          }
-        }
+        await this.roleRepo.replaceUsersRole(prevIds, fallbackRole.id);
+        await this.userRepo.updatePrimaryRoleByIds(prevIds, derived, now);
       }
 
       role.softDelete(now);

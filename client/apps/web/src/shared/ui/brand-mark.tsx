@@ -1,0 +1,24 @@
+import { resolveHostAssetUrl } from "@/shared/api/host-connection";
+import type { PublicBrandingView } from "@/shared/api/types";
+
+interface BrandMarkProps {
+  branding: Pick<PublicBrandingView, "name" | "logoUrl" | "hasCustomLogo">;
+  size?: "s" | "m" | "l";
+}
+
+export function BrandMark({ branding, size = "s" }: BrandMarkProps) {
+  return (
+    <span
+      className="cowork-brand-mark"
+      data-size={size}
+      data-custom={branding.hasCustomLogo ? "" : undefined}
+      aria-hidden="true"
+    >
+      <img
+        src={resolveHostAssetUrl(branding.logoUrl)}
+        alt={`${branding.name} 로고`}
+        className="cowork-brand-mark-img"
+      />
+    </span>
+  );
+}

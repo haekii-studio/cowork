@@ -6,6 +6,7 @@ export class InitialSetupRequest extends createZodDto(
     displayName: z.string().trim().min(1, "이름을 입력해 주세요.").max(80),
     email: z.string().trim().email("올바른 이메일 주소를 입력해 주세요."),
     password: z.string().min(12, "비밀번호는 12자 이상이어야 해요.").max(128),
+    tokenMode: z.enum(["cookie", "bearer"]).optional(),
   }),
 ) {}
 
@@ -13,6 +14,7 @@ export class LoginRequest extends createZodDto(
   z.object({
     email: z.string().trim().email(),
     password: z.string().min(1),
+    tokenMode: z.enum(["cookie", "bearer"]).optional(),
   }),
 ) {}
 
@@ -20,6 +22,7 @@ export class VerifyMfaLoginRequest extends createZodDto(
   z.object({
     mfaToken: z.string().trim().min(16).max(512),
     code: z.string().trim().regex(/^\d{6}$/, "6자리 숫자 인증 코드를 입력하세요."),
+    tokenMode: z.enum(["cookie", "bearer"]).optional(),
   }),
 ) {}
 
@@ -87,6 +90,7 @@ export class ResolveDeviceLimitRequest extends createZodDto(
   z.object({
     challengeToken: z.string().trim().min(16).max(2048),
     revokeSessionId: z.string().trim().uuid("해제할 기기 세션 ID가 올바르지 않습니다."),
+    tokenMode: z.enum(["cookie", "bearer"]).optional(),
   }),
 ) {}
 

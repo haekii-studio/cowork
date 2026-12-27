@@ -1,6 +1,6 @@
-# Den Git 브랜치 · PR · CI · RC 릴리스 가이드
+# Cowork Git 브랜치 · PR · CI · RC 릴리스 가이드
 
-`lean-sdlc` 스킬의 Git 브랜치 · PR · RC 릴리스 전략 공통 기준을 `haekii-studio/den` 모노레포(`web/`, `server/`, `deploy/`)에 적용하는 저장소 규칙입니다.
+`lean-sdlc` 스킬의 Git 브랜치 · PR · RC 릴리스 전략 공통 기준을 `haekii-studio/cowork` 모노레포(`web/`, `server/`, `deploy/`)에 적용하는 저장소 규칙입니다.
 
 ## 1. 브랜치 · PR 전략 (GitHub Flow)
 
@@ -29,7 +29,7 @@
 
 별도 릴리스 브랜치 대신 **`main` 커밋에 `v` 접두사 SemVer 태그**를 붙여 배포합니다.
 
-| 단계 | 태그 예시 | GitHub Release | 컨테이너 태그 (`den-app`) | 용도 |
+| 단계 | 태그 예시 | GitHub Release | 컨테이너 태그 (`cowork-app`) | 용도 |
 | --- | --- | --- | --- | --- |
 | **출시 후보 (RC)** | `v0.2.0-rc.1`, `v0.2.0-rc.2` | Pre-release | `:0.2.0-rc.1`, `:rc` (**`:latest` 미갱신**) | 셀프호스팅 실전 검증. 결함 발견 시 `main`에 `fix/` PR 머지 후 `rc.(N+1)` 태그 발행 |
 | **정식 릴리스** | `v0.2.0`, `v0.2.1` | Latest Release | `:0.2.0`, `:0.2`, **`:latest`** | 검증 완료 후 정식 배포 및 PR 기록 기반 릴리스 노트 발행 |

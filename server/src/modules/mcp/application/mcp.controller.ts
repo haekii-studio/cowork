@@ -1,4 +1,4 @@
-import { All, Controller, Get, Inject, Req, Res, UseGuards } from "@nestjs/common";
+import { All, Controller, Get, Inject, Logger, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -15,6 +15,8 @@ import type { McpAuditLogView } from "./mcp.views";
 @ApiTags("mcp")
 @Controller()
 export class McpController {
+  private readonly logger = new Logger(McpController.name);
+
   constructor(
     @Inject(McpGuardService) private readonly guardService: McpGuardService,
     @Inject(McpServerFactory) private readonly serverFactory: McpServerFactory,
@@ -32,12 +34,16 @@ export class McpController {
       mcpContext = await this.guardService.authenticateAndBindRequest({
         authHeader: McpController.firstHeader(req.headers.authorization),
         queryProjectSlug: query.project,
-        headerProjectSlug: McpController.firstHeader(req.headers["x-den-project"]),
-        headerMarkerToken: McpController.firstHeader(req.headers["x-den-project-marker"]),
+        headerProjectSlug: McpController.firstHeader(
+          req.headers["x-cowork-project"] ?? req.headers["x-den-project"],
+        ),
+        headerMarkerToken: McpController.firstHeader(
+          req.headers["x-cowork-project-marker"] ?? req.headers["x-den-project-marker"],
+        ),
       });
     } catch (err) {
       if (err instanceof BusinessException && err.errorCode.httpStatus === 401) {
-        const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+        const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
         reply.header(
           "WWW-Authenticate",
           `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource", scope="${MCP_OAUTH_SCOPES.join(" ")}"`,
@@ -77,9 +83,27 @@ export class McpController {
           latencyMs: Date.now() - started,
         });
       }
+    } catch (err) {
+      this.logger.error(
+        `MCP 요청 처리 실패 (${traceId}, ${bodyMethod}): ${err instanceof Error ? err.message : String(err)}`,
+      );
+      if (!reply.raw.headersSent && !reply.raw.writableEnded) {
+        reply.raw.statusCode = 500;
+        reply.raw.setHeader("Content-Type", "application/problem+json; charset=utf-8");
+        reply.raw.end(
+          JSON.stringify({
+            type: "about:blank",
+            title: "Internal Server Error",
+            status: 500,
+            detail: "MCP 요청 처리 중 오류가 발생했습니다.",
+            traceId,
+          }),
+        );
+      }
     } finally {
-      await transport.close();
-      await mcpServer.close();
+      // 이미 종료된 연결의 정리 오류가 원래 응답 처리를 덮지 않도록 보호합니다.
+      await transport.close().catch(() => undefined);
+      await mcpServer.close().catch(() => undefined);
     }
   }
 

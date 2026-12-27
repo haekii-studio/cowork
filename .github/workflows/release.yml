@@ -10,12 +10,15 @@ permissions:
   packages: write
 
 jobs:
-  docker-and-release:
+  meta:
+    name: Parse Version Metadata
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      docker_tags: ${{ steps.meta.outputs.docker_tags }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Parse version metadata
         id: meta
         shell: bash
@@ -26,12 +29,20 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           if [[ "${VERSION}" == *-* ]]; then
             echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
-            echo "docker_tags=ghcr.io/haekii-studio/co-op:${VERSION},ghcr.io/haekii-studio/co-op:rc" >> "$GITHUB_OUTPUT"
+            echo "docker_tags=ghcr.io/haekii-studio/cowork:${VERSION},ghcr.io/haekii-studio/cowork:rc" >> "$GITHUB_OUTPUT"
           else
             MAJOR_MINOR="$(echo "${VERSION}" | cut -d. -f1-2)"
             echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
-            echo "docker_tags=ghcr.io/haekii-studio/co-op:${VERSION},ghcr.io/haekii-studio/co-op:${MAJOR_MINOR},ghcr.io/haekii-studio/co-op:latest" >> "$GITHUB_OUTPUT"
+            echo "docker_tags=ghcr.io/haekii-studio/cowork:${VERSION},ghcr.io/haekii-studio/cowork:${MAJOR_MINOR},ghcr.io/haekii-studio/cowork:latest" >> "$GITHUB_OUTPUT"
           fi
+
+  docker:
+    name: Build Docker Image
+    needs: [meta]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -43,23 +54,171 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push Co-op container image
+      - name: Build and push Cowork container image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: deploy/Dockerfile
           push: true
-          tags: ${{ steps.meta.outputs.docker_tags }}
+          tags: ${{ needs.meta.outputs.docker_tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  desktop:
+    name: Build Desktop (${{ matrix.platform }})
+    needs: [meta]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            os: windows-latest
+            builder_args: --win --x64 --publish never
+          - platform: mac
+            os: macos-latest
+            builder_args: --mac --arm64 --x64 --publish never
+          - platform: linux
+            os: ubuntu-latest
+            builder_args: --linux --x64 --publish never
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      - name: Install client dependencies
+        working-directory: client
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web bundle, desktop shell, and run tests
+        working-directory: client
+        shell: bash
+        run: |
+          pnpm build:app && pnpm build:desktop && pnpm --filter @cowork/desktop test
+
+      - name: Sync desktop package version to Git tag
+        shell: bash
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkgPath = "client/apps/desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Configure optional code signing
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+        run: |
+          if [[ "${PLATFORM}" == "win" ]]; then
+            if [[ -z "${WIN_CSC_LINK}" && -z "${CSC_LINK}" ]]; then
+              echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            fi
+          else
+            if [[ -z "${CSC_LINK}" ]]; then
+              echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            fi
+          fi
+
+      - name: Package Cowork Desktop
+        working-directory: client
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          pnpm --filter @cowork/desktop exec electron-builder ${{ matrix.builder_args }}
+
+      - name: Stage publishable release assets
+        shell: bash
+        run: |
+          rm -rf release-assets
+          mkdir -p release-assets
+          shopt -s nullglob
+          installer_count=0
+          yml_count=0
+          for f in client/apps/desktop/release/*; do
+            [[ -f "$f" ]] || continue
+            base="$(basename "$f")"
+            case "$base" in
+              builder-*.yml|builder-*.yaml)
+                continue
+                ;;
+              *.exe|*.dmg|*.zip|*.AppImage)
+                cp "$f" release-assets/
+                installer_count=$((installer_count + 1))
+                ;;
+              *.blockmap)
+                cp "$f" release-assets/
+                ;;
+              *.yml)
+                cp "$f" release-assets/
+                yml_count=$((yml_count + 1))
+                ;;
+            esac
+          done
+          echo "Staged installers=${installer_count}, update manifests=${yml_count}"
+          ls -la release-assets
+          if [[ "${installer_count}" -lt 1 || "${yml_count}" -lt 1 ]]; then
+            echo "Expected at least 1 installer and 1 update manifest (.yml) in release-assets"
+            exit 1
+          fi
+
+      - name: Upload desktop release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [meta, docker, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download desktop release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: desktop-release-assets
+          merge-multiple: true
+
+      - name: List staged release assets
+        shell: bash
+        run: ls -la desktop-release-assets
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: Co-op ${{ steps.meta.outputs.tag }}
-          prerelease: ${{ steps.meta.outputs.is_prerelease }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: Cowork ${{ needs.meta.outputs.tag }}
+          prerelease: ${{ needs.meta.outputs.is_prerelease }}
           generate_release_notes: true
           files: |
             deploy/install.sh
             deploy/docker-compose.yml
+            desktop-release-assets/*

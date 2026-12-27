@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { DomainRuleViolation } from "../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../shared/domain/entity-data";
 
@@ -7,12 +8,15 @@ import type { EntityData } from "../../../shared/domain/entity-data";
  */
 export class WorkspaceBranding {
   static readonly SINGLETON_ID = "default";
-  static readonly DEFAULT_NAME = "Co-op";
+  static readonly SERVER_VERSION = "0.3.0-rc.1";
+  static readonly FALLBACK_HOST_ID = "00000000-0000-4000-8000-000000000000";
+  static readonly DEFAULT_NAME = "Cowork";
   static readonly DEFAULT_TAGLINE = "팀의 대화와 사내 앱이 모이는 공간";
   static readonly DEFAULT_THEME_COLOR = "#111318";
   private static readonly HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
   readonly id!: string;
+  readonly hostId!: string;
   readonly name!: string;
   readonly tagline!: string;
   readonly themeColor!: string;
@@ -29,9 +33,10 @@ export class WorkspaceBranding {
     Object.assign(this, data);
   }
 
-  static defaults(now: Date): WorkspaceBranding {
+  static defaults(now: Date, hostId?: string): WorkspaceBranding {
     return new WorkspaceBranding({
       id: WorkspaceBranding.SINGLETON_ID,
+      hostId: hostId ?? crypto.randomUUID(),
       name: WorkspaceBranding.DEFAULT_NAME,
       tagline: WorkspaceBranding.DEFAULT_TAGLINE,
       themeColor: WorkspaceBranding.DEFAULT_THEME_COLOR,

@@ -88,7 +88,7 @@ export class StorageSettingsService {
 
     if (driver === "local_cas") {
       try {
-        const rootDir = path.resolve(getEnv().DEN_BLOB_DIR);
+        const rootDir = path.resolve(getEnv().COWORK_BLOB_DIR);
         await fs.mkdir(rootDir, { recursive: true });
         const probeFile = path.join(rootDir, `.probe-${process.pid}-${this.clock.now().getTime()}`);
         await fs.writeFile(probeFile, "ok", "utf8");
@@ -163,7 +163,7 @@ export class StorageSettingsService {
 
   private static masterSecret(): string {
     const env = getEnv();
-    return env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   private static toView(settings: WorkspaceStorageSettings): WorkspaceStorageView {

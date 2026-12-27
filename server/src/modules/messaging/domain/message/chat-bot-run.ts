@@ -11,6 +11,7 @@ export class ChatBotRun {
   readonly scheduleId!: string | null;
   readonly status!: ChatBotRunStatus;
   readonly modelUsed!: string | null;
+  readonly billingSource!: "org" | "personal";
   readonly inputTokens!: number;
   readonly outputTokens!: number;
   readonly estimatedCostUsd!: number;
@@ -29,6 +30,7 @@ export class ChatBotRun {
     triggerType: ChatBotTriggerType;
     triggerMessageId?: string | null;
     scheduleId?: string | null;
+    billingSource?: "org" | "personal";
     now: Date;
   }): ChatBotRun {
     return new ChatBotRun({
@@ -41,6 +43,7 @@ export class ChatBotRun {
       scheduleId: params.scheduleId ?? null,
       status: "running",
       modelUsed: null,
+      billingSource: params.billingSource ?? "org",
       inputTokens: 0,
       outputTokens: 0,
       estimatedCostUsd: 0,
@@ -57,6 +60,7 @@ export class ChatBotRun {
       responseMessageId: row.responseMessageId ?? null,
       scheduleId: row.scheduleId ?? null,
       modelUsed: row.modelUsed ?? null,
+      billingSource: row.billingSource ?? "org",
       errorMessage: row.errorMessage ?? null,
       finishedAt: row.finishedAt ?? null,
     });
@@ -65,6 +69,7 @@ export class ChatBotRun {
   complete(params: {
     responseMessageId: string;
     modelUsed: string;
+    billingSource?: "org" | "personal";
     inputTokens: number;
     outputTokens: number;
     estimatedCostUsd: number;
@@ -74,6 +79,7 @@ export class ChatBotRun {
       responseMessageId: params.responseMessageId,
       status: "completed",
       modelUsed: params.modelUsed,
+      billingSource: params.billingSource ?? this.billingSource,
       inputTokens: params.inputTokens,
       outputTokens: params.outputTokens,
       estimatedCostUsd: params.estimatedCostUsd,

@@ -35,9 +35,11 @@ jobs:
   web-check:
     name: Web Check
     runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     defaults:
       run:
-        working-directory: web
+        working-directory: client
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -47,8 +49,31 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          cache-dependency-path: client/pnpm-lock.yaml
+      - name: Install web workspace dependencies
+        run: pnpm install --frozen-lockfile --filter @cowork/web...
       - name: Run web check
-        run: pnpm check
+        run: pnpm check:web
+
+  desktop-check:
+    name: Desktop Check
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+      - name: Install desktop workspace dependencies
+        run: pnpm install --frozen-lockfile --filter @cowork/desktop...
+      - name: Run desktop check
+        run: pnpm check:desktop

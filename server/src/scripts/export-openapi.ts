@@ -21,21 +21,21 @@ async function main(): Promise<void> {
 
   try {
     const config = new DocumentBuilder()
-      .setTitle("Co-op API")
+      .setTitle("Cowork API")
       .setDescription("셀프호스트 팀 워크스페이스 · 온톨로지 허브 · 에이전트 · Remote MCP API")
       .setVersion("0.1.0")
       .addBearerAuth()
-      .addCookieAuth("den_session")
+      .addCookieAuth("cowork_session")
       .build();
     const doc = SwaggerModule.createDocument(app, config);
     fs.writeFileSync(outPath, JSON.stringify(doc, null, 2), "utf8");
-    console.log(`[den:openapi] 스키마 출력 완료: ${outPath}`);
+    console.log(`[cowork:openapi] 스키마 출력 완료: ${outPath}`);
   } finally {
     await app.close();
   }
 }
 
 main().catch((err: unknown) => {
-  console.error("[den:openapi] 출력 실패:", err);
+  console.error("[cowork:openapi] 출력 실패:", err);
   process.exit(1);
 });

@@ -60,7 +60,7 @@ export class BookmarksService {
       const bot = row.primaryBotId ? bots.get(row.primaryBotId) : undefined;
       const roomTitle =
         row.roomKind === "bot_dm"
-          ? (bot?.name ?? (row.roomName || "Co-op 에이전트"))
+          ? (bot?.name ?? (row.roomName || "Cowork 에이전트"))
           : row.roomKind === "dm"
             ? (row.roomName || "1:1 대화")
             : (row.roomName || "채널");
@@ -68,7 +68,7 @@ export class BookmarksService {
         row.senderType === "system"
           ? "시스템"
           : row.senderType === "bot" && row.senderBotId
-            ? (bots.get(row.senderBotId)?.name ?? "Co-op 에이전트")
+            ? (bots.get(row.senderBotId)?.name ?? "Cowork 에이전트")
             : row.senderUserId
               ? (users.get(row.senderUserId)?.displayName ?? "멤버")
               : "멤버";
@@ -120,7 +120,7 @@ export class BookmarksService {
     const roomTitle =
       room.kind === "bot_dm"
         ? ((room.primaryBotId ? bots.get(room.primaryBotId)?.name : undefined) ??
-          (room.name || "Co-op 에이전트"))
+          (room.name || "Cowork 에이전트"))
         : room.kind === "dm"
           ? (room.name || "1:1 대화")
           : (room.name || "채널");
@@ -128,7 +128,7 @@ export class BookmarksService {
       message.senderType === "system"
         ? "시스템"
         : message.senderType === "bot" && message.senderBotId
-          ? (bots.get(message.senderBotId)?.name ?? "Co-op 에이전트")
+          ? (bots.get(message.senderBotId)?.name ?? "Cowork 에이전트")
           : message.senderUserId
             ? (users.get(message.senderUserId)?.displayName ?? "멤버")
             : "멤버";

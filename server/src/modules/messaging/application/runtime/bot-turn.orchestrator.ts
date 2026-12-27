@@ -142,6 +142,7 @@ export class BotTurnOrchestrator {
       triggerType: params.triggerType,
       triggerMessageId: params.triggerMessageId,
       scheduleId: params.scheduleId,
+      billingSource: "org",
       now: startedAt,
     });
 
@@ -327,6 +328,7 @@ export class BotTurnOrchestrator {
         run.complete({
           responseMessageId: message.id,
           modelUsed: turnResult.modelUsed,
+          billingSource: turnResult.billingSource ?? "org",
           inputTokens: turnResult.inputTokens,
           outputTokens: turnResult.outputTokens,
           estimatedCostUsd: turnResult.estimatedCostUsd,

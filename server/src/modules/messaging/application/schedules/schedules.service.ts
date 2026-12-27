@@ -43,7 +43,7 @@ export class SchedulesService {
     const schedules = await this.tx.inReadTx(() => this.scheduleRepo.listByRoom(roomId));
     const bots = await this.assistant.findBotsByIds(schedules.map((s) => s.botId));
     return schedules.map((s) =>
-      this.presenter.toScheduleView(s, bots.get(s.botId)?.name ?? "Co-op 봇"),
+      this.presenter.toScheduleView(s, bots.get(s.botId)?.name ?? "Cowork 봇"),
     );
   }
 
@@ -145,7 +145,7 @@ export class SchedulesService {
     });
 
     const bots = await this.assistant.findBotsByIds([schedule.botId]);
-    const view = this.presenter.toScheduleView(schedule, bots.get(schedule.botId)?.name ?? "Co-op 봇");
+    const view = this.presenter.toScheduleView(schedule, bots.get(schedule.botId)?.name ?? "Cowork 봇");
     this.broker.publishToUsers(memberUserIds, {
       type: "schedule.updated",
       roomId,
@@ -203,14 +203,14 @@ export class SchedulesService {
       role: principal.role,
     });
 
-    schedule.recordRunResult({ status: "ok", now: this.clock.now() });
+    schedule.recordManualRunResult({ status: "ok", now: this.clock.now() });
     const memberUserIds = await this.tx.inWriteTx(async () => {
       await this.scheduleRepo.save(schedule);
       return this.roomRepo.listActiveUserIdsInRoom(roomId);
     });
 
     const bots = await this.assistant.findBotsByIds([schedule.botId]);
-    const view = this.presenter.toScheduleView(schedule, bots.get(schedule.botId)?.name ?? "Co-op 봇");
+    const view = this.presenter.toScheduleView(schedule, bots.get(schedule.botId)?.name ?? "Cowork 봇");
     this.broker.publishToUsers(memberUserIds, {
       type: "schedule.updated",
       roomId,

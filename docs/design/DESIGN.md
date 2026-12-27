@@ -1,6 +1,6 @@
 ---
-description: "셀프호스트 팀 워크스페이스 Co-op을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 잉크 블랙 프라이머리와 순수 중립 내비게이션 표면 위에 순백 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다."
-name: Co-op Soft Light Workspace (Ink Black Neutral)
+description: "셀프호스트 팀 워크스페이스 Cowork을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 잉크 블랙 프라이머리와 순수 중립 내비게이션 표면 위에 순백 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다."
+name: Cowork Soft Light Workspace (Ink Black Neutral)
 colors:
   pure-canvas: '#FFFFFF'
   neutral-lowered: '#F4F4F5'
@@ -111,12 +111,12 @@ motion:
     timingFunction: ease-out
 ---
 
-# Design System: Co-op (UI v2)
+# Design System: Cowork (UI v2)
 
-> **Haekii UI 연동 규약 (v2)**: 이 문서는 Google Stitch V2 프로젝트(`9142113608756845957`)의 `DESIGN.md`와 1:1로 동기화됩니다. `@haekii-studio/ui@0.9.0` · `@haekii-studio/ui-react@0.9.0` 정식 `neutral` 단일 기본 테마, `solid` 기본 재질(3단계 사다리 `solid · frost · glass`), `@haekii-studio/ui/tailwind.css` 브리지를 직접 불러오며, Co-op 전용 레이아웃 프리미티브는 [`web/src/app/styles/coop-theme.css`](../../web/src/app/styles/coop-theme.css)에 둡니다. 관련 결정기록: [`ADR-0010`](../adr/0010-ui-v2-and-admin-ia.md), [`ADR-0011`](../adr/0011-domain-level-rbac-and-mobile-forms.md).
+> **Haekii UI 연동 규약 (v2)**: 이 문서는 Google Stitch V2 프로젝트(`9142113608756845957`)의 `DESIGN.md`와 1:1로 동기화됩니다. `@haekii-studio/ui@0.10.0` · `@haekii-studio/ui-react@0.10.0` 정식 `neutral` 단일 기본 테마, `solid` 기본 재질(3단계 사다리 `solid · frost · glass`), `@haekii-studio/ui/tailwind.css` 브리지를 직접 불러오며, Cowork 전용 레이아웃 프리미티브는 [`client/apps/web/src/app/styles/cowork-theme.css`](../../client/apps/web/src/app/styles/cowork-theme.css)에 둡니다. 관련 결정기록: [`ADR-0010`](../adr/0010-ui-v2-and-admin-ia.md), [`ADR-0011`](../adr/0011-domain-level-rbac-and-mobile-forms.md).
 
 ## 1. Visual Theme, Atmosphere & Taste Dials
-셀프호스트 팀 워크스페이스 **Co-op**을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 쿨 뉴트럴 계열의 고요한 내비게이션 표면과 순백의 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다.
+셀프호스트 팀 워크스페이스 **Cowork**을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 쿨 뉴트럴 계열의 고요한 내비게이션 표면과 순백의 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다.
 
 - **Density:** `5 / 10` (Daily App Balanced: 차분한 여백과 빠른 스캔성 균형)
 - **Variance:** `4 / 10` (Structured Calm: 진입 화면은 비대칭 2단 무대, 앱 내부는 일관된 Edge-to-Edge Split Shell)
@@ -142,7 +142,7 @@ motion:
 ## 3. Typography, Iconography & Terminology
 - **UI Sans**: `Pretendard Variable` 단일 산세리프(고정 scale, `word-break: keep-all`, 제목 자간 `-0.025em`, 본문 14~15px, 행간 1.55~1.6, 본문 너비 65~75ch 이내)
 - **Monospace**: `JetBrains Mono` 및 시스템 모노스페이스: 워크스페이스 URL, 초대 링크, 6자리 인증 코드, 모델 ID, 마스킹된 API 키 힌트
-- **Icons**: Solar 아이콘 인라인 SVG(`duotone` 활성 / `linear` 비활성, `web/`는 `@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, Stitch는 `shared/solar-icons.js` `window.COOP_SOLAR_ICONS` 40종 번들, Material Symbols 미사용)
+- **Icons**: Solar 아이콘 인라인 SVG(`duotone` 활성 / `linear` 비활성, `web/`는 `@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, Stitch는 `shared/solar-icons.js` `window.COWORK_SOLAR_ICONS` 40종 번들, Material Symbols 미사용)
 - **Tab Icon Mapping**: 모든 세그먼트·언더라인 탭은 좌측 사이드바와 동일하게 활성 `duotone`(`text-primary`) / 비활성 `linear` 아이콘과 `gap-1.5`를 사용합니다.
   - 팀 보기: `목록`(`layout-list`) · `조직도`(`workflow`)
   - 역할 보기: `목록`(`layout-list`) · `권한 매트릭스`(`layers`)
@@ -163,14 +163,14 @@ motion:
   - **`조직` (`sprout` 아이콘 · `멤버 · 에이전트 · 팀`)**: `멤버 · 에이전트 · 팀` 3개 탭으로 일반 사용자도 워크스페이스의 사람·에이전트·팀 구조를 한곳에서 둘러보고 바로 대화를 시작할 수 있습니다. `에이전트` 탭에서는 둥근 정사각 실루엣과 무채색 `AI` 마이크로 태그·실행 엔진을 함께 표기합니다.
   - **우측 `참여자 패널`**: `에이전트 (N)` · `멤버 (N)` 섹션을 분리하므로 개별 행에는 중복 `AI` 태그를 생략합니다.
 - **Extension 3-Layer Separation (확장 3계층 분리)**:
-  - **연결 제품 (Apps)**: `iframe + Co-op SSO(OAuth PKCE)`로 연결된 독립 외부 웹 제품. 좌측 `56px` 제품 전환 레일에만 배치하고 선택 시 풀블리드로 엽니다.
+  - **연결 제품 (Apps)**: `iframe + Cowork SSO(OAuth PKCE)`로 연결된 독립 외부 웹 제품. 좌측 `56px` 제품 전환 레일에만 배치하고 선택 시 풀블리드로 엽니다.
   - **재사용 UI 블록 (Blocks / A2UI)**: 대화 흐름 안이나 우측 패널에서 바로 조작하는 선언형 UI 부품(승인 카드, 투표, 요약, 미니 폼). 레일·사이드바 메뉴를 따로 두지 않습니다.
   - **스킬 · MCP**: 에이전트 및 외부 로컬 코딩 에이전트용 지식·도구 계층.
 
 ## 4. Signature Surfaces & Components
 - **Dither Entry Stage** (`/setup`, `/invite`, `/login`): 블러 아트워크 풀블리드 배경 + 중앙 920px 플로팅 카드(`18px` 곡률, `border: 1px solid rgba(255,255,255,0.78)` + 상단 인셋 광택 + 소프트 그림자, `1.05fr` Ordered Bayer 디더링 아트워크 | `1fr` 고명료 반투명 순백 `filled` 폼 + 최하단 브랜드 푸터). 모바일은 상단 디더링 배너 위 `rounded-t-[20px]` 시트에 상단 1px 흰 광택을 더합니다.
 - **Workspace Body Shell (App Rail `56px` + Workspace Sidebar `232px` + Participant Panel)**: 기존 "외곽 68px 아이콘 레일 금지" 조항을 역할 한정 허용 규칙으로 대체합니다.
-  - **좌측 제품 전환 레일 (`56px`, `#F4F4F5` L1 솔리드)**: 오직 최상위 제품 전환(`워크스페이스 ↔ 독립 연결 제품`)에만 쓰며 Co-op 내부 메뉴를 올리지 않습니다. 최상단에 워크스페이스 로고를 고정하고, `1px #E4E4E7` 수평 구분선 아래 각 연결 제품의 고유 컬러·벡터 로고 타일과 하단 원형 **나침반 `탐색` 버튼**(연결 제품 · 스킬 · MCP 탐색 및 등록 진입점)을 배치합니다.
+  - **좌측 제품 전환 레일 (`56px`, `#F4F4F5` L1 솔리드)**: 오직 최상위 제품 전환(`워크스페이스 ↔ 독립 연결 제품`)에만 쓰며 Cowork 내부 메뉴를 올리지 않습니다. 최상단에 워크스페이스 로고를 고정하고, `1px #E4E4E7` 수평 구분선 아래 각 연결 제품의 고유 컬러·벡터 로고 타일과 하단 원형 **나침반 `탐색` 버튼**(연결 제품 · 스킬 · MCP 탐색 및 등록 진입점)을 배치합니다.
   - **워크스페이스 사이드바 (`232px`, `#F4F4F5` L1 솔리드, 워크스페이스 선택 시에만 표시)**: 외부 제품은 레일로 분리하고 `익스텐션`은 나침반 `탐색`으로 통합하며, `캘린더`는 코어에 두지 않고 필요한 조직이 외부 연결 제품으로 붙입니다. 상단 워크스페이스 헤더 + 빠른 검색(`Ctrl+K`), 상단 고정 **`조직`**(`sprout` 아이콘: `멤버 · 에이전트 · 팀` 3탭) 단일 항목, **`채널 · 그룹`**(`▾`/`▸` 접기·열기 아코디언 토글 + 접힘 시 미읽음 총계 배지 + `[+]`, 각 항목 호버 설정 `⚙` 진입점), **`다이렉트 메시지`**(`▾`/`▸` 접기·열기 아코디언 토글 + 접힘 시 미읽음 총계 배지 + `[+]`, 각 항목 호버 설정 `⚙` 진입점) 순서로 구성합니다.
   - **모바일 하단 `PhoneBar` 4탭**: `대화`(`chat-round`) · `받은함`(`bell`, 미읽음 배지) · `조직`(`sprout`) · `제품`(`widget-4`) 2글자 대칭으로 통일하며, 상단 헤더 우측에 `[아바타(계정/설정)]`을 배치합니다.
   - **채팅 UI 패턴 (사람 협업 · 에이전트 협업 공통)**: 채널 북마크 바, 캡슐 날짜 필 + `여기부터 새 메시지` 구분선, 5분 연속 메시지 그룹핑(좌측 거터 호버 시각), 인용 답장 연결선, 코드 블록(언어 헤더 + `복사`), PDF 문서 인라인 프리뷰 · PR/링크 언펄 카드, **Solar 아이콘 구조화 반응 필**(이모지 금지), 스레드 아바타 스택 요약 행, 우상단 L2 호버 액션 툴바, 라이브 타이핑 인디케이터, 리치 컴포저(`Aa` 서식 툴바 · 인용 답장 도킹 · 첨부 대기 칩 · 예약 전송). 에이전트 대화는 중첩 박스 대신 **통합 세로 타임라인 스텝퍼**(사고 과정 + 도구 실행), 응답 하단 액션 바, 대기열 + `중지` 버튼을 사용합니다.
@@ -184,7 +184,7 @@ motion:
   - 데스크톱: `workspace`(풀블리드) · `admin`(중앙 집중 설정 셸, 우측 상단 `× / ESC`) · `account`(중앙 집중 설정 셸, 우측 상단 `× / ESC`).
   - 모바일 관리자·개인 설정 진입 시 하단 `PhoneBar`를 숨기고, `#F4F4F5` 바탕 위 순백 면 그룹 리스트(`rounded-[14px]`, 좌측 Solar 아이콘 + 우측 `>`) + 우측 상단 원형 `×` 닫기 목록 화면(`4-0M. AdminSettingsMenuMobile`)을 진입점으로 사용합니다.
   - 하위 설정 화면(`4-M`, `4-BM`, `4-CM`, `4-DM`, `4-IM`, `4-EM`, `5-M`)은 하단 `PhoneBar` 없이 상단 좌측 원형 `←` 버튼으로 상위 목록으로 돌아갑니다.
-  - 모바일 상세 화면(`4-CM`, `4-DM`, `4-IM`, `4-EM`)은 텔레그램식 중앙 대형 프로필 헤더로 통일합니다. 상단 플로팅 바(`.coop-page-bar::before` 가림막 비활성화)에는 버튼만 투명하게 띄우고(멤버 상세는 우측 `⋮` 생략), 양쪽 버튼 사이 중앙 공간에 `72~76px` 대형 아바타 + 유일한 H1 이름 + 메타 + `bg-calm-emerald-bg`(`● 활성`) 배지를 배치합니다. `4-CM`(`기본정보`)은 중앙 아바타가 실시간 미리보기를 겸하므로 중복 도트 무대 박스를 두지 않고 본문 첫 줄에 플랫 표정 세그먼트만 배치합니다.
+  - 모바일 상세 화면(`4-CM`, `4-DM`, `4-IM`, `4-EM`)은 텔레그램식 중앙 대형 프로필 헤더로 통일합니다. 상단 플로팅 바(`.cowork-page-bar::before` 가림막 비활성화)에는 버튼만 투명하게 띄우고(멤버 상세는 우측 `⋮` 생략), 양쪽 버튼 사이 중앙 공간에 `72~76px` 대형 아바타 + 유일한 H1 이름 + 메타 + `bg-calm-emerald-bg`(`● 활성`) 배지를 배치합니다. `4-CM`(`기본정보`)은 중앙 아바타가 실시간 미리보기를 겸하므로 중복 도트 무대 박스를 두지 않고 본문 첫 줄에 플랫 표정 세그먼트만 배치합니다.
 - **Bottom User Dock (디스코드식 하단 통합 유저 독)**: 일반 워크스페이스 · 외부 제품 풀블리드 모드 전용(중앙 집중 설정 셸 미표시). 상단 가로 구분선(`border-top`) 없이 Tonal Mist `#EBEBED` L1 단일 평면 인셋 박스로 분리합니다. 알림 벨은 멘션 · 에이전트 승인 요청 · 미읽음 공지 · 외부 앱 알림이 모이는 글로벌 `받은함` 진입점입니다.
   - **워크스페이스 모드 (`56px` 레일 + `232px` 사이드바 = `288px`)**: 알림 벨과 사용자 아바타 블록이 레일과 사이드바를 가로질러 하나로 묶입니다(`m-2`, `rounded-[10px]`, 좌측 아바타·이름·상태 / 우측 알림 벨·설정 버튼). 레일과 사이드바 사이 `1px #E4E4E7` 수직선은 이 박스 위에서 멈춥니다.
   - **외부 제품 풀블리드 모드 (`56px` 레일만 표시)**: 같은 하단 독이 `56px` 레일 폭 안으로 세로 압축(`[벨]`, `[설정]`, `[아바타]`)되어 `iframe`을 가리지 않으면서 글로벌 앵커를 유지합니다.
@@ -197,7 +197,7 @@ motion:
   - **플로팅 크롬 (`9999px` 원·알약)**: 상단 플로팅 헤더, 우측 `× / ESC` 탈출 버튼, `PhoneBar`, 하단 변경 사항 저장 바(및 내부 `되돌리기` · `저장` 알약), 필터 칩, 토글 스위치. 대표 CTA는 `.liquid-primary-pill`(`#14161B`, 높이 `36px`, 상단 1px 인셋 광택 + 소프트 그림자, 데스크톱 알약 / 모바일 원형), 보조 액션은 `.liquid-glass-btn` / `.liquid-glass-capsule`으로 분리합니다.
   - **고정 · 폼 · 모달 · 인스펙터 내부 (`8px` `rounded-field`)**: 주 브랜드 버튼(`#14161B`, 순백 글자, 네온 글로우 없음)은 화면당 최대 1개, 인라인 보조 버튼은 순백 면 + 연한 1px 보더(`bg-pure-canvas border-[#DFDFE4] hover:bg-soft-cloud`), 모달 `×` · 행 `⋮` · 필터 필 · 상태 배지 · 세그먼트 바깥 트랙은 보더 없는 순수 면(tonal fill)으로 유지합니다. 아웃라인 버튼 2개 나란히 배치 금지.
 - **Modals, Mobile Full-Page Forms & Bottom Sheets**: 데스크톱 모달은 정돈된 곡률(`16px` `rounded-overlay`) + 고명료 반투명 유리 표면(`rgba(255,255,255,0.88)`, `blur(28px) saturate(190%)`, 상단 1px 흰 광택) + 같은 면 토널 채움 닫기(`×`) 버튼(`rounded-selector` `6px`, `bg-surface-lowered`, 그림자·유리 금지)으로 구성합니다. 내부 입력 칸과 하단 액션 버튼은 `8px`(`rounded-field`)을 유지합니다.
-  - **모바일 복합 생성 · 편집 폼**: `4-FM`(멤버 초대), `4-TCM`(새 팀 만들기), `4-RCM`(새 역할 만들기), `5-BM`(AI 키 연결), 새 에이전트, 멤버 배정 등 다필드 폼은 바텀 시트 대신 풀페이지 `<dialog>`(`ResponsiveFormDialog`, `.coop-mobile-fullpage-dialog`)로 열어 키보드 가림과 스크롤 중첩을 방지합니다.
+  - **모바일 복합 생성 · 편집 폼**: `4-FM`(멤버 초대), `4-TCM`(새 팀 만들기), `4-RCM`(새 역할 만들기), `5-BM`(AI 키 연결), 새 에이전트, 멤버 배정 등 다필드 폼은 바텀 시트 대신 풀페이지 `<dialog>`(`ResponsiveFormDialog`, `.cowork-mobile-fullpage-dialog`)로 열어 키보드 가림과 스크롤 중첩을 방지합니다.
   - **모바일 바텀 시트 (`20px`)**: 짧은 파괴적 확인(`4-GM`, `4-RXM`)과 `(i)` 보조 안내 시트에만 사용합니다.
   - **보조 정책 안내 `(i)` 트리거 (`4-RU` / `4-RUM`)**: 역할 상세 `멤버` 탭의 1인 1역할 안내는 상시 인라인 알러트 박스로 두지 않고 `(i)` 정보 아이콘 버튼으로 제공합니다(데스크톱 `Popover` / 모바일 컴팩트 `BottomSheet`).
 - **Inputs & Forms (3단계 명암 · 틴티드 헤어라인 규칙)**: 라벨은 입력 칸 위, `8px` 둥글기, 도움말·오류는 아래. 섹션 내부는 상단 라벨 2열 균일 그리드(모바일 1열 풀폭, `h-10` 통일).
@@ -205,7 +205,7 @@ motion:
   - **(2) 인라인 보조 버튼**(`테스트 발송` · `연결 테스트` · `로고 변경` · `+ 스킬 추가` · `취소` · `검색 · 필터 초기화`): 순백 `#FFFFFF` + 연한 1px 보더 `#DFDFE4`(행당 아웃라인 버튼 최대 1개).
   - **(3) 읽기 전용 · 비활성 칸**: 한 톤 가라앉은 `#F4F4F5` 면(읽기 전용은 보더 없음, 비활성은 연한 점선 보더). 시크릿 `제거`는 라벨 우측 인라인 텍스트 액션(`저장됨 · 제거`)으로 배치합니다.
 - **Open-Canvas Tables & Full-Bleed Mobile Lists**:
-  - 데스크톱(`4`, `4-B`, `5`)은 외곽 박스 없는 Haekii UI 오픈 캔버스 테이블(`.coop-table`). 비호버 행 구분선은 양 끝이 휘지 않는 직선 수평선을 유지하며, `border-radius: 8px`는 `:hover` + `border-bottom-color: transparent` 상태에만 적용합니다.
+  - 데스크톱(`4`, `4-B`, `5`)은 외곽 박스 없는 Haekii UI 오픈 캔버스 테이블(`.cowork-table`). 비호버 행 구분선은 양 끝이 휘지 않는 직선 수평선을 유지하며, `border-radius: 8px`는 `:hover` + `border-bottom-color: transparent` 상태에만 적용합니다.
   - `멤버 · 에이전트 · AI 키` 리스트는 단일 컬럼 3단계 정렬 순환(미정렬 `↕`, 활성 `#14161B` `↑`/`↓`, `오름차순 → 내림차순 → 해제`, 중복 `정렬 초기화` 버튼 미사용)을 지원하며, 모바일은 단일 `[정렬키 ↑]` 버튼을 제공합니다.
   - `팀` 목록은 수동 순서 정렬이 기준이므로 컬럼 정렬 화살표 없이 모든 행 좌측에 6점 드래그 핸들(`⋮⋮`) 수직 레일(`draggable="true"`)을 배치합니다.
   - 멤버 상세(`4-E`, `4-EM`)는 보기·수정 통합형(필수·선택 개인정보 포함, 변경 시 하단 L2 Dirty Action Bar 등장). 초대(`4-F`, `4-FM`)와 탈퇴 확인(`4-G`, `4-GM`)은 `16px` 모달 / `20px` 바텀 시트 리퀴드 글래스 오버레이.
@@ -225,7 +225,7 @@ motion:
 ## 5. Strict Anti-Slop Floor (Never Do)
 - 이모지 금지, 순흑 금지, 브랜드 네온 글로우·그라디언트 금지
 - 3열 동일 카드 행 및 가짜 통계·업타임 숫자 카드(`99.9%`, `124ms` 등) 금지
-- 좌측 제품 전환 레일(`56px`)에 Co-op 내부 메뉴 중복 배치 금지 (최상위 제품 전환 전용)
+- 좌측 제품 전환 레일(`56px`)에 Cowork 내부 메뉴 중복 배치 금지 (최상위 제품 전환 전용)
 - 개인 에이전트 개념 및 `개인 봇` · `내 봇` · `사내 봇` 분리 금지 (워크스페이스 에이전트 단일 모델)
 - 사이드바에 외부 연결 `앱` 섹션 중복 배치 금지 (외부 제품은 좌측 `56px` 레일 전용)
 - 메인 캔버스를 둥근 인셋 카드로 한 번 더 감싸기 금지 (`split` 기본)

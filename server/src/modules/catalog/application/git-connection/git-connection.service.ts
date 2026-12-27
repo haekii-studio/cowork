@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -15,9 +15,9 @@ import { APP_REPOSITORY_TOKEN, type AppRepository } from "../../domain/app/app.r
 import {
   detectAppSecurityEscalation,
   extractWebhookPushInfo,
-  parseCoopAppJson,
+  parseCoworkAppJson,
   verifyGitWebhookSignature,
-} from "../../domain/git-connection/coop-app-manifest.policy";
+} from "../../domain/git-connection/cowork-app-manifest.policy";
 import { GitConnection } from "../../domain/git-connection/git-connection";
 import {
   GitConnectionRepo,
@@ -74,6 +74,8 @@ import type {
 
 @Injectable()
 export class GitConnectionService {
+  private readonly logger = new Logger(GitConnectionService.name);
+
   constructor(
     @Inject(GIT_CONNECTION_REPOSITORY_TOKEN)
     private readonly gitRepo: GitConnectionRepository,
@@ -141,7 +143,7 @@ export class GitConnectionService {
     }
 
     const masterKey = GitConnectionService.masterSecret();
-    const webhookSecret = `coop_wh_${crypto.randomBytes(24).toString("hex")}`;
+    const webhookSecret = `cowork_wh_${crypto.randomBytes(24).toString("hex")}`;
     const now = this.clock.now();
 
     const created = await this.tx.inWriteTx(async () => {
@@ -310,7 +312,7 @@ export class GitConnectionService {
     connectionId: string,
   ): Promise<RotatedWebhookSecretView> {
     const masterKey = GitConnectionService.masterSecret();
-    const webhookSecret = `coop_wh_${crypto.randomBytes(24).toString("hex")}`;
+    const webhookSecret = `cowork_wh_${crypto.randomBytes(24).toString("hex")}`;
     const hint = maskSecretHint(webhookSecret);
     const now = this.clock.now();
 
@@ -485,7 +487,7 @@ export class GitConnectionService {
   }
 
   /**
-   * 연결된 단일 저장소를 클론해 스킬·가이드·coop-app.json·온톨로지를 자동 발견하고 반영합니다.
+   * 연결된 단일 저장소를 클론해 스킬·가이드·cowork-app.json·온톨로지를 자동 발견하고 반영합니다.
    * 네트워크 I/O와 CAS 블롭 저장은 반드시 DB 트랜잭션 바깥에서 선행 실행합니다.
    */
   async syncRepo(repoId: string, actorId: string | null): Promise<SyncGitRepoResultView> {
@@ -823,11 +825,11 @@ export class GitConnectionService {
         }
       }
 
-      // 4. 인앱(coop-app.json) 자동 발견 + 3중 보안 경계
+      // 4. 인앱(cowork-app.json) 자동 발견 + 3중 보안 경계
       for (const appAsset of fetched.apps) {
         let parsedApp;
         try {
-          parsedApp = parseCoopAppJson(appAsset.rawJson, appAsset.sourcePath);
+          parsedApp = parseCoworkAppJson(appAsset.rawJson, appAsset.sourcePath);
         } catch (err) {
           warnings.push(
             `[앱건너뜀:${appAsset.sourcePath}] ${err instanceof Error ? err.message : String(err)}`,
@@ -1037,12 +1039,12 @@ export class GitConnectionService {
         }
       }
 
-      // 보안 경계 3: 원본 저장소에서 coop-app.json이 사라진 설치 앱은 OAuth를 유지하고 경고만 표시한다.
+      // 보안 경계 3: 원본 저장소에서 cowork-app.json이 사라진 설치 앱은 OAuth를 유지하고 경고만 표시한다.
       const prevApps = await this.appRepo.listAppsBySourceRepoId(repo.id);
       for (const prevApp of prevApps) {
         if (!activeAppSlugs.has(prevApp.item.slug)) {
           prevApp.manifest.markSourceDisconnected(
-            `원본 저장소(${repo.repoFullName})에서 ${prevApp.manifest.sourcePath ?? "coop-app.json"} 파일을 찾을 수 없습니다.`,
+            `원본 저장소(${repo.repoFullName})에서 ${prevApp.manifest.sourcePath ?? "cowork-app.json"} 파일을 찾을 수 없습니다.`,
             now,
           );
           await this.appRepo.saveManifest(prevApp.manifest);
@@ -1206,8 +1208,11 @@ export class GitConnectionService {
           });
         }
         syncedCount++;
-      } catch {
+      } catch (err) {
         // 개별 저장소 폴링 오류는 다른 저장소 동기화를 방해하지 않고 다음 주기에 재시도한다.
+        this.logger.warn(
+          `Git 저장소 폴링 실패(${repo.repoFullName}): ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
 
@@ -1216,11 +1221,11 @@ export class GitConnectionService {
 
   private static masterSecret(): string {
     const env = getEnv();
-    return env.DEN_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   private static buildWebhookUrl(connectionId: string): string {
-    const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
     return `${publicUrl}/api/v1/webhooks/git/${connectionId}`;
   }
 

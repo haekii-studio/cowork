@@ -84,13 +84,13 @@ if (require.main === module) {
   runMigrations()
     .then((applied) => {
       if (applied.length === 0) {
-        console.log("[den:migrate] 적용할 새 마이그레이션이 없습니다.");
+        console.log("[cowork:migrate] 적용할 새 마이그레이션이 없습니다.");
       } else {
-        console.log(`[den:migrate] 적용 완료: ${applied.join(", ")}`);
+        console.log(`[cowork:migrate] 적용 완료: ${applied.join(", ")}`);
       }
     })
     .catch((err: unknown) => {
-      console.error("[den:migrate] 마이그레이션 실패:", err);
+      console.error("[cowork:migrate] 마이그레이션 실패:", err);
       process.exit(1);
     });
 }

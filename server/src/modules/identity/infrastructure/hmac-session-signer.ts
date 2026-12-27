@@ -5,10 +5,52 @@ import type { DeviceType } from "../domain/session/device-agent.policy";
 
 @Injectable()
 export class HmacSessionSigner {
-  static readonly COOKIE_NAME = "den_session";
-  static readonly DEVICE_COOKIE_NAME = "den_device";
+  static readonly COOKIE_NAME = "cowork_session";
+  static readonly LEGACY_COOKIE_NAMES = ["den_session"] as const;
+  static readonly DEVICE_COOKIE_NAME = "cowork_device";
+  static readonly LEGACY_DEVICE_COOKIE_NAMES = ["den_device"] as const;
+  static readonly BEARER_PREFIX = "cowork_ses_";
+  static readonly LEGACY_BEARER_PREFIXES = ["coop_ses_"] as const;
   private static readonly MFA_CHALLENGE_TTL_SECONDS = 5 * 60;
   private static readonly DEVICE_LIMIT_CHALLENGE_TTL_SECONDS = 5 * 60;
+
+  static isBearerSessionToken(token: string): boolean {
+    if (token.startsWith(HmacSessionSigner.BEARER_PREFIX)) return true;
+    return HmacSessionSigner.LEGACY_BEARER_PREFIXES.some((prefix) => token.startsWith(prefix));
+  }
+
+  static stripBearerPrefix(token: string): string {
+    if (token.startsWith(HmacSessionSigner.BEARER_PREFIX)) {
+      return token.slice(HmacSessionSigner.BEARER_PREFIX.length);
+    }
+    for (const prefix of HmacSessionSigner.LEGACY_BEARER_PREFIXES) {
+      if (token.startsWith(prefix)) {
+        return token.slice(prefix.length);
+      }
+    }
+    return token;
+  }
+
+  static readSessionCookie(cookies?: Record<string, string | undefined>): string | undefined {
+    if (!cookies) return undefined;
+    const primary = cookies[HmacSessionSigner.COOKIE_NAME];
+    if (primary) return primary;
+    for (const legacy of HmacSessionSigner.LEGACY_COOKIE_NAMES) {
+      if (cookies[legacy]) return cookies[legacy];
+    }
+    return undefined;
+  }
+
+  static readDeviceCookie(cookies?: Record<string, string | undefined>): string | undefined {
+    if (!cookies) return undefined;
+    const primary = cookies[HmacSessionSigner.DEVICE_COOKIE_NAME]?.trim();
+    if (primary) return primary;
+    for (const legacy of HmacSessionSigner.LEGACY_DEVICE_COOKIE_NAMES) {
+      const val = cookies[legacy]?.trim();
+      if (val) return val;
+    }
+    return undefined;
+  }
 
   sign(userId: string, sessionId: string, now: Date): string {
     const env = getEnv();
@@ -17,8 +59,19 @@ export class HmacSessionSigner {
     return this.signPayload(payload, env.SESSION_SECRET);
   }
 
+  signBearer(userId: string, sessionId: string, now: Date): { token: string; expiresAt: Date } {
+    const env = getEnv();
+    const expSeconds = Math.floor(now.getTime() / 1000) + env.SESSION_TTL_HOURS * 3600;
+    const payload: SessionPayload = { kind: "session", uid: userId, sid: sessionId, exp: expSeconds };
+    return {
+      token: `${HmacSessionSigner.BEARER_PREFIX}${this.signPayload(payload, env.SESSION_SECRET)}`,
+      expiresAt: new Date(expSeconds * 1000),
+    };
+  }
+
   verify(token: string, now: Date): SessionPayload | null {
-    const parsed = this.verifyRaw<SessionPayload>(token, now);
+    const raw = HmacSessionSigner.stripBearerPrefix(token);
+    const parsed = this.verifyRaw<SessionPayload>(raw, now);
     if (!parsed) return null;
     if (parsed.kind !== undefined && parsed.kind !== "session") {
       return null;

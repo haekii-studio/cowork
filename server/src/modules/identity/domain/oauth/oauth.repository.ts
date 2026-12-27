@@ -4,6 +4,7 @@ import type { OAuthToken } from "./oauth-token";
 
 export interface OAuthRepository {
   findClientByClientId(clientId: string): Promise<OAuthClient | null>;
+  findClientsByClientIds(clientIds: ReadonlyArray<string>): Promise<OAuthClient[]>;
   findClientByAppSlug(appSlug: string): Promise<OAuthClient | null>;
   saveClient(client: OAuthClient): Promise<void>;
 

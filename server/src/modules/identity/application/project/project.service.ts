@@ -140,7 +140,7 @@ export class ProjectService {
       return { created: true, project: nextProject };
     });
 
-    const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
     const summary: ProjectSummary = {
       id: project.id,
       slug: project.slug,
@@ -157,11 +157,11 @@ export class ProjectService {
       markerToken: project.markerToken,
       mcpJson: {
         mcpServers: {
-          den: {
+          cowork: {
             type: "http",
             url: `${publicUrl}/mcp?project=${project.slug}`,
             headers: {
-              Authorization: "Bearer ${DEN_PAT}",
+              Authorization: "Bearer ${COWORK_PAT}",
             },
           },
         },
@@ -211,16 +211,16 @@ export class ProjectService {
 
   async getSnippets(slug: string): Promise<ProjectSnippetsView> {
     const project = await this.getProjectBySlug(slug);
-    const publicUrl = getEnv().DEN_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
 
     return {
       mcpJson: {
         mcpServers: {
-          den: {
+          cowork: {
             type: "http",
             url: `${publicUrl}/mcp?project=${project.slug}`,
             headers: {
-              Authorization: "Bearer ${DEN_PAT}",
+              Authorization: "Bearer ${COWORK_PAT}",
             },
           },
         },

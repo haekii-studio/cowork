@@ -1,4 +1,8 @@
 import { Injectable } from "@nestjs/common";
+import {
+  assertPublicHttpTarget,
+  parseAndValidatePublicUrl,
+} from "../../../shared/security/ssrf-guard";
 import type {
   AgentRuntimePort,
   AgentStreamEvent,
@@ -8,11 +12,12 @@ import { ContextBudgetPolicy } from "../domain/context-budget.policy";
 
 /**
  * 외부 샌드박스 워커(Pi · Hermes Agent · Claude Code · Codex · 커스텀 ACP 엔드포인트)와
- * HTTP SSE(text/event-stream) 또는 단일 JSON 계약(coop-acp-v1)으로 통신하는 어댑터입니다.
+ * HTTP SSE(text/event-stream) 또는 단일 JSON 계약(cowork-acp-v1)으로 통신하는 어댑터입니다.
  */
 @Injectable()
 export class ExternalAcpAgentRuntime implements AgentRuntimePort {
-  private static readonly PROTOCOL_VERSION = "coop-acp-v1";
+  private static readonly PROTOCOL_VERSION = "cowork-acp-v1";
+  private static readonly REQUEST_TIMEOUT_MS = 120_000;
 
   async *streamTurn(request: AgentTurnRequest): AsyncIterable<AgentStreamEvent> {
     const worker = request.externalWorker;
@@ -20,7 +25,7 @@ export class ExternalAcpAgentRuntime implements AgentRuntimePort {
       throw new Error("외부 ACP 워커 엔드포인트가 설정되지 않았습니다.");
     }
 
-    const endpointUrl = ExternalAcpAgentRuntime.validateEndpoint(worker.endpoint);
+    const endpointUrl = await ExternalAcpAgentRuntime.validateEndpoint(worker.endpoint);
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Accept: "text/event-stream, application/json",
@@ -32,10 +37,17 @@ export class ExternalAcpAgentRuntime implements AgentRuntimePort {
     const maxToolOutputChars =
       request.maxToolOutputChars ?? ContextBudgetPolicy.MAX_TOOL_OUTPUT_CHARS;
 
+    const timeoutSignal = AbortSignal.timeout(ExternalAcpAgentRuntime.REQUEST_TIMEOUT_MS);
+    const signal = request.abortSignal
+      ? AbortSignal.any([request.abortSignal, timeoutSignal])
+      : timeoutSignal;
+
+    // SSRF 방어를 위해 리다이렉트를 차단하고 호출자 취소 신호와 타임아웃을 결합합니다.
     const response = await fetch(endpointUrl, {
       method: "POST",
       headers,
-      signal: request.abortSignal,
+      redirect: "error",
+      signal,
       body: JSON.stringify({
         protocol: ExternalAcpAgentRuntime.PROTOCOL_VERSION,
         engine: worker.engine,
@@ -70,16 +82,9 @@ export class ExternalAcpAgentRuntime implements AgentRuntimePort {
     yield* ExternalAcpAgentRuntime.convertJsonResponse(payload, maxToolOutputChars);
   }
 
-  private static validateEndpoint(raw: string): string {
-    let parsed: URL;
-    try {
-      parsed = new URL(raw.trim());
-    } catch {
-      throw new Error(`유효하지 않은 ACP 워커 URL입니다: ${raw}`);
-    }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      throw new Error(`ACP 워커 URL은 http 또는 https만 허용됩니다: ${parsed.protocol}`);
-    }
+  private static async validateEndpoint(raw: string): Promise<string> {
+    const parsed = parseAndValidatePublicUrl(raw);
+    await assertPublicHttpTarget(parsed);
     return parsed.toString();
   }
 

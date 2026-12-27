@@ -1,8 +1,8 @@
 {
-  "name": "@den/server",
+  "name": "@cowork/server",
   "version": "0.3.0-rc.1",
   "private": true,
-  "description": "Den 백엔드 API · 온톨로지 · 마켓스토어 · Remote MCP 서버",
+  "description": "Cowork 백엔드 API · 온톨로지 · 마켓스토어 · Remote MCP 서버",
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
