@@ -20,7 +20,7 @@ import type {
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { Page } from "@/shared/ui/layout/page";
+import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { FlatSection } from "@/shared/ui/layout/settings-page";
 
 export const Route = createFileRoute("/_app/admin/git")({
@@ -238,26 +238,32 @@ function AdminGitPage() {
   };
 
   return (
-    <Page
-      crumbs={[
-        { label: "운영 · 관리", to: "/admin/git" },
-        { label: "Git 연동" },
-      ]}
-      maxWidth={1040}
+    <SettingsPageFrame
+      title="Git 연동"
+      backTo="/admin"
       description="사내 GitHub · GitLab · Gitea를 필요한 만큼 연결하면 스킬, 가이드, 인앱(cowork-app.json), 온톨로지를 자동으로 동기화합니다."
-      create={
-        <Button
-          color="brand"
-          variant="accent"
-          size="s"
-          className="cowork-header-mobile-circle"
-          aria-label="Git 호스팅 연결"
-          title="Git 호스팅 연결"
-          start={<Icon name="plus" size={18} />}
-          onClick={openCreateWizard}
-        >
-          <span className="cowork-desktop-only">Git 호스팅 연결</span>
-        </Button>
+      headerAction={
+        <>
+          <Button
+            color="brand"
+            variant="accent"
+            size="s"
+            className="hidden md:inline-flex"
+            start={<Icon name="plus" size={16} />}
+            onClick={openCreateWizard}
+          >
+            Git 호스팅 연결
+          </Button>
+          <button
+            type="button"
+            className="md:hidden cowork-liquid-primary-pill w-9 h-9 px-0 rounded-full"
+            aria-label="Git 호스팅 연결"
+            title="Git 호스팅 연결"
+            onClick={openCreateWizard}
+          >
+            <Icon name="plus" size={17} />
+          </button>
+        </>
       }
     >
       <div className="cowork-flat-stack">
@@ -442,6 +448,6 @@ function AdminGitPage() {
           if (pendingDeleteFeed) deleteFeedMutation.mutate(pendingDeleteFeed.slug);
         }}
       />
-    </Page>
+    </SettingsPageFrame>
   );
 }

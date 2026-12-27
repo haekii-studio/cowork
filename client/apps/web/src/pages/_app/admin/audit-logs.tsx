@@ -9,7 +9,7 @@ import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { Page } from "@/shared/ui/layout/page";
+import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { StatusDotBadge, type TableIconTone } from "@/shared/ui/status-badge";
 import { TableControlBar, TableFilterChip } from "@/shared/ui/table-controls";
 
@@ -133,13 +133,11 @@ function AdminAuditLogsPage() {
   const isFetching = logTab === "security" ? securityQuery.isFetching : mcpQuery.isFetching;
 
   return (
-    <Page
-      crumbs={[
-        { label: "운영 · 관리", to: "/admin/git" },
-        { label: "감사 로그" },
-      ]}
+    <SettingsPageFrame
+      title="감사 로그"
+      backTo="/admin"
       description="인앱 등록·OAuth 승인·계정 보안 이력과 외부 개발 도구의 MCP 호출 기록을 통합 조회합니다."
-      views={
+      tabs={
         <Tabs
           label="감사 로그 유형"
           variant="plain"
@@ -153,21 +151,33 @@ function AdminAuditLogsPage() {
           </TabsList>
         </Tabs>
       }
-      actions={
-        <Button
-          variant="outlined"
-          size="s"
-          className="cowork-header-mobile-circle"
-          aria-label="새로고침"
-          title="새로고침"
-          start={<Icon name="refresh" size={16} />}
-          loading={isFetching}
-          onClick={() =>
-            void (logTab === "security" ? securityQuery.refetch() : mcpQuery.refetch())
-          }
-        >
-          <span className="cowork-desktop-only">새로고침</span>
-        </Button>
+      headerAction={
+        <>
+          <Button
+            variant="outlined"
+            size="s"
+            className="hidden md:inline-flex"
+            start={<Icon name="refresh" size={16} />}
+            loading={isFetching}
+            onClick={() =>
+              void (logTab === "security" ? securityQuery.refetch() : mcpQuery.refetch())
+            }
+          >
+            새로고침
+          </Button>
+          <button
+            type="button"
+            className="md:hidden cowork-liquid-glass-btn shrink-0"
+            aria-label="새로고침"
+            title="새로고침"
+            disabled={isFetching}
+            onClick={() =>
+              void (logTab === "security" ? securityQuery.refetch() : mcpQuery.refetch())
+            }
+          >
+            <Icon name="refresh" size={17} />
+          </button>
+        </>
       }
     >
       <TableControlBar
@@ -434,6 +444,6 @@ function AdminAuditLogsPage() {
           </Table>
         </div>
       )}
-    </Page>
+    </SettingsPageFrame>
   );
 }
