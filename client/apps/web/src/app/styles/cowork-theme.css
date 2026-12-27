@@ -1350,58 +1350,251 @@
   backdrop-filter: var(--cowork-chrome-filter);
 }
 
-/* 모바일 하단 4탭 플로팅 리퀴드 글래스 PhoneBar */
+/* 모바일 하단 PhoneBar: [ 알림 | 홈 | 앱 | 더보기 ] 필 + 분리된 원형 검색 + 상향 확장 더보기 시트 */
 .cowork-phone-bar-wrap {
+  --cowork-phonebar-h: 58px;
   position: fixed;
   inset: auto 0 0 0;
   z-index: 35;
-  padding: 8px 16px max(20px, env(safe-area-inset-bottom, 0px));
+  padding: 8px 14px max(18px, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   display: flex;
   justify-content: center;
 }
 
-.cowork-phone-bar {
+.cowork-phone-more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  border: 0;
+  padding: 0;
+  background-color: light-dark(rgba(20, 22, 27, 0.22), rgba(0, 0, 0, 0.52));
+  pointer-events: auto;
+  cursor: default;
+  animation: cowork-phone-fade-in 150ms ease-out both;
+}
+
+.cowork-phone-bar-row {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  gap: 10px;
   width: 100%;
-  max-width: 420px;
-  height: 58px;
-  padding: 4px 8px;
+  max-width: 440px;
+  pointer-events: none;
+}
+
+.cowork-phone-pill {
+  pointer-events: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--cowork-phonebar-h);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  box-sizing: border-box;
   border-radius: 9999px;
   border: 1px solid var(--cowork-glass-border);
-  background-color: light-dark(rgba(244, 244, 246, 0.78), rgba(28, 30, 36, 0.78));
+  background-color: var(--cowork-glass-bg);
   background-image: var(--cowork-glass-sheen);
-  box-shadow:
-    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.18)),
-    inset 0 -1px 0 light-dark(rgba(20, 22, 27, 0.04), rgba(0, 0, 0, 0.2)),
-    inset 0 0 0 1px light-dark(rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.08)),
-    0 10px 26px -8px light-dark(rgba(20, 22, 27, 0.18), rgba(0, 0, 0, 0.54)),
-    0 2px 5px light-dark(rgba(20, 22, 27, 0.06), rgba(0, 0, 0, 0.34));
+  box-shadow: var(--cowork-glass-shadow);
   -webkit-backdrop-filter: var(--cowork-chrome-filter);
   backdrop-filter: var(--cowork-chrome-filter);
-  pointer-events: auto;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+
+.cowork-phone-pill[data-hidden],
+.cowork-phone-search-btn[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96);
 }
 
 .cowork-phone-tab {
   position: relative;
-  flex: 1 1 0%;
-  height: 46px;
+  height: 48px;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
   border-radius: 9999px;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
   text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
-.cowork-phone-tab[aria-current="page"] {
+.cowork-phone-tab[aria-current="page"],
+.cowork-phone-tab[data-active="true"] {
   background-color: var(--hkui-sys-color-surface-default);
   color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-phone-tab:focus-visible,
+.cowork-phone-search-btn:focus-visible,
+.cowork-phone-more-profile:focus-visible,
+.cowork-phone-more-item:focus-visible,
+.cowork-phone-more-close:focus-visible {
+  outline: 2px solid var(--hkui-sys-color-focus);
+  outline-offset: 2px;
+}
+
+.cowork-phone-search-btn {
+  pointer-events: auto;
+  width: var(--cowork-phonebar-h);
+  height: var(--cowork-phonebar-h);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-bg);
+  background-image: var(--cowork-glass-sheen);
+  box-shadow: var(--cowork-glass-shadow);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
+  color: var(--hkui-sys-color-text-normal);
+  cursor: pointer;
+  transition: opacity 150ms ease-out, transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.cowork-phone-search-btn:active {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+/* 더보기 상향 확장 시트: 같은 면 토널 채움만 사용해 이중 부유를 피합니다 */
+.cowork-phone-more-sheet {
+  pointer-events: auto;
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 26px;
+  border: 1px solid var(--cowork-glass-border);
+  background-color: var(--cowork-glass-bg);
+  background-image: var(--cowork-glass-sheen);
+  box-shadow: var(--cowork-glass-shadow);
+  -webkit-backdrop-filter: var(--cowork-chrome-filter);
+  backdrop-filter: var(--cowork-chrome-filter);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform-origin: bottom center;
+  animation: cowork-phone-more-rise 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cowork-phone-more-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: var(--hkui-sys-color-surface-default);
+  text-decoration: none;
+  color: var(--hkui-sys-color-text-normal);
+  transition: background-color 150ms ease-out;
+}
+
+.cowork-phone-more-profile:active {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.cowork-phone-more-divider {
+  height: 1px;
+  margin: 2px 6px;
+  background-color: var(--hkui-sys-color-surface-border);
+}
+
+.cowork-phone-more-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.cowork-phone-more-item:active {
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.cowork-phone-more-item[data-danger] {
+  color: var(--hkui-sys-color-danger-on-quiet);
+}
+
+.cowork-phone-more-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.cowork-phone-more-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@keyframes cowork-phone-more-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cowork-phone-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cowork-phone-more-sheet,
+  .cowork-phone-more-backdrop {
+    animation: none;
+  }
+  .cowork-phone-pill,
+  .cowork-phone-search-btn {
+    transition: none;
+  }
 }
 
 .cowork-ws-main {
@@ -1785,8 +1978,6 @@ html[data-hkui-depth],
   .cowork-chat-stage[data-scrolled] .cowork-companion-pill,
   .cowork-companion-pill,
   .cowork-msg-hover-bar,
-  .cowork-phone-pill,
-  .cowork-phone-search-btn,
   .cowork-msg-conv-head-left .cowork-header-icon-btn.hkui-button,
   .cowork-msg-conv-head-right,
   .cowork-msg-jump-bottom,
@@ -1831,7 +2022,9 @@ html[data-hkui-depth],
   .cowork-menu-popover,
   .cowork-picker-popover,
   .cowork-l2-overlay,
-  .cowork-phone-bar,
+  .cowork-phone-pill,
+  .cowork-phone-search-btn,
+  .cowork-phone-more-sheet,
   .cowork-entry-card,
   .cowork-inbox-panel[data-overlay="true"],
   .cowork-graph-zoom,
@@ -1839,7 +2032,6 @@ html[data-hkui-depth],
   .cowork-slash-menu,
   .cowork-mention-popup,
   .cowork-bulk-dock,
-  .cowork-phone-more-sheet,
   .cowork-bubble-toolbar,
   .cowork-slash-popup,
   .cowork-model-popover,

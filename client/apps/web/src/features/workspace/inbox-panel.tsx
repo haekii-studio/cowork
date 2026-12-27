@@ -334,7 +334,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
         <header className="cowork-mobile-bar">
           <div className="cowork-mobile-bar-left">
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
-              받은함
+              알림
             </h1>
           </div>
           <div className="cowork-mobile-bar-right">
@@ -349,8 +349,8 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto pt-16 pb-24 px-5 flex flex-col gap-3">
-          <div className="flex items-center gap-1.5 pb-1 overflow-x-auto" role="tablist" aria-label="받은함 분류">
+        <div className="flex-1 overflow-y-auto pt-16 pb-[calc(96px+env(safe-area-inset-bottom,0px))] px-5 flex flex-col gap-3">
+          <div className="flex items-center gap-1.5 pb-1 overflow-x-auto" role="tablist" aria-label="알림 분류">
             {tabs.map((tab) => {
               const selected = activeTab === tab.id;
               return (

@@ -51,7 +51,7 @@ function InviteAcceptPage() {
         title: `${displayName.trim() || "새 멤버"}님, ${branding.name}에 오신 걸 환영해요`,
         color: "success",
       });
-      await navigate({ to: "/messages" });
+      await navigate({ to: "/" });
       return;
     }
     setSubmitError(null);
@@ -66,7 +66,7 @@ function InviteAcceptPage() {
         title: `${user.displayName}님, 워크스페이스에 합류했어요`,
         color: "success",
       });
-      await navigate({ to: "/messages" });
+      await navigate({ to: "/" });
     } catch (err) {
       setSubmitError(
         err instanceof ProblemDetailsError

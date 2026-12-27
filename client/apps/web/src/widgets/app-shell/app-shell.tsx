@@ -10,17 +10,24 @@ import {
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
+import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { registerGlobalMutationErrorHandler } from "@/shared/api/query-client";
 import { clearActiveHostCredential } from "@/features/hosts";
 import { NewRoomDialog } from "@/features/messaging";
+import {
+  getPendingUpdateSummary,
+  useDesktopUpdaterState,
+} from "@/features/updater";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
+import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
 import { UserDock } from "@/features/workspace/user-dock";
 import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
-import { isAdminRole } from "@/shared/lib/permissions";
+import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { CommandSearchModal } from "@/shared/ui/layout/command-search-modal";
@@ -61,6 +68,10 @@ export function AppShell({ user, children }: AppShellProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
+  const { crew } = useCoworkTheme();
+  const myPresence = useMyPresence();
+  const updaterSnapshot = useDesktopUpdaterState();
+  const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
@@ -90,6 +101,13 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const isAdmin = isAdminRole(user.role);
   const space = spaceOf(pathname);
+  const userAvatarSrc = useMemo(
+    () => avatarPresetDataUri({ crew, seed: user.id }),
+    [crew, user.id],
+  );
+  const userRoleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
+  const presenceMeta = PRESENCE_META[myPresence.status];
+  const presenceLabel = myPresence.message.trim() || presenceMeta.label;
 
   const activeAppSlug = useMemo(() => {
     if (!pathname.startsWith("/apps/")) return null;
@@ -398,7 +416,13 @@ export function AppShell({ user, children }: AppShellProps) {
             {inboxOpen ? (
               <InboxPanel
                 mode="panel"
-                overlay={!(pathname === "/messages" || pathname.startsWith("/messages/"))}
+                overlay={
+                  !(
+                    pathname === "/" ||
+                    pathname === "/messages" ||
+                    pathname.startsWith("/messages/")
+                  )
+                }
                 onClose={() => setInboxOpen(false)}
               />
             ) : null}
@@ -408,6 +432,16 @@ export function AppShell({ user, children }: AppShellProps) {
             pathname={pathname}
             floating={showPhoneBar}
             unreadNotificationCount={unreadNotificationCount}
+            brandingName={branding.name}
+            userDisplayName={user.displayName}
+            userRoleLabel={userRoleLabel}
+            userAvatarSrc={userAvatarSrc}
+            presenceLabel={presenceLabel}
+            presenceColor={presenceMeta.color}
+            isAdmin={isAdmin}
+            pendingUpdatesCount={pendingUpdates.total}
+            onOpenSearch={openSearch}
+            onLogout={handleLogout}
           />
 
           <CommandSearchModal

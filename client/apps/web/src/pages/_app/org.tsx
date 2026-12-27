@@ -265,35 +265,27 @@ function OrgDirectoryPage() {
     });
   };
 
-  const myAvatarSrc = avatarPresetDataUri({ crew, seed: me.id });
   const isLoading = directoryQuery.isLoading || teamsQuery.isLoading;
 
   if (isMobile) {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
         <header className="cowork-mobile-bar">
-          <div className="cowork-mobile-bar-left">
-            <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
+          <div className="cowork-mobile-bar-left gap-2">
+            <Link
+              to="/"
+              className="cowork-liquid-glass-btn shrink-0"
+              aria-label="홈으로 돌아가기"
+            >
+              <Icon name="arrow-left" size={17} />
+            </Link>
+            <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0">
               조직
             </h1>
           </div>
-          <div className="cowork-mobile-bar-right">
-            <Link
-              to="/account"
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center border border-surface bg-surface relative"
-              aria-label={`${me.displayName} 계정 및 설정`}
-            >
-              <img src={myAvatarSrc} alt="" className="w-[30px] h-[30px] rounded-full object-cover" />
-              <span
-                className="absolute bottom-0 right-0 w-[10px] h-[10px] rounded-full border-2 border-[var(--hkui-sys-color-surface-default)]"
-                style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto pt-14 pb-24">
+        <div className="flex-1 overflow-y-auto pt-14 pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
             <div className="relative">
               <Icon

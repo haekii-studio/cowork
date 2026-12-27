@@ -57,7 +57,7 @@ export function WorkspaceAppRail({
   return (
     <div className={className} aria-label="연결 제품 전환 레일">
       <Link
-        to="/messages"
+        to="/"
         className="cowork-rail-app bg-brand text-brand-on-loud"
         data-active={workspaceActive ? "true" : "false"}
         title={`${branding.name} 워크스페이스`}

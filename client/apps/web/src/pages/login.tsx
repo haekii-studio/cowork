@@ -80,7 +80,7 @@ export const Route = createFileRoute("/login")({
       if (search.redirect) {
         throw redirect({ href: search.redirect });
       }
-      throw redirect({ to: "/messages" });
+      throw redirect({ to: "/" });
     }
   },
   component: LoginPage,
@@ -136,7 +136,7 @@ function LoginPage() {
       window.location.assign(redirectTarget);
       return;
     }
-    await navigate({ to: "/messages" });
+    await navigate({ to: "/" });
   };
 
   const handleLoginOutcome = async (result: LoginResponseView) => {

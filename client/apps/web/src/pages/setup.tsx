@@ -76,7 +76,7 @@ function InitialSetupPage() {
     const resolvedOrg = orgName.trim() || branding.name;
 
     if (isPreview) {
-      await navigate({ to: "/messages" });
+      await navigate({ to: "/" });
       return;
     }
 
@@ -109,7 +109,7 @@ function InitialSetupPage() {
         title: `${resolvedOrg} 워크스페이스를 만들었어요`,
         color: "success",
       });
-      await navigate({ to: "/messages" });
+      await navigate({ to: "/" });
     } catch (err) {
       setErrorMessage(
         err instanceof ProblemDetailsError

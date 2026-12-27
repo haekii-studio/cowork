@@ -60,22 +60,23 @@ export interface NavItem {
  */
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
-    id: "ws-messages",
-    to: "/messages",
-    matchPaths: ["/messages"],
-    label: "대화",
-    shortLabel: "대화",
-    description: "채널 · 그룹 · 다이렉트 메시지",
-    icon: "chat-round",
-  },
-  {
     id: "ws-inbox",
     to: "/inbox",
     matchPaths: ["/inbox", "/notifications"],
-    label: "받은함",
-    shortLabel: "받은함",
-    description: "승인 요청 · 멘션 · 외부 제품 알림 · 저장됨",
+    label: "알림",
+    shortLabel: "알림",
+    description: "받은함 · 승인 요청 · 멘션 · 외부 제품 알림 · 저장됨",
     icon: "bell",
+  },
+  {
+    id: "ws-home",
+    to: "/",
+    exact: true,
+    matchPaths: ["/messages"],
+    label: "홈",
+    shortLabel: "홈",
+    description: "조직 · 채널 · 그룹 · 다이렉트 메시지",
+    icon: "home",
   },
   {
     id: "ws-org",
@@ -90,9 +91,9 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     id: "ws-apps",
     to: "/explore",
     matchPaths: ["/explore", "/apps"],
-    label: "제품",
-    shortLabel: "제품",
-    description: "연결된 외부 제품 실행",
+    label: "앱",
+    shortLabel: "앱",
+    description: "설치된 사내 앱 실행 · 익스텐션",
     icon: "widget-4",
   },
 ];
@@ -108,9 +109,9 @@ export const ONTOLOGY_SEARCH_NAV_ITEM: NavItem = {
 
 export const NOTIFICATIONS_NAV_ITEM: NavItem = {
   to: "/inbox",
-  label: "받은함",
-  shortLabel: "받은함",
-  description: "외부 제품 알림 · 멘션 · 승인 요청",
+  label: "알림",
+  shortLabel: "알림",
+  description: "받은함 · 외부 제품 알림 · 멘션 · 승인 요청",
   icon: "bell",
 };
 

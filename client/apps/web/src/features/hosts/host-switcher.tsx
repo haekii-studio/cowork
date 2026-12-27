@@ -50,7 +50,7 @@ export function HostSwitcherMenuSection({ onClose }: HostSwitcherMenuSectionProp
       return;
     }
     if (result.hasCredential) {
-      await navigate({ to: "/messages" });
+      await navigate({ to: "/" });
     } else {
       await navigate({ to: "/login" });
     }

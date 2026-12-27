@@ -9,6 +9,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type { ChatAttachmentView, ChatMessageView } from "@/shared/api/types";
 import { generateUuid } from "@/shared/lib/random-uuid";
@@ -49,6 +50,7 @@ interface MessagingWorkspaceProps {
 
 export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const { data: user } = useSuspenseQuery(meQueryOptions());
+  const branding = useWorkspaceBranding();
   const {
     inboxOpen,
     openNewRoom,
@@ -118,15 +120,35 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     [activeRoomId, rooms],
   );
 
-  // 디렉터리 목록은 그룹 참여자 패널 초대 영역 또는 방 설정 모달이 열릴 때만 지연 조회합니다.
+  const isMobileHome = !isDesktop && !routeRoomId;
+
+  // 디렉터리 목록은 모바일 홈 요약, 그룹 참여자 패널 초대 영역 또는 방 설정 모달이 열릴 때 조회합니다.
   const directoryQuery = useQuery({
     queryKey: coworkQueryKeys.messagingDirectory,
     queryFn: () => coworkApi.messaging.directory(),
     staleTime: 30_000,
     enabled: Boolean(
-      effectiveSettingsRoomId || (showParticipants && activeRoomSummary?.kind === "group"),
+      isMobileHome ||
+        effectiveSettingsRoomId ||
+        (showParticipants && activeRoomSummary?.kind === "group"),
     ),
   });
+
+  const teamsQuery = useQuery({
+    queryKey: coworkQueryKeys.teams,
+    queryFn: () => coworkApi.teams.list(),
+    staleTime: 60_000,
+    enabled: isMobileHome,
+  });
+
+  const orgSummary = useMemo(() => {
+    if (!directoryQuery.data && !teamsQuery.data) return null;
+    return {
+      memberCount: directoryQuery.data?.users.length ?? 0,
+      agentCount: directoryQuery.data?.bots.length ?? 0,
+      teamCount: teamsQuery.data?.items.length ?? 0,
+    };
+  }, [directoryQuery.data, teamsQuery.data]);
 
   const activeRoomIdRef = useRef<string | null>(activeRoomId);
   useEffect(() => {
@@ -439,11 +461,13 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     [setInboxOpen],
   );
 
-  // 모바일 /messages (routeRoomId === null) -> 목록 전용 뷰
+  // 모바일 /(routeRoomId === null) -> 워크스페이스 홈 허브
   if (!isDesktop && !routeRoomId) {
     return (
       <RoomListPane
+        branding={branding}
         rooms={rooms}
+        orgSummary={orgSummary}
         loading={roomsQuery.isLoading}
         selectedRoomId={null}
         onSelectRoom={(roomId) => {
@@ -453,7 +477,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           }
           void navigate({ to: "/messages/$roomId", params: { roomId } });
         }}
-        onOpenNewRoom={() => openNewRoom("dm")}
+        onOpenNewRoom={(mode) => openNewRoom(mode ?? "dm")}
       />
     );
   }
@@ -507,7 +531,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             onBackMobile={() => {
               setDesktopParticipantsAuto(false);
               setRightPanel({ kind: "none" });
-              void navigate({ to: "/messages" });
+              void navigate({ to: "/" });
             }}
             onToggleParticipants={() =>
               openPanelExclusive(showParticipants ? { kind: "none" } : { kind: "participants" })
@@ -613,7 +637,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           onLeftRoom={() => {
             setSettingsRoomId(null);
             clearRoomSettingsRequest();
-            void navigate({ to: "/messages" });
+            void navigate({ to: "/" });
           }}
         />
       ) : null}

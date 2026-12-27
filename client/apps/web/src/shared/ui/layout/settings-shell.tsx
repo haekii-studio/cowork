@@ -84,7 +84,7 @@ export function SettingsShell({
     .filter((group) => group.items.length > 0);
 
   const closeSettings = useCallback(() => {
-    void navigate({ to: "/messages" });
+    void navigate({ to: "/" });
   }, [navigate]);
 
   useEffect(() => {
