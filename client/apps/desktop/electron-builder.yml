@@ -50,6 +50,7 @@ mac:
         - x64
 
 linux:
+  executableName: cowork
   icon: ../web/public/brand/default-icon-512.png
   category: Network
   target:
