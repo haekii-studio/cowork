@@ -35,6 +35,7 @@ export function resolveExecutablePath(
   binaryPath: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
   platform: NodeJS.Platform = process.platform,
+  exists: (filePath: string) => boolean = isExistingFile,
 ): string | null {
   const trimmed = binaryPath.trim();
   if (!trimmed) return null;
@@ -57,12 +58,12 @@ export function resolveExecutablePath(
       // npm 글로벌 bin에는 확장자 없는 POSIX 셸 스크립트와 .cmd/.ps1이 공존하므로 PATHEXT를 먼저 확인합니다.
       for (const ext of extensions) {
         const candidate = `${base}${ext.toLowerCase()}`;
-        if (isExistingFile(candidate)) return candidate;
+        if (exists(candidate)) return candidate;
         const upperCandidate = `${base}${ext.toUpperCase()}`;
-        if (isExistingFile(upperCandidate)) return upperCandidate;
+        if (exists(upperCandidate)) return upperCandidate;
       }
     }
-    if (isExistingFile(base)) {
+    if (exists(base)) {
       return base;
     }
     return null;
@@ -98,8 +99,10 @@ export function resolveSpawnSpec(
   args: ReadonlyArray<string>,
   env: Readonly<Record<string, string | undefined>> = process.env,
   platform: NodeJS.Platform = process.platform,
+  deps: { exists?: (filePath: string) => boolean } = {},
 ): ResolvedSpawnSpec | null {
-  const resolved = resolveExecutablePath(binaryPath, env, platform);
+  const exists = deps.exists ?? isExistingFile;
+  const resolved = resolveExecutablePath(binaryPath, env, platform, exists);
   if (!resolved) return null;
 
   if (platform !== "win32") {
@@ -119,7 +122,7 @@ export function resolveSpawnSpec(
   if (ext === ".ps1") {
     // npm 글로벌 설치 시 옆에 .cmd 런처가 존재하면 .cmd 경유가 훨씬 빠르고 인용 처리가 안정적입니다.
     const siblingCmd = resolved.replace(/\.ps1$/i, ".cmd");
-    if (isExistingFile(siblingCmd)) {
+    if (exists(siblingCmd)) {
       const comSpec = getEnvValue(env, "ComSpec", platform) || "cmd.exe";
       return {
         command: comSpec,
@@ -136,7 +139,7 @@ export function resolveSpawnSpec(
       "powershell.exe",
     );
     return {
-      command: isExistingFile(psExe) ? psExe : "powershell.exe",
+      command: exists(psExe) ? psExe : "powershell.exe",
       args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", resolved, ...args],
       resolvedPath: resolved,
     };

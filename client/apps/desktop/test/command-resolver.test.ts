@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import test from "node:test";
 import {
   resolveClaudeExecutablePath,
@@ -9,19 +6,17 @@ import {
 } from "../src/main/process/command-resolver.js";
 
 test("resolveSpawnSpec prefers .cmd over extensionless POSIX shim on win32", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-win-shim-"));
-  try {
-    fs.writeFileSync(path.join(dir, "codex"), "#!/bin/sh\necho posix\n", "utf8");
-    const cmdPath = path.join(dir, "codex.cmd");
-    fs.writeFileSync(cmdPath, "@echo off\r\n", "utf8");
+  const dir = "C:\\Users\\demo\\AppData\\Roaming\\npm";
+  const posixPath = `${dir}\\codex`;
+  const cmdPath = `${dir}\\codex.cmd`;
+  const files = new Set([posixPath, cmdPath]);
 
-    const spec = resolveSpawnSpec("codex", ["--version"], { PATH: dir }, "win32");
-    assert.ok(spec);
-    assert.equal(spec.resolvedPath.toLowerCase(), cmdPath.toLowerCase());
-    assert.ok(spec.args.includes("/c"));
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  const spec = resolveSpawnSpec("codex", ["--version"], { PATH: dir }, "win32", {
+    exists: (p) => files.has(p),
+  });
+  assert.ok(spec);
+  assert.equal(spec.resolvedPath.toLowerCase(), cmdPath.toLowerCase());
+  assert.ok(spec.args.includes("/c"));
 });
 
 test("resolveClaudeExecutablePath resolves npm .cmd shim to native claude.exe", () => {

@@ -25,7 +25,23 @@ for (const entry of testFiles) {
     platform: "node",
     target: "node24",
     format: "cjs",
-    external: ["electron", "electron-updater", "@anthropic-ai/claude-agent-sdk"],
+    external: ["electron-updater", "@anthropic-ai/claude-agent-sdk"],
+    plugins: [
+      {
+        name: "electron-test-stub",
+        setup(build) {
+          build.onResolve({ filter: /^electron$/ }, () => ({
+            path: "electron",
+            namespace: "electron-stub",
+          }));
+          build.onLoad({ filter: /.*/, namespace: "electron-stub" }, () => ({
+            contents:
+              "export const safeStorage = undefined; export const app = undefined; export default {};",
+            loader: "js",
+          }));
+        },
+      },
+    ],
     logLevel: "warning",
   });
   builtFiles.push(outFile);

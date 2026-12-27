@@ -77,3 +77,5 @@ jobs:
         run: pnpm install --frozen-lockfile --filter @cowork/desktop...
       - name: Run desktop check
         run: pnpm check:desktop
+      - name: Run desktop unit tests
+        run: pnpm --filter @cowork/desktop test
