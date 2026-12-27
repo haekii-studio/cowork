@@ -357,7 +357,7 @@ export function ComposerModelPicker({
                             <span className="text-[12.5px] font-medium text-normal truncate">
                               {model.name}
                             </span>
-                            <span className="text-[10.5px] font-mono text-quiet truncate">
+                            <span className="text-[10.5px] text-quiet truncate">
                               {model.id}
                             </span>
                           </button>

@@ -226,7 +226,7 @@ function AdminTeamsPage() {
     <div
       role="tablist"
       aria-label="보기 방식"
-      className="inline-flex items-center p-0.5 rounded-selector bg-surface-lowered shrink-0"
+      className="inline-flex items-center p-0.5 rounded-field bg-surface-lowered border border-[var(--hkui-sys-color-surface-border)] shrink-0"
     >
       <Link
         to="/admin/teams"
@@ -349,7 +349,7 @@ function AdminTeamsPage() {
                     />
                     <span>{tpl.name}</span>
                     <span
-                      className="hidden md:inline font-mono text-[11px]"
+                      className="hidden md:inline text-[11px]"
                       style={{ color: style.fg }}
                     >
                       @{tpl.slug}
@@ -574,7 +574,7 @@ function AdminTeamsPage() {
                   {deleteTarget.team.name}
                 </span>
                 <span
-                  className="inline-flex items-center h-[20px] px-2 rounded-selector font-mono text-[11px] font-medium shrink-0"
+                  className="inline-flex items-center h-[20px] px-2 rounded-selector text-[11px] font-medium shrink-0"
                   style={{ backgroundColor: deleteColor.bg, color: deleteColor.fg }}
                 >
                   @{deleteTarget.team.slug}

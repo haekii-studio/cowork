@@ -204,7 +204,7 @@ export function DesktopUpdatesSettingsView() {
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[14.5px] font-semibold text-normal">Cowork Desktop</span>
-                  <span className="text-[12px] font-mono text-quiet">v{appState.currentVersion}</span>
+                  <span className="text-[12px] text-quiet tabular-nums">v{appState.currentVersion}</span>
                   <span
                     className={`inline-flex items-center h-5 px-2 rounded-full text-[11px] font-medium ${appMeta.className}`}
                   >
@@ -218,18 +218,18 @@ export function DesktopUpdatesSettingsView() {
                 </div>
                 <div className="flex items-center gap-2.5 flex-wrap text-[12px] text-quiet">
                   {platformInfo ? (
-                    <span className="font-mono">Electron {platformInfo.electronVersion}</span>
+                    <span className="tabular-nums">Electron {platformInfo.electronVersion}</span>
                   ) : null}
                   {appState.availableVersion ? (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono text-normal">
+                      <span className="text-normal tabular-nums">
                         최신 v{appState.availableVersion}
                       </span>
                     </>
                   ) : null}
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono">마지막 확인 {formatCheckedTime(appState.checkedAt)}</span>
+                  <span className="tabular-nums">마지막 확인 {formatCheckedTime(appState.checkedAt)}</span>
                 </div>
               </div>
 
@@ -481,7 +481,6 @@ export function DesktopUpdatesSettingsView() {
               </div>
               <SegmentedControl
                 label="릴리스 채널"
-                size="s"
                 fit="content"
                 value={settings.channel}
                 onValueChange={(value) =>

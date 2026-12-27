@@ -230,14 +230,14 @@ export function AdminTeamCreateModal({
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] md:text-[13px] font-medium text-normal">슬러그</span>
             <span
-              className="inline-flex items-center h-[20px] md:h-[22px] px-2 rounded-selector font-mono text-[11px] md:text-[11.5px] font-medium max-w-[180px] truncate"
+              className="inline-flex items-center h-[20px] md:h-[22px] px-2 rounded-selector text-[11px] md:text-[11.5px] font-medium max-w-[180px] truncate"
               style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
             >
               @{previewSlug}
             </span>
           </div>
           <div className="flex items-center h-11 md:h-10 px-3 rounded-field bg-surface-raised border border-surface/85 hover:border-neutral-normal focus-within:bg-surface focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20 transition-colors">
-            <span className="font-mono text-[13px] text-quiet select-none">@</span>
+            <span className="text-[13px] text-quiet select-none">@</span>
             <input
               type="text"
               value={slug}
@@ -246,7 +246,7 @@ export function AdminTeamCreateModal({
                 setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
               }}
               placeholder="engineering"
-              className="w-full bg-transparent border-0 p-0 font-mono text-[13px] text-normal focus:ring-0 focus:outline-none"
+              className="w-full bg-transparent border-0 p-0 text-[13px] text-normal focus:ring-0 focus:outline-none"
             />
           </div>
         </div>

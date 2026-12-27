@@ -425,7 +425,7 @@ function OrgDirectoryPage() {
                               AI
                             </span>
                           </div>
-                          <span className="text-[12px] text-quiet font-mono truncate">
+                          <span className="text-[12px] text-quiet truncate">
                             {extras.handle} · {engineLabel}
                           </span>
                         </div>
@@ -474,7 +474,7 @@ function OrgDirectoryPage() {
                           <span className="text-[14.5px] font-medium text-normal truncate">
                             {team.name}
                           </span>
-                          <span className="text-[11.5px] font-mono" style={{ color: palette.fg }}>
+                          <span className="text-[11.5px]" style={{ color: palette.fg }}>
                             @{team.slug}
                           </span>
                         </div>
@@ -668,7 +668,7 @@ function OrgDirectoryPage() {
                           <div className="flex items-center gap-1.5">
                             <span className="text-[13px] text-normal">{row.team.name}</span>
                             <span
-                              className="px-1.5 py-[1px] rounded-[5px] font-mono text-[11px]"
+                              className="px-1.5 py-[1px] rounded-[5px] text-[11px]"
                               style={{ backgroundColor: palette.bg, color: palette.fg }}
                             >
                               @{row.team.slug}
@@ -759,7 +759,7 @@ function OrgDirectoryPage() {
                                 AI
                               </span>
                             </div>
-                            <span className="text-[12px] text-quiet font-mono truncate">
+                            <span className="text-[12px] text-quiet truncate">
                               {extras.handle}
                             </span>
                           </div>
@@ -838,7 +838,7 @@ function OrgDirectoryPage() {
                             {team.name}
                           </span>
                           <span
-                            className="text-[12px] font-mono truncate"
+                            className="text-[12px] truncate"
                             style={{ color: palette.fg }}
                           >
                             @{team.slug}

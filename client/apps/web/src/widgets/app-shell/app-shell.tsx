@@ -110,6 +110,14 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const isFullbleedExternalApp = Boolean(activeAppSlug);
   const isExploreActive = pathname === "/explore";
+  const isExploreAppOpen = useMemo(() => {
+    if (!isExploreActive) return false;
+    const params = new URLSearchParams(searchStr);
+    return Boolean(params.get("app")?.trim());
+  }, [isExploreActive, searchStr]);
+  // /explore와 /apps/$slug 모두 데스크톱 워크스페이스 사이드바(채팅방/DM 목록)를 숨기고 56px 단독 레일만 표시합니다.
+  const hideWorkspaceSidebar = isFullbleedExternalApp || isExploreActive;
+  const isViewingExternalApp = isFullbleedExternalApp || isExploreAppOpen;
 
   const appsQuery = useQuery({
     queryKey: coworkQueryKeys.apps,
@@ -321,6 +329,7 @@ export function AppShell({ user, children }: AppShellProps) {
   }
 
   const showPhoneBar =
+    !isViewingExternalApp &&
     pathname !== "/search" &&
     !(pathname.startsWith("/messages/") && pathname.length > "/messages/".length);
 
@@ -335,14 +344,14 @@ export function AppShell({ user, children }: AppShellProps) {
             본문으로 건너뛰기
           </a>
 
-          {isFullbleedExternalApp ? (
+          {hideWorkspaceSidebar ? (
             <aside className="cowork-ws-app-rail-solo" aria-label="연결 제품 전환 및 내 계정">
               <div className="flex flex-col items-center gap-2">
                 <WorkspaceAppRail
                   branding={branding}
                   apps={apps}
                   activeAppSlug={activeAppSlug}
-                  isExploreActive={false}
+                  isExploreActive={isExploreActive}
                   className="flex flex-col items-center gap-2"
                 />
               </div>

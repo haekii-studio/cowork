@@ -133,7 +133,7 @@ function InitialSetupPage() {
             <span className="text-[13px] font-medium text-normal">Cowork</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[12px] text-quiet">{hostLabel}</span>
+            <span className="text-[12px] text-quiet">{hostLabel}</span>
             {isDesktopRuntime() ? (
               <Link
                 to="/connect"

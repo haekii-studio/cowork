@@ -55,6 +55,8 @@ export default defineConfig(({ mode }) => {
         ? [
             VitePWA({
               registerType: "autoUpdate",
+              // 백그라운드 복귀·주기 점검과 controllerchange 리로드를 직접 제어하기 위해 자동 registerSW.js 주입을 끕니다.
+              injectRegister: false,
               // /manifest.webmanifest는 NestJS 서버가 워크스페이스 브랜딩에 맞춰 동적으로 생성합니다.
               manifest: false,
               // public/ 내 svg·png는 globPatterns가 포함하고 webp·woff2는 런타임 캐시로 분리해 프리캐시 중복을 제거합니다.

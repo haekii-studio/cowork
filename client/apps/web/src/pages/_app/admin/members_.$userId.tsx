@@ -321,7 +321,7 @@ function MemberDetailEditor({
               비활성
             </span>
           )}
-          <span className="font-mono text-[11.5px] leading-4 text-quiet tabular-nums">
+          <span className="text-[11.5px] leading-4 text-quiet tabular-nums">
             {joinDateLabel} 가입
           </span>
         </div>
@@ -390,7 +390,7 @@ function MemberDetailEditor({
                   워크스페이스 합류 일자
                 </span>
               </div>
-              <span className="font-mono text-[13px] leading-5 text-quiet tabular-nums">
+              <span className="text-[13px] leading-5 text-quiet tabular-nums">
                 {joinDateLabel}
               </span>
             </div>

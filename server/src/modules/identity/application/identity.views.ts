@@ -46,7 +46,7 @@ export interface UserView {
   birthDate?: string;
   note?: string;
   avatarMember?: string | null;
-  avatarStyle?: "3d" | "2d";
+  avatarStyle?: "3d" | "2d" | "pixel";
   avatarBgColor?: string | null;
   avatarUrl?: string | null;
   avatarDominantColor?: string | null;
@@ -95,7 +95,7 @@ export interface TeamLeadView {
   title: string;
   isActive: boolean;
   avatarMember?: string | null;
-  avatarStyle?: "3d" | "2d";
+  avatarStyle?: "3d" | "2d" | "pixel";
   avatarBgColor?: string | null;
   avatarUrl?: string | null;
   avatarDominantColor?: string | null;
@@ -109,7 +109,7 @@ export interface TeamMemberView {
   isActive: boolean;
   isPrimary: boolean;
   avatarMember?: string | null;
-  avatarStyle?: "3d" | "2d";
+  avatarStyle?: "3d" | "2d" | "pixel";
   avatarBgColor?: string | null;
   avatarUrl?: string | null;
   avatarDominantColor?: string | null;
@@ -350,7 +350,7 @@ export interface OAuthUserInfoView {
   birthDate?: string;
   note?: string;
   avatarMember?: string | null;
-  avatarStyle?: "3d" | "2d";
+  avatarStyle?: "3d" | "2d" | "pixel";
   avatarBgColor?: string | null;
   avatarUrl?: string | null;
   avatarDominantColor?: string | null;

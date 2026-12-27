@@ -69,7 +69,7 @@ export class UpdateMyProfileRequest extends createZodDto(
     birthDate: z.string().trim().max(20).optional(),
     note: z.string().trim().max(1000).optional(),
     avatarMember: z.enum(["donut", "cheese", "onigiri", "pudding", "mochi"]).nullable().optional(),
-    avatarStyle: z.enum(["3d", "2d"]).optional(),
+    avatarStyle: z.enum(["3d", "2d", "pixel"]).optional(),
     avatarBgColor: hexColorSchema.nullable().optional(),
     avatarUrl: avatarUrlSchema.nullable().optional(),
     avatarDominantColor: hexColorSchema.nullable().optional(),

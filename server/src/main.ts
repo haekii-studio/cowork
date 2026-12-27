@@ -76,7 +76,7 @@ export async function createCoworkApp(): Promise<NestFastifyApplication> {
   const openApiConfig = new DocumentBuilder()
     .setTitle("Cowork API")
     .setDescription("셀프호스트 팀 워크스페이스 · 온톨로지 허브 · 에이전트 · Remote MCP API")
-    .setVersion("0.3.3")
+    .setVersion("0.3.4")
     .addBearerAuth()
     .addCookieAuth("cowork_session")
     .build();

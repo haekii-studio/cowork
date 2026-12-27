@@ -184,7 +184,7 @@ export function AdminAgentCreateModal({
               placeholder="@onboarding"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
-              className="cowork-input h-11 md:h-10 font-mono text-[13px]"
+              className="cowork-input h-11 md:h-10 text-[13px]"
             />
           </label>
         </div>

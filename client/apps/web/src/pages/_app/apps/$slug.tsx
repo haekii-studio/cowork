@@ -185,28 +185,37 @@ function ExternalAppFullbleedPage() {
         </div>
       </header>
 
-      {/* 모바일 48px 상단 바 + 제품 스위처 */}
-      <header className="relative flex md:hidden h-12 px-4 bg-surface-raised border-b border-surface items-center justify-between shrink-0 z-20">
-        <button
-          type="button"
-          className="inline-flex items-center gap-2 text-[13px] font-medium text-normal min-w-0"
-          aria-expanded={switcherOpen}
-          onClick={() => setSwitcherOpen((v) => !v)}
-        >
-          <span
-            className="inline-flex items-center justify-center shrink-0 rounded-[6px] w-[22px] h-[22px] text-[11px] font-semibold text-white overflow-hidden"
-            style={{ backgroundColor: tileColor }}
-            aria-hidden="true"
+      {/* 모바일 48px 상단 바: 뒤로가기 + 제품 스위처 */}
+      <header className="relative flex md:hidden h-12 px-3 bg-surface-raised border-b border-surface items-center justify-between shrink-0 z-20 gap-2">
+        <div className="flex items-center gap-1 min-w-0">
+          <Link
+            to="/explore"
+            aria-label="앱 목록으로 돌아가기"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-lowered shrink-0"
           >
-            {app?.iconUrl ? (
-              <img src={app.iconUrl} alt="" className="w-full h-full object-contain" />
-            ) : (
-              (app?.title ?? slug).slice(0, 1).toUpperCase()
-            )}
-          </span>
-          <span className="truncate">{app?.title ?? slug}</span>
-          <Icon name="chevron-down" size={13} className="text-quiet" />
-        </button>
+            <Icon name="arrow-left" size={18} />
+          </Link>
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-normal min-w-0"
+            aria-expanded={switcherOpen}
+            onClick={() => setSwitcherOpen((v) => !v)}
+          >
+            <span
+              className="inline-flex items-center justify-center shrink-0 rounded-[6px] w-[22px] h-[22px] text-[11px] font-semibold text-white overflow-hidden"
+              style={{ backgroundColor: tileColor }}
+              aria-hidden="true"
+            >
+              {app?.iconUrl ? (
+                <img src={app.iconUrl} alt="" className="w-full h-full object-contain" />
+              ) : (
+                (app?.title ?? slug).slice(0, 1).toUpperCase()
+              )}
+            </span>
+            <span className="truncate">{app?.title ?? slug}</span>
+            <Icon name="chevron-down" size={13} className="text-quiet" />
+          </button>
+        </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {app?.authMode === "oauth" ? (
@@ -256,7 +265,7 @@ function ExternalAppFullbleedPage() {
         ) : null}
       </header>
 
-      <div className="flex-1 min-h-0 flex pb-[82px] md:pb-0">
+      <div className="flex-1 min-h-0 flex">
         {appDetailQuery.isLoading ? (
           <div className="flex-1 flex items-center justify-center">
             <Spinner label="외부 제품 연결 중" />

@@ -164,7 +164,7 @@ export class MessagingPresenter {
     let avatarLabel: string;
     let avatarShape: string | null = null;
     let avatarColor: string | null = null;
-    let avatarStyle: "3d" | "2d" | null = null;
+    let avatarStyle: "3d" | "2d" | "pixel" | null = null;
     let avatarUrl: string | null = null;
     let avatarDominantColor: string | null = null;
     let isDefaultPersonalBot = false;
@@ -329,7 +329,7 @@ export class MessagingPresenter {
     name: string;
     avatarShape: string | null;
     avatarColor: string | null;
-    avatarStyle: "3d" | "2d" | null;
+    avatarStyle: "3d" | "2d" | "pixel" | null;
     avatarUrl: string | null;
     avatarDominantColor: string | null;
   } {

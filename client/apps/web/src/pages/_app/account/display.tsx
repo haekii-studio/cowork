@@ -60,7 +60,6 @@ function AccountDisplayPage() {
           </div>
           <SegmentedControl
             label="화면 모드"
-            size="s"
             fit="content"
             value={scheme}
             onValueChange={(value) => setScheme(value as CoworkColorScheme)}
@@ -81,7 +80,6 @@ function AccountDisplayPage() {
           </div>
           <SegmentedControl
             label="레이아웃"
-            size="s"
             fit="content"
             value={layout}
             onValueChange={(value) => setLayout(value as CoworkShellLayout)}
@@ -101,7 +99,6 @@ function AccountDisplayPage() {
           </div>
           <SegmentedControl
             label="화면 크기"
-            size="s"
             fit="content"
             value={scale}
             onValueChange={(value) => setScale(value as CoworkScale)}
@@ -149,7 +146,7 @@ function AccountDisplayPage() {
             <Icon name="layers" size={15} className="text-quiet shrink-0" />
             <div className="flex flex-col leading-tight">
               <span className="text-[12px] font-medium text-normal">떠 있는 표면</span>
-              <span className="text-[10.5px] text-quiet font-mono">
+              <span className="text-[10.5px] text-quiet">
                 {transparencyLabel} · {depthLabel}
               </span>
             </div>
@@ -166,7 +163,6 @@ function AccountDisplayPage() {
             </div>
             <SegmentedControl
               label="투명도"
-              size="s"
               fit="content"
               value={transparency}
               onValueChange={(value) => setTransparency(value as CoworkTransparency)}
@@ -186,7 +182,6 @@ function AccountDisplayPage() {
             </div>
             <SegmentedControl
               label="입체감"
-              size="s"
               fit="content"
               value={depthLevel}
               onValueChange={(value) => setDepthLevel(value as CoworkDepthLevel)}
@@ -214,7 +209,6 @@ function AccountDisplayPage() {
             </div>
             <SegmentedControl
               label="아트워크 디더링 스타일"
-              size="s"
               fit="content"
               value={artworkDitherStyle}
               onValueChange={(value) => setArtworkDitherStyle(value as CoworkArtworkDitherStyle)}

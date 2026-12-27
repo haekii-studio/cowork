@@ -125,7 +125,7 @@ function InviteAcceptPage() {
           ) : null}
 
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-field bg-surface-lowered">
-            <span className="font-mono text-[12.5px] text-normal truncate">{inviteData.email}</span>
+            <span className="text-[12.5px] text-normal truncate">{inviteData.email}</span>
             <span className="text-[12px] font-medium px-2 py-0.5 rounded-selector bg-brand-quiet text-normal shrink-0">
               {inviteData.role === "member" ? "멤버" : getRoleLabel(inviteData.role)}
             </span>

@@ -40,7 +40,7 @@ export interface BotSummary {
   description: string;
   avatarShape: string;
   avatarColor: string;
-  avatarStyle?: "3d" | "2d";
+  avatarStyle?: "3d" | "2d" | "pixel";
   avatarUrl: string | null;
   avatarDominantColor?: string | null;
   handle: string | null;
