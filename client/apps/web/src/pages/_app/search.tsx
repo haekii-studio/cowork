@@ -59,7 +59,7 @@ function MobileSearchPage() {
       window.history.back();
       return;
     }
-    void navigate({ to: "/messages" });
+    void navigate({ to: "/" });
   };
 
   return (

@@ -1,6 +1,6 @@
 {
   "name": "@cowork/web",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "Cowork 웹 · PWA · 앱 내장 UI 클라이언트 (React 19 · Haekii UI · TanStack Router/Query)",

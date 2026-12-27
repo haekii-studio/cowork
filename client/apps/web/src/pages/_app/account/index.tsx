@@ -84,7 +84,7 @@ function AccountMobileMenu() {
           <button
             type="button"
             aria-label="설정 닫기"
-            onClick={() => void navigate({ to: "/messages" })}
+            onClick={() => void navigate({ to: "/" })}
             className="cowork-liquid-glass-btn shrink-0"
           >
             <Icon name="close" size={17} />

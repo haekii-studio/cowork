@@ -40,7 +40,7 @@ function AdminSettingsIndexPage() {
   }
 
   const handleClose = () => {
-    void navigate({ to: "/messages" });
+    void navigate({ to: "/" });
   };
 
   const renderRow = (item: NavItem) => {

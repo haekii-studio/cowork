@@ -601,7 +601,7 @@ function ExtensionDetailContent({
                     title="메시지 AI 봇에서 바로 쓰기"
                     actions={
                       <Button
-                        render={<Link to="/messages" />}
+                        render={<Link to="/" />}
                         variant="outlined"
                         size="s"
                         end={<Icon name="arrow-right" size={14} />}

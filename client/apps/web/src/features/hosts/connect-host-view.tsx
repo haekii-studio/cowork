@@ -122,7 +122,7 @@ export function ConnectHostView() {
       setErrorMessage(result.errorMessage);
       return;
     }
-    await navigate({ to: result.hasCredential ? "/messages" : "/login" });
+    await navigate({ to: result.hasCredential ? "/" : "/login" });
   };
 
   const handleRemoveSaved = async (connectionId: string, label: string) => {

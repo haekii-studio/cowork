@@ -3259,162 +3259,6 @@
     width: 100%;
     justify-content: flex-start;
   }
-
-  .cowork-phone-pill {
-    pointer-events: auto;
-    width: 100%;
-    height: var(--cowork-phonebar-h);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: center;
-    gap: 2px;
-    padding: 4px;
-    box-sizing: border-box;
-    border-radius: var(--hkui-sys-radius-pill);
-    corner-shape: round;
-    border: 1px solid
-      light-dark(
-        color-mix(in oklch, var(--hkui-sys-color-text-normal) 14%, transparent),
-        oklch(1 0 0 / 24%)
-      );
-    background-color: light-dark(
-      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 48%, transparent),
-      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 40%, transparent)
-    );
-    background-image: linear-gradient(
-      155deg,
-      light-dark(oklch(1 0 0 / 50%), oklch(1 0 0 / 16%)) 0%,
-      transparent 52%,
-      light-dark(oklch(1 0 0 / 14%), oklch(1 0 0 / 5%)) 100%
-    );
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
-    box-shadow:
-      inset 0 1px 0 0 light-dark(oklch(1 0 0 / 92%), oklch(1 0 0 / 34%)),
-      inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 36%), oklch(1 0 0 / 10%)),
-      inset 0 0 0 1px light-dark(oklch(1 0 0 / 48%), oklch(1 0 0 / 12%)),
-      0 8px 24px -6px light-dark(oklch(0 0 0 / 16%), oklch(0 0 0 / 56%));
-    transition: opacity var(--hkui-sys-transition-fast) var(--hkui-sys-transition-easing);
-  }
-
-  .cowork-phone-pill[data-hidden] {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .cowork-legacy-phone-tab {
-    height: 100%;
-    min-width: 0;
-    min-height: 44px;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 0 var(--hkui-sys-space-3xs);
-    border: 0;
-    border-radius: var(--hkui-sys-radius-pill);
-    corner-shape: round;
-    background: transparent;
-    color: var(--hkui-sys-color-text-quiet);
-    font: inherit;
-    font-size: var(--hkui-sys-font-size-2xs);
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color var(--hkui-sys-transition-fast),
-      color var(--hkui-sys-transition-fast);
-  }
-
-  .cowork-legacy-phone-tab[aria-current="page"] {
-    background-color: var(--hkui-sys-color-brand-fill-quiet);
-    color: var(--hkui-sys-color-brand-on-quiet);
-  }
-
-  /* 더보기 시트: 하단 막대 자리에서 정확히 같은 너비(100%)로 위로 펼쳐진다.
-     어두운 덮개 위에서 탁해지지 않도록 고대비 반투명 블러를 사용한다. */
-  .cowork-phone-more-sheet {
-    pointer-events: auto;
-    position: absolute;
-    inset: auto 0 0 0;
-    width: 100%;
-    padding: var(--hkui-sys-space-xs);
-    box-sizing: border-box;
-    border-radius: calc(var(--cowork-phonebar-h) / 2);
-    corner-shape: round;
-    border: 1px solid
-      light-dark(
-        color-mix(in oklch, var(--hkui-sys-color-text-normal) 14%, transparent),
-        oklch(1 0 0 / 22%)
-      );
-    background-color: light-dark(
-      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 93%, transparent),
-      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 90%, transparent)
-    );
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    box-shadow:
-      inset 0 1px 0 0 light-dark(oklch(1 0 0 / 92%), oklch(1 0 0 / 26%)),
-      0 18px 44px -10px light-dark(oklch(0 0 0 / 24%), oklch(0 0 0 / 68%));
-    display: flex;
-    flex-direction: column;
-    gap: var(--hkui-sys-space-2xs);
-    transform-origin: bottom center;
-    animation: cowork-phone-more-rise 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes cowork-phone-more-rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .cowork-phone-more-sheet {
-      animation: none;
-    }
-  }
-
-  .cowork-phone-search-btn {
-    pointer-events: auto;
-    width: var(--cowork-phonebar-h);
-    height: var(--cowork-phonebar-h);
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: var(--hkui-sys-radius-pill);
-    corner-shape: round;
-    border: 1px solid
-      light-dark(
-        color-mix(in oklch, var(--hkui-sys-color-text-normal) 14%, transparent),
-        oklch(1 0 0 / 24%)
-      );
-    background-color: light-dark(
-      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 48%, transparent),
-      color-mix(in oklch, var(--hkui-sys-color-surface-raised) 40%, transparent)
-    );
-    background-image: linear-gradient(
-      155deg,
-      light-dark(oklch(1 0 0 / 50%), oklch(1 0 0 / 16%)) 0%,
-      transparent 52%,
-      light-dark(oklch(1 0 0 / 14%), oklch(1 0 0 / 5%)) 100%
-    );
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
-    color: var(--hkui-sys-color-text-normal);
-    box-shadow:
-      inset 0 1px 0 0 light-dark(oklch(1 0 0 / 92%), oklch(1 0 0 / 34%)),
-      inset 0 -1px 0 0 light-dark(oklch(1 0 0 / 36%), oklch(1 0 0 / 10%)),
-      inset 0 0 0 1px light-dark(oklch(1 0 0 / 48%), oklch(1 0 0 / 12%)),
-      0 8px 24px -6px light-dark(oklch(0 0 0 / 16%), oklch(0 0 0 / 56%));
-    cursor: pointer;
-  }
 }
 
 /* ==========================================================================
@@ -4427,8 +4271,6 @@
     .cowork-me-item,
     .cowork-cmd-item,
     .cowork-sheet-link,
-    .cowork-legacy-phone-tab,
-    .cowork-phone-search-btn,
     .cowork-feed-trigger,
     .cowork-feed-reaction-btn,
     .cowork-chat-thread-btn,
@@ -4452,8 +4294,6 @@
 
 /* 솔리드 재질·판판한 입체감(retro 등)에서는 글래스 블러와 알약 둥글기를 테마 토큰에 맞춘다 */
 @container style(--hkui-sys-material: solid) {
-  .cowork-phone-pill,
-  .cowork-phone-search-btn,
   .cowork-chat-history-popover,
   .cowork-slash-menu,
   .cowork-model-popover {
@@ -4463,17 +4303,12 @@
 }
 
 @container style(--hkui-sys-depth: flat) {
-  .cowork-phone-pill,
-  .cowork-phone-search-btn,
   .cowork-chat-history-popover,
   .cowork-slash-menu,
   .cowork-model-popover {
     box-shadow: none;
   }
 
-  .cowork-phone-pill,
-  .cowork-legacy-phone-tab,
-  .cowork-phone-search-btn,
   .cowork-companion-pill,
   .cowork-chat-starter-pill,
   .cowork-feed-entity-chip,
