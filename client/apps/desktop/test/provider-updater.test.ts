@@ -171,7 +171,7 @@ test("ProviderUpdaterService: npm 버전 비교 · prepareForUpdate 선행 · AG
         return null;
       },
       runCommand: async ({ command, args, env }) => {
-        callOrder.push(`run:${path.basename(command)}:${args.join(" ")}`);
+        callOrder.push(`run:${path.win32.basename(command)}:${args.join(" ")}`);
         if (command.toLowerCase().includes("agy")) {
           sawAgyAutoUpdateEnv = env.AGY_CLI_DISABLE_AUTO_UPDATE;
         }
