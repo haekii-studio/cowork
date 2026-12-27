@@ -376,6 +376,7 @@ export class ProviderUpdaterService {
         result = await spawnAndCollect({
           command: spec.command,
           args: spec.args,
+          windowsVerbatimArguments: spec.windowsVerbatimArguments,
           env,
           timeoutMs: UPDATE_TIMEOUT_MS,
           tracker: this.tracker,

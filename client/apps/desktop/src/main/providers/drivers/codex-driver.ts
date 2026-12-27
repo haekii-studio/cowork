@@ -115,6 +115,7 @@ export class CodexProviderDriver implements LocalProviderDriver {
       const versionRes = await spawnAndCollect({
         command: versionSpec.command,
         args: versionSpec.args,
+        windowsVerbatimArguments: versionSpec.windowsVerbatimArguments,
         env: baseEnv,
         timeoutMs: 10_000,
         tracker: this.tracker,
@@ -127,6 +128,7 @@ export class CodexProviderDriver implements LocalProviderDriver {
         const helpRes = await spawnAndCollect({
           command: helpSpec.command,
           args: helpSpec.args,
+          windowsVerbatimArguments: helpSpec.windowsVerbatimArguments,
           env: baseEnv,
           timeoutMs: 10_000,
           tracker: this.tracker,

@@ -554,6 +554,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
         const { child } = await safeSpawn({
           command: spec.command,
           args: spec.args,
+          windowsVerbatimArguments: spec.windowsVerbatimArguments,
           cwd: os.homedir(),
           env,
           tracker: this.tracker,
@@ -654,6 +655,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
           spawnAndCollect({
             command: versionSpec.command,
             args: versionSpec.args,
+            windowsVerbatimArguments: versionSpec.windowsVerbatimArguments,
             env,
             timeoutMs: 10_000,
             tracker: this.tracker,
@@ -661,6 +663,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
           spawnAndCollect({
             command: helpSpec.command,
             args: helpSpec.args,
+            windowsVerbatimArguments: helpSpec.windowsVerbatimArguments,
             env,
             timeoutMs: 10_000,
             tracker: this.tracker,
@@ -849,6 +852,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
         env,
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
+        windowsVerbatimArguments: spec.windowsVerbatimArguments,
         detached: process.platform !== "win32",
       }),
     );
@@ -1013,6 +1017,7 @@ export class AntigravityProviderDriver implements LocalProviderDriver {
       const { child } = await safeSpawn({
         command: spec.command,
         args: spec.args,
+        windowsVerbatimArguments: spec.windowsVerbatimArguments,
         cwd,
         env,
         tracker: this.tracker,

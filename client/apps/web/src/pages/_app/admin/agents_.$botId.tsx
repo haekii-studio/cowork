@@ -131,6 +131,8 @@ function AgentStudioEditor({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const enabledProviders = useMemo(() => providers.filter((p) => p.enabled), [providers]);
   const initialExtras = useMemo(() => resolveAgentExtras(bot), [bot]);
   const initialAvatarSpec = useMemo(
@@ -809,6 +811,7 @@ function AgentStudioEditor({
                 <div className="w-full md:w-[280px] shrink-0">
                   <SegmentedControl
                     label="추론 강도 선택"
+                    size={segmentSize}
                     value={thinkingLevel}
                     onValueChange={(next) => setThinkingLevel(next as AgentThinkingLevel)}
                     options={THINKING_LEVELS.map((level) => ({ value: level, label: level }))}
@@ -830,6 +833,7 @@ function AgentStudioEditor({
                 <div className="w-full md:w-[280px] shrink-0">
                   <SegmentedControl
                     label="호출 범위 선택"
+                    size={segmentSize}
                     value={invokeScope}
                     onValueChange={(next) => setInvokeScope(next as AgentInvokeScope)}
                     options={INVOKE_SCOPES.map((scope) => ({ value: scope, label: scope }))}

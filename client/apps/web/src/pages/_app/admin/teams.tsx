@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import { TeamListView } from "@/features/admin/team-list-view";
 import { TeamOrgChartView } from "@/features/admin/team-org-chart-view";
@@ -56,7 +56,9 @@ function AdminTeamsPage() {
   const viewMode: TeamsViewMode = searchView === "org" ? "org" : "list";
   const queryClient = useQueryClient();
   const toast = useToast();
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
 
   const teamsQuery = useQuery({
     queryKey: coworkQueryKeys.teams,
@@ -222,55 +224,24 @@ function AdminTeamsPage() {
     }
   };
 
-  const viewTabs = (compact: boolean) => (
-    <div
-      role="tablist"
-      aria-label="보기 방식"
-      className="inline-flex items-center p-0.5 rounded-field bg-surface-lowered border border-[var(--hkui-sys-color-surface-border)] shrink-0"
-    >
-      <Link
-        to="/admin/teams"
-        search={{}}
-        role="tab"
-        aria-selected={viewMode === "list"}
-        className={`inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap rounded-[5px] ${
-          compact ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[12.5px]"
-        } ${
-          viewMode === "list"
-            ? "bg-surface border border-surface/70 text-normal font-medium"
-            : "border border-transparent text-quiet hover:text-normal"
-        }`}
-      >
-        <Icon
-          name="layout-list"
-          variant={viewMode === "list" ? "duotone" : "linear"}
-          size={compact ? 14 : 15}
-          className={viewMode === "list" ? "text-brand" : undefined}
-        />
-        <span>목록</span>
-      </Link>
-      <Link
-        to="/admin/teams"
-        search={{ view: "org" }}
-        role="tab"
-        aria-selected={viewMode === "org"}
-        className={`inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap rounded-[5px] ${
-          compact ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[12.5px]"
-        } ${
-          viewMode === "org"
-            ? "bg-surface border border-surface/70 text-normal font-medium"
-            : "border border-transparent text-quiet hover:text-normal"
-        }`}
-      >
-        <Icon
-          name="workflow"
-          variant={viewMode === "org" ? "duotone" : "linear"}
-          size={compact ? 14 : 15}
-          className={viewMode === "org" ? "text-brand" : undefined}
-        />
-        <span>조직도</span>
-      </Link>
-    </div>
+  const viewTabs = () => (
+    <SegmentedControl
+      label="보기 방식"
+      size={segmentSize}
+      fit="content"
+      value={viewMode}
+      onValueChange={(next) => {
+        void navigate({
+          to: "/admin/teams",
+          search: next === "org" ? { view: "org" } : {},
+          replace: true,
+        });
+      }}
+      options={[
+        { value: "list", label: "목록" },
+        { value: "org", label: "조직도" },
+      ]}
+    />
   );
 
   if (teamsQuery.isPending && teams.length === 0) {
@@ -431,7 +402,7 @@ function AdminTeamsPage() {
       <div className="md:hidden mt-[56px] px-5 pt-2 pb-2.5 border-b border-surface/70 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-medium text-quiet tabular-nums">{teams.length}개</span>
-          {viewTabs(true)}
+          {viewTabs()}
         </div>
         {viewMode === "list" && mobileSearchOpen ? (
           <label className="relative block">
@@ -511,7 +482,7 @@ function AdminTeamsPage() {
               </button>
             ) : null}
           </label>
-          {viewTabs(false)}
+          {viewTabs()}
         </div>
       </div>
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Callout, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Callout, SegmentedControl, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import type {
   DiscoveredLocalMcpServer,
   LocalMcpKeyValue,
   SavedLocalMcpServer,
 } from "@cowork/desktop-contract";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
@@ -17,6 +18,8 @@ import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
  */
 export function LocalMcpSettingsView() {
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const [discovered, setDiscovered] = useState<DiscoveredLocalMcpServer[]>([]);
   const [saved, setSaved] = useState<SavedLocalMcpServer[]>([]);
   const [loading, setLoading] = useState(() => isDesktopRuntime());
@@ -483,23 +486,17 @@ export function LocalMcpSettingsView() {
             </button>
           </div>
 
-          <div className="inline-flex p-[3px] rounded-[9px] bg-surface-lowered gap-0.5 self-start">
-            {(["stdio", "http"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={manualType === t}
-                onClick={() => setManualType(t)}
-                className={
-                  manualType === t
-                    ? "h-7 px-3 rounded-[6px] bg-surface text-normal text-[12.5px] font-medium border border-surface"
-                    : "h-7 px-3 rounded-[6px] text-quiet text-[12.5px] font-medium"
-                }
-              >
-                {t === "stdio" ? "명령 (stdio)" : "URL (HTTP)"}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="MCP 연결 방식"
+            size={segmentSize}
+            fit="content"
+            value={manualType}
+            onValueChange={(next) => setManualType(next as "stdio" | "http")}
+            options={[
+              { value: "stdio", label: "명령 (stdio)" },
+              { value: "http", label: "URL (HTTP)" },
+            ]}
+          />
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">이름</span>

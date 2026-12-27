@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   generateBrandingIconPack,
@@ -113,6 +114,8 @@ function DefaultLogoSvg({
 function AdminBrandingPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
   const branding = useWorkspaceBranding();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -317,7 +320,7 @@ function AdminBrandingPage() {
             </span>
             <SegmentedControl
               label="미리보기 색상 모드"
-              size="s"
+              size={segmentSize}
               fit="content"
               value={previewMode}
               onValueChange={(next) => setPreviewMode(next === "dark" ? "dark" : "light")}
@@ -526,6 +529,7 @@ function AdminBrandingPage() {
             <div className="w-full sm:w-[240px] shrink-0">
               <SegmentedControl
                 label="아이콘 여백"
+                size={segmentSize}
                 value={String(paddingRatio)}
                 onValueChange={(next) => setPaddingRatio(Number(next))}
                 options={PADDING_PRESETS.map((preset) => ({

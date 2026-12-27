@@ -21,6 +21,7 @@ import type {
   VerifyGitConnectionResultView,
 } from "@/shared/api/types";
 import { FormStepFooter, FormStepper } from "@/shared/ui/form-stepper";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
 import { GIT_PROVIDER_META, GIT_WIZARD_STEPS } from "./git-meta";
 import { GitRemoteRepoPicker, type GitAddRepoParams } from "./git-remote-repo-picker";
@@ -60,6 +61,8 @@ export function GitConnectionWizardModal({
 }: GitConnectionWizardModalProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -274,6 +277,7 @@ export function GitConnectionWizardModal({
               <Field label="GitHub 인증 방식">
                 <SegmentedControl
                   label="GitHub 인증 방식"
+                  size={segmentSize}
                   fit="content"
                   value={authMethod}
                   onValueChange={(next) => {

@@ -138,6 +138,26 @@ export interface AppUpdaterServiceOptions {
  * - 패키징된 설치판: `electron-updater`로 GitHub Releases 기반 자동 다운로드·재시작 설치를 수행합니다.
  * - 개발/미패키징 실행: GitHub Releases API로 최신 버전 확인 및 비교만 수행하고 설치판 안내를 제공합니다.
  */
+export function resolveElectronAutoUpdater(
+  mod: unknown,
+): ElectronAutoUpdaterAdapter | null {
+  if (!mod || typeof mod !== "object") return null;
+  const record = mod as {
+    autoUpdater?: unknown;
+    default?: { autoUpdater?: unknown } | null;
+  };
+  const candidate = record.autoUpdater ?? record.default?.autoUpdater;
+  if (!candidate || typeof candidate !== "object") return null;
+  const updater = candidate as Partial<ElectronAutoUpdaterAdapter>;
+  if (
+    typeof updater.checkForUpdates !== "function" ||
+    typeof updater.on !== "function"
+  ) {
+    return null;
+  }
+  return candidate as ElectronAutoUpdaterAdapter;
+}
+
 export class AppUpdaterService {
   private readonly currentVersion: string;
   private readonly isPackaged: boolean;
@@ -200,7 +220,6 @@ export class AppUpdaterService {
 
   private bindAdapter(adapter: ElectronAutoUpdaterAdapter): void {
     if (this.adapterInitialized) return;
-    this.adapterInitialized = true;
     this.applySettings(this.getSettings());
 
     adapter.on("checking-for-update", () => {
@@ -273,6 +292,8 @@ export class AppUpdaterService {
         errorMessage: err.message || "데스크톱 앱 업데이트 중 오류가 발생했습니다.",
       });
     });
+
+    this.adapterInitialized = true;
   }
 
   private async ensureAdapter(): Promise<ElectronAutoUpdaterAdapter> {
@@ -281,7 +302,12 @@ export class AppUpdaterService {
       return this.adapter;
     }
     const mod = await import("electron-updater");
-    const updater = mod.autoUpdater as unknown as ElectronAutoUpdaterAdapter;
+    const updater = resolveElectronAutoUpdater(mod);
+    if (!updater) {
+      throw new Error(
+        "electron-updater 모듈에서 autoUpdater 인터페이스를 찾지 못했습니다.",
+      );
+    }
     this.adapter = updater;
     this.bindAdapter(updater);
     return updater;

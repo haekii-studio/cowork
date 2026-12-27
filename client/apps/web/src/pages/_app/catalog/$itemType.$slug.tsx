@@ -26,6 +26,7 @@ import type {
   CatalogSourceOrigin,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
@@ -131,6 +132,8 @@ function ExtensionDetailContent({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const isMobile = useIsMobile();
+  const segmentSize = isMobile ? "m" : "s";
 
   const isDocExtension = parsedType === "skill" || parsedType === "guide";
 
@@ -502,7 +505,7 @@ function ExtensionDetailContent({
             <div className="cowork-doc-detail-actions">
               <SegmentedControl
                 label="스킬 문서 보기 모드"
-                size="s"
+                size={segmentSize}
                 fit="content"
                 value={docSection}
                 onValueChange={(next) => {

@@ -88,6 +88,24 @@ export interface ResolvedSpawnSpec {
   command: string;
   args: string[];
   resolvedPath: string;
+  windowsVerbatimArguments?: boolean;
+}
+
+function quoteCmdToken(token: string): string {
+  const sanitized = token.replace(/[\r\n]/g, " ").replace(/"/g, '""');
+  if (sanitized.length === 0 || /[\s&()<>|^%!"]/.test(sanitized)) {
+    return `"${sanitized}"`;
+  }
+  return sanitized;
+}
+
+function buildCmdVerbatimCommandLine(
+  resolvedCmd: string,
+  args: ReadonlyArray<string>,
+): string {
+  const cmdToken = `"${resolvedCmd.replace(/[\r\n]/g, " ").replace(/"/g, '""')}"`;
+  const argTokens = args.map(quoteCmdToken);
+  return `"${[cmdToken, ...argTokens].join(" ")}"`;
 }
 
 /**
@@ -114,8 +132,9 @@ export function resolveSpawnSpec(
     const comSpec = getEnvValue(env, "ComSpec", platform) || "cmd.exe";
     return {
       command: comSpec,
-      args: ["/d", "/s", "/c", resolved, ...args],
+      args: ["/d", "/s", "/c", buildCmdVerbatimCommandLine(resolved, args)],
       resolvedPath: resolved,
+      windowsVerbatimArguments: true,
     };
   }
 
@@ -126,8 +145,9 @@ export function resolveSpawnSpec(
       const comSpec = getEnvValue(env, "ComSpec", platform) || "cmd.exe";
       return {
         command: comSpec,
-        args: ["/d", "/s", "/c", siblingCmd, ...args],
+        args: ["/d", "/s", "/c", buildCmdVerbatimCommandLine(siblingCmd, args)],
         resolvedPath: siblingCmd,
+        windowsVerbatimArguments: true,
       };
     }
     const systemRoot = getEnvValue(env, "SystemRoot", platform) || "C:\\Windows";
