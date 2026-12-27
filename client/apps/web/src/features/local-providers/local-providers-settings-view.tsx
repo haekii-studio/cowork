@@ -589,7 +589,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 />
                 <button
                   type="button"
-                  className="h-9 px-3.5 rounded-[8px] bg-brand text-brand-on-loud text-[12.5px] font-medium"
+                  className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[12.5px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   disabled={!loginCodeInput.trim()}
                   onClick={() => void handleSubmitLoginCode()}
                 >
@@ -807,7 +807,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  className={`w-7 h-7 rounded-[6px] inline-flex items-center justify-center hover:bg-surface-lowered ${
+                  className={`w-7 h-7 rounded-[6px] inline-flex items-center justify-center hover:bg-surface-hover active:bg-surface-active ${
                     model.favorite ? "text-warning-on-quiet" : "text-quiet"
                   }`}
                   aria-label={`${model.name} 즐겨찾기`}
@@ -817,7 +817,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 </button>
                 <button
                   type="button"
-                  className="h-7 px-2 rounded-[6px] text-[11.5px] text-quiet hover:text-normal hover:bg-surface-lowered"
+                  className="h-7 px-2 rounded-[6px] text-[11.5px] text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active"
                   onClick={() => toggleHiddenModel(model.id)}
                 >
                   숨김

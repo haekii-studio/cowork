@@ -395,7 +395,7 @@ export function TeamOrgChartView({
             aria-label="축소"
             disabled={zoom <= 60}
             onClick={() => setZoom((z) => Math.max(60, z - 10))}
-            className="w-6 h-6 rounded-full inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered disabled:opacity-40 text-[14px] leading-none"
+            className="w-6 h-6 rounded-full inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active disabled:opacity-40 text-[14px] leading-none"
           >
             -
           </button>
@@ -405,7 +405,7 @@ export function TeamOrgChartView({
             aria-label="확대"
             disabled={zoom >= 140}
             onClick={() => setZoom((z) => Math.min(140, z + 10))}
-            className="w-6 h-6 rounded-full inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered disabled:opacity-40 text-[14px] leading-none"
+            className="w-6 h-6 rounded-full inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active disabled:opacity-40 text-[14px] leading-none"
           >
             +
           </button>

@@ -492,7 +492,7 @@ function AdminMembersPage() {
                   type="button"
                   aria-label="검색어 지우기"
                   onClick={() => setSearchText("")}
-                  className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+                  className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
                 >
                   <Icon name="close" size={13} />
                 </button>
@@ -517,7 +517,7 @@ function AdminMembersPage() {
                     className={
                       active
                         ? "h-8 px-3 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium transition-colors"
-                        : "h-8 px-3 rounded-full text-quiet hover:text-normal hover:bg-surface-raised text-[12px] font-medium transition-colors"
+                        : "h-8 px-3 rounded-full text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[12px] font-medium transition-colors"
                     }
                   >
                     {opt.label}
@@ -639,7 +639,7 @@ function AdminMembersPage() {
                               e.stopPropagation();
                               setOpenMenuId((prev) => (prev === row.id ? null : row.id));
                             }}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                           >
                             <Icon name="menu-dots-vertical" size={17} />
                           </button>
@@ -753,7 +753,7 @@ function AdminMembersPage() {
                   setSearchText("");
                   setMobileSearchOpen(false);
                 }}
-                className="w-7 h-7 rounded-selector inline-flex items-center justify-center text-quiet absolute right-1.5 top-1/2 -translate-y-1/2"
+                className="w-7 h-7 rounded-selector inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2"
               >
                 <Icon name="close" size={13} />
               </button>
@@ -778,8 +778,8 @@ function AdminMembersPage() {
                     onClick={() => setStatusFilter(opt.id)}
                     className={
                       active
-                        ? "h-9 px-3 rounded-full bg-neutral-quiet text-normal text-[13px] font-medium"
-                        : "h-9 px-3 rounded-full text-quiet text-[13px] font-medium"
+                        ? "h-9 px-3 rounded-full bg-surface-selected text-normal text-[13px] font-medium transition-colors cursor-pointer"
+                        : "h-9 px-3 rounded-full text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active text-[13px] font-medium transition-colors cursor-pointer"
                     }
                   >
                     {opt.label}
@@ -794,7 +794,7 @@ function AdminMembersPage() {
               <button
                 type="button"
                 onClick={handleMobileSortCycle}
-                className="inline-flex items-center gap-1 h-9 px-3 rounded-selector bg-brand-quiet text-normal text-[13px] font-medium shrink-0"
+                className="inline-flex items-center gap-1 h-9 px-3 rounded-selector bg-brand-quiet hover:opacity-85 active:opacity-75 text-normal text-[13px] font-medium transition-opacity cursor-pointer shrink-0"
               >
                 <span>{sortKey ? SORT_LABELS[sortKey] : "기본"}</span>
                 {sortKey && sortDir !== "none" ? (
@@ -858,7 +858,11 @@ function AdminMembersPage() {
                       });
                     }
                   }}
-                  className="px-5 py-3.5 flex items-center justify-between gap-3 active:bg-surface-raised"
+                  className={`px-5 py-3.5 flex items-center justify-between gap-3 transition-colors ${
+                    row.kind === "member"
+                      ? "hover:bg-surface-hover active:bg-surface-active cursor-pointer"
+                      : ""
+                  }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <UserAvatar
@@ -897,7 +901,7 @@ function AdminMembersPage() {
                         e.stopPropagation();
                         resendInviteMutation.mutate(row.invitation!);
                       }}
-                      className="h-8 px-2 rounded-selector text-[12px] font-medium text-normal shrink-0"
+                      className="h-8 px-2 rounded-selector text-[12px] font-medium text-normal hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                     >
                       재전송
                     </button>

@@ -204,7 +204,7 @@ export function RoomListPane({
               </button>
               <button
                 type="button"
-                className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-quiet active:bg-surface-lowered shrink-0"
+                className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer shrink-0"
                 aria-label="채널 또는 그룹 만들기"
                 onClick={() => onOpenNewRoom("channel")}
               >
@@ -217,7 +217,7 @@ export function RoomListPane({
                 {channelGroupRooms.length === 0 ? (
                   <button
                     type="button"
-                    className="min-h-[46px] px-4 py-2 flex items-center gap-3 text-[13.5px] text-quiet active:bg-surface-raised"
+                    className="min-h-[46px] px-4 py-2 flex items-center gap-3 text-[13.5px] text-quiet hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
                     onClick={() => onOpenNewRoom("channel")}
                   >
                     <span className="w-8 h-8 rounded-[8px] bg-surface-lowered inline-flex items-center justify-center shrink-0">
@@ -235,8 +235,10 @@ export function RoomListPane({
                       <button
                         key={room.id}
                         type="button"
-                        className={`w-full min-h-[46px] px-4 py-2 flex items-center gap-3 text-left transition-colors ${
-                          selected ? "bg-surface-raised" : "active:bg-surface-raised"
+                        className={`w-full min-h-[46px] px-4 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                          selected
+                            ? "bg-surface-selected"
+                            : "hover:bg-surface-hover active:bg-surface-active"
                         }`}
                         onClick={() => onSelectRoom(room.id)}
                       >
@@ -302,7 +304,7 @@ export function RoomListPane({
               </button>
               <button
                 type="button"
-                className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-quiet active:bg-surface-lowered shrink-0"
+                className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer shrink-0"
                 aria-label="새 메시지 시작"
                 onClick={() => onOpenNewRoom("dm")}
               >
@@ -315,7 +317,7 @@ export function RoomListPane({
                 {dmRooms.length === 0 ? (
                   <button
                     type="button"
-                    className="min-h-[52px] px-4 py-2.5 flex items-center gap-3 text-[13.5px] text-quiet active:bg-surface-raised"
+                    className="min-h-[52px] px-4 py-2.5 flex items-center gap-3 text-[13.5px] text-quiet hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
                     onClick={() => onOpenNewRoom("dm")}
                   >
                     <span className="w-[38px] h-[38px] rounded-full bg-surface-lowered inline-flex items-center justify-center shrink-0">
@@ -333,8 +335,10 @@ export function RoomListPane({
                       <button
                         key={room.id}
                         type="button"
-                        className={`w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3 text-left transition-colors ${
-                          selected ? "bg-surface-raised" : "active:bg-surface-raised"
+                        className={`w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                          selected
+                            ? "bg-surface-selected"
+                            : "hover:bg-surface-hover active:bg-surface-active"
                         }`}
                         onClick={() => onSelectRoom(room.id)}
                       >

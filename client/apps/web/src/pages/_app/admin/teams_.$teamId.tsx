@@ -324,7 +324,7 @@ function AdminTeamDetailPage() {
             setAddMemberOpen(false);
             setMemberSearch("");
           }}
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-neutral-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
         >
           <Icon name="close" size={16} />
         </button>
@@ -475,7 +475,7 @@ function AdminTeamDetailPage() {
           aria-label="팀 컬러 및 아이콘 변경"
           aria-expanded={pickerOpen}
           onClick={() => setPickerOpen((prev) => !prev)}
-          className="w-[64px] h-[64px] rounded-[18px] inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="w-[64px] h-[64px] rounded-[18px] inline-flex items-center justify-center shrink-0 hover:opacity-90 active:opacity-80 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           style={{ backgroundColor: colorStyle.bg }}
         >
           {draft.icon ? (
@@ -693,7 +693,7 @@ function AdminTeamDetailPage() {
                         type="button"
                         disabled={membersMutation.isPending}
                         onClick={() => handleToggleAffiliation(member, !member.isPrimary)}
-                        className="md:hidden text-[11px] px-2 py-1 rounded-selector bg-surface-lowered text-normal shrink-0"
+                        className="md:hidden text-[11px] px-2 py-1 rounded-selector bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal transition-colors cursor-pointer shrink-0"
                       >
                         {member.isPrimary ? "주 소속" : "겸직"}
                       </button>
@@ -800,7 +800,7 @@ function AdminTeamDetailPage() {
           <button
             type="button"
             onClick={() => setDeleteOpen(true)}
-            className="md:hidden w-full h-10 rounded-field bg-danger-quiet text-danger-on-quiet text-[13px] font-medium"
+            className="md:hidden w-full h-10 rounded-field bg-danger-quiet hover:opacity-90 active:opacity-80 text-danger-on-quiet text-[13px] font-medium transition-opacity cursor-pointer"
           >
             팀 삭제
           </button>

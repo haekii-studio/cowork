@@ -34,7 +34,7 @@ export function DirtyActionBar({
           type="button"
           disabled={saving}
           onClick={onReset}
-          className="inline-flex items-center justify-center h-9 px-3.5 rounded-full text-quiet hover:text-normal hover:bg-neutral-quiet/70 text-[13px] font-medium transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="inline-flex items-center justify-center h-9 px-3.5 rounded-full text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[13px] font-medium transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {resetLabel}
         </button>

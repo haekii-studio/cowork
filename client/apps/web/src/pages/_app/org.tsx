@@ -320,8 +320,10 @@ function OrgDirectoryPage() {
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    className={`h-9 px-4 rounded-full text-[13px] font-medium transition-colors ${
-                      active ? "bg-brand text-brand-on-loud" : "bg-surface-lowered text-quiet"
+                    className={`h-9 px-4 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "bg-brand text-brand-on-loud"
+                        : "bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
                     }`}
                     onClick={() => setTab(item.id)}
                   >
@@ -374,7 +376,7 @@ function OrgDirectoryPage() {
                       {row.id !== me.id ? (
                         <button
                           type="button"
-                          className="w-9 h-9 rounded-full bg-surface-lowered text-normal inline-flex items-center justify-center shrink-0"
+                          className="w-9 h-9 rounded-full bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                           aria-label={`${row.displayName}님과 대화 시작`}
                           onClick={() =>
                             startChatMutation.mutate({ kind: "dm", targetUserId: row.id })
@@ -431,7 +433,7 @@ function OrgDirectoryPage() {
                         </div>
                         <button
                           type="button"
-                          className="w-9 h-9 rounded-full bg-surface-lowered text-normal inline-flex items-center justify-center shrink-0"
+                          className="w-9 h-9 rounded-full bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                           aria-label={`${bot.name} 에이전트와 대화 시작`}
                           onClick={() =>
                             startChatMutation.mutate({ kind: "bot_dm", targetBotId: bot.id })
@@ -484,7 +486,7 @@ function OrgDirectoryPage() {
                       </div>
                       <button
                         type="button"
-                        className="w-9 h-9 rounded-full bg-surface-lowered text-normal inline-flex items-center justify-center shrink-0"
+                        className="w-9 h-9 rounded-full bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                         aria-label={`${team.name} 채널 열기`}
                         onClick={() => openTeamRoom(team)}
                       >

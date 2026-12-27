@@ -602,7 +602,12 @@
 }
 
 .cowork-pill-filter-chip:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-normal);
+  background-color: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-pill-filter-chip:active {
+  background-color: var(--hkui-sys-color-surface-active);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -742,7 +747,7 @@
 
 .cowork-toolbar-filter-btn:hover,
 .cowork-toolbar-filter-btn[data-active] {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   border-color: var(--hkui-sys-color-neutral-border-normal);
   color: var(--hkui-sys-color-text-normal);
 }
@@ -1428,7 +1433,7 @@
 }
 
 .cowork-me-item:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 /* ==========================================================================
@@ -1495,7 +1500,7 @@
 
 .cowork-cmd-item[data-active],
 .cowork-cmd-item:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-cmd-item-icon {
@@ -1906,7 +1911,7 @@
 
 .cowork-action-sheet-item:active:not(:disabled),
 .cowork-action-sheet-item:hover:not(:disabled) {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-action-sheet-item:focus,
@@ -2096,7 +2101,7 @@
 }
 
 .cowork-sort-trigger:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -2139,7 +2144,7 @@
 }
 
 .cowork-popover-menu-item:hover:not(:disabled) {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-popover-menu-item[data-selected] {
@@ -3319,7 +3324,7 @@
 
 .cowork-feed-trigger:hover {
   border-color: var(--hkui-sys-color-neutral-border-normal);
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -3552,7 +3557,7 @@
 }
 
 .cowork-feed-reaction-btn:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -3902,7 +3907,7 @@
 }
 
 .cowork-chat-starter-pill:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   border-color: var(--hkui-sys-color-neutral-border-normal);
   color: var(--hkui-sys-color-text-normal);
 }
@@ -3947,7 +3952,7 @@
 }
 
 .cowork-md-code-copy:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -4011,7 +4016,7 @@
 
 .cowork-composer-icon-btn:hover,
 .cowork-composer-icon-btn[data-open] {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   border-color: var(--hkui-sys-color-neutral-border-normal);
   color: var(--hkui-sys-color-text-normal);
 }
@@ -4044,7 +4049,7 @@
 .cowork-composer-context-btn:hover,
 .cowork-model-trigger:hover,
 .cowork-model-trigger[data-open] {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -4120,7 +4125,7 @@
 }
 
 .cowork-model-rail-btn:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -4157,7 +4162,7 @@
 }
 
 .cowork-model-row:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-model-row[data-selected] {
@@ -5238,7 +5243,7 @@
 
 .cowork-detail-ext-link:hover {
   color: var(--hkui-sys-color-text-normal);
-  background-color: var(--hkui-sys-color-surface-lowered);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 /* 상세 페이지 하단 2단 레이아웃 */
@@ -5933,7 +5938,7 @@
 }
 
 .cowork-inbox-row:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-inbox-row[data-selected] {
@@ -6317,7 +6322,7 @@
 
 .cowork-explore-tab:hover,
 .cowork-explore-tab-pill:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -6457,7 +6462,12 @@
 
 .cowork-explore-app-card:hover {
   border-color: var(--hkui-sys-color-brand-border-normal);
+  background-image: linear-gradient(var(--hkui-sys-color-surface-hover), var(--hkui-sys-color-surface-hover));
   transform: translateY(-1px);
+}
+.cowork-explore-app-card:active {
+  background-image: linear-gradient(var(--hkui-sys-color-surface-active), var(--hkui-sys-color-surface-active));
+  transform: translateY(0);
 }
 
 .cowork-explore-app-card[data-open] {
@@ -6687,7 +6697,7 @@
 
 .cowork-rich-table-btn:hover {
   color: var(--hkui-sys-color-text-normal);
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-rich-table-btn[data-danger]:hover {
@@ -6737,7 +6747,7 @@
 }
 
 .cowork-bubble-btn:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -6810,7 +6820,7 @@
 }
 
 .cowork-link-inline-remove:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -6992,7 +7002,7 @@
 }
 
 .cowork-rich-tool-btn:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -7587,7 +7597,7 @@
 }
 
 .cowork-msg-conv-head-right .cowork-header-icon-btn.hkui-button:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-msg-prose {
@@ -7946,7 +7956,7 @@
 
 .cowork-search-page-item:active,
 .cowork-search-page-item:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
   border-radius: var(--hkui-sys-radius-field);
 }
 

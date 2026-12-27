@@ -553,7 +553,7 @@ function AgentStudioEditor({
                       key={preset.id}
                       type="button"
                       onClick={() => setInstructions(preset.text)}
-                      className="min-h-9 md:min-h-0 h-9 md:h-7 px-2.5 rounded-full bg-surface-lowered hover:bg-neutral-quiet text-quiet hover:text-normal text-[12px] font-medium transition-colors"
+                      className="min-h-9 md:min-h-0 h-9 md:h-7 px-2.5 rounded-full bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal text-[12px] font-medium transition-colors"
                     >
                       {preset.label}
                     </button>
@@ -614,7 +614,7 @@ function AgentStudioEditor({
                       aria-checked={selected}
                       onClick={() => setEngine(id)}
                       className={`w-full px-3.5 py-3 rounded-field flex items-center gap-3 text-left transition-colors ${
-                        selected ? "bg-brand-quiet" : "bg-surface-raised/60 md:bg-transparent hover:bg-surface-lowered"
+                        selected ? "bg-brand-quiet" : "bg-surface-raised/60 md:bg-transparent hover:bg-surface-hover active:bg-surface-active"
                       }`}
                     >
                       <span
@@ -1195,7 +1195,7 @@ function EquipCatalogModal({
               type="button"
               disabled={equipMutation.isPending}
               onClick={() => equipMutation.mutate(item.slug)}
-              className="w-full text-left px-3.5 py-3 rounded-field bg-surface-raised hover:bg-neutral-quiet/70 flex items-center justify-between gap-3 transition-colors"
+              className="w-full text-left px-3.5 py-3 rounded-field bg-surface-raised hover:bg-surface-hover active:bg-surface-active flex items-center justify-between gap-3 transition-colors"
             >
               <div className="flex flex-col min-w-0">
                 <span className="text-[14px] font-medium text-normal truncate">{item.title}</span>

@@ -5,7 +5,11 @@ import type {
   ProviderUpdateItem,
   UpdaterUpdateSettingsRequest,
 } from "@cowork/desktop-contract";
-import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
+import {
+  getDesktopBridge,
+  isDesktopRuntime,
+  isLocalProvidersUiEnabled,
+} from "@/shared/platform/runtime";
 
 interface UpdaterStoreState {
   snapshot: DesktopUpdaterSnapshot | null;
@@ -108,9 +112,11 @@ export function getPendingUpdateSummary(
   const appNeedsDownload = snapshot.app.status === "available";
   const appAvailable = appNeedsDownload || appDownloaded;
   const providerKinds: LocalProviderKind[] = [];
-  for (const kind of ["claude", "codex", "antigravity"] as const) {
-    if (snapshot.providers[kind]?.status === "update_available") {
-      providerKinds.push(kind);
+  if (isLocalProvidersUiEnabled()) {
+    for (const kind of ["claude", "codex", "antigravity"] as const) {
+      if (snapshot.providers[kind]?.status === "update_available") {
+        providerKinds.push(kind);
+      }
     }
   }
   return {
@@ -127,10 +133,14 @@ export async function checkAllUpdates(options?: { force?: boolean }): Promise<vo
   if (!bridge?.updater) return;
   emit({ checkingAll: true });
   try {
-    await Promise.all([
-      bridge.updater.checkApp(options),
-      bridge.updater.checkProviders(options),
-    ]);
+    if (isLocalProvidersUiEnabled()) {
+      await Promise.all([
+        bridge.updater.checkApp(options),
+        bridge.updater.checkProviders(options),
+      ]);
+    } else {
+      await bridge.updater.checkApp(options);
+    }
   } finally {
     emit({ checkingAll: false });
   }

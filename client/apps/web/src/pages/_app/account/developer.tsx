@@ -491,7 +491,7 @@ function AccountSecurityDeveloperPage() {
             <h2 className="text-[16px] font-semibold text-normal m-0">비밀번호 변경</h2>
             <button
               type="button"
-              className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet inline-flex items-center justify-center"
+              className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
               aria-label="닫기"
               onClick={() => setPasswordOpen(false)}
             >
@@ -546,7 +546,7 @@ function AccountSecurityDeveloperPage() {
             <button
               type="submit"
               disabled={changePasswordMutation.isPending}
-              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
+              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {changePasswordMutation.isPending ? "저장 중..." : "저장"}
             </button>
@@ -566,7 +566,7 @@ function AccountSecurityDeveloperPage() {
             <h2 className="text-[16px] font-semibold text-normal m-0">새 액세스 토큰 발급</h2>
             <button
               type="button"
-              className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet inline-flex items-center justify-center"
+              className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
               aria-label="닫기"
               onClick={() => setCreateTokenOpen(false)}
             >
@@ -629,7 +629,7 @@ function AccountSecurityDeveloperPage() {
             <button
               type="submit"
               disabled={createTokenMutation.isPending || selectedScopes.length === 0 || !tokenName.trim()}
-              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
+              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {createTokenMutation.isPending ? "발급 중..." : "토큰 발급"}
             </button>

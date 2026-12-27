@@ -234,7 +234,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
               <button
                 key={item.id}
                 type="button"
-                className="w-full py-3 flex flex-col gap-1 text-left hover:bg-surface-raised transition-colors rounded-[6px] px-1 -mx-1"
+                className="w-full py-3 flex flex-col gap-1 text-left hover:bg-surface-hover active:bg-surface-active transition-colors rounded-[6px] px-1 -mx-1"
                 onClick={() => handleOpenNotification(item)}
               >
                 <div className="flex items-center gap-1.5 text-[11px] w-full">
@@ -359,10 +359,10 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
+                  className={`h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
                     selected
                       ? "bg-brand text-brand-on-loud"
-                      : "bg-surface-lowered text-quiet"
+                      : "bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
                   }`}
                   onClick={() => setActiveTab(tab.id)}
                 >
@@ -409,7 +409,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
           {onClose ? (
             <button
               type="button"
-              className="w-6 h-6 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center"
+              className="w-6 h-6 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
               aria-label="받은함 닫기"
               onClick={onClose}
             >

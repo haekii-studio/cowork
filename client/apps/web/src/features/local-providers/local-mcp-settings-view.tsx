@@ -422,7 +422,7 @@ export function LocalMcpSettingsView() {
               </div>
               <button
                 type="button"
-                className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet inline-flex items-center justify-center"
+                className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
                 aria-label="닫기"
                 onClick={() => setSecretDraftServer(null)}
               >
@@ -455,7 +455,7 @@ export function LocalMcpSettingsView() {
               </button>
               <button
                 type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand text-brand-on-loud text-[13px] font-medium"
+                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer"
                 onClick={() => void commitImport(secretDraftServer, secretValues)}
               >
                 저장 및 추가
@@ -478,7 +478,7 @@ export function LocalMcpSettingsView() {
             <h2 className="text-[15px] font-semibold text-normal m-0">MCP 서버 추가</h2>
             <button
               type="button"
-              className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet inline-flex items-center justify-center"
+              className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
               aria-label="닫기"
               onClick={() => setAddOpen(false)}
             >
@@ -554,7 +554,7 @@ export function LocalMcpSettingsView() {
             </button>
             <button
               type="button"
-              className="h-9 px-4 rounded-[8px] bg-brand text-brand-on-loud text-[13px] font-medium disabled:opacity-45"
+              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               disabled={
                 !manualName.trim() ||
                 (manualType === "stdio" ? !manualCommand.trim() : !manualUrl.trim())

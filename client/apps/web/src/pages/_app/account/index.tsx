@@ -462,7 +462,7 @@ function AccountProfileStatusEditor({
               <button
                 type="button"
                 onClick={() => applyPresetNow(preset)}
-                className="flex flex-col items-start gap-0.5 text-left min-w-0 flex-1 group"
+                className="flex flex-col items-start gap-0.5 text-left min-w-0 flex-1 group rounded-[6px] px-1.5 py-1 -mx-1.5 hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
               >
                 <span className="text-[13.5px] font-medium text-normal group-hover:underline">
                   {preset.label}
@@ -472,7 +472,7 @@ function AccountProfileStatusEditor({
               <button
                 type="button"
                 onClick={() => handleRemovePreset(preset.id)}
-                className="inline-flex items-center justify-center min-h-9 px-2.5 text-[12px] text-quiet hover:text-danger shrink-0 rounded-[6px]"
+                className="inline-flex items-center justify-center min-h-9 px-2.5 text-[12px] text-quiet hover:text-danger-on-quiet hover:bg-danger-quiet active:opacity-80 shrink-0 rounded-[6px] transition-colors cursor-pointer"
                 aria-label={`${preset.label} 프리셋 삭제`}
               >
                 삭제

@@ -101,7 +101,7 @@ export function UserDock({
                 className={`h-8 px-2 rounded-[7px] flex items-center gap-2 text-left transition-colors ${
                   selected
                     ? "bg-brand-quiet text-normal font-medium"
-                    : "text-quiet hover:bg-surface-lowered hover:text-normal"
+                    : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
                 }`}
                 onClick={() => updateMyPresence({ status })}
               >
@@ -156,7 +156,7 @@ export function UserDock({
         <div className="flex flex-col gap-0.5 text-[12.5px]">
           <Link
             to="/account"
-            className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-lowered"
+            className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-hover active:bg-surface-active"
             onClick={() => setPopoverOpen(false)}
           >
             <Icon name="user-id" size={15} className="text-quiet" />
@@ -177,7 +177,7 @@ export function UserDock({
           ) : pendingUpdates.total > 0 ? (
             <Link
               to="/account/updates"
-              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-lowered"
+              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-hover active:bg-surface-active"
               onClick={() => setPopoverOpen(false)}
             >
               <Icon name="download" size={15} className="text-quiet" />
@@ -190,7 +190,7 @@ export function UserDock({
           {isAdmin ? (
             <Link
               to="/admin/branding"
-              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-lowered"
+              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-hover active:bg-surface-active"
               onClick={() => setPopoverOpen(false)}
             >
               <Icon name="shield-lock" size={15} className="text-quiet" />
@@ -222,7 +222,7 @@ export function UserDock({
             className={`relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
               inboxOpen
                 ? "bg-surface text-normal"
-                : "text-quiet hover:bg-neutral-normal/80 hover:text-normal"
+                : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
             }`}
             aria-label={
               unreadCount > 0 ? `받은함 (읽지 않음 ${unreadCount}건)` : "받은함"
@@ -242,7 +242,7 @@ export function UserDock({
 
           <Link
             to="/account"
-            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/80 hover:text-normal"
+            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
             aria-label={pendingUpdates.total > 0 ? `설정 (업데이트 ${pendingUpdates.total}건)` : "설정"}
             title={pendingUpdates.total > 0 ? `설정 · 업데이트 ${pendingUpdates.total}건` : "설정"}
           >
@@ -257,7 +257,7 @@ export function UserDock({
 
           <button
             type="button"
-            className="relative w-8 h-8 rounded-full inline-flex items-center justify-center"
+            className="relative w-8 h-8 rounded-full inline-flex items-center justify-center hover:ring-2 hover:ring-[var(--hkui-sys-color-surface-hover)] hover:opacity-90 active:opacity-80 transition-[opacity,box-shadow] cursor-pointer"
             aria-label={`${user.displayName} · ${statusMeta.label}`}
             title={`${user.displayName} · ${statusMeta.label}`}
             onClick={openPopover}
@@ -285,7 +285,7 @@ export function UserDock({
       <div className="cowork-ws-dock-box" aria-label="내 계정 및 빠른 도구">
         <button
           type="button"
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[7px] py-1 pr-1.5 pl-0 hover:bg-neutral-normal/70 transition-colors"
+          className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[7px] py-1 pr-1.5 pl-0 hover:bg-surface-hover active:bg-surface-active transition-colors"
           aria-expanded={popoverOpen}
           aria-haspopup="dialog"
           onClick={openPopover}
@@ -317,7 +317,7 @@ export function UserDock({
             className={`relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
               inboxOpen
                 ? "bg-surface text-normal"
-                : "text-quiet hover:bg-neutral-normal/80 hover:text-normal"
+                : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
             }`}
             aria-label={
               unreadCount > 0 ? `받은함 (읽지 않음 ${unreadCount}건)` : "받은함"
@@ -337,7 +337,7 @@ export function UserDock({
 
           <Link
             to="/account"
-            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-neutral-normal/80 hover:text-normal"
+            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
             aria-label={pendingUpdates.total > 0 ? `설정 (업데이트 ${pendingUpdates.total}건)` : "설정"}
             title={pendingUpdates.total > 0 ? `설정 · 업데이트 ${pendingUpdates.total}건` : "설정"}
           >

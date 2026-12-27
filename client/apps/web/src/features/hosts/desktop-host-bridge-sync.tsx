@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
 import { initLocalProvidersBridge } from "@/features/local-providers";
 import { initDesktopUpdaterBridge } from "@/features/updater";
-import { getDesktopBridge } from "@/shared/platform/runtime";
+import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import {
   setBackgroundHostState,
   switchActiveHost,
@@ -54,7 +54,9 @@ export function DesktopHostBridgeSync() {
       })();
     });
 
-    const unsubProviders = initLocalProvidersBridge();
+    const unsubProviders = isLocalProvidersUiEnabled()
+      ? initLocalProvidersBridge()
+      : () => undefined;
     const unsubUpdater = initDesktopUpdaterBridge();
 
     return () => {

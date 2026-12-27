@@ -161,7 +161,7 @@ function NewRoomDialogInner({
           </h2>
           <button
             type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center"
+            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
             aria-label="닫기"
             onClick={onClose}
           >
@@ -205,7 +205,7 @@ function NewRoomDialogInner({
                     key={u.id}
                     type="button"
                     disabled={busy}
-                    className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-raised flex items-center gap-3 text-left transition-colors"
+                    className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-hover active:bg-surface-active flex items-center gap-3 text-left transition-colors"
                     onClick={() => onCreate({ kind: "dm", targetUserId: u.id })}
                   >
                     <UserAvatar
@@ -260,7 +260,7 @@ function NewRoomDialogInner({
                     key={bot.id}
                     type="button"
                     disabled={busy}
-                    className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-raised flex items-center gap-3 text-left transition-colors"
+                    className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-hover active:bg-surface-active flex items-center gap-3 text-left transition-colors"
                     onClick={() => onCreate({ kind: "bot_dm", targetBotId: bot.id })}
                   >
                     <BotAvatar
@@ -361,7 +361,7 @@ function NewRoomDialogInner({
                     return (
                       <label
                         key={u.id}
-                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-raised cursor-pointer"
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active cursor-pointer"
                       >
                         <Checkbox
                           size="s"
@@ -401,7 +401,7 @@ function NewRoomDialogInner({
                     return (
                       <label
                         key={bot.id}
-                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-raised cursor-pointer"
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active cursor-pointer"
                       >
                         <Checkbox
                           size="s"

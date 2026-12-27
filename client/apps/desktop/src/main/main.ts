@@ -18,7 +18,15 @@ import {
 import { SecureCatalogStore, configureLinuxSecretStore } from "./secure-catalog.js";
 import { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
 import { attachWindowStatePersistence, loadWindowBounds } from "./window-state.js";
+import {
+  WindowRecoveryGuard,
+  appendDesktopDiagnosticLog,
+  buildRecoveryPageDataUrl,
+} from "./window-recovery.js";
 import { computeNextZoomLevel, resolveZoomShortcutAction } from "./zoom-shortcuts.js";
+
+// 로컬 프로바이더 UX/IA 재설계 전까지 백그라운드 CLI 프로브·자동 업데이트를 비활성화합니다.
+const LOCAL_PROVIDERS_ENABLED = false;
 
 const devServerUrl =
   process.env.COWORK_DEV_SERVER_URL?.trim() ||
@@ -159,6 +167,61 @@ function createMainWindow(): BrowserWindow {
     }
   });
 
+  const recoveryGuard = new WindowRecoveryGuard();
+  const recoverWindow = (trigger: string, detail: Record<string, unknown>) => {
+    appendDesktopDiagnosticLog(userDataDir, trigger, {
+      appVersion: app.getVersion(),
+      electronVersion: process.versions.electron,
+      platform: process.platform,
+      ...detail,
+    });
+    if (win.isDestroyed()) return;
+    const { shouldReload, attemptCount } = recoveryGuard.recordFailure();
+    if (shouldReload) {
+      setTimeout(() => {
+        if (!win.isDestroyed()) {
+          void win.loadURL(appOriginUrl);
+        }
+      }, 150);
+      return;
+    }
+    const reasonLabel = `${String(detail.reason ?? detail.errorDescription ?? trigger)} (${attemptCount}회)`;
+    void win.loadURL(buildRecoveryPageDataUrl(appOriginUrl, reasonLabel, "dark"));
+  };
+
+  win.webContents.on("did-finish-load", () => {
+    if (isSameAppOrigin(win.webContents.getURL(), appScheme)) {
+      recoveryGuard.reset();
+    }
+  });
+
+  win.webContents.on("render-process-gone", (_event, details) => {
+    if (details.reason === "clean-exit") return;
+    recoverWindow("render-process-gone", {
+      reason: details.reason,
+      exitCode: details.exitCode,
+    });
+  });
+
+  win.webContents.on(
+    "did-fail-load",
+    (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      if (!isMainFrame || errorCode === -3) return;
+      recoverWindow("did-fail-load", {
+        errorCode,
+        errorDescription,
+        validatedURL,
+      });
+    },
+  );
+
+  win.webContents.on("unresponsive", () => {
+    appendDesktopDiagnosticLog(userDataDir, "renderer-unresponsive", {
+      appVersion: app.getVersion(),
+      url: win.webContents.getURL(),
+    });
+  });
+
   void win.loadURL(appOriginUrl);
   return win;
 }
@@ -204,6 +267,7 @@ if (gotSingleInstanceLock) {
       isPackaged: app.isPackaged,
       providerRegistry,
       processTracker,
+      enableProviderUpdates: LOCAL_PROVIDERS_ENABLED,
       onStateChanged: (snapshot) => {
         sendToMainWindow(DESKTOP_IPC_CHANNELS.updaterStateChanged, snapshot);
       },
@@ -212,6 +276,22 @@ if (gotSingleInstanceLock) {
         await providerRegistry.dispose();
         await processTracker.dispose();
       },
+    });
+
+    app.on("child-process-gone", (_event, details) => {
+      appendDesktopDiagnosticLog(userDataDir, "child-process-gone", {
+        appVersion: app.getVersion(),
+        electronVersion: process.versions.electron,
+        platform: process.platform,
+        type: details.type,
+        reason: details.reason,
+        exitCode: details.exitCode,
+        serviceName: details.serviceName ?? null,
+        name: details.name ?? null,
+      });
+      if (details.type === "GPU" && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.invalidate();
+      }
     });
 
     const [initialCatalog] = await Promise.all([catalogStore.load(), providerStore.load()]);
@@ -238,7 +318,9 @@ if (gotSingleInstanceLock) {
     backgroundMonitor.syncCatalog(initialCatalog);
 
     // UI 첫 렌더를 막지 않도록 초기 로컬 프로바이더 진단은 비동기로 수행합니다.
-    void providerRegistry.refresh({ force: false });
+    if (LOCAL_PROVIDERS_ENABLED) {
+      void providerRegistry.refresh({ force: false });
+    }
     updater.startScheduler();
 
     app.on("before-quit", () => {

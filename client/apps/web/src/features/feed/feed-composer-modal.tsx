@@ -525,6 +525,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                         <button
                           type="button"
                           aria-label={`${ref} 제거`}
+                          className="hover:opacity-70 active:opacity-50 transition-opacity cursor-pointer"
                           style={{
                             border: 0,
                             background: "transparent",

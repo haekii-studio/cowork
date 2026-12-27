@@ -1,4 +1,8 @@
-import { isDesktopRuntime } from "@/shared/platform/runtime";
+import {
+  LOCAL_PROVIDERS_UI_ENABLED,
+  isDesktopRuntime,
+  isLocalProvidersUiEnabled,
+} from "@/shared/platform/runtime";
 import type { PermissionKey } from "@/shared/api/types";
 import type { IconName } from "@/shared/ui/icon";
 
@@ -50,6 +54,7 @@ export interface NavItem {
   exact?: boolean;
   adminOnly?: boolean;
   desktopOnly?: boolean;
+  localProvidersOnly?: boolean;
   requiredPermission?: PermissionKey;
   disabled?: boolean;
   soonLabel?: string;
@@ -166,6 +171,7 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     description: "Claude · Codex · Antigravity CLI 연결 및 다중 계정 관리",
     icon: "cpu-bolt",
     desktopOnly: true,
+    localProvidersOnly: true,
   },
   {
     id: "acc-local-mcp",
@@ -175,13 +181,16 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     description: "로컬 에이전트 MCP 자동 탐색 및 가져오기",
     icon: "plug",
     desktopOnly: true,
+    localProvidersOnly: true,
   },
   {
     id: "acc-updates",
     to: "/account/updates",
     label: "업데이트",
     shortLabel: "업데이트",
-    description: "데스크톱 앱 및 로컬 프로바이더 CLI 자동 업데이트",
+    description: LOCAL_PROVIDERS_UI_ENABLED
+      ? "데스크톱 앱 및 로컬 프로바이더 CLI 자동 업데이트"
+      : "Cowork 데스크톱 앱 자동 업데이트 및 릴리스 채널",
     icon: "download",
     desktopOnly: true,
   },
@@ -352,9 +361,12 @@ export function getSpaceTitle(space: NavSpace): string {
 
 export function getSearchableNavItems(isAdmin: boolean): readonly NavItem[] {
   const desktop = isDesktopRuntime();
+  const localProviders = isLocalProvidersUiEnabled();
   return [
     ...WORKSPACE_NAV_ITEMS,
-    ...ACCOUNT_NAV_ITEMS.filter((item) => !item.desktopOnly || desktop),
+    ...ACCOUNT_NAV_ITEMS.filter(
+      (item) => (!item.desktopOnly || desktop) && (!item.localProvidersOnly || localProviders),
+    ),
     ...(isAdmin ? ADMIN_NAV_ITEMS.filter((item) => !item.disabled) : []),
   ];
 }

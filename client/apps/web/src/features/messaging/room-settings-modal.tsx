@@ -302,7 +302,7 @@ function RoomSettingsModalInner({
           </div>
           <button
             type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center shrink-0"
+            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center shrink-0"
             aria-label="닫기"
             onClick={onClose}
           >
@@ -325,7 +325,7 @@ function RoomSettingsModalInner({
                   className={`h-8 px-3 rounded-[7px] text-[12.5px] font-medium text-left whitespace-nowrap transition-colors ${
                     active
                       ? "bg-neutral-quiet text-normal"
-                      : "text-quiet hover:bg-neutral-quiet/60 hover:text-normal"
+                      : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
                   }`}
                   onClick={() => setActiveTab(tab.id)}
                 >
@@ -443,7 +443,7 @@ function RoomSettingsModalInner({
                         <button
                           key={opt.id}
                           type="button"
-                          className="py-2.5 flex items-center justify-between text-left"
+                          className="py-2.5 px-2 -mx-2 rounded-[7px] flex items-center justify-between text-left hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
                           onClick={() => setNotifyMode(opt.id)}
                         >
                           <div>
@@ -759,7 +759,7 @@ function RoomSettingsModalInner({
                       key={f.id}
                       href={f.url}
                       download={f.fileName}
-                      className="py-2.5 flex items-center gap-3 hover:bg-surface-raised rounded-[6px] px-1 -mx-1"
+                      className="py-2.5 flex items-center gap-3 hover:bg-surface-hover active:bg-surface-active rounded-[6px] px-1 -mx-1"
                     >
                       <Icon name="file-text" size={16} className="text-quiet shrink-0" />
                       <div className="min-w-0 flex-1">
@@ -856,7 +856,7 @@ function RoomSettingsModalInner({
                     <button
                       key={opt.id}
                       type="button"
-                      className="py-3 flex items-center justify-between text-left"
+                      className="py-3 px-2 -mx-2 rounded-[7px] flex items-center justify-between text-left hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
                       onClick={() => setApprovalPolicy(opt.id)}
                     >
                       <div>

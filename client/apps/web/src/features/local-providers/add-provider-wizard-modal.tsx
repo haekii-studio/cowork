@@ -5,11 +5,11 @@ import { getDesktopBridge } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { upsertLocalProviderSummary } from "./local-provider-store";
+import { ProviderBrandIcon } from "./provider-brand-icon";
 
 const PROVIDER_CARDS: ReadonlyArray<{
   kind: LocalProviderKind;
   name: string;
-  monogram: string;
   description: string;
   defaultLabel: string;
   defaultAccent: string;
@@ -18,7 +18,6 @@ const PROVIDER_CARDS: ReadonlyArray<{
   {
     kind: "claude",
     name: "Claude Code",
-    monogram: "C",
     description: "Anthropic Claude Code CLI 에이전트",
     defaultLabel: "Claude Code",
     defaultAccent: "#d97757",
@@ -27,7 +26,6 @@ const PROVIDER_CARDS: ReadonlyArray<{
   {
     kind: "codex",
     name: "Codex",
-    monogram: "O",
     description: "OpenAI Codex app-server CLI 에이전트",
     defaultLabel: "Codex",
     defaultAccent: "#10a37f",
@@ -36,7 +34,6 @@ const PROVIDER_CARDS: ReadonlyArray<{
   {
     kind: "antigravity",
     name: "Antigravity",
-    monogram: "A",
     description: "Google Antigravity ACP CLI (>= 1.5.1)",
     defaultLabel: "Antigravity",
     defaultAccent: "#4f8df9",
@@ -179,7 +176,7 @@ export function AddProviderWizardModal({
           </div>
           <button
             type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center shrink-0"
+            className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active inline-flex items-center justify-center shrink-0 transition-colors"
             aria-label="닫기"
             onClick={resetAndClose}
           >
@@ -234,18 +231,15 @@ export function AddProviderWizardModal({
                     key={card.kind}
                     type="button"
                     onClick={() => selectKind(card.kind)}
-                    className={`p-3.5 rounded-[10px] border text-left flex flex-col gap-2 transition-colors ${
+                    className={`p-3.5 rounded-[10px] border text-left flex flex-col gap-2 cursor-pointer transition-colors ${
                       selected
-                        ? "bg-surface-raised border-brand"
-                        : "bg-surface border-surface hover:bg-surface-lowered"
+                        ? "bg-surface-selected border-brand"
+                        : "bg-surface border-surface hover:bg-surface-hover active:bg-surface-active"
                     }`}
                   >
                     <span className="inline-flex items-center justify-between w-full">
-                      <span
-                        className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-[13px] font-bold text-brand-on-loud shrink-0"
-                        style={{ backgroundColor: card.defaultAccent }}
-                      >
-                        {card.monogram}
+                      <span className="w-9 h-9 rounded-[9px] bg-surface-lowered border border-surface inline-flex items-center justify-center shrink-0 text-normal">
+                        <ProviderBrandIcon kind={card.kind} size={22} />
                       </span>
                       {selected ? (
                         <Icon name="check-circle" variant="duotone" size={16} className="text-normal" />
@@ -275,7 +269,7 @@ export function AddProviderWizardModal({
               </button>
               <button
                 type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
+                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity disabled:opacity-50"
                 disabled={submitting}
                 onClick={() => void submitCreate(true)}
               >
@@ -323,10 +317,10 @@ export function AddProviderWizardModal({
                       onClick={() => setAccentColor(preset.value)}
                       aria-label={preset.label}
                       aria-pressed={active}
-                      className={`h-8 px-2.5 rounded-[7px] border inline-flex items-center gap-1.5 text-[12px] ${
+                      className={`h-8 px-2.5 rounded-[7px] border inline-flex items-center gap-1.5 text-[12px] cursor-pointer transition-colors ${
                         active
-                          ? "bg-surface-raised border-brand text-normal font-medium"
-                          : "bg-surface border-surface text-quiet hover:text-normal"
+                          ? "bg-surface-selected border-brand text-normal font-medium"
+                          : "bg-surface border-surface text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
                       }`}
                     >
                       <span
@@ -350,7 +344,7 @@ export function AddProviderWizardModal({
               </button>
               <button
                 type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium"
+                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity"
                 onClick={() => setStep(3)}
               >
                 다음
@@ -428,7 +422,7 @@ export function AddProviderWizardModal({
               </button>
               <button
                 type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
+                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity disabled:opacity-50"
                 disabled={submitting}
                 onClick={() => void submitCreate(false)}
               >

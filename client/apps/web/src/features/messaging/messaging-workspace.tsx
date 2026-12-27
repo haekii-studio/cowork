@@ -13,7 +13,7 @@ import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type { ChatAttachmentView, ChatMessageView } from "@/shared/api/types";
 import { generateUuid } from "@/shared/lib/random-uuid";
-import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
+import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
@@ -271,7 +271,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       const roomDetail = roomDetailQuery.data;
       const desktopBridge = getDesktopBridge();
       if (
-        isDesktopRuntime() &&
+        isLocalProvidersUiEnabled() &&
         roomDetail?.kind === "bot_dm" &&
         activeModelSelection.mode === "local" &&
         desktopBridge?.providers.runTurn

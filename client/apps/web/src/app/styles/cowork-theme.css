@@ -100,7 +100,11 @@
 }
 
 .cowork-liquid-glass-btn:hover {
-  background-color: light-dark(rgba(235, 235, 237, 0.86), rgba(44, 47, 56, 0.86));
+  background-image: linear-gradient(var(--hkui-sys-color-surface-hover), var(--hkui-sys-color-surface-hover)), var(--cowork-glass-sheen);
+}
+
+.cowork-liquid-glass-btn:active {
+  background-image: linear-gradient(var(--hkui-sys-color-surface-active), var(--hkui-sys-color-surface-active)), var(--cowork-glass-sheen);
 }
 
 .cowork-liquid-glass-btn:focus-visible {
@@ -336,7 +340,12 @@
 }
 
 .cowork-btn-secondary:hover:not(:disabled) {
-  background-color: light-dark(#fafafa, #23262e);
+  background-image: linear-gradient(var(--hkui-sys-color-surface-hover), var(--hkui-sys-color-surface-hover));
+  border-color: color-mix(in oklab, light-dark(#dfdfe4, #3b3f4a), var(--hkui-sys-color-text-normal) 20%);
+}
+
+.cowork-btn-secondary:active:not(:disabled) {
+  background-image: linear-gradient(var(--hkui-sys-color-surface-active), var(--hkui-sys-color-surface-active));
 }
 
 .cowork-btn-secondary:focus-visible {
@@ -394,7 +403,7 @@
 }
 
 .cowork-table tbody tr:hover > td {
-  background-color: light-dark(#fafafa, #1d2027);
+  background-color: var(--hkui-sys-color-surface-hover);
   border-bottom-color: transparent;
 }
 
@@ -561,12 +570,17 @@
 }
 
 .cowork-settings-nav-item:hover:not([aria-disabled="true"]):not([aria-current="page"]) {
-  background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-normal) 45%, transparent);
+  background-color: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-settings-nav-item:active:not([aria-disabled="true"]) {
+  background-color: var(--hkui-sys-color-surface-active);
   color: var(--hkui-sys-color-text-normal);
 }
 
 .cowork-settings-nav-item[aria-current="page"] {
-  background-color: var(--hkui-sys-color-neutral-fill-normal);
+  background-color: var(--hkui-sys-color-surface-selected);
   color: var(--hkui-sys-color-text-normal);
   font-weight: 600;
 }
@@ -992,7 +1006,11 @@
 }
 
 .cowork-menu-item:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
+}
+
+.cowork-menu-item:active {
+  background-color: var(--hkui-sys-color-surface-active);
 }
 
 .cowork-menu-item[data-danger=""] {
@@ -1257,8 +1275,13 @@
 
 .cowork-rail-explore:hover,
 .cowork-rail-explore[aria-current="page"] {
+  background-color: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
   border-color: light-dark(#d4d4dc, #4a4f5c);
+}
+
+.cowork-rail-explore:active {
+  background-color: var(--hkui-sys-color-surface-active);
 }
 
 /* 사이드바 · 우측 패널 공통 무거터 스크롤 컨테이너 */
@@ -1433,6 +1456,15 @@
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
+.cowork-phone-tab:hover:not([aria-current="page"]):not([data-active="true"]) {
+  background-color: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-phone-tab:active {
+  background-color: var(--hkui-sys-color-surface-active);
+}
+
 .cowork-phone-tab[aria-current="page"],
 .cowork-phone-tab[data-active="true"] {
   background-color: var(--hkui-sys-color-surface-default);
@@ -1490,8 +1522,12 @@
   transition: opacity 150ms ease-out, transform 150ms ease-out, background-color 150ms ease-out;
 }
 
+.cowork-phone-search-btn:hover {
+  background-image: linear-gradient(var(--hkui-sys-color-surface-hover), var(--hkui-sys-color-surface-hover)), var(--cowork-glass-sheen);
+}
+
 .cowork-phone-search-btn:active {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-image: linear-gradient(var(--hkui-sys-color-surface-active), var(--hkui-sys-color-surface-active)), var(--cowork-glass-sheen);
 }
 
 /* 더보기 상향 확장 시트: 같은 면 토널 채움만 사용해 이중 부유를 피합니다 */
@@ -1557,8 +1593,12 @@
   transition: background-color 150ms ease-out;
 }
 
+.cowork-phone-more-item:hover {
+  background-color: var(--hkui-sys-color-surface-hover);
+}
+
 .cowork-phone-more-item:active {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-active);
 }
 
 .cowork-phone-more-item[data-danger] {
@@ -1587,6 +1627,14 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+}
+
+.cowork-phone-more-close:hover {
+  background-color: var(--hkui-sys-color-surface-hover);
+}
+
+.cowork-phone-more-close:active {
+  background-color: var(--hkui-sys-color-surface-active);
 }
 
 @keyframes cowork-phone-more-rise {
@@ -1788,7 +1836,12 @@ html[data-cowork-desktop="linux"] .cowork-desktop-titlebar-right {
 }
 
 .cowork-desktop-titlebar-btn:hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-desktop-titlebar-btn:active {
+  background-color: var(--hkui-sys-color-surface-active);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -2044,7 +2097,7 @@ html[data-hkui-depth],
   .cowork-page-bar .cowork-header-icon-btn.hkui-button,
   .cowork-msg-conv-head-left .cowork-header-icon-btn.hkui-button
 ):hover {
-  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  background-color: var(--hkui-sys-color-surface-hover);
 }
 
 /* 컴포저 트레이 */
@@ -2141,4 +2194,96 @@ html[data-hkui-material="glass"] .hkui-toast:not([data-material]):not([data-colo
     --cowork-chrome-image: none;
     --cowork-chrome-filter: none;
   }
+}
+
+/* 전수조사 누락 :hover / :active 상호작용 보강 */
+.cowork-att-play-btn:hover,
+.cowork-filter-chip-active-pill:hover,
+.cowork-link-inline-apply:hover,
+.cowork-search-scope-chip[data-active]:hover,
+.cowork-unified-sheet-chip[data-selected]:hover,
+.cowork-mobile-rail-select[data-active]:hover,
+.cowork-search-filter-circle[data-active]:hover {
+  opacity: 0.88;
+}
+
+.cowork-att-play-btn:active,
+.cowork-filter-chip-active-pill:active,
+.cowork-link-inline-apply:active,
+.cowork-search-scope-chip[data-active]:active,
+.cowork-unified-sheet-chip[data-selected]:active,
+.cowork-mobile-rail-select[data-active]:active,
+.cowork-search-filter-circle[data-active]:active {
+  opacity: 0.78;
+}
+
+.cowork-att-thumb-remove:hover,
+.cowork-store-upload-remove:hover {
+  filter: brightness(1.12);
+}
+
+.cowork-att-thumb-remove:active,
+.cowork-store-upload-remove:active {
+  filter: brightness(0.92);
+}
+
+.cowork-attach-img-btn {
+  transition: border-color 140ms ease, opacity 140ms ease;
+}
+
+.cowork-attach-img-btn:hover {
+  border-color: var(--hkui-sys-color-neutral-border-normal);
+  opacity: 0.94;
+}
+
+.cowork-attach-img-btn:active {
+  opacity: 0.86;
+}
+
+.cowork-filter-chip-trigger:hover,
+.cowork-page-mobile-search-clear:hover,
+.cowork-page-mobile-search-cancel:hover,
+.cowork-mobile-rail-select:not([data-active]):hover,
+.cowork-search-filter-circle:not([data-active]):hover,
+.cowork-search-scope-chip:not([data-active]):hover,
+.cowork-unified-filter-chip:not([data-active]):hover,
+.cowork-unified-sheet-chip:not([data-selected]):hover {
+  background-color: var(--hkui-sys-color-surface-hover);
+}
+
+.cowork-filter-chip-trigger:active,
+.cowork-page-mobile-search-clear:active,
+.cowork-page-mobile-search-cancel:active,
+.cowork-mobile-rail-select:not([data-active]):active,
+.cowork-search-filter-circle:not([data-active]):active,
+.cowork-search-scope-chip:not([data-active]):active,
+.cowork-unified-filter-chip:not([data-active]):active,
+.cowork-unified-sheet-chip:not([data-selected]):active {
+  background-color: var(--hkui-sys-color-surface-active);
+}
+
+.cowork-page-mobile-search-cancel {
+  border-radius: var(--hkui-sys-radius-selector);
+}
+
+.cowork-store-upload-icon-slot:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background-color: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-store-upload-icon-slot:active {
+  background-color: var(--hkui-sys-color-surface-active);
+}
+
+.cowork-toggle:hover:not(:disabled):not([aria-checked="true"]) {
+  filter: brightness(0.92);
+}
+
+.cowork-toggle[aria-checked="true"]:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.cowork-toggle:active:not(:disabled) {
+  opacity: 0.82;
 }

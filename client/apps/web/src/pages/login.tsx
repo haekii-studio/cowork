@@ -319,7 +319,7 @@ function LoginPage() {
                   className={`flex items-center gap-3 px-3.5 py-3 rounded-field text-left border transition-colors ${
                     selected
                       ? "bg-danger-quiet/55 border-danger/40"
-                      : "bg-surface-lowered border-transparent hover:bg-neutral-quiet/70"
+                      : "bg-surface-lowered border-transparent hover:bg-surface-hover active:bg-surface-active"
                   }`}
                 >
                   <span className="w-8 h-8 rounded-selector bg-surface flex items-center justify-center text-quiet shrink-0">

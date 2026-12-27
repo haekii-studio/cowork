@@ -19,6 +19,7 @@ export interface DesktopUpdaterCoordinatorOptions {
   isPackaged: boolean;
   providerRegistry: ProviderRegistry;
   processTracker: ProcessTreeTracker;
+  enableProviderUpdates?: boolean;
   onStateChanged: (snapshot: DesktopUpdaterSnapshot) => void;
   beforeQuitAndInstall?: () => Promise<void> | void;
   appAdapter?: ElectronAutoUpdaterAdapter;
@@ -34,6 +35,7 @@ export class DesktopUpdaterCoordinator {
   private readonly appUpdater: AppUpdaterService;
   private readonly providerUpdater: ProviderUpdaterService;
   private readonly providerRegistry: ProviderRegistry;
+  private readonly enableProviderUpdates: boolean;
   private readonly onStateChanged: (snapshot: DesktopUpdaterSnapshot) => void;
   private updatingAll = false;
   private initialTimer: ReturnType<typeof setTimeout> | null = null;
@@ -41,6 +43,7 @@ export class DesktopUpdaterCoordinator {
 
   constructor(options: DesktopUpdaterCoordinatorOptions) {
     this.providerRegistry = options.providerRegistry;
+    this.enableProviderUpdates = options.enableProviderUpdates ?? true;
     this.onStateChanged = options.onStateChanged;
     this.settingsStore = new UpdaterSettingsStore(options.userDataDir, options.currentVersion);
 
@@ -105,6 +108,11 @@ export class DesktopUpdaterCoordinator {
     const settings = this.settingsStore.getSnapshot();
     if (!settings.autoCheck) return;
 
+    if (!this.enableProviderUpdates) {
+      await this.appUpdater.checkForUpdates();
+      return;
+    }
+
     await Promise.all([
       this.appUpdater.checkForUpdates(),
       this.providerUpdater.checkAll({ force: false }),
@@ -160,11 +168,13 @@ export class DesktopUpdaterCoordinator {
     this.updatingAll = true;
     this.emitSnapshot();
     try {
-      const providerStates = this.providerUpdater.getState();
-      for (const kind of PROVIDER_KINDS) {
-        const item = providerStates[kind];
-        if (item.status === "update_available" && item.canAutoUpdate) {
-          await this.providerUpdater.updateProvider(kind);
+      if (this.enableProviderUpdates) {
+        const providerStates = this.providerUpdater.getState();
+        for (const kind of PROVIDER_KINDS) {
+          const item = providerStates[kind];
+          if (item.status === "update_available" && item.canAutoUpdate) {
+            await this.providerUpdater.updateProvider(kind);
+          }
         }
       }
       const appState = this.appUpdater.getState();

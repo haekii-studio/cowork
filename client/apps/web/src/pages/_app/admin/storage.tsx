@@ -207,7 +207,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                 className={
                   selected
                     ? "w-full text-left px-4 py-3 rounded-field bg-brand-quiet flex items-center justify-between gap-3 transition-colors"
-                    : "w-full text-left px-4 py-3 rounded-field hover:bg-surface-raised flex items-center justify-between gap-3 transition-colors"
+                    : "w-full text-left px-4 py-3 rounded-field hover:bg-surface-hover active:bg-surface-active flex items-center justify-between gap-3 transition-colors"
                 }
               >
                 <div className="flex items-center gap-3 min-w-0">
