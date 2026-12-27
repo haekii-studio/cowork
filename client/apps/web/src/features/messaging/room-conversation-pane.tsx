@@ -3,8 +3,6 @@ import { useDropzone } from "react-dropzone";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
 import { Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 // 코드 분할 보존: initLocalProvidersBridge가 초기 index 번들에 묶이므로 ComposerModelPicker만 직접 import합니다.
 import { ComposerModelPicker } from "@/features/local-providers/composer-model-picker";
@@ -21,6 +19,7 @@ import {
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AssistantToolCallRecord,
+  AvatarArtStyle,
   ChatAttachmentView,
   ChatMention,
   ChatMessageView,
@@ -28,6 +27,7 @@ import type {
   UserView,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { generateUuid } from "@/shared/lib/random-uuid";
 import { Icon } from "@/shared/ui/icon";
@@ -51,7 +51,9 @@ export interface LiveBotStreamState {
   botName: string;
   avatarShape?: string | null;
   avatarColor?: string | null;
+  avatarStyle?: AvatarArtStyle | string | null;
   avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
   text: string;
   toolCalls: AssistantToolCallRecord[];
 }
@@ -182,7 +184,6 @@ export function RoomConversationPane({
   onRespondLocalApproval,
   onRetryLocalSync,
 }: RoomConversationPaneProps) {
-  const { crew } = useCoworkTheme();
   const toast = useToast();
   const pref = resolveRoomPref(room);
   const bookmarks = useSavedBookmarks();
@@ -228,7 +229,16 @@ export function RoomConversationPane({
       {
         count: number;
         lastAt: string;
-        participants: Array<{ name: string; seed: string; isBot: boolean }>;
+        participants: Array<{
+          name: string;
+          seed: string;
+          isBot: boolean;
+          avatarShape?: string | null;
+          avatarColor?: string | null;
+          avatarStyle?: AvatarArtStyle | string | null;
+          avatarUrl?: string | null;
+          avatarDominantColor?: string | null;
+        }>;
       }
     >();
     for (const m of messages) {
@@ -243,6 +253,11 @@ export function RoomConversationPane({
           name: m.senderName,
           seed,
           isBot: m.senderType === "bot",
+          avatarShape: m.senderAvatarShape,
+          avatarColor: m.senderAvatarColor,
+          avatarStyle: m.senderAvatarStyle,
+          avatarUrl: m.senderAvatarUrl,
+          avatarDominantColor: m.senderAvatarDominantColor,
         });
       }
       map.set(rootId, entry);
@@ -609,15 +624,15 @@ export function RoomConversationPane({
       <header className="hidden md:flex h-14 px-6 border-b border-surface items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           {room.kind === "bot_dm" ? (
-            <span className="w-7 h-7 rounded-[7px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-              <BotAvatar
-                shape={room.avatarShape ?? "robot"}
-                color={room.avatarColor ?? "blue"}
-                avatarUrl={room.avatarUrl}
-                size="xs"
-                className="!w-5 !h-5"
-              />
-            </span>
+            <BotAvatar
+              shape={room.avatarShape}
+              color={room.avatarColor}
+              avatarStyle={room.avatarStyle}
+              avatarUrl={room.avatarUrl}
+              dominantColor={room.avatarDominantColor}
+              size="xs"
+              className="!w-7 !h-7 !rounded-[8px]"
+            />
           ) : room.kind === "group" ? (
             <span className="text-normal inline-flex shrink-0">
               <Icon
@@ -633,10 +648,14 @@ export function RoomConversationPane({
               />
             </span>
           ) : (
-            <img
-              src={avatarPresetDataUri({ crew, seed: room.peerUserId ?? room.title })}
-              alt=""
-              className="w-7 h-7 rounded-full bg-surface-lowered shrink-0"
+            <UserAvatar
+              seed={room.peerUserId ?? room.title}
+              member={room.avatarShape}
+              avatarStyle={room.avatarStyle}
+              bgColor={room.avatarColor}
+              avatarUrl={room.avatarUrl}
+              dominantColor={room.avatarDominantColor}
+              size={28}
             />
           )}
 
@@ -847,24 +866,31 @@ export function RoomConversationPane({
               (m) => m.memberType === "bot" && m.botId === stream.botId,
             );
             const streamAvatarShape =
-              stream.avatarShape ?? memberBot?.avatarShape ?? room.avatarShape ?? "robot";
+              stream.avatarShape ?? memberBot?.avatarShape ?? room.avatarShape;
             const streamAvatarColor =
-              stream.avatarColor ?? memberBot?.avatarColor ?? room.avatarColor ?? "blue";
+              stream.avatarColor ?? memberBot?.avatarColor ?? room.avatarColor;
+            const streamAvatarStyle =
+              stream.avatarStyle ?? memberBot?.avatarStyle ?? room.avatarStyle;
             const streamAvatarUrl =
               stream.avatarUrl ?? memberBot?.avatarUrl ?? room.avatarUrl ?? null;
+            const streamAvatarDominantColor =
+              stream.avatarDominantColor ??
+              memberBot?.avatarDominantColor ??
+              room.avatarDominantColor ??
+              null;
 
             return (
             <div key={stream.runId} className="flex items-start gap-3 py-2 px-2 -mx-2 mt-1">
-              <span className="w-8 h-8 rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                <BotAvatar
-                  shape={streamAvatarShape}
-                  color={streamAvatarColor}
-                  avatarUrl={streamAvatarUrl}
-                  size="xs"
-                  mood="thinking"
-                  className="!w-[26px] !h-[26px]"
-                />
-              </span>
+              <BotAvatar
+                shape={streamAvatarShape}
+                color={streamAvatarColor}
+                avatarStyle={streamAvatarStyle}
+                avatarUrl={streamAvatarUrl}
+                dominantColor={streamAvatarDominantColor}
+                size="s"
+                mood="thinking"
+                className="!w-8 !h-8 !rounded-[9px]"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 mb-1">
                   <span className="text-[14px] font-semibold text-normal">

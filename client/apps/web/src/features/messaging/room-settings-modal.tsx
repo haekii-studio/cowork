@@ -2,8 +2,6 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
@@ -17,6 +15,7 @@ import type {
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { hasPermission } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -94,7 +93,6 @@ function RoomSettingsModalInner({
   onClose,
   onLeftRoom,
 }: RoomSettingsModalProps) {
-  const { crew } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { data: me } = useQuery(meQueryOptions());
@@ -500,10 +498,14 @@ function RoomSettingsModalInner({
                 <div className="flex flex-col divide-y divide-surface/70">
                   {humanMembers.map((m) => (
                     <div key={m.id} className="py-2.5 flex items-center gap-3">
-                      <img
-                        src={avatarPresetDataUri({ crew, seed: m.userId ?? m.displayName })}
-                        alt=""
-                        className="w-8 h-8 rounded-full bg-surface-lowered shrink-0"
+                      <UserAvatar
+                        seed={m.userId ?? m.displayName}
+                        member={m.avatarShape}
+                        avatarStyle={m.avatarStyle}
+                        bgColor={m.avatarColor}
+                        avatarUrl={m.avatarUrl}
+                        dominantColor={m.avatarDominantColor}
+                        size={32}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="text-[13.5px] font-medium text-normal truncate">
@@ -566,15 +568,15 @@ function RoomSettingsModalInner({
                   <div className="flex flex-col divide-y divide-surface/70">
                     {agentMembers.map((m) => (
                       <div key={m.id} className="py-2.5 flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                          <BotAvatar
-                            shape={m.avatarShape ?? "robot"}
-                            color={m.avatarColor ?? "blue"}
-                            avatarUrl={m.avatarUrl}
-                            size="xs"
-                            className="!w-6 !h-6"
-                          />
-                        </span>
+                        <BotAvatar
+                          shape={m.avatarShape}
+                          color={m.avatarColor}
+                          avatarStyle={m.avatarStyle}
+                          avatarUrl={m.avatarUrl}
+                          dominantColor={m.avatarDominantColor}
+                          size="s"
+                          className="!w-8 !h-8 !rounded-[9px]"
+                        />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span className="text-[13.5px] font-medium text-normal truncate">
@@ -689,10 +691,14 @@ function RoomSettingsModalInner({
             {activeTab === "profile" && modalKind === "dm" ? (
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3.5 pb-4 border-b border-surface">
-                  <img
-                    src={avatarPresetDataUri({ crew, seed: room.peerUserId ?? room.title })}
-                    alt=""
-                    className="w-12 h-12 rounded-full bg-surface-lowered"
+                  <UserAvatar
+                    seed={room.peerUserId ?? room.title}
+                    member={room.avatarShape}
+                    avatarStyle={room.avatarStyle}
+                    bgColor={room.avatarColor}
+                    avatarUrl={room.avatarUrl}
+                    dominantColor={room.avatarDominantColor}
+                    size={48}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold text-normal">{room.title}</div>
@@ -771,15 +777,15 @@ function RoomSettingsModalInner({
             {activeTab === "model" && modalKind === "agent_dm" ? (
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3 p-3 rounded-[10px] bg-surface-raised border border-surface/80">
-                  <span className="w-10 h-10 rounded-[9px] bg-surface border border-surface inline-flex items-center justify-center shrink-0">
-                    <BotAvatar
-                      shape={room.avatarShape ?? "robot"}
-                      color={room.avatarColor ?? "blue"}
-                      avatarUrl={room.avatarUrl}
-                      size="s"
-                      className="!w-8 !h-8"
-                    />
-                  </span>
+                  <BotAvatar
+                    shape={room.avatarShape}
+                    color={room.avatarColor}
+                    avatarStyle={room.avatarStyle}
+                    avatarUrl={room.avatarUrl}
+                    dominantColor={room.avatarDominantColor}
+                    size="s"
+                    className="!w-10 !h-10 !rounded-[11px]"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[14px] font-semibold text-normal">{room.title}</span>

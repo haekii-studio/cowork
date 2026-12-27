@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import { AdminMemberInviteModal } from "@/features/admin/admin-member-invite-modal";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -13,6 +11,7 @@ import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 
 type StatusFilter = "all" | "active" | "invited";
 type SortKey = "name" | "team" | "role" | "status";
@@ -92,7 +91,6 @@ function AdminMembersPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useCoworkTheme();
 
   const [nowMs] = useState(() => Date.now());
   const [searchText, setSearchText] = useState("");
@@ -570,10 +568,14 @@ function AdminMembersPage() {
                   >
                     <td>
                       <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={avatarPresetDataUri({ crew, seed: row.seed })}
-                          alt=""
-                          className="w-9 h-9 rounded-full object-cover bg-surface-lowered shrink-0"
+                        <UserAvatar
+                          seed={row.seed}
+                          member={row.user?.avatarMember}
+                          avatarStyle={row.user?.avatarStyle}
+                          bgColor={row.user?.avatarBgColor}
+                          avatarUrl={row.user?.avatarUrl}
+                          dominantColor={row.user?.avatarDominantColor}
+                          size={36}
                         />
                         <div className="flex flex-col min-w-0">
                           <span className="text-[14px] leading-5 font-medium text-normal truncate">
@@ -859,10 +861,14 @@ function AdminMembersPage() {
                   className="px-5 py-3.5 flex items-center justify-between gap-3 active:bg-surface-raised"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <img
-                      src={avatarPresetDataUri({ crew, seed: row.seed })}
-                      alt=""
-                      className="w-10 h-10 rounded-full object-cover bg-surface-lowered shrink-0"
+                    <UserAvatar
+                      seed={row.seed}
+                      member={row.user?.avatarMember}
+                      avatarStyle={row.user?.avatarStyle}
+                      bgColor={row.user?.avatarBgColor}
+                      avatarUrl={row.user?.avatarUrl}
+                      dominantColor={row.user?.avatarDominantColor}
+                      size={40}
                     />
                     <div className="flex flex-col min-w-0">
                       <div className="flex items-center gap-1.5 min-w-0">
@@ -932,10 +938,14 @@ function AdminMembersPage() {
           removeTarget ? (
             <div className="rounded-field bg-surface-lowered px-3.5 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={avatarPresetDataUri({ crew, seed: removeTarget.seed })}
-                  alt=""
-                  className="w-9 h-9 rounded-full object-cover bg-surface shrink-0"
+                <UserAvatar
+                  seed={removeTarget.seed}
+                  member={removeTarget.user?.avatarMember}
+                  avatarStyle={removeTarget.user?.avatarStyle}
+                  bgColor={removeTarget.user?.avatarBgColor}
+                  avatarUrl={removeTarget.user?.avatarUrl}
+                  dominantColor={removeTarget.user?.avatarDominantColor}
+                  size={36}
                 />
                 <div className="flex flex-col min-w-0">
                   <span className="text-[14px] font-medium text-normal truncate">

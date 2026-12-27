@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Avatar, Badge, Button, Card, Tooltip } from "@haekii-studio/ui-react";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
+import { getCrewAvatarSrc } from "@/shared/ui/crew-avatars";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import type { FeedPostView, FeedReactionEmoji } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
@@ -64,11 +64,12 @@ export function FeedPostCard({
 
   const avatarSrc = useMemo(
     () =>
-      avatarPresetDataUri({
-        crew: resolvedCrew,
-        seed: post.authorHandle || post.authorName,
-      }),
-    [resolvedCrew, post.authorHandle, post.authorName],
+      getCrewAvatarSrc(
+        resolvedCrew,
+        resolvedCrew === "glyph" ? "asterisk" : "donut",
+        "3d",
+      ),
+    [resolvedCrew],
   );
 
   const reactionMap = useMemo(() => {

@@ -161,6 +161,11 @@ export class IdentityFacadeImpl implements IdentityFacade {
         title: u.title,
         role: u.role,
         isActive: u.isActive,
+        avatarMember: u.avatarMember ?? null,
+        avatarStyle: u.avatarStyle ?? "3d",
+        avatarBgColor: u.avatarBgColor ?? null,
+        avatarUrl: u.avatarUrl ?? null,
+        avatarDominantColor: u.avatarDominantColor ?? null,
       }));
   }
 

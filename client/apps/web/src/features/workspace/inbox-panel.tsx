@@ -349,7 +349,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto pt-16 pb-[calc(96px+env(safe-area-inset-bottom,0px))] px-5 flex flex-col gap-3">
+        <div className="flex-1 overflow-y-auto pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))] px-5 flex flex-col gap-3">
           <div className="flex items-center gap-1.5 pb-1 overflow-x-auto" role="tablist" aria-label="알림 분류">
             {tabs.map((tab) => {
               const selected = activeTab === tab.id;

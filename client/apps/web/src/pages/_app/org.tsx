@@ -2,8 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin";
 import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
@@ -61,7 +60,6 @@ function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
  */
 function OrgDirectoryPage() {
   const { data: me } = useSuspenseQuery(meQueryOptions());
-  const { crew } = useCoworkTheme();
   const isMobile = useIsMobile();
   const myPresence = useMyPresence();
   const { openNewRoom } = useWorkspaceShell();
@@ -167,6 +165,11 @@ function OrgDirectoryPage() {
         id: u.id,
         displayName: u.displayName,
         email: u.email,
+        avatarMember: u.avatarMember ?? detail?.avatarMember ?? null,
+        avatarStyle: u.avatarStyle ?? detail?.avatarStyle ?? "3d",
+        avatarBgColor: u.avatarBgColor ?? detail?.avatarBgColor ?? null,
+        avatarUrl: u.avatarUrl ?? detail?.avatarUrl ?? null,
+        avatarDominantColor: u.avatarDominantColor ?? detail?.avatarDominantColor ?? null,
         roleLabel,
         team: primaryTeam,
         status,
@@ -285,7 +288,7 @@ function OrgDirectoryPage() {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto pt-14 pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
+        <div className="flex-1 overflow-y-auto pt-[calc(62px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
             <div className="relative">
               <Icon
@@ -349,18 +352,17 @@ function OrgDirectoryPage() {
                   <div key={row.id}>
                     {idx > 0 ? <div className="h-px bg-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_80%,transparent)] ml-[72px] mr-5" /> : null}
                     <div className="px-5 py-3 flex items-center gap-3.5">
-                      <span className="relative shrink-0">
-                        <img
-                          src={avatarPresetDataUri({ crew, seed: row.id })}
-                          alt=""
-                          className="w-[38px] h-[38px] rounded-full bg-surface-lowered"
-                        />
-                        <span
-                          className="absolute -bottom-[1px] -right-[1px] w-[10px] h-[10px] rounded-full border-2 border-[var(--hkui-sys-color-surface-default)]"
-                          style={{ backgroundColor: PRESENCE_META[row.status].color }}
-                          aria-hidden="true"
-                        />
-                      </span>
+                      <UserAvatar
+                        seed={row.id}
+                        member={row.avatarMember}
+                        avatarStyle={row.avatarStyle}
+                        bgColor={row.avatarBgColor}
+                        avatarUrl={row.avatarUrl}
+                        dominantColor={row.avatarDominantColor}
+                        size={38}
+                        presenceColor={PRESENCE_META[row.status].color}
+                        presenceBorderColor="var(--hkui-sys-color-surface-default)"
+                      />
                       <div className="flex flex-col min-w-0 flex-1">
                         <span className="text-[14.5px] font-medium text-normal truncate">
                           {row.displayName}
@@ -640,18 +642,17 @@ function OrgDirectoryPage() {
                     <tr key={row.id}>
                       <td>
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="relative shrink-0">
-                            <img
-                              src={avatarPresetDataUri({ crew, seed: row.id })}
-                              alt=""
-                              className="w-[34px] h-[34px] rounded-full bg-surface-lowered"
-                            />
-                            <span
-                              className="absolute -bottom-[1px] -right-[1px] w-[10px] h-[10px] rounded-full border-2 border-[var(--hkui-sys-color-surface-default)]"
-                              style={{ backgroundColor: PRESENCE_META[row.status].color }}
-                              aria-hidden="true"
-                            />
-                          </span>
+                          <UserAvatar
+                            seed={row.id}
+                            member={row.avatarMember}
+                            avatarStyle={row.avatarStyle}
+                            bgColor={row.avatarBgColor}
+                            avatarUrl={row.avatarUrl}
+                            dominantColor={row.avatarDominantColor}
+                            size={34}
+                            presenceColor={PRESENCE_META[row.status].color}
+                            presenceBorderColor="var(--hkui-sys-color-surface-default)"
+                          />
                           <div className="flex flex-col min-w-0">
                             <span className="text-[14px] font-medium text-normal truncate">
                               {row.displayName}

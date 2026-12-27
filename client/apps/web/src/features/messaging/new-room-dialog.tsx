@@ -1,7 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Checkbox } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import type {
   ChatRoomKind,
   ChatRoomType,
@@ -9,6 +7,7 @@ import type {
   DirectoryUserSummary,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
@@ -69,7 +68,6 @@ function NewRoomDialogInner({
   onClose,
   onCreate,
 }: NewRoomDialogProps) {
-  const { crew } = useCoworkTheme();
   const [mode, setMode] = useState<ModalMode>(initialMode);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -219,10 +217,14 @@ function NewRoomDialogInner({
                     className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-raised flex items-center gap-3 text-left transition-colors"
                     onClick={() => onCreate({ kind: "dm", targetUserId: u.id })}
                   >
-                    <img
-                      src={avatarPresetDataUri({ crew, seed: u.id })}
-                      alt=""
-                      className="w-8 h-8 rounded-full bg-surface-lowered shrink-0"
+                    <UserAvatar
+                      seed={u.id}
+                      member={u.avatarMember}
+                      avatarStyle={u.avatarStyle}
+                      bgColor={u.avatarBgColor}
+                      avatarUrl={u.avatarUrl}
+                      dominantColor={u.avatarDominantColor}
+                      size={32}
                     />
                     <span className="flex flex-col min-w-0 flex-1">
                       <span className="text-[13.5px] font-medium text-normal truncate">
@@ -270,14 +272,15 @@ function NewRoomDialogInner({
                     className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-raised flex items-center gap-3 text-left transition-colors"
                     onClick={() => onCreate({ kind: "bot_dm", targetBotId: bot.id })}
                   >
-                    <span className="w-8 h-8 rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                      <BotAvatar
-                        shape={bot.avatarShape}
-                        color={bot.avatarColor}
-                        avatarUrl={bot.avatarUrl}
-                        size="xs"
-                      />
-                    </span>
+                    <BotAvatar
+                      shape={bot.avatarShape}
+                      color={bot.avatarColor}
+                      avatarStyle={bot.avatarStyle}
+                      avatarUrl={bot.avatarUrl}
+                      dominantColor={bot.avatarDominantColor}
+                      size="s"
+                      className="!w-8 !h-8 !rounded-[9px]"
+                    />
                     <span className="flex flex-col min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="text-[13.5px] font-medium text-normal truncate">
@@ -376,10 +379,14 @@ function NewRoomDialogInner({
                             toggleId(selectedUserIds, u.id, setSelectedUserIds)
                           }
                         />
-                        <img
-                          src={avatarPresetDataUri({ crew, seed: u.id })}
-                          alt=""
-                          className="w-6 h-6 rounded-full bg-surface-lowered"
+                        <UserAvatar
+                          seed={u.id}
+                          member={u.avatarMember}
+                          avatarStyle={u.avatarStyle}
+                          bgColor={u.avatarBgColor}
+                          avatarUrl={u.avatarUrl}
+                          dominantColor={u.avatarDominantColor}
+                          size={24}
                         />
                         <span className="text-[13px] text-normal">{u.displayName}</span>
                         <span className="text-[11.5px] text-quiet ml-auto truncate">
@@ -412,15 +419,14 @@ function NewRoomDialogInner({
                             toggleId(selectedBotIds, bot.id, setSelectedBotIds)
                           }
                         />
-                        <span className="w-6 h-6 rounded-[6px] bg-surface-lowered inline-flex items-center justify-center">
-                          <BotAvatar
-                            shape={bot.avatarShape}
-                            color={bot.avatarColor}
-                            avatarUrl={bot.avatarUrl}
-                            size="xs"
-                            className="!w-5 !h-5"
-                          />
-                        </span>
+                        <BotAvatar
+                          shape={bot.avatarShape}
+                          color={bot.avatarColor}
+                          avatarStyle={bot.avatarStyle}
+                          avatarUrl={bot.avatarUrl}
+                          dominantColor={bot.avatarDominantColor}
+                          size="xs"
+                        />
                         <span className="text-[13px] text-normal">{bot.name}</span>
                         <span className="cowork-ai-tag ml-auto" aria-label="에이전트">
                           AI

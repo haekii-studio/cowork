@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { IdentityModule } from "../identity";
 import { AppFileService } from "./application/app-file.service";
+import { AvatarMediaController } from "./application/avatar-media.controller";
+import { AvatarMediaService } from "./application/avatar-media.service";
 import { FoundationFilesController } from "./application/foundation-files.controller";
 import { MediaBlobIngestor } from "./application/media-blob-ingestor";
 import { StorageSettingsController } from "./application/settings/storage-settings.controller";
@@ -20,7 +22,7 @@ import { STORAGE_FACADE_TOKEN } from "./storage.facade";
 
 @Module({
   imports: [IdentityModule],
-  controllers: [FoundationFilesController, StorageSettingsController],
+  controllers: [FoundationFilesController, StorageSettingsController, AvatarMediaController],
   providers: [
     { provide: BLOB_STORAGE_TOKEN, useClass: LocalCasBlobStorage },
     { provide: IMAGE_PROCESSOR_TOKEN, useClass: SharpImageProcessor },
@@ -28,6 +30,7 @@ import { STORAGE_FACADE_TOKEN } from "./storage.facade";
     { provide: STORAGE_SETTINGS_REPOSITORY_TOKEN, useClass: DrizzleStorageSettingsRepository },
     { provide: APP_FILE_REPOSITORY_TOKEN, useClass: DrizzleAppFileRepository },
     MediaBlobIngestor,
+    AvatarMediaService,
     AppFileService,
     StorageSettingsService,
     { provide: STORAGE_FACADE_TOKEN, useClass: StorageFacadeImpl },

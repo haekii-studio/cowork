@@ -297,6 +297,11 @@ export class TeamService {
         email: string;
         title?: string;
         isActive?: boolean;
+        avatarMember?: string | null;
+        avatarStyle?: "3d" | "2d";
+        avatarBgColor?: string | null;
+        avatarUrl?: string | null;
+        avatarDominantColor?: string | null;
       }
     >,
   ): TeamView {
@@ -311,6 +316,11 @@ export class TeamService {
           title: u.title ?? "",
           isActive: u.isActive ?? true,
           isPrimary: m.isPrimary,
+          avatarMember: u.avatarMember ?? null,
+          avatarStyle: u.avatarStyle ?? "3d",
+          avatarBgColor: u.avatarBgColor ?? null,
+          avatarUrl: u.avatarUrl ?? null,
+          avatarDominantColor: u.avatarDominantColor ?? null,
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
@@ -336,6 +346,11 @@ export class TeamService {
             email: leadSummary.email,
             title: leadSummary.title ?? "",
             isActive: leadSummary.isActive ?? true,
+            avatarMember: leadSummary.avatarMember ?? null,
+            avatarStyle: leadSummary.avatarStyle ?? "3d",
+            avatarBgColor: leadSummary.avatarBgColor ?? null,
+            avatarUrl: leadSummary.avatarUrl ?? null,
+            avatarDominantColor: leadSummary.avatarDominantColor ?? null,
           }
         : null,
       position: team.position,

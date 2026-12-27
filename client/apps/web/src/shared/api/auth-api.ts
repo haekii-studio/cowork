@@ -109,6 +109,11 @@ export const authApi = {
     phone?: string;
     birthDate?: string;
     note?: string;
+    avatarMember?: string | null;
+    avatarStyle?: "3d" | "2d";
+    avatarBgColor?: string | null;
+    avatarUrl?: string | null;
+    avatarDominantColor?: string | null;
   }) =>
     apiRequest<UserView>("/api/v1/auth/me", {
       method: "PATCH",
@@ -340,6 +345,28 @@ export const groupsApi = {
   remove: (id: string) =>
     apiRequest<void>(`/api/v1/admin/groups/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    }),
+};
+
+export const mediaApi = {
+  uploadAvatar: (payload: {
+    fileName: string;
+    mimeType: string;
+    contentBase64: string;
+  }) =>
+    apiRequest<{
+      blobId: string;
+      url: string;
+      thumbnailUrl: string;
+      displayUrl: string;
+      dominantColor: string | null;
+      width: number | null;
+      height: number | null;
+      mimeType: string;
+      sizeBytes: number;
+    }>("/api/v1/media/avatars", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };
 

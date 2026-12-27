@@ -9,8 +9,6 @@ import {
   TimePicker,
   useToast,
 } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import {
   useRemoveMessageBookmark,
@@ -29,6 +27,7 @@ import type {
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -111,7 +110,6 @@ export function ParticipantsPanel({
   directoryBots,
   onClose,
 }: ParticipantsPanelProps) {
-  const { crew } = useCoworkTheme();
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -257,15 +255,15 @@ export function ParticipantsPanel({
                   key={m.id}
                   className="flex items-center gap-2.5 py-1.5 pl-1 pr-0 rounded-[7px]"
                 >
-                  <span className="w-7 h-7 rounded-[7px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                    <BotAvatar
-                      shape={m.avatarShape ?? "robot"}
-                      color={m.avatarColor ?? "blue"}
-                      avatarUrl={m.avatarUrl}
-                      size="xs"
-                      className="!w-5 !h-5"
-                    />
-                  </span>
+                  <BotAvatar
+                    shape={m.avatarShape}
+                    color={m.avatarColor}
+                    avatarStyle={m.avatarStyle}
+                    avatarUrl={m.avatarUrl}
+                    dominantColor={m.avatarDominantColor}
+                    size="xs"
+                    className="!w-7 !h-7 !rounded-[8px]"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-medium text-normal truncate">
                       {m.displayName}
@@ -293,10 +291,14 @@ export function ParticipantsPanel({
                 key={m.id}
                 className="flex items-center gap-2.5 py-1.5 pl-1 pr-0 rounded-[7px]"
               >
-                <img
-                  src={avatarPresetDataUri({ crew, seed: m.userId ?? m.displayName })}
-                  alt=""
-                  className="w-7 h-7 rounded-full bg-surface-lowered shrink-0"
+                <UserAvatar
+                  seed={m.userId ?? m.displayName}
+                  member={m.avatarShape}
+                  avatarStyle={m.avatarStyle}
+                  bgColor={m.avatarColor}
+                  avatarUrl={m.avatarUrl}
+                  dominantColor={m.avatarDominantColor}
+                  size={28}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-medium text-normal truncate">
@@ -364,7 +366,6 @@ export function ThreadPanel({
   onClose,
   onSendReply,
 }: ThreadPanelProps) {
-  const { crew } = useCoworkTheme();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
     storageKey: "cowork:ws:aside-thread-width",
@@ -423,23 +424,24 @@ export function ThreadPanel({
         {/* 원글 */}
         <div className="flex items-start gap-2.5 pb-4 border-b border-surface">
           {rootMessage.senderType === "bot" ? (
-            <span className="w-7 h-7 rounded-[7px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-              <BotAvatar
-                shape={rootMessage.senderAvatarShape ?? "robot"}
-                color={rootMessage.senderAvatarColor ?? "blue"}
-                avatarUrl={rootMessage.senderAvatarUrl}
-                size="xs"
-                className="!w-5 !h-5"
-              />
-            </span>
+            <BotAvatar
+              shape={rootMessage.senderAvatarShape}
+              color={rootMessage.senderAvatarColor}
+              avatarStyle={rootMessage.senderAvatarStyle}
+              avatarUrl={rootMessage.senderAvatarUrl}
+              dominantColor={rootMessage.senderAvatarDominantColor}
+              size="xs"
+              className="!w-7 !h-7 !rounded-[8px]"
+            />
           ) : (
-            <img
-              src={avatarPresetDataUri({
-                crew,
-                seed: rootMessage.senderUserId ?? rootMessage.senderName,
-              })}
-              alt=""
-              className="w-7 h-7 rounded-full bg-surface-lowered shrink-0"
+            <UserAvatar
+              seed={rootMessage.senderUserId ?? rootMessage.senderName}
+              member={rootMessage.senderAvatarShape}
+              avatarStyle={rootMessage.senderAvatarStyle}
+              bgColor={rootMessage.senderAvatarColor}
+              avatarUrl={rootMessage.senderAvatarUrl}
+              dominantColor={rootMessage.senderAvatarDominantColor}
+              size={28}
             />
           )}
           <div className="min-w-0 flex-1">
@@ -472,23 +474,23 @@ export function ThreadPanel({
             {replies.map((reply) => (
               <div key={reply.id} className="flex items-start gap-2.5">
                 {reply.senderType === "bot" ? (
-                  <span className="w-6 h-6 rounded-[6px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                    <BotAvatar
-                      shape={reply.senderAvatarShape ?? "robot"}
-                      color={reply.senderAvatarColor ?? "blue"}
-                      avatarUrl={reply.senderAvatarUrl}
-                      size="xs"
-                      className="!w-4 !h-4"
-                    />
-                  </span>
+                  <BotAvatar
+                    shape={reply.senderAvatarShape}
+                    color={reply.senderAvatarColor}
+                    avatarStyle={reply.senderAvatarStyle}
+                    avatarUrl={reply.senderAvatarUrl}
+                    dominantColor={reply.senderAvatarDominantColor}
+                    size="xs"
+                  />
                 ) : (
-                  <img
-                    src={avatarPresetDataUri({
-                      crew,
-                      seed: reply.senderUserId ?? reply.senderName,
-                    })}
-                    alt=""
-                    className="w-6 h-6 rounded-full bg-surface-lowered shrink-0"
+                  <UserAvatar
+                    seed={reply.senderUserId ?? reply.senderName}
+                    member={reply.senderAvatarShape}
+                    avatarStyle={reply.senderAvatarStyle}
+                    bgColor={reply.senderAvatarColor}
+                    avatarUrl={reply.senderAvatarUrl}
+                    dominantColor={reply.senderAvatarDominantColor}
+                    size={24}
                   />
                 )}
                 <div className="min-w-0 flex-1">

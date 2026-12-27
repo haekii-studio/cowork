@@ -10,6 +10,11 @@ export class User {
   readonly phone!: string;
   readonly birthDate!: string;
   readonly note!: string;
+  readonly avatarMember!: string | null;
+  readonly avatarStyle!: "3d" | "2d";
+  readonly avatarBgColor!: string | null;
+  readonly avatarUrl!: string | null;
+  readonly avatarDominantColor!: string | null;
   readonly passwordHash!: string | null;
   readonly role!: UserRole;
   readonly isActive!: boolean;
@@ -33,6 +38,11 @@ export class User {
     phone?: string;
     birthDate?: string;
     note?: string;
+    avatarMember?: string | null;
+    avatarStyle?: "3d" | "2d";
+    avatarBgColor?: string | null;
+    avatarUrl?: string | null;
+    avatarDominantColor?: string | null;
     passwordHash: string | null;
     role: UserRole;
     monthlyTokenLimit?: number | null;
@@ -63,6 +73,11 @@ export class User {
       phone: (params.phone ?? "").trim().slice(0, 40),
       birthDate: (params.birthDate ?? "").trim().slice(0, 20),
       note: (params.note ?? "").trim().slice(0, 1000),
+      avatarMember: params.avatarMember?.trim() || null,
+      avatarStyle: params.avatarStyle === "2d" ? "2d" : "3d",
+      avatarBgColor: params.avatarBgColor?.trim().toUpperCase() || null,
+      avatarUrl: params.avatarUrl?.trim() || null,
+      avatarDominantColor: params.avatarDominantColor?.trim().toLowerCase() || null,
       passwordHash: params.passwordHash,
       role: params.role,
       isActive: true,
@@ -83,6 +98,11 @@ export class User {
       phone: row.phone ?? "",
       birthDate: row.birthDate ?? "",
       note: row.note ?? "",
+      avatarMember: row.avatarMember ?? null,
+      avatarStyle: row.avatarStyle === "2d" ? "2d" : "3d",
+      avatarBgColor: row.avatarBgColor ?? null,
+      avatarUrl: row.avatarUrl ?? null,
+      avatarDominantColor: row.avatarDominantColor ?? null,
       monthlyTokenLimit: row.monthlyTokenLimit ?? null,
       quotaEnforceHardBlock: Boolean(row.quotaEnforceHardBlock),
       quotaWarn80Month: row.quotaWarn80Month ?? null,
@@ -101,6 +121,11 @@ export class User {
       phone?: string;
       birthDate?: string;
       note?: string;
+      avatarMember?: string | null;
+      avatarStyle?: "3d" | "2d";
+      avatarBgColor?: string | null;
+      avatarUrl?: string | null;
+      avatarDominantColor?: string | null;
       monthlyTokenLimit?: number | null;
       quotaEnforceHardBlock?: boolean;
     },
@@ -128,6 +153,20 @@ export class User {
       phone: nextPhone,
       birthDate: nextBirthDate,
       note: nextNote,
+      avatarMember:
+        patch.avatarMember !== undefined ? patch.avatarMember?.trim() || null : this.avatarMember,
+      avatarStyle:
+        patch.avatarStyle !== undefined ? (patch.avatarStyle === "2d" ? "2d" : "3d") : this.avatarStyle,
+      avatarBgColor:
+        patch.avatarBgColor !== undefined
+          ? patch.avatarBgColor?.trim().toUpperCase() || null
+          : this.avatarBgColor,
+      avatarUrl:
+        patch.avatarUrl !== undefined ? patch.avatarUrl?.trim() || null : this.avatarUrl,
+      avatarDominantColor:
+        patch.avatarDominantColor !== undefined
+          ? patch.avatarDominantColor?.trim().toLowerCase() || null
+          : this.avatarDominantColor,
       monthlyTokenLimit: nextLimit,
       quotaEnforceHardBlock:
         patch.quotaEnforceHardBlock !== undefined

@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import type { PublicBrandingView, TeamView } from "@/shared/api/types";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { resolveTeamColorStyle, resolveTeamExtras } from "./team-extras-adapter";
 
@@ -173,7 +172,7 @@ export function TeamOrgChartView({
   normalizedQuery,
   matchesSearch,
 }: TeamOrgChartViewProps) {
-  const { crew } = useCoworkTheme();
+
   const [zoom, setZoom] = useState(100);
   const orgLayout = useMemo(() => computeOrgChartLayout(teams, isMobile), [teams, isMobile]);
 
@@ -336,13 +335,14 @@ export function TeamOrgChartView({
                       <div className="flex items-center gap-1.5 min-w-0">
                         {team.leadUser ? (
                           <>
-                            <img
-                              src={avatarPresetDataUri({
-                                crew,
-                                seed: team.leadUser.email || team.leadUser.id,
-                              })}
-                              alt=""
-                              className="w-5 h-5 rounded-full object-cover shrink-0 bg-surface-lowered"
+                            <UserAvatar
+                              seed={team.leadUser.email || team.leadUser.id}
+                              member={team.leadUser.avatarMember}
+                              avatarStyle={team.leadUser.avatarStyle}
+                              bgColor={team.leadUser.avatarBgColor}
+                              avatarUrl={team.leadUser.avatarUrl}
+                              dominantColor={team.leadUser.avatarDominantColor}
+                              size={20}
                             />
                             <span className="text-[12px] text-quiet truncate">
                               {team.leadUser.displayName}
@@ -356,14 +356,16 @@ export function TeamOrgChartView({
                         {team.members.length > 0 ? (
                           <div className="flex items-center -space-x-1">
                             {team.members.slice(0, 2).map((m) => (
-                              <img
+                              <UserAvatar
                                 key={m.userId}
-                                src={avatarPresetDataUri({
-                                  crew,
-                                  seed: m.email || m.userId,
-                                })}
-                                alt=""
-                                className="w-6 h-6 rounded-full object-cover ring-2 ring-[var(--hkui-sys-color-surface-default)] bg-surface-lowered"
+                                seed={m.email || m.userId}
+                                member={m.avatarMember}
+                                avatarStyle={m.avatarStyle}
+                                bgColor={m.avatarBgColor}
+                                avatarUrl={m.avatarUrl}
+                                dominantColor={m.avatarDominantColor}
+                                size={24}
+                                className="ring-2 ring-[var(--hkui-sys-color-surface-default)] rounded-full"
                               />
                             ))}
                           </div>

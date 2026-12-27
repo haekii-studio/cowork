@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Callout, ModalDialog, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
@@ -18,14 +18,9 @@ import type {
   LlmProviderView,
 } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import {
-  BOT_AVATAR_COLORS,
-  BOT_AVATAR_SHAPES,
-  BotAvatar,
-  resolveBotColorHex,
-  resolveBotColorLabel,
-  type BotAvatarMood,
-} from "@/shared/ui/bot-avatar";
+import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { CrewAvatarPicker, type CrewAvatarValue } from "@/shared/ui/crew-avatar-picker";
+import { resolveBotAvatarSpec } from "@/shared/ui/crew-avatars";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
@@ -137,10 +132,18 @@ function AgentStudioEditor({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const enabledProviders = useMemo(() => providers.filter((p) => p.enabled), [providers]);
   const initialExtras = useMemo(() => resolveAgentExtras(bot), [bot]);
+  const initialAvatarSpec = useMemo(
+    () =>
+      resolveBotAvatarSpec({
+        seed: bot.id,
+        shape: bot.avatarShape,
+        color: bot.avatarColor,
+        style: bot.avatarStyle,
+      }),
+    [bot.id, bot.avatarShape, bot.avatarColor, bot.avatarStyle],
+  );
   const initialProviderId =
     bot.preferredProviderId && enabledProviders.some((p) => p.id === bot.preferredProviderId)
       ? bot.preferredProviderId
@@ -151,10 +154,13 @@ function AgentStudioEditor({
   const initialModel =
     bot.preferredModel || bot.activeLlm.model || initialProvider?.defaultModel || "";
 
-  const [mood, setMood] = useState<BotAvatarMood>("idle");
-  const [color, setColor] = useState(bot.avatarColor === "cobalt" ? "blue" : bot.avatarColor);
-  const [shape, setShape] = useState(bot.avatarShape);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(bot.avatarUrl);
+  const [avatarDraft, setAvatarDraft] = useState<CrewAvatarValue>({
+    member: initialAvatarSpec.member,
+    style: initialAvatarSpec.style,
+    bgColor: initialAvatarSpec.bgColor,
+    avatarUrl: bot.avatarUrl,
+    dominantColor: bot.avatarDominantColor ?? null,
+  });
   const [name, setName] = useState(bot.name);
   const [handle, setHandle] = useState(initialExtras.handle);
   const [description, setDescription] = useState(bot.description);
@@ -219,9 +225,11 @@ function AgentStudioEditor({
   };
 
   const isDirty =
-    color !== (bot.avatarColor === "cobalt" ? "blue" : bot.avatarColor) ||
-    shape !== bot.avatarShape ||
-    avatarUrl !== bot.avatarUrl ||
+    avatarDraft.bgColor !== initialAvatarSpec.bgColor ||
+    avatarDraft.member !== initialAvatarSpec.member ||
+    avatarDraft.style !== initialAvatarSpec.style ||
+    avatarDraft.avatarUrl !== bot.avatarUrl ||
+    avatarDraft.dominantColor !== (bot.avatarDominantColor ?? null) ||
     name !== bot.name ||
     handle !== initialExtras.handle ||
     description !== bot.description ||
@@ -251,9 +259,11 @@ function AgentStudioEditor({
       await coworkApi.assistant.updateBot(bot.id, {
         name: name.trim() || bot.name,
         description: description.trim(),
-        avatarShape: shape,
-        avatarColor: color,
-        avatarUrl,
+        avatarShape: avatarDraft.member,
+        avatarColor: avatarDraft.bgColor,
+        avatarStyle: avatarDraft.style,
+        avatarUrl: avatarDraft.avatarUrl,
+        avatarDominantColor: avatarDraft.dominantColor,
         handle: normalizeAgentHandle(handle, bot.id),
         engine,
         acpEndpoint: acpEndpoint.trim(),
@@ -311,24 +321,14 @@ function AgentStudioEditor({
     },
   });
 
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 1.5 * 1024 * 1024) {
-      toast.show({ title: "1.5MB 이하 이미지만 올릴 수 있어요.", color: "danger" });
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") setAvatarUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
-  };
-
   const handleReset = () => {
-    setColor(bot.avatarColor === "cobalt" ? "blue" : bot.avatarColor);
-    setShape(bot.avatarShape);
-    setAvatarUrl(bot.avatarUrl);
+    setAvatarDraft({
+      member: initialAvatarSpec.member,
+      style: initialAvatarSpec.style,
+      bgColor: initialAvatarSpec.bgColor,
+      avatarUrl: bot.avatarUrl,
+      dominantColor: bot.avatarDominantColor ?? null,
+    });
     setName(bot.name);
     setHandle(initialExtras.handle);
     setDescription(bot.description);
@@ -351,8 +351,6 @@ function AgentStudioEditor({
     });
   };
 
-  const colorHex = resolveBotColorHex(color);
-  const colorLabel = resolveBotColorLabel(color);
   const skills = bot.equipments.filter((e) => e.itemType === "skill");
   const mcps = bot.equipments.filter((e) => e.itemType === "mcp");
   const engineShort = AGENT_ENGINE_META[engine].shortLabel;
@@ -403,14 +401,6 @@ function AgentStudioEditor({
 
   return (
     <div className="cowork-v2-page">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/svg+xml"
-        className="hidden"
-        onChange={handlePhotoUpload}
-      />
-
       {/* 데스크톱 헤더 */}
       <header className="hidden md:flex px-10 pt-8 pb-0 shrink-0 flex-col">
         <Link
@@ -423,7 +413,14 @@ function AgentStudioEditor({
 
         <div className="mt-1.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BotAvatar shape={shape} color={color} avatarUrl={avatarUrl} size="xs" />
+            <BotAvatar
+              shape={avatarDraft.member}
+              color={avatarDraft.bgColor}
+              avatarStyle={avatarDraft.style}
+              avatarUrl={avatarDraft.avatarUrl}
+              dominantColor={avatarDraft.dominantColor}
+              size="xs"
+            />
             <h1 className="text-[20px] leading-7 font-semibold tracking-[-0.025em] text-normal truncate">
               {name || "에이전트"}
             </h1>
@@ -461,20 +458,14 @@ function AgentStudioEditor({
         aria-label="에이전트 요약"
         className="flex md:hidden bg-surface px-5 pt-[18px] pb-3.5 flex-col items-center text-center shrink-0"
       >
-        <div className="relative w-[76px] h-[76px] flex items-center justify-center shrink-0">
-          <div
-            className="absolute inset-0 rounded-full transition-colors"
-            style={{ backgroundColor: `${colorHex}1a` }}
-          />
-          <BotAvatar
-            shape={shape}
-            color={color}
-            avatarUrl={avatarUrl}
-            size="l"
-            mood={mood}
-            className="relative z-10 scale-[0.84]"
-          />
-        </div>
+        <BotAvatar
+          shape={avatarDraft.member}
+          color={avatarDraft.bgColor}
+          avatarStyle={avatarDraft.style}
+          avatarUrl={avatarDraft.avatarUrl}
+          dominantColor={avatarDraft.dominantColor}
+          size="l"
+        />
         <div className="mt-2.5 flex items-center justify-center gap-1.5 min-w-0 max-w-full">
           <h1 className="text-[19px] leading-6 font-semibold tracking-[-0.025em] text-normal truncate">
             {name || "에이전트"}
@@ -498,175 +489,12 @@ function AgentStudioEditor({
       <div className="flex-1 px-5 md:px-10 pt-4 md:pt-5 pb-28 md:pb-24 flex flex-col gap-5">
         {activeTab === "basic" ? (
           <>
-            {/* 데스크톱 도트 미리보기 무대 */}
-            <section
-              aria-label="캐릭터 미리보기 무대"
-              className="hidden md:flex w-full h-[168px] rounded-[14px] border border-surface cowork-dot-stage px-6 flex-col items-center justify-center gap-3 shrink-0"
-            >
-              <div className="relative w-[96px] h-[96px] flex items-center justify-center shrink-0">
-                <div
-                  className="absolute inset-0 rounded-full transition-colors"
-                  style={{ backgroundColor: `${colorHex}1a` }}
-                />
-                <BotAvatar
-                  shape={shape}
-                  color={color}
-                  avatarUrl={avatarUrl}
-                  size="l"
-                  mood={mood}
-                  className="relative z-10"
-                />
-              </div>
-              <div
-                role="group"
-                aria-label="표정 미리보기"
-                className="inline-flex items-center p-1 rounded-field bg-neutral-quiet/75 gap-1"
-              >
-                {(
-                  [
-                    { id: "idle", label: "기본" },
-                    { id: "thinking", label: "생각 중" },
-                    { id: "happy", label: "완료" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={mood === item.id}
-                    onClick={() => setMood(item.id)}
-                    className={
-                      mood === item.id
-                        ? "h-7 px-3.5 rounded-[5px] bg-surface text-normal border border-surface text-[12px] font-medium"
-                        : "h-7 px-3.5 rounded-[5px] text-quiet hover:text-normal text-[12px] font-medium"
-                    }
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* 모바일 인라인 표정 행 */}
-            <div className="flex md:hidden items-center justify-between gap-3">
-              <span className="text-[12px] font-medium text-normal">표정</span>
-              <div
-                role="group"
-                aria-label="표정 미리보기"
-                className="inline-flex items-center p-1 rounded-field bg-surface-lowered gap-1"
-              >
-                {(
-                  [
-                    { id: "idle", label: "기본" },
-                    { id: "thinking", label: "생각 중" },
-                    { id: "happy", label: "완료" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={mood === item.id}
-                    onClick={() => setMood(item.id)}
-                    className={
-                      mood === item.id
-                        ? "min-h-9 md:min-h-0 h-9 md:h-7 px-3 rounded-[5px] bg-surface text-normal border border-surface text-[12px] font-medium"
-                        : "min-h-9 md:min-h-0 h-9 md:h-7 px-3 rounded-[5px] text-quiet text-[12px] font-medium"
-                    }
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 색상 피커 (10색) */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] md:text-[13px] font-medium text-normal">색상</span>
-                <span className="text-[12px] text-quiet">{colorLabel}</span>
-              </div>
-              <div className="grid grid-cols-5 md:grid-cols-10 gap-1.5 md:gap-2">
-                {BOT_AVATAR_COLORS.map((c) => {
-                  const selected = color === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-label={c.label}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setColor(c.id);
-                        setAvatarUrl(null);
-                      }}
-                      className={
-                        selected
-                          ? "min-h-9 md:min-h-0 h-9 md:h-8 rounded-[7px] flex items-center justify-center ring-2 ring-offset-1 md:ring-offset-2 ring-brand transition-all"
-                          : "min-h-9 md:min-h-0 h-9 md:h-8 rounded-[7px] flex items-center justify-center hover:scale-[1.04] transition-all"
-                      }
-                      style={{ backgroundColor: c.fill }}
-                    >
-                      {selected ? (
-                        <Icon
-                          name="check"
-                          size={14}
-                          className={c.id === "amber" ? "text-normal" : "text-white"}
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 모양 피커 (16실루엣) */}
-            <div className="border-t border-surface pt-3.5 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] md:text-[13px] font-medium text-normal">모양</span>
-                <div className="flex items-center gap-2">
-                  {avatarUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => setAvatarUrl(null)}
-                      className="text-[11.5px] font-medium text-quiet hover:text-normal"
-                    >
-                      기본 모양으로
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 min-h-9 md:min-h-0 px-2 md:px-1.5 py-1 md:py-0.5 rounded-selector text-[12px] font-medium text-quiet hover:text-normal hover:bg-brand-quiet transition-colors"
-                  >
-                    <Icon name="upload" size={14} />
-                    <span>사진 업로드</span>
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-4 md:grid-cols-8 gap-1.5 md:gap-2">
-                {BOT_AVATAR_SHAPES.map((s) => {
-                  const selected = shape === s.id && !avatarUrl;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      title={s.label}
-                      aria-label={`${s.label} 실루엣`}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setShape(s.id);
-                        setAvatarUrl(null);
-                      }}
-                      className={
-                        selected
-                          ? "min-h-9 h-9 md:h-10 rounded-[7px] flex items-center justify-center bg-brand-quiet border-2 border-brand"
-                          : "min-h-9 h-9 md:h-10 rounded-[7px] flex items-center justify-center bg-surface-raised border border-surface hover:border-brand/40"
-                      }
-                    >
-                      <BotAvatar shape={s.id} color={color} size="xs" silhouetteOnly />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <CrewAvatarPicker
+              crew="glyph"
+              displayName={name || "에이전트"}
+              value={avatarDraft}
+              onChange={setAvatarDraft}
+            />
 
             {/* 기본 정보 */}
             <div className="border-t border-surface pt-3.5 flex flex-col gap-3">
@@ -1262,7 +1090,14 @@ function AgentStudioEditor({
         title="에이전트를 삭제할까요?"
         summary={
           <div className="rounded-field bg-surface-lowered px-3.5 py-3 flex items-center gap-3">
-            <BotAvatar shape={shape} color={color} avatarUrl={avatarUrl} size="s" />
+            <BotAvatar
+              shape={avatarDraft.member}
+              color={avatarDraft.bgColor}
+              avatarStyle={avatarDraft.style}
+              avatarUrl={avatarDraft.avatarUrl}
+              dominantColor={avatarDraft.dominantColor}
+              size="s"
+            />
             <div className="flex flex-col min-w-0">
               <span className="text-[14px] font-medium text-normal truncate">{name}</span>
               <span className="font-mono text-[12px] text-quiet truncate">{handle}</span>

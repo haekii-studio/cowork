@@ -29,6 +29,11 @@ export const users = pgTable(
     phone: text("phone").notNull().default(""),
     birthDate: text("birth_date").notNull().default(""),
     note: text("note").notNull().default(""),
+    avatarMember: text("avatar_member"),
+    avatarStyle: text("avatar_style").notNull().default("3d").$type<"3d" | "2d">(),
+    avatarBgColor: text("avatar_bg_color"),
+    avatarUrl: text("avatar_url"),
+    avatarDominantColor: text("avatar_dominant_color"),
     passwordHash: text("password_hash"),
     role: text("role").notNull().$type<"owner" | "admin" | "member">(),
     isActive: boolean("is_active").notNull().default(true),
@@ -927,7 +932,9 @@ export const assistantProfiles = pgTable(
     description: text("description").notNull().default(""),
     avatarShape: text("avatar_shape").notNull().default("cat"),
     avatarColor: text("avatar_color").notNull().default("emerald"),
+    avatarStyle: text("avatar_style").notNull().default("3d").$type<"3d" | "2d">(),
     avatarUrl: text("avatar_url"),
+    avatarDominantColor: text("avatar_dominant_color"),
     handle: text("handle"),
     engine: text("engine")
       .notNull()

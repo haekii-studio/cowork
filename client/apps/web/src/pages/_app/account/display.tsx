@@ -1,7 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button, SegmentedControl } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri, type AvatarCrew } from "@haekii-studio/ui/assets/avatars";
 import {
   useCoworkTheme,
   type CoworkArtworkDitherStyle,
@@ -11,7 +9,6 @@ import {
   type CoworkShellLayout,
   type CoworkTransparency,
 } from "@/shared/model/theme-store";
-import { meQueryOptions } from "@/shared/api/cowork-api";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -24,7 +21,6 @@ export const Route = createFileRoute("/_app/account/display")({
  * S-4. 개인 설정 · 화면 (/account/display).
  */
 function AccountDisplayPage() {
-  const { data: user } = useSuspenseQuery(meQueryOptions());
   const {
     scheme,
     setScheme,
@@ -37,15 +33,12 @@ function AccountDisplayPage() {
     depthLevel,
     setDepthLevel,
     resetSurfaceEffects,
-    crew,
-    setCrew,
     artworkDitherStyle,
     setArtworkDitherStyle,
     artworkShimmer,
     setArtworkShimmer,
   } = useCoworkTheme();
 
-  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
   const transparencyLabel = transparency === "frosted" ? "Frosted" : "Solid";
   const depthLabel =
     depthLevel === "flat" ? "Flat" : depthLevel === "soft" ? "Soft" : "Deep";
@@ -246,38 +239,6 @@ function AccountDisplayPage() {
               onChange={setArtworkShimmer}
             />
           </div>
-        </div>
-      </section>
-
-      <section aria-label="크루 캐릭터" className="border-t border-surface pt-6 flex flex-col gap-2">
-        <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
-          크루 캐릭터
-        </h2>
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={avatarSrc}
-              alt=""
-              className="w-10 h-10 rounded-full bg-surface-lowered border border-surface shrink-0"
-            />
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">기본 크루</span>
-              <span className="text-[12.5px] text-quiet">
-                프로필 아바타와 빈 화면 일러스트에 쓸 기본 크루예요.
-              </span>
-            </div>
-          </div>
-          <SegmentedControl
-            label="크루 캐릭터"
-            size="s"
-            fit="content"
-            value={crew}
-            onValueChange={(value) => setCrew(value as AvatarCrew)}
-            options={[
-              { value: "bite", label: "Bite Crew (간식)" },
-              { value: "glyph", label: "Glyph Crew (기호)" },
-            ]}
-          />
         </div>
       </section>
     </SettingsPageFrame>

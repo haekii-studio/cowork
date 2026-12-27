@@ -11,6 +11,9 @@ const avatarUrlSchema = z
   .max(2048)
   .refine(
     (val) =>
+      /^\/api\/v1\/media\/avatars\/[0-9a-f-]{36}(\?variant=(thumb_400|display_1280)\.webp)?$/i.test(
+        val,
+      ) ||
       /^\/api\/v1\/(catalog|feed)\/media\/[0-9a-f-]+\.(png|jpg|webp|gif)$/i.test(val) ||
       /^https?:\/\/\S+$/i.test(val),
     "올바른 아바타 이미지 경로 또는 URL이어야 합니다.",
@@ -41,7 +44,9 @@ export class UpdateAssistantProfileRequest extends createZodDto(
     description: z.string().trim().max(240).optional(),
     avatarShape: z.string().trim().min(1).max(40).optional(),
     avatarColor: z.string().trim().min(1).max(40).optional(),
+    avatarStyle: z.enum(["3d", "2d"]).optional(),
     avatarUrl: avatarUrlSchema.nullable().optional(),
+    avatarDominantColor: z.string().trim().max(16).nullable().optional(),
     handle: z.string().trim().max(64).nullable().optional(),
     engine: engineSchema.optional(),
     acpEndpoint: z.string().trim().max(512).optional(),
@@ -63,7 +68,9 @@ export class CreateBotRequest extends createZodDto(
     description: z.string().trim().max(240).default(""),
     avatarShape: z.string().trim().min(1).max(40).optional(),
     avatarColor: z.string().trim().min(1).max(40).optional(),
+    avatarStyle: z.enum(["3d", "2d"]).optional(),
     avatarUrl: avatarUrlSchema.nullable().optional(),
+    avatarDominantColor: z.string().trim().max(16).nullable().optional(),
     handle: z.string().trim().max(64).nullable().optional(),
     engine: engineSchema.optional(),
     acpEndpoint: z.string().trim().max(512).optional(),

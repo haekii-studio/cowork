@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Icon } from "@/shared/ui/icon";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { IconName } from "@/shared/config/icons";
 
 interface PhoneBarProps {
@@ -8,9 +9,14 @@ interface PhoneBarProps {
   floating?: boolean;
   unreadNotificationCount?: number;
   brandingName: string;
+  userId: string;
   userDisplayName: string;
   userRoleLabel: string;
-  userAvatarSrc: string;
+  userAvatarMember?: string | null;
+  userAvatarStyle?: string | null;
+  userAvatarBgColor?: string | null;
+  userAvatarUrl?: string | null;
+  userAvatarDominantColor?: string | null;
   presenceLabel: string;
   presenceColor: string;
   isAdmin: boolean;
@@ -70,9 +76,14 @@ export function PhoneBar({
   floating = true,
   unreadNotificationCount = 0,
   brandingName,
+  userId,
   userDisplayName,
   userRoleLabel,
-  userAvatarSrc,
+  userAvatarMember,
+  userAvatarStyle,
+  userAvatarBgColor,
+  userAvatarUrl,
+  userAvatarDominantColor,
   presenceLabel,
   presenceColor,
   isAdmin,
@@ -156,25 +167,28 @@ export function PhoneBar({
 
           <button
             type="button"
-            className="cowork-phone-tab"
+            className="cowork-phone-tab cowork-phone-profile-tab"
             aria-expanded={moreOpen}
             aria-haspopup="menu"
             data-active={moreOpen ? "true" : undefined}
-            aria-label="더보기 메뉴"
+            aria-label={`${userDisplayName} 프로필 및 더보기 메뉴`}
             onClick={() => setMoreOpen((prev) => !prev)}
           >
-            <span className="relative inline-flex" aria-hidden="true">
-              <Icon
-                name="menu-dots"
-                variant={moreOpen ? "duotone" : "linear"}
-                size={19}
+            <span className="cowork-phone-profile-ring" aria-hidden="true">
+              <UserAvatar
+                seed={userId}
+                member={userAvatarMember}
+                avatarStyle={userAvatarStyle}
+                bgColor={userAvatarBgColor}
+                avatarUrl={userAvatarUrl}
+                dominantColor={userAvatarDominantColor}
+                size={30}
+                presenceColor={presenceColor}
+                presenceBorderColor="var(--hkui-sys-color-surface-default)"
               />
               {pendingUpdatesCount > 0 ? (
-                <span className="absolute -top-[1px] -right-[2px] w-[6px] h-[6px] rounded-full bg-brand" />
+                <span className="absolute -top-[1px] -right-[1px] w-[7px] h-[7px] rounded-full bg-brand ring-2 ring-[var(--hkui-sys-color-surface-default)]" />
               ) : null}
-            </span>
-            <span className="text-[10.5px] leading-[13px] font-medium">
-              더보기
             </span>
           </button>
         </nav>
@@ -200,18 +214,17 @@ export function PhoneBar({
               className="cowork-phone-more-profile"
               onClick={() => setMoreOpen(false)}
             >
-              <span className="relative shrink-0">
-                <img
-                  src={userAvatarSrc}
-                  alt=""
-                  className="w-10 h-10 rounded-full object-cover bg-surface"
-                />
-                <span
-                  className="absolute bottom-0 right-0 w-[10px] h-[10px] rounded-full border-2 border-[var(--hkui-sys-color-surface-default)]"
-                  style={{ backgroundColor: presenceColor }}
-                  aria-hidden="true"
-                />
-              </span>
+              <UserAvatar
+                seed={userId}
+                member={userAvatarMember}
+                avatarStyle={userAvatarStyle}
+                bgColor={userAvatarBgColor}
+                avatarUrl={userAvatarUrl}
+                dominantColor={userAvatarDominantColor}
+                size={40}
+                presenceColor={presenceColor}
+                presenceBorderColor="var(--hkui-sys-color-surface-default)"
+              />
               <span className="min-w-0 flex-1 flex flex-col">
                 <span className="text-[14.5px] leading-5 font-semibold text-normal truncate">
                   {userDisplayName}
