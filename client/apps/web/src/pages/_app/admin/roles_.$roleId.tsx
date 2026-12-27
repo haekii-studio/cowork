@@ -559,7 +559,7 @@ function RoleDetailEditor({
                             type="button"
                             aria-label="검색어 지우기"
                             onClick={() => setMemberSearch("")}
-                            className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70"
+                            className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active"
                           >
                             <Icon name="close" size={13} />
                           </button>
@@ -571,7 +571,7 @@ function RoleDetailEditor({
                     type="button"
                     popoverTarget="role-member-info-popover"
                     aria-label="역할 배정 안내"
-                    className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered transition-colors shrink-0"
+                    className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors shrink-0"
                   >
                     <Icon name="info" size={16} />
                   </button>
@@ -680,7 +680,7 @@ function RoleDetailEditor({
                                       }),
                                   });
                                 }}
-                                className="inline-flex items-center h-8 px-2.5 rounded-field text-quiet hover:text-normal hover:bg-surface-lowered text-[12px] font-medium transition-colors"
+                                className="inline-flex items-center h-8 px-2.5 rounded-field text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[12px] font-medium transition-colors"
                               >
                                 멤버로 전환
                               </button>
@@ -720,7 +720,7 @@ function RoleDetailEditor({
                             const nextIds = role.memberIds.filter((id) => id !== member.id);
                             membersMutation.mutate(nextIds);
                           }}
-                          className="h-9 px-2.5 rounded-selector bg-surface-lowered text-[11.5px] font-medium text-quiet shrink-0"
+                          className="h-9 px-2.5 rounded-selector bg-surface-lowered hover:bg-surface-hover hover:text-normal active:bg-surface-active text-[11.5px] font-medium text-quiet transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                         >
                           전환
                         </button>
@@ -870,7 +870,7 @@ function RoleDetailEditor({
               type="button"
               aria-label="닫기"
               onClick={() => setInfoSheetOpen(false)}
-              className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet inline-flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-selector bg-surface-lowered hover:bg-surface-hover hover:text-normal active:bg-surface-active text-quiet inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               <Icon name="close" size={16} />
             </button>
@@ -882,7 +882,7 @@ function RoleDetailEditor({
           <button
             type="button"
             onClick={() => setInfoSheetOpen(false)}
-            className="mt-1 h-11 w-full rounded-field bg-brand text-brand-on-loud text-[13.5px] font-medium"
+            className="mt-1 h-11 w-full rounded-field bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13.5px] font-medium transition-opacity cursor-pointer"
           >
             확인
           </button>

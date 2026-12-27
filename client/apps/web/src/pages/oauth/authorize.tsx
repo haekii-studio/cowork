@@ -256,7 +256,7 @@ function OAuthAuthorizePage() {
               type="button"
               disabled={submitting}
               onClick={handleDeny}
-              className="flex-1 h-11 px-4 rounded-field bg-surface-lowered text-normal text-[14px] font-medium inline-flex items-center justify-center hover:bg-neutral-quiet transition-colors disabled:opacity-55"
+              className="flex-1 h-11 px-4 rounded-field bg-surface-lowered text-normal text-[14px] font-medium inline-flex items-center justify-center hover:bg-surface-hover active:bg-surface-active transition-colors disabled:opacity-55"
             >
               거절
             </button>

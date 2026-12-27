@@ -17,8 +17,16 @@ export function isDesktopRuntime(): boolean {
   return getDesktopBridge() !== null;
 }
 
+// 로컬 프로바이더 UX/IA 재설계 전까지 UI를 비노출합니다.
+// 재활성화할 때 이 플래그와 desktop/src/main/main.ts의 LOCAL_PROVIDERS_ENABLED만 true로 전환하세요.
+export const LOCAL_PROVIDERS_UI_ENABLED = false;
+
 export function getPlatformCapabilities(): DesktopCapabilities {
   return getDesktopBridge()?.capabilities ?? WEB_DEFAULT_CAPABILITIES;
+}
+
+export function isLocalProvidersUiEnabled(): boolean {
+  return LOCAL_PROVIDERS_UI_ENABLED && isDesktopRuntime() && getPlatformCapabilities().localProviders;
 }
 
 export async function openExternalUrl(url: string): Promise<void> {

@@ -9,7 +9,12 @@ import type {
   ProviderUpdateItem,
   UpdateChannel,
 } from "@cowork/desktop-contract";
-import { getDesktopBridge, isDesktopRuntime, openExternalUrl } from "@/shared/platform/runtime";
+import {
+  getDesktopBridge,
+  isDesktopRuntime,
+  isLocalProvidersUiEnabled,
+  openExternalUrl,
+} from "@/shared/platform/runtime";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -89,6 +94,7 @@ export function DesktopUpdatesSettingsView() {
   const toast = useToast();
   const isMobile = useIsMobile();
   const segmentSize = isMobile ? "m" : "s";
+  const showLocalProviders = isLocalProvidersUiEnabled();
   const [platformInfo, setPlatformInfo] = useState<DesktopPlatformInfo | null>(null);
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
 
@@ -107,7 +113,11 @@ export function DesktopUpdatesSettingsView() {
         title="업데이트"
         mobileTitle="업데이트"
         backTo="/account"
-        description="Cowork 데스크톱 앱과 로컬 CLI 프로바이더 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
+        description={
+          showLocalProviders
+            ? "Cowork 데스크톱 앱과 로컬 CLI 프로바이더 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
+            : "Cowork 데스크톱 앱 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
+        }
       >
         <Callout color="info">
           <p>웹 브라우저에서는 서버 배포 버전이 자동으로 적용돼요.</p>
@@ -121,14 +131,20 @@ export function DesktopUpdatesSettingsView() {
   const settings = snapshot?.settings;
   const appMeta = appState ? APP_STATUS_META[appState.status] : APP_STATUS_META.idle;
   const updateAllCount =
-    pending.providerKinds.length +
+    (showLocalProviders ? pending.providerKinds.length : 0) +
     (pending.appNeedsDownload && Boolean(appState?.canAutoInstall) ? 1 : 0);
-  const canRunUpdateAll = Boolean(snapshot) && !snapshot!.updatingAll && updateAllCount > 0;
+  const canRunUpdateAll =
+    showLocalProviders && Boolean(snapshot) && !snapshot!.updatingAll && updateAllCount > 0;
 
   const handleCheckAll = async () => {
     try {
       await checkAllUpdates({ force: true });
-      toast.show({ title: "앱과 로컬 프로바이더 버전을 확인했어요.", color: "success" });
+      toast.show({
+        title: showLocalProviders
+          ? "앱과 로컬 프로바이더 버전을 확인했어요."
+          : "데스크톱 앱 버전을 확인했어요.",
+        color: "success",
+      });
     } catch (err) {
       toast.show({
         title: "업데이트 확인 실패",
@@ -162,7 +178,11 @@ export function DesktopUpdatesSettingsView() {
       title="업데이트"
       mobileTitle="업데이트"
       backTo="/account"
-      description="Cowork 데스크톱 앱과 PC에 설치된 로컬 프로바이더 CLI(Claude · Codex · Antigravity)를 한곳에서 최신 상태로 유지해요."
+      description={
+        showLocalProviders
+          ? "Cowork 데스크톱 앱과 PC에 설치된 로컬 프로바이더 CLI(Claude · Codex · Antigravity)를 한곳에서 최신 상태로 유지해요."
+          : "Cowork 데스크톱 앱을 최신 버전으로 유지하고 릴리스 채널을 선택해요."
+      }
       headerAction={
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -172,7 +192,9 @@ export function DesktopUpdatesSettingsView() {
             onClick={() => void handleCheckAll()}
           >
             <Icon name="refresh" size={14} className={checkingAll ? "animate-spin" : undefined} />
-            <span>{checkingAll ? "확인 중" : "모두 확인"}</span>
+            <span>
+              {checkingAll ? "확인 중" : showLocalProviders ? "모두 확인" : "업데이트 확인"}
+            </span>
           </button>
           {canRunUpdateAll ? (
             <button
@@ -310,6 +332,7 @@ export function DesktopUpdatesSettingsView() {
       </section>
 
       {/* 로컬 프로바이더 CLI 업데이트 */}
+      {showLocalProviders ? (
       <section aria-label="로컬 프로바이더 CLI" className="border-t border-surface pt-6 flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[12px] font-semibold tracking-[0.02em] text-quiet m-0">
@@ -437,6 +460,7 @@ export function DesktopUpdatesSettingsView() {
           })}
         </div>
       </section>
+      ) : null}
 
       {/* 자동 업데이트 정책 */}
       {settings ? (
@@ -449,7 +473,9 @@ export function DesktopUpdatesSettingsView() {
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="text-[13.5px] font-medium text-normal">자동 업데이트 확인</span>
                 <span className="text-[12.5px] text-quiet">
-                  앱 실행 시와 주기적으로 데스크톱 앱 및 로컬 프로바이더 새 버전을 확인해요.
+                  {showLocalProviders
+                    ? "앱 실행 시와 주기적으로 데스크톱 앱 및 로컬 프로바이더 새 버전을 확인해요."
+                    : "앱 실행 시와 주기적으로 Cowork 데스크톱 앱 새 버전을 확인해요."}
                 </span>
               </div>
               <CoworkToggle
@@ -497,6 +523,7 @@ export function DesktopUpdatesSettingsView() {
               />
             </div>
 
+            {showLocalProviders ? (
             <div className="py-3.5 flex items-center justify-between gap-6">
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="text-[13.5px] font-medium text-normal">
@@ -512,6 +539,7 @@ export function DesktopUpdatesSettingsView() {
                 onChange={(next) => void updateUpdaterSettings({ autoUpdateProviders: next })}
               />
             </div>
+            ) : null}
           </div>
         </section>
       ) : null}

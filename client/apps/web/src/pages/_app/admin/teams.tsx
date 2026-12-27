@@ -311,7 +311,7 @@ function AdminTeamsPage() {
                     key={tpl.slug}
                     type="button"
                     onClick={() => openCreateModal({ preset: tpl })}
-                    className="h-9 md:h-8 px-3 rounded-full bg-surface-lowered hover:bg-neutral-quiet text-normal text-[13px] md:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5"
+                    className="h-9 md:h-8 px-3 rounded-full bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal text-[13px] md:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5"
                   >
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
@@ -424,7 +424,7 @@ function AdminTeamsPage() {
                 type="button"
                 aria-label="검색어 지우기"
                 onClick={() => setSearchText("")}
-                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
               >
                 <Icon name="close" size={13} />
               </button>
@@ -476,7 +476,7 @@ function AdminTeamsPage() {
                 type="button"
                 aria-label="검색어 지우기"
                 onClick={() => setSearchText("")}
-                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
               >
                 <Icon name="close" size={13} />
               </button>

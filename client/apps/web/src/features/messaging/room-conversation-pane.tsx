@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import type {
   FailedLocalSyncItem,
   LocalTurnStreamState,
 } from "@/features/local-providers";
-import { isDesktopRuntime } from "@/shared/platform/runtime";
+import { isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import {
   useSavedBookmarks,
   useToggleMessageBookmark,
@@ -326,24 +326,37 @@ export function RoomConversationPane({
     overscan: 8,
   });
 
+  const programmaticScrollRef = useRef(false);
+
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
+    programmaticScrollRef.current = true;
+    if (behavior === "smooth") {
+      el.scrollTo({ top: el.scrollHeight, behavior });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
     stuckToBottomRef.current = true;
     setShowScrollBottom(false);
+    requestAnimationFrame(() => {
+      programmaticScrollRef.current = false;
+    });
   }, []);
 
+  const totalVirtualSize = virtualizer.getTotalSize();
+  const activeStreamCount = activeBotStreams.length;
   const lastMsgKey = messages[messages.length - 1]?.id ?? "";
   const streamTextLen = activeBotStreams.reduce((acc, s) => acc + s.text.length, 0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (stuckToBottomRef.current) {
-      requestAnimationFrame(() => scrollToBottom("auto"));
+      scrollToBottom("auto");
     }
-  }, [lastMsgKey, streamTextLen, room.id, scrollToBottom]);
+  }, [lastMsgKey, streamTextLen, activeStreamCount, totalVirtualSize, room.id, scrollToBottom]);
 
   const handleScroll = useCallback(() => {
+    if (programmaticScrollRef.current) return;
     const el = scrollRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
@@ -686,7 +699,7 @@ export function RoomConversationPane({
               className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
                 searchOpen
                   ? "bg-neutral-quiet text-normal"
-                  : "text-quiet hover:bg-surface-lowered hover:text-normal"
+                  : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
               }`}
               aria-label="대화 검색 및 고정"
               aria-pressed={searchOpen}
@@ -700,7 +713,7 @@ export function RoomConversationPane({
             <Tooltip content="문맥 초기화">
               <button
                 type="button"
-                className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-lowered hover:text-normal transition-colors"
+                className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal transition-colors"
                 aria-label="문맥 초기화"
                 onClick={onResetContext}
               >
@@ -715,7 +728,7 @@ export function RoomConversationPane({
               className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
                 participantsOpen
                   ? "bg-neutral-quiet text-normal"
-                  : "text-quiet hover:bg-surface-lowered hover:text-normal"
+                  : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
               }`}
               aria-label="참여자 패널"
               aria-pressed={participantsOpen}
@@ -728,7 +741,7 @@ export function RoomConversationPane({
           <Tooltip content="대화 설정">
             <button
               type="button"
-              className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-lowered hover:text-normal transition-colors"
+              className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal transition-colors"
               aria-label="대화 설정"
               onClick={onOpenSettings}
             >
@@ -781,7 +794,7 @@ export function RoomConversationPane({
             <div className="py-16 flex justify-center">
               <Spinner size="s" label="메시지 불러오는 중" />
             </div>
-          ) : messages.length === 0 ? (
+          ) : messages.length === 0 && activeBotStreams.length === 0 ? (
             <div className="py-16">
               <CoworkEmptyState
                 size="s"
@@ -1100,7 +1113,7 @@ export function RoomConversationPane({
               <Tooltip content="파일 · 이미지 첨부">
                 <button
                   type="button"
-                  className="w-8 h-8 rounded-[7px] hover:bg-neutral-quiet text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="파일 첨부"
                   onClick={openFilePicker}
                 >
@@ -1113,7 +1126,7 @@ export function RoomConversationPane({
                   className={`w-8 h-8 rounded-[7px] text-[12px] font-semibold inline-flex items-center justify-center ${
                     showFormatBar
                       ? "bg-neutral-quiet text-normal"
-                      : "text-quiet hover:bg-neutral-quiet hover:text-normal"
+                      : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
                   }`}
                   aria-label="텍스트 서식 도구"
                   onClick={() => setShowFormatBar((v) => !v)}
@@ -1125,7 +1138,7 @@ export function RoomConversationPane({
                 <Tooltip content="멘션 (@)">
                   <button
                     type="button"
-                    className="w-8 h-8 rounded-[7px] hover:bg-neutral-quiet text-quiet hover:text-normal inline-flex items-center justify-center"
+                    className="w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                     aria-label="멘션 삽입"
                     onClick={() => composerRef.current?.insertTrigger("@")}
                   >
@@ -1136,7 +1149,7 @@ export function RoomConversationPane({
               <Tooltip content="슬래시 명령어 (/)">
                 <button
                   type="button"
-                  className="w-8 h-8 rounded-[7px] hover:bg-neutral-quiet text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="슬래시 명령어"
                   onClick={() => composerRef.current?.insertTrigger("/")}
                 >
@@ -1146,7 +1159,7 @@ export function RoomConversationPane({
             </div>
 
             <div className="flex items-center gap-2">
-              {isDesktopRuntime() &&
+              {isLocalProvidersUiEnabled() &&
               room.kind === "bot_dm" &&
               modelSelection &&
               onChangeModelSelection ? (

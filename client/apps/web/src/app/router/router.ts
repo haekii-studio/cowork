@@ -1,6 +1,8 @@
 import { createRouter } from "@tanstack/react-router";
 import { DEFAULT_BOOT_COVER_ID } from "@haekii-studio/ui/core/page-transition";
 import { queryClient } from "@/shared/api/query-client";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
+import { spaceOf } from "@/shared/ui/layout/nav";
 import { routeTree } from "./routeTree.gen";
 
 function prefersReducedMotion(): boolean {
@@ -44,6 +46,10 @@ export const router = createRouter({
   defaultViewTransition: {
     types: ({ fromLocation, toLocation, pathChanged }) => {
       if (!fromLocation || !pathChanged) return false;
+      // Electron 35(Chromium 134) 합성기 블랙아웃 방지를 위해 데스크톱에서는 View Transitions를 끕니다.
+      if (isDesktopRuntime()) return false;
+      // 워크스페이스 ↔ 설정 셸 경계 전환은 루트 높이(100% ↔ auto)가 함께 바뀌어 스냅샷이 깨질 수 있으므로 제외합니다.
+      if (spaceOf(fromLocation.pathname) !== spaceOf(toLocation.pathname)) return false;
       if (prefersReducedMotion()) return false;
       if (!supportsViewTransitionTypes()) return false;
       if (hasBlockingOverlay()) return false;

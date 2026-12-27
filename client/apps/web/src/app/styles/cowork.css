@@ -50,7 +50,7 @@
 }
 
 .cowork-app-fav-btn:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -116,7 +116,7 @@
 }
 
 .cowork-source-chip:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -153,7 +153,7 @@
 }
 
 .cowork-ext-card:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
   border-color: var(--hkui-sys-color-neutral-border-normal);
 }
 
@@ -259,7 +259,10 @@
 }
 
 .cowork-git-accordion-head:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
+}
+.cowork-git-accordion-head:active {
+  background: var(--hkui-sys-color-surface-active);
 }
 
 .cowork-git-accordion-left {
@@ -383,7 +386,12 @@
 }
 
 .cowork-git-provider-choice:hover {
+  background-color: var(--hkui-sys-color-surface-hover);
   border-color: var(--hkui-sys-color-neutral-border-normal);
+}
+
+.cowork-git-provider-choice:active {
+  background-color: var(--hkui-sys-color-surface-active);
 }
 
 .cowork-git-provider-choice[data-active] {
@@ -614,6 +622,14 @@
   cursor: pointer;
 }
 
+.cowork-reader-mobile-drawer-btn:hover {
+  background: var(--hkui-sys-color-surface-hover);
+}
+
+.cowork-reader-mobile-drawer-btn:active {
+  background: var(--hkui-sys-color-surface-active);
+}
+
 .cowork-reader-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -697,7 +713,7 @@
 }
 
 .cowork-reader-folder-toggle:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-normal);
 }
 
@@ -730,7 +746,7 @@
 }
 
 .cowork-reader-tree-item:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-reader-tree-item[data-active] {
@@ -1193,7 +1209,7 @@
 
 .cowork-graph-zoom-btn:hover,
 .cowork-graph-zoom-val:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
 }
 
 .cowork-graph-inspector {
@@ -1415,7 +1431,7 @@
 }
 
 .cowork-att-icon-btn:hover {
-  background: var(--hkui-sys-color-neutral-fill-quiet);
+  background: var(--hkui-sys-color-surface-hover);
   color: var(--hkui-sys-color-text-loud);
 }
 

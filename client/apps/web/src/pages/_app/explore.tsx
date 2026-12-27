@@ -430,7 +430,7 @@ function AppsWorkspacePage() {
         {activeAppSlug ? (
           <button
             type="button"
-            className="md:hidden w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-lowered shrink-0"
+            className="md:hidden w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-hover active:bg-surface-active shrink-0"
             aria-label="앱 목록으로 돌아가기"
             onClick={() => {
               void navigate({ to: "/explore", search: {}, replace: true });

@@ -190,7 +190,7 @@ export const MessageItemRow = memo(function MessageItemRow({
         </div>
       ) : (
         <article
-          className={`group relative rounded-[10px] px-2 -mx-2 transition-colors hover:bg-surface-raised ${
+          className={`group relative rounded-[10px] px-2 -mx-2 transition-colors hover:bg-surface-hover active:bg-surface-active ${
             grouped ? "py-1" : "py-2 mt-1"
           } ${optimistic ? "opacity-75" : ""}`}
           data-actions-open={touchActionsOpen ? "" : undefined}
@@ -444,7 +444,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                             className={`h-6 px-2 rounded-full inline-flex items-center gap-1 text-[11.5px] font-medium transition-colors ${
                               r.reactedByMe
                                 ? "bg-brand-quiet text-normal"
-                                : "bg-surface-lowered hover:bg-neutral-quiet text-normal"
+                                : "bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal"
                             }`}
                             onClick={() => onToggleReaction(message.id, r.emoji)}
                           >
@@ -466,7 +466,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                   {replyCount > 0 ? (
                     <button
                       type="button"
-                      className="mt-2 -ml-1.5 h-8 pl-1.5 pr-2.5 rounded-[8px] hover:bg-surface inline-flex items-center gap-2 text-[12px] transition-colors"
+                      className="mt-2 -ml-1.5 h-8 pl-1.5 pr-2.5 rounded-[8px] hover:bg-surface-hover active:bg-surface-active inline-flex items-center gap-2 text-[12px] transition-colors"
                       onClick={() => onOpenThread(message)}
                     >
                       <span className="flex items-center -space-x-1.5">
@@ -526,7 +526,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                 <button
                   key={def.key}
                   type="button"
-                  className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label={`${def.label} 반응`}
                   title={def.label}
                   onClick={() => onToggleReaction(message.id, def.key)}
@@ -536,7 +536,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               ))}
               <button
                 type="button"
-                className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="답장"
                 title="답장"
                 onClick={() => onReply(message)}
@@ -545,7 +545,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               </button>
               <button
                 type="button"
-                className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="스레드 열기"
                 title="스레드"
                 onClick={() => onOpenThread(message)}
@@ -554,7 +554,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               </button>
               <button
                 type="button"
-                className={`w-7 h-7 rounded-[6px] hover:bg-surface-lowered inline-flex items-center justify-center ${
+                className={`w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active inline-flex items-center justify-center ${
                   bookmarked ? "text-normal" : "text-quiet hover:text-normal"
                 }`}
                 aria-label={bookmarked ? "북마크 해제" : "북마크 저장"}
@@ -566,7 +566,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               {isAgent && onOpenArtifact ? (
                 <button
                   type="button"
-                  className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="아티팩트로 열기"
                   title="아티팩트"
                   onClick={() => onOpenArtifact(message)}
@@ -578,7 +578,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                 confirmingDelete ? (
                   <button
                     type="button"
-                    className="h-6 px-2 rounded-[5px] bg-danger-quiet text-danger-on-quiet text-[11px] font-medium"
+                    className="h-6 px-2 rounded-[5px] bg-danger-quiet hover:opacity-85 active:opacity-75 text-danger-on-quiet text-[11px] font-medium transition-opacity cursor-pointer"
                     aria-label="삭제 확인"
                     onClick={() => {
                       setConfirmingDelete(false);

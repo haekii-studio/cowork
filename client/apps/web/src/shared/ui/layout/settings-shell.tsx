@@ -5,7 +5,7 @@ import { meQueryOptions } from "@/shared/api/cowork-api";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
-import { isDesktopRuntime } from "@/shared/platform/runtime";
+import { isDesktopRuntime, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import {
   ACCOUNT_NAV_ITEMS,
@@ -72,12 +72,14 @@ export function SettingsShell({
       : [{ label: "내 설정", items: ACCOUNT_NAV_ITEMS }];
 
   const desktop = isDesktopRuntime();
+  const localProviders = isLocalProvidersUiEnabled();
   const groups: readonly NavGroup[] = rawGroups
     .map((group) => ({
       ...group,
       items: group.items.filter(
         (item) =>
           (!item.desktopOnly || desktop) &&
+          (!item.localProvidersOnly || localProviders) &&
           (!item.requiredPermission || hasPermission(me, item.requiredPermission)),
       ),
     }))

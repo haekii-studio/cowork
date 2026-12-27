@@ -130,7 +130,7 @@ function AccountNotificationsEditor({
                 className={
                   selected
                     ? "w-full text-left px-4 py-3 rounded-field bg-brand-quiet flex items-center justify-between gap-3 transition-colors"
-                    : "w-full text-left px-4 py-3 rounded-field hover:bg-surface-raised flex items-center justify-between gap-3 transition-colors"
+                    : "w-full text-left px-4 py-3 rounded-field hover:bg-surface-hover active:bg-surface-active flex items-center justify-between gap-3 transition-colors"
                 }
               >
                 <div className="flex flex-col gap-0.5 min-w-0">
@@ -294,7 +294,7 @@ function AccountNotificationsEditor({
                 type="button"
                 aria-label={`${word} 키워드 삭제`}
                 onClick={() => removeKeyword(word)}
-                className="w-7 h-7 rounded-full text-quiet hover:text-normal hover:bg-neutral-quiet inline-flex items-center justify-center transition-colors"
+                className="w-7 h-7 rounded-full text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active inline-flex items-center justify-center transition-colors"
               >
                 <Icon name="close" size={13} />
               </button>

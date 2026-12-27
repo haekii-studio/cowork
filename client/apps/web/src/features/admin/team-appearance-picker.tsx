@@ -184,7 +184,7 @@ export function TeamAppearancePicker({
               aria-pressed={active}
               onClick={() => onChange({ colorHex: normalized, icon: iconName })}
               className={`h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
-                active ? "bg-surface-lowered" : "hover:bg-surface-raised"
+                active ? "bg-surface-lowered" : "hover:bg-surface-hover active:bg-surface-active"
               }`}
               style={{ color: active ? colorStyle.solid : "var(--hkui-sys-color-text-quiet)" }}
             >

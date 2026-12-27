@@ -268,7 +268,7 @@ function AdminRolesPage() {
                 type="button"
                 aria-label="검색어 지우기"
                 onClick={() => setSearchText("")}
-                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
               >
                 <Icon name="close" size={13} />
               </button>
@@ -327,7 +327,7 @@ function AdminRolesPage() {
                   type="button"
                   aria-label="검색어 지우기"
                   onClick={() => setSearchText("")}
-                  className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
+                  className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
                 >
                   <Icon name="close" size={13} />
                 </button>
@@ -444,7 +444,7 @@ function AdminRolesPage() {
                                 onClick={() =>
                                   setOpenMenuId((prev) => (prev === role.id ? null : role.id))
                                 }
-                                className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                               >
                                 <Icon name="menu-dots-vertical" size={17} />
                               </button>

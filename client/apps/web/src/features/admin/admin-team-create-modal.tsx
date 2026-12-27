@@ -156,7 +156,7 @@ export function AdminTeamCreateModal({
             type="button"
             aria-label="닫기"
             onClick={onClose}
-            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-neutral-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
           >
             <Icon name="close" size={16} />
           </button>

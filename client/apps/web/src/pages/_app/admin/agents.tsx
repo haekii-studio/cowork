@@ -570,7 +570,7 @@ function AdminAgentsPage() {
                         className={
                           active
                             ? "h-8 px-3 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium transition-colors"
-                            : "h-8 px-3 rounded-full text-quiet hover:text-normal hover:bg-surface-raised text-[12px] font-medium transition-colors"
+                            : "h-8 px-3 rounded-full text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[12px] font-medium transition-colors"
                         }
                       >
                         {opt.label}
@@ -714,7 +714,7 @@ function AdminAgentsPage() {
                                   prev === `bot-${row.bot.id}` ? null : `bot-${row.bot.id}`,
                                 );
                               }}
-                              className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                             >
                               <Icon name="menu-dots-vertical" size={17} />
                             </button>
@@ -927,7 +927,7 @@ function AdminAgentsPage() {
                                 prev === `key-${prov.id}` ? null : `key-${prov.id}`,
                               );
                             }}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                           >
                             <Icon name="menu-dots-vertical" size={17} />
                           </button>
@@ -1021,7 +1021,7 @@ function AdminAgentsPage() {
                   <button
                     type="button"
                     onClick={() => setCreateBotOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-field bg-brand text-brand-on-loud text-[13px] font-medium"
+                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-field bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer"
                   >
                     <Icon name="plus" size={15} />
                     <span>첫 에이전트 만들기</span>
@@ -1053,7 +1053,7 @@ function AdminAgentsPage() {
                         setSearchText("");
                         setMobileSearchOpen(false);
                       }}
-                      className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet absolute right-1.5 top-1/2 -translate-y-1/2"
+                      className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2"
                     >
                       <Icon name="close" size={13} />
                     </button>
@@ -1076,8 +1076,8 @@ function AdminAgentsPage() {
                         onClick={() => setEngineFilter(opt.id)}
                         className={
                           engineFilter === opt.id
-                            ? "min-h-9 h-9 px-3 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium"
-                            : "min-h-9 h-9 px-3 rounded-full text-quiet text-[12px] font-medium"
+                            ? "min-h-9 h-9 px-3 rounded-full bg-surface-selected text-normal text-[12px] font-medium transition-colors cursor-pointer"
+                            : "min-h-9 h-9 px-3 rounded-full text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active text-[12px] font-medium transition-colors cursor-pointer"
                         }
                       >
                         {opt.label}
@@ -1099,7 +1099,7 @@ function AdminAgentsPage() {
                         setAgentSortDir("asc");
                       }
                     }}
-                    className="inline-flex items-center gap-1 min-h-9 h-9 px-3 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
+                    className="inline-flex items-center gap-1 min-h-9 h-9 px-3 rounded-selector bg-brand-quiet hover:opacity-85 active:opacity-75 text-normal text-[12px] font-medium transition-opacity cursor-pointer shrink-0"
                   >
                     <span>{agentSortKey ? AGENT_SORT_LABELS[agentSortKey] : "기본"}</span>
                     {agentSortKey && agentSortDir !== "none" ? (
@@ -1135,7 +1135,7 @@ function AdminAgentsPage() {
                             });
                           }
                         }}
-                        className="px-5 py-3.5 flex items-center justify-between gap-3 active:bg-surface-raised"
+                        className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div
@@ -1202,7 +1202,7 @@ function AdminAgentsPage() {
                     setKeySortDir("asc");
                   }
                 }}
-                className="inline-flex items-center gap-1 min-h-9 h-9 px-3 rounded-selector bg-brand-quiet text-normal text-[12px] font-medium shrink-0"
+                className="inline-flex items-center gap-1 min-h-9 h-9 px-3 rounded-selector bg-brand-quiet hover:opacity-85 active:opacity-75 text-normal text-[12px] font-medium transition-opacity cursor-pointer shrink-0"
               >
                 <span>{keySortKey ? KEY_SORT_LABELS[keySortKey] : "기본"}</span>
                 {keySortKey && keySortDir !== "none" ? (
@@ -1225,7 +1225,7 @@ function AdminAgentsPage() {
                     <button
                       type="button"
                       onClick={() => setConnectKeyOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-field bg-brand text-brand-on-loud text-[13px] font-medium"
+                      className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-field bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer"
                     >
                       <Icon name="plus" size={15} />
                       <span>첫 AI 키 연결</span>
@@ -1237,7 +1237,7 @@ function AdminAgentsPage() {
               <ul aria-label="연결된 AI 키 목록" className="flex-1 flex flex-col pt-1">
                 {visibleProviders.map((prov, idx) => (
                   <li key={prov.id}>
-                    <div className="px-5 py-3.5 flex items-center justify-between gap-3 active:bg-surface-raised">
+                    <div className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div
                           className={`w-10 h-10 rounded-field flex items-center justify-center shrink-0 ${

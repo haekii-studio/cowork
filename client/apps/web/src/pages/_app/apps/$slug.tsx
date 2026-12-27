@@ -191,13 +191,13 @@ function ExternalAppFullbleedPage() {
           <Link
             to="/explore"
             aria-label="앱 목록으로 돌아가기"
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-lowered shrink-0"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-hover active:bg-surface-active shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
           <button
             type="button"
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-normal min-w-0"
+            className="inline-flex items-center gap-2 px-1.5 py-1 -mx-1 rounded-[7px] text-[13px] font-medium text-normal hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer min-w-0"
             aria-expanded={switcherOpen}
             onClick={() => setSwitcherOpen((v) => !v)}
           >
@@ -225,7 +225,7 @@ function ExternalAppFullbleedPage() {
           ) : null}
           <button
             type="button"
-            className="w-7 h-7 rounded-[6px] inline-flex items-center justify-center text-quiet"
+            className="w-7 h-7 rounded-[6px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer"
             aria-label="새로고침"
             onClick={() => setReloadNonce((n) => n + 1)}
           >

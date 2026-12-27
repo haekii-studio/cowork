@@ -219,7 +219,7 @@ export function TeamListView({
                               e.stopPropagation();
                               onToggleCollapse(team.id);
                             }}
-                            className="w-5 h-5 rounded-[4px] inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-lowered shrink-0 transition-colors"
+                            className="w-5 h-5 rounded-[4px] inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active shrink-0 transition-colors"
                           >
                             <Icon
                               name={isCollapsed ? "chevron-right" : "chevron-down"}
@@ -321,7 +321,7 @@ export function TeamListView({
                         type="button"
                         aria-label={`${team.name} 메뉴`}
                         onClick={() => onToggleMenu(openMenuId === team.id ? null : team.id)}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-lowered transition-colors"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                       >
                         <Icon name="menu-dots-vertical" size={17} />
                       </button>
@@ -426,7 +426,7 @@ export function TeamListView({
                         });
                       }
                     }}
-                    className="relative pl-3.5 pr-5 py-4 flex items-center justify-between gap-3 active:bg-surface-raised cursor-pointer"
+                    className="relative pl-3.5 pr-5 py-4 flex items-center justify-between gap-3 hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer"
                   >
                     {showTreeLines ? (
                       <>
@@ -470,7 +470,7 @@ export function TeamListView({
                             e.stopPropagation();
                             onToggleCollapse(team.id);
                           }}
-                          className="w-4 h-4 inline-flex items-center justify-center text-quiet shrink-0"
+                          className="w-5 h-5 -ml-0.5 rounded-[4px] inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer shrink-0"
                         >
                           <Icon
                             name={isCollapsed ? "chevron-right" : "chevron-down"}

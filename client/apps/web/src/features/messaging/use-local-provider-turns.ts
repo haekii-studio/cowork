@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import {
   addLocalTurnObserver,
+  clearLocalStream,
   clearLocalStreamApproval,
   enqueueFailedLocalSync,
   getLocalProvidersSnapshot,
@@ -26,7 +27,7 @@ import {
 } from "@/features/local-providers";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type { ChatMessageView } from "@/shared/api/types";
-import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
+import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import {
   buildLocalFallbackBotMessage,
   buildOptimisticUserMessage,
@@ -68,7 +69,7 @@ export function useLocalProviderTurns({
   const activeFailedLocalSyncs = useFailedLocalSyncsForRoom(activeRoomId);
 
   const activeModelSelection: ComposerModelSelection = useMemo(() => {
-    if (!activeRoomId) return { mode: "server" };
+    if (!activeRoomId || !isLocalProvidersUiEnabled()) return { mode: "server" };
     return modelSelectionByRoom[activeRoomId] ?? loadRoomModelSelection(activeRoomId);
   }, [activeRoomId, modelSelectionByRoom]);
 
@@ -122,6 +123,12 @@ export function useLocalProviderTurns({
           err instanceof Error ? err.message : "호스트 서버와 통신할 수 없어요.";
         enqueueFailedLocalSync({ ...item, errorMessage });
         const fallbackBotId = tempBotMsgId ?? `local-run-bot:${item.runId}`;
+        setOptimisticIds((prev) => {
+          if (!prev.has(fallbackBotId)) return prev;
+          const next = new Set(prev);
+          next.delete(fallbackBotId);
+          return next;
+        });
         setExtraMessagesByRoom((prev) => {
           const existing = prev[item.roomId] ?? [];
           if (existing.some((m) => m.id === fallbackBotId)) return prev;
@@ -147,28 +154,43 @@ export function useLocalProviderTurns({
   );
 
   useEffect(() => {
-    if (!isDesktopRuntime()) return;
+    if (!isLocalProvidersUiEnabled()) return;
     return addLocalTurnObserver((event) => {
       if (event.type === "completed") {
         const meta = localTurnMetaRef.current.get(event.runId);
         if (!meta) return;
         localTurnMetaRef.current.delete(event.runId);
-        void persistCompletedLocalTurn(
-          {
-            runId: event.runId,
-            roomId: meta.roomId,
-            providerKind: meta.providerKind,
-            providerLabel: meta.providerLabel,
-            modelId: meta.modelId,
-            promptText: meta.promptText,
-            replyText: event.text || "(응답 내용이 비어 있습니다.)",
-            replyToMessageId: meta.replyToMessageId,
-            toolCalls: event.toolCalls,
-            errorMessage: "",
-          },
-          meta.tempUserMsgId,
-          `local-run-bot:${event.runId}`,
-        );
+        const tempBotMsgId = `local-run-bot:${event.runId}`;
+        const syncItem: FailedLocalSyncItem = {
+          runId: event.runId,
+          roomId: meta.roomId,
+          providerKind: meta.providerKind,
+          providerLabel: meta.providerLabel,
+          modelId: meta.modelId,
+          promptText: meta.promptText,
+          replyText: event.text || "(응답 내용이 비어 있습니다.)",
+          replyToMessageId: meta.replyToMessageId,
+          toolCalls: event.toolCalls,
+          errorMessage: "",
+        };
+        // 스트림 말풍선을 지우기 전에 동일 clientMsgId 낙관적 봇 메시지를 먼저 넣어 깜박임을 없앱니다.
+        setOptimisticIds((prev) => new Set(prev).add(tempBotMsgId));
+        setExtraMessagesByRoom((prev) => {
+          const existing = prev[meta.roomId] ?? [];
+          if (existing.some((m) => m.id === tempBotMsgId)) return prev;
+          optimisticSeqRef.current += 1;
+          const optimisticBotMsg = buildLocalFallbackBotMessage({
+            id: tempBotMsgId,
+            item: syncItem,
+            seq: getNextOptimisticSeq(existing, optimisticSeqRef.current),
+          });
+          return {
+            ...prev,
+            [meta.roomId]: mergeMessagesBySeq(existing, [optimisticBotMsg]),
+          };
+        });
+        clearLocalStream(meta.roomId, event.runId);
+        void persistCompletedLocalTurn(syncItem, meta.tempUserMsgId, tempBotMsgId);
       } else if (event.type === "error") {
         const meta = localTurnMetaRef.current.get(event.runId);
         if (meta) {
@@ -197,7 +219,13 @@ export function useLocalProviderTurns({
         toast.show({ title: "로컬 응답 생성을 중지했어요.", color: "neutral" });
       }
     });
-  }, [persistCompletedLocalTurn, setOptimisticIds, toast]);
+  }, [
+    optimisticSeqRef,
+    persistCompletedLocalTurn,
+    setExtraMessagesByRoom,
+    setOptimisticIds,
+    toast,
+  ]);
 
   const startLocalTurn = useCallback(
     async (runId: string, payload: SendMessageDraftPayload) => {

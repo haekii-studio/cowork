@@ -283,7 +283,27 @@ function handleTurnEvent(event: LocalProviderTurnEvent): void {
         },
       });
       break;
-    case "completed":
+    case "completed": {
+      // 옵저버가 연결된 경우 낙관적 봇 메시지 삽입과 동일 틱에 clearLocalStream으로 교체해 깜박임을 막습니다.
+      if (turnObservers.size > 0) {
+        emitState({
+          streamsByRoom: {
+            ...state.streamsByRoom,
+            [roomId]: {
+              ...current,
+              text: event.text || current.text,
+              toolCalls: event.toolCalls,
+              pendingApproval: null,
+            },
+          },
+        });
+        break;
+      }
+      const nextStreams = { ...state.streamsByRoom };
+      delete nextStreams[roomId];
+      emitState({ streamsByRoom: nextStreams });
+      break;
+    }
     case "error":
     case "cancelled": {
       const nextStreams = { ...state.streamsByRoom };
@@ -301,6 +321,14 @@ export function registerLocalStreamStart(stream: LocalTurnStreamState): void {
       [stream.roomId]: stream,
     },
   });
+}
+
+export function clearLocalStream(roomId: string, runId?: string): void {
+  const current = state.streamsByRoom[roomId];
+  if (!current || (runId && current.runId !== runId)) return;
+  const nextStreams = { ...state.streamsByRoom };
+  delete nextStreams[roomId];
+  emitState({ streamsByRoom: nextStreams });
 }
 
 export function clearLocalStreamApproval(roomId: string): void {

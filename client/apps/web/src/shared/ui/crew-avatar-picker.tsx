@@ -287,7 +287,7 @@ export function CrewAvatarPicker({
                       dominantColor: null,
                     })
                   }
-                  className="h-8 px-2.5 rounded-field text-[12px] font-medium text-quiet hover:text-normal hover:bg-neutral-quiet transition-colors"
+                  className="h-8 px-2.5 rounded-field text-[12px] font-medium text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                 >
                   기본 캐릭터로 초기화
                 </button>
@@ -403,7 +403,7 @@ export function CrewAvatarPicker({
               className={`flex flex-col items-center gap-1.5 py-2 px-1 rounded-[10px] transition-colors ${
                 active
                   ? "bg-surface-lowered ring-1.5 ring-brand"
-                  : "hover:bg-surface-raised"
+                  : "hover:bg-surface-hover active:bg-surface-active"
               }`}
             >
               <span

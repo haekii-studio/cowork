@@ -168,7 +168,7 @@ export function ConnectHostView() {
             <div className="flex flex-wrap gap-2 pt-0.5">
               <button
                 type="button"
-                className="text-[12px] font-medium underline"
+                className="text-[12px] font-medium underline hover:opacity-80 active:opacity-65 transition-opacity cursor-pointer"
                 onClick={() => void handleRemoveSaved(hostMismatch.connectionId, "문제 호스트")}
               >
                 이 서버 제거하고 다시 등록
@@ -318,7 +318,7 @@ export function ConnectHostView() {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleSwitchSaved(profile.connectionId)}
-                    className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                    className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[6px] -mx-1 px-1 py-0.5 hover:bg-surface-hover active:bg-surface-active transition-colors cursor-pointer disabled:cursor-not-allowed"
                   >
                     <span
                       className="w-2.5 h-2.5 rounded-full shrink-0"

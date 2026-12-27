@@ -166,7 +166,7 @@ export function ParticipantsPanel({
         </div>
         <button
           type="button"
-          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center shrink-0"
+          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center shrink-0"
           aria-label="참여자 패널 닫기"
           onClick={onClose}
         >
@@ -206,7 +206,7 @@ export function ParticipantsPanel({
                     <button
                       type="button"
                       disabled={!inviteUserId || addMembersMutation.isPending}
-                      className="h-8 px-2.5 rounded-[7px] bg-brand text-brand-on-loud text-[12px] font-medium disabled:opacity-45 shrink-0"
+                      className="h-8 px-2.5 rounded-[7px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[12px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                       onClick={() => addMembersMutation.mutate({ userIds: [inviteUserId] })}
                     >
                       추가
@@ -232,7 +232,7 @@ export function ParticipantsPanel({
                     <button
                       type="button"
                       disabled={!inviteBotId || addMembersMutation.isPending}
-                      className="h-8 px-2.5 rounded-[7px] bg-brand text-brand-on-loud text-[12px] font-medium disabled:opacity-45 shrink-0"
+                      className="h-8 px-2.5 rounded-[7px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[12px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                       onClick={() => addMembersMutation.mutate({ botIds: [inviteBotId] })}
                     >
                       추가
@@ -412,7 +412,7 @@ export function ThreadPanel({
         </div>
         <button
           type="button"
-          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center"
+          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
           aria-label="스레드 닫기"
           onClick={onClose}
         >
@@ -687,7 +687,7 @@ export function SearchPinsPanel({
         <span className="text-[13.5px] font-semibold text-normal">대화 도구</span>
         <button
           type="button"
-          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center"
+          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
           aria-label="패널 닫기"
           onClick={onClose}
         >
@@ -811,7 +811,7 @@ export function SearchPinsPanel({
                   {file.isImage ? (
                     <button
                       type="button"
-                      className="w-9 h-9 rounded-[6px] overflow-hidden border border-surface shrink-0"
+                      className="w-9 h-9 rounded-[6px] overflow-hidden border border-surface hover:opacity-85 active:opacity-75 transition-opacity cursor-pointer shrink-0"
                       onClick={() => onPreviewImage(file)}
                     >
                       <img src={file.url} alt={file.fileName} className="w-full h-full object-cover" />
@@ -876,8 +876,10 @@ export function SearchPinsPanel({
                         <button
                           key={k}
                           type="button"
-                          className={`flex-1 h-7 rounded-[5px] text-[11.5px] font-medium ${
-                            schedKind === k ? "bg-surface text-normal" : "text-quiet"
+                          className={`flex-1 h-7 rounded-[5px] text-[11.5px] font-medium transition-colors cursor-pointer ${
+                            schedKind === k
+                              ? "bg-surface text-normal shadow-xs"
+                              : "text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
                           }`}
                           onClick={() => setSchedKind(k)}
                         >
@@ -956,7 +958,7 @@ export function SearchPinsPanel({
                       disabled={
                         !schedTitle.trim() || !schedPrompt.trim() || createScheduleMutation.isPending
                       }
-                      className="h-8 rounded-[7px] bg-brand text-brand-on-loud text-[12px] font-medium disabled:opacity-45"
+                      className="h-8 rounded-[7px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[12px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       저장
                     </button>
@@ -1089,7 +1091,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered text-quiet inline-flex items-center justify-center"
+            className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
             aria-label="복사"
             onClick={() => {
               void navigator.clipboard.writeText(artifact.content);
@@ -1100,7 +1102,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
           </button>
           <button
             type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-neutral-quiet text-quiet inline-flex items-center justify-center"
+            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
             aria-label="아티팩트 닫기"
             onClick={onClose}
           >
@@ -1115,8 +1117,10 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
             <button
               key={m}
               type="button"
-              className={`h-6 px-2.5 rounded-[5px] text-[11.5px] font-medium ${
-                viewMode === m ? "bg-surface text-normal" : "text-quiet"
+              className={`h-6 px-2.5 rounded-[5px] text-[11.5px] font-medium transition-colors cursor-pointer ${
+                viewMode === m
+                  ? "bg-surface text-normal shadow-xs"
+                  : "text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
               }`}
               onClick={() => setViewMode(m)}
             >

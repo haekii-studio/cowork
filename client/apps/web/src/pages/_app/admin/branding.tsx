@@ -473,7 +473,7 @@ function AdminBrandingPage() {
                 }
                 resetLogoMutation.mutate();
               }}
-              className="inline-flex items-center h-9 px-2.5 rounded-field text-quiet hover:text-normal hover:bg-surface-lowered text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+              className="inline-flex items-center h-9 px-2.5 rounded-field text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               기본 복원
             </button>

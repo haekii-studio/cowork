@@ -130,6 +130,7 @@ export function registerIpcHandlers(options: {
   ipcMain.handle(DESKTOP_IPC_CHANNELS.windowSetTitleBarOverlay, (event, rawInput: unknown) => {
     const win = requireWindow(event);
     const { scheme } = WindowTitleBarOverlayRequestSchema.parse(rawInput);
+    win.setBackgroundColor(scheme === "dark" ? "#14161b" : "#f4f4f6");
     if (process.platform !== "darwin" && typeof win.setTitleBarOverlay === "function") {
       win.setTitleBarOverlay({
         color: process.platform === "linux" ? "#01000000" : "#00000000",
