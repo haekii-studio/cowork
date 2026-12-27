@@ -34,7 +34,7 @@
 
 ## 핵심 불변 원칙
 
-1. **오픈소스 전환 전제 청결성**: 현재 Private 저장소이지만 추후 Public 전환 예정입니다. 사내 내부 기밀, 실제 API 키·토큰·비밀번호, 개인 실명을 절대 커밋하지 않습니다.
+1. **오픈소스 청결성**: 공개(Public) 오픈소스 저장소입니다. 사내 내부 기밀, 실제 API 키·토큰·비밀번호, 개인 실명을 절대 커밋하지 않습니다.
 2. **코어 직접 호출 vs 외부 Remote MCP 분리**: 플랫폼 내부 채팅 비서는 온톨로지·마켓·기억 기능을 NestJS 내부 `*Facade`로 직접 호출합니다. 외부 로컬 개발자 에이전트(Claude Code · Codex · Antigravity · Cursor · Pi · Hermes)만 `/mcp`로 연결합니다.
 3. **프로젝트 격리 2중 가드**: 외부 개발자 `/mcp` 연결은 프로젝트 로컬 `.mcp.json`을 기본으로 하고, 전역 MCP만 지원하는 클라이언트를 위해 루트 마커 파일 + 서버 프로젝트 화이트리스트 검증을 함께 둡니다.
 4. **Haekii UI 우선 원칙**: `client/apps/web/` UI는 `docs/design/DESIGN.md`(UI v2, `ADR-0010` · `ADR-0011`)와 `@haekii-studio/ui-react` 컴포넌트, `--hkui-thm-*` / `--hkui-sys-*` / `data-hkui-*` 토큰으로 조합합니다. 앱 아이콘은 빌드 시 추출한 Solar 아이콘(`@/shared/ui/icon`, `duotone` 활성 / `linear` 비활성)으로 통일하며 다른 외부 아이콘 라이브러리를 임의로 추가하거나 하드코딩 색·임시 CSS 패치로 덮어쓰지 않습니다.
