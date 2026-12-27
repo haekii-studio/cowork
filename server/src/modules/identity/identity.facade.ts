@@ -95,6 +95,11 @@ export interface UserSummary {
   title?: string;
   role: UserRole;
   isActive?: boolean;
+  avatarMember?: string | null;
+  avatarStyle?: "3d" | "2d";
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
   presenceStatus?: "online" | "away" | "dnd" | "offline";
   statusMessage?: string;
   statusClearLabel?: string;

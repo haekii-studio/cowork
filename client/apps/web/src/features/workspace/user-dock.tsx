@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import {
   getPendingUpdateSummary,
   installAppUpdate,
@@ -41,13 +40,11 @@ export function UserDock({
   onToggleInbox,
   onLogout,
 }: UserDockProps) {
-  const { crew } = useCoworkTheme();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
   const presence = useMyPresence();
   const updateMyPresence = useUpdateMyPresence();
   const isAdmin = isAdminRole(user.role);
-  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
 
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [draftMessage, setDraftMessage] = useState(presence.message);
@@ -265,16 +262,17 @@ export function UserDock({
             title={`${user.displayName} · ${statusMeta.label}`}
             onClick={openPopover}
           >
-            <img
-              src={avatarSrc}
-              alt=""
-              className="w-7 h-7 rounded-full object-cover bg-surface"
-            />
-            <span
-              className="absolute bottom-[1px] right-[1px] w-[10px] h-[10px] rounded-full border-2 border-neutral-quiet"
-              style={{ backgroundColor: statusMeta.color }}
-              aria-hidden="true"
-            />
+          <UserAvatar
+            seed={user.id}
+            member={user.avatarMember}
+            avatarStyle={user.avatarStyle}
+            bgColor={user.avatarBgColor}
+            avatarUrl={user.avatarUrl}
+            dominantColor={user.avatarDominantColor}
+            size={28}
+            presenceColor={statusMeta.color}
+            presenceBorderColor="var(--hkui-sys-color-neutral-fill-quiet)"
+          />
           </button>
         </div>
       </div>
@@ -292,18 +290,17 @@ export function UserDock({
           aria-haspopup="dialog"
           onClick={openPopover}
         >
-          <span className="relative inline-flex items-center justify-center shrink-0">
-            <img
-              src={avatarSrc}
-              alt=""
-              className="w-8 h-8 rounded-full object-cover bg-surface"
-            />
-            <span
-              className="absolute -bottom-[1px] -right-[1px] w-[10px] h-[10px] rounded-full border-2 border-neutral-quiet"
-              style={{ backgroundColor: statusMeta.color }}
-              aria-hidden="true"
-            />
-          </span>
+          <UserAvatar
+            seed={user.id}
+            member={user.avatarMember}
+            avatarStyle={user.avatarStyle}
+            bgColor={user.avatarBgColor}
+            avatarUrl={user.avatarUrl}
+            dominantColor={user.avatarDominantColor}
+            size={32}
+            presenceColor={statusMeta.color}
+            presenceBorderColor="var(--hkui-sys-color-neutral-fill-quiet)"
+          />
           <span className="flex flex-col min-w-0">
             <span className="text-[12.5px] leading-[16px] font-medium text-normal truncate">
               {user.displayName}

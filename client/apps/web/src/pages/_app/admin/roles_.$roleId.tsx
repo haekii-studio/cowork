@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Popover, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   buildPermissionsFromDomainLevels,
   deriveDomainLevels,
@@ -21,6 +19,7 @@ import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 
 type RoleDetailTab = "permissions" | "members";
 
@@ -154,7 +153,6 @@ function RoleDetailEditor({
   const queryClient = useQueryClient();
   const toast = useToast();
   const isMobile = useIsMobile();
-  const { crew } = useCoworkTheme();
 
   const isOwnerRole = role.isSystem && role.slug === "owner";
   const isReadOnly = !canManage || isOwnerRole;
@@ -645,10 +643,14 @@ function RoleDetailEditor({
                         <tr key={member.id}>
                           <td>
                             <div className="flex items-center gap-3 min-w-0">
-                              <img
-                                src={avatarPresetDataUri({ crew, seed: member.id })}
-                                alt=""
-                                className="w-8 h-8 rounded-full object-cover bg-surface-lowered shrink-0"
+                              <UserAvatar
+                                seed={member.id}
+                                member={member.avatarMember}
+                                avatarStyle={member.avatarStyle}
+                                bgColor={member.avatarBgColor}
+                                avatarUrl={member.avatarUrl}
+                                dominantColor={member.avatarDominantColor}
+                                size={32}
                               />
                               <div className="flex flex-col min-w-0">
                                 <span className="text-[13.5px] font-semibold text-normal truncate">
@@ -706,10 +708,14 @@ function RoleDetailEditor({
                 {visibleMembers.map((member, idx) => (
                   <li key={member.id}>
                     <div className="px-5 py-3.5 flex items-center gap-3">
-                      <img
-                        src={avatarPresetDataUri({ crew, seed: member.id })}
-                        alt=""
-                        className="w-9 h-9 rounded-full object-cover bg-surface-lowered shrink-0"
+                      <UserAvatar
+                        seed={member.id}
+                        member={member.avatarMember}
+                        avatarStyle={member.avatarStyle}
+                        bgColor={member.avatarBgColor}
+                        avatarUrl={member.avatarUrl}
+                        dominantColor={member.avatarDominantColor}
+                        size={36}
                       />
                       <div className="flex flex-col min-w-0 flex-1 gap-0.5">
                         <span className="text-[14px] font-semibold text-normal truncate">
@@ -819,10 +825,14 @@ function RoleDetailEditor({
                 {assignableUsers.map((u) => (
                   <li key={u.id} className="flex items-center justify-between gap-3 py-2.5 border-b border-surface/70 last:border-b-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={avatarPresetDataUri({ crew, seed: u.id })}
-                        alt=""
-                        className="w-8 h-8 rounded-full object-cover bg-surface-lowered shrink-0"
+                      <UserAvatar
+                        seed={u.id}
+                        member={u.avatarMember}
+                        avatarStyle={u.avatarStyle}
+                        bgColor={u.avatarBgColor}
+                        avatarUrl={u.avatarUrl}
+                        dominantColor={u.avatarDominantColor}
+                        size={32}
                       />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[13.5px] font-medium text-normal truncate">

@@ -1,12 +1,12 @@
 import { memo, useEffect, useState } from "react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import type {
+  AvatarArtStyle,
   ChatApprovalView,
   ChatAttachmentView,
   ChatMessageView,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { AttachmentCardList } from "@/shared/ui/rich-editor/attachment-components";
 import { CoworkRichMessageView } from "@/shared/ui/rich-editor/cowork-rich-message-view";
@@ -92,7 +92,16 @@ interface MessageItemRowProps {
   bookmarked?: boolean;
   replyCount?: number;
   lastReplyAt?: string;
-  replyParticipants?: ReadonlyArray<{ name: string; seed: string; isBot: boolean }>;
+  replyParticipants?: ReadonlyArray<{
+    name: string;
+    seed: string;
+    isBot: boolean;
+    avatarShape?: string | null;
+    avatarColor?: string | null;
+    avatarStyle?: AvatarArtStyle | string | null;
+    avatarUrl?: string | null;
+    avatarDominantColor?: string | null;
+  }>;
   touchActionsOpen?: boolean;
   onToggleTouchActions?: (messageId: string) => void;
   approvalBusyId?: string | null;
@@ -129,7 +138,6 @@ export const MessageItemRow = memo(function MessageItemRow({
   onDecideApproval,
   onPreviewImage,
 }: MessageItemRowProps) {
-  const { crew } = useCoworkTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
@@ -219,23 +227,24 @@ export const MessageItemRow = memo(function MessageItemRow({
                   {formatClockTime(message.createdAt)}
                 </time>
               ) : isAgent ? (
-                <span className="w-8 h-8 rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                  <BotAvatar
-                    shape={message.senderAvatarShape ?? "robot"}
-                    color={message.senderAvatarColor ?? "blue"}
-                    avatarUrl={message.senderAvatarUrl}
-                    size="xs"
-                    className="!w-[26px] !h-[26px]"
-                  />
-                </span>
+                <BotAvatar
+                  shape={message.senderAvatarShape}
+                  color={message.senderAvatarColor}
+                  avatarStyle={message.senderAvatarStyle}
+                  avatarUrl={message.senderAvatarUrl}
+                  dominantColor={message.senderAvatarDominantColor}
+                  size="s"
+                  className="!w-8 !h-8 !rounded-[9px]"
+                />
               ) : (
-                <img
-                  src={avatarPresetDataUri({
-                    crew,
-                    seed: message.senderUserId ?? message.senderName,
-                  })}
-                  alt=""
-                  className="w-8 h-8 rounded-full bg-surface-lowered shrink-0 object-cover"
+                <UserAvatar
+                  seed={message.senderUserId ?? message.senderName}
+                  member={message.senderAvatarShape}
+                  avatarStyle={message.senderAvatarStyle}
+                  bgColor={message.senderAvatarColor}
+                  avatarUrl={message.senderAvatarUrl}
+                  dominantColor={message.senderAvatarDominantColor}
+                  size={32}
                 />
               )}
             </div>
@@ -463,18 +472,27 @@ export const MessageItemRow = memo(function MessageItemRow({
                       <span className="flex items-center -space-x-1.5">
                         {replyParticipants.slice(0, 3).map((p, idx) =>
                           p.isBot ? (
-                            <span
+                            <BotAvatar
                               key={`${p.seed}-${idx}`}
-                              className="w-[18px] h-[18px] rounded-[5px] bg-surface-lowered border border-surface/80 ring-1 ring-[var(--hkui-sys-color-surface-default)] inline-flex items-center justify-center"
-                            >
-                              <Icon name="bot" size={11} className="text-normal" />
-                            </span>
+                              shape={p.avatarShape}
+                              color={p.avatarColor}
+                              avatarStyle={p.avatarStyle}
+                              avatarUrl={p.avatarUrl}
+                              dominantColor={p.avatarDominantColor}
+                              size="xs"
+                              className="!w-[18px] !h-[18px] !rounded-[5px] ring-1 ring-[var(--hkui-sys-color-surface-default)]"
+                            />
                           ) : (
-                            <img
+                            <UserAvatar
                               key={`${p.seed}-${idx}`}
-                              src={avatarPresetDataUri({ crew, seed: p.seed })}
-                              alt=""
-                              className="w-[18px] h-[18px] rounded-full ring-1 ring-[var(--hkui-sys-color-surface-default)] bg-surface-lowered"
+                              seed={p.seed}
+                              member={p.avatarShape}
+                              avatarStyle={p.avatarStyle}
+                              bgColor={p.avatarColor}
+                              avatarUrl={p.avatarUrl}
+                              dominantColor={p.avatarDominantColor}
+                              size={18}
+                              className="rounded-full ring-1 ring-[var(--hkui-sys-color-surface-default)]"
                             />
                           ),
                         )}

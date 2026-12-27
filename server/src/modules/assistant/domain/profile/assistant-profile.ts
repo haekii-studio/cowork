@@ -22,7 +22,9 @@ export class AssistantProfile {
   readonly description!: string;
   readonly avatarShape!: string;
   readonly avatarColor!: string;
+  readonly avatarStyle!: "3d" | "2d";
   readonly avatarUrl!: string | null;
+  readonly avatarDominantColor!: string | null;
   readonly handle!: string | null;
   readonly engine!: AgentEngine;
   readonly acpEndpoint!: string;
@@ -57,7 +59,9 @@ export class AssistantProfile {
       description: "워크스페이스 지식과 대화 맥락을 바탕으로 업무를 돕는 기본 에이전트",
       avatarShape: "cat",
       avatarColor: "emerald",
+      avatarStyle: "3d",
       avatarUrl: null,
+      avatarDominantColor: null,
       handle: "@cowork-agent",
       engine: "builtin",
       acpEndpoint: "",
@@ -84,7 +88,9 @@ export class AssistantProfile {
     description?: string;
     avatarShape?: string;
     avatarColor?: string;
+    avatarStyle?: "3d" | "2d";
     avatarUrl?: string | null;
+    avatarDominantColor?: string | null;
     handle?: string | null;
     engine?: AgentEngine;
     acpEndpoint?: string;
@@ -131,9 +137,11 @@ export class AssistantProfile {
       ownerUserId: params.ownerUserId,
       name,
       description,
-      avatarShape: params.avatarShape?.trim() || (params.scope === "org" ? "shield" : "cat"),
-      avatarColor: params.avatarColor?.trim() || (params.scope === "org" ? "cobalt" : "emerald"),
+      avatarShape: params.avatarShape?.trim() || (params.scope === "org" ? "asterisk" : "plus"),
+      avatarColor: params.avatarColor?.trim() || (params.scope === "org" ? "#7C5CE7" : "#0D9488"),
+      avatarStyle: params.avatarStyle === "2d" ? "2d" : "3d",
       avatarUrl: params.avatarUrl?.trim() || null,
+      avatarDominantColor: params.avatarDominantColor?.trim().toLowerCase() || null,
       handle: AssistantProfile.normalizeHandle(params.handle),
       engine: params.engine ?? "builtin",
       acpEndpoint: (params.acpEndpoint ?? "").trim().slice(0, 512),
@@ -162,7 +170,9 @@ export class AssistantProfile {
       description: row.description ?? "",
       avatarShape: row.avatarShape || "cat",
       avatarColor: row.avatarColor || "emerald",
+      avatarStyle: row.avatarStyle === "2d" ? "2d" : "3d",
       avatarUrl: row.avatarUrl ?? null,
+      avatarDominantColor: row.avatarDominantColor ?? null,
       handle: row.handle ?? null,
       engine: row.engine ?? "builtin",
       acpEndpoint: row.acpEndpoint ?? "",
@@ -201,7 +211,9 @@ export class AssistantProfile {
     description?: string;
     avatarShape?: string;
     avatarColor?: string;
+    avatarStyle?: "3d" | "2d";
     avatarUrl?: string | null;
+    avatarDominantColor?: string | null;
     handle?: string | null;
     engine?: AgentEngine;
     acpEndpoint?: string;
@@ -262,8 +274,18 @@ export class AssistantProfile {
         params.avatarColor !== undefined
           ? params.avatarColor.trim() || this.avatarColor
           : this.avatarColor,
+      avatarStyle:
+        params.avatarStyle !== undefined
+          ? params.avatarStyle === "2d"
+            ? "2d"
+            : "3d"
+          : this.avatarStyle,
       avatarUrl:
         params.avatarUrl !== undefined ? params.avatarUrl?.trim() || null : this.avatarUrl,
+      avatarDominantColor:
+        params.avatarDominantColor !== undefined
+          ? params.avatarDominantColor?.trim().toLowerCase() || null
+          : this.avatarDominantColor,
       handle:
         params.handle !== undefined
           ? AssistantProfile.normalizeHandle(params.handle)

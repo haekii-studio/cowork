@@ -18,6 +18,7 @@ export interface StorageBlobRepository {
     ownerId: string,
     name?: string,
   ): Promise<StorageAttachment[]>;
+  hasActiveAttachmentForOwnerType(blobId: string, ownerType: string): Promise<boolean>;
   softDeleteAttachmentsByOwner(ownerType: string, ownerId: string, now: Date): Promise<void>;
 }
 

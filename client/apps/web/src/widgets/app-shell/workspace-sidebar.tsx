@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   getBackgroundUnreadTotal,
   useHostCatalogState,
@@ -17,6 +15,7 @@ import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storag
 import { isAdminRole } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 
 const CHANNELS_EXPANDED_KEY = "cowork:sb:channels-expanded";
@@ -49,7 +48,6 @@ export function WorkspaceSidebar({
   onOpenRoomSettings,
   onLogout,
 }: WorkspaceSidebarProps) {
-  const { crew } = useCoworkTheme();
   const { catalog, backgroundState } = useHostCatalogState();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
@@ -242,7 +240,7 @@ export function WorkspaceSidebar({
         <div className="flex flex-col gap-0.5 mb-4">
           <Link
             to="/org"
-            className={`h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[13px] transition-colors ${
+            className={`cowork-sb-nav-item h-[32px] px-2 rounded-[6px] flex items-center gap-2 text-[13px] transition-colors ${
               isOrgActive
                 ? "bg-neutral-normal text-normal font-semibold"
                 : "text-quiet font-medium hover:bg-neutral-normal/45 hover:text-normal"
@@ -411,9 +409,6 @@ export function WorkspaceSidebar({
               const isAgent = room.kind === "bot_dm";
               const pref = resolveRoomPref(room);
               const isMuted = pref.notifyMode === "mute";
-              const memberAvatar = !isAgent
-                ? avatarPresetDataUri({ crew, seed: room.peerUserId ?? room.id })
-                : "";
 
               return (
                 <div
@@ -433,27 +428,27 @@ export function WorkspaceSidebar({
                   >
                     <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
                       {isAgent ? (
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-[5px] bg-surface-lowered border border-surface/80 overflow-hidden shrink-0">
-                          <BotAvatar
-                            shape={room.avatarShape ?? "robot"}
-                            color={room.avatarColor ?? "blue"}
-                            avatarUrl={room.avatarUrl}
-                            size="xs"
-                            className="!w-4 !h-4"
-                          />
-                        </span>
+                        <BotAvatar
+                          shape={room.avatarShape}
+                          color={room.avatarColor}
+                          avatarStyle={room.avatarStyle}
+                          avatarUrl={room.avatarUrl}
+                          dominantColor={room.avatarDominantColor}
+                          size="xs"
+                          className="!w-5 !h-5 !rounded-[6px]"
+                        />
                       ) : (
-                        <span className="relative inline-flex items-center justify-center w-5 h-5 shrink-0">
-                          <img
-                            src={memberAvatar}
-                            alt=""
-                            className="w-5 h-5 rounded-full object-cover bg-surface"
-                          />
-                          <span
-                            className="absolute -bottom-[1px] -right-[1px] w-[9px] h-[9px] rounded-full bg-success border-[1.5px] border-[var(--hkui-sys-color-surface-lowered)]"
-                            aria-hidden="true"
-                          />
-                        </span>
+                        <UserAvatar
+                          seed={room.peerUserId ?? room.id}
+                          member={room.avatarShape}
+                          avatarStyle={room.avatarStyle}
+                          bgColor={room.avatarColor}
+                          avatarUrl={room.avatarUrl}
+                          dominantColor={room.avatarDominantColor}
+                          size={20}
+                          presenceColor="var(--hkui-sys-color-success-fill-loud)"
+                          presenceBorderColor="var(--hkui-sys-color-surface-lowered)"
+                        />
                       )}
                     </span>
                     <span className="truncate">{room.title}</span>

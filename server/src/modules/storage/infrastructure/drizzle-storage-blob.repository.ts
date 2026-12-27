@@ -169,6 +169,22 @@ export class DrizzleStorageBlobRepository implements StorageBlobRepository {
     return rows.map((row) => StorageAttachment.reconstitute(row));
   }
 
+  async hasActiveAttachmentForOwnerType(blobId: string, ownerType: string): Promise<boolean> {
+    const rows = await this.tx
+      .current()
+      .select({ id: storageAttachments.id })
+      .from(storageAttachments)
+      .where(
+        and(
+          eq(storageAttachments.blobId, blobId),
+          eq(storageAttachments.ownerType, ownerType.trim().toLowerCase()),
+          isNull(storageAttachments.deletedAt),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async softDeleteAttachmentsByOwner(
     ownerType: string,
     ownerId: string,

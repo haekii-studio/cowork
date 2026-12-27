@@ -417,7 +417,7 @@
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 25;
-  height: 56px;
+  height: calc(56px + env(safe-area-inset-top, 0px));
   padding: max(10px, env(safe-area-inset-top, 0px)) 16px 10px;
   display: flex;
   align-items: center;
@@ -437,14 +437,14 @@
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(84px + env(safe-area-inset-top, 0px));
+  height: 100%;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
     var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 1), rgba(20, 22, 27, 1))) 0%,
-    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.98), rgba(20, 22, 27, 0.98))) 62%,
-    var(--cowork-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.85), rgba(20, 22, 27, 0.85))) 80%,
+    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.96), rgba(20, 22, 27, 0.96))) 58%,
+    var(--cowork-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.72), rgba(20, 22, 27, 0.72))) 82%,
     transparent 100%
   );
 }
@@ -1439,6 +1439,29 @@
   color: var(--hkui-sys-color-text-normal);
 }
 
+.cowork-phone-profile-tab {
+  gap: 0;
+}
+
+.cowork-phone-profile-tab[data-active="true"] {
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.cowork-phone-profile-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  transition: box-shadow 150ms ease-out;
+}
+
+.cowork-phone-profile-tab[data-active="true"] .cowork-phone-profile-ring {
+  box-shadow:
+    0 0 0 2px var(--hkui-sys-color-surface-default),
+    0 0 0 3.5px var(--hkui-sys-color-brand-fill-loud);
+}
+
 .cowork-phone-tab:focus-visible,
 .cowork-phone-search-btn:focus-visible,
 .cowork-phone-more-profile:focus-visible,
@@ -1919,6 +1942,16 @@ html[data-hkui-depth="raised"] {
   --cowork-chrome-shadow-accent: var(--hkui-sys-shadow-bevel-accent);
 }
 
+/* 입체감(raised)일 때 사이드바 활성 메뉴 박스에 단정한 베벨을 적용합니다. */
+html[data-hkui-depth="raised"] :is(
+  .cowork-sb-row[data-active="true"],
+  .cowork-sb-nav-item[aria-current="page"],
+  .cowork-settings-nav-item[aria-current="page"]
+) {
+  background-color: var(--hkui-sys-color-surface-default);
+  box-shadow: var(--cowork-chrome-shadow-bevel);
+}
+
 html[data-hkui-depth="raised"][data-hkui-material="frost"] {
   --cowork-chrome-btn-bg: var(--cowork-chrome-bg);
   --cowork-chrome-shadow-m:
@@ -2045,10 +2078,9 @@ html[data-hkui-depth],
   backdrop-filter: var(--cowork-chrome-filter);
 }
 
-/* 소형 베벨/강조 요소 */
+/* 소형 베벨/강조 요소 (하단 프로필 독은 제외) */
 :is(
   .cowork-btn-secondary:not(:disabled),
-  .cowork-ws-dock-box,
   .cowork-rich-mode-btn[data-active],
   .cowork-studio-bot-item[data-active],
   .cowork-att-thumb-remove

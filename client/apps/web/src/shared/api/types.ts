@@ -135,6 +135,8 @@ export interface CursorSlice<T> {
 
 export type DeviceType = "desktop" | "mobile" | "tablet";
 
+export type AvatarArtStyle = "3d" | "2d";
+
 export interface UserView {
   id: string;
   email: string;
@@ -143,6 +145,11 @@ export interface UserView {
   phone?: string;
   birthDate?: string;
   note?: string;
+  avatarMember?: string | null;
+  avatarStyle?: AvatarArtStyle;
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
   presenceStatus?: PresenceStatus;
   statusMessage?: string;
   statusClearLabel?: string;
@@ -187,6 +194,11 @@ export interface TeamLeadView {
   email: string;
   title: string;
   isActive: boolean;
+  avatarMember?: string | null;
+  avatarStyle?: AvatarArtStyle;
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
 }
 
 export interface TeamMemberView {
@@ -196,6 +208,11 @@ export interface TeamMemberView {
   title: string;
   isActive: boolean;
   isPrimary: boolean;
+  avatarMember?: string | null;
+  avatarStyle?: AvatarArtStyle;
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
 }
 
 export interface TeamView {
@@ -665,7 +682,9 @@ export interface AssistantProfileView {
   description: string;
   avatarShape: string;
   avatarColor: string;
+  avatarStyle?: AvatarArtStyle;
   avatarUrl: string | null;
+  avatarDominantColor?: string | null;
   handle?: string | null;
   engine?: AgentEngine;
   acpEndpoint?: string;
@@ -1215,6 +1234,11 @@ export interface DirectoryUserSummary {
   displayName: string;
   title?: string;
   role: UserRole;
+  avatarMember?: string | null;
+  avatarStyle?: AvatarArtStyle;
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
   presenceStatus?: PresenceStatus;
   statusMessage?: string;
   statusClearLabel?: string;
@@ -1228,7 +1252,9 @@ export interface DirectoryBotSummary {
   description: string;
   avatarShape: string;
   avatarColor: string;
+  avatarStyle?: AvatarArtStyle;
   avatarUrl: string | null;
+  avatarDominantColor?: string | null;
   handle?: string | null;
   engine?: AgentEngine;
   acpEndpoint?: string;
@@ -1268,7 +1294,9 @@ export interface ChatRoomMemberView {
   botScope: AssistantScope | null;
   avatarShape: string | null;
   avatarColor: string | null;
+  avatarStyle?: AvatarArtStyle | null;
   avatarUrl: string | null;
+  avatarDominantColor?: string | null;
   lastReadSeq: number;
   joinedAt: string;
 }
@@ -1288,7 +1316,9 @@ export interface ChatRoomSummaryView {
   avatarLabel: string;
   avatarShape: string | null;
   avatarColor: string | null;
+  avatarStyle?: AvatarArtStyle | null;
   avatarUrl: string | null;
+  avatarDominantColor?: string | null;
   isDefaultPersonalBot: boolean;
   isDefaultChannel?: boolean;
   memberCount: number;
@@ -1388,7 +1418,9 @@ export interface ChatMessageView {
   senderName: string;
   senderAvatarShape: string | null;
   senderAvatarColor: string | null;
+  senderAvatarStyle?: AvatarArtStyle | null;
   senderAvatarUrl: string | null;
+  senderAvatarDominantColor?: string | null;
   messageKind: ChatMessageKind;
   bodyText: string;
   bodyDoc: Record<string, unknown> | null;

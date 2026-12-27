@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Spinner } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatRoomSummaryView, PublicBrandingView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
@@ -10,6 +8,7 @@ import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storag
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 import { resolveRoomPref } from "./room-prefs-adapter";
 
@@ -56,7 +55,6 @@ export function RoomListPane({
   onSelectRoom,
   onOpenNewRoom,
 }: RoomListPaneProps) {
-  const { crew } = useCoworkTheme();
   const [channelsOpen, setChannelsOpen] = useState(
     () => getHostStorageItem(CHANNELS_EXPANDED_KEY) !== "0",
   );
@@ -341,30 +339,27 @@ export function RoomListPane({
                         onClick={() => onSelectRoom(room.id)}
                       >
                         {isAgent ? (
-                          <span className="w-[38px] h-[38px] rounded-[10px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                            <BotAvatar
-                              shape={room.avatarShape ?? "robot"}
-                              color={room.avatarColor ?? "blue"}
-                              avatarUrl={room.avatarUrl}
-                              size="s"
-                              className="!w-7 !h-7"
-                            />
-                          </span>
+                          <BotAvatar
+                            shape={room.avatarShape}
+                            color={room.avatarColor}
+                            avatarStyle={room.avatarStyle}
+                            avatarUrl={room.avatarUrl}
+                            dominantColor={room.avatarDominantColor}
+                            size="s"
+                            className="!w-[38px] !h-[38px] !rounded-[10px]"
+                          />
                         ) : (
-                          <span className="relative inline-flex shrink-0">
-                            <img
-                              src={avatarPresetDataUri({
-                                crew,
-                                seed: room.peerUserId ?? room.title,
-                              })}
-                              alt=""
-                              className="w-[38px] h-[38px] rounded-full bg-surface-lowered object-cover"
-                            />
-                            <span
-                              className="absolute bottom-0 right-0 w-[10px] h-[10px] rounded-full bg-success border-2 border-[var(--hkui-sys-color-surface-default)]"
-                              aria-hidden="true"
-                            />
-                          </span>
+                          <UserAvatar
+                            seed={room.peerUserId ?? room.title}
+                            member={room.avatarShape}
+                            avatarStyle={room.avatarStyle}
+                            bgColor={room.avatarColor}
+                            avatarUrl={room.avatarUrl}
+                            dominantColor={room.avatarDominantColor}
+                            size={38}
+                            presenceColor="var(--hkui-sys-color-success-fill-loud)"
+                            presenceBorderColor="var(--hkui-sys-color-surface-default)"
+                          />
                         )}
 
                         <div className="min-w-0 flex-1 flex flex-col gap-0.5">

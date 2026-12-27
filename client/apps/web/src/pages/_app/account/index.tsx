@@ -2,8 +2,9 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Select, Textarea, TextField, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { UserAvatar } from "@/shared/ui/user-avatar";
+import { CrewAvatarPicker, type CrewAvatarValue } from "@/shared/ui/crew-avatar-picker";
+import { resolveUserAvatarSpec } from "@/shared/ui/crew-avatars";
 import {
   extractProfilePrefs,
   useMyPreferencesQuery,
@@ -12,9 +13,9 @@ import {
   type StatusPresetItem,
 } from "@/features/account";
 import {
-  PRESENCE_META,
   useMyPresence,
   useUpdateMyPresence,
+  PRESENCE_META,
 } from "@/features/workspace/presence-adapter";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -62,11 +63,9 @@ function AccountIndexPage() {
 
 function AccountMobileMenu() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { crew } = useCoworkTheme();
   const myPresence = useMyPresence();
   const navigate = useNavigate();
   const isAdmin = isAdminRole(user.role);
-  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
   const roleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
 
   const mobileTarget = (path: DenNavPath): DenNavPath =>
@@ -94,18 +93,18 @@ function AccountMobileMenu() {
 
       <div className="flex-1 pt-[68px] px-4 pb-10 flex flex-col gap-5">
         <div className="px-1.5 flex items-center gap-3">
-          <span className="relative shrink-0">
-            <img
-              src={avatarSrc}
-              alt=""
-              className="w-11 h-11 rounded-full bg-surface border border-surface"
-            />
-            <span
-              className="absolute bottom-0 right-0 w-[11px] h-[11px] rounded-full border-2 border-[var(--hkui-sys-color-surface-lowered)]"
-              style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
-              aria-hidden="true"
-            />
-          </span>
+          <UserAvatar
+            seed={user.id}
+            member={user.avatarMember}
+            avatarStyle={user.avatarStyle}
+            bgColor={user.avatarBgColor}
+            avatarUrl={user.avatarUrl}
+            dominantColor={user.avatarDominantColor}
+            size={44}
+            name={user.displayName}
+            presenceColor={PRESENCE_META[myPresence.status].color}
+            presenceBorderColor="var(--hkui-sys-color-surface-lowered)"
+          />
           <div className="flex flex-col min-w-0">
             <span className="text-[15.5px] leading-5 font-semibold tracking-[-0.02em] text-normal truncate">
               {user.displayName}
@@ -186,7 +185,6 @@ function AccountProfileStatusEditor({
   user: ReturnType<typeof useSuspenseQuery<Awaited<ReturnType<typeof coworkApi.auth.me>>>>["data"];
   savedPrefs: AccountProfilePrefs;
 }) {
-  const { crew } = useCoworkTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const myPresence = useMyPresence();
@@ -194,35 +192,72 @@ function AccountProfileStatusEditor({
   const savePreferences = useSavePreferencesMutation();
 
   const [title, setTitle] = useState(user.title ?? "");
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const initialAvatarSpec = resolveUserAvatarSpec({
+    seed: user.id,
+    member: user.avatarMember,
+    style: user.avatarStyle,
+    bgColor: user.avatarBgColor,
+  });
+  const [avatarDraft, setAvatarDraft] = useState<CrewAvatarValue>({
+    member: initialAvatarSpec.member,
+    style: initialAvatarSpec.style,
+    bgColor: initialAvatarSpec.bgColor,
+    avatarUrl: user.avatarUrl ?? null,
+    dominantColor: user.avatarDominantColor ?? null,
+  });
   const [draftPrefs, setDraftPrefs] = useState<AccountProfilePrefs>(savedPrefs);
   const [newPresetLabel, setNewPresetLabel] = useState("");
   const [newPresetClear, setNewPresetClear] = useState("1시간");
 
-  const avatarSrc = avatarPresetDataUri({ crew, seed: user.id });
   const roleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
+
+  const avatarDirty =
+    avatarDraft.member !== (user.avatarMember ?? initialAvatarSpec.member) ||
+    avatarDraft.style !== (user.avatarStyle ?? "3d") ||
+    avatarDraft.bgColor !== (user.avatarBgColor ?? initialAvatarSpec.bgColor) ||
+    avatarDraft.avatarUrl !== (user.avatarUrl ?? null) ||
+    avatarDraft.dominantColor !== (user.avatarDominantColor ?? null);
 
   const isDirty =
     title !== (user.title ?? "") ||
+    avatarDirty ||
     JSON.stringify(draftPrefs) !== JSON.stringify(savedPrefs);
 
-  const saveTitleMutation = useMutation({
-    mutationFn: (nextTitle: string) => coworkApi.auth.updateMe({ title: nextTitle }),
+  const saveProfileMutation = useMutation({
+    mutationFn: () =>
+      coworkApi.auth.updateMe({
+        title: title.trim(),
+        avatarMember: avatarDraft.member,
+        avatarStyle: avatarDraft.style,
+        avatarBgColor: avatarDraft.bgColor,
+        avatarUrl: avatarDraft.avatarUrl,
+        avatarDominantColor: avatarDraft.dominantColor,
+      }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams }),
+      ]);
     },
   });
 
   const handleSave = async () => {
     try {
-      if (title !== (user.title ?? "")) {
-        await saveTitleMutation.mutateAsync(title.trim());
+      if (title !== (user.title ?? "") || avatarDirty) {
+        await saveProfileMutation.mutateAsync();
       }
-      await savePreferences({
-        bio: draftPrefs.bio,
-        timezone: draftPrefs.timezone,
-        statusPresets: draftPrefs.statusPresets,
-      });
-      toast.show({ title: "프로필과 상태 프리셋을 저장했어요.", color: "success" });
+      if (JSON.stringify(draftPrefs) !== JSON.stringify(savedPrefs)) {
+        await savePreferences({
+          bio: draftPrefs.bio,
+          timezone: draftPrefs.timezone,
+          statusPresets: draftPrefs.statusPresets,
+        });
+      }
+      toast.show({ title: "프로필과 아바타 설정을 저장했어요.", color: "success" });
     } catch (err) {
       toast.show({
         title:
@@ -236,6 +271,13 @@ function AccountProfileStatusEditor({
 
   const handleReset = () => {
     setTitle(user.title ?? "");
+    setAvatarDraft({
+      member: initialAvatarSpec.member,
+      style: initialAvatarSpec.style,
+      bgColor: initialAvatarSpec.bgColor,
+      avatarUrl: user.avatarUrl ?? null,
+      dominantColor: user.avatarDominantColor ?? null,
+    });
     setDraftPrefs(savedPrefs);
   };
 
@@ -275,7 +317,7 @@ function AccountProfileStatusEditor({
       footer={
         <DirtyActionBar
           dirty={isDirty}
-          saving={saveTitleMutation.isPending}
+          saving={saveProfileMutation.isPending}
           onReset={handleReset}
           onSave={() => void handleSave()}
         />
@@ -283,37 +325,52 @@ function AccountProfileStatusEditor({
     >
       {/* 프로필 요약 */}
       <section aria-label="기본 프로필" className="flex flex-col gap-5">
-        <div className="flex items-center justify-between gap-4 flex-wrap pb-5 border-b border-surface">
-          <div className="flex items-center gap-4 min-w-0">
-            <span className="relative shrink-0">
-              <img
-                src={avatarSrc}
-                alt=""
-                className="w-16 h-16 rounded-full bg-surface-lowered border border-surface"
+        <div className="flex flex-col gap-4 pb-5 border-b border-surface">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-4 min-w-0">
+              <UserAvatar
+                seed={user.id}
+                member={avatarDraft.member}
+                avatarStyle={avatarDraft.style}
+                bgColor={avatarDraft.bgColor}
+                avatarUrl={avatarDraft.avatarUrl}
+                dominantColor={avatarDraft.dominantColor}
+                size={64}
+                name={user.displayName}
+                presenceColor={PRESENCE_META[myPresence.status].color}
               />
-              <span
-                className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface"
-                style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
-                aria-hidden="true"
-              />
-            </span>
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[16px] font-semibold tracking-[-0.02em] text-normal truncate">
-                {user.displayName}
-              </span>
-              <span className="text-[13px] text-quiet truncate">
-                {user.email} · {roleLabel}
-              </span>
-              {myPresence.message ? (
-                <span className="text-[12px] text-quiet truncate mt-0.5">
-                  현재 상태: {myPresence.message}
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="text-[16px] font-semibold tracking-[-0.02em] text-normal truncate">
+                  {user.displayName}
                 </span>
-              ) : null}
+                <span className="text-[13px] text-quiet truncate">
+                  {user.email} · {roleLabel}
+                </span>
+                {myPresence.message ? (
+                  <span className="text-[12px] text-quiet truncate mt-0.5">
+                    현재 상태: {myPresence.message}
+                  </span>
+                ) : null}
+              </div>
             </div>
+            <button
+              type="button"
+              className="cowork-btn-secondary h-9 px-3.5 shrink-0"
+              aria-expanded={avatarPickerOpen}
+              onClick={() => setAvatarPickerOpen((prev) => !prev)}
+            >
+              {avatarPickerOpen ? "아바타 편집 닫기" : "아바타 꾸미기"}
+            </button>
           </div>
-          <Link to="/account/display" className="cowork-btn-secondary h-9 px-3.5 shrink-0">
-            아바타 스타일 변경
-          </Link>
+
+          {avatarPickerOpen ? (
+            <CrewAvatarPicker
+              crew="bite"
+              displayName={user.displayName}
+              value={avatarDraft}
+              onChange={setAvatarDraft}
+            />
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">

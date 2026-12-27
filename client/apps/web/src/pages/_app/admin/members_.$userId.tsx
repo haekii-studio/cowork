@@ -10,8 +10,6 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
@@ -22,6 +20,7 @@ import type { MemberDetailView, RoleView, TeamView } from "@/shared/api/types";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 
 export const Route = createFileRoute("/_app/admin/members_/$userId")({
   component: AdminMemberDetailPage,
@@ -100,7 +99,6 @@ function MemberDetailEditor({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { crew } = useCoworkTheme();
 
   const initialExtras = useMemo(
     () => ({
@@ -123,7 +121,6 @@ function MemberDetailEditor({
   const [removeOpen, setRemoveOpen] = useState(false);
   const [resetSeq, setResetSeq] = useState(0);
 
-  const avatarSrc = avatarPresetDataUri({ crew, seed: member.id });
   const joinDateLabel = formatDotDate(member.createdAt);
   const teamLabel = teams.find((t) => t.id === initialTeamId)?.name ?? "미지정";
   const roleLabel =
@@ -248,10 +245,14 @@ function MemberDetailEditor({
 
         <div className="mt-2.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={avatarSrc}
-              alt=""
-              className="w-11 h-11 rounded-full object-cover bg-surface-lowered shrink-0"
+            <UserAvatar
+              seed={member.id}
+              member={member.avatarMember}
+              avatarStyle={member.avatarStyle}
+              bgColor={member.avatarBgColor}
+              avatarUrl={member.avatarUrl}
+              dominantColor={member.avatarDominantColor}
+              size={44}
             />
             <div className="flex flex-col min-w-0">
               <h1 className="text-[20px] leading-6 font-semibold tracking-[-0.025em] text-normal truncate">
@@ -295,10 +296,14 @@ function MemberDetailEditor({
         aria-label="멤버 프로필"
         className="flex md:hidden bg-surface px-5 pt-5 pb-5 border-b border-surface flex-col items-center text-center"
       >
-        <img
-          src={avatarSrc}
-          alt=""
-          className="w-[72px] h-[72px] rounded-full object-cover bg-surface-lowered shrink-0"
+        <UserAvatar
+          seed={member.id}
+          member={member.avatarMember}
+          avatarStyle={member.avatarStyle}
+          bgColor={member.avatarBgColor}
+          avatarUrl={member.avatarUrl}
+          dominantColor={member.avatarDominantColor}
+          size={72}
         />
         <h1 className="mt-3 text-[20px] leading-7 font-semibold tracking-[-0.025em] text-normal">
           {displayName || "멤버"}
@@ -575,10 +580,14 @@ function MemberDetailEditor({
         summary={
           <div className="rounded-field bg-surface-lowered px-3.5 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={avatarSrc}
-                alt=""
-                className="w-9 h-9 rounded-full object-cover bg-surface shrink-0"
+              <UserAvatar
+                seed={member.id}
+                member={member.avatarMember}
+                avatarStyle={member.avatarStyle}
+                bgColor={member.avatarBgColor}
+                avatarUrl={member.avatarUrl}
+                dominantColor={member.avatarDominantColor}
+                size={36}
               />
               <div className="flex flex-col min-w-0">
                 <span className="text-[14px] font-medium text-normal truncate">

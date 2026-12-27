@@ -91,6 +91,11 @@ function createInMemoryBlobRepo(): StorageBlobRepository & {
           (!name || a.name === name),
       );
     },
+    async hasActiveAttachmentForOwnerType(blobId: string, ownerType: string) {
+      return attachments.some(
+        (a) => a.deletedAt === null && a.blobId === blobId && a.ownerType === ownerType,
+      );
+    },
     async softDeleteAttachmentsByOwner(ownerType: string, ownerId: string, now: Date) {
       for (const a of attachments) {
         if (a.ownerType === ownerType && a.ownerId === ownerId && a.deletedAt === null) {

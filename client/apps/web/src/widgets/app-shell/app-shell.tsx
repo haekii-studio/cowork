@@ -10,8 +10,6 @@ import {
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { registerGlobalMutationErrorHandler } from "@/shared/api/query-client";
 import { clearActiveHostCredential } from "@/features/hosts";
@@ -68,7 +66,6 @@ export function AppShell({ user, children }: AppShellProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
-  const { crew } = useCoworkTheme();
   const myPresence = useMyPresence();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
@@ -101,10 +98,6 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const isAdmin = isAdminRole(user.role);
   const space = spaceOf(pathname);
-  const userAvatarSrc = useMemo(
-    () => avatarPresetDataUri({ crew, seed: user.id }),
-    [crew, user.id],
-  );
   const userRoleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
   const presenceMeta = PRESENCE_META[myPresence.status];
   const presenceLabel = myPresence.message.trim() || presenceMeta.label;
@@ -433,9 +426,14 @@ export function AppShell({ user, children }: AppShellProps) {
             floating={showPhoneBar}
             unreadNotificationCount={unreadNotificationCount}
             brandingName={branding.name}
+            userId={user.id}
             userDisplayName={user.displayName}
             userRoleLabel={userRoleLabel}
-            userAvatarSrc={userAvatarSrc}
+            userAvatarMember={user.avatarMember}
+            userAvatarStyle={user.avatarStyle}
+            userAvatarBgColor={user.avatarBgColor}
+            userAvatarUrl={user.avatarUrl}
+            userAvatarDominantColor={user.avatarDominantColor}
             presenceLabel={presenceLabel}
             presenceColor={presenceMeta.color}
             isAdmin={isAdmin}

@@ -119,9 +119,11 @@ export class MessagingPresenter {
           displayName: user?.displayName ?? "알 수 없는 사용자",
           email: user?.email ?? null,
           botScope: null,
-          avatarShape: null,
-          avatarColor: null,
-          avatarUrl: null,
+          avatarShape: user?.avatarMember ?? null,
+          avatarColor: user?.avatarBgColor ?? null,
+          avatarStyle: user?.avatarStyle ?? "3d",
+          avatarUrl: user?.avatarUrl ?? null,
+          avatarDominantColor: user?.avatarDominantColor ?? null,
           lastReadSeq: m.lastReadSeq,
           joinedAt: m.joinedAt.toISOString(),
         };
@@ -137,9 +139,11 @@ export class MessagingPresenter {
         displayName: bot?.name ?? "Cowork 에이전트",
         email: null,
         botScope: bot?.scope ?? null,
-        avatarShape: bot?.avatarShape ?? "cat",
-        avatarColor: bot?.avatarColor ?? "emerald",
+        avatarShape: bot?.avatarShape ?? "asterisk",
+        avatarColor: bot?.avatarColor ?? "#7C5CE7",
+        avatarStyle: bot?.avatarStyle ?? "3d",
         avatarUrl: bot?.avatarUrl ?? null,
+        avatarDominantColor: bot?.avatarDominantColor ?? null,
         lastReadSeq: m.lastReadSeq,
         joinedAt: m.joinedAt.toISOString(),
       };
@@ -160,7 +164,9 @@ export class MessagingPresenter {
     let avatarLabel: string;
     let avatarShape: string | null = null;
     let avatarColor: string | null = null;
+    let avatarStyle: "3d" | "2d" | null = null;
     let avatarUrl: string | null = null;
+    let avatarDominantColor: string | null = null;
     let isDefaultPersonalBot = false;
     let peerUserId: string | null = null;
 
@@ -169,9 +175,11 @@ export class MessagingPresenter {
       const bot = botId ? bots.get(botId) : undefined;
       title = bot?.name ?? (room.name || "Cowork 에이전트");
       avatarLabel = title.slice(0, 1);
-      avatarShape = bot?.avatarShape ?? "cat";
-      avatarColor = bot?.avatarColor ?? "emerald";
+      avatarShape = bot?.avatarShape ?? "asterisk";
+      avatarColor = bot?.avatarColor ?? "#7C5CE7";
+      avatarStyle = bot?.avatarStyle ?? "3d";
       avatarUrl = bot?.avatarUrl ?? null;
+      avatarDominantColor = bot?.avatarDominantColor ?? null;
       isDefaultPersonalBot = Boolean(bot && bot.scope === "personal" && bot.isDefault);
     } else if (room.kind === "dm") {
       const peer = activeMembers.find(
@@ -181,6 +189,11 @@ export class MessagingPresenter {
       const peerUser = peerUserId ? users.get(peerUserId) : undefined;
       title = peerUser?.displayName ?? "대화 상대";
       avatarLabel = title.slice(0, 1);
+      avatarShape = peerUser?.avatarMember ?? null;
+      avatarColor = peerUser?.avatarBgColor ?? null;
+      avatarStyle = peerUser?.avatarStyle ?? "3d";
+      avatarUrl = peerUser?.avatarUrl ?? null;
+      avatarDominantColor = peerUser?.avatarDominantColor ?? null;
     } else {
       title = room.name || "그룹 대화";
       avatarLabel = title.slice(0, 1);
@@ -203,7 +216,9 @@ export class MessagingPresenter {
       avatarLabel,
       avatarShape,
       avatarColor,
+      avatarStyle,
       avatarUrl,
+      avatarDominantColor,
       isDefaultPersonalBot,
       isDefaultChannel: room.isDefaultChannel(),
       memberCount: activeMembers.length,
@@ -279,7 +294,9 @@ export class MessagingPresenter {
         senderName: sender.name,
         senderAvatarShape: sender.avatarShape,
         senderAvatarColor: sender.avatarColor,
+        senderAvatarStyle: sender.avatarStyle,
         senderAvatarUrl: sender.avatarUrl,
+        senderAvatarDominantColor: sender.avatarDominantColor,
         messageKind: msg.messageKind,
         bodyText: msg.deletedAt ? "" : msg.bodyText,
         bodyDoc: msg.deletedAt ? null : msg.bodyDoc,
@@ -312,26 +329,39 @@ export class MessagingPresenter {
     name: string;
     avatarShape: string | null;
     avatarColor: string | null;
+    avatarStyle: "3d" | "2d" | null;
     avatarUrl: string | null;
+    avatarDominantColor: string | null;
   } {
     if (msg.senderType === "system") {
-      return { name: "시스템", avatarShape: null, avatarColor: null, avatarUrl: null };
+      return {
+        name: "시스템",
+        avatarShape: null,
+        avatarColor: null,
+        avatarStyle: null,
+        avatarUrl: null,
+        avatarDominantColor: null,
+      };
     }
     if (msg.senderType === "bot" && msg.senderBotId) {
       const bot = bots.get(msg.senderBotId);
       return {
         name: bot?.name ?? "Cowork 에이전트",
-        avatarShape: bot?.avatarShape ?? "cat",
-        avatarColor: bot?.avatarColor ?? "emerald",
+        avatarShape: bot?.avatarShape ?? "asterisk",
+        avatarColor: bot?.avatarColor ?? "#7C5CE7",
+        avatarStyle: bot?.avatarStyle ?? "3d",
         avatarUrl: bot?.avatarUrl ?? null,
+        avatarDominantColor: bot?.avatarDominantColor ?? null,
       };
     }
     const user = msg.senderUserId ? users.get(msg.senderUserId) : undefined;
     return {
       name: user?.displayName ?? "사용자",
-      avatarShape: null,
-      avatarColor: null,
-      avatarUrl: null,
+      avatarShape: user?.avatarMember ?? null,
+      avatarColor: user?.avatarBgColor ?? null,
+      avatarStyle: user?.avatarStyle ?? "3d",
+      avatarUrl: user?.avatarUrl ?? null,
+      avatarDominantColor: user?.avatarDominantColor ?? null,
     };
   }
 

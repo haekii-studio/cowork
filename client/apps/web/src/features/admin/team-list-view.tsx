@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -58,7 +57,6 @@ export function TeamListView({
   onSiblingDrop,
 }: TeamListViewProps) {
   const navigate = useNavigate();
-  const { crew } = useCoworkTheme();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
 
@@ -270,13 +268,14 @@ export function TeamListView({
                     <td>
                       {team.leadUser ? (
                         <div className="flex items-center gap-2 min-w-0">
-                          <img
-                            src={avatarPresetDataUri({
-                              crew,
-                              seed: team.leadUser.email || team.leadUser.id,
-                            })}
-                            alt=""
-                            className="w-6 h-6 rounded-full object-cover shrink-0 bg-surface-lowered"
+                          <UserAvatar
+                            seed={team.leadUser.email || team.leadUser.id}
+                            member={team.leadUser.avatarMember}
+                            avatarStyle={team.leadUser.avatarStyle}
+                            bgColor={team.leadUser.avatarBgColor}
+                            avatarUrl={team.leadUser.avatarUrl}
+                            dominantColor={team.leadUser.avatarDominantColor}
+                            size={24}
                           />
                           <span className="text-[12.5px] font-medium text-normal truncate">
                             {team.leadUser.displayName}
@@ -292,15 +291,17 @@ export function TeamListView({
                         {team.members.length > 0 ? (
                           <div className="flex items-center -space-x-1 shrink-0">
                             {team.members.slice(0, 4).map((m) => (
-                              <img
+                              <UserAvatar
                                 key={m.userId}
-                                src={avatarPresetDataUri({
-                                  crew,
-                                  seed: m.email || m.userId,
-                                })}
-                                alt={m.displayName}
-                                title={m.isPrimary ? m.displayName : `${m.displayName} (겸직)`}
-                                className="w-7 h-7 rounded-full object-cover ring-2 ring-[var(--hkui-sys-color-surface-default)] bg-surface-lowered"
+                                seed={m.email || m.userId}
+                                member={m.avatarMember}
+                                avatarStyle={m.avatarStyle}
+                                bgColor={m.avatarBgColor}
+                                avatarUrl={m.avatarUrl}
+                                dominantColor={m.avatarDominantColor}
+                                size={28}
+                                name={m.displayName}
+                                className="ring-2 ring-[var(--hkui-sys-color-surface-default)] rounded-full"
                               />
                             ))}
                           </div>
@@ -516,14 +517,16 @@ export function TeamListView({
                       {team.members.length > 0 ? (
                         <div className="flex items-center -space-x-1">
                           {team.members.slice(0, 2).map((m) => (
-                            <img
+                            <UserAvatar
                               key={m.userId}
-                              src={avatarPresetDataUri({
-                                crew,
-                                seed: m.email || m.userId,
-                              })}
-                              alt=""
-                              className="w-6 h-6 rounded-full object-cover ring-2 ring-[var(--hkui-sys-color-surface-default)] bg-surface-lowered"
+                              seed={m.email || m.userId}
+                              member={m.avatarMember}
+                              avatarStyle={m.avatarStyle}
+                              bgColor={m.avatarBgColor}
+                              avatarUrl={m.avatarUrl}
+                              dominantColor={m.avatarDominantColor}
+                              size={24}
+                              className="ring-2 ring-[var(--hkui-sys-color-surface-default)] rounded-full"
                             />
                           ))}
                         </div>

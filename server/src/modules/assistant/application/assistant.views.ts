@@ -78,7 +78,9 @@ export interface AssistantProfileView {
   description: string;
   avatarShape: string;
   avatarColor: string;
+  avatarStyle: "3d" | "2d";
   avatarUrl: string | null;
+  avatarDominantColor: string | null;
   handle: string | null;
   engine: AgentEngine;
   acpEndpoint: string;

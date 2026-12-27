@@ -45,6 +45,22 @@ export class CreateUserRequest extends createZodDto(
   }),
 ) {}
 
+const avatarUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (val) =>
+      /^\/api\/v1\/media\/avatars\/[0-9a-f-]{36}(\?variant=(thumb_400|display_1280)\.webp)?$/i.test(
+        val,
+      ) ||
+      /^\/api\/v1\/(catalog|feed)\/media\/[0-9a-f-]+\.(png|jpg|webp|gif)$/i.test(val) ||
+      /^https?:\/\/\S+$/i.test(val),
+    "올바른 아바타 이미지 경로 또는 URL이어야 합니다.",
+  );
+
+const hexColorSchema = z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/, "올바른 HEX 색상(#RRGGBB)을 입력하세요.");
+
 export class UpdateMyProfileRequest extends createZodDto(
   z.object({
     displayName: z.string().trim().min(1).max(80).optional(),
@@ -52,6 +68,11 @@ export class UpdateMyProfileRequest extends createZodDto(
     phone: z.string().trim().max(40).optional(),
     birthDate: z.string().trim().max(20).optional(),
     note: z.string().trim().max(1000).optional(),
+    avatarMember: z.enum(["donut", "cheese", "onigiri", "pudding", "mochi"]).nullable().optional(),
+    avatarStyle: z.enum(["3d", "2d"]).optional(),
+    avatarBgColor: hexColorSchema.nullable().optional(),
+    avatarUrl: avatarUrlSchema.nullable().optional(),
+    avatarDominantColor: hexColorSchema.nullable().optional(),
   }),
 ) {}
 

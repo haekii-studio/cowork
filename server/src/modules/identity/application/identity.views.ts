@@ -45,6 +45,11 @@ export interface UserView {
   phone?: string;
   birthDate?: string;
   note?: string;
+  avatarMember?: string | null;
+  avatarStyle?: "3d" | "2d";
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
   presenceStatus?: "online" | "away" | "dnd" | "offline";
   statusMessage?: string;
   statusClearLabel?: string;
@@ -89,6 +94,11 @@ export interface TeamLeadView {
   email: string;
   title: string;
   isActive: boolean;
+  avatarMember?: string | null;
+  avatarStyle?: "3d" | "2d";
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
 }
 
 export interface TeamMemberView {
@@ -98,6 +108,11 @@ export interface TeamMemberView {
   title: string;
   isActive: boolean;
   isPrimary: boolean;
+  avatarMember?: string | null;
+  avatarStyle?: "3d" | "2d";
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
 }
 
 export interface TeamView {
@@ -334,6 +349,11 @@ export interface OAuthUserInfoView {
   phone?: string;
   birthDate?: string;
   note?: string;
+  avatarMember?: string | null;
+  avatarStyle?: "3d" | "2d";
+  avatarBgColor?: string | null;
+  avatarUrl?: string | null;
+  avatarDominantColor?: string | null;
   presenceStatus?: "online" | "away" | "dnd" | "offline";
   statusMessage?: string;
   statusClearLabel?: string;

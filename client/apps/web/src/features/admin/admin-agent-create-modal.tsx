@@ -9,11 +9,10 @@ import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import {
-  BOT_AVATAR_COLORS,
-  BOT_AVATAR_SHAPES,
-  BotAvatar,
-  resolveBotColorHex,
-} from "@/shared/ui/bot-avatar";
+  CrewAvatarPicker,
+  type CrewAvatarValue,
+} from "@/shared/ui/crew-avatar-picker";
+import { pickGlyphMemberBySeed } from "@/shared/ui/crew-avatars";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
@@ -38,16 +37,26 @@ export function AdminAgentCreateModal({
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [description, setDescription] = useState("");
-  const [color, setColor] = useState("blue");
-  const [shape, setShape] = useState("cat");
+  const [avatar, setAvatar] = useState<CrewAvatarValue>({
+    member: "asterisk",
+    style: "3d",
+    bgColor: "#7C5CE7",
+    avatarUrl: null,
+    dominantColor: null,
+  });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const reset = () => {
     setName("");
     setHandle("");
     setDescription("");
-    setColor("blue");
-    setShape("cat");
+    setAvatar({
+      member: pickGlyphMemberBySeed(`agent-${Date.now()}`),
+      style: "3d",
+      bgColor: "#7C5CE7",
+      avatarUrl: null,
+      dominantColor: null,
+    });
     setErrorMessage(null);
   };
 
@@ -63,8 +72,11 @@ export function AdminAgentCreateModal({
         scope: "org",
         name: name.trim(),
         description: description.trim(),
-        avatarShape: shape,
-        avatarColor: color,
+        avatarShape: avatar.member,
+        avatarColor: avatar.bgColor,
+        avatarStyle: avatar.style,
+        avatarUrl: avatar.avatarUrl,
+        avatarDominantColor: avatar.dominantColor,
         handle: handle.trim() ? normalizeAgentHandle(handle, "agent") : defaults.handle,
         engine: defaults.engine,
         acpEndpoint: defaults.acpEndpoint,
@@ -96,8 +108,6 @@ export function AdminAgentCreateModal({
     }
     createMutation.mutate();
   };
-
-  const hex = resolveBotColorHex(color);
 
   const content = (
     <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
@@ -143,67 +153,13 @@ export function AdminAgentCreateModal({
           </div>
         ) : null}
 
-        <div className="rounded-[12px] border border-surface cowork-dot-stage p-4 flex items-center gap-4">
-          <div className="relative w-[68px] h-[68px] flex items-center justify-center shrink-0">
-            <div
-              className="absolute inset-0 rounded-full transition-colors"
-              style={{ backgroundColor: `${hex}1a` }}
-            />
-            <BotAvatar shape={shape} color={color} size="m" mood="idle" className="relative z-10" />
-          </div>
-          <div className="flex-1 min-w-0 flex flex-col gap-2">
-            <div className="grid grid-cols-5 gap-1.5">
-              {BOT_AVATAR_COLORS.map((c) => {
-                const selected = color === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-label={c.label}
-                    aria-pressed={selected}
-                    onClick={() => setColor(c.id)}
-                    className={
-                      selected
-                        ? "h-6 rounded-[6px] ring-2 ring-offset-1 ring-brand inline-flex items-center justify-center"
-                        : "h-6 rounded-[6px] inline-flex items-center justify-center hover:opacity-90"
-                    }
-                    style={{ backgroundColor: c.fill }}
-                  >
-                    {selected ? (
-                      <Icon
-                        name="check"
-                        size={12}
-                        className={c.id === "amber" ? "text-normal" : "text-white"}
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-8 gap-1">
-              {BOT_AVATAR_SHAPES.slice(0, 8).map((s) => {
-                const selected = shape === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    title={s.label}
-                    aria-label={`${s.label} 실루엣`}
-                    aria-pressed={selected}
-                    onClick={() => setShape(s.id)}
-                    className={
-                      selected
-                        ? "h-7 rounded-[6px] bg-brand-quiet border border-brand flex items-center justify-center"
-                        : "h-7 rounded-[6px] bg-surface border border-surface flex items-center justify-center hover:bg-surface-lowered"
-                    }
-                  >
-                    <BotAvatar shape={s.id} color={color} size="xs" silhouetteOnly />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <CrewAvatarPicker
+          crew="glyph"
+          compact
+          displayName={name || "새 에이전트"}
+          value={avatar}
+          onChange={setAvatar}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 min-w-0">

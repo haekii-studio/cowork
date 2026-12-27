@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Combobox, ModalDialog, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
-import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   buildTeamComboboxOptions,
   buildUserComboboxOptions,
@@ -24,6 +22,7 @@ import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon, type IconName } from "@/shared/ui/icon";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 
 export const Route = createFileRoute("/_app/admin/teams_/$teamId")({
   beforeLoad: ({ params }) => {
@@ -78,7 +77,6 @@ function AdminTeamDetailPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const isMobile = useIsMobile();
-  const { crew } = useCoworkTheme();
 
   const teamsQuery = useQuery({
     queryKey: coworkQueryKeys.teams,
@@ -357,10 +355,14 @@ function AdminTeamDetailPage() {
           availableMembers.map((user) => (
             <div key={user.id} className="py-2.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src={avatarPresetDataUri({ crew, seed: user.email || user.id })}
-                  alt=""
-                  className="w-9 h-9 rounded-full object-cover shrink-0 bg-surface-lowered"
+                <UserAvatar
+                  seed={user.email || user.id}
+                  member={user.avatarMember}
+                  avatarStyle={user.avatarStyle}
+                  bgColor={user.avatarBgColor}
+                  avatarUrl={user.avatarUrl}
+                  dominantColor={user.avatarDominantColor}
+                  size={36}
                 />
                 <div className="flex flex-col min-w-0">
                   <span className="text-[14px] font-medium text-normal truncate">
@@ -641,10 +643,14 @@ function AdminTeamDetailPage() {
                     className="py-2.5 flex items-center justify-between gap-2.5 md:gap-3"
                   >
                     <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
-                      <img
-                        src={avatarPresetDataUri({ crew, seed: member.email || member.userId })}
-                        alt=""
-                        className="w-9 h-9 rounded-full object-cover shrink-0 bg-surface-lowered"
+                      <UserAvatar
+                        seed={member.email || member.userId}
+                        member={member.avatarMember}
+                        avatarStyle={member.avatarStyle}
+                        bgColor={member.avatarBgColor}
+                        avatarUrl={member.avatarUrl}
+                        dominantColor={member.avatarDominantColor}
+                        size={36}
                       />
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
