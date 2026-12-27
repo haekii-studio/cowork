@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { AuthPrincipal } from "../../identity";
 import type { BrandingFacade, PublicBrandingView } from "../branding.facade";
 import { BrandingService } from "./branding.service";
 
@@ -8,6 +9,13 @@ export class BrandingFacadeImpl implements BrandingFacade {
 
   getPublicBranding(): Promise<PublicBrandingView> {
     return this.service.getPublicBranding();
+  }
+
+  updateBranding(
+    principal: AuthPrincipal,
+    input: { name?: string; tagline?: string; themeColor?: string },
+  ): Promise<PublicBrandingView> {
+    return this.service.updateBranding(principal, input);
   }
 
   renderSpaHtml(templateHtml: string): Promise<string> {

@@ -16,6 +16,12 @@ export interface ChatMessageRepository {
     afterSeq: number;
     limit: number;
   }): Promise<ChatMessage[]>;
+  listMessagesBySeqRange?(params: {
+    roomId: string;
+    afterSeq: number;
+    upToSeq: number;
+    limit: number;
+  }): Promise<ChatMessage[]>;
   saveMessage(message: ChatMessage): Promise<void>;
 
   findAttachmentById(attachmentId: string): Promise<ChatAttachment | null>;

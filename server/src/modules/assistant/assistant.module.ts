@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { BrandingModule } from "../branding";
 import { CatalogModule } from "../catalog";
 import { FeedModule } from "../feed";
 import { IdentityModule } from "../identity";
@@ -26,7 +27,14 @@ import { RoutingAgentRuntime } from "./infrastructure/routing-agent.runtime";
 import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
 
 @Module({
-  imports: [IdentityModule, NotificationsModule, OntologyModule, CatalogModule, FeedModule],
+  imports: [
+    IdentityModule,
+    BrandingModule,
+    NotificationsModule,
+    OntologyModule,
+    CatalogModule,
+    FeedModule,
+  ],
   controllers: [AssistantController, LlmProviderController],
   providers: [
     { provide: LLM_PROVIDER_REPOSITORY, useClass: DrizzleLlmProviderRepository },

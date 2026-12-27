@@ -59,6 +59,28 @@ export class AssistantFacadeImpl implements AssistantFacade {
     return this.assistantService.deleteRoomMemoryByRoom(roomId, memoryId);
   }
 
+  updateBotProfile(
+    actor: { userId: string; email: string; displayName: string; role: "owner" | "admin" | "member" },
+    botId: string,
+    patch: {
+      name?: string;
+      description?: string;
+      systemInstructions?: string;
+      preferredModel?: string | null;
+    },
+  ): Promise<BotSummary> {
+    return this.assistantService.updateBotProfileForApproval(actor, botId, patch);
+  }
+
+  summarizeConversation(params: {
+    botId: string;
+    existingSummary: string;
+    messages: ReadonlyArray<{ speaker: string; content: string }>;
+    maxChars?: number;
+  }): Promise<string> {
+    return this.assistantService.summarizeConversationForMessaging(params);
+  }
+
   runBotTurn(input: BotTurnInput): Promise<BotTurnResult> {
     return this.assistantService.runBotTurnForMessaging(input);
   }

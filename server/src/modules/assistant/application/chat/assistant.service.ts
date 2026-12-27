@@ -871,6 +871,111 @@ export class AssistantService {
     return AssistantService.toBotSummary(profile);
   }
 
+  async updateBotProfileForApproval(
+    actor: { userId: string; email: string; displayName: string; role: "owner" | "admin" | "member" },
+    botId: string,
+    patch: {
+      name?: string;
+      description?: string;
+      systemInstructions?: string;
+      preferredModel?: string | null;
+    },
+  ): Promise<BotSummary> {
+    const principal: AuthPrincipal = {
+      userId: actor.userId,
+      email: actor.email,
+      displayName: actor.displayName,
+      role: actor.role,
+      authType: "session",
+      scopes: [],
+      allowedProjectIds: null,
+    };
+    const profile = await this.loadManageableBotOrThrow(principal, botId);
+    profile.update({
+      name: patch.name,
+      description: patch.description,
+      systemInstructions: patch.systemInstructions,
+      preferredModel: patch.preferredModel,
+      now: this.clock.now(),
+    });
+    await this.tx.inWriteTx(() => this.repo.saveProfile(profile));
+    return AssistantService.toBotSummary(profile);
+  }
+
+  async summarizeConversationForMessaging(params: {
+    botId: string;
+    existingSummary: string;
+    messages: ReadonlyArray<{ speaker: string; content: string }>;
+    maxChars?: number;
+  }): Promise<string> {
+    const maxChars = params.maxChars ?? 1200;
+    const deterministicFallback = (): string => {
+      const lines = params.messages.map((m) => {
+        const compact = m.content.replace(/\s+/g, " ").trim().slice(0, 140);
+        return `- ${m.speaker}: ${compact}${m.content.length > 140 ? "…" : ""}`;
+      });
+      const combined = [params.existingSummary.trim(), ...lines].filter(Boolean).join("\n");
+      return combined.length > maxChars
+        ? `…\n${combined.slice(combined.length - maxChars)}`
+        : combined;
+    };
+
+    if (params.messages.length === 0) {
+      return params.existingSummary.trim();
+    }
+
+    const profile = await this.tx.inReadTx(() => this.repo.findProfileById(params.botId));
+    if (!profile) {
+      return deterministicFallback();
+    }
+
+    let llm: AgentLlmConfig | null;
+    try {
+      const cfg = await this.resolveRuntimeConfigOrThrow(profile);
+      llm = cfg.llm;
+    } catch {
+      return deterministicFallback();
+    }
+    if (!llm) {
+      return deterministicFallback();
+    }
+
+    const transcript = params.messages
+      .map((m) => `${m.speaker}: ${m.content.replace(/\s+/g, " ").trim().slice(0, 360)}`)
+      .join("\n");
+
+    const prompt = [
+      params.existingSummary.trim()
+        ? `기존 누적 요약:\n${params.existingSummary.trim()}`
+        : "",
+      `새로 압축할 이전 대화:\n${transcript}`,
+      `위 내용을 한국어 불릿으로 간결하게 통합 요약하세요. 합의된 결정 사항, 진행 중인 작업, 중요한 사실·선호를 보존하고 잡담은 버리세요. 반드시 ${maxChars}자 이내로 출력하세요.`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    try {
+      let summary = "";
+      for await (const event of this.runtime.streamTurn({
+        llm,
+        externalWorker: null,
+        instructions: "당신은 대화 압축 요약기입니다. 사실만 간결한 한국어 불릿으로 정리하세요.",
+        messages: [{ role: "user", content: prompt }],
+        tools: [],
+        maxSteps: 1,
+      })) {
+        if (event.type === "text-delta") {
+          summary += event.text;
+        }
+      }
+      const trimmed = summary.trim();
+      if (!trimmed) return deterministicFallback();
+      return trimmed.length > maxChars ? `${trimmed.slice(0, maxChars)}…` : trimmed;
+    } catch {
+      return deterministicFallback();
+    }
+  }
+
   async runBotTurnForMessaging(input: BotTurnInput): Promise<BotTurnResult> {
     const principal: AuthPrincipal = {
       userId: input.actor.userId,
@@ -1024,7 +1129,46 @@ export class AssistantService {
         }
       }
 
-      const contentToSave = fullText.trim() || "요청을 처리했습니다.";
+      const toolCallsList = Array.from(toolCallsById.values());
+      const hasApprovalPending = toolCallsList.some((tc) => tc.status === "approval_required");
+
+      // 도구만 반복 호출하고 최종 텍스트를 비운 경우 도구 없이 1회 합성 답변을 생성합니다.
+      if (!fullText.trim() && toolCallsList.length > 0 && !hasApprovalPending && llm) {
+        try {
+          const toolDigest = toolCallsList
+            .map((tc) => `- ${tc.toolName} (${tc.status}): ${tc.resultPreview || "결과 없음"}`)
+            .join("\n");
+          for await (const synthEvent of this.runtime.streamTurn({
+            llm,
+            externalWorker: null,
+            instructions:
+              "방금 도구 실행 결과를 바탕으로 사용자에게 자연스럽고 간결한 한국어 답변을 작성하세요. 관련 데이터가 없으면 솔직히 안내하고 다음 행동을 제안하세요.",
+            messages: [
+              ...input.messages.slice(-4),
+              {
+                role: "user",
+                content: `[도구 실행 요약]\n${toolDigest}\n위 결과를 근거로 간결하게 최종 답변해 주세요.`,
+              },
+            ],
+            tools: [],
+            maxSteps: 1,
+            abortSignal: input.abortSignal,
+          })) {
+            if (synthEvent.type === "text-delta") {
+              fullText += synthEvent.text;
+              input.onTextDelta?.(synthEvent.text);
+            }
+          }
+        } catch {
+          // 합성 실패 시 아래 자연어 폴백 문구로 안전하게 마무리합니다.
+        }
+      }
+
+      const contentToSave =
+        fullText.trim() ||
+        (hasApprovalPending
+          ? "요청하신 작업의 승인 카드를 만들었어요. 내용을 확인한 뒤 승인 또는 거절해 주세요."
+          : "요청을 확인했지만 관련 데이터를 찾지 못했어요. 구체적인 대상이나 작업을 알려 주시면 바로 도와드릴게요.");
       const promptApproxText =
         instructions + "\n" + input.messages.map((m) => m.content).join("\n");
       const inputTokens =
@@ -1050,7 +1194,7 @@ export class AssistantService {
 
       return {
         text: contentToSave,
-        toolCalls: Array.from(toolCallsById.values()),
+        toolCalls: toolCallsList,
         modelUsed,
         billingSource: "org",
         inputTokens,
