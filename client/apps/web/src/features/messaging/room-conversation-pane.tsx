@@ -28,6 +28,7 @@ import type {
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { generateUuid } from "@/shared/lib/random-uuid";
 import { Icon } from "@/shared/ui/icon";
 import {
   AttachmentUploadQueue,
@@ -356,7 +357,7 @@ export function RoomConversationPane({
           });
           continue;
         }
-        const localId = crypto.randomUUID();
+        const localId = generateUuid();
         const previewUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
         setStagedUploads((prev) => [
           ...prev,
@@ -448,16 +449,24 @@ export function RoomConversationPane({
       });
       stuckToBottomRef.current = true;
 
-      await onSendMessage({
-        bodyText: payload.bodyText,
-        bodyDoc: payload.bodyText.trim() ? payload.bodyDoc : null,
-        mentions: payload.mentions,
-        attachmentIds: ready.map((a) => a.id),
-        attachmentsPreview: ready,
-        replyTo: currentReply,
-      });
+      try {
+        await onSendMessage({
+          bodyText: payload.bodyText,
+          bodyDoc: payload.bodyText.trim() ? payload.bodyDoc : null,
+          mentions: payload.mentions,
+          attachmentIds: ready.map((a) => a.id),
+          attachmentsPreview: ready,
+          replyTo: currentReply,
+        });
+      } catch (err) {
+        toast.show({
+          title: "메시지를 보내지 못했어요.",
+          description: err instanceof Error ? err.message : undefined,
+          color: "danger",
+        });
+      }
     },
-    [uploadingCount, stagedUploads, replyTo, onSendMessage],
+    [uploadingCount, stagedUploads, replyTo, onSendMessage, toast],
   );
 
   const handleToggleBookmark = useCallback(

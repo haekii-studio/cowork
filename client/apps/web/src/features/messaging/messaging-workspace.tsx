@@ -33,6 +33,7 @@ import type {
   MessagingWsEvent,
 } from "@/shared/api/types";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { generateUuid } from "@/shared/lib/random-uuid";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
 import {
@@ -726,7 +727,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           });
           return;
         }
-        const runId = crypto.randomUUID();
+        const runId = generateUuid();
         const tempUserMsgId = `local-run-user:${runId}`;
         const currentList = activeMessagesRef.current;
         const maxConfirmedSeq = currentList.reduce(
@@ -827,7 +828,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         return;
       }
 
-      const clientMsgId = crypto.randomUUID();
+      const clientMsgId = generateUuid();
       const currentList = activeMessagesRef.current;
       const maxConfirmedSeq = currentList.reduce(
         (acc, m) => (m.seq < 1_000_000 ? Math.max(acc, m.seq) : acc),

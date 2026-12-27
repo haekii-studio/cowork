@@ -432,7 +432,7 @@
   box-sizing: border-box;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
-  border: 1px solid var(--cowork-panel-glass-border);
+  border: 1px solid var(--cowork-chrome-border, var(--hkui-sys-color-surface-border));
   background-color: var(--cowork-panel-glass-bg);
   background-image: var(--cowork-panel-glass-sheen);
   box-shadow: var(--cowork-panel-glass-shadow);
@@ -10567,7 +10567,7 @@
   padding: 4px 6px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
-  border: 1px solid var(--cowork-panel-glass-border);
+  border: 1px solid var(--cowork-chrome-border, var(--hkui-sys-color-surface-border));
   background-color: light-dark(
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent),
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 90%, transparent)
@@ -10686,7 +10686,7 @@
   overscroll-behavior: contain;
   border-radius: var(--hkui-sys-radius-box);
   corner-shape: squircle;
-  border: 1px solid var(--cowork-panel-glass-border);
+  border: 1px solid var(--cowork-chrome-border, var(--hkui-sys-color-surface-border));
   background-color: light-dark(
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 94%, transparent),
     color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent)
@@ -11839,7 +11839,7 @@
   padding: 3px 5px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
-  border: 1px solid var(--cowork-panel-glass-border);
+  border: 1px solid var(--cowork-chrome-border, var(--hkui-sys-color-surface-border));
   background-color: var(--cowork-panel-glass-bg);
   background-image: var(--cowork-panel-glass-sheen);
   box-shadow: var(--cowork-panel-glass-shadow);
@@ -12326,7 +12326,7 @@
   padding: 6px 14px;
   border-radius: var(--hkui-sys-radius-pill);
   corner-shape: round;
-  border: 1px solid var(--cowork-panel-glass-border);
+  border: 1px solid var(--cowork-chrome-border, var(--hkui-sys-color-surface-border));
   background-color: var(--cowork-panel-glass-bg);
   background-image: var(--cowork-panel-glass-sheen);
   color: var(--hkui-sys-color-text-normal);

@@ -1767,6 +1767,9 @@ html[data-hkui-depth="raised"][data-hkui-material="glass"] {
 }
 
 /* 레거시 --cowork-glass-* 지역 변수도 전역 크롬 변수로 일괄 연결 */
+:root,
+html[data-hkui-material],
+html[data-hkui-depth],
 :is(
   .cowork-page-frame,
   .hkui-modal-dialog:not(.cowork-cmd-dialog),

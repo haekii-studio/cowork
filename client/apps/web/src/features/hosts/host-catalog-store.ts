@@ -7,6 +7,7 @@ import type {
 } from "@cowork/desktop-contract";
 import { queryClient } from "@/app/providers/query-client";
 import { setActiveHostRuntime } from "@/shared/api/host-connection";
+import { generateUuid } from "@/shared/lib/random-uuid";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 
 export interface HostMismatchNotice {
@@ -117,7 +118,7 @@ function ensureDeviceId(catalog: ConnectionCatalogDocument): ConnectionCatalogDo
   if (catalog.deviceId) return catalog;
   return {
     ...catalog,
-    deviceId: crypto.randomUUID(),
+    deviceId: generateUuid(),
   };
 }
 
@@ -207,7 +208,7 @@ export async function saveProbedHostAndActivate(input: {
   const existing = Object.values(base.profiles).find(
     (p) => p.hostId === input.branding.hostId,
   );
-  const connectionId = existing?.connectionId ?? crypto.randomUUID();
+  const connectionId = existing?.connectionId ?? generateUuid();
   const profile: HostProfile = {
     connectionId,
     hostId: input.branding.hostId,
