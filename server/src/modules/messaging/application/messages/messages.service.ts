@@ -321,6 +321,7 @@ export class MessagesService {
         bots: botCandidates,
         primaryBotId: writeResult.room.primaryBotId,
         defaultBotIds: writeResult.room.defaultBotIds,
+        replyToBotId: writeResult.replyTarget?.senderBotId ?? null,
       });
       for (const trigger of triggers) {
         this.botOrchestrator.triggerReplyInBackground({

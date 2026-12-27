@@ -87,6 +87,7 @@ export function useProviderUpdateItem(kind: LocalProviderKind): ProviderUpdateIt
 export interface PendingUpdateSummary {
   total: number;
   appAvailable: boolean;
+  appNeedsDownload: boolean;
   appDownloaded: boolean;
   providerKinds: LocalProviderKind[];
 }
@@ -98,12 +99,14 @@ export function getPendingUpdateSummary(
     return {
       total: 0,
       appAvailable: false,
+      appNeedsDownload: false,
       appDownloaded: false,
       providerKinds: [],
     };
   }
   const appDownloaded = snapshot.app.status === "downloaded";
-  const appAvailable = snapshot.app.status === "available" || appDownloaded;
+  const appNeedsDownload = snapshot.app.status === "available";
+  const appAvailable = appNeedsDownload || appDownloaded;
   const providerKinds: LocalProviderKind[] = [];
   for (const kind of ["claude", "codex", "antigravity"] as const) {
     if (snapshot.providers[kind]?.status === "update_available") {
@@ -113,6 +116,7 @@ export function getPendingUpdateSummary(
   return {
     total: (appAvailable ? 1 : 0) + providerKinds.length,
     appAvailable,
+    appNeedsDownload,
     appDownloaded,
     providerKinds,
   };

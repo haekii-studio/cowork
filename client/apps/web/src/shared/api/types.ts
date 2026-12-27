@@ -1450,6 +1450,9 @@ export type MessagingWsEvent =
       runId: string;
       botId: string;
       botName: string;
+      botAvatarShape?: string | null;
+      botAvatarColor?: string | null;
+      botAvatarUrl?: string | null;
       triggerType?: "dm" | "mention" | "schedule";
     }
   | { type: "bot.delta"; roomId: string; runId: string; botId: string; text: string }

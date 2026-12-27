@@ -74,7 +74,11 @@ import type {
 
 @Injectable()
 export class GitConnectionService {
+  private static readonly ERROR_BACKOFF_MIN_SECONDS = 300;
+
   private readonly logger = new Logger(GitConnectionService.name);
+  private readonly lastPolledAtMs = new Map<string, number>();
+  private readonly failedStreakByRepo = new Map<string, number>();
 
   constructor(
     @Inject(GIT_CONNECTION_REPOSITORY_TOKEN)
@@ -1162,11 +1166,22 @@ export class GitConnectionService {
     let syncedCount = 0;
 
     for (const { connection, repo } of entries) {
-      const lastMs = repo.lastSyncedAt ? repo.lastSyncedAt.getTime() : 0;
-      if (nowMs - lastMs < connection.pollIntervalSeconds * 1000) {
+      const lastPolledMs = this.lastPolledAtMs.get(repo.id) ?? 0;
+      const lastDbMs = Math.max(
+        repo.lastSyncedAt ? repo.lastSyncedAt.getTime() : 0,
+        repo.lastSyncStatus === "failed" ? repo.updatedAt.getTime() : 0,
+      );
+      const lastAttemptMs = Math.max(lastPolledMs, lastDbMs);
+      const failedStreak = this.failedStreakByRepo.get(repo.id) ?? 0;
+      const minIntervalSeconds =
+        failedStreak > 0 || repo.lastSyncStatus === "failed"
+          ? Math.max(connection.pollIntervalSeconds, GitConnectionService.ERROR_BACKOFF_MIN_SECONDS)
+          : connection.pollIntervalSeconds;
+      if (nowMs - lastAttemptMs < minIntervalSeconds * 1000) {
         continue;
       }
 
+      this.lastPolledAtMs.set(repo.id, nowMs);
       try {
         const tokenPlain = decryptSecret(
           connection.tokenEncrypted,
@@ -1183,6 +1198,7 @@ export class GitConnectionService {
           lastEtag: repo.lastEtag,
         });
 
+        this.failedStreakByRepo.delete(repo.id);
         if (
           head.unchanged ||
           (head.commitSha && repo.lastSyncedCommit && head.commitSha === repo.lastSyncedCommit)
@@ -1209,10 +1225,23 @@ export class GitConnectionService {
         }
         syncedCount++;
       } catch (err) {
-        // 개별 저장소 폴링 오류는 다른 저장소 동기화를 방해하지 않고 다음 주기에 재시도한다.
-        this.logger.warn(
-          `Git 저장소 폴링 실패(${repo.repoFullName}): ${err instanceof Error ? err.message : String(err)}`,
-        );
+        const message = err instanceof Error ? err.message : String(err);
+        this.failedStreakByRepo.set(repo.id, failedStreak + 1);
+        // 개별 저장소 폴링 오류는 DB에 상태와 백오프 기준 시각을 남기고 다음 주기에 재시도한다.
+        try {
+          await this.tx.inWriteTx(async () => {
+            const fresh = await this.gitRepo.findRepoById(repo.id);
+            if (fresh) {
+              fresh.markSyncFailed(message, this.clock.now());
+              await this.gitRepo.saveRepo(fresh);
+            }
+          });
+        } catch (persistErr) {
+          this.logger.warn(
+            `Git 저장소 폴링 실패 상태 저장 오류(${repo.repoFullName}): ${persistErr instanceof Error ? persistErr.message : String(persistErr)}`,
+          );
+        }
+        this.logger.warn(`Git 저장소 폴링 실패(${repo.repoFullName}): ${message}`);
       }
     }
 

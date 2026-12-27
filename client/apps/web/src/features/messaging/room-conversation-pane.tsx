@@ -49,6 +49,9 @@ export interface LiveBotStreamState {
   runId: string;
   botId: string;
   botName: string;
+  avatarShape?: string | null;
+  avatarColor?: string | null;
+  avatarUrl?: string | null;
   text: string;
   toolCalls: AssistantToolCallRecord[];
 }
@@ -736,7 +739,7 @@ export function RoomConversationPane({
       {/* 가상 스크롤 타임라인 (데스크톱 max-w-[720px] 중앙 정렬) */}
       <div
         ref={scrollRef}
-        className="relative flex-1 min-h-0 overflow-y-auto pt-14 md:pt-4 pb-4 px-4 md:px-6"
+        className="relative flex-1 min-h-0 overflow-y-auto pt-[68px] md:pt-4 pb-4 px-4 md:px-6"
         onScroll={handleScroll}
         role="log"
         aria-live="polite"
@@ -839,13 +842,24 @@ export function RoomConversationPane({
           )}
 
           {/* 실시간 에이전트 스트리밍 (통합 세로 타임라인 스텝퍼) */}
-          {activeBotStreams.map((stream) => (
+          {activeBotStreams.map((stream) => {
+            const memberBot = room.members.find(
+              (m) => m.memberType === "bot" && m.botId === stream.botId,
+            );
+            const streamAvatarShape =
+              stream.avatarShape ?? memberBot?.avatarShape ?? room.avatarShape ?? "robot";
+            const streamAvatarColor =
+              stream.avatarColor ?? memberBot?.avatarColor ?? room.avatarColor ?? "blue";
+            const streamAvatarUrl =
+              stream.avatarUrl ?? memberBot?.avatarUrl ?? room.avatarUrl ?? null;
+
+            return (
             <div key={stream.runId} className="flex items-start gap-3 py-2 px-2 -mx-2 mt-1">
               <span className="w-8 h-8 rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
                 <BotAvatar
-                  shape={room.avatarShape ?? "robot"}
-                  color={room.avatarColor ?? "blue"}
-                  avatarUrl={room.avatarUrl}
+                  shape={streamAvatarShape}
+                  color={streamAvatarColor}
+                  avatarUrl={streamAvatarUrl}
                   size="xs"
                   mood="thinking"
                   className="!w-[26px] !h-[26px]"
@@ -960,7 +974,8 @@ export function RoomConversationPane({
                 ) : null}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {showScrollBottom ? (

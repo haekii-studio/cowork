@@ -154,6 +154,9 @@ export class BotTurnOrchestrator {
       runId: run.id,
       botId: bot.id,
       botName: bot.name,
+      botAvatarShape: bot.avatarShape,
+      botAvatarColor: bot.avatarColor,
+      botAvatarUrl: bot.avatarUrl,
       triggerType: params.triggerType,
     });
 

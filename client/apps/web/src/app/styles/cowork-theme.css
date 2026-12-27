@@ -437,20 +437,21 @@
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 76px;
+  height: calc(84px + env(safe-area-inset-top, 0px));
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.96), rgba(20, 22, 27, 0.96))) 0%,
-    var(--cowork-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.82), rgba(20, 22, 27, 0.82))) 52%,
+    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 1), rgba(20, 22, 27, 1))) 0%,
+    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.98), rgba(20, 22, 27, 0.98))) 62%,
+    var(--cowork-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.85), rgba(20, 22, 27, 0.85))) 80%,
     transparent 100%
   );
 }
 
 .cowork-mobile-bar[data-surface="lowered"] {
-  --cowork-mobile-fade-color: light-dark(rgba(244, 244, 246, 0.96), rgba(18, 20, 24, 0.96));
-  --cowork-mobile-fade-mid: light-dark(rgba(244, 244, 246, 0.82), rgba(18, 20, 24, 0.82));
+  --cowork-mobile-fade-color: light-dark(rgba(244, 244, 246, 1), rgba(18, 20, 24, 1));
+  --cowork-mobile-fade-mid: light-dark(rgba(244, 244, 246, 0.85), rgba(18, 20, 24, 0.85));
 }
 
 .cowork-mobile-bar[data-no-fade]::before {

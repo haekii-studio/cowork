@@ -130,7 +130,9 @@ export class GitHostClientImpl implements GitHostClientPort {
       return { unchanged: true, commitSha: null, etag: params.lastEtag };
     }
     if (res.status >= 300 && res.status < 400) {
-      throw new Error(`HEAD 확인 중 리다이렉트(${res.status})가 감지되어 중단했습니다.`);
+      throw new Error(
+        `HEAD 확인 중 리다이렉트(${res.status})가 감지되어 중단했습니다. 저장소 이름 변경 등으로 리다이렉트가 감지되었으니 연결된 저장소 주소를 확인해 주세요.`,
+      );
     }
     if (!res.ok) {
       throw new Error(`원격 커밋 확인 실패 (HTTP ${res.status})`);
