@@ -39,7 +39,7 @@ function InviteAcceptPage() {
   const inviteData = isPreview
     ? {
         valid: true,
-        email: "seoyeon@haekii.org",
+        email: "seoyeon@example.org",
         role: "member" as const,
       }
     : inspectQuery.data;

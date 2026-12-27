@@ -74,8 +74,8 @@ describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
   it("cowork-app.json을 정규화하고 스코프 증가·Origin 변경 시 재승인 사유를 정확히 탐지한다", () => {
     const raw = JSON.stringify({
       schemaVersion: 1,
-      slug: "hohocowork-hr",
-      title: "호호코워크 HR",
+      slug: "acme-hr",
+      title: "Acme HR",
       description: "근태·연차·전자결재 인앱",
       version: "1.2.0",
       launchUrl: "https://hr.example.com/app",
@@ -88,7 +88,7 @@ describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
     });
 
     const parsed = parseCoworkAppJson(raw, "cowork-app.json");
-    expect(parsed.slug).toBe("hohocowork-hr");
+    expect(parsed.slug).toBe("acme-hr");
     expect(parsed.capabilities).toEqual(["ui", "mcp", "a2ui"]);
     expect(parsed.allowedOrigins).toEqual(["https://hr.example.com"]);
     expect(parsed.tags).toEqual(["hr", "payroll"]);
