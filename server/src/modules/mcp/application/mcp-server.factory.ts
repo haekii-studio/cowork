@@ -24,7 +24,7 @@ export class McpServerFactory {
     const server = new McpServer(
       {
         name: "cowork",
-        version: "0.3.0-rc.2",
+        version: "0.3.0-rc.3",
       },
       {
         instructions,
