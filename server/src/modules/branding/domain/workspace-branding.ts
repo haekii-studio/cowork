@@ -8,7 +8,7 @@ import type { EntityData } from "../../../shared/domain/entity-data";
  */
 export class WorkspaceBranding {
   static readonly SINGLETON_ID = "default";
-  static readonly SERVER_VERSION = "0.3.0-rc.3";
+  static readonly SERVER_VERSION = "0.3.0-rc.4";
   static readonly FALLBACK_HOST_ID = "00000000-0000-4000-8000-000000000000";
   static readonly DEFAULT_NAME = "Cowork";
   static readonly DEFAULT_TAGLINE = "팀의 대화와 사내 앱이 모이는 공간";
