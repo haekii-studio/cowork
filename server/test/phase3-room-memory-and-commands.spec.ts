@@ -175,6 +175,7 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
         listAccessibleProfiles: async () => [personalBot, hqBot],
         saveProfile: async () => undefined,
         listEquipments: async () => [],
+        listEquipmentsByProfileIds: async () => new Map(),
         upsertEquipment: async () => undefined,
         removeEquipment: async () => false,
         findMemoryById: async (id) => memories.get(id) ?? null,
@@ -190,6 +191,18 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
               return m.scope === "personal" && m.ownerUserId === params.ownerUserId;
             })
             .slice(0, params.limit),
+        countMemoriesByProfiles: async (params) => {
+          const map = new Map<string, number>();
+          for (const profile of params.profiles) {
+            const count = Array.from(memories.values()).filter((m) => {
+              if (m.deletedAt !== null || m.roomId !== null || m.scope === "team") return false;
+              if (profile.scope === "org") return m.scope === "org" && m.profileId === profile.id;
+              return m.scope === "personal" && m.ownerUserId === params.ownerUserId;
+            }).length;
+            map.set(profile.id, count);
+          }
+          return map;
+        },
         searchPersonalMemories: async (ownerId, _q, limit) =>
           Array.from(memories.values())
             .filter((m) => m.roomId === null && m.canBeAccessedBy(ownerId))

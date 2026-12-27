@@ -12,6 +12,7 @@ export class WorkspaceSmtpSettings {
   readonly secure!: boolean;
   readonly username!: string | null;
   readonly passwordEncrypted!: string | null;
+  readonly passwordHint!: string;
   readonly fromAddress!: string | null;
   readonly updatedByUserId!: string | null;
   readonly updatedAt!: Date;
@@ -30,6 +31,7 @@ export class WorkspaceSmtpSettings {
       secure: false,
       username: null,
       passwordEncrypted: null,
+      passwordHint: "",
       fromAddress: null,
       updatedByUserId: null,
       updatedAt: now,
@@ -37,7 +39,10 @@ export class WorkspaceSmtpSettings {
   }
 
   static reconstitute(data: EntityData<WorkspaceSmtpSettings>): WorkspaceSmtpSettings {
-    return new WorkspaceSmtpSettings(data);
+    return new WorkspaceSmtpSettings({
+      ...data,
+      passwordHint: data.passwordHint ?? "",
+    });
   }
 
   update(
@@ -49,6 +54,7 @@ export class WorkspaceSmtpSettings {
       secure: boolean;
       username: string | null;
       passwordEncrypted?: string | null;
+      passwordHint?: string;
       fromAddress: string | null;
     },
     actorUserId: string,
@@ -92,10 +98,22 @@ export class WorkspaceSmtpSettings {
       username,
       passwordEncrypted:
         patch.passwordEncrypted !== undefined ? patch.passwordEncrypted : this.passwordEncrypted,
+      passwordHint:
+        patch.passwordEncrypted === null
+          ? ""
+          : patch.passwordHint !== undefined
+            ? patch.passwordHint
+            : this.passwordHint,
       fromAddress,
       updatedByUserId: actorUserId,
       updatedAt: now,
     });
+  }
+
+  /** 기존 암호문만 있고 힌트가 비어 있는 레거시 설정을 1회 보정합니다. */
+  backfillPasswordHint(hint: string): void {
+    if (!this.passwordEncrypted || this.passwordHint !== "") return;
+    this.assign({ passwordHint: hint });
   }
 
   private assign(patch: Partial<EntityData<WorkspaceSmtpSettings>>): void {

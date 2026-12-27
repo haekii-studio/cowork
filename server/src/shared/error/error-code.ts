@@ -30,6 +30,11 @@ export const CommonErrorCode = {
     httpStatus: 409,
     defaultMessage: "이미 존재하는 리소스이거나 상태 충돌이 발생했습니다.",
   },
+  RATE_LIMITED: {
+    code: "COMMON_RATE_LIMITED",
+    httpStatus: 429,
+    defaultMessage: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+  },
   INTERNAL_ERROR: {
     code: "COMMON_INTERNAL_ERROR",
     httpStatus: 500,

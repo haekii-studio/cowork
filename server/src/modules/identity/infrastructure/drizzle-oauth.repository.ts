@@ -24,6 +24,17 @@ export class DrizzleOAuthRepository implements OAuthRepository {
     return row ? this.toClient(row) : null;
   }
 
+  async findClientsByClientIds(clientIds: ReadonlyArray<string>): Promise<OAuthClient[]> {
+    const unique = Array.from(new Set(clientIds.filter(Boolean)));
+    if (unique.length === 0) return [];
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(oauthClients)
+      .where(inArray(oauthClients.clientId, unique));
+    return rows.map((row) => this.toClient(row));
+  }
+
   async findClientByAppSlug(appSlug: string): Promise<OAuthClient | null> {
     const rows = await this.tx
       .current()

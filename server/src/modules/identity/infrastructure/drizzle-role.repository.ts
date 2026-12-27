@@ -123,6 +123,18 @@ export class DrizzleRoleRepository implements RoleRepository {
       .onConflictDoNothing();
   }
 
+  async replaceUsersRole(userIds: ReadonlyArray<string>, roleId: string | null): Promise<void> {
+    const unique = Array.from(new Set(userIds.filter(Boolean)));
+    if (unique.length === 0) return;
+    await this.tx.current().delete(userRoles).where(inArray(userRoles.userId, unique));
+    if (!roleId) return;
+    await this.tx
+      .current()
+      .insert(userRoles)
+      .values(unique.map((userId) => ({ userId, roleId })))
+      .onConflictDoNothing();
+  }
+
   async countActiveUsersWithRoleSlug(slug: string): Promise<number> {
     const rows = await this.tx
       .current()

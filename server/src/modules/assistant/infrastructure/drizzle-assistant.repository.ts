@@ -176,6 +176,26 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .orderBy(asc(assistantEquipments.createdAt));
   }
 
+  async listEquipmentsByProfileIds(
+    profileIds: ReadonlyArray<string>,
+  ): Promise<Map<string, StoredAssistantEquipment[]>> {
+    const map = new Map<string, StoredAssistantEquipment[]>();
+    const uniqueIds = [...new Set(profileIds.filter((id) => id.length > 0))];
+    if (uniqueIds.length === 0) return map;
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantEquipments)
+      .where(inArray(assistantEquipments.profileId, uniqueIds))
+      .orderBy(asc(assistantEquipments.createdAt));
+    for (const row of rows) {
+      const list = map.get(row.profileId) ?? [];
+      list.push(row);
+      map.set(row.profileId, list);
+    }
+    return map;
+  }
+
   async upsertEquipment(params: {
     id: string;
     profileId: string;
@@ -259,6 +279,94 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .orderBy(desc(assistantMemories.importance), desc(assistantMemories.updatedAt))
       .limit(params.limit);
     return rows.map((row) => AssistantMemory.reconstitute(row));
+  }
+
+  async countMemoriesByProfiles(params: {
+    profiles: ReadonlyArray<{
+      id: string;
+      scope: AssistantScope;
+      includeLegacyUnscoped?: boolean;
+    }>;
+    ownerUserId: string;
+  }): Promise<Map<string, number>> {
+    const map = new Map<string, number>();
+    if (params.profiles.length === 0) return map;
+
+    const orgIds = params.profiles.filter((p) => p.scope === "org").map((p) => p.id);
+    const personalIds = params.profiles.filter((p) => p.scope !== "org").map((p) => p.id);
+    const hasLegacyPersonal = params.profiles.some(
+      (p) => p.scope !== "org" && p.includeLegacyUnscoped,
+    );
+
+    const clauses = [];
+    if (orgIds.length > 0) {
+      clauses.push(
+        and(eq(assistantMemories.scope, "org"), inArray(assistantMemories.profileId, orgIds))!,
+      );
+    }
+    if (personalIds.length > 0) {
+      const profileMatch = hasLegacyPersonal
+        ? or(
+            inArray(assistantMemories.profileId, personalIds),
+            isNull(assistantMemories.profileId),
+          )!
+        : inArray(assistantMemories.profileId, personalIds);
+      clauses.push(
+        and(
+          eq(assistantMemories.scope, "personal"),
+          eq(assistantMemories.ownerUserId, params.ownerUserId),
+          profileMatch,
+        )!,
+      );
+    }
+    if (clauses.length === 0) return map;
+
+    const rows = await this.tx
+      .current()
+      .select({
+        scope: assistantMemories.scope,
+        profileId: assistantMemories.profileId,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(assistantMemories)
+      .where(
+        and(
+          isNull(assistantMemories.roomId),
+          isNull(assistantMemories.deletedAt),
+          or(...clauses)!,
+        ),
+      )
+      .groupBy(assistantMemories.scope, assistantMemories.profileId);
+
+    const orgCounts = new Map<string, number>();
+    const personalCounts = new Map<string, number>();
+    let legacyPersonalNullCount = 0;
+
+    for (const row of rows) {
+      const count = Number(row.count ?? 0);
+      if (row.scope === "org" && row.profileId) {
+        orgCounts.set(row.profileId, count);
+      } else if (row.scope === "personal") {
+        if (row.profileId === null) {
+          legacyPersonalNullCount = count;
+        } else {
+          personalCounts.set(row.profileId, count);
+        }
+      }
+    }
+
+    for (const profile of params.profiles) {
+      if (profile.scope === "org") {
+        map.set(profile.id, orgCounts.get(profile.id) ?? 0);
+      } else {
+        map.set(
+          profile.id,
+          (personalCounts.get(profile.id) ?? 0) +
+            (profile.includeLegacyUnscoped ? legacyPersonalNullCount : 0),
+        );
+      }
+    }
+    return map;
   }
 
   async searchPersonalMemories(

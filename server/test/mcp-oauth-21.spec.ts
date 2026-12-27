@@ -67,6 +67,10 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     const oauthRepo: OAuthRepository = {
       findClientByClientId: async (clientId) =>
         Array.from(clients.values()).find((c) => c.clientId === clientId) ?? null,
+      findClientsByClientIds: async (clientIds) => {
+        const idSet = new Set(clientIds);
+        return Array.from(clients.values()).filter((c) => idSet.has(c.clientId));
+      },
       findClientByAppSlug: async (slug) =>
         Array.from(clients.values()).find((c) => c.appSlug === slug) ?? null,
       saveClient: async (client) => {

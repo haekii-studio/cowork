@@ -33,7 +33,8 @@ export class SmtpSettingsService {
     const now = this.clock.now();
     const existing = await this.tx.inReadTx(() => this.repo.findSingleton());
     const settings = existing ?? WorkspaceSmtpSettings.createDefault(now);
-    return SmtpSettingsService.toView(settings);
+    const resolved = await this.backfillPasswordHintOnce(settings);
+    return SmtpSettingsService.toView(resolved);
   }
 
   async updateSettings(
@@ -44,10 +45,13 @@ export class SmtpSettingsService {
     const masterSecret = SmtpSettingsService.masterSecret();
 
     let nextPasswordEncrypted: string | null | undefined = undefined;
+    let nextPasswordHint: string | undefined = undefined;
     if (body.password === null) {
       nextPasswordEncrypted = null;
+      nextPasswordHint = "";
     } else if (typeof body.password === "string" && body.password.length > 0) {
       nextPasswordEncrypted = encryptSecret(body.password, masterSecret);
+      nextPasswordHint = maskSecretHint(body.password);
     }
 
     const updated = await this.tx.inWriteTx(async () => {
@@ -62,6 +66,7 @@ export class SmtpSettingsService {
           secure: body.secure,
           username: body.username !== undefined ? body.username : existing.username,
           passwordEncrypted: nextPasswordEncrypted,
+          passwordHint: nextPasswordHint,
           fromAddress: body.fromAddress !== undefined ? body.fromAddress : existing.fromAddress,
         },
         principal.userId,
@@ -71,7 +76,8 @@ export class SmtpSettingsService {
       return existing;
     });
 
-    return SmtpSettingsService.toView(updated);
+    const resolved = await this.backfillPasswordHintOnce(updated);
+    return SmtpSettingsService.toView(resolved);
   }
 
   async sendTestMail(body: SendTestMailRequest): Promise<TestMailResultView> {
@@ -87,16 +93,41 @@ export class SmtpSettingsService {
     return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
-  private static toView(settings: WorkspaceSmtpSettings): WorkspaceSmtpView {
-    let passwordHint: string | null = null;
-    if (settings.passwordEncrypted) {
-      try {
-        const plain = decryptSecret(settings.passwordEncrypted, SmtpSettingsService.masterSecret());
-        passwordHint = maskSecretHint(plain);
-      } catch {
-        passwordHint = "••••••••";
-      }
+  /**
+   * 힌트 컬럼 추가 전 저장된 레거시 암호문만 최초 1회 복호화해 DB에 기록합니다.
+   * 동시 수정 덮어쓰기를 피하려고 쓰기 트랜잭션 안에서 최신 행을 다시 확인합니다.
+   */
+  private async backfillPasswordHintOnce(
+    settings: WorkspaceSmtpSettings,
+  ): Promise<WorkspaceSmtpSettings> {
+    if (!settings.passwordEncrypted || settings.passwordHint !== "") {
+      return settings;
     }
+
+    let computedHint: string;
+    try {
+      const plain = decryptSecret(settings.passwordEncrypted, SmtpSettingsService.masterSecret());
+      computedHint = maskSecretHint(plain);
+    } catch {
+      computedHint = "••••••••";
+    }
+
+    return this.tx.inWriteTx(async () => {
+      const fresh = await this.repo.findSingleton();
+      if (!fresh) return settings;
+      if (!fresh.passwordEncrypted || fresh.passwordHint !== "") {
+        return fresh;
+      }
+      fresh.backfillPasswordHint(computedHint);
+      await this.repo.save(fresh);
+      return fresh;
+    });
+  }
+
+  private static toView(settings: WorkspaceSmtpSettings): WorkspaceSmtpView {
+    const passwordHint = settings.passwordEncrypted
+      ? settings.passwordHint || "••••••••"
+      : null;
 
     return {
       enabled: settings.enabled,

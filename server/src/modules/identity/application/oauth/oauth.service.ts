@@ -398,11 +398,10 @@ export class OAuthService {
       const user = await this.userRepo.findById(grant.userId);
       if (!user || !user.isActive) return null;
 
-      const [assignedRoles, memberships, activeTeams] = await Promise.all([
-        this.roleRepo.listRolesByUserId(user.id),
-        this.teamRepo.listMembershipsByUserId(user.id),
-        this.teamRepo.listActive(),
-      ]);
+      // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+      const assignedRoles = await this.roleRepo.listRolesByUserId(user.id);
+      const memberships = await this.teamRepo.listMembershipsByUserId(user.id);
+      const activeTeams = await this.teamRepo.listActive();
 
       const roleIds = assignedRoles.map((r) => r.id);
       const roleSlugs = assignedRoles.map((r) => r.slug);
@@ -470,9 +469,14 @@ export class OAuthService {
   async listMyGrants(principal: AuthPrincipal): Promise<OAuthGrantView[]> {
     return this.tx.inReadTx(async () => {
       const grants = await this.oauthRepo.listActiveGrantsByUserId(principal.userId);
+      if (grants.length === 0) return [];
+      const clients = await this.oauthRepo.findClientsByClientIds(
+        grants.map((grant) => grant.clientId),
+      );
+      const clientById = new Map(clients.map((client) => [client.clientId, client]));
       const views: OAuthGrantView[] = [];
       for (const grant of grants) {
-        const client = await this.oauthRepo.findClientByClientId(grant.clientId);
+        const client = clientById.get(grant.clientId);
         if (!client) continue;
         views.push({
           id: grant.id,

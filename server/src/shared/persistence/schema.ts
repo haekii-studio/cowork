@@ -374,6 +374,9 @@ export const ontologyEntities = pgTable(
     index("idx_ontology_entities_ns_status")
       .on(t.namespace, t.status)
       .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_ontology_entities_title_trgm")
+      .using("gin", t.title.op("gin_trgm_ops"))
+      .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 
@@ -593,6 +596,9 @@ export const catalogItems = pgTable(
       .where(sql`${t.deletedAt} IS NULL`),
     index("idx_catalog_items_type_vis_status")
       .on(t.itemType, t.visibility, t.status)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_catalog_items_title_trgm")
+      .using("gin", t.title.op("gin_trgm_ops"))
       .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
@@ -853,6 +859,9 @@ export const feedPosts = pgTable(
     index("idx_feed_posts_visibility_kind")
       .on(t.visibility, t.postKind, t.createdAt)
       .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_feed_posts_title_trgm")
+      .using("gin", t.title.op("gin_trgm_ops"))
+      .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 
@@ -969,6 +978,9 @@ export const assistantProfiles = pgTable(
     index("idx_assistant_profiles_scope_active")
       .on(t.scope, t.ownerUserId, t.updatedAt)
       .where(sql`${t.deletedAt} IS NULL`),
+    uniqueIndex("uq_assistant_profiles_default_personal")
+      .on(t.ownerUserId)
+      .where(sql`${t.scope} = 'personal' AND ${t.isDefault} = true AND ${t.deletedAt} IS NULL`),
   ],
 );
 
@@ -1142,6 +1154,7 @@ export const workspaceSmtpSettings = pgTable("workspace_smtp_settings", {
   secure: boolean("secure").notNull().default(true),
   username: text("username"),
   passwordEncrypted: text("password_encrypted"),
+  passwordHint: text("password_hint").notNull().default(""),
   fromAddress: text("from_address"),
   updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -1596,6 +1609,9 @@ export const chatMessages = pgTable(
     uniqueIndex("uq_chat_messages_room_client_id")
       .on(t.roomId, t.clientMsgId)
       .where(sql`${t.clientMsgId} IS NOT NULL`),
+    index("idx_chat_messages_body_trgm")
+      .using("gin", t.bodyText.op("gin_trgm_ops"))
+      .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
 

@@ -1,4 +1,5 @@
 import { Global, Module } from "@nestjs/common";
+import { RateLimitGuard } from "../../shared/web";
 import { AuthController } from "./application/auth/auth.controller";
 import { AuthService } from "./application/auth/auth.service";
 import { IdentityFacadeImpl } from "./application/identity.facade.impl";
@@ -89,6 +90,7 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
     { provide: IDENTITY_FACADE_TOKEN, useClass: IdentityFacadeImpl },
     AuthGuard,
     OAuthScopeGuard,
+    RateLimitGuard,
     BootstrapOwnerRunner,
   ],
   exports: [IDENTITY_FACADE_TOKEN, AuthGuard, OAuthScopeGuard],

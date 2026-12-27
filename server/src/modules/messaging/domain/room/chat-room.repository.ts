@@ -15,6 +15,7 @@ export interface ChatRoomRepository {
   findMemberById(memberId: string): Promise<ChatRoomMember | null>;
   listActiveUserIdsInRoom(roomId: string): Promise<string[]>;
   saveMember(member: ChatRoomMember): Promise<void>;
+  saveMembers(members: ReadonlyArray<ChatRoomMember>): Promise<void>;
 }
 
 export const CHAT_ROOM_REPOSITORY = Symbol("CHAT_ROOM_REPOSITORY");

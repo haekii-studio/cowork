@@ -132,6 +132,13 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         profiles.set(p.id, p);
       },
       listEquipments: async (profileId) => equipments.get(profileId) ?? [],
+      listEquipmentsByProfileIds: async (profileIds) => {
+        const map = new Map<string, StoredAssistantEquipment[]>();
+        for (const id of profileIds) {
+          map.set(id, equipments.get(id) ?? []);
+        }
+        return map;
+      },
       upsertEquipment: async (params) => {
         const list = equipments.get(params.profileId) ?? [];
         if (!list.some((e) => e.canonicalKey === params.canonicalKey)) {
@@ -161,6 +168,21 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         Array.from(memories.values())
           .filter((m) => matchesMemory(m, params))
           .slice(0, params.limit),
+      countMemoriesByProfiles: async (params) => {
+        const map = new Map<string, number>();
+        for (const profile of params.profiles) {
+          const count = Array.from(memories.values()).filter((m) =>
+            matchesMemory(m, {
+              profileId: profile.id,
+              scope: profile.scope,
+              ownerUserId: params.ownerUserId,
+              includeLegacyUnscoped: profile.includeLegacyUnscoped,
+            }),
+          ).length;
+          map.set(profile.id, count);
+        }
+        return map;
+      },
       searchPersonalMemories: async (ownerId, _q, limit) =>
         Array.from(memories.values())
           .filter((m) => m.canBeAccessedBy(ownerId))

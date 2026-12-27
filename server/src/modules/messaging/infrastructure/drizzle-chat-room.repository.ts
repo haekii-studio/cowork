@@ -202,4 +202,29 @@ export class DrizzleChatRoomRepository implements ChatRoomRepository {
         },
       });
   }
+
+  async saveMembers(members: ReadonlyArray<ChatRoomMember>): Promise<void> {
+    if (members.length === 0) return;
+    await this.tx
+      .current()
+      .insert(chatRoomMembers)
+      .values(
+        members.map((member) => ({
+          id: member.id,
+          roomId: member.roomId,
+          memberType: member.memberType,
+          userId: member.userId,
+          botId: member.botId,
+          role: member.role,
+          lastReadSeq: member.lastReadSeq,
+          pinned: member.pinned,
+          muted: member.muted,
+          notifyMode: member.notifyMode,
+          hidden: member.hidden,
+          joinedAt: member.joinedAt,
+          leftAt: member.leftAt,
+        })),
+      )
+      .onConflictDoNothing();
+  }
 }

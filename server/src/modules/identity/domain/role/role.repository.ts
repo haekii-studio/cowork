@@ -11,6 +11,7 @@ export interface RoleRepository {
   listRolesByUserIds(userIds: ReadonlyArray<string>): Promise<Map<string, Role[]>>;
   replaceMembers(roleId: string, userIds: ReadonlyArray<string>): Promise<void>;
   replaceUserRoles(userId: string, roleIds: ReadonlyArray<string>): Promise<void>;
+  replaceUsersRole(userIds: ReadonlyArray<string>, roleId: string | null): Promise<void>;
   countActiveUsersWithRoleSlug(slug: string): Promise<number>;
   save(role: Role): Promise<void>;
 }

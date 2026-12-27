@@ -100,15 +100,40 @@ export class AssistantService {
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
     await this.ensurePersonalProfile(principal);
-    const [profiles, providers, pendingCount] = await Promise.all([
-      this.tx.inReadTx(() => this.repo.listAccessibleProfiles(principal.userId)),
-      this.tx.inReadTx(() => this.providerRepo.listActive()),
-      this.tx.inReadTx(() => this.repo.countPendingApprovals(principal.userId)),
-    ]);
+    // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
+    const { profiles, providers, pendingCount, equipmentsByProfile, memoryCounts } =
+      await this.tx.inReadTx(async () => {
+        const accessible = await this.repo.listAccessibleProfiles(principal.userId);
+        const activeProviders = await this.providerRepo.listActive();
+        const pending = await this.repo.countPendingApprovals(principal.userId);
+        const eqMap = await this.repo.listEquipmentsByProfileIds(accessible.map((p) => p.id));
+        const memCounts = await this.repo.countMemoriesByProfiles({
+          profiles: accessible.map((p) => ({
+            id: p.id,
+            scope: p.scope,
+            includeLegacyUnscoped: p.scope === "personal" && p.isDefault,
+          })),
+          ownerUserId: principal.userId,
+        });
+        return {
+          profiles: accessible,
+          providers: activeProviders,
+          pendingCount: pending,
+          equipmentsByProfile: eqMap,
+          memoryCounts: memCounts,
+        };
+      });
 
+    const catalogCache = new Map<string, Promise<CatalogItemDetail | null>>();
     const views: AssistantProfileView[] = [];
     for (const profile of profiles) {
-      views.push(await this.buildProfileView(profile, principal, providers, pendingCount));
+      views.push(
+        await this.buildProfileView(profile, principal, providers, pendingCount, {
+          equipments: equipmentsByProfile.get(profile.id) ?? [],
+          memoryCount: memoryCounts.get(profile.id) ?? 0,
+          catalogCache,
+        }),
+      );
     }
     return views;
   }
@@ -1024,6 +1049,7 @@ export class AssistantService {
         text: contentToSave,
         toolCalls: Array.from(toolCallsById.values()),
         modelUsed,
+        billingSource: "org",
         inputTokens,
         outputTokens,
         estimatedCostUsd,
@@ -1081,21 +1107,42 @@ export class AssistantService {
       enabled: boolean;
     }>,
     pendingCount: number,
+    preloaded?: {
+      equipments: ReadonlyArray<{
+        id: string;
+        itemType: "skill" | "mcp";
+        canonicalKey: string;
+        enabled: boolean;
+        createdAt: Date;
+      }>;
+      memoryCount: number;
+      catalogCache?: Map<string, Promise<CatalogItemDetail | null>>;
+    },
   ): Promise<AssistantProfileView> {
-    const [equipments, memories] = await Promise.all([
-      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
-      this.tx.inReadTx(() =>
-        this.repo.listMemoriesByProfile({
-          profileId: profile.id,
-          scope: profile.scope,
-          ownerUserId: principal.userId,
-          includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
-          limit: UsageCostPolicy.MAX_MEMORY_ITEMS,
-        }),
-      ),
-    ]);
+    const equipments = preloaded
+      ? preloaded.equipments
+      : await this.tx.inReadTx(() => this.repo.listEquipments(profile.id));
+    const memoryCount = preloaded
+      ? preloaded.memoryCount
+      : await this.tx.inReadTx(async () => {
+          const counts = await this.repo.countMemoriesByProfiles({
+            profiles: [
+              {
+                id: profile.id,
+                scope: profile.scope,
+                includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+              },
+            ],
+            ownerUserId: principal.userId,
+          });
+          return counts.get(profile.id) ?? 0;
+        });
 
-    const enrichedEquipments = await this.enrichEquipments(equipments, principal);
+    const enrichedEquipments = await this.enrichEquipments(
+      equipments,
+      principal,
+      preloaded?.catalogCache,
+    );
     const resolvedLlm = this.resolveActiveLlmStatus(profile, providers);
     const canManage = profile.canBeManagedBy(principal.userId, principal.role);
 
@@ -1134,7 +1181,7 @@ export class AssistantService {
         })),
       equipments: enrichedEquipments,
       pendingApprovalCount: pendingCount,
-      memoryCount: memories.length,
+      memoryCount,
       updatedAt: profile.updatedAt.toISOString(),
     };
   }
@@ -1335,14 +1382,21 @@ export class AssistantService {
       createdAt: Date;
     }>,
     principal: AuthPrincipal,
+    catalogCache?: Map<string, Promise<CatalogItemDetail | null>>,
   ): Promise<AssistantEquipmentView[]> {
     const views: AssistantEquipmentView[] = [];
     for (const eq of equipments) {
       const slug = eq.canonicalKey.replace(/^(skill|mcp)\./, "");
-      const detail =
-        eq.itemType === "skill"
-          ? await this.catalog.getSkillDetail(slug, principal)
-          : await this.catalog.getMcpByKey(eq.canonicalKey, principal);
+      const cacheKey = `${eq.itemType}:${eq.canonicalKey}`;
+      let detailPromise = catalogCache?.get(cacheKey);
+      if (!detailPromise) {
+        detailPromise =
+          eq.itemType === "skill"
+            ? this.catalog.getSkillDetail(slug, principal)
+            : this.catalog.getMcpByKey(eq.canonicalKey, principal);
+        catalogCache?.set(cacheKey, detailPromise);
+      }
+      const detail = await detailPromise;
 
       views.push({
         id: eq.id,

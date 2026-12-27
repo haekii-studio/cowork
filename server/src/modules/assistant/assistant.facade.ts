@@ -91,6 +91,7 @@ export interface BotTurnResult {
   text: string;
   toolCalls: AssistantToolCallRecord[];
   modelUsed: string;
+  billingSource?: "org" | "personal";
   inputTokens: number;
   outputTokens: number;
   estimatedCostUsd: number;

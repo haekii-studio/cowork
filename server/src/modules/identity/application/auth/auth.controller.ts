@@ -16,6 +16,7 @@ import {
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { getEnv } from "../../../../shared/config/env";
+import { RateLimitGuard } from "../../../../shared/web";
 import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import type { ClientDeviceContext } from "../../domain/session/device-agent.policy";
 import type { AuthPrincipal } from "../../identity.facade";
@@ -66,6 +67,8 @@ export class AuthController {
 
   @Post("setup")
   @HttpCode(201)
+  @UseGuards(RateLimitGuard)
+  @RateLimitGuard.limit({ bucket: "auth:setup", max: 10, windowMs: 60_000 })
   @ApiOperation({ summary: "최초 소유자(Owner) 계정 생성 및 즉시 로그인 (계정 0명일 때만 허용)" })
   async completeInitialSetup(
     @ValidatedBody(InitialSetupRequest) body: InitialSetupRequest,
@@ -96,6 +99,8 @@ export class AuthController {
 
   @Post("login")
   @HttpCode(200)
+  @UseGuards(RateLimitGuard)
+  @RateLimitGuard.limit({ bucket: "auth:login", max: 15, windowMs: 60_000 })
   @ApiOperation({
     summary: "이메일·비밀번호 1차 로그인 (2FA 또는 5대 기기 한도 도달 시 후속 챌린지 반환)",
   })
@@ -129,6 +134,8 @@ export class AuthController {
 
   @Post("login/mfa")
   @HttpCode(200)
+  @UseGuards(RateLimitGuard)
+  @RateLimitGuard.limit({ bucket: "auth:mfa", max: 10, windowMs: 60_000 })
   @ApiOperation({ summary: "이메일 2단계 인증(2FA) 6자리 코드 검증 및 세션 쿠키/토큰 발급" })
   async verifyMfa(
     @ValidatedBody(VerifyMfaLoginRequest) body: VerifyMfaLoginRequest,
@@ -157,6 +164,8 @@ export class AuthController {
 
   @Post("login/mfa/resend")
   @HttpCode(200)
+  @UseGuards(RateLimitGuard)
+  @RateLimitGuard.limit({ bucket: "auth:mfa-resend", max: 5, windowMs: 60_000 })
   @ApiOperation({ summary: "유효한 2단계 인증 세션에 대해 6자리 이메일 코드 재발송" })
   resendMfa(
     @ValidatedBody(ResendMfaCodeRequest) body: ResendMfaCodeRequest,
