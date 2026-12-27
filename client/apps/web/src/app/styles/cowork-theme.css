@@ -887,16 +887,6 @@
   background-color: light-dark(#ebebed, #101216);
 }
 
-.cowork-entry-backdrop-blur {
-  position: absolute;
-  inset: -48px;
-  width: calc(100% + 96px);
-  height: calc(100% + 96px);
-  filter: blur(44px);
-  opacity: light-dark(0.72, 0.28);
-  pointer-events: none;
-}
-
 .cowork-entry-card {
   position: relative;
   z-index: 10;
@@ -953,11 +943,6 @@
   border-top: 0;
   background-color: transparent;
   box-shadow: none;
-}
-
-.cowork-dither-canvas {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
@@ -1838,19 +1823,6 @@ html[data-hkui-depth],
 }
 
 /* 컴포저 트레이 */
-.cowork-msg-composer-box {
-  background-color: var(--cowork-chrome-bg);
-  background-image: var(--cowork-chrome-image);
-  border-color: var(--cowork-chrome-border);
-  box-shadow: var(--cowork-chrome-shadow-tray);
-  -webkit-backdrop-filter: var(--cowork-chrome-filter);
-  backdrop-filter: var(--cowork-chrome-filter);
-}
-
-.cowork-msg-composer-box:focus-within {
-  background-color: var(--cowork-chrome-bg-focus);
-  border-color: var(--hkui-sys-color-brand-border-normal);
-}
 
 /* 큰 오버레이·팝오버·카드(l) */
 :is(
@@ -1945,4 +1917,3 @@ html[data-hkui-material="glass"] .hkui-toast:not([data-material]):not([data-colo
     --cowork-chrome-filter: none;
   }
 }
-
