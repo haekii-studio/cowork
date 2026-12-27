@@ -9,7 +9,7 @@ import {
   type AgentEngine,
   type AgentInvokeScope,
   type AgentThinkingLevel,
-} from "@/features/admin/agent-extras-adapter";
+} from "@/features/admin";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {

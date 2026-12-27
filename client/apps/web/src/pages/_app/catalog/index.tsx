@@ -14,9 +14,9 @@ import {
   Tooltip,
   useToast,
 } from "@haekii-studio/ui-react";
-import { RegisterAppDialog } from "@/features/apps/register-app-dialog";
-import { CatalogSquareTile } from "@/features/catalog/catalog-artwork";
-import { RUNTIME_EXPLORER_TABS, RUNTIME_SHORT_LABELS } from "@/features/catalog/catalog-categories";
+import { RegisterAppDialog } from "@/features/apps";
+import { CatalogSquareTile } from "@/features/catalog";
+import { RUNTIME_EXPLORER_TABS, RUNTIME_SHORT_LABELS } from "@/features/catalog";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";

@@ -1,11 +1,11 @@
 import { memo, useState } from "react";
 import { Callout, Select, Spinner, Tabs, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderAuthMethod, LocalProviderSummary } from "@cowork/desktop-contract";
-import { getActiveHostProfile } from "@/features/hosts/host-catalog-store";
+import { getActiveHostProfile } from "@/features/hosts";
 import {
   updateLocalProviderCli,
   useProviderUpdateItem,
-} from "@/features/updater/desktop-updater-store";
+} from "@/features/updater";
 import { getDesktopBridge, isDesktopRuntime, openExternalUrl } from "@/shared/platform/runtime";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";

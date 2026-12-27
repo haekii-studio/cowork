@@ -8,7 +8,7 @@ import {
   AGENT_ENGINE_META,
   resolveAgentExtras,
   type AgentEngine,
-} from "@/features/admin/agent-extras-adapter";
+} from "@/features/admin";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";

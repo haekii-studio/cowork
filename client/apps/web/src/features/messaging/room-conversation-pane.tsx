@@ -4,19 +4,20 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
 import { Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
-import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import { useCoworkTheme } from "@/shared/model/theme-store";
+import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
+// 코드 분할 보존: initLocalProvidersBridge가 초기 index 번들에 묶이므로 ComposerModelPicker만 직접 import합니다.
 import { ComposerModelPicker } from "@/features/local-providers/composer-model-picker";
 import type {
   ComposerModelSelection,
   FailedLocalSyncItem,
   LocalTurnStreamState,
-} from "@/features/local-providers/local-provider-store";
+} from "@/features/local-providers";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import {
   useSavedBookmarks,
   useToggleMessageBookmark,
-} from "@/features/workspace/bookmarks-adapter";
+} from "@/features/workspace";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AssistantToolCallRecord,

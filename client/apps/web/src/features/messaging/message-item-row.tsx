@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import type {
   ChatApprovalView,
   ChatAttachmentView,

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
-import { initLocalProvidersBridge } from "@/features/local-providers/local-provider-store";
-import { initDesktopUpdaterBridge } from "@/features/updater/desktop-updater-store";
+import { initLocalProvidersBridge } from "@/features/local-providers";
+import { initDesktopUpdaterBridge } from "@/features/updater";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import {
   setBackgroundHostState,

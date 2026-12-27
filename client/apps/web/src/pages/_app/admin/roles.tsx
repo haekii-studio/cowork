@@ -8,7 +8,7 @@ import {
   resolveDomainIcon,
   resolveDomains,
   summarizeRoleLevels,
-} from "@/features/admin/role-permissions-model";
+} from "@/features/admin";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";

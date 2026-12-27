@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { useCoworkTheme, type CoworkArtworkDitherStyle } from "@/app/providers/theme-store";
+import { useCoworkTheme, type CoworkArtworkDitherStyle } from "@/shared/model/theme-store";
 import { isImageKnownLoaded, markImageLoaded } from "@/shared/lib/image-cache";
 
 export interface DitherArtworkProps {

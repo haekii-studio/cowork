@@ -6,7 +6,7 @@ import {
   useMyPreferencesQuery,
   useSavePreferencesMutation,
   type AccountChatPrefs,
-} from "@/features/account/account-prefs-adapter";
+} from "@/features/account";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";

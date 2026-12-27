@@ -10,7 +10,7 @@ import {
   type CoworkScale,
   type CoworkShellLayout,
   type CoworkTransparency,
-} from "@/app/providers/theme-store";
+} from "@/shared/model/theme-store";
 import { meQueryOptions } from "@/shared/api/cowork-api";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";

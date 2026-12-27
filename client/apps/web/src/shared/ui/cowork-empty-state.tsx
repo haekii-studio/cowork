@@ -5,7 +5,7 @@ import {
   scene2dDataUri,
   type EmptyStateLineKind,
 } from "@haekii-studio/ui/assets/empty-state";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   mapToSceneKind,
   resolveCrewScene3d,

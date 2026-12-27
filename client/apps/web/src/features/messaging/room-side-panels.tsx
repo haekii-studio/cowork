@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
-import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import { useCoworkTheme } from "@/shared/model/theme-store";
+import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
-} from "@/features/workspace/bookmarks-adapter";
+} from "@/features/workspace";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   BotScheduleKind,

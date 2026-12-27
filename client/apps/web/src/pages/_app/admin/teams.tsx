@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import {
   TEAM_QUICK_TEMPLATES,
@@ -12,7 +12,7 @@ import {
   resolveTeamExtras,
   type TeamQuickTemplate,
   type TeamTreeRow,
-} from "@/features/admin/team-extras-adapter";
+} from "@/features/admin";
 import { DEFAULT_BRANDING, coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";

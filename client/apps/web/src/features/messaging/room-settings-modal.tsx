@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
-} from "@/features/workspace/bookmarks-adapter";
+} from "@/features/workspace";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type {
   ChatRoomDetailView,

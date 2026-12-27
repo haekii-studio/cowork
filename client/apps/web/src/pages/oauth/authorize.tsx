@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Callout, Spinner } from "@haekii-studio/ui-react";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { OAuthScope } from "@/shared/api/types";

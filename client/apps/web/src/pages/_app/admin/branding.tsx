@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   generateBrandingIconPack,
   validateLogoFile,
   type GeneratedBrandingIconPack,
-} from "@/features/branding/icon-pack-generator";
+} from "@/features/branding";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";

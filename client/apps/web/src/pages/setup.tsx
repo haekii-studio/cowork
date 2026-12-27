@@ -2,12 +2,12 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Callout, useToast } from "@haekii-studio/ui-react";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
   hasUsableActiveHost,
   saveActiveHostSession,
-} from "@/features/hosts/host-catalog-store";
+} from "@/features/hosts";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { isDesktopRuntime } from "@/shared/platform/runtime";

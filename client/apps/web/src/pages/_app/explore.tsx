@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   buildAppIframeSrc,
   createPreviewConsent,
   safeGetOrigin,
   useAppBridge,
-} from "@/features/apps/lib/use-app-bridge";
-import { OAuthConsentDialog, type PendingOAuthConsent } from "@/features/apps/oauth-consent-dialog";
+} from "@/features/apps";
+import { OAuthConsentDialog, type PendingOAuthConsent } from "@/features/apps";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";

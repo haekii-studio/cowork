@@ -10,10 +10,10 @@ import {
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { registerGlobalMutationErrorHandler } from "@/app/providers/query-client";
-import { clearActiveHostCredential } from "@/features/hosts/host-catalog-store";
-import { NewRoomDialog } from "@/features/messaging/new-room-dialog";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
+import { registerGlobalMutationErrorHandler } from "@/shared/api/query-client";
+import { clearActiveHostCredential } from "@/features/hosts";
+import { NewRoomDialog } from "@/features/messaging";
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { UserDock } from "@/features/workspace/user-dock";
 import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
@@ -23,17 +23,17 @@ import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
-import { CommandSearchModal } from "./command-search-modal";
-import { spaceOf } from "./nav";
-import { PageChromeProvider } from "./page-chrome";
-import { useResizablePanel, WorkspacePanelResizer } from "./panel-resizer";
-import { PhoneBar } from "./phone-bar";
-import { SettingsShell } from "./settings-shell";
+import { CommandSearchModal } from "@/shared/ui/layout/command-search-modal";
+import { spaceOf } from "@/shared/ui/layout/nav";
+import { PageChromeProvider } from "@/shared/ui/layout/page-chrome";
+import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { PhoneBar } from "@/shared/ui/layout/phone-bar";
+import { SettingsShell } from "@/shared/ui/layout/settings-shell";
 import {
   WorkspaceShellProvider,
   type NewRoomInitialMode,
   type RoomSettingsRequest,
-} from "./workspace-shell-context";
+} from "@/shared/ui/layout/workspace-shell-context";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
 const SIDEBAR_STORAGE_KEY = "cowork:ws:sidebar-width";

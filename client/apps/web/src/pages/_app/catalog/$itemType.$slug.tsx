@@ -15,8 +15,8 @@ import {
 import {
   CatalogDetailBanner,
   CatalogSquareTile,
-} from "@/features/catalog/catalog-artwork";
-import { RUNTIME_SHORT_LABELS } from "@/features/catalog/catalog-categories";
+} from "@/features/catalog";
+import { RUNTIME_SHORT_LABELS } from "@/features/catalog";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";

@@ -3,10 +3,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   hasUsableActiveHost,
   useHostCatalogState,
-} from "@/features/hosts/host-catalog-store";
+} from "@/features/hosts";
 import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import { AppShell } from "@/shared/ui/layout/app-shell";
+import { AppShell } from "@/widgets/app-shell";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context }) => {

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { meQueryOptions } from "@/shared/api/cowork-api";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";

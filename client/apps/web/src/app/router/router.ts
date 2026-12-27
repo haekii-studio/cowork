@@ -1,6 +1,6 @@
 import { createRouter } from "@tanstack/react-router";
 import { DEFAULT_BOOT_COVER_ID } from "@haekii-studio/ui/core/page-transition";
-import { queryClient } from "@/app/providers/query-client";
+import { queryClient } from "@/shared/api/query-client";
 import { routeTree } from "./routeTree.gen";
 
 function prefersReducedMotion(): boolean {

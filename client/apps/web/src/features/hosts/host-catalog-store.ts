@@ -5,7 +5,7 @@ import type {
   HostProbeResult,
   HostProfile,
 } from "@cowork/desktop-contract";
-import { queryClient } from "@/app/providers/query-client";
+import { queryClient } from "@/shared/api/query-client";
 import { setActiveHostRuntime } from "@/shared/api/host-connection";
 import { generateUuid } from "@/shared/lib/random-uuid";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";

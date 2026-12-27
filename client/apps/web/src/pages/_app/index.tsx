@@ -19,10 +19,10 @@ import {
 } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
-import { FeedComposerModal } from "@/features/feed/feed-composer-modal";
-import { FeedPostCard } from "@/features/feed/feed-post-card";
-import { FeedSideRail } from "@/features/feed/feed-side-rail";
+import { useCoworkTheme } from "@/shared/model/theme-store";
+import { FeedComposerModal } from "@/features/feed";
+import { FeedPostCard } from "@/features/feed";
+import { FeedSideRail } from "@/features/feed";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {

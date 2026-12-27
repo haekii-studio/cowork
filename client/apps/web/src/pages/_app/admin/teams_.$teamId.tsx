@@ -3,19 +3,19 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BottomSheet, Combobox, ModalDialog, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   buildTeamComboboxOptions,
   buildUserComboboxOptions,
   normalizeComboboxOptionalValue,
-} from "@/features/admin/admin-combobox-options";
+} from "@/features/admin";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import { TeamAppearancePicker } from "@/features/admin/team-appearance-picker";
 import {
   buildTeamTreeRows,
   resolveTeamColorStyle,
   resolveTeamExtras,
-} from "@/features/admin/team-extras-adapter";
+} from "@/features/admin";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";

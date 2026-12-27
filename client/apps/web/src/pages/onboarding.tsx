@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button, Select, TextField, useToast } from "@haekii-studio/ui-react";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { BrandMark } from "@/shared/ui/brand-mark";

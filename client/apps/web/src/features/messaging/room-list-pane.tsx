@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Spinner } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import { resolveRoomPref } from "./room-prefs-adapter";
 import type { ChatRoomSummaryView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";

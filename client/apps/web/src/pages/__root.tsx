@@ -1,16 +1,17 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet, type ErrorComponentProps } from "@tanstack/react-router";
 import { Button, ToastProvider } from "@haekii-studio/ui-react";
-import { BrandingHeadSync, useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { BrandingHeadSync, useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { RouteProgressBar } from "@/app/router/route-progress-bar";
-import { DesktopHostBridgeSync } from "@/features/hosts/desktop-host-bridge-sync";
-import { hasUsableActiveHost } from "@/features/hosts/host-catalog-store";
+import { DesktopHostBridgeSync } from "@/features/hosts";
+import { hasUsableActiveHost } from "@/features/hosts";
 import { brandingQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
-import { DesktopTitlebar } from "@/shared/ui/layout/desktop-titlebar";
+// 코드 분할 보존: AppShell·사이드바가 초기 index 번들에 함께 묶이지 않도록 타이틀바를 직접 import합니다.
+import { DesktopTitlebar } from "@/widgets/app-shell/desktop-titlebar";
 
 export interface RouterContext {
   queryClient: QueryClient;

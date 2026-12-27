@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   getBackgroundUnreadTotal,
   useHostCatalogState,
-} from "@/features/hosts/host-catalog-store";
-import { HostSwitcherMenuSection } from "@/features/hosts/host-switcher";
-import { resolveRoomPref } from "@/features/messaging/room-prefs-adapter";
+} from "@/features/hosts";
+import { HostSwitcherMenuSection } from "@/features/hosts";
+import { resolveRoomPref } from "@/features/messaging";
 import {
   getPendingUpdateSummary,
   useDesktopUpdaterState,
-} from "@/features/updater/desktop-updater-store";
+} from "@/features/updater";
 import type { ChatRoomSummaryView, PublicBrandingView, UserView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
-import type { NewRoomInitialMode } from "./workspace-shell-context";
+import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 
 const CHANNELS_EXPANDED_KEY = "cowork:sb:channels-expanded";
 const DMS_EXPANDED_KEY = "cowork:sb:dms-expanded";

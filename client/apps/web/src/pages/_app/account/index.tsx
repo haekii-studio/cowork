@@ -3,14 +3,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   extractProfilePrefs,
   useMyPreferencesQuery,
   useSavePreferencesMutation,
   type AccountProfilePrefs,
   type StatusPresetItem,
-} from "@/features/account/account-prefs-adapter";
+} from "@/features/account";
 import {
   PRESENCE_META,
   useMyPresence,

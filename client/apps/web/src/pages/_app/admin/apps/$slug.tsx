@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { InAppHost } from "@/features/apps/in-app-host";
+import { InAppHost } from "@/features/apps";
 
 export const Route = createFileRoute("/_app/admin/apps/$slug")({
   validateSearch: (search: Record<string, unknown>): { path?: string } => ({

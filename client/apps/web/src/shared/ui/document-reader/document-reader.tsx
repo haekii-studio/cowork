@@ -8,7 +8,7 @@ import {
   SegmentedControl,
   Spinner,
 } from "@haekii-studio/ui-react";
-import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 const CoworkRichDocument = lazy(() =>
   import("@/shared/ui/rich-editor/cowork-rich-document").then((m) => ({

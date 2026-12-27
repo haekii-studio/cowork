@@ -9,7 +9,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
-import { clearActiveHostCredential } from "@/features/hosts/host-catalog-store";
+import { clearActiveHostCredential } from "@/features/hosts";
 import {
   addLocalTurnObserver,
   clearLocalStreamApproval,
@@ -23,7 +23,7 @@ import {
   useLocalStreamForRoom,
   type ComposerModelSelection,
   type FailedLocalSyncItem,
-} from "@/features/local-providers/local-provider-store";
+} from "@/features/local-providers";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type {

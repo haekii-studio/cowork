@@ -1,6 +1,66 @@
+import fs from "node:fs";
 import eslint from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+
+// src/features 하위 슬라이스 목록을 읽어 슬라이스 간 깊은 import를 자동 차단합니다.
+const featureSlices = fs
+  .readdirSync(new URL("./src/features", import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+const featureBoundaryConfigs = featureSlices.map((slice) => {
+  const otherSlices = featureSlices.filter((name) => name !== slice);
+  const crossFeatureGroups = otherSlices.flatMap((other) => {
+    // 코드 분할 예외: initLocalProvidersBridge가 초기 index 번들에 포함되므로,
+    // messaging에서만 ComposerModelPicker UI를 직접 import해 초기 번들 유입을 막습니다.
+    if (slice === "messaging" && other === "local-providers") {
+      return [
+        `@/features/${other}/*`,
+        `@/features/${other}/**`,
+        "!@/features/local-providers/composer-model-picker",
+      ];
+    }
+    return [`@/features/${other}/*`, `@/features/${other}/**`];
+  });
+
+  return {
+    files: [`src/features/${slice}/**/*.{ts,tsx}`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@/app",
+                "@/app/*",
+                "@/app/**",
+                "@/pages",
+                "@/pages/*",
+                "@/pages/**",
+                "@/widgets",
+                "@/widgets/*",
+                "@/widgets/**",
+              ],
+              message:
+                "FSD 레이어 경계 위반: features는 상위 레이어(app, pages, widgets)를 import할 수 없습니다.",
+            },
+            ...(crossFeatureGroups.length > 0
+              ? [
+                  {
+                    group: crossFeatureGroups,
+                    message:
+                      "다른 feature 슬라이스의 내부 파일을 직접 import하지 말고 공개 API(@/features/<slice>)를 사용하세요.",
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    },
+  };
+});
 
 export default tseslint.config(
   eslint.configs.recommended,
@@ -25,4 +85,94 @@ export default tseslint.config(
       ],
     },
   },
+  // FSD v2.1 단방향 의존성 경계: app → pages → widgets → features → entities → shared
+  {
+    files: ["src/shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@/app",
+                "@/app/*",
+                "@/app/**",
+                "@/pages",
+                "@/pages/*",
+                "@/pages/**",
+                "@/widgets",
+                "@/widgets/*",
+                "@/widgets/**",
+                "@/features",
+                "@/features/*",
+                "@/features/**",
+                "@/entities",
+                "@/entities/*",
+                "@/entities/**",
+              ],
+              message:
+                "FSD 레이어 경계 위반: shared는 상위 레이어(entities, features, widgets, pages, app)를 import할 수 없습니다.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/entities/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@/app",
+                "@/app/*",
+                "@/app/**",
+                "@/pages",
+                "@/pages/*",
+                "@/pages/**",
+                "@/widgets",
+                "@/widgets/*",
+                "@/widgets/**",
+                "@/features",
+                "@/features/*",
+                "@/features/**",
+              ],
+              message:
+                "FSD 레이어 경계 위반: entities는 상위 레이어(features, widgets, pages, app)를 import할 수 없습니다.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/widgets/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@/app",
+                "@/app/*",
+                "@/app/**",
+                "@/pages",
+                "@/pages/*",
+                "@/pages/**",
+              ],
+              message:
+                "FSD 레이어 경계 위반: widgets는 상위 레이어(pages, app)를 import할 수 없습니다.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // features 상위 레이어 금지 및 슬라이스 간 깊은 import 금지 (cross-feature는 @/features/<slice> 경유)
+  ...featureBoundaryConfigs,
 );

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   getPendingUpdateSummary,
   installAppUpdate,
   useDesktopUpdaterState,
-} from "@/features/updater/desktop-updater-store";
+} from "@/features/updater";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 

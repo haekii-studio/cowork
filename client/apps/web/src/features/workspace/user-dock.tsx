@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   getPendingUpdateSummary,
   installAppUpdate,
   useDesktopUpdaterState,
-} from "@/features/updater/desktop-updater-store";
+} from "@/features/updater";
 import type { UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";

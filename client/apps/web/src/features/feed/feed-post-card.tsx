@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Avatar, Badge, Button, Card, Tooltip } from "@haekii-studio/ui-react";
-import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
-import { useCoworkTheme } from "@/app/providers/theme-store";
+import { useCoworkTheme } from "@/shared/model/theme-store";
 import type { FeedPostView, FeedReactionEmoji } from "@/shared/api/types";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 

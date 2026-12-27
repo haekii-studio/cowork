@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Badge, BottomSheet, Button, Divider, ModalDialog } from "@haekii-studio/ui-react";
-import { useWorkspaceBranding } from "@/app/providers/branding-sync";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import type { OAuthScope } from "@/shared/api/types";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { BrandMark } from "@/shared/ui/brand-mark";

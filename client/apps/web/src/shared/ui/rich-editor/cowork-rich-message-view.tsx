@@ -1,7 +1,7 @@
 import { Fragment, memo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
-import { ChatMarkdown } from "@/features/assistant/chat-markdown";
+import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import { Icon } from "@/shared/ui/icon";
 
 interface CoworkRichMessageViewProps {
