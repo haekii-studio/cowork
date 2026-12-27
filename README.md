@@ -3,7 +3,7 @@
 오픈소스 셀프호스트 **AI 회사 본부 · 온톨로지 허브 · 에이전트 마켓스토어 · Remote MCP 플랫폼**입니다. *(이전 코드명: Co-op · Den)*  
 누구나 `docker compose up`으로 자체 서버에 배포해 조직의 온톨로지(레이어 1), 에이전트 스킬·MCP 마켓스토어(레이어 2), Remote MCP(`/mcp`)와 웹/PWA·데스크톱 비서(레이어 3)를 운영할 수 있게 설계합니다.
 
-> 현재는 초기 구축 단계로 비공개(Private) 저장소에서 개발하며, 제품 형태가 갖춰지면 오픈소스(Public)로 전환할 예정입니다. 모든 커밋에 사내 민감 정보·실제 키·토큰을 남기지 않습니다.
+> MIT 라이선스로 공개된 오픈소스 프로젝트입니다. 데스크톱 앱(Windows · macOS · Linux) 설치 파일은 [GitHub Releases](https://github.com/haekii-studio/cowork/releases)에서 내려받을 수 있습니다.
 
 ## 저장소 구조
 
