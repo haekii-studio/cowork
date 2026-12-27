@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Select, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Select, Textarea, TextField, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
@@ -319,11 +319,11 @@ function AccountProfileStatusEditor({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">표시 이름</span>
-            <input
+            <TextField
               type="text"
               value={user.displayName}
               disabled
-              className="cowork-input opacity-70"
+              className="opacity-70"
             />
             <span className="text-[11.5px] text-quiet">
               표시 이름 변경은 관리자 멤버 메뉴에서 처리해요.
@@ -332,12 +332,11 @@ function AccountProfileStatusEditor({
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">직함 · 역할</span>
-            <input
+            <TextField
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예: 프로덕트 엔지니어"
-              className="cowork-input"
             />
           </label>
 
@@ -426,12 +425,13 @@ function AccountProfileStatusEditor({
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
-          <input
+          <TextField
             type="text"
+            aria-label="새 상태 문구"
             value={newPresetLabel}
             onChange={(e) => setNewPresetLabel(e.target.value)}
             placeholder="새 상태 문구 추가 (예: 고객 미팅 중)"
-            className="cowork-input sm:flex-1"
+            className="sm:flex-1"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();

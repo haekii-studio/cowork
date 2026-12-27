@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Callout, useToast } from "@haekii-studio/ui-react";
+import { Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
@@ -163,9 +163,9 @@ function InitialSetupPage() {
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-normal">워크스페이스 이름</span>
-          <input
+          <TextField
             type="text"
-            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+            className="h-12 md:h-11 px-4 md:px-3.5"
             placeholder="예: 해키스튜디오"
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
@@ -175,9 +175,9 @@ function InitialSetupPage() {
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-normal">이름</span>
-          <input
+          <TextField
             type="text"
-            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+            className="h-12 md:h-11 px-4 md:px-3.5"
             placeholder="예: 김도윤"
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
@@ -187,11 +187,11 @@ function InitialSetupPage() {
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-normal">이메일</span>
-          <input
+          <TextField
             type="email"
             inputMode="email"
             autoComplete="email"
-            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+            className="h-12 md:h-11 px-4 md:px-3.5"
             placeholder="name@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -201,11 +201,11 @@ function InitialSetupPage() {
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-normal">비밀번호</span>
-          <input
+          <TextField
             type="password"
             minLength={12}
             autoComplete="new-password"
-            className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+            className="h-12 md:h-11 px-4 md:px-3.5"
             placeholder="영문·숫자 포함 12자 이상"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

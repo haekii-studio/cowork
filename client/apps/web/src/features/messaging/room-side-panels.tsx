@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
+import {
+  BottomSheet,
+  DatePicker,
+  Select,
+  Spinner,
+  Textarea,
+  TimePicker,
+  useToast,
+} from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
@@ -49,6 +57,35 @@ function formatShortTime(iso?: string): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
+}
+
+/** YYYY-MM-DDTHH:mm 로컬 일시 문자열을 날짜와 시간으로 분리합니다. */
+function splitLocalDateTime(value: string): { date: string; time: string } {
+  if (!value) return { date: "", time: "" };
+  const [date = "", timePart = ""] = value.split("T");
+  return { date, time: timePart.slice(0, 5) };
+}
+
+/** 날짜(YYYY-MM-DD)와 시간(HH:mm)을 로컬 일시 문자열(YYYY-MM-DDTHH:mm)로 합칩니다. */
+function joinLocalDateTime(date: string, time: string): string {
+  if (!date) return "";
+  const normalizedTime = /^\d{2}:\d{2}$/.test(time) ? time : "09:00";
+  return `${date}T${normalizedTime}`;
+}
+
+/** 로컬 일시 문자열(YYYY-MM-DDTHH:mm)을 현재 타임존 기준 ISO 문자열로 변환합니다. */
+function localDateTimeToIso(value: string): string | null {
+  const { date, time } = splitLocalDateTime(value);
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!dateMatch) return null;
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(time);
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = timeMatch ? Number(timeMatch[1]) : 0;
+  const minute = timeMatch ? Number(timeMatch[2]) : 0;
+  const localDate = new Date(year, month - 1, day, hour, minute, 0, 0);
+  return Number.isNaN(localDate.getTime()) ? null : localDate.toISOString();
 }
 
 /* ============================================================================
@@ -544,6 +581,8 @@ export function SearchPinsPanel({
   const [schedKind, setSchedKind] = useState<BotScheduleKind>("cron");
   const [schedCron, setSchedCron] = useState("0 9 * * 1-5");
   const [schedRunAt, setSchedRunAt] = useState("");
+  const [schedRunTimeDraft, setSchedRunTimeDraft] = useState("");
+  const schedRunParts = splitLocalDateTime(schedRunAt);
 
   const roomBotMembers = room.members.filter((m) => m.memberType === "bot" && m.botId);
 
@@ -585,7 +624,7 @@ export function SearchPinsPanel({
         prompt: schedPrompt.trim(),
         scheduleKind: schedKind,
         cronExpr: schedKind === "cron" ? schedCron.trim() : null,
-        runAt: schedKind === "once" && schedRunAt ? new Date(schedRunAt).toISOString() : null,
+        runAt: schedKind === "once" ? localDateTimeToIso(schedRunAt) : null,
         timezone: "Asia/Seoul",
       }),
     onSuccess: () => {
@@ -872,12 +911,35 @@ export function SearchPinsPanel({
                         />
                       </>
                     ) : (
-                      <input
-                        type="datetime-local"
-                        className="cowork-input !h-8 text-[12px]"
-                        value={schedRunAt}
-                        onChange={(e) => setSchedRunAt(e.target.value)}
-                      />
+                      <div className="grid grid-cols-2 gap-2" role="group" aria-label="1회 예약 실행 일시">
+                        <DatePicker
+                          size="s"
+                          label="예약 실행 날짜"
+                          placeholder="날짜 선택"
+                          value={schedRunParts.date || null}
+                          onValueChange={(nextDate) => {
+                            if (!nextDate) {
+                              setSchedRunAt("");
+                              return;
+                            }
+                            const time = schedRunParts.time || schedRunTimeDraft || "09:00";
+                            setSchedRunTimeDraft(time);
+                            setSchedRunAt(joinLocalDateTime(nextDate, time));
+                          }}
+                        />
+                        <TimePicker
+                          size="s"
+                          label="예약 실행 시간"
+                          placeholder="시간 선택"
+                          value={schedRunParts.time || schedRunTimeDraft || null}
+                          onValueChange={(nextTime) => {
+                            setSchedRunTimeDraft(nextTime);
+                            if (schedRunParts.date) {
+                              setSchedRunAt(joinLocalDateTime(schedRunParts.date, nextTime));
+                            }
+                          }}
+                        />
+                      </div>
                     )}
                     <Textarea
                       rows={2}

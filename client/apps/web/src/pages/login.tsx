@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Callout, useToast } from "@haekii-studio/ui-react";
+import { Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
@@ -384,13 +384,13 @@ function LoginPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="sr-only">6자리 이메일 인증 코드</span>
-            <input
+            <TextField
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="6자리 숫자 코드"
-              className="cowork-input h-12 md:h-11 px-4 font-mono tracking-[0.14em]"
+              className="h-12 md:h-11 px-4 font-mono tracking-[0.14em]"
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               required
@@ -439,13 +439,13 @@ function LoginPage() {
 
           <label className="flex flex-col">
             <span className="sr-only">이메일</span>
-            <input
+            <TextField
               type="email"
               inputMode="email"
               autoComplete="email"
               aria-label="이메일"
               placeholder="name@company.com"
-              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+              className="h-12 md:h-11 px-4 md:px-3.5"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -454,12 +454,12 @@ function LoginPage() {
 
           <label className="flex flex-col">
             <span className="sr-only">비밀번호</span>
-            <input
+            <TextField
               type="password"
               autoComplete="current-password"
               aria-label="비밀번호"
               placeholder="비밀번호"
-              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+              className="h-12 md:h-11 px-4 md:px-3.5"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

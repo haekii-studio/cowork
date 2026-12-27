@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Callout, Select, Spinner, Tabs, useToast } from "@haekii-studio/ui-react";
+import { Callout, Select, Spinner, Tabs, TextField, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderAuthMethod, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getActiveHostProfile } from "@/features/hosts";
 import {
@@ -579,12 +579,13 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
 
             {loginState.phase === "waiting_code" ? (
               <div className="flex items-center gap-2">
-                <input
+                <TextField
                   type="text"
                   value={loginCodeInput}
                   onChange={(e) => setLoginCodeInput(e.target.value)}
                   placeholder={loginState.promptLabel ?? "인증 코드 입력"}
-                  className="cowork-input flex-1 font-mono"
+                  aria-label={loginState.promptLabel ?? "인증 코드 입력"}
+                  className="flex-1 font-mono"
                 />
                 <button
                   type="button"
@@ -606,11 +607,10 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">레이블</span>
-            <input
+            <TextField
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="cowork-input"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -628,12 +628,12 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           </label>
           <label className="flex flex-col gap-1.5 sm:col-span-2">
             <span className="text-[12.5px] font-medium text-normal">바이너리 경로</span>
-            <input
+            <TextField
               type="text"
               value={binaryPath}
               onChange={(e) => setBinaryPath(e.target.value)}
               placeholder={provider.kind === "antigravity" ? "agy (자동 탐색)" : `${provider.kind} (자동 탐색)`}
-              className="cowork-input font-mono"
+              className="font-mono"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -644,46 +644,46 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                   ? "공유 CODEX_HOME"
                   : "격리 홈 디렉토리"}
             </span>
-            <input
+            <TextField
               type="text"
               value={homePath}
               onChange={(e) => setHomePath(e.target.value)}
               placeholder="기본 경로"
-              className="cowork-input font-mono"
+              className="font-mono"
             />
           </label>
           {provider.kind === "codex" ? (
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">섀도 홈 경로</span>
-              <input
+              <TextField
                 type="text"
                 value={shadowHomePath}
                 onChange={(e) => setShadowHomePath(e.target.value)}
                 placeholder="계정별 auth.json 분리"
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
           ) : (
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">실행 인수</span>
-              <input
+              <TextField
                 type="text"
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
                 placeholder="예: --model ..."
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
           )}
           {provider.kind === "codex" ? (
             <label className="flex flex-col gap-1.5 sm:col-span-2">
               <span className="text-[12.5px] font-medium text-normal">실행 인수</span>
-              <input
+              <TextField
                 type="text"
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
                 placeholder="예: --profile work"
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
           ) : null}
@@ -750,19 +750,21 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         ) : null}
 
         <div className="flex flex-col sm:flex-row gap-2">
-          <input
+          <TextField
             type="text"
+            aria-label="환경 변수명"
             value={envKey}
             onChange={(e) => setEnvKey(e.target.value)}
             placeholder="변수명 (예: GEMINI_API_KEY)"
-            className="cowork-input sm:w-[200px] font-mono"
+            className="sm:w-[200px] font-mono"
           />
-          <input
+          <TextField
             type="password"
+            aria-label="환경 변수 값"
             value={envValue}
             onChange={(e) => setEnvValue(e.target.value)}
             placeholder="값 입력"
-            className="cowork-input flex-1 font-mono"
+            className="flex-1 font-mono"
           />
           <button
             type="button"
@@ -826,12 +828,13 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <input
+          <TextField
             type="text"
+            aria-label="사용자 지정 모델 ID"
             value={customModelInput}
             onChange={(e) => setCustomModelInput(e.target.value)}
             placeholder="사용자 지정 모델 ID 추가"
-            className="cowork-input flex-1 font-mono"
+            className="flex-1 font-mono"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -284,45 +284,45 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
               <label className="flex flex-col gap-1.5 min-w-0">
                 <span className="text-[13px] font-medium text-normal">버킷 이름</span>
-                <input
+                <TextField
                   type="text"
                   placeholder="cowork-media-prod"
                   value={draft.bucket}
                   onChange={(e) => setDraft((prev) => ({ ...prev, bucket: e.target.value }))}
-                  className="cowork-input font-mono !text-[13px]"
+                  className="font-mono"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5 min-w-0">
                 <span className="text-[13px] font-medium text-normal">리전 · 계정 ID</span>
-                <input
+                <TextField
                   type="text"
                   placeholder="auto"
                   value={draft.region}
                   onChange={(e) => setDraft((prev) => ({ ...prev, region: e.target.value }))}
-                  className="cowork-input font-mono !text-[13px]"
+                  className="font-mono"
                 />
               </label>
 
               <label className="md:col-span-2 flex flex-col gap-1.5 min-w-0">
                 <span className="text-[13px] font-medium text-normal">엔드포인트 URL</span>
-                <input
+                <TextField
                   type="url"
                   placeholder="https://account-id.r2.cloudflarestorage.com"
                   value={draft.endpoint}
                   onChange={(e) => setDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
-                  className="cowork-input font-mono !text-[13px]"
+                  className="font-mono"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5 min-w-0">
                 <span className="text-[13px] font-medium text-normal">Access Key ID</span>
-                <input
+                <TextField
                   type="text"
                   placeholder="r2_prod_key"
                   value={draft.accessKeyId}
                   onChange={(e) => setDraft((prev) => ({ ...prev, accessKeyId: e.target.value }))}
-                  className="cowork-input font-mono !text-[13px]"
+                  className="font-mono"
                 />
               </label>
 
@@ -350,7 +350,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                     </div>
                   ) : null}
                 </div>
-                <input
+                <TextField
                   id="st-sk"
                   type="password"
                   autoComplete="new-password"
@@ -358,7 +358,6 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   disabled={clearSecret}
                   value={secretKey}
                   onChange={(e) => setSecretKey(e.target.value)}
-                  className="cowork-input"
                 />
                 <span className="text-[12px] leading-4 text-quiet">
                   AES-256-GCM으로 암호화해 보관해요.
@@ -370,7 +369,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   퍼블릭 · CDN 주소{" "}
                   <span className="text-[12px] text-quiet font-normal">(선택)</span>
                 </label>
-                <input
+                <TextField
                   id="st-cdn"
                   type="url"
                   placeholder="https://media.haekii.example"
@@ -378,7 +377,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, publicCdnUrl: e.target.value }))
                   }
-                  className="cowork-input font-mono !text-[13px]"
+                  className="font-mono"
                 />
                 <span className="text-[12px] leading-4 text-quiet">
                   설정한 주소로 첨부 이미지와 WebP 썸네일을 제공해요.

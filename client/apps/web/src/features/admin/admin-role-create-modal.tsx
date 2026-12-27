@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Textarea, useToast } from "@haekii-studio/ui-react";
+import { RadioGroup, Textarea, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PermissionKey, RoleView } from "@/shared/api/types";
@@ -210,46 +210,22 @@ export function AdminRoleCreateModal({
           />
         </label>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <span className="text-[13px] font-medium text-normal">시작 권한</span>
-          <div
-            role="radiogroup"
-            aria-label="시작 권한 프리셋"
-            className="hkui-radio-group justify-items-stretch gap-1.5"
-          >
-            {ROLE_SEED_PRESETS.map((preset) => {
-              const selected = seedPreset === preset.id;
-              return (
-                <label
-                  key={preset.id}
-                  className={`w-full cursor-pointer rounded-field px-3 py-2.5 flex items-center justify-between gap-3 border transition-colors ${
-                    selected
-                      ? "bg-neutral-quiet border-neutral-normal"
-                      : "bg-surface-raised border-surface/85 hover:bg-surface-lowered"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <input
-                      type="radio"
-                      name="role-seed-preset"
-                      value={preset.id}
-                      checked={selected}
-                      onChange={() => setSeedPreset(preset.id)}
-                      className="shrink-0"
-                    />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[13px] font-medium text-normal">{preset.title}</span>
-                      <span className="text-[11.5px] leading-4 text-quiet truncate">
-                        {preset.description}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] text-quiet tabular-nums shrink-0">
-                    {preset.summary}
-                  </span>
-                </label>
-              );
-            })}
+          <div className="rounded-field bg-surface-raised border border-surface/85 px-3.5 py-3 flex flex-col gap-2.5">
+            <RadioGroup
+              name="role-seed-preset"
+              label="시작 권한 프리셋"
+              value={seedPreset}
+              onValueChange={(next) => setSeedPreset(next as RoleSeedPresetId)}
+              options={ROLE_SEED_PRESETS.map((preset) => ({
+                value: preset.id,
+                label: `${preset.title} (${preset.summary})`,
+              }))}
+            />
+            <p className="text-[12px] leading-4 text-quiet m-0 pt-2 border-t border-surface/75">
+              {ROLE_SEED_PRESETS.find((preset) => preset.id === seedPreset)?.description}
+            </p>
           </div>
         </div>
       </div>

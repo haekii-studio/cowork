@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
@@ -292,13 +292,13 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             <label htmlFor="smtp-from" className="text-[13px] font-medium text-normal">
               발신 이메일 주소
             </label>
-            <input
+            <TextField
               id="smtp-from"
               type="email"
               placeholder="cowork@haekii.example"
               value={fromAddress}
               onChange={(e) => setFromAddress(e.target.value)}
-              className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+              className="font-mono"
             />
             <span className="text-[12px] leading-4 text-quiet">
               초대 메일과 인증 코드의 보내는 주소로 표시돼요.
@@ -307,25 +307,25 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">SMTP 호스트</span>
-            <input
+            <TextField
               type="text"
               placeholder="smtp.resend.com"
               value={host}
               onChange={(e) => setHost(e.target.value)}
-              className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+              className="font-mono"
             />
           </label>
 
           <div className="grid grid-cols-[96px_1fr] gap-2.5 min-w-0">
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[13px] font-medium text-normal">포트</span>
-              <input
+              <TextField
                 type="number"
                 min={1}
                 max={65535}
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
-                className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)] tabular-nums"
+                className="font-mono tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1.5 min-w-0">
@@ -346,12 +346,12 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">인증 사용자명</span>
-            <input
+            <TextField
               type="text"
               placeholder="resend"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+              className="font-mono"
             />
           </label>
 
@@ -379,7 +379,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                 </div>
               ) : null}
             </div>
-            <input
+            <TextField
               id="smtp-pass"
               type="password"
               autoComplete="new-password"
@@ -387,7 +387,6 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               value={password}
               disabled={clearPassword}
               onChange={(e) => setPassword(e.target.value)}
-              className="cowork-input"
             />
             <span className="text-[12px] leading-4 text-quiet">
               {clearPassword
@@ -425,13 +424,14 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             testMutation.mutate(testRecipient.trim());
           }}
         >
-          <input
+          <TextField
             type="email"
+            aria-label="테스트 메일 수신 주소"
             disabled={!enabled}
             placeholder="you@haekii.example"
             value={testRecipient}
             onChange={(e) => setTestRecipient(e.target.value)}
-            className="cowork-input sm:flex-1 min-w-0 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+            className="sm:flex-1 min-w-0 font-mono"
           />
           <button
             type="submit"

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Callout, Checkbox, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Callout, Checkbox, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -505,36 +505,33 @@ function AccountSecurityDeveloperPage() {
           ) : null}
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">현재 비밀번호</span>
-            <input
+            <TextField
               type="password"
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="cowork-input"
               required
             />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">새 비밀번호 (12자 이상)</span>
-            <input
+            <TextField
               type="password"
               autoComplete="new-password"
               minLength={12}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="cowork-input"
               required
             />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">새 비밀번호 확인</span>
-            <input
+            <TextField
               type="password"
               autoComplete="new-password"
               minLength={12}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="cowork-input"
               required
             />
           </label>
@@ -584,24 +581,23 @@ function AccountSecurityDeveloperPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">토큰 이름</span>
-              <input
+              <TextField
                 type="text"
                 placeholder="예: 내 노트북 코딩 에이전트"
                 value={tokenName}
                 onChange={(e) => setTokenName(e.target.value)}
-                className="cowork-input"
                 required
               />
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">유효 기간 (일)</span>
-              <input
+              <TextField
                 type="number"
                 min={1}
                 max={365}
                 value={expiresInDays}
                 onChange={(e) => setExpiresInDays(e.target.value)}
-                className="cowork-input"
+                className="tabular-nums"
               />
             </label>
           </div>

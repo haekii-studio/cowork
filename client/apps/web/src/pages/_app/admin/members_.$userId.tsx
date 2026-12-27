@@ -1,7 +1,15 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Callout, Combobox, DatePicker, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import {
+  Callout,
+  Combobox,
+  DatePicker,
+  Select,
+  Spinner,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
@@ -429,11 +437,10 @@ function MemberDetailEditor({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-4">
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12px] md:text-[13px] font-medium text-normal">이름</span>
-              <input
+              <TextField
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="cowork-input"
               />
             </label>
 
@@ -442,11 +449,12 @@ function MemberDetailEditor({
                 <span className="text-[12px] md:text-[13px] font-medium text-normal">이메일</span>
                 <span className="text-[11px] font-medium text-success-on-quiet">인증됨</span>
               </div>
-              <input
+              <TextField
                 type="email"
+                aria-label="이메일"
                 value={member.email}
                 readOnly
-                className="cowork-input text-quiet cursor-default"
+                className="text-quiet cursor-default"
               />
             </div>
 
@@ -456,12 +464,12 @@ function MemberDetailEditor({
                   <span className="text-[12px] md:text-[13px] font-medium text-normal">전화번호</span>
                   <span className="text-[10.5px] md:text-[11px] text-quiet">선택</span>
                 </div>
-                <input
+                <TextField
                   type="tel"
                   placeholder="미입력"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="cowork-input text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),14px)] tabular-nums"
+                  className="tabular-nums"
                 />
               </label>
 
@@ -496,12 +504,11 @@ function MemberDetailEditor({
                 <span className="text-[12px] md:text-[13px] font-medium text-normal">직함</span>
                 <span className="text-[10.5px] md:text-[11px] text-quiet">선택</span>
               </div>
-              <input
+              <TextField
                 type="text"
                 placeholder="미입력"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="cowork-input"
               />
             </label>
 
@@ -510,12 +517,11 @@ function MemberDetailEditor({
                 <span className="text-[12px] md:text-[13px] font-medium text-normal">메모</span>
                 <span className="text-[10.5px] md:text-[11px] text-quiet">선택</span>
               </div>
-              <input
+              <TextField
                 type="text"
                 placeholder="미입력"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="cowork-input"
               />
             </label>
           </div>

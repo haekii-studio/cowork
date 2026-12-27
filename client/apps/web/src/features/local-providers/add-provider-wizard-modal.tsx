@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Callout, useToast } from "@haekii-studio/ui-react";
+import { Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderKind, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
@@ -290,23 +290,22 @@ export function AddProviderWizardModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-medium text-normal">레이블</span>
-                <input
+                <TextField
                   type="text"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder={`예: ${selectedCard.defaultLabel} (업무용)`}
-                  className="cowork-input"
                   maxLength={80}
                 />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-medium text-normal">인스턴스 ID</span>
-                <input
+                <TextField
                   type="text"
                   value={instanceId}
                   onChange={(e) => setInstanceId(e.target.value)}
                   placeholder={`${kind}_2`}
-                  className="cowork-input font-mono"
+                  className="font-mono"
                   maxLength={64}
                 />
               </label>
@@ -366,12 +365,12 @@ export function AddProviderWizardModal({
               <span className="text-[12.5px] font-medium text-normal">
                 바이너리 경로 <span className="text-quiet font-normal">(비우면 PATH에서 자동 탐색)</span>
               </span>
-              <input
+              <TextField
                 type="text"
                 value={binaryPath}
                 onChange={(e) => setBinaryPath(e.target.value)}
                 placeholder={kind === "antigravity" ? "agy" : kind}
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
 
@@ -383,12 +382,12 @@ export function AddProviderWizardModal({
                     ? "공유 CODEX_HOME 경로 (선택)"
                     : "격리 프로필 디렉토리 (선택)"}
               </span>
-              <input
+              <TextField
                 type="text"
                 value={homePath}
                 onChange={(e) => setHomePath(e.target.value)}
                 placeholder="비우면 기본 경로 사용"
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
 
@@ -397,24 +396,24 @@ export function AddProviderWizardModal({
                 <span className="text-[12.5px] font-medium text-normal">
                   Shadow Home 경로 <span className="text-quiet font-normal">(계정별 auth 분리용)</span>
                 </span>
-                <input
+                <TextField
                   type="text"
                   value={shadowHomePath}
                   onChange={(e) => setShadowHomePath(e.target.value)}
                   placeholder="예: ~/.codex-work"
-                  className="cowork-input font-mono"
+                  className="font-mono"
                 />
               </label>
             ) : null}
 
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">추가 실행 인수 (선택)</span>
-              <input
+              <TextField
                 type="text"
                 value={launchArgs}
                 onChange={(e) => setLaunchArgs(e.target.value)}
                 placeholder="예: --profile work"
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
 

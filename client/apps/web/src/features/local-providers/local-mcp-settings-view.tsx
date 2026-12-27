@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Callout, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import type {
   DiscoveredLocalMcpServer,
   LocalMcpKeyValue,
@@ -430,14 +430,14 @@ export function LocalMcpSettingsView() {
             {Object.keys(secretValues).map((keyName) => (
               <label key={keyName} className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-mono font-medium text-normal">{keyName}</span>
-                <input
+                <TextField
                   type="password"
                   value={secretValues[keyName] ?? ""}
                   onChange={(e) =>
                     setSecretValues((prev) => ({ ...prev, [keyName]: e.target.value }))
                   }
                   placeholder="${ENV_NAME} 또는 값 입력"
-                  className="cowork-input font-mono"
+                  className="font-mono"
                 />
               </label>
             ))}
@@ -503,12 +503,11 @@ export function LocalMcpSettingsView() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">이름</span>
-            <input
+            <TextField
               type="text"
               value={manualName}
               onChange={(e) => setManualName(e.target.value)}
               placeholder="예: github"
-              className="cowork-input"
             />
           </label>
 
@@ -516,34 +515,34 @@ export function LocalMcpSettingsView() {
             <>
               <label className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-medium text-normal">명령</span>
-                <input
+                <TextField
                   type="text"
                   value={manualCommand}
                   onChange={(e) => setManualCommand(e.target.value)}
                   placeholder="예: npx"
-                  className="cowork-input font-mono"
+                  className="font-mono"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-medium text-normal">인수</span>
-                <input
+                <TextField
                   type="text"
                   value={manualArgs}
                   onChange={(e) => setManualArgs(e.target.value)}
                   placeholder="예: -y @modelcontextprotocol/server-github"
-                  className="cowork-input font-mono"
+                  className="font-mono"
                 />
               </label>
             </>
           ) : (
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">서버 URL</span>
-              <input
+              <TextField
                 type="url"
                 value={manualUrl}
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://example.com/mcp"
-                className="cowork-input font-mono"
+                className="font-mono"
               />
             </label>
           )}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Popover, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Popover, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { avatarPresetDataUri } from "@haekii-studio/ui/assets/avatars";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
@@ -404,32 +404,33 @@ function RoleDetailEditor({
           <section aria-label="기본 정보" className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">역할 이름</span>
-              <input
+              <TextField
                 type="text"
                 value={name}
                 readOnly={isReadOnly}
                 onChange={(e) => setName(e.target.value)}
-                className={`cowork-input h-10 ${isReadOnly ? "text-quiet cursor-default bg-surface-lowered border-0" : ""}`}
+                className={isReadOnly ? "text-quiet cursor-default" : undefined}
               />
             </label>
             <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">슬러그</span>
-              <input
+              <TextField
                 type="text"
+                aria-label="슬러그"
                 value={role.slug}
                 readOnly
-                className="cowork-input h-10 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)] text-quiet bg-surface-lowered border-0 cursor-default"
+                className="font-mono text-quiet cursor-default"
               />
             </div>
             <label className="flex flex-col gap-1.5 md:col-span-2 min-w-0">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">설명</span>
-              <input
+              <TextField
                 type="text"
                 value={description}
                 readOnly={isReadOnly}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="이 역할이 맡는 범위를 짧게 적어 주세요."
-                className={`cowork-input h-10 ${isReadOnly ? "text-quiet cursor-default bg-surface-lowered border-0" : ""}`}
+                className={isReadOnly ? "text-quiet cursor-default" : undefined}
               />
             </label>
           </section>
@@ -556,30 +557,29 @@ function RoleDetailEditor({
                 </>
               ) : (
                 <>
-                  <label className="relative w-[220px] shrink-0">
-                    <Icon
-                      name="search"
-                      size={16}
-                      className="text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    />
-                    <input
+                  <div className="w-[220px] shrink-0">
+                    <TextField
                       type="text"
+                      aria-label="멤버 검색"
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
                       placeholder="멤버 검색"
-                      className="cowork-input h-9 pl-9 pr-8"
+                      className="h-9"
+                      start={<Icon name="search" size={16} className="text-quiet" />}
+                      end={
+                        memberSearch ? (
+                          <button
+                            type="button"
+                            aria-label="검색어 지우기"
+                            onClick={() => setMemberSearch("")}
+                            className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70"
+                          >
+                            <Icon name="close" size={13} />
+                          </button>
+                        ) : undefined
+                      }
                     />
-                    {memberSearch ? (
-                      <button
-                        type="button"
-                        aria-label="검색어 지우기"
-                        onClick={() => setMemberSearch("")}
-                        className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-neutral-quiet/70 absolute right-1.5 top-1/2 -translate-y-1/2"
-                      >
-                        <Icon name="close" size={13} />
-                      </button>
-                    ) : null}
-                  </label>
+                  </div>
                   <button
                     type="button"
                     popoverTarget="role-member-info-popover"
@@ -798,21 +798,17 @@ function RoleDetailEditor({
                 : "flex flex-col gap-3 max-h-[380px] overflow-y-auto"
             }
           >
-            <label className="relative block shrink-0">
-              <Icon
-                name="search"
-                size={16}
-                className="text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-              <input
+            <div className="shrink-0">
+              <TextField
                 type="text"
+                aria-label="이름 또는 이메일 검색"
                 value={assignSearch}
                 onChange={(e) => setAssignSearch(e.target.value)}
                 placeholder="이름 또는 이메일 검색"
-                className="cowork-input h-10 pl-9"
+                start={<Icon name="search" size={16} className="text-quiet" />}
                 autoFocus={!isMobile}
               />
-            </label>
+            </div>
 
             {assignableUsers.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-quiet">

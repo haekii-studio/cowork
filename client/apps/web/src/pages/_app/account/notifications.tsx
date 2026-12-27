@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { TimePicker, useToast } from "@haekii-studio/ui-react";
+import { TextField, TimePicker, useToast } from "@haekii-studio/ui-react";
 import {
   extractChatPrefs,
   extractNotifyPrefs,
@@ -303,12 +303,13 @@ function AccountNotificationsEditor({
         </div>
 
         <div className="flex items-center gap-2 max-w-[360px]">
-          <input
+          <TextField
             type="text"
+            aria-label="새 키워드"
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
             placeholder="새 키워드 입력"
-            className="cowork-input flex-1"
+            className="flex-1"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
