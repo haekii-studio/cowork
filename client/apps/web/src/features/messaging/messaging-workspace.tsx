@@ -11,19 +11,26 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
-import type { ChatAttachmentView, ChatMessageView } from "@/shared/api/types";
+import type {
+  ChatAttachmentView,
+  ChatMessagesPageView,
+  ChatMessageView,
+} from "@/shared/api/types";
 import { generateUuid } from "@/shared/lib/random-uuid";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
 import {
+  applyOptimisticReactionToggle,
   buildOptimisticUserMessage,
   getDesktopServerSnapshot,
   getDesktopSnapshot,
   getNextOptimisticSeq,
   mapLocalToolCalls,
   mergeMessagesBySeq,
+  reconcileReactionsWithPending,
+  rollbackSingleReaction,
   subscribeDesktopMedia,
   type RightPanelState,
   type SendMessageDraftPayload,
@@ -76,6 +83,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const [optimisticIds, setOptimisticIds] = useState<Set<string>>(() => new Set());
   const [entryReadSeqByRoom, setEntryReadSeqByRoom] = useState<Record<string, number>>({});
   const optimisticSeqRef = useRef(0);
+  const inFlightReactionsRef = useRef<Set<string>>(new Set());
+  const inFlightDeletesRef = useRef<Set<string>>(new Set());
+  const [pendingReactionKeys, setPendingReactionKeys] = useState<Set<string>>(() => new Set());
 
   const [botStreamsByRoom, setBotStreamsByRoom] = useState<
     Record<string, Record<string, LiveBotStreamState>>
@@ -346,40 +356,155 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     ],
   );
 
+  const patchMessageInCaches = useCallback(
+    (
+      roomId: string,
+      messageId: string,
+      updater: (msg: ChatMessageView) => ChatMessageView,
+    ) => {
+      queryClient.setQueryData<ChatMessagesPageView>(
+        coworkQueryKeys.messagingMessages(roomId),
+        (old) => {
+          if (!old || !old.items.some((m) => m.id === messageId)) return old;
+          return {
+            ...old,
+            items: old.items.map((m) => (m.id === messageId ? updater(m) : m)),
+          };
+        },
+      );
+      setExtraMessagesByRoom((prev) => {
+        const list = prev[roomId];
+        if (!list || !list.some((m) => m.id === messageId)) return prev;
+        return {
+          ...prev,
+          [roomId]: list.map((m) => (m.id === messageId ? updater(m) : m)),
+        };
+      });
+    },
+    [queryClient],
+  );
+
+  const handleEditMessage = useCallback(
+    async (messageId: string, bodyText: string): Promise<ChatMessageView> => {
+      if (!activeRoomId) {
+        throw new Error("선택된 대화방이 없어요.");
+      }
+      try {
+        const updated = await coworkApi.messaging.editMessage(activeRoomId, messageId, {
+          bodyText,
+          bodyDoc: null,
+        });
+        patchMessageInCaches(activeRoomId, messageId, () => updated);
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        return updated;
+      } catch (err) {
+        toast.show({
+          title: "메시지를 수정하지 못했어요",
+          description: err instanceof Error ? err.message : undefined,
+          color: "danger",
+        });
+        throw err;
+      }
+    },
+    [activeRoomId, patchMessageInCaches, queryClient, toast],
+  );
+
   const handleDeleteMessage = useCallback(
     (messageId: string) => {
       if (!activeRoomId) return;
-      void coworkApi.messaging.deleteMessage(activeRoomId, messageId).then(() => {
-        void queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.messagingMessages(activeRoomId),
+      const roomId = activeRoomId;
+      if (inFlightDeletesRef.current.has(messageId)) return;
+      inFlightDeletesRef.current.add(messageId);
+      void coworkApi.messaging
+        .deleteMessage(roomId, messageId)
+        .then(() => {
+          patchMessageInCaches(roomId, messageId, (m) => ({
+            ...m,
+            deleted: true,
+            bodyText: "",
+            bodyDoc: null,
+          }));
+          void queryClient.invalidateQueries({
+            queryKey: coworkQueryKeys.messagingMessages(roomId),
+          });
+          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        })
+        .catch((err) => {
+          toast.show({
+            title: "메시지를 삭제하지 못했어요",
+            description: err instanceof Error ? err.message : undefined,
+            color: "danger",
+          });
+        })
+        .finally(() => {
+          inFlightDeletesRef.current.delete(messageId);
         });
-        setExtraMessagesByRoom((prev) => ({
-          ...prev,
-          [activeRoomId]: (prev[activeRoomId] ?? []).map((m) =>
-            m.id === messageId ? { ...m, deleted: true, bodyText: "", bodyDoc: null } : m,
-          ),
-        }));
-      });
     },
-    [activeRoomId, queryClient],
+    [activeRoomId, patchMessageInCaches, queryClient, toast],
   );
 
   const handleToggleReaction = useCallback(
     (messageId: string, emoji: string) => {
       if (!activeRoomId) return;
-      void coworkApi.messaging.toggleReaction(activeRoomId, messageId, emoji).then((reactions) => {
-        void queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.messagingMessages(activeRoomId),
-        });
-        setExtraMessagesByRoom((prev) => ({
-          ...prev,
-          [activeRoomId]: (prev[activeRoomId] ?? []).map((m) =>
-            m.id === messageId ? { ...m, reactions } : m,
-          ),
-        }));
+      const roomId = activeRoomId;
+      const guardKey = `${roomId}:${messageId}:${emoji}`;
+      if (inFlightReactionsRef.current.has(guardKey)) return;
+
+      const targetMsg = activeMessagesRef.current.find((m) => m.id === messageId);
+      if (!targetMsg) return;
+
+      const { nextReactions, prevEntry, prevIndex } = applyOptimisticReactionToggle(
+        targetMsg.reactions,
+        emoji,
+        user.id,
+      );
+
+      inFlightReactionsRef.current.add(guardKey);
+      setPendingReactionKeys((prev) => {
+        const next = new Set(prev);
+        next.add(guardKey);
+        return next;
       });
+
+      patchMessageInCaches(roomId, messageId, (m) => ({ ...m, reactions: nextReactions }));
+
+      void coworkApi.messaging
+        .toggleReaction(roomId, messageId, emoji)
+        .then((serverReactions) => {
+          patchMessageInCaches(roomId, messageId, (m) => ({
+            ...m,
+            reactions: reconcileReactionsWithPending(
+              serverReactions,
+              m.reactions,
+              messageId,
+              emoji,
+              inFlightReactionsRef.current,
+              roomId,
+            ),
+          }));
+        })
+        .catch((err) => {
+          patchMessageInCaches(roomId, messageId, (m) => ({
+            ...m,
+            reactions: rollbackSingleReaction(m.reactions, emoji, prevEntry, prevIndex),
+          }));
+          toast.show({
+            title: "반응을 변경하지 못했어요",
+            description: err instanceof Error ? err.message : undefined,
+            color: "danger",
+          });
+        })
+        .finally(() => {
+          inFlightReactionsRef.current.delete(guardKey);
+          setPendingReactionKeys((prev) => {
+            if (!prev.has(guardKey)) return prev;
+            const next = new Set(prev);
+            next.delete(guardKey);
+            return next;
+          });
+        });
     },
-    [activeRoomId, queryClient],
+    [activeRoomId, patchMessageInCaches, toast, user.id],
   );
 
   const handleDecideApproval = useCallback(
@@ -559,8 +684,10 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             onResetContext={() => resetContextMutation.mutate(activeRoomId)}
             onLoadMoreBefore={handleLoadMoreBefore}
             onSendMessage={handleSendMessage}
+            onEditMessage={handleEditMessage}
             onDeleteMessage={handleDeleteMessage}
             onToggleReaction={handleToggleReaction}
+            pendingReactionKeys={pendingReactionKeys}
             onDecideApproval={(id, dec) => void handleDecideApproval(id, dec)}
             approvalBusyId={approvalBusyId}
             onTypingChange={(isTyping) => sendTyping(activeRoomId, isTyping)}

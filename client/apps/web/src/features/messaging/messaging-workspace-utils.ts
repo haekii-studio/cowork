@@ -3,6 +3,7 @@ import type {
   ChatAttachmentView,
   ChatMention,
   ChatMessageView,
+  ChatReactionSummaryView,
 } from "@/shared/api/types";
 import type { ArtifactViewerData } from "./room-side-panels";
 
@@ -170,4 +171,112 @@ export function buildLocalFallbackBotMessage(params: {
     editedAt: null,
     deleted: false,
   };
+}
+
+/** 낙관적 반응 토글을 적용하고 단일 이모지 롤백용 스냅샷을 함께 반환합니다. */
+export function applyOptimisticReactionToggle(
+  reactions: ReadonlyArray<ChatReactionSummaryView>,
+  emoji: string,
+  currentUserId: string,
+): {
+  nextReactions: ChatReactionSummaryView[];
+  prevEntry: ChatReactionSummaryView | undefined;
+  prevIndex: number;
+} {
+  const prevIndex = reactions.findIndex((r) => r.emoji === emoji);
+  const prevEntry = prevIndex >= 0 ? reactions[prevIndex] : undefined;
+
+  if (!prevEntry) {
+    return {
+      nextReactions: [
+        ...reactions,
+        { emoji, count: 1, reactedByMe: true, userIds: [currentUserId] },
+      ],
+      prevEntry,
+      prevIndex,
+    };
+  }
+
+  if (prevEntry.reactedByMe) {
+    const nextCount = prevEntry.count - 1;
+    const nextReactions =
+      nextCount <= 0
+        ? reactions.filter((r) => r.emoji !== emoji)
+        : reactions.map((r) =>
+            r.emoji === emoji
+              ? {
+                  ...r,
+                  count: nextCount,
+                  reactedByMe: false,
+                  userIds: r.userIds.filter((id) => id !== currentUserId),
+                }
+              : r,
+          );
+    return { nextReactions, prevEntry, prevIndex };
+  }
+
+  const nextUserIds = prevEntry.userIds.includes(currentUserId)
+    ? prevEntry.userIds
+    : [...prevEntry.userIds, currentUserId];
+  return {
+    nextReactions: reactions.map((r) =>
+      r.emoji === emoji
+        ? {
+            ...r,
+            count: r.count + 1,
+            reactedByMe: true,
+            userIds: nextUserIds,
+          }
+        : r,
+    ),
+    prevEntry,
+    prevIndex,
+  };
+}
+
+/** 실패한 단일 이모지 반응만 이전 스냅샷으로 되돌립니다. */
+export function rollbackSingleReaction(
+  reactions: ReadonlyArray<ChatReactionSummaryView>,
+  emoji: string,
+  prevEntry: ChatReactionSummaryView | undefined,
+  prevIndex: number,
+): ChatReactionSummaryView[] {
+  const currentIdx = reactions.findIndex((r) => r.emoji === emoji);
+  if (!prevEntry) {
+    return currentIdx >= 0 ? reactions.filter((r) => r.emoji !== emoji) : [...reactions];
+  }
+  if (currentIdx >= 0) {
+    return reactions.map((r) => (r.emoji === emoji ? prevEntry : r));
+  }
+  const next = [...reactions];
+  const insertAt = prevIndex >= 0 ? Math.min(prevIndex, next.length) : next.length;
+  next.splice(insertAt, 0, prevEntry);
+  return next;
+}
+
+/** 서버 반응 목록을 반영하되 같은 메시지의 다른 진행 중 낙관적 반응은 보존합니다. */
+export function reconcileReactionsWithPending(
+  serverReactions: ReadonlyArray<ChatReactionSummaryView>,
+  currentReactions: ReadonlyArray<ChatReactionSummaryView>,
+  messageId: string,
+  completedEmoji: string,
+  inFlightKeys: ReadonlySet<string>,
+  roomId: string,
+): ChatReactionSummaryView[] {
+  const otherPendingEmojis = new Set<string>();
+  const prefix = `${roomId}:${messageId}:`;
+  for (const key of inFlightKeys) {
+    if (key.startsWith(prefix)) {
+      const emoji = key.slice(prefix.length);
+      if (emoji !== completedEmoji) otherPendingEmojis.add(emoji);
+    }
+  }
+  if (otherPendingEmojis.size === 0) return [...serverReactions];
+
+  const merged = serverReactions.filter((r) => !otherPendingEmojis.has(r.emoji));
+  for (const emoji of otherPendingEmojis) {
+    const current = currentReactions.find((r) => r.emoji === emoji);
+    if (current) merged.push(current);
+  }
+  return merged;
 }

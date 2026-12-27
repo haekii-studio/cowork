@@ -1,6 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { ProblemDetailsError } from "@/shared/api/http";
 import type { PresenceStatus, UserPreferencesView } from "@/shared/api/types";
 
 export type { PresenceStatus };
@@ -10,6 +12,11 @@ export interface UserPresenceState {
   message: string;
   clearLabel: string;
   updatedAt: string;
+}
+
+export interface UpdateMyPresenceOptions {
+  onSuccess?: (updated: UserPreferencesView) => void;
+  onError?: (err: unknown) => void;
 }
 
 export const PRESENCE_META: Record<
@@ -49,28 +56,85 @@ export function useMyPresence(): UserPresenceState {
 }
 
 /**
- * 현재 사용자의 상태를 서버 DB에 저장하고 캐시를 즉시 갱신합니다.
+ * 현재 사용자의 상태를 낙관적으로 즉시 반영하고 서버 DB에 저장합니다.
+ * 실패하면 직전 스냅샷으로 롤백하고 한국어 오류 토스트를 표시합니다.
  */
 export function useUpdateMyPresence() {
   const queryClient = useQueryClient();
+  const toast = useToast();
+  const seqRef = useRef(0);
+  const [inFlightCount, setInFlightCount] = useState(0);
+
   const mutation = useMutation({
-    mutationFn: (patch: Partial<Omit<UserPresenceState, "updatedAt">>) =>
+    mutationFn: ({
+      patch,
+    }: {
+      patch: Partial<Omit<UserPresenceState, "updatedAt">>;
+      seq: number;
+      options?: UpdateMyPresenceOptions;
+    }) =>
       coworkApi.auth.updateMyPreferences({
         ...(patch.status !== undefined ? { presenceStatus: patch.status } : {}),
         ...(patch.message !== undefined ? { statusMessage: patch.message } : {}),
         ...(patch.clearLabel !== undefined ? { statusClearLabel: patch.clearLabel } : {}),
       }),
-    onSuccess: (updated: UserPreferencesView) => {
-      queryClient.setQueryData(coworkQueryKeys.myPreferences, updated);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+    onMutate: async ({ patch, seq }) => {
+      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.myPreferences });
+      const previous = queryClient.getQueryData<UserPreferencesView>(
+        coworkQueryKeys.myPreferences,
+      );
+      if (previous) {
+        queryClient.setQueryData<UserPreferencesView>(coworkQueryKeys.myPreferences, {
+          ...previous,
+          ...(patch.status !== undefined ? { presenceStatus: patch.status } : {}),
+          ...(patch.message !== undefined ? { statusMessage: patch.message } : {}),
+          ...(patch.clearLabel !== undefined ? { statusClearLabel: patch.clearLabel } : {}),
+          statusUpdatedAt: new Date().toISOString(),
+        });
+      }
+      return { previous, seq };
+    },
+    onError: (err, { seq, options }, context) => {
+      if (context && seq === seqRef.current) {
+        queryClient.setQueryData(coworkQueryKeys.myPreferences, context.previous);
+      }
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+      options?.onError?.(err);
+    },
+    onSuccess: (updated: UserPreferencesView, { seq, options }) => {
+      if (seq === seqRef.current) {
+        queryClient.setQueryData(coworkQueryKeys.myPreferences, updated);
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+      }
+      options?.onSuccess?.(updated);
+    },
+    onSettled: () => {
+      setInFlightCount((prev) => Math.max(0, prev - 1));
     },
   });
 
-  return useCallback(
-    (patch: Partial<Omit<UserPresenceState, "updatedAt">>) => {
-      mutation.mutate(patch);
+  const updatePresence = useCallback(
+    (
+      patch: Partial<Omit<UserPresenceState, "updatedAt">>,
+      options?: UpdateMyPresenceOptions,
+    ) => {
+      seqRef.current += 1;
+      const seq = seqRef.current;
+      setInFlightCount((prev) => prev + 1);
+      mutation.mutate({ patch, seq, options });
     },
     [mutation],
   );
+
+  return {
+    updatePresence,
+    isPending: inFlightCount > 0,
+  };
 }

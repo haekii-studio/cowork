@@ -89,8 +89,10 @@ interface RoomConversationPaneProps {
     attachmentsPreview: ChatAttachmentView[];
     replyTo: ChatMessageView | null;
   }) => Promise<void>;
+  onEditMessage: (messageId: string, bodyText: string) => Promise<ChatMessageView>;
   onDeleteMessage: (messageId: string) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
+  pendingReactionKeys?: ReadonlySet<string>;
   onDecideApproval: (approvalId: string, decision: "approve" | "reject") => void;
   approvalBusyId: string | null;
   onTypingChange: (isTyping: boolean) => void;
@@ -170,8 +172,10 @@ export function RoomConversationPane({
   onResetContext,
   onLoadMoreBefore,
   onSendMessage,
+  onEditMessage,
   onDeleteMessage,
   onToggleReaction,
+  pendingReactionKeys,
   onDecideApproval,
   approvalBusyId,
   onTypingChange,
@@ -505,7 +509,12 @@ export function RoomConversationPane({
     (msg: ChatMessageView) => {
       setActiveTouchMsgId(null);
       const currentlySaved = bookmarkedIdSet.has(msg.id);
-      void toggleBookmark(msg.id, currentlySaved)
+      void toggleBookmark(msg.id, currentlySaved, {
+        roomId: room.id,
+        roomTitle: room.title,
+        senderName: msg.senderName,
+        bodyText: msg.bodyText,
+      })
         .then((saved) => {
           toast.show({
             title: saved ? "메시지를 북마크에 저장했어요." : "북마크를 해제했어요.",
@@ -513,10 +522,10 @@ export function RoomConversationPane({
           });
         })
         .catch(() => {
-          toast.show({ title: "북마크를 변경하지 못했어요.", color: "danger" });
+          // 롤백 및 오류 토스트는 bookmarks-adapter.ts에서 처리하며 중복 토스트를 방지합니다.
         });
     },
-    [bookmarkedIdSet, toggleBookmark, toast],
+    [bookmarkedIdSet, room.id, room.title, toggleBookmark, toast],
   );
 
   const handleToggleTouchActions = useCallback((messageId: string) => {
@@ -858,11 +867,13 @@ export function RoomConversationPane({
                       touchActionsOpen={activeTouchMsgId === msg.id}
                       onToggleTouchActions={handleToggleTouchActions}
                       approvalBusyId={approvalBusyId}
+                      pendingReactionKeys={pendingReactionKeys}
                       onReply={handleReplyMessage}
                       onOpenThread={handleOpenThreadMessage}
                       onToggleBookmark={handleToggleBookmark}
                       onOpenArtifact={onOpenArtifact}
                       onToggleReaction={handleToggleReactionMessage}
+                      onEdit={onEditMessage}
                       onDelete={handleDeleteMessageRow}
                       onDecideApproval={onDecideApproval}
                       onPreviewImage={onPreviewImage}

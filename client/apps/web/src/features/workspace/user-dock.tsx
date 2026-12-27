@@ -43,7 +43,7 @@ export function UserDock({
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
   const presence = useMyPresence();
-  const updateMyPresence = useUpdateMyPresence();
+  const { updatePresence, isPending: isSyncingPresence } = useUpdateMyPresence();
   const isAdmin = isAdminRole(user.role);
 
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -89,7 +89,19 @@ export function UserDock({
         role="dialog"
         aria-label="내 상태 설정"
       >
-        <div className="text-[11.5px] font-semibold text-quiet px-1">내 상태</div>
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[11.5px] font-semibold text-quiet">내 상태</span>
+          {isSyncingPresence ? (
+            <span className="inline-flex items-center gap-1 text-[10.5px] text-quiet">
+              <span
+                className="w-1.5 h-1.5 rounded-full cowork-presence-syncing"
+                style={{ backgroundColor: statusMeta.color }}
+                aria-hidden="true"
+              />
+              동기화 중
+            </span>
+          ) : null}
+        </div>
         <div className="flex flex-col gap-0.5 text-[12.5px]">
           {PRESENCE_ORDER.map((status) => {
             const meta = PRESENCE_META[status];
@@ -103,7 +115,10 @@ export function UserDock({
                     ? "bg-brand-quiet text-normal font-medium"
                     : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
                 }`}
-                onClick={() => updateMyPresence({ status })}
+                onClick={() => {
+                  if (selected) return;
+                  updatePresence({ status });
+                }}
               >
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -128,7 +143,10 @@ export function UserDock({
           className="flex flex-col gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
-            updateMyPresence({ message: draftMessage.trim() });
+            const nextMessage = draftMessage.trim();
+            if (nextMessage !== presence.message) {
+              updatePresence({ message: nextMessage });
+            }
             setPopoverOpen(false);
           }}
         >
@@ -273,6 +291,13 @@ export function UserDock({
             presenceColor={statusMeta.color}
             presenceBorderColor="var(--hkui-sys-color-neutral-fill-quiet)"
           />
+          {isSyncingPresence ? (
+            <span
+              className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full cowork-presence-syncing"
+              style={{ backgroundColor: statusMeta.color }}
+              aria-label="상태 동기화 중"
+            />
+          ) : null}
           </button>
         </div>
       </div>
@@ -305,8 +330,18 @@ export function UserDock({
             <span className="text-[12.5px] leading-[16px] font-medium text-normal truncate">
               {user.displayName}
             </span>
-            <span className="text-[11px] leading-[14px] text-quiet truncate">
-              {subLabel}
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] leading-[14px] text-quiet truncate">
+                {subLabel}
+              </span>
+              {isSyncingPresence ? (
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0 cowork-presence-syncing"
+                  style={{ backgroundColor: statusMeta.color }}
+                  title="상태 동기화 중"
+                  aria-label="상태 동기화 중"
+                />
+              ) : null}
             </span>
           </span>
         </button>

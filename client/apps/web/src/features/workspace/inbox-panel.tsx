@@ -1,14 +1,21 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   ChatApprovalView,
   ChatRoomDetailView,
   NotificationView,
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
+import {
+  patchAllNotificationsRead,
+  patchNotificationRead,
+  restoreNotificationQueries,
+  snapshotNotificationQueries,
+} from "@/shared/lib/optimistic-notifications";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
@@ -52,6 +59,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const [activeTab, setActiveTab] = useState<InboxTab>("all");
   const bookmarks = useSavedBookmarks();
   const removeMessageBookmark = useRemoveMessageBookmark();
+  const markingIdsRef = useRef<Set<string>>(new Set());
 
   const notificationsQuery = useQuery({
     queryKey: coworkQueryKeys.notifications(false, 80),
@@ -106,18 +114,57 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => coworkApi.notifications.markRead(id),
-    onSuccess: () => {
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: ["notifications"] });
+      const snapshot = snapshotNotificationQueries(queryClient);
+      patchNotificationRead(queryClient, id);
+      return { snapshot };
+    },
+    onError: (err, _id, context) => {
+      if (context) {
+        restoreNotificationQueries(queryClient, context.snapshot);
+      }
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "읽음 처리를 하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    },
+    onSettled: (_data, _err, id) => {
+      markingIdsRef.current.delete(id);
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => coworkApi.notifications.markAllRead(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["notifications"] });
+      const snapshot = snapshotNotificationQueries(queryClient);
+      patchAllNotificationsRead(queryClient);
+      return { snapshot };
+    },
+    onError: (err, _vars, context) => {
+      if (context) {
+        restoreNotificationQueries(queryClient, context.snapshot);
+      }
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "모두 읽음 처리를 하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    },
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       if (res.markedCount > 0) {
         toast.show({ title: `${res.markedCount}건을 모두 읽음 처리했어요.`, color: "success" });
       }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 
@@ -155,7 +202,8 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const showSaved = activeTab === "all" || activeTab === "saved";
 
   const handleOpenNotification = (item: NotificationView) => {
-    if (item.readAt === null) {
+    if (item.readAt === null && !markingIdsRef.current.has(item.id)) {
+      markingIdsRef.current.add(item.id);
       markReadMutation.mutate(item.id);
     }
     if (item.appSlug) {
@@ -290,6 +338,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
                 type="button"
                 className="text-left text-[12.5px] leading-[1.5] text-normal hover:underline m-0"
                 onClick={() => {
+                  if (!bm.roomId) return;
                   void navigate({
                     to: "/messages/$roomId",
                     params: { roomId: bm.roomId },

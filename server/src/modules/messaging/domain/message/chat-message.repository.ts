@@ -26,6 +26,7 @@ export interface ChatMessageRepository {
 
   findAttachmentById(attachmentId: string): Promise<ChatAttachment | null>;
   findAttachmentsByIds(roomId: string, ids: ReadonlyArray<string>): Promise<ChatAttachment[]>;
+  listAttachmentsByMessageId(messageId: string): Promise<ChatAttachment[]>;
   saveAttachment(attachment: ChatAttachment): Promise<void>;
   bindAttachmentsToMessage(
     roomId: string,

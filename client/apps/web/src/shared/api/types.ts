@@ -1483,6 +1483,7 @@ export type MessagingWsEvent =
   | { type: "pong"; serverTime: string }
   | { type: "room.updated"; roomId: string; removedUserId?: string | null }
   | { type: "message.created"; roomId: string; message: ChatMessageView }
+  | { type: "message.updated"; roomId: string; message: ChatMessageView }
   | { type: "message.deleted"; roomId: string; messageId: string }
   | {
       type: "reaction.updated";

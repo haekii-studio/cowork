@@ -26,6 +26,11 @@ import type {
   CatalogSourceOrigin,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import {
+  patchAppsFavoriteCache,
+  restoreAppsCaches,
+  snapshotAppsCaches,
+} from "@/shared/lib/optimistic-apps";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
@@ -342,16 +347,40 @@ function ExtensionDetailContent({
       }
       return !favorited;
     },
+    onMutate: async (favorited: boolean) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.appFavorites }),
+      ]);
+      const snapshot = snapshotAppsCaches(queryClient, slug);
+      patchAppsFavoriteCache(queryClient, slug, !favorited);
+      return { snapshot };
+    },
     onSuccess: (next) => {
+      toast.show({
+        title: next ? "사이드바 즐겨찾기에 고정했어요." : "즐겨찾기에서 해제했어요.",
+        color: next ? "success" : "neutral",
+      });
+    },
+    onError: (err, _vars, context) => {
+      if (context) {
+        restoreAppsCaches(queryClient, context.snapshot);
+      }
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "즐겨찾기를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    },
+    onSettled: () => {
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
-      toast.show({
-        title: next ? "사이드바 즐겨찾기에 고정했습니다." : "즐겨찾기에서 해제했습니다.",
-        color: next ? "success" : "neutral",
-      });
     },
   });
 
@@ -782,15 +811,19 @@ function ExtensionDetailContent({
                         <Button
                           variant="outlined"
                           size="m"
+                          aria-busy={favoriteMutation.isPending}
                           start={
                             <Icon
                               name="star"
                               variant={appDetail.favorited ? "solid" : "linear"}
                               size={15}
+                              className={favoriteMutation.isPending ? "cowork-presence-syncing" : undefined}
                             />
                           }
-                          loading={favoriteMutation.isPending}
-                          onClick={() => favoriteMutation.mutate(Boolean(appDetail.favorited))}
+                          onClick={() => {
+                            if (favoriteMutation.isPending) return;
+                            favoriteMutation.mutate(Boolean(appDetail.favorited));
+                          }}
                         >
                           {appDetail.favorited ? "즐겨찾기됨" : "즐겨찾기"}
                         </Button>

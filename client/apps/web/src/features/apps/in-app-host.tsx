@@ -6,6 +6,11 @@ import { useCoworkTheme } from "@/shared/model/theme-store";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { isAdminRole } from "@/shared/lib/permissions";
+import {
+  patchAppsPinnedCache,
+  restoreAppsCaches,
+  snapshotAppsCaches,
+} from "@/shared/lib/optimistic-apps";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
@@ -109,19 +114,36 @@ export function InAppHost({
   const pinMutation = useMutation({
     mutationFn: (nextPinned: boolean) =>
       coworkApi.apps.install(slug, { scope: "personal", pinned: nextPinned }),
+    onMutate: async (nextPinned: boolean) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.apps }),
+      ]);
+      const snapshot = snapshotAppsCaches(queryClient, slug);
+      patchAppsPinnedCache(queryClient, slug, nextPinned);
+      return { snapshot };
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData(coworkQueryKeys.appDetail(slug), updated);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
       toast.show({
-        title: updated.pinned ? "사이드바에 앱을 고정했습니다." : "앱 고정을 해제했습니다.",
+        title: updated.pinned ? "사이드바에 앱을 고정했어요." : "앱 고정을 해제했어요.",
         color: "success",
       });
     },
-    onError: (err) => {
+    onError: (err, _vars, context) => {
+      if (context) {
+        restoreAppsCaches(queryClient, context.snapshot);
+      }
       toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "앱 상태 변경에 실패했습니다.",
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "앱 고정 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.",
         color: "danger",
       });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
     },
   });
 
@@ -183,10 +205,18 @@ export function InAppHost({
                   size="s"
                   className="cowork-header-icon-btn"
                   aria-label={app.pinned ? "사이드바 고정 해제" : "사이드바에 고정"}
-                  loading={pinMutation.isPending}
-                  onClick={() => pinMutation.mutate(!app.pinned)}
+                  aria-busy={pinMutation.isPending}
+                  onClick={() => {
+                    if (pinMutation.isPending) return;
+                    pinMutation.mutate(!app.pinned);
+                  }}
                 >
-                  <Icon name="bookmark" variant={app.pinned ? "solid" : "linear"} size={16} />
+                  <Icon
+                    name="bookmark"
+                    variant={app.pinned ? "solid" : "linear"}
+                    size={16}
+                    className={pinMutation.isPending ? "cowork-presence-syncing" : undefined}
+                  />
                 </Button>
               </Tooltip>
             ) : null}

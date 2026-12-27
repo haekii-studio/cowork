@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Res,
   UseGuards,
@@ -16,6 +17,7 @@ import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-valida
 import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../../identity";
 import {
   DownloadAttachmentQuery,
+  EditMessageRequest,
   ListMessagesQuery,
   ListRoomAttachmentsQuery,
   SendMessageRequest,
@@ -78,6 +80,18 @@ export class MessagesController {
     @ValidatedBody(SyncLocalRunRequest) body: SyncLocalRunRequest,
   ): Promise<SyncLocalRunResultView> {
     return this.messagesService.syncLocalRun(principal, roomId, body);
+  }
+
+  @Patch("rooms/:roomId/messages/:messageId")
+  @HttpCode(200)
+  @ApiOperation({ summary: "본인 텍스트 메시지 수정 (수정 가능 시간 정책 적용)" })
+  editMessage(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+    @Param("messageId") messageId: string,
+    @ValidatedBody(EditMessageRequest) body: EditMessageRequest,
+  ): Promise<ChatMessageView> {
+    return this.messagesService.editMessage(principal, roomId, messageId, body);
   }
 
   @Delete("rooms/:roomId/messages/:messageId")

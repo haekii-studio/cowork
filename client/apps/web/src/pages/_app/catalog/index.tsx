@@ -28,6 +28,11 @@ import type {
   CatalogSourceOrigin,
 } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import {
+  patchAppsFavoriteCache,
+  restoreAppsCaches,
+  snapshotAppsCaches,
+} from "@/shared/lib/optimistic-apps";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
@@ -114,6 +119,7 @@ function ExtensionsPage() {
   const isMobile = useIsMobile();
   const segmentSize = isMobile ? "m" : "s";
   const registerAppDialogRef = useRef<HTMLDialogElement>(null);
+  const favInFlightRef = useRef<Set<string>>(new Set());
 
   const activeTab: ExtensionTab = search.tab ?? "apps";
   const [queryText, setQueryText] = useState("");
@@ -256,17 +262,47 @@ function ExtensionsPage() {
       }
       return !favorited;
     },
+    onMutate: async ({ slug, favorited }) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.cancelQueries({ queryKey: coworkQueryKeys.appFavorites }),
+      ]);
+      const snapshot = snapshotAppsCaches(queryClient);
+      patchAppsFavoriteCache(queryClient, slug, !favorited);
+      return { snapshot };
+    },
     onSuccess: (next) => {
+      toast.show({
+        title: next ? "앱 즐겨찾기에 고정했어요." : "즐겨찾기에서 해제했어요.",
+        color: next ? "success" : "neutral",
+      });
+    },
+    onError: (err, _vars, context) => {
+      if (context) {
+        restoreAppsCaches(queryClient, context.snapshot);
+      }
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError
+            ? err.message
+            : "즐겨찾기를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        color: "danger",
+      });
+    },
+    onSettled: (_data, _err, { slug }) => {
+      favInFlightRef.current.delete(slug);
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
       ]);
-      toast.show({
-        title: next ? "앱 즐겨찾기에 고정했습니다." : "즐겨찾기에서 해제했습니다.",
-        color: next ? "success" : "neutral",
-      });
     },
   });
+
+  const handleToggleFavorite = (slug: string, favorited: boolean) => {
+    if (favInFlightRef.current.has(slug)) return;
+    favInFlightRef.current.add(slug);
+    favoriteMutation.mutate({ slug, favorited });
+  };
 
   const setTab = (next: ExtensionTab) => {
     void navigate({
@@ -582,10 +618,7 @@ function ExtensionsPage() {
                     key={app.id}
                     app={app}
                     onToggleFavorite={() =>
-                      favoriteMutation.mutate({
-                        slug: app.slug,
-                        favorited: Boolean(app.favorited),
-                      })
+                      handleToggleFavorite(app.slug, Boolean(app.favorited))
                     }
                   />
                 ))}

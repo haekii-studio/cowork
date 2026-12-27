@@ -74,6 +74,23 @@ export class SendMessageRequest extends createZodDto(
   }),
 ) {}
 
+export class EditMessageRequest extends createZodDto(
+  z.object({
+    bodyText: z.string().max(16_000),
+    bodyDoc: z.record(z.string(), z.unknown()).nullable().optional(),
+    mentions: z
+      .array(
+        z.object({
+          kind: z.enum(["user", "bot", "entity"]),
+          id: z.string().trim().min(1).max(160),
+          label: z.string().trim().min(1).max(120),
+        }),
+      )
+      .max(30)
+      .optional(),
+  }),
+) {}
+
 export class ToggleReactionRequest extends createZodDto(
   z.object({
     emoji: z.string().trim().min(1).max(32),
