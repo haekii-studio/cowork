@@ -96,7 +96,7 @@ export interface UserSummary {
   role: UserRole;
   isActive?: boolean;
   avatarMember?: string | null;
-  avatarStyle?: "3d" | "2d";
+  avatarStyle?: "3d" | "2d" | "pixel";
   avatarBgColor?: string | null;
   avatarUrl?: string | null;
   avatarDominantColor?: string | null;

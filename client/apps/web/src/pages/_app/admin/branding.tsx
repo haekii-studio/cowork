@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@haekii-studio/ui-react";
+import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   generateBrandingIconPack,
@@ -315,30 +315,17 @@ function AdminBrandingPage() {
             <span className="text-[11.5px] leading-4 font-semibold tracking-[0.02em] text-quiet">
               웹 · 사이드바 미리보기
             </span>
-            <div
-              role="group"
-              aria-label="미리보기 색상 모드"
-              className="inline-flex items-center p-0.5 rounded-selector bg-neutral-quiet/75 gap-0.5"
-            >
-              {(["light", "dark"] as const).map((mode) => {
-                const active = previewMode === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPreviewMode(mode)}
-                    className={
-                      active
-                        ? "h-9 md:h-6 px-3 md:px-2.5 rounded-[5px] bg-surface text-normal border border-surface text-[12px] md:text-[11px] font-medium transition-colors"
-                        : "h-9 md:h-6 px-3 md:px-2.5 rounded-[5px] text-quiet hover:text-normal text-[12px] md:text-[11px] font-medium transition-colors"
-                    }
-                  >
-                    {mode === "light" ? "라이트" : "다크"}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              label="미리보기 색상 모드"
+              size="s"
+              fit="content"
+              value={previewMode}
+              onValueChange={(next) => setPreviewMode(next === "dark" ? "dark" : "light")}
+              options={[
+                { value: "light", label: "라이트" },
+                { value: "dark", label: "다크" },
+              ]}
+            />
           </div>
 
           <div className="flex flex-col">
@@ -427,7 +414,7 @@ function AdminBrandingPage() {
             </div>
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="text-[13px] font-medium text-normal truncate">{previewName}</span>
-              <span className="font-mono text-[11px] leading-4 text-quiet whitespace-nowrap">
+              <span className="text-[11px] leading-4 text-quiet whitespace-nowrap tabular-nums">
                 180 · 192 · 512px 자동
               </span>
             </div>
@@ -536,29 +523,17 @@ function AdminBrandingPage() {
                 모바일 앱 아이콘 안쪽 로고 비율
               </span>
             </div>
-            <div
-              role="group"
-              aria-label="아이콘 여백"
-              className="w-full sm:w-[240px] shrink-0 grid grid-cols-3 p-1 rounded-field bg-surface-lowered gap-1"
-            >
-              {PADDING_PRESETS.map((preset) => {
-                const active = paddingRatio === preset.value;
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPaddingRatio(preset.value)}
-                    className={
-                      active
-                        ? "h-9 md:h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
-                        : "h-9 md:h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
-                    }
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
+            <div className="w-full sm:w-[240px] shrink-0">
+              <SegmentedControl
+                label="아이콘 여백"
+                value={String(paddingRatio)}
+                onValueChange={(next) => setPaddingRatio(Number(next))}
+                options={PADDING_PRESETS.map((preset) => ({
+                  value: String(preset.value),
+                  label: preset.label,
+                }))}
+                style={{ width: "100%" }}
+              />
             </div>
           </div>
 
@@ -589,7 +564,7 @@ function AdminBrandingPage() {
             <label htmlFor="ws-name" className="text-[13px] font-medium text-normal">
               워크스페이스 이름 <span className="text-danger">*</span>
             </label>
-            <span className="font-mono text-[11px] leading-4 text-quiet tabular-nums">
+            <span className="text-[11px] leading-4 text-quiet tabular-nums">
               {name.length} / 40
             </span>
           </div>
@@ -608,7 +583,7 @@ function AdminBrandingPage() {
             <label htmlFor="ws-tagline" className="text-[13px] font-medium text-normal">
               소개 문구
             </label>
-            <span className="font-mono text-[11px] leading-4 text-quiet tabular-nums">
+            <span className="text-[11px] leading-4 text-quiet tabular-nums">
               {tagline.length} / 120
             </span>
           </div>

@@ -81,6 +81,7 @@ export function UserAvatar({
             src={spec.src}
             alt=""
             draggable={false}
+            style={spec.style === "pixel" ? { imageRendering: "pixelated" } : undefined}
             className="w-[82%] h-[82%] object-contain select-none"
           />
         </span>

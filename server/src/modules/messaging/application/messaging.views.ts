@@ -33,7 +33,7 @@ export interface ChatRoomMemberView {
   botScope: "personal" | "team" | "org" | null;
   avatarShape: string | null;
   avatarColor: string | null;
-  avatarStyle?: "3d" | "2d" | null;
+  avatarStyle?: "3d" | "2d" | "pixel" | null;
   avatarUrl: string | null;
   avatarDominantColor?: string | null;
   lastReadSeq: number;
@@ -55,7 +55,7 @@ export interface ChatRoomSummaryView {
   avatarLabel: string;
   avatarShape: string | null;
   avatarColor: string | null;
-  avatarStyle?: "3d" | "2d" | null;
+  avatarStyle?: "3d" | "2d" | "pixel" | null;
   avatarUrl: string | null;
   avatarDominantColor?: string | null;
   isDefaultPersonalBot: boolean;
@@ -125,7 +125,7 @@ export interface ChatMessageView {
   senderName: string;
   senderAvatarShape: string | null;
   senderAvatarColor: string | null;
-  senderAvatarStyle?: "3d" | "2d" | null;
+  senderAvatarStyle?: "3d" | "2d" | "pixel" | null;
   senderAvatarUrl: string | null;
   senderAvatarDominantColor?: string | null;
   messageKind: ChatMessageKind;

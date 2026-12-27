@@ -22,7 +22,7 @@ export class AssistantProfile {
   readonly description!: string;
   readonly avatarShape!: string;
   readonly avatarColor!: string;
-  readonly avatarStyle!: "3d" | "2d";
+  readonly avatarStyle!: "3d" | "2d" | "pixel";
   readonly avatarUrl!: string | null;
   readonly avatarDominantColor!: string | null;
   readonly handle!: string | null;
@@ -88,7 +88,7 @@ export class AssistantProfile {
     description?: string;
     avatarShape?: string;
     avatarColor?: string;
-    avatarStyle?: "3d" | "2d";
+    avatarStyle?: "3d" | "2d" | "pixel";
     avatarUrl?: string | null;
     avatarDominantColor?: string | null;
     handle?: string | null;
@@ -139,7 +139,7 @@ export class AssistantProfile {
       description,
       avatarShape: params.avatarShape?.trim() || (params.scope === "org" ? "asterisk" : "plus"),
       avatarColor: params.avatarColor?.trim() || (params.scope === "org" ? "#7C5CE7" : "#0D9488"),
-      avatarStyle: params.avatarStyle === "2d" ? "2d" : "3d",
+      avatarStyle: params.avatarStyle === "2d" ? "2d" : params.avatarStyle === "pixel" ? "pixel" : "3d",
       avatarUrl: params.avatarUrl?.trim() || null,
       avatarDominantColor: params.avatarDominantColor?.trim().toLowerCase() || null,
       handle: AssistantProfile.normalizeHandle(params.handle),
@@ -170,7 +170,7 @@ export class AssistantProfile {
       description: row.description ?? "",
       avatarShape: row.avatarShape || "cat",
       avatarColor: row.avatarColor || "emerald",
-      avatarStyle: row.avatarStyle === "2d" ? "2d" : "3d",
+      avatarStyle: row.avatarStyle === "2d" ? "2d" : row.avatarStyle === "pixel" ? "pixel" : "3d",
       avatarUrl: row.avatarUrl ?? null,
       avatarDominantColor: row.avatarDominantColor ?? null,
       handle: row.handle ?? null,
@@ -211,7 +211,7 @@ export class AssistantProfile {
     description?: string;
     avatarShape?: string;
     avatarColor?: string;
-    avatarStyle?: "3d" | "2d";
+    avatarStyle?: "3d" | "2d" | "pixel";
     avatarUrl?: string | null;
     avatarDominantColor?: string | null;
     handle?: string | null;
@@ -278,7 +278,9 @@ export class AssistantProfile {
         params.avatarStyle !== undefined
           ? params.avatarStyle === "2d"
             ? "2d"
-            : "3d"
+            : params.avatarStyle === "pixel"
+              ? "pixel"
+              : "3d"
           : this.avatarStyle,
       avatarUrl:
         params.avatarUrl !== undefined ? params.avatarUrl?.trim() || null : this.avatarUrl,

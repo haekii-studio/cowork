@@ -140,6 +140,7 @@ export function BotAvatar({
         src={spec.src}
         alt=""
         draggable={false}
+        style={spec.style === "pixel" ? { imageRendering: "pixelated" } : undefined}
         className="w-[78%] h-[78%] object-contain select-none"
       />
     </span>

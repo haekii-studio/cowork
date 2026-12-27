@@ -657,7 +657,7 @@ function AdminAgentsPage() {
                                 <span className="text-[14px] leading-5 font-medium text-normal truncate">
                                   {row.bot.name}
                                 </span>
-                                <span className="font-mono text-[12px] leading-4 text-quiet truncate">
+                                <span className="text-[12px] leading-4 text-quiet truncate">
                                   {row.handle}
                                 </span>
                               </div>
@@ -683,7 +683,7 @@ function AdminAgentsPage() {
                           </td>
                           <td>
                             <div className="flex flex-col min-w-0">
-                              <span className="font-mono text-[12px] leading-4 text-normal truncate">
+                              <span className="text-[12px] leading-4 text-normal truncate">
                                 {row.model}
                               </span>
                               <span className="text-[11px] leading-4 text-quiet">
@@ -897,7 +897,7 @@ function AdminAgentsPage() {
                         <td className="text-[12px] font-medium text-quiet whitespace-nowrap">
                           {PROVIDER_LABELS[prov.providerType]}
                         </td>
-                        <td className="font-mono text-[12px] leading-4 text-normal whitespace-nowrap">
+                        <td className="text-[12px] leading-4 text-normal whitespace-nowrap">
                           {prov.defaultModel}
                         </td>
                         <td>
@@ -1154,7 +1154,7 @@ function AdminAgentsPage() {
                               <span className="text-[14px] leading-5 font-medium text-normal truncate">
                                 {row.bot.name}
                               </span>
-                              <span className="font-mono text-[11.5px] text-quiet truncate">
+                              <span className="text-[11.5px] text-quiet truncate">
                                 {row.handle}
                               </span>
                             </div>
@@ -1321,7 +1321,7 @@ function AdminAgentsPage() {
                 <span className="text-[14px] font-medium text-normal truncate">
                   {deleteBotTarget.bot.name}
                 </span>
-                <span className="font-mono text-[12px] text-quiet truncate">
+                <span className="text-[12px] text-quiet truncate">
                   {deleteBotTarget.handle}
                 </span>
               </div>

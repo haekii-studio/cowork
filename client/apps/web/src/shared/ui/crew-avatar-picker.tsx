@@ -231,13 +231,12 @@ export function CrewAvatarPicker({
             </span>
             <SegmentedControl
               label="아바타 표현 스타일"
-              size="s"
               fit="content"
               value={value.style}
               onValueChange={(next) =>
                 onChange({
                   ...value,
-                  style: next === "2d" ? "2d" : "3d",
+                  style: next === "2d" ? "2d" : next === "pixel" ? "pixel" : "3d",
                   avatarUrl: null,
                   dominantColor: null,
                 })
@@ -416,6 +415,7 @@ export function CrewAvatarPicker({
                   src={imgSrc}
                   alt=""
                   draggable={false}
+                  style={value.style === "pixel" ? { imageRendering: "pixelated" } : undefined}
                   className={
                     crew === "glyph"
                       ? "w-[78%] h-[78%] object-contain select-none"

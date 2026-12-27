@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Callout, ModalDialog, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Callout, Combobox, ModalDialog, SegmentedControl, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   AGENT_ENGINE_META,
   normalizeAgentHandle,
@@ -48,7 +48,6 @@ const ROLE_PRESETS: ReadonlyArray<{ id: string; label: string; text: string }> =
 
 const THINKING_LEVELS: readonly AgentThinkingLevel[] = ["꺼짐", "낮음", "보통", "높음"];
 const INVOKE_SCOPES: readonly AgentInvokeScope[] = ["전체", "지정 팀", "초대 방"];
-const CUSTOM_MODEL_OPTION = "__custom__";
 
 function engineIcon(engine: AgentEngine): IconName {
   if (engine === "claude_code") return "code";
@@ -336,6 +335,8 @@ function AgentStudioEditor({
     setEngine(initialExtras.engine);
     setAcpEndpoint(initialExtras.acpEndpoint);
     setModel(initialModel);
+    setUseCustomModel(false);
+    setCustomModel("");
     setThinkingLevel(initialExtras.thinkingLevel);
     setInvokeScope(initialExtras.invokeScope);
     setCoreConn(initialExtras.coreConnections);
@@ -424,7 +425,7 @@ function AgentStudioEditor({
             <h1 className="text-[20px] leading-7 font-semibold tracking-[-0.025em] text-normal truncate">
               {name || "에이전트"}
             </h1>
-            <span className="font-mono text-[12.5px] leading-4 text-quiet shrink-0">
+            <span className="text-[12.5px] leading-4 text-quiet shrink-0">
               {handle}
             </span>
           </div>
@@ -470,7 +471,7 @@ function AgentStudioEditor({
           <h1 className="text-[19px] leading-6 font-semibold tracking-[-0.025em] text-normal truncate">
             {name || "에이전트"}
           </h1>
-          <span className="font-mono text-[12px] leading-4 text-quiet shrink-0">{handle}</span>
+          <span className="text-[12px] leading-4 text-quiet shrink-0">{handle}</span>
         </div>
         <div className="mt-1.5 flex items-center justify-center gap-2">
           <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-selector bg-success-quiet text-[11.5px] font-medium text-success-on-quiet shrink-0">
@@ -514,7 +515,7 @@ function AgentStudioEditor({
                     type="text"
                     value={handle}
                     onChange={(e) => setHandle(e.target.value)}
-                    className="cowork-input h-9 md:h-10 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+                    className="cowork-input h-9 md:h-10 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
                   />
                 </label>
               </div>
@@ -567,7 +568,7 @@ function AgentStudioEditor({
                   onChange={(e) => setInstructions(e.target.value)}
                   className="min-h-[112px] md:min-h-[124px]"
                 />
-                <span className="self-end font-mono text-[11px] leading-4 text-quiet tabular-nums">
+                <span className="self-end text-[11px] leading-4 text-quiet tabular-nums">
                   {instructions.length.toLocaleString("ko-KR")} / 4,000
                 </span>
               </div>
@@ -724,9 +725,7 @@ function AgentStudioEditor({
 
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-2 md:gap-6">
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <label htmlFor="studio-model-select" className="text-[13px] font-medium text-normal">
-                        모델
-                      </label>
+                      <span className="text-[13px] font-medium text-normal">모델</span>
                       <span className="hidden md:block text-[12.5px] leading-4 text-quiet">
                         {providerModelsQuery.isFetching
                           ? "선택한 키의 모델 목록을 불러오는 중..."
@@ -737,27 +736,33 @@ function AgentStudioEditor({
                     </div>
                     <div className="md:w-[280px] shrink-0 flex flex-col gap-2">
                       <div className="flex items-center gap-1.5">
-                        <Select
-                          id="studio-model-select"
-                          value={useCustomModel ? CUSTOM_MODEL_OPTION : model}
-                          onChange={(e) => {
-                            if (e.target.value === CUSTOM_MODEL_OPTION) {
-                              setUseCustomModel(true);
-                              setCustomModel(model);
-                            } else {
-                              setUseCustomModel(false);
-                              setModel(e.target.value);
-                            }
-                          }}
-                          className="flex-1 min-w-0 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
-                        >
-                          {modelChoices.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.label}
-                            </option>
-                          ))}
-                          <option value={CUSTOM_MODEL_OPTION}>직접 입력...</option>
-                        </Select>
+                        {useCustomModel || modelChoices.length === 0 ? (
+                          <input
+                            id="studio-model-input"
+                            type="text"
+                            aria-label="모델 ID 직접 입력"
+                            placeholder="모델 ID 직접 입력"
+                            value={useCustomModel ? customModel : model}
+                            onChange={(e) => {
+                              if (useCustomModel) setCustomModel(e.target.value);
+                              else setModel(e.target.value);
+                            }}
+                            className="cowork-input flex-1 min-w-0 h-10 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+                          />
+                        ) : (
+                          <div className="flex-1 min-w-0">
+                            <Combobox
+                              key={`studio-model-${selectedProviderId}-${modelChoices.length}`}
+                              label="모델"
+                              placeholder="모델 검색 또는 선택"
+                              value={model || null}
+                              options={modelChoices.map((m) => ({ value: m.id, label: m.label }))}
+                              onValueChange={(next) => {
+                                if (next) setModel(next);
+                              }}
+                            />
+                          </div>
+                        )}
                         <button
                           type="button"
                           aria-label="모델 목록 새로고침"
@@ -773,14 +778,21 @@ function AgentStudioEditor({
                           />
                         </button>
                       </div>
-                      {useCustomModel ? (
-                        <input
-                          type="text"
-                          placeholder="모델 ID 직접 입력"
-                          value={customModel}
-                          onChange={(e) => setCustomModel(e.target.value)}
-                          className="cowork-input h-9 font-mono text-[12.5px]"
-                        />
+                      {modelChoices.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (useCustomModel) {
+                              setUseCustomModel(false);
+                            } else {
+                              setUseCustomModel(true);
+                              setCustomModel(model);
+                            }
+                          }}
+                          className="self-start text-[12px] font-medium text-quiet hover:text-normal transition-colors"
+                        >
+                          {useCustomModel ? "목록에서 선택하기" : "모델 ID 직접 입력"}
+                        </button>
                       ) : null}
                     </div>
                   </div>
@@ -794,26 +806,14 @@ function AgentStudioEditor({
                     복잡한 요청의 사고 깊이
                   </span>
                 </div>
-                <div
-                  role="group"
-                  aria-label="추론 강도 선택"
-                  className="w-full md:w-[280px] shrink-0 grid grid-cols-4 p-1 rounded-field bg-surface-lowered gap-1"
-                >
-                  {THINKING_LEVELS.map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      aria-pressed={thinkingLevel === level}
-                      onClick={() => setThinkingLevel(level)}
-                      className={
-                        thinkingLevel === level
-                          ? "h-9 md:h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
-                          : "h-9 md:h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
-                      }
-                    >
-                      {level}
-                    </button>
-                  ))}
+                <div className="w-full md:w-[280px] shrink-0">
+                  <SegmentedControl
+                    label="추론 강도 선택"
+                    value={thinkingLevel}
+                    onValueChange={(next) => setThinkingLevel(next as AgentThinkingLevel)}
+                    options={THINKING_LEVELS.map((level) => ({ value: level, label: level }))}
+                    style={{ width: "100%" }}
+                  />
                 </div>
               </div>
             </section>
@@ -827,26 +827,14 @@ function AgentStudioEditor({
                     이 에이전트를 부를 수 있는 공간
                   </span>
                 </div>
-                <div
-                  role="group"
-                  aria-label="호출 범위 선택"
-                  className="w-full md:w-[280px] shrink-0 grid grid-cols-3 p-1 rounded-field bg-surface-lowered gap-1"
-                >
-                  {INVOKE_SCOPES.map((scope) => (
-                    <button
-                      key={scope}
-                      type="button"
-                      aria-pressed={invokeScope === scope}
-                      onClick={() => setInvokeScope(scope)}
-                      className={
-                        invokeScope === scope
-                          ? "h-9 md:h-8 rounded-[5px] text-[12px] font-medium bg-surface text-normal border border-surface"
-                          : "h-9 md:h-8 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal"
-                      }
-                    >
-                      {scope}
-                    </button>
-                  ))}
+                <div className="w-full md:w-[280px] shrink-0">
+                  <SegmentedControl
+                    label="호출 범위 선택"
+                    value={invokeScope}
+                    onValueChange={(next) => setInvokeScope(next as AgentInvokeScope)}
+                    options={INVOKE_SCOPES.map((scope) => ({ value: scope, label: scope }))}
+                    style={{ width: "100%" }}
+                  />
                 </div>
               </div>
             </section>
@@ -1100,7 +1088,7 @@ function AgentStudioEditor({
             />
             <div className="flex flex-col min-w-0">
               <span className="text-[14px] font-medium text-normal truncate">{name}</span>
-              <span className="font-mono text-[12px] text-quiet truncate">{handle}</span>
+              <span className="text-[12px] text-quiet truncate">{handle}</span>
             </div>
           </div>
         }

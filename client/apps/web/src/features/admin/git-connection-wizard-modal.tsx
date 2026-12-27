@@ -274,7 +274,6 @@ export function GitConnectionWizardModal({
               <Field label="GitHub 인증 방식">
                 <SegmentedControl
                   label="GitHub 인증 방식"
-                  size="s"
                   fit="content"
                   value={authMethod}
                   onValueChange={(next) => {

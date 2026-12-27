@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Combobox, ModalDialog, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Combobox, ModalDialog, SegmentedControl, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   buildTeamComboboxOptions,
   buildUserComboboxOptions,
@@ -437,7 +437,7 @@ function AdminTeamDetailPage() {
                 {displayName}
               </h1>
               <span
-                className="inline-flex items-center h-[22px] px-2 rounded-selector font-mono text-[11.5px] leading-4 font-medium shrink-0"
+                className="inline-flex items-center h-[22px] px-2 rounded-selector text-[11.5px] leading-4 font-medium shrink-0"
                 style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
               >
                 @{team.slug}
@@ -493,7 +493,7 @@ function AdminTeamDetailPage() {
         </h1>
         <div className="mt-1.5">
           <span
-            className="inline-flex items-center h-[22px] px-2 rounded-selector font-mono text-[12px] leading-4 font-medium"
+            className="inline-flex items-center h-[22px] px-2 rounded-selector text-[12px] leading-4 font-medium"
             style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
           >
             @{team.slug}
@@ -543,12 +543,12 @@ function AdminTeamDetailPage() {
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">슬러그</span>
               <div className="flex items-center h-10 px-3 rounded-field bg-surface-lowered border border-transparent">
-                <span className="font-mono text-[13px] text-quiet select-none">@</span>
+                <span className="text-[13px] text-quiet select-none">@</span>
                 <input
                   type="text"
                   value={team.slug}
                   readOnly
-                  className="w-full bg-transparent border-0 p-0 font-mono text-[13px] text-quiet focus:ring-0 focus:outline-none cursor-default"
+                  className="w-full bg-transparent border-0 p-0 text-[13px] text-quiet focus:ring-0 focus:outline-none cursor-default"
                 />
               </div>
             </label>
@@ -671,35 +671,21 @@ function AdminTeamDetailPage() {
 
                     <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
                       {/* 데스크톱: 주 소속 | 겸직 세그먼트 토글 */}
-                      <div
-                        role="group"
-                        aria-label={`${member.displayName} 소속 구분`}
-                        className="hidden md:inline-flex items-center p-0.5 rounded-selector bg-surface-lowered"
-                      >
-                        <button
-                          type="button"
+                      <div className="hidden md:inline-flex">
+                        <SegmentedControl
+                          label={`${member.displayName} 소속 구분`}
+                          size="s"
+                          fit="content"
                           disabled={membersMutation.isPending}
-                          onClick={() => handleToggleAffiliation(member, true)}
-                          className={
-                            member.isPrimary
-                              ? "h-7 px-2.5 rounded-[5px] bg-surface border border-surface/70 text-normal text-[11.5px] font-medium"
-                              : "h-7 px-2.5 rounded-[5px] border border-transparent text-quiet hover:text-normal text-[11.5px]"
+                          value={member.isPrimary ? "primary" : "secondary"}
+                          onValueChange={(next) =>
+                            handleToggleAffiliation(member, next === "primary")
                           }
-                        >
-                          주 소속
-                        </button>
-                        <button
-                          type="button"
-                          disabled={membersMutation.isPending}
-                          onClick={() => handleToggleAffiliation(member, false)}
-                          className={
-                            !member.isPrimary
-                              ? "h-7 px-2.5 rounded-[5px] bg-surface border border-surface/70 text-normal text-[11.5px] font-medium"
-                              : "h-7 px-2.5 rounded-[5px] border border-transparent text-quiet hover:text-normal text-[11.5px]"
-                          }
-                        >
-                          겸직
-                        </button>
+                          options={[
+                            { value: "primary", label: "주 소속" },
+                            { value: "secondary", label: "겸직" },
+                          ]}
+                        />
                       </div>
 
                       {/* 모바일: 단일 칩 클릭으로 주 소속/겸직 전환 */}
@@ -780,7 +766,7 @@ function AdminTeamDetailPage() {
                         {child.name}
                       </span>
                       <span
-                        className="inline-flex items-center h-[20px] md:h-[22px] px-2 rounded-selector font-mono text-[11px] md:text-[11.5px] font-medium shrink-0"
+                        className="inline-flex items-center h-[20px] md:h-[22px] px-2 rounded-selector text-[11px] md:text-[11.5px] font-medium shrink-0"
                         style={{ backgroundColor: childStyle.bg, color: childStyle.fg }}
                       >
                         @{child.slug}
@@ -888,7 +874,7 @@ function AdminTeamDetailPage() {
               )}
               <span className="text-[14px] font-semibold text-normal truncate">{team.name}</span>
               <span
-                className="inline-flex items-center h-[20px] px-2 rounded-selector font-mono text-[11px] font-medium shrink-0"
+                className="inline-flex items-center h-[20px] px-2 rounded-selector text-[11px] font-medium shrink-0"
                 style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
               >
                 @{team.slug}

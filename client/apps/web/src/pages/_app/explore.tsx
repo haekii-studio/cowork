@@ -427,6 +427,18 @@ function AppsWorkspacePage() {
 
       <header className="cowork-explore-topbar">
         <span className="cowork-desktop-only cowork-explore-sidebar-slot">{sidebarToggle}</span>
+        {activeAppSlug ? (
+          <button
+            type="button"
+            className="md:hidden w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-lowered shrink-0"
+            aria-label="앱 목록으로 돌아가기"
+            onClick={() => {
+              void navigate({ to: "/explore", search: {}, replace: true });
+            }}
+          >
+            <Icon name="arrow-left" size={18} />
+          </button>
+        ) : null}
 
         <div className="cowork-explore-tabstrip" role="tablist" aria-label="열린 인앱 탭">
           <button

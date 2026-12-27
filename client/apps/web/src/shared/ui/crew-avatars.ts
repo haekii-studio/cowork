@@ -1,4 +1,5 @@
 import {
+  avatarPixelDataUri,
   avatarPresetDataUri,
   type BiteMemberSlug,
   type GlyphMemberSlug,
@@ -18,7 +19,7 @@ import glyphPlus3d from "@haekii-studio/ui/assets/crews/glyph/3d/avatars/plus.we
 import glyphTilde3d from "@haekii-studio/ui/assets/crews/glyph/3d/avatars/tilde.webp";
 
 export type CrewId = "bite" | "glyph";
-export type AvatarArtStyle = "3d" | "2d";
+export type AvatarArtStyle = "3d" | "2d" | "pixel";
 
 export interface AvatarColorSwatch {
   readonly id: string;
@@ -46,6 +47,7 @@ export const AVATAR_STYLE_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "3d", label: "피규어" },
   { value: "2d", label: "일러스트" },
+  { value: "pixel", label: "픽셀" },
 ];
 
 export interface CrewMemberMeta {
@@ -120,8 +122,8 @@ export function getCrewMembers(crew: CrewId): readonly CrewMemberMeta[] {
 }
 
 /**
- * 2D(일러스트) 아바타 SVG Data URI.
- * (@haekii-studio/ui@0.11.3부터 오니기리 2D 웜-스톤 윤곽이 내장됩니다.)
+ * 2D(일러스트) · 픽셀 아바타 SVG Data URI.
+ * (@haekii-studio/ui@0.12.0부터 2D 도넛·치즈 개선 및 24×24 pixel 크루 아트가 내장됩니다.)
  */
 export function getCrewAvatarSrc(
   crew: CrewId,
@@ -132,6 +134,9 @@ export function getCrewAvatarSrc(
   const found = members.find((m) => m.slug === slug) ?? members[0]!;
   if (style === "3d") {
     return found.src3d;
+  }
+  if (style === "pixel") {
+    return avatarPixelDataUri({ crew, member: found.slug });
   }
   return avatarPresetDataUri({ crew, member: found.slug });
 }
@@ -170,7 +175,8 @@ export function resolveUserAvatarSpec(params: {
       ? params.member
       : pickBiteMemberBySeed(seed)
   ) as BiteMemberSlug;
-  const style: AvatarArtStyle = params.style === "2d" ? "2d" : "3d";
+  const style: AvatarArtStyle =
+    params.style === "2d" ? "2d" : params.style === "pixel" ? "pixel" : "3d";
   const bgColor = isValidAvatarHex(params.bgColor)
     ? params.bgColor!.trim().toUpperCase()
     : pickDefaultBgColorBySeed(seed);
@@ -199,7 +205,8 @@ export function resolveBotAvatarSpec(params: {
       ? params.shape
       : pickGlyphMemberBySeed(seed)
   ) as GlyphMemberSlug;
-  const style: AvatarArtStyle = params.style === "2d" ? "2d" : "3d";
+  const style: AvatarArtStyle =
+    params.style === "2d" ? "2d" : params.style === "pixel" ? "pixel" : "3d";
   const bgColor = normalizeAvatarColorHex(params.color, "#7C5CE7");
   return {
     member,

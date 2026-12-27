@@ -95,7 +95,7 @@ function formatTime(iso: string | null): string {
  */
 const CheckedAtLabel = memo(function CheckedAtLabel({ instanceId }: { instanceId: string }) {
   const checkedAt = useLocalProviderCheckedAt(instanceId);
-  return <span className="text-[11.5px] text-quiet font-mono">마지막 점검 {formatTime(checkedAt)}</span>;
+  return <span className="text-[11.5px] text-quiet tabular-nums">마지막 점검 {formatTime(checkedAt)}</span>;
 });
 
 /**
@@ -460,7 +460,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                 <span>{meta.label}</span>
               </span>
               {provider.version ? (
-                <span className="text-[12px] text-quiet font-mono">v{provider.version}</span>
+                <span className="text-[12px] text-quiet tabular-nums">v{provider.version}</span>
               ) : null}
               {provider.authLabel ? (
                 <span className="text-[12px] text-quiet">· {provider.authLabel}</span>

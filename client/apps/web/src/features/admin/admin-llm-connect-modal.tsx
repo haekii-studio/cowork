@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Select, useToast } from "@haekii-studio/ui-react";
+import { Combobox, Select, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { DiscoveredLlmModelView, LlmProviderType } from "@/shared/api/types";
@@ -251,32 +251,51 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </label>
 
         <div className="flex flex-col gap-1.5 min-w-0">
-          <label htmlFor="llm-model-select" className="text-[13px] font-medium text-normal">
-            기본 모델
-          </label>
-          <Select
-            id="llm-model-select"
-            value={selectedModel}
-            onChange={(e) => setSelectedModel(e.target.value)}
-            className="font-mono text-[13px]"
-          >
-            {discoveredModels.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-            <option value={CUSTOM_MODEL_VALUE}>직접 입력...</option>
-          </Select>
-          {selectedModel === CUSTOM_MODEL_VALUE ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-normal">기본 모델</span>
+            {discoveredModels.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedModel === CUSTOM_MODEL_VALUE) {
+                    setSelectedModel(discoveredModels[0]!.id);
+                  } else {
+                    setCustomModel(selectedModel);
+                    setSelectedModel(CUSTOM_MODEL_VALUE);
+                  }
+                }}
+                className="text-[12px] font-medium text-quiet hover:text-normal transition-colors"
+              >
+                {selectedModel === CUSTOM_MODEL_VALUE ? "목록에서 선택" : "직접 입력"}
+              </button>
+            ) : null}
+          </div>
+          {discoveredModels.length > 0 && selectedModel !== CUSTOM_MODEL_VALUE ? (
+            <Combobox
+              key={`llm-model-${providerType}-${discoveredModels.length}`}
+              label="기본 모델"
+              placeholder="모델 검색 또는 선택"
+              value={selectedModel || null}
+              options={discoveredModels.map((opt) => ({
+                value: opt.id,
+                label: opt.label,
+              }))}
+              onValueChange={(next) => {
+                if (next) setSelectedModel(next);
+              }}
+            />
+          ) : (
             <input
+              id="llm-model-input"
               type="text"
+              aria-label="기본 모델"
               placeholder="예: gemini-2.5-flash 또는 gpt-4.1-mini"
               value={customModel}
               onChange={(e) => setCustomModel(e.target.value)}
-              className="cowork-input h-10 font-mono text-[13px]"
+              className="cowork-input h-11 md:h-10 text-[13px]"
               required
             />
-          ) : null}
+          )}
         </div>
 
         {needsBaseUrl ? (

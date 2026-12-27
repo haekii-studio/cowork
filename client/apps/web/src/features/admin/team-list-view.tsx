@@ -250,7 +250,7 @@ export function TeamListView({
                               {team.name}
                             </span>
                             <span
-                              className="inline-flex items-center h-[22px] px-2 rounded-selector font-mono text-[11.5px] leading-4 font-medium shrink-0"
+                              className="inline-flex items-center h-[22px] px-2 rounded-selector text-[11.5px] leading-4 font-medium shrink-0"
                               style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
                             >
                               @{team.slug}
@@ -501,7 +501,7 @@ export function TeamListView({
                             {team.name}
                           </span>
                           <span
-                            className="inline-flex items-center h-[22px] px-2 rounded-selector font-mono text-[11.5px] leading-4 font-medium shrink-0"
+                            className="inline-flex items-center h-[22px] px-2 rounded-selector text-[11.5px] leading-4 font-medium shrink-0"
                             style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
                           >
                             @{team.slug}

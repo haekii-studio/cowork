@@ -287,7 +287,7 @@ export function TeamOrgChartView({
                     </div>
                     <div className="flex">
                       <span
-                        className="inline-flex items-center h-[20px] px-1.5 rounded-selector font-mono text-[10.5px] font-medium truncate"
+                        className="inline-flex items-center h-[20px] px-1.5 rounded-selector text-[10.5px] font-medium truncate"
                         style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
                       >
                         @{team.slug}
@@ -324,7 +324,7 @@ export function TeamOrgChartView({
                         </span>
                       </div>
                       <span
-                        className="inline-flex items-center h-[22px] px-2 rounded-selector font-mono text-[11.5px] leading-4 font-medium shrink-0"
+                        className="inline-flex items-center h-[22px] px-2 rounded-selector text-[11.5px] leading-4 font-medium shrink-0"
                         style={{ backgroundColor: colorStyle.bg, color: colorStyle.fg }}
                       >
                         @{team.slug}
@@ -399,7 +399,7 @@ export function TeamOrgChartView({
           >
             -
           </button>
-          <span className="px-1.5 font-mono text-[11px] text-quiet tabular-nums">{zoom}%</span>
+          <span className="px-1.5 text-[11px] text-quiet tabular-nums">{zoom}%</span>
           <button
             type="button"
             aria-label="확대"

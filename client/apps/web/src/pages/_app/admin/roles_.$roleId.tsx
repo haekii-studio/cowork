@@ -327,7 +327,7 @@ function RoleDetailEditor({
           size={15}
         />
         <span>멤버</span>
-        <span className="font-mono text-[11.5px] text-quiet tabular-nums">{role.memberCount}</span>
+        <span className="text-[11.5px] text-quiet tabular-nums">{role.memberCount}</span>
       </button>
     </div>
   );
