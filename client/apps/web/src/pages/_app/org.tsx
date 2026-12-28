@@ -55,7 +55,7 @@ function SortIndicator({ active, dir }: { active: boolean; dir: SortDir }) {
 }
 
 /**
- * W-2 · W-2M. 워크스페이스 조직 디렉토리 (/org).
+ * W-2 · W-2M. 워크스페이스 멤버 디렉토리 (/org).
  * 일반 멤버도 멤버 · 에이전트 · 팀 구조를 둘러보고 바로 대화를 시작할 수 있습니다.
  */
 function OrgDirectoryPage() {
@@ -283,7 +283,7 @@ function OrgDirectoryPage() {
               <Icon name="arrow-left" size={17} />
             </Link>
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0">
-              조직
+              멤버
             </h1>
           </div>
         </header>
@@ -305,7 +305,7 @@ function OrgDirectoryPage() {
               />
             </div>
 
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="조직 구분">
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="멤버 구분">
               {(
                 [
                   { id: "members", label: `멤버 ${memberRows.length}` },
@@ -508,7 +508,7 @@ function OrgDirectoryPage() {
       <div className="max-w-[960px] mx-auto px-10 pt-9 pb-16">
         <header className="mb-6">
           <h1 className="text-[22px] leading-[28px] font-semibold tracking-[-0.025em] text-normal m-0">
-            조직
+            멤버
           </h1>
           <p className="text-[13.5px] text-quiet m-0 mt-1.5">
             워크스페이스의 멤버, 에이전트, 팀을 둘러보고 바로 대화를 시작해요.
@@ -516,7 +516,7 @@ function OrgDirectoryPage() {
         </header>
 
         <div className="flex items-end justify-between gap-4 border-b border-surface mb-5">
-          <div className="flex items-center gap-6" role="tablist" aria-label="조직 구분">
+          <div className="flex items-center gap-6" role="tablist" aria-label="멤버 구분">
             {(
               [
                 { id: "members", label: "멤버", icon: "sticker-smile-square", count: memberRows.length },

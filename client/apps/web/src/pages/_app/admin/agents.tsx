@@ -716,7 +716,7 @@ function AdminAgentsPage() {
                               }}
                               className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                             >
-                              <Icon name="menu-dots-vertical" size={17} />
+                              <Icon name="menu-dots-vertical" variant="solid" size={17} />
                             </button>
                             {openMenuId === `bot-${row.bot.id}` ? (
                               <div
@@ -929,7 +929,7 @@ function AdminAgentsPage() {
                             }}
                             className="inline-flex items-center justify-center w-8 h-8 rounded-selector text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                           >
-                            <Icon name="menu-dots-vertical" size={17} />
+                            <Icon name="menu-dots-vertical" variant="solid" size={17} />
                           </button>
                           {openMenuId === `key-${prov.id}` ? (
                             <div

@@ -44,17 +44,17 @@ const MEMBER_SCOPES: Array<{ scope: PatScope; label: string }> = [
   { scope: "mcp:read", label: "mcp:read · MCP 기본 연결 (필수)" },
   { scope: "ontology:read", label: "ontology:read · 회사 지식 조회" },
   { scope: "ontology:propose", label: "ontology:propose · 회사 지식 등록 요청" },
-  { scope: "catalog:read", label: "catalog:read · 익스텐션 · 스킬 · 규칙 조회" },
+  { scope: "catalog:read", label: "catalog:read · 플러그인 · 스킬 · 규칙 조회" },
   { scope: "projects:write", label: "projects:write · 프로젝트 온보딩 (권장)" },
 ];
 
 const ADMIN_EXTRA_SCOPES: Array<{ scope: PatScope; label: string }> = [
   { scope: "ontology:write", label: "ontology:write · 회사 지식 수정 · 승인" },
-  { scope: "catalog:write", label: "catalog:write · 익스텐션 등록 · Git 동기화" },
+  { scope: "catalog:write", label: "catalog:write · 플러그인 등록 · Git 동기화" },
 ];
 
 /**
- * S-5(개인). 보안 · 연결 · 개발자 (/account/developer).
+ * S-5(개인). 보안 · 연결 · 토큰 (/account/developer).
  * 비밀번호 변경, 로그인 기기(멀티 디바이스), 연결된 외부 제품(SSO), 로컬 에이전트 MCP 토큰(PAT)을 통합 관리해요.
  */
 function AccountSecurityDeveloperPage() {
@@ -240,7 +240,7 @@ function AccountSecurityDeveloperPage() {
 
   return (
     <SettingsPageFrame
-      title="보안 · 연결 · 개발자"
+      title="보안 · 연결 · 토큰"
       mobileTitle="보안 · 연결"
       backTo="/account"
       description="로그인 보안, 외부 제품 SSO 권한, 로컬 코딩 에이전트 MCP 토큰을 관리해요."

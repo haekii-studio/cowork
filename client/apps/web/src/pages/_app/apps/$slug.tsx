@@ -13,7 +13,7 @@ import {
   OAuthConsentDialog,
   type PendingOAuthConsent,
 } from "@/features/apps";
-import { resolveAppTileColor } from "@/features/workspace/workspace-app-rail";
+import { resolveAppTileColor } from "@/features/workspace/app-tile-utils";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";

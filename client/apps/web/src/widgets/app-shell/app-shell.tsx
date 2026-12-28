@@ -21,10 +21,10 @@ import {
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
 import { UserDock } from "@/features/workspace/user-dock";
-import { WorkspaceAppRail } from "@/features/workspace/workspace-app-rail";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
+import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
@@ -38,19 +38,21 @@ import {
   WorkspaceShellProvider,
   type NewRoomInitialMode,
   type RoomSettingsRequest,
+  type WorkspaceTopbarMeta,
 } from "@/shared/ui/layout/workspace-shell-context";
+import { UnifiedTopBar } from "./unified-top-bar";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
 const SIDEBAR_STORAGE_KEY = "cowork:ws:sidebar-width";
 const LEGACY_SIDEBAR_STORAGE_KEY = "coop:ws:sidebar-width";
+const SIDEBAR_OPEN_KEY = "cowork:ws:sidebar-open";
 const SIDEBAR_DEFAULT_WIDTH = 268;
 const SIDEBAR_MIN_WIDTH = 216;
 const SIDEBAR_MAX_WIDTH = 400;
-const APP_RAIL_WIDTH = 56;
 
 function getSidebarMaxWidth(): number {
   return typeof window !== "undefined"
-    ? Math.floor(window.innerWidth * 0.42) - APP_RAIL_WIDTH
+    ? Math.floor(window.innerWidth * 0.42)
     : SIDEBAR_MAX_WIDTH;
 }
 
@@ -70,6 +72,10 @@ export function AppShell({ user, children }: AppShellProps) {
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
 
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => getHostStorageItem(SIDEBAR_OPEN_KEY) !== "0",
+  );
+  const [topbarMeta, setTopbarMeta] = useState<WorkspaceTopbarMeta | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [newRoomState, setNewRoomState] = useState<{
@@ -109,14 +115,11 @@ export function AppShell({ user, children }: AppShellProps) {
   }, [pathname]);
 
   const isFullbleedExternalApp = Boolean(activeAppSlug);
-  const isExploreActive = pathname === "/explore";
   const isExploreAppOpen = useMemo(() => {
-    if (!isExploreActive) return false;
+    if (pathname !== "/explore") return false;
     const params = new URLSearchParams(searchStr);
     return Boolean(params.get("app")?.trim());
-  }, [isExploreActive, searchStr]);
-  // /explore와 /apps/$slug 모두 데스크톱 워크스페이스 사이드바(채팅방/DM 목록)를 숨기고 56px 단독 레일만 표시합니다.
-  const hideWorkspaceSidebar = isFullbleedExternalApp || isExploreActive;
+  }, [pathname, searchStr]);
   const isViewingExternalApp = isFullbleedExternalApp || isExploreAppOpen;
 
   const appsQuery = useQuery({
@@ -150,6 +153,14 @@ export function AppShell({ user, children }: AppShellProps) {
   const apps = appsQuery.data ?? [];
   const rooms = roomsQuery.data ?? [];
   const unreadNotificationCount = notifSummaryQuery.data?.unreadCount ?? 0;
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      setHostStorageItem(SIDEBAR_OPEN_KEY, next ? "1" : "0");
+      return next;
+    });
+  }, []);
 
   const openSearch = useCallback(() => {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
@@ -287,6 +298,10 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const shellCtxValue = useMemo(
     () => ({
+      sidebarOpen,
+      toggleSidebar,
+      topbarMeta,
+      setTopbarMeta,
       inboxOpen,
       setInboxOpen,
       toggleInbox,
@@ -298,6 +313,9 @@ export function AppShell({ user, children }: AppShellProps) {
       setPanelResizing: setAsideResizing,
     }),
     [
+      sidebarOpen,
+      toggleSidebar,
+      topbarMeta,
       inboxOpen,
       toggleInbox,
       openNewRoom,
@@ -338,96 +356,85 @@ export function AppShell({ user, children }: AppShellProps) {
       <PageChromeProvider value={chromeValue}>
         <div
           className="cowork-ws-shell"
+          data-sidebar-open={sidebarOpen ? "true" : "false"}
           data-dragging={isSidebarResizing || asideResizing ? "" : undefined}
         >
           <a href="#cowork-main-content" className="cowork-skip-link">
             본문으로 건너뛰기
           </a>
 
-          {hideWorkspaceSidebar ? (
-            <aside className="cowork-ws-app-rail-solo" aria-label="연결 제품 전환 및 내 계정">
-              <div className="flex flex-col items-center gap-2">
-                <WorkspaceAppRail
-                  branding={branding}
-                  apps={apps}
-                  activeAppSlug={activeAppSlug}
-                  isExploreActive={isExploreActive}
-                  className="flex flex-col items-center gap-2"
-                />
-              </div>
-              <UserDock
-                user={user}
-                unreadCount={unreadNotificationCount}
-                inboxOpen={inboxOpen}
-                compact
-                onToggleInbox={toggleInbox}
-                onLogout={handleLogout}
-              />
-            </aside>
-          ) : (
-            <aside
-              ref={setSidebarNode}
-              className="cowork-ws-left-cluster"
-              aria-label="제품 전환 및 워크스페이스 내비게이션"
-              style={
-                { "--cowork-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties
-              }
-            >
-              <div className="cowork-ws-left-upper">
-                <WorkspaceAppRail
-                  branding={branding}
-                  apps={apps}
-                  activeAppSlug={activeAppSlug}
-                  isExploreActive={isExploreActive}
-                />
+          <UnifiedTopBar
+            branding={branding}
+            pathname={pathname}
+            apps={apps}
+            activeAppSlug={activeAppSlug}
+            sidebarOpen={sidebarOpen}
+            sidebarWidth={sidebarWidth}
+            inboxOpen={inboxOpen}
+            isAdmin={isAdmin}
+            topbarMeta={topbarMeta}
+            onToggleSidebar={toggleSidebar}
+            onOpenSearch={openSearch}
+            onToggleInbox={toggleInbox}
+            onLogout={handleLogout}
+          />
+
+          <div className="cowork-ws-stage">
+            {sidebarOpen ? (
+              <aside
+                ref={setSidebarNode}
+                className="cowork-ws-left-cluster"
+                aria-label="워크스페이스 내비게이션"
+                style={
+                  { "--cowork-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties
+                }
+              >
                 <WorkspaceSidebar
-                  branding={branding}
-                  user={user}
                   pathname={pathname}
+                  apps={apps}
+                  activeAppSlug={activeAppSlug}
                   rooms={rooms}
-                  onOpenSearch={openSearch}
                   onOpenNewRoom={openNewRoom}
                   onOpenRoomSettings={requestRoomSettings}
+                />
+                <UserDock
+                  user={user}
+                  unreadCount={unreadNotificationCount}
+                  inboxOpen={inboxOpen}
+                  onToggleInbox={toggleInbox}
                   onLogout={handleLogout}
                 />
-              </div>
-              <UserDock
-                user={user}
-                unreadCount={unreadNotificationCount}
-                inboxOpen={inboxOpen}
-                onToggleInbox={toggleInbox}
-                onLogout={handleLogout}
-              />
-              <WorkspacePanelResizer
-                {...sidebarResizerProps}
-                label="사이드바 너비 조절"
-              />
-            </aside>
-          )}
-
-          <div className="cowork-ws-body">
-            <main
-              id="cowork-main-content"
-              tabIndex={-1}
-              className="cowork-ws-main"
-              data-hkui-transition-content=""
-            >
-              {children}
-            </main>
-
-            {inboxOpen ? (
-              <InboxPanel
-                mode="panel"
-                overlay={
-                  !(
-                    pathname === "/" ||
-                    pathname === "/messages" ||
-                    pathname.startsWith("/messages/")
-                  )
-                }
-                onClose={() => setInboxOpen(false)}
-              />
+                <WorkspacePanelResizer
+                  {...sidebarResizerProps}
+                  label="사이드바 너비 조절"
+                />
+              </aside>
             ) : null}
+
+            <div className="cowork-ws-body">
+              <main
+                id="cowork-main-content"
+                tabIndex={-1}
+                className="cowork-ws-main"
+                data-hkui-transition-content=""
+              >
+                {children}
+              </main>
+
+              {inboxOpen ? (
+                <InboxPanel
+                  mode="panel"
+                  overlay={
+                    !(
+                      pathname === "/" ||
+                      pathname === "/messages" ||
+                      pathname.startsWith("/messages/")
+                    )
+                  }
+                  onClose={() => setInboxOpen(false)}
+                />
+              ) : null}
+            </div>
           </div>
 
           <PhoneBar

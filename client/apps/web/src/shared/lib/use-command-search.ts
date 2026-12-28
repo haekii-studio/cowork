@@ -14,7 +14,7 @@ export const SEARCH_SCOPE_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "all", label: "전체" },
   { value: "ontology", label: "온톨로지" },
-  { value: "catalog", label: "익스텐션" },
+  { value: "catalog", label: "플러그인" },
   { value: "messages", label: "대화" },
   { value: "nav", label: "메뉴" },
 ];
@@ -22,7 +22,7 @@ export const SEARCH_SCOPE_OPTIONS: ReadonlyArray<{
 export interface SearchResultItem {
   id: string;
   scope: Exclude<SearchScope, "all">;
-  group: "메뉴" | "대화" | "온톨로지" | "익스텐션";
+  group: "메뉴" | "대화" | "온톨로지" | "플러그인";
   title: string;
   subtitle?: string;
   badge?: string;
@@ -40,7 +40,7 @@ export interface UseCommandSearchOptions {
 
 /**
  * 데스크톱 빠른 검색 다이얼로그와 모바일 전용 /search 페이지가 공용으로 사용하는 통합 검색 훅.
- * 메뉴 · 대화방 · 회사 지식 · 마켓스토어 결과를 한 곳에서 집계하고 범위별로 거른다.
+ * 메뉴 · 대화방 · 회사 지식 · 플러그인 결과를 한 곳에서 집계하고 범위별로 거른다.
  */
 export function useCommandSearch({
   enabled,
@@ -168,7 +168,7 @@ export function useCommandSearch({
         list.push({
           id: `cat:${asset.id}`,
           scope: "catalog",
-          group: "익스텐션",
+            group: "플러그인",
           title: asset.title,
           subtitle: asset.canonicalKey,
           badge: CATALOG_TYPE_LABELS[asset.itemType],

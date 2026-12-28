@@ -70,7 +70,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps });
       setRegistered(res);
       toast.show({
-        title: `인앱 '${res.app.title}'을 익스텐션에 등록했습니다.`,
+        title: `인앱 '${res.app.title}'을 플러그인에 등록했습니다.`,
         color: "success",
       });
     },

@@ -16,6 +16,7 @@ import { Route as OnboardingRouteImport } from './../../pages/onboarding'
 import { Route as SetupRouteImport } from './../../pages/setup'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
+import { Route as AppBuilderRouteImport } from './../../pages/_app/builder'
 import { Route as AppExploreRouteImport } from './../../pages/_app/explore'
 import { Route as AppInboxRouteImport } from './../../pages/_app/inbox'
 import { Route as AppNotificationsRouteImport } from './../../pages/_app/notifications'
@@ -95,6 +96,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBuilderRoute = AppBuilderRouteImport.update({
+  id: '/builder',
+  path: '/builder',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExploreRoute = AppExploreRouteImport.update({
@@ -336,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/builder': typeof AppBuilderRoute
   '/explore': typeof AppExploreRoute
   '/inbox': typeof AppInboxRoute
   '/notifications': typeof AppNotificationsRoute
@@ -388,6 +395,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
+  '/builder': typeof AppBuilderRoute
   '/explore': typeof AppExploreRoute
   '/inbox': typeof AppInboxRoute
   '/notifications': typeof AppNotificationsRoute
@@ -444,6 +452,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/builder': typeof AppBuilderRoute
   '/_app/explore': typeof AppExploreRoute
   '/_app/inbox': typeof AppInboxRoute
   '/_app/notifications': typeof AppNotificationsRoute
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/admin'
+    | '/builder'
     | '/explore'
     | '/inbox'
     | '/notifications'
@@ -553,6 +563,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/setup'
+    | '/builder'
     | '/explore'
     | '/inbox'
     | '/notifications'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/_app/admin'
+    | '/_app/builder'
     | '/_app/explore'
     | '/_app/inbox'
     | '/_app/notifications'
@@ -716,6 +728,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/builder': {
+      id: '/_app/builder'
+      path: '/builder'
+      fullPath: '/builder'
+      preLoaderRoute: typeof AppBuilderRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/explore': {
@@ -1099,6 +1118,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppBuilderRoute: typeof AppBuilderRoute
   AppExploreRoute: typeof AppExploreRoute
   AppInboxRoute: typeof AppInboxRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
@@ -1126,6 +1146,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppBuilderRoute: AppBuilderRoute,
   AppExploreRoute: AppExploreRoute,
   AppInboxRoute: AppInboxRoute,
   AppNotificationsRoute: AppNotificationsRoute,

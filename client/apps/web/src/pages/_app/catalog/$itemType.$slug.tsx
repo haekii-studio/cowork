@@ -403,7 +403,7 @@ function ExtensionDetailContent({
 
   const handleCopyInstallPrompt = async () => {
     if (!item) return;
-    const text = `Cowork 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`;
+    const text = `Cowork 플러그인에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`;
     try {
       await navigator.clipboard.writeText(text);
       toast.show({ title: "설치 요청 문구를 복사했습니다.", color: "success" });
@@ -479,19 +479,19 @@ function ExtensionDetailContent({
   return (
     <Page
       crumbs={[
-        { label: "익스텐션", to: "/catalog" },
+        { label: "플러그인", to: "/catalog" },
         { label: item?.title ?? slug },
       ]}
       maxWidth={isDocExtension ? 1360 : 980}
     >
       {detailQuery.isLoading ? (
         <div className="cowork-row" style={{ justifyContent: "center", padding: "64px 0" }}>
-          <Spinner label="익스텐션 상세 불러오는 중" />
+          <Spinner label="플러그인 상세 불러오는 중" />
         </div>
       ) : !item ? (
         <CoworkEmptyState
           kind="not-found"
-          title="익스텐션을 찾을 수 없습니다"
+          title="플러그인을 찾을 수 없습니다"
           description="요청한 앱 또는 스킬이 존재하지 않거나 삭제되었습니다."
           actions={
             <Button
@@ -500,7 +500,7 @@ function ExtensionDetailContent({
               size="s"
               start={<Icon name="arrow-left" size={14} />}
             >
-              익스텐션으로 돌아가기
+              플러그인으로 돌아가기
             </Button>
           }
         />
@@ -656,7 +656,7 @@ function ExtensionDetailContent({
                       ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치됩니다. 수정은 원본 Git 저장소의 PR로 관리하세요.`
                       : "Cowork MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
                   }
-                  code={`Cowork 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                  code={`Cowork 플러그인에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                 />
 
                 {itemRefs.length > 0 ? (
@@ -681,7 +681,7 @@ function ExtensionDetailContent({
               <aside className="cowork-detail-aside">
                 <div className="cowork-detail-aside-card">
                   <div className="cowork-detail-aside-card-head">
-                    <strong>익스텐션 정보</strong>
+                    <strong>플러그인 정보</strong>
                     <span className="cowork-mono cowork-tabular cowork-detail-version-chip">
                       v{item.version}
                     </span>
@@ -755,7 +755,7 @@ function ExtensionDetailContent({
                         start={<Icon name="trash" size={13} />}
                         onClick={() => setDeleteDialogOpen(true)}
                       >
-                        익스텐션 삭제
+                        플러그인 삭제
                       </Button>
                     </div>
                   ) : null}
@@ -976,7 +976,7 @@ function ExtensionDetailContent({
             <div className="cowork-detail-main">
               <div className="cowork-detail-tabs-row">
                 <Tabs
-                  label="익스텐션 상세 탭"
+                  label="플러그인 상세 탭"
                   variant="plain"
                   size="m"
                   value={activeTab}
@@ -1082,7 +1082,7 @@ function ExtensionDetailContent({
                         ? `프로젝트 저장소의 ${targetPathHint} 경로에 배치됩니다. 수정은 원본 Git 저장소의 PR로 관리하세요.`
                         : "Cowork MCP가 연결된 에이전트 채팅창에 아래 문장을 입력하세요."
                     }
-                    code={`Cowork 익스텐션에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                    code={`Cowork 플러그인에서 '${item.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                   />
                 </div>
               )}
@@ -1091,7 +1091,7 @@ function ExtensionDetailContent({
             <aside className="cowork-detail-aside">
               <div className="cowork-detail-aside-card">
                 <div className="cowork-detail-aside-card-head">
-                  <strong>익스텐션 정보</strong>
+                  <strong>플러그인 정보</strong>
                   <span className="cowork-mono cowork-tabular cowork-detail-version-chip">
                     v{item.version}
                   </span>
@@ -1140,7 +1140,7 @@ function ExtensionDetailContent({
                       start={<Icon name="trash" size={13} />}
                       onClick={() => setDeleteDialogOpen(true)}
                     >
-                      익스텐션 삭제
+                      플러그인 삭제
                     </Button>
                   </div>
                 ) : null}
