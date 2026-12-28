@@ -230,7 +230,7 @@ export function UserDock({
       <div className="cowork-ws-dock-box" aria-label="내 계정 및 빠른 도구">
         <button
           type="button"
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[7px] py-1 pr-1.5 pl-0 hover:bg-surface-hover active:bg-surface-active transition-colors"
+          className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[7px] px-1.5 py-1 hover:bg-surface-hover active:bg-surface-active transition-colors"
           aria-expanded={popoverOpen}
           aria-haspopup="dialog"
           onClick={openPopover}

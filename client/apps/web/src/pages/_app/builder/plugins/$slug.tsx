@@ -1,0 +1,1430 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  Button,
+  Callout,
+  Checkbox,
+  Field,
+  Select,
+  Spinner,
+  Switch,
+  Tabs,
+  TabsList,
+  TabsTab,
+  Textarea,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
+import {
+  BuilderMobileHeader,
+  estimateMarkdownTokens,
+  extractMcpEnvKeysFromSpec,
+  extractMcpTransportFromSpec,
+  extractMcpUrlFromSpec,
+  getBuilderPluginStatus,
+} from "@/features/builder";
+import {
+  PLUGIN_ITEM_TYPE_LABELS,
+  PLUGIN_PERMISSION_OPTIONS,
+  PluginIconTile,
+} from "@/features/plugins";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { ProblemDetailsError } from "@/shared/api/http";
+import { prefetchQuiet } from "@/shared/api/prefetch";
+import type {
+  AppAuthMode,
+  CatalogItemDetail,
+  CatalogItemType,
+  CatalogVisibility,
+  OAuthScope,
+  PluginAgentBindingsView,
+  PluginDetailView,
+  PluginPermissionMode,
+} from "@/shared/api/types";
+import { OAUTH_SCOPE_LIST } from "@/shared/lib/oauth-scopes";
+import { hasPermission } from "@/shared/lib/permissions";
+import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { CodeSnippet } from "@/shared/ui/code-snippet";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
+import { Icon } from "@/shared/ui/icon";
+import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
+
+type BuilderPluginTab = "basic" | "components" | "auth" | "agents" | "deploy";
+
+const APP_OAUTH_SCOPES: ReadonlySet<OAuthScope> = new Set<OAuthScope>([
+  "identity:read",
+  "org:read",
+  "notifications:write",
+  "files:read",
+  "files:write",
+  "ontology:read",
+]);
+
+const APP_SELECTABLE_SCOPES = OAUTH_SCOPE_LIST.filter((item) =>
+  APP_OAUTH_SCOPES.has(item.scope),
+);
+
+const VALID_ITEM_TYPES = new Set<CatalogItemType>(["app", "skill", "mcp", "guide", "bundle"]);
+const VALID_TABS = new Set<BuilderPluginTab>(["basic", "components", "auth", "agents", "deploy"]);
+
+function parseItemType(value: unknown): CatalogItemType | undefined {
+  return typeof value === "string" && VALID_ITEM_TYPES.has(value as CatalogItemType)
+    ? (value as CatalogItemType)
+    : undefined;
+}
+
+function parseTab(value: unknown): BuilderPluginTab | undefined {
+  return typeof value === "string" && VALID_TABS.has(value as BuilderPluginTab)
+    ? (value as BuilderPluginTab)
+    : undefined;
+}
+
+interface BuilderPluginDraft {
+  title: string;
+  description: string;
+  version: string;
+  homepageUrl: string;
+  tagsText: string;
+  visibility: CatalogVisibility;
+  // App fields
+  launchUrl: string;
+  adminUrl: string;
+  mcpUrl: string;
+  toolsEnabled: boolean;
+  screenEnabled: boolean;
+  authMode: AppAuthMode;
+  allowedOriginsText: string;
+  requestedScopes: OAuthScope[];
+  allowedRoleIds: string[];
+  // MCP catalog fields
+  mcpTransport: "http" | "sse";
+  mcpEndpointUrl: string;
+  mcpEnvKeysText: string;
+  // Skill/Guide fields
+  contentBody: string;
+}
+
+function buildInitialDraft(
+  plugin: PluginDetailView,
+  catalogItem?: CatalogItemDetail | null,
+): BuilderPluginDraft {
+  const spec = catalogItem?.spec ?? {};
+  const mcpEndpointUrl = extractMcpUrlFromSpec(spec) || plugin.mcpUrl || "";
+  return {
+    title: plugin.title,
+    description: plugin.description,
+    version: plugin.version,
+    homepageUrl: plugin.homepageUrl ?? "",
+    tagsText: plugin.tags.join(", "),
+    visibility: plugin.visibility,
+    launchUrl: plugin.launchUrl ?? "",
+    adminUrl: plugin.adminUrl ?? "",
+    mcpUrl: plugin.mcpUrl ?? "",
+    toolsEnabled:
+      plugin.itemType === "app"
+        ? Boolean(plugin.mcpUrl?.trim() || plugin.capabilities.includes("mcp"))
+        : plugin.itemType === "mcp"
+          ? Boolean(mcpEndpointUrl.trim())
+          : false,
+    screenEnabled:
+      plugin.itemType === "app"
+        ? Boolean(plugin.capabilities.includes("ui") || plugin.hasUi)
+        : false,
+    authMode: plugin.authMode ?? "none",
+    allowedOriginsText: plugin.allowedOrigins.join("\n"),
+    requestedScopes: [...plugin.requestedScopes],
+    allowedRoleIds: [...plugin.allowedRoleIds],
+    mcpTransport: extractMcpTransportFromSpec(spec),
+    mcpEndpointUrl,
+    mcpEnvKeysText: extractMcpEnvKeysFromSpec(spec).join(", "),
+    contentBody: catalogItem?.contentBody ?? plugin.contentBody ?? "",
+  };
+}
+
+function serializeDraft(d: BuilderPluginDraft): string {
+  return JSON.stringify({
+    ...d,
+    requestedScopes: [...d.requestedScopes].sort(),
+    allowedRoleIds: [...d.allowedRoleIds].sort(),
+  });
+}
+
+export const Route = createFileRoute("/_app/builder/plugins/$slug")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: BuilderPluginTab; itemType?: CatalogItemType } => ({
+    tab: parseTab(search.tab),
+    itemType: parseItemType(search.itemType),
+  }),
+  loaderDeps: ({ search }) => ({ itemType: search.itemType }),
+  loader: ({ context, params, deps }) =>
+    Promise.all([
+      prefetchQuiet(context.queryClient, {
+        queryKey: coworkQueryKeys.pluginDetail(params.slug, deps.itemType),
+        queryFn: () => coworkApi.plugins.get(params.slug, deps.itemType),
+      }),
+      prefetchQuiet(context.queryClient, {
+        queryKey: coworkQueryKeys.pluginAgents(params.slug, deps.itemType),
+        queryFn: () => coworkApi.plugins.listAgents(params.slug, deps.itemType),
+      }),
+    ]),
+  component: BuilderPluginDetailRoute,
+});
+
+function BuilderPluginDetailRoute() {
+  const { slug } = Route.useParams();
+  const { tab, itemType } = Route.useSearch();
+  return (
+    <BuilderPluginDetailContent
+      key={`${slug}:${itemType ?? "auto"}`}
+      slug={slug}
+      activeTab={tab ?? "components"}
+      itemType={itemType}
+    />
+  );
+}
+
+function BuilderPluginDetailContent({
+  slug,
+  activeTab,
+  itemType,
+}: {
+  slug: string;
+  activeTab: BuilderPluginTab;
+  itemType?: CatalogItemType;
+}) {
+  const { data: user } = useSuspenseQuery(meQueryOptions());
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const { setTopbarMeta } = useWorkspaceShell();
+
+  const isAdmin = hasPermission(user, "apps.approve");
+  const canWriteKnowledge = hasPermission(user, "knowledge.write");
+  const canEditApp = isAdmin;
+  const canEditCatalog = true;
+  const canDeletePlugin = (item?: CatalogItemType) =>
+    item === "app" ? isAdmin : canWriteKnowledge;
+
+  const [draftOverrides, setDraftOverrides] = useState<Partial<BuilderPluginDraft>>({});
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [issuedOAuth, setIssuedOAuth] = useState<{
+    clientId: string;
+    clientSecret: string;
+  } | null>(null);
+
+  const detailQuery = useQuery({
+    queryKey: coworkQueryKeys.pluginDetail(slug, itemType),
+    queryFn: () => coworkApi.plugins.get(slug, itemType),
+  });
+
+  const plugin = detailQuery.data;
+  const resolvedItemType = plugin?.itemType ?? itemType;
+  const isApp = resolvedItemType === "app";
+  const isMcp = resolvedItemType === "mcp";
+  const isDoc = resolvedItemType === "skill" || resolvedItemType === "guide";
+  const canSave = isApp ? canEditApp : isMcp || isDoc ? canEditCatalog : false;
+
+  const catalogDetailQuery = useQuery({
+    queryKey: coworkQueryKeys.catalogDetail(resolvedItemType ?? "skill", slug),
+    queryFn: () => coworkApi.catalog.get(resolvedItemType!, slug),
+    enabled: Boolean(plugin && !isApp && resolvedItemType && resolvedItemType !== "bundle"),
+  });
+
+  const agentsQuery = useQuery({
+    queryKey: coworkQueryKeys.pluginAgents(slug, itemType),
+    queryFn: () => coworkApi.plugins.listAgents(slug, itemType),
+    enabled: activeTab === "agents" || detailQuery.isSuccess,
+  });
+
+  const rolesQuery = useQuery({
+    queryKey: coworkQueryKeys.roles,
+    queryFn: () => coworkApi.roles.list(),
+    enabled: Boolean(isApp && activeTab === "auth"),
+  });
+
+  const baselineDraft = useMemo<BuilderPluginDraft | null>(() => {
+    if (!plugin) return null;
+    return buildInitialDraft(plugin, catalogDetailQuery.data ?? null);
+  }, [plugin, catalogDetailQuery.data]);
+
+  const draft = useMemo<BuilderPluginDraft | null>(() => {
+    if (!baselineDraft) return null;
+    return { ...baselineDraft, ...draftOverrides };
+  }, [baselineDraft, draftOverrides]);
+
+  const isDirty = useMemo(() => {
+    if (!baselineDraft || !draft) return false;
+    return serializeDraft(baselineDraft) !== serializeDraft(draft);
+  }, [baselineDraft, draft]);
+
+  const patchDraft = (patch: Partial<BuilderPluginDraft>) => {
+    setDraftOverrides((prev) => ({ ...prev, ...patch }));
+  };
+
+  useEffect(() => {
+    setTopbarMeta({
+      crumbs: [
+        { label: "내 플러그인", to: "/builder/plugins" },
+        { label: plugin?.title ?? slug },
+      ],
+    });
+    return () => setTopbarMeta(null);
+  }, [plugin?.title, setTopbarMeta, slug]);
+
+  const invalidateAll = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
+      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
+      queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+      queryClient.invalidateQueries({
+        queryKey: coworkQueryKeys.builderTools(slug, resolvedItemType),
+      }),
+    ]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!plugin || !draft || !resolvedItemType) return null;
+      const tags = draft.tagsText
+        .split(",")
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
+
+      if (isApp) {
+        const allowedOrigins = draft.allowedOriginsText
+          .split(/[\n,]/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+        const normalizedMcpUrl =
+          draft.toolsEnabled && draft.mcpUrl.trim() ? draft.mcpUrl.trim() : null;
+        const nextCapabilities: Array<"ui" | "mcp" | "a2ui"> = [];
+        if (draft.screenEnabled || !normalizedMcpUrl) {
+          nextCapabilities.push("ui");
+        }
+        if (normalizedMcpUrl) {
+          nextCapabilities.push("mcp");
+        }
+        if (plugin.capabilities.includes("a2ui")) {
+          nextCapabilities.push("a2ui");
+        }
+        const res = await coworkApi.apps.update(slug, {
+          title: draft.title.trim(),
+          description: draft.description.trim(),
+          version: draft.version.trim() || undefined,
+          homepageUrl: draft.homepageUrl.trim() ? draft.homepageUrl.trim() : null,
+          tags,
+          visibility: draft.visibility,
+          launchUrl: draft.launchUrl.trim() || undefined,
+          adminUrl: draft.adminUrl.trim() ? draft.adminUrl.trim() : null,
+          mcpUrl: normalizedMcpUrl,
+          capabilities: nextCapabilities,
+          authMode: draft.authMode,
+          allowedOrigins,
+          requestedScopes:
+            draft.authMode === "oauth"
+              ? draft.requestedScopes.filter((scope) => APP_OAUTH_SCOPES.has(scope))
+              : [],
+          allowedRoleIds: draft.allowedRoleIds,
+        });
+        return { oauthCredentials: res.oauthCredentials };
+      }
+
+      if (isMcp) {
+        const existingSpec = catalogDetailQuery.data?.spec ?? {};
+        const { env: _removedEnv, ...baseSpec } = existingSpec;
+        void _removedEnv;
+        const envKeys = draft.mcpEnvKeysText
+          .split(",")
+          .map((k) => k.trim())
+          .filter(Boolean);
+        const normalizedUrl = draft.toolsEnabled ? draft.mcpEndpointUrl.trim() : "";
+        await coworkApi.catalog.update("mcp", slug, {
+          title: draft.title.trim(),
+          description: draft.description.trim(),
+          version: draft.version.trim() || undefined,
+          homepageUrl: draft.homepageUrl.trim() ? draft.homepageUrl.trim() : null,
+          visibility: draft.visibility,
+          tags,
+          spec: {
+            ...baseSpec,
+            transport: draft.mcpTransport,
+            url: normalizedUrl,
+            ...(envKeys.length > 0 ? { env: envKeys } : {}),
+          },
+        });
+        return { oauthCredentials: null };
+      }
+
+      if (isDoc) {
+        await coworkApi.catalog.update(resolvedItemType, slug, {
+          title: draft.title.trim(),
+          description: draft.description.trim(),
+          version: draft.version.trim() || undefined,
+          homepageUrl: draft.homepageUrl.trim() ? draft.homepageUrl.trim() : null,
+          visibility: draft.visibility,
+          tags,
+          contentBody: draft.contentBody,
+        });
+        return { oauthCredentials: null };
+      }
+
+      return null;
+    },
+    onSuccess: async (res) => {
+      setDraftOverrides({});
+      await invalidateAll();
+      if (res?.oauthCredentials) {
+        setIssuedOAuth(res.oauthCredentials);
+      }
+      toast.show({ title: "변경 사항을 저장했어요.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "변경 사항을 저장하지 못했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const installMutation = useMutation({
+    mutationFn: () =>
+      coworkApi.plugins.install(slug, { itemType: resolvedItemType, pinned: true }),
+    onSuccess: (res) => {
+      queryClient.setQueryData(coworkQueryKeys.pluginDetail(slug, itemType), res.plugin);
+      void invalidateAll();
+      if (res.oauthCredentials) {
+        setIssuedOAuth(res.oauthCredentials);
+      }
+      toast.show({ title: `'${res.plugin.title}' 플러그인을 설치했어요.`, color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "설치에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const uninstallMutation = useMutation({
+    mutationFn: () => coworkApi.plugins.uninstall(slug, resolvedItemType),
+    onSuccess: () => {
+      void invalidateAll();
+      toast.show({ title: "워크스페이스 설치를 해제했어요.", color: "neutral" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "설치 해제에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: () => coworkApi.apps.approve(slug, { installForOrg: true }),
+    onSuccess: (res) => {
+      void invalidateAll();
+      if (res.oauthCredentials) {
+        setIssuedOAuth(res.oauthCredentials);
+      }
+      toast.show({ title: `'${res.app.title}' 변경 사항을 승인했어요.`, color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "승인에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const rejectUpdateMutation = useMutation({
+    mutationFn: () => coworkApi.apps.rejectUpdate(slug),
+    onSuccess: () => {
+      void invalidateAll();
+      toast.show({ title: "변경 요청을 거절하고 기존 설정을 유지했어요.", color: "neutral" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "거절 처리에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () =>
+      isApp
+        ? coworkApi.apps.remove(slug)
+        : coworkApi.catalog.remove(resolvedItemType!, slug),
+    onSuccess: async () => {
+      void invalidateAll();
+      setDeleteDialogOpen(false);
+      toast.show({ title: "플러그인을 삭제했어요.", color: "neutral" });
+      await navigate({ to: "/builder/plugins" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "삭제에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const agentsQueryKey = coworkQueryKeys.pluginAgents(slug, itemType);
+
+  const bindingMutation = useMutation({
+    mutationFn: (vars: {
+      agentId: string;
+      enabled?: boolean;
+      permissionMode?: PluginPermissionMode;
+    }) =>
+      coworkApi.plugins.updateAgentBinding(slug, vars.agentId, {
+        itemType: resolvedItemType,
+        enabled: vars.enabled,
+        permissionMode: vars.permissionMode,
+      }),
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey: agentsQueryKey });
+      const prev = queryClient.getQueryData<PluginAgentBindingsView>(agentsQueryKey);
+      if (prev) {
+        queryClient.setQueryData<PluginAgentBindingsView>(agentsQueryKey, {
+          ...prev,
+          agents: prev.agents.map((agent) =>
+            agent.agentId === vars.agentId
+              ? {
+                  ...agent,
+                  enabled: vars.enabled ?? agent.enabled,
+                  permissionMode: vars.permissionMode ?? agent.permissionMode,
+                }
+              : agent,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData<PluginAgentBindingsView>(agentsQueryKey, (prev) =>
+        prev
+          ? {
+              ...prev,
+              agents: prev.agents.map((agent) =>
+                agent.agentId === updated.agentId ? updated : agent,
+              ),
+            }
+          : prev,
+      );
+      toast.show({ title: `${updated.name} 연결 설정을 저장했어요.`, color: "success" });
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(agentsQueryKey, ctx.prev);
+      }
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "설정을 저장하지 못했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const switchTab = (next: BuilderPluginTab) => {
+    void navigate({
+      to: "/builder/plugins/$slug",
+      params: { slug },
+      search: {
+        tab: next === "components" ? undefined : next,
+        itemType,
+      },
+      replace: true,
+    });
+  };
+
+  const toggleScope = (scope: OAuthScope, checked: boolean) => {
+    if (!draft) return;
+    const set = new Set(draft.requestedScopes);
+    if (checked) set.add(scope);
+    else set.delete(scope);
+    patchDraft({ requestedScopes: Array.from(set) });
+  };
+
+  const toggleRole = (roleId: string, checked: boolean) => {
+    if (!draft) return;
+    const set = new Set(draft.allowedRoleIds);
+    if (checked) set.add(roleId);
+    else set.delete(roleId);
+    patchDraft({ allowedRoleIds: Array.from(set) });
+  };
+
+  const authEnabled = isApp
+    ? draft?.authMode === "oauth"
+    : isMcp
+      ? Boolean(draft?.mcpEnvKeysText.trim())
+      : false;
+
+  const toolsEnabled = isApp || isMcp ? Boolean(draft?.toolsEnabled) : false;
+
+  const skillEnabled = isDoc;
+  const screenEnabled = isApp ? Boolean(draft?.screenEnabled) : false;
+  const screenToggleLocked =
+    isApp && screenEnabled && !(toolsEnabled && draft?.mcpUrl.trim());
+
+  const statusMeta = plugin ? getBuilderPluginStatus(plugin) : null;
+  const estimatedTokens = estimateMarkdownTokens(draft?.contentBody);
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col bg-surface">
+      <BuilderMobileHeader />
+
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="max-w-[700px] mx-auto px-4 md:px-6 py-6 md:py-7 pb-24 md:pb-12 flex flex-col gap-5">
+          <div>
+            <Link
+              to="/builder/plugins"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-quiet hover:text-normal transition-colors"
+            >
+              <Icon name="arrow-left" size={16} />
+              <span>내 플러그인</span>
+            </Link>
+          </div>
+
+          {detailQuery.isLoading ? (
+            <div className="py-16 flex items-center justify-center">
+              <Spinner label="플러그인 설정 불러오는 중" />
+            </div>
+          ) : detailQuery.isError || !plugin || !draft ? (
+            <CoworkEmptyState
+              kind="not-found"
+              title="플러그인을 찾을 수 없어요"
+              description="요청한 플러그인이 존재하지 않거나 삭제되었습니다."
+              actions={
+                <Button variant="outlined" size="s" render={<Link to="/builder/plugins" />}>
+                  내 플러그인으로
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              {/* 헤더 */}
+              <header className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <PluginIconTile
+                    slug={plugin.slug}
+                    title={plugin.title}
+                    itemType={plugin.itemType}
+                    iconUrl={plugin.iconUrl}
+                    capabilities={plugin.capabilities}
+                    tags={plugin.tags}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0 truncate">
+                      {plugin.title}
+                    </h1>
+                    <p className="text-[12px] font-mono text-quiet mt-0.5 mb-0 truncate">
+                      {plugin.sourcePath || plugin.slug} · v{plugin.version}
+                    </p>
+                  </div>
+                </div>
+
+                {canSave ? (
+                  <Button
+                    color="brand"
+                    size="s"
+                    loading={saveMutation.isPending}
+                    disabled={!isDirty}
+                    onClick={() => saveMutation.mutate()}
+                    className="!rounded-full shrink-0"
+                  >
+                    변경 저장
+                  </Button>
+                ) : null}
+              </header>
+
+              {/* 1회성 OAuth 자격증명 */}
+              {issuedOAuth ? (
+                <div className="flex flex-col gap-2">
+                  <Callout color="success" size="s">
+                    <div className="flex items-center justify-between gap-3">
+                      <strong className="text-[13px]">
+                        OAuth 2.0 자격 증명이 발급되었어요
+                      </strong>
+                      <Button variant="plain" size="xs" onClick={() => setIssuedOAuth(null)}>
+                        닫기
+                      </Button>
+                    </div>
+                    <p className="text-[12.5px] m-0 mt-0.5">
+                      Client Secret은 지금 1회만 표시됩니다. 서버 환경 변수에 저장해 주세요.
+                    </p>
+                  </Callout>
+                  <CodeSnippet
+                    title="발급된 OAuth 자격 증명"
+                    code={`COWORK_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOWORK_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+                  />
+                </div>
+              ) : null}
+
+              {/* 5개 언더라인 탭 */}
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) => switchTab(value as BuilderPluginTab)}
+                variant="plain"
+                size="m"
+                label="빌더 플러그인 탭"
+              >
+                <TabsList className="gap-2">
+                  <TabsTab value="basic">기본 정보</TabsTab>
+                  <TabsTab value="components">구성 요소</TabsTab>
+                  <TabsTab value="auth">인증 · 연결</TabsTab>
+                  <TabsTab value="agents">에이전트 연결</TabsTab>
+                  <TabsTab value="deploy">배포</TabsTab>
+                </TabsList>
+              </Tabs>
+
+              {/* 탭 1: 기본 정보 */}
+              {activeTab === "basic" ? (
+                <section className="flex flex-col gap-4">
+                  {!canSave ? (
+                    <p className="text-[12.5px] text-quiet m-0">
+                      이 플러그인은 현재 읽기 전용으로 열려 있습니다.
+                    </p>
+                  ) : !isApp && !canWriteKnowledge ? (
+                    <p className="text-[12.5px] text-quiet m-0">
+                      수정 사항은 검토 대기 상태로 저장되며 관리자 승인 후 반영됩니다.
+                    </p>
+                  ) : null}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <Field label="이름" disabled={!canSave}>
+                      <TextField
+                        type="text"
+                        variant="filled"
+                        size="m"
+                        value={draft.title}
+                        onChange={(e) => patchDraft({ title: e.target.value })}
+                      />
+                    </Field>
+
+                    <Field label="버전" disabled={!canSave}>
+                      <TextField
+                        type="text"
+                        variant="filled"
+                        size="m"
+                        value={draft.version}
+                        onChange={(e) => patchDraft({ version: e.target.value })}
+                        className="font-mono text-[13px]"
+                      />
+                    </Field>
+                  </div>
+
+                  <Field label="설명" disabled={!canSave}>
+                    <Textarea
+                      variant="filled"
+                      size="m"
+                      resize="vertical"
+                      rows={3}
+                      value={draft.description}
+                      onChange={(e) => patchDraft({ description: e.target.value })}
+                    />
+                  </Field>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <Field label="홈페이지 URL" disabled={!canSave}>
+                      <TextField
+                        type="url"
+                        variant="filled"
+                        size="m"
+                        value={draft.homepageUrl}
+                        onChange={(e) => patchDraft({ homepageUrl: e.target.value })}
+                        placeholder="https://example.com"
+                        className="font-mono text-[12.5px]"
+                      />
+                    </Field>
+
+                    <Field label="공개 범위" disabled={!canSave}>
+                      <Select
+                        variant="filled"
+                        size="m"
+                        value={draft.visibility}
+                        onChange={(e) =>
+                          patchDraft({ visibility: e.target.value as CatalogVisibility })
+                        }
+                      >
+                        <option value="org_private">워크스페이스 전용</option>
+                        <option value="public">공개</option>
+                      </Select>
+                    </Field>
+                  </div>
+
+                  <Field label="태그 (쉼표로 구분)" disabled={!canSave}>
+                    <TextField
+                      type="text"
+                      variant="filled"
+                      size="m"
+                      value={draft.tagsText}
+                      onChange={(e) => patchDraft({ tagsText: e.target.value })}
+                      placeholder="예: docs, release, ops"
+                    />
+                  </Field>
+
+                  <div className="rounded-field bg-surface-lowered/65 px-3.5 py-2.5 flex items-center justify-between text-[12px] text-quiet">
+                    <span>유형</span>
+                    <span className="font-medium text-normal">
+                      {PLUGIN_ITEM_TYPE_LABELS[plugin.itemType]}
+                    </span>
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 탭 2: 구성 요소 (B-2D 4대 구성 요소 오픈 리스트) */}
+              {activeTab === "components" ? (
+                <section
+                  className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70"
+                  aria-label="4대 구성 요소"
+                >
+                  {/* 1. 인증 · 연결 */}
+                  <div className="py-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-normal m-0">인증 · 연결</p>
+                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                          워크스페이스 공용 토큰 또는 OAuth 2.0으로 외부 서비스에 접속합니다.
+                        </p>
+                      </div>
+                      <Switch
+                        size="s"
+                        checked={authEnabled}
+                        aria-label="인증 · 연결 사용"
+                        disabled={!canSave || !isApp}
+                        onChange={(e) =>
+                          patchDraft({ authMode: e.target.checked ? "oauth" : "none" })
+                        }
+                      />
+                    </div>
+
+                    {isApp && authEnabled ? (
+                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
+                        <span className="text-normal truncate">
+                          OAuth 2.0 · 워크스페이스 공용 연결
+                          {plugin.oauthClientId ? (
+                            <>
+                              {" · "}
+                              <span className="font-mono text-quiet">
+                                {plugin.oauthClientId.slice(0, 14)}…
+                              </span>
+                            </>
+                          ) : null}
+                        </span>
+                        <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
+                          변경
+                        </Button>
+                      </div>
+                    ) : isMcp ? (
+                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
+                        <span className="text-normal truncate">
+                          {draft.mcpEnvKeysText.trim()
+                            ? `환경 변수 키 · ${draft.mcpEnvKeysText}`
+                            : "설정된 환경 변수 키가 없어요."}
+                        </span>
+                        <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
+                          설정
+                        </Button>
+                      </div>
+                    ) : isDoc ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        문서 기반 스킬·가이드는 별도 인증 설정이 필요하지 않아요.
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {/* 2. 도구 (API · 원격 MCP) */}
+                  <div className="py-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-normal m-0">
+                          도구 (API · 원격 MCP)
+                        </p>
+                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                          원격 MCP 서버의 도구를 에이전트와 로컬 에이전트에 노출합니다.
+                        </p>
+                      </div>
+                      <Switch
+                        size="s"
+                        checked={toolsEnabled}
+                        aria-label="도구 (API · 원격 MCP) 사용"
+                        disabled={!canSave || (!isApp && !isMcp)}
+                        onChange={(e) => patchDraft({ toolsEnabled: e.target.checked })}
+                      />
+                    </div>
+
+                    {(isApp || isMcp) && toolsEnabled ? (
+                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[12px]">
+                        <div className="flex-1 min-w-0">
+                          <TextField
+                            type="url"
+                            variant="outlined"
+                            size="s"
+                            aria-label="MCP 엔드포인트 URL"
+                            disabled={!canSave}
+                            value={isApp ? draft.mcpUrl : draft.mcpEndpointUrl}
+                            onChange={(e) =>
+                              isApp
+                                ? patchDraft({ mcpUrl: e.target.value })
+                                : patchDraft({ mcpEndpointUrl: e.target.value })
+                            }
+                            placeholder="https://mcp.example.com"
+                            className="font-mono text-[12px]"
+                          />
+                        </div>
+                        <Link
+                          to="/builder/tester"
+                          search={{ slug: plugin.slug, itemType: plugin.itemType }}
+                          className="font-medium text-normal hover:underline shrink-0 whitespace-nowrap"
+                        >
+                          연결 테스트
+                        </Link>
+                      </div>
+                    ) : !isApp && !isMcp ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        도구 엔드포인트는 앱 또는 MCP 커넥터 유형에서만 연결할 수 있어요.
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {/* 3. 스킬 · 지식 */}
+                  <div className="py-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-normal m-0">스킬 · 지식</p>
+                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                          업무 체크리스트와 저장소 지침을 에이전트 문맥에 포함합니다.
+                        </p>
+                      </div>
+                      <Switch
+                        size="s"
+                        checked={skillEnabled}
+                        aria-label="스킬 · 지식 사용"
+                        disabled
+                      />
+                    </div>
+
+                    {isDoc ? (
+                      <div className="rounded-field bg-surface-lowered/70 p-3 flex flex-col gap-2">
+                        <div className="flex items-center justify-between text-[12px]">
+                          <span className="font-mono text-normal">
+                            {resolvedItemType === "guide" ? `${slug}.md` : "SKILL.md"}
+                          </span>
+                          <span className="text-quiet tabular-nums">
+                            예상 {estimatedTokens.toLocaleString()} 토큰
+                          </span>
+                        </div>
+                        <Textarea
+                          variant="outlined"
+                          size="s"
+                          resize="vertical"
+                          rows={8}
+                          disabled={!canSave || catalogDetailQuery.isLoading}
+                          value={draft.contentBody}
+                          onChange={(e) => patchDraft({ contentBody: e.target.value })}
+                          className="font-mono text-[12.5px] leading-[1.6]"
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-[12px] text-quiet m-0">
+                        이 플러그인 유형은 본문 지침을 직접 저장하지 않아요. 별도 스킬 플러그인으로 분리해 에이전트에 함께 연결할 수 있어요.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 4. 화면 (전용 UI) */}
+                  <div className="py-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-normal m-0">
+                          화면 (전용 UI)
+                        </p>
+                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                          사이드바에 전용 웹 화면을 노출해 Cowork 안에서 바로 엽니다.
+                        </p>
+                      </div>
+                      <Switch
+                        size="s"
+                        checked={screenEnabled}
+                        aria-label="화면 (전용 UI) 사용"
+                        disabled={!canSave || !isApp || screenToggleLocked}
+                        onChange={(e) => patchDraft({ screenEnabled: e.target.checked })}
+                      />
+                    </div>
+
+                    {isApp && screenToggleLocked ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        원격 MCP 도구가 없는 앱은 전용 웹 화면(UI) 구성 요소를 끌 수 없어요.
+                      </p>
+                    ) : null}
+
+                    {isApp && screenEnabled ? (
+                      <div className="rounded-field bg-surface-lowered/70 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Field label="실행 URL" disabled={!canSave}>
+                          <TextField
+                            type="url"
+                            variant="outlined"
+                            size="s"
+                            value={draft.launchUrl}
+                            onChange={(e) => patchDraft({ launchUrl: e.target.value })}
+                            placeholder="https://app.example.com"
+                            className="font-mono text-[12px]"
+                          />
+                        </Field>
+                        <Field label="관리 URL (선택)" disabled={!canSave}>
+                          <TextField
+                            type="url"
+                            variant="outlined"
+                            size="s"
+                            value={draft.adminUrl}
+                            onChange={(e) => patchDraft({ adminUrl: e.target.value })}
+                            placeholder="https://app.example.com/admin"
+                            className="font-mono text-[12px]"
+                          />
+                        </Field>
+                      </div>
+                    ) : !isApp ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        전용 웹 화면은 앱 · 화면 유형 플러그인에서 지원합니다.
+                      </p>
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 탭 3: 인증 · 연결 */}
+              {activeTab === "auth" ? (
+                <section className="flex flex-col gap-5">
+                  {isApp ? (
+                    <>
+                      {isAdmin && plugin.pendingManifest ? (
+                        <Callout color="warning" size="s">
+                          <div className="flex flex-col gap-2">
+                            <strong className="text-[13px]">변경 사항 재승인이 필요해요</strong>
+                            <p className="m-0 text-[12.5px]">
+                              {plugin.pendingManifest.reasons.length > 0
+                                ? plugin.pendingManifest.reasons.join(" · ")
+                                : "Origin 또는 OAuth 스코프 변경이 감지되었습니다."}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                color="brand"
+                                size="s"
+                                loading={approveMutation.isPending}
+                                onClick={() => approveMutation.mutate()}
+                              >
+                                변경 재승인
+                              </Button>
+                              <Button
+                                variant="outlined"
+                                size="s"
+                                loading={rejectUpdateMutation.isPending}
+                                onClick={() => rejectUpdateMutation.mutate()}
+                              >
+                                변경 거절
+                              </Button>
+                            </div>
+                          </div>
+                        </Callout>
+                      ) : null}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <Field label="인증 방식" disabled={!canSave}>
+                          <Select
+                            variant="filled"
+                            size="m"
+                            value={draft.authMode}
+                            onChange={(e) =>
+                              patchDraft({ authMode: e.target.value as AppAuthMode })
+                            }
+                          >
+                            <option value="oauth">OAuth 2.0 SSO</option>
+                            <option value="none">무인증</option>
+                          </Select>
+                        </Field>
+
+                        <Field label="OAuth Client ID">
+                          <TextField
+                            type="text"
+                            variant="filled"
+                            size="m"
+                            readOnly
+                            value={plugin.oauthClientId ?? "미발급"}
+                            className="font-mono text-[12px] text-quiet"
+                          />
+                        </Field>
+                      </div>
+
+                      <Field label="허용 Origin (줄바꿈으로 구분)" disabled={!canSave}>
+                        <Textarea
+                          variant="filled"
+                          size="m"
+                          resize="vertical"
+                          rows={3}
+                          value={draft.allowedOriginsText}
+                          onChange={(e) => patchDraft({ allowedOriginsText: e.target.value })}
+                          placeholder="https://app.example.com"
+                          className="font-mono text-[12.5px]"
+                        />
+                      </Field>
+
+                      {draft.authMode === "oauth" ? (
+                        <div className="flex flex-col gap-2">
+                          <span className="text-[12.5px] font-medium text-normal">
+                            요청 스코프
+                          </span>
+                          <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
+                            {APP_SELECTABLE_SCOPES.map((item) => (
+                              <label
+                                key={item.scope}
+                                className="py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-medium text-normal m-0">
+                                    {item.label}{" "}
+                                    <span className="font-mono text-[11.5px] text-quiet font-normal">
+                                      ({item.scope})
+                                    </span>
+                                  </p>
+                                  <p className="text-[12px] text-quiet m-0 mt-0.5">
+                                    {item.description}
+                                  </p>
+                                </div>
+                                <Checkbox
+                                  disabled={!canSave}
+                                  checked={draft.requestedScopes.includes(item.scope)}
+                                  onChange={(e) => toggleScope(item.scope, e.target.checked)}
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {rolesQuery.data && rolesQuery.data.length > 0 ? (
+                        <div className="flex flex-col gap-2">
+                          <span className="text-[12.5px] font-medium text-normal">
+                            접근 허용 역할{" "}
+                            <span className="text-quiet font-normal">(미선택 시 전체 허용)</span>
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {rolesQuery.data.map((role) => {
+                              const checked = draft.allowedRoleIds.includes(role.id);
+                              return (
+                                <label
+                                  key={role.id}
+                                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-lowered text-[12.5px] text-normal cursor-pointer"
+                                >
+                                  <Checkbox
+                                    disabled={!canSave}
+                                    checked={checked}
+                                    onChange={(e) => toggleRole(role.id, e.target.checked)}
+                                  />
+                                  <span>{role.name}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
+                    </>
+                  ) : isMcp ? (
+                    <div className="flex flex-col gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-3.5">
+                        <Field label="전송 방식" disabled={!canSave}>
+                          <Select
+                            variant="filled"
+                            size="m"
+                            value={draft.mcpTransport}
+                            onChange={(e) =>
+                              patchDraft({ mcpTransport: e.target.value as "http" | "sse" })
+                            }
+                          >
+                            <option value="http">HTTP (Streamable)</option>
+                            <option value="sse">SSE</option>
+                          </Select>
+                        </Field>
+
+                        <Field label="MCP 엔드포인트 URL" disabled={!canSave}>
+                          <TextField
+                            type="url"
+                            variant="filled"
+                            size="m"
+                            value={draft.mcpEndpointUrl}
+                            onChange={(e) => patchDraft({ mcpEndpointUrl: e.target.value })}
+                            placeholder="https://mcp.example.com"
+                            className="font-mono text-[12.5px]"
+                          />
+                        </Field>
+                      </div>
+
+                      <Field label="필요 환경 변수 키 (쉼표로 구분)" disabled={!canSave}>
+                        <TextField
+                          type="text"
+                          variant="filled"
+                          size="m"
+                          value={draft.mcpEnvKeysText}
+                          onChange={(e) => patchDraft({ mcpEnvKeysText: e.target.value })}
+                          placeholder="SERVICE_API_TOKEN"
+                          className="font-mono text-[12.5px]"
+                        />
+                      </Field>
+                    </div>
+                  ) : (
+                    <p className="text-[13px] text-quiet m-0">
+                      이 플러그인 유형은 별도 인증 · 연결 설정이 필요하지 않아요.
+                    </p>
+                  )}
+
+                  <div className="rounded-field bg-surface-lowered/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-[12.5px] text-quiet m-0">
+                      개인 액세스 토큰(PAT) 및 OAuth 승인 내역은 계정 설정에서 관리할 수 있어요.
+                    </p>
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      render={<Link to="/account/developer" />}
+                      className="shrink-0 self-start sm:self-center"
+                    >
+                      보안 · 연결 · 토큰
+                    </Button>
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 탭 4: 에이전트 연결 */}
+              {activeTab === "agents" ? (
+                <section className="flex flex-col gap-4">
+                  {agentsQuery.isLoading ? (
+                    <div className="py-12 flex items-center justify-center">
+                      <Spinner label="에이전트 연결 목록 불러오는 중" />
+                    </div>
+                  ) : agentsQuery.isError ? (
+                    <CoworkEmptyState
+                      kind="error"
+                      title="에이전트 연결 목록을 불러오지 못했어요"
+                      description="잠시 후 다시 시도해 주세요."
+                    />
+                  ) : !agentsQuery.data || agentsQuery.data.agents.length === 0 ? (
+                    <CoworkEmptyState
+                      kind="empty"
+                      title="워크스페이스 에이전트가 아직 없어요"
+                      description="관리자 설정에서 에이전트를 만든 뒤 이곳에서 플러그인을 연결할 수 있어요."
+                    />
+                  ) : (
+                    <>
+                      <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
+                        {agentsQuery.data.agents.map((agent) => {
+                          const canManage = agentsQuery.data!.canManage;
+                          return (
+                            <div
+                              key={agent.agentId}
+                              className="py-3.5 flex items-center justify-between gap-4"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <BotAvatar
+                                  shape={agent.avatarShape}
+                                  color={agent.avatarColor}
+                                  avatarStyle={agent.avatarStyle}
+                                  avatarUrl={agent.avatarUrl}
+                                  dominantColor={agent.avatarDominantColor}
+                                  name={agent.name}
+                                  size="s"
+                                  className="!w-8 !h-8 !rounded-[9px]"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-[13.5px] font-medium text-normal truncate m-0">
+                                    {agent.name}
+                                  </p>
+                                  {agent.handle ? (
+                                    <p className="text-[12px] font-mono text-quiet truncate m-0">
+                                      {agent.handle.startsWith("@")
+                                        ? agent.handle
+                                        : `@${agent.handle}`}
+                                    </p>
+                                  ) : agent.description ? (
+                                    <p className="text-[12px] text-quiet truncate m-0">
+                                      {agent.description}
+                                    </p>
+                                  ) : null}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-3 shrink-0">
+                                <div className="w-[128px]">
+                                  <Select
+                                    variant="filled"
+                                    size="s"
+                                    aria-label={`${agent.name} 권한`}
+                                    value={agent.permissionMode}
+                                    disabled={!canManage}
+                                    onChange={(e) =>
+                                      bindingMutation.mutate({
+                                        agentId: agent.agentId,
+                                        enabled: agent.enabled,
+                                        permissionMode: e.target.value as PluginPermissionMode,
+                                      })
+                                    }
+                                  >
+                                    {PLUGIN_PERMISSION_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </Select>
+                                </div>
+
+                                <Switch
+                                  size="s"
+                                  checked={agent.enabled}
+                                  aria-label={`${agent.name} 연결 전환`}
+                                  disabled={!canManage}
+                                  onChange={(e) =>
+                                    bindingMutation.mutate({
+                                      agentId: agent.agentId,
+                                      enabled: e.target.checked,
+                                      permissionMode: agent.permissionMode,
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <p className="text-[12px] text-quiet m-0">
+                        쓰기 작업은 기본적으로 대화방 승인 카드를 거쳐 실행됩니다.
+                      </p>
+                    </>
+                  )}
+                </section>
+              ) : null}
+
+              {/* 탭 5: 배포 */}
+              {activeTab === "deploy" ? (
+                <section className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
+                  <div className="py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-[13.5px] font-medium text-normal m-0">배포 상태</p>
+                      <p className="text-[12px] text-quiet m-0 mt-0.5">
+                        현재 워크스페이스에서의 설치·승인 상태입니다.
+                      </p>
+                    </div>
+                    {statusMeta ? (
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${statusMeta.textClass}`}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ backgroundColor: statusMeta.dotVar }}
+                        />
+                        {statusMeta.label}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-[13.5px] font-medium text-normal m-0">
+                        워크스페이스 설치
+                      </p>
+                      <p className="text-[12px] text-quiet m-0 mt-0.5">
+                        활성화하면 모든 멤버가 플러그인 목록과 에이전트에서 사용할 수 있어요.
+                      </p>
+                    </div>
+                    <Switch
+                      size="s"
+                      checked={plugin.installed}
+                      aria-label="워크스페이스 설치 전환"
+                      disabled={
+                        !isAdmin || installMutation.isPending || uninstallMutation.isPending
+                      }
+                      onChange={(e) =>
+                        e.target.checked
+                          ? installMutation.mutate()
+                          : uninstallMutation.mutate()
+                      }
+                    />
+                  </div>
+
+                  {plugin.sourcePath ? (
+                    <div className="py-4 flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-medium text-normal m-0">원본 저장소 경로</p>
+                        <p className="text-[12px] text-quiet font-mono m-0 mt-0.5 truncate">
+                          {plugin.sourcePath}
+                        </p>
+                      </div>
+                      <span className="text-[12px] text-quiet shrink-0">읽기 전용</span>
+                    </div>
+                  ) : null}
+
+                  <div className="py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-[13.5px] font-medium text-normal m-0">연결 테스트</p>
+                      <p className="text-[12px] text-quiet m-0 mt-0.5">
+                        배포 전 도구 호출 응답과 권한 동작을 점검합니다.
+                      </p>
+                    </div>
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      render={
+                        <Link
+                          to="/builder/tester"
+                          search={{ slug: plugin.slug, itemType: plugin.itemType }}
+                        />
+                      }
+                      className="shrink-0"
+                    >
+                      디버거 열기
+                    </Button>
+                  </div>
+
+                  {canDeletePlugin(resolvedItemType) ? (
+                    <div className="py-4 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-[13.5px] font-medium text-danger m-0">플러그인 삭제</p>
+                        <p className="text-[12px] text-quiet m-0 mt-0.5">
+                          워크스페이스 목록에서 영구 제거합니다.
+                        </p>
+                      </div>
+                      <Button
+                        color="danger"
+                        variant="filled"
+                        size="s"
+                        onClick={() => setDeleteDialogOpen(true)}
+                        className="shrink-0"
+                      >
+                        삭제
+                      </Button>
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+
+      {canDeletePlugin(resolvedItemType) && plugin ? (
+        <DestructiveConfirmDialog
+          open={deleteDialogOpen}
+          title={`'${plugin.title}' 플러그인을 삭제할까요?`}
+          description="목록에서 제거되며, 원본 Git 저장소에 파일이 남아 있으면 다음 동기화 때 다시 감지될 수 있습니다."
+          confirmWord="삭제"
+          confirmLabel="플러그인 삭제"
+          busy={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate()}
+          onClose={() => setDeleteDialogOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

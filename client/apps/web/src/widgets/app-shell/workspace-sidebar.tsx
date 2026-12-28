@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Divider } from "@haekii-studio/ui-react";
 import { resolveRoomPref } from "@/features/messaging";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, ChatRoomSummaryView } from "@/shared/api/types";
@@ -9,7 +10,6 @@ import { Icon } from "@/shared/ui/icon";
 import {
   CollapseChevronsIcon,
   PluginGridIcon,
-  WavyDivider,
 } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
@@ -82,7 +82,6 @@ export function WorkspaceSidebar({
   const isPluginsActive =
     !activeAppSlug &&
     (pathname === "/plugins" || pathname.startsWith("/plugins/"));
-  const isBuilderActive = pathname === "/builder" || pathname.startsWith("/builder/");
   const isMembersActive = pathname === "/org" || pathname.startsWith("/org/");
 
   const exposedPlugins = useMemo(
@@ -265,33 +264,17 @@ export function WorkspaceSidebar({
               })}
             </>
           ) : null}
-
-          <Link
-            to="/builder"
-            className={`cowork-sb-nav-item h-[32px] px-2 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
-              isBuilderActive
-                ? "bg-surface-selected text-normal font-semibold"
-                : "text-quiet font-medium"
-            }`}
-            aria-current={isBuilderActive ? "page" : undefined}
-          >
-            <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
-              <Icon
-                name="layers"
-                variant={isBuilderActive ? "duotone" : "linear"}
-                size={16}
-              />
-            </span>
-            <span className="truncate">빌더</span>
-          </Link>
         </div>
 
-        {/* 중앙 짧은 물결 구분선 */}
-        <div className="flex items-center justify-center py-3 shrink-0" role="separator">
-          <WavyDivider />
+        {/* 구분선 */}
+        <div className="px-2 my-3 shrink-0">
+          <Divider />
         </div>
 
-        {/* 멤버 (sticker-smile-square) */}
+        {/* 워크스페이스 섹션 라벨 + 멤버 (sticker-smile-square) */}
+        <div className="h-[26px] px-2 mb-0.5 flex items-center text-[12px] font-medium text-quiet">
+          워크스페이스
+        </div>
         <div className="flex flex-col gap-0.5 mb-3">
           <Link
             to="/org"
@@ -321,8 +304,8 @@ export function WorkspaceSidebar({
             className="cowork-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal cursor-pointer"
             onClick={toggleChannels}
           >
-            <span className="w-4 h-4 inline-flex items-center justify-center shrink-0">
-              <Icon name="chevron-down" size={12} className="cowork-sb-chev" />
+            <span className="w-5 h-5 rounded-full bg-neutral-quiet inline-flex items-center justify-center text-normal shrink-0">
+              <CollapseChevronsIcon size={12} collapsed={!channelsOpen} />
             </span>
             <span>채널</span>
             {!channelsOpen && channelUnreadSum > 0 ? (
@@ -440,8 +423,8 @@ export function WorkspaceSidebar({
             className="cowork-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal cursor-pointer"
             onClick={toggleDms}
           >
-            <span className="w-4 h-4 inline-flex items-center justify-center shrink-0">
-              <Icon name="chevron-down" size={12} className="cowork-sb-chev" />
+            <span className="w-5 h-5 rounded-full bg-neutral-quiet inline-flex items-center justify-center text-normal shrink-0">
+              <CollapseChevronsIcon size={12} collapsed={!dmsOpen} />
             </span>
             <span>DM · 에이전트</span>
             {!dmsOpen && dmUnreadSum > 0 ? (

@@ -347,13 +347,16 @@ export class PluginService {
       });
       const installed =
         install !== null && resolved.manifest?.approvalStatus !== "pending_install";
+      const mcpUrl = PluginService.resolveMcpUrl(resolved.item, resolved.manifest);
       return {
         id: resolved.item.id,
         slug: resolved.item.slug,
         itemType: resolved.item.itemType,
         canonicalKey: resolved.item.canonicalKey,
         title: resolved.item.title,
-        mcpUrl: PluginService.resolveMcpUrl(resolved.item, resolved.manifest),
+        mcpUrl,
+        mcpTransport: mcpUrl ? PluginService.resolveMcpTransport(resolved.item) : null,
+        mcpHeaders: mcpUrl ? PluginService.resolveMcpHeaders(resolved.item) : undefined,
         installed,
       };
     });
@@ -423,6 +426,26 @@ export class PluginService {
       return trimmed ? trimmed : null;
     }
     return null;
+  }
+
+  private static resolveMcpTransport(item: CatalogItem): "http" | "sse" {
+    const raw =
+      typeof item.spec.transport === "string" ? item.spec.transport.trim().toLowerCase() : "";
+    return raw === "sse" ? "sse" : "http";
+  }
+
+  private static resolveMcpHeaders(item: CatalogItem): Record<string, string> | undefined {
+    const raw = item.spec.headers;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return undefined;
+    }
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof value === "string" && key.trim()) {
+        headers[key] = value;
+      }
+    }
+    return Object.keys(headers).length > 0 ? headers : undefined;
   }
 
   private static resolveInstallState(

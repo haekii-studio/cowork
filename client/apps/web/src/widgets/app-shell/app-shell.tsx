@@ -40,6 +40,7 @@ import {
   type RoomSettingsRequest,
   type WorkspaceTopbarMeta,
 } from "@/shared/ui/layout/workspace-shell-context";
+import { BuilderSidebar } from "./builder-sidebar";
 import { UnifiedTopBar } from "./unified-top-bar";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
@@ -104,6 +105,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const isAdmin = isAdminRole(user.role);
   const space = spaceOf(pathname);
+  const isBuilderRoute = pathname === "/builder" || pathname.startsWith("/builder/");
   const userRoleLabel = user.roles?.[0]?.name ?? getRoleLabel(user.role);
   const presenceMeta = PRESENCE_META[myPresence.status];
   const presenceLabel = myPresence.message.trim() || presenceMeta.label;
@@ -383,14 +385,18 @@ export function AppShell({ user, children }: AppShellProps) {
                   { "--cowork-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties
                 }
               >
-                <WorkspaceSidebar
-                  pathname={pathname}
-                  apps={apps}
-                  activeAppSlug={activeAppSlug}
-                  rooms={rooms}
-                  onOpenNewRoom={openNewRoom}
-                  onOpenRoomSettings={requestRoomSettings}
-                />
+                {isBuilderRoute ? (
+                  <BuilderSidebar pathname={pathname} searchStr={searchStr} />
+                ) : (
+                  <WorkspaceSidebar
+                    pathname={pathname}
+                    apps={apps}
+                    activeAppSlug={activeAppSlug}
+                    rooms={rooms}
+                    onOpenNewRoom={openNewRoom}
+                    onOpenRoomSettings={requestRoomSettings}
+                  />
+                )}
                 <UserDock
                   user={user}
                   unreadCount={unreadNotificationCount}
@@ -418,13 +424,7 @@ export function AppShell({ user, children }: AppShellProps) {
               {inboxOpen ? (
                 <InboxPanel
                   mode="panel"
-                  overlay={
-                    !(
-                      pathname === "/" ||
-                      pathname === "/messages" ||
-                      pathname.startsWith("/messages/")
-                    )
-                  }
+                  overlay={false}
                   onClose={() => setInboxOpen(false)}
                 />
               ) : null}

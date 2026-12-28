@@ -99,6 +99,8 @@ export function UnifiedTopBar({
     };
   }, [wsMenuOpen, moreMenuOpen]);
 
+  const isBuilderRoute = pathname === "/builder" || pathname.startsWith("/builder/");
+
   const crumbs = useMemo<readonly WorkspaceTopbarCrumb[]>(() => {
     if (topbarMeta?.crumbs && topbarMeta.crumbs.length > 0) {
       return topbarMeta.crumbs;
@@ -111,8 +113,23 @@ export function UnifiedTopBar({
         { label: app?.title ?? activeAppSlug },
       ];
     }
-    if (pathname === "/builder" || pathname.startsWith("/builder/")) {
-      return [{ label: "에이전틱 빌더" }, { label: "준비 중" }];
+    if (pathname === "/builder" || pathname === "/builder/") {
+      return [{ label: "에이전틱 빌더", to: "/builder" }, { label: "홈" }];
+    }
+    if (pathname === "/builder/plugins" || pathname === "/builder/plugins/") {
+      return [{ label: "에이전틱 빌더", to: "/builder" }, { label: "내 플러그인" }];
+    }
+    if (pathname.startsWith("/builder/plugins/")) {
+      return [{ label: "내 플러그인", to: "/builder/plugins" }, { label: "상세 설정" }];
+    }
+    if (pathname === "/builder/tester" || pathname.startsWith("/builder/tester/")) {
+      return [{ label: "에이전틱 빌더", to: "/builder" }, { label: "연결 테스트" }];
+    }
+    if (pathname === "/builder/docs" || pathname.startsWith("/builder/docs/")) {
+      return [
+        { label: "가이드", to: "/builder/docs/local-agents" },
+        { label: "로컬 에이전트 연결" },
+      ];
     }
     if (pathname === "/org" || pathname.startsWith("/org/")) {
       return [{ label: baseLabel, to: "/" }, { label: "멤버" }];
@@ -186,7 +203,7 @@ export function UnifiedTopBar({
               <CoworkBrandMark size={16} className="text-normal" />
             )}
             <span className="text-[13px] font-medium leading-[18px] text-normal truncate">
-              {branding.name || "Cowork"}
+              {isBuilderRoute ? "Cowork 빌더" : branding.name || "Cowork"}
             </span>
             {bgUnreadTotal > 0 ? (
               <span
@@ -235,6 +252,27 @@ export function UnifiedTopBar({
                 <Icon name="compass" size={15} className="text-quiet" />
                 <span>플러그인 둘러보기</span>
               </Link>
+              {isBuilderRoute ? (
+                <Link
+                  to="/"
+                  className="cowork-menu-item"
+                  role="menuitem"
+                  onClick={() => setWsMenuOpen(false)}
+                >
+                  <Icon name="arrow-left" size={15} className="text-quiet" />
+                  <span>워크스페이스로</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/builder"
+                  className="cowork-menu-item"
+                  role="menuitem"
+                  onClick={() => setWsMenuOpen(false)}
+                >
+                  <Icon name="layers" size={15} className="text-quiet" />
+                  <span>에이전틱 빌더</span>
+                </Link>
+              )}
               {pendingUpdates.total > 0 ? (
                 <Link
                   to="/account/updates"

@@ -182,6 +182,8 @@ export interface ResolvedPluginInfo {
   canonicalKey: string;
   title: string;
   mcpUrl: string | null;
+  mcpTransport?: "http" | "sse" | null;
+  mcpHeaders?: Record<string, string>;
   installed: boolean;
 }
 

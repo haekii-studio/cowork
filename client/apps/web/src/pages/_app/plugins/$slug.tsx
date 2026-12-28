@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Button, Callout, Spinner, useToast } from "@haekii-studio/ui-react";
+import {
+  Button,
+  Callout,
+  SegmentedControl,
+  Select,
+  Spinner,
+  Switch,
+  Tabs,
+  TabsList,
+  TabsTab,
+  useToast,
+} from "@haekii-studio/ui-react";
 import {
   formatContextTokens,
   PLUGIN_CAPABILITY_LABELS,
@@ -559,14 +570,15 @@ function PluginDetailContent({
                     승인 대기
                   </span>
                 ) : isAdmin ? (
-                  <button
-                    type="button"
-                    disabled={installMutation.isPending}
-                    className="h-8 px-3.5 rounded-full bg-brand text-brand-on-loud text-[12.5px] font-medium hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  <Button
+                    color="brand"
+                    size="s"
+                    loading={installMutation.isPending}
+                    className="!rounded-full whitespace-nowrap"
                     onClick={() => installMutation.mutate()}
                   >
-                    {installMutation.isPending ? "추가 중..." : "+ 추가"}
-                  </button>
+                    + 추가
+                  </Button>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-lowered text-quiet text-[12px] font-medium whitespace-nowrap">
                     미설치
@@ -574,16 +586,17 @@ function PluginDetailContent({
                 )}
 
                 <div ref={headerMenuRef} className="relative">
-                  <button
-                    type="button"
+                  <Button
+                    variant="plain"
+                    size="xs"
                     aria-label="플러그인 메뉴"
                     aria-haspopup="menu"
                     aria-expanded={headerMenuOpen}
-                    className="w-8 h-8 rounded-[6px] hover:bg-surface-lowered flex items-center justify-center text-quiet hover:text-normal transition-colors cursor-pointer"
+                    className="!w-8 !h-8 !p-0 text-quiet hover:text-normal"
                     onClick={() => setHeaderMenuOpen((prev) => !prev)}
                   >
                     <Icon name="menu-dots-vertical" variant="solid" size={15} />
-                  </button>
+                  </Button>
 
                   {headerMenuOpen ? (
                     <div
@@ -706,13 +719,9 @@ function PluginDetailContent({
                     <strong className="text-[13px]">
                       OAuth 2.0 SSO 클라이언트가 발급되었어요
                     </strong>
-                    <button
-                      type="button"
-                      className="text-[12px] font-medium hover:underline cursor-pointer"
-                      onClick={() => setIssuedOAuth(null)}
-                    >
+                    <Button variant="plain" size="xs" onClick={() => setIssuedOAuth(null)}>
                       닫기
-                    </button>
+                    </Button>
                   </div>
                   <p className="text-[12.5px] m-0 mt-0.5">
                     Client Secret은 지금 1회만 표시됩니다. 서버 환경변수에 안전하게 저장하세요.
@@ -726,37 +735,19 @@ function PluginDetailContent({
             ) : null}
 
             {/* 슬림 언더라인 탭 */}
-            <nav
-              className="flex items-center gap-5 border-b border-surface"
-              role="tablist"
-              aria-label="플러그인 상세 탭"
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) => switchTab(value as PluginDetailTab)}
+              variant="plain"
+              size="m"
+              label="플러그인 상세 탭"
             >
-              {(
-                [
-                  { id: "overview", label: "개요" },
-                  { id: "agents", label: "연결된 에이전트" },
-                  { id: "settings", label: "설정" },
-                ] as const
-              ).map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={`pb-2.5 border-b-2 text-[13px] font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "border-[var(--hkui-sys-color-brand-fill-loud)] text-normal"
-                        : "border-transparent text-quiet hover:text-normal"
-                    }`}
-                    onClick={() => switchTab(tab.id)}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
+              <TabsList className="gap-2">
+                <TabsTab value="overview">개요</TabsTab>
+                <TabsTab value="agents">연결된 에이전트</TabsTab>
+                <TabsTab value="settings">설정</TabsTab>
+              </TabsList>
+            </Tabs>
 
             {/* 탭 1: 개요 */}
             {activeTab === "overview" ? (
@@ -764,27 +755,29 @@ function PluginDetailContent({
                 {/* 빠른 실행 바 (화면 제공 플러그인) */}
                 {plugin.hasUi && plugin.installed ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to="/apps/$slug"
-                      params={{ slug: plugin.slug }}
-                      className="h-9 px-4 rounded-[8px] bg-brand text-brand-on-loud text-[13px] font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+                    <Button
+                      color="brand"
+                      size="s"
+                      start={<Icon name="external-link" size={14} />}
+                      render={<Link to="/apps/$slug" params={{ slug: plugin.slug }} />}
                     >
-                      <Icon name="external-link" size={14} />
-                      <span>플러그인 열기</span>
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={favoriteMutation.isPending}
-                      className="cowork-btn-secondary h-9 px-3.5 inline-flex items-center gap-1.5"
+                      플러그인 열기
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      loading={favoriteMutation.isPending}
+                      start={
+                        <Icon
+                          name="star"
+                          variant={plugin.favorited ? "solid" : "linear"}
+                          size={14}
+                        />
+                      }
                       onClick={() => favoriteMutation.mutate(plugin.favorited)}
                     >
-                      <Icon
-                        name="star"
-                        variant={plugin.favorited ? "solid" : "linear"}
-                        size={14}
-                      />
-                      <span>{plugin.favorited ? "즐겨찾기됨" : "즐겨찾기"}</span>
-                    </button>
+                      {plugin.favorited ? "즐겨찾기됨" : "즐겨찾기"}
+                    </Button>
                   </div>
                 ) : null}
 
@@ -795,33 +788,25 @@ function PluginDetailContent({
                       <h2 className="text-[13.5px] font-semibold text-normal m-0">
                         {docMode === "read" ? "문서" : "연결 구조"}
                       </h2>
-                      <div className="inline-flex items-center p-0.5 rounded-full bg-surface-lowered">
-                        <button
-                          type="button"
-                          className={`px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
-                            docMode === "read"
-                              ? "bg-surface text-normal shadow-sm"
-                              : "text-quiet hover:text-normal"
-                          }`}
-                          onClick={() => setDocMode("read")}
-                        >
-                          문서 읽기
-                        </button>
-                        <button
-                          type="button"
-                          className={`px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
-                            docMode === "graph"
-                              ? "bg-surface text-normal shadow-sm"
-                              : "text-quiet hover:text-normal"
-                          }`}
-                          onClick={() => {
+                      <SegmentedControl
+                        label="문서 보기 전환"
+                        size="s"
+                        fit="content"
+                        value={docMode}
+                        onValueChange={(value) => {
+                          if (value === "graph") {
                             setSelectedGraphNodeId(resolvedDocPath);
-                            setDocMode("graph");
-                          }}
-                        >
-                          연결 구조{pluginFiles.length > 0 ? ` (${pluginFiles.length + 1})` : ""}
-                        </button>
-                      </div>
+                          }
+                          setDocMode(value as "read" | "graph");
+                        }}
+                        options={[
+                          { value: "read", label: "문서 읽기" },
+                          {
+                            value: "graph",
+                            label: `연결 구조${pluginFiles.length > 0 ? ` (${pluginFiles.length + 1})` : ""}`,
+                          },
+                        ]}
+                      />
                     </div>
 
                     {docMode === "read" ? (
@@ -1098,47 +1083,42 @@ function PluginDetailContent({
                             </div>
 
                             <div className="flex items-center gap-3 shrink-0">
-                              <select
-                                aria-label={`${agent.name} 권한`}
-                                value={agent.permissionMode}
+                              <div className="w-[128px]">
+                                <Select
+                                  variant="filled"
+                                  size="s"
+                                  aria-label={`${agent.name} 권한`}
+                                  value={agent.permissionMode}
+                                  disabled={!canManage}
+                                  onChange={(e) =>
+                                    bindingMutation.mutate({
+                                      agentId: agent.agentId,
+                                      enabled: agent.enabled,
+                                      permissionMode: e.target.value as PluginPermissionMode,
+                                    })
+                                  }
+                                >
+                                  {PLUGIN_PERMISSION_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </Select>
+                              </div>
+
+                              <Switch
+                                size="s"
+                                checked={agent.enabled}
+                                aria-label={`${agent.name} 연결 전환`}
                                 disabled={!canManage}
                                 onChange={(e) =>
                                   bindingMutation.mutate({
                                     agentId: agent.agentId,
-                                    enabled: agent.enabled,
-                                    permissionMode: e.target.value as PluginPermissionMode,
-                                  })
-                                }
-                                className="h-8 pl-2.5 pr-7 rounded-[8px] bg-surface-lowered border border-transparent hover:border-surface text-[12px] text-normal focus:outline-none focus:ring-2 focus:ring-[var(--hkui-sys-color-focus)] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                              >
-                                {PLUGIN_PERMISSION_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={agent.enabled}
-                                aria-label={`${agent.name} 연결 전환`}
-                                disabled={!canManage}
-                                onClick={() =>
-                                  bindingMutation.mutate({
-                                    agentId: agent.agentId,
-                                    enabled: !agent.enabled,
+                                    enabled: e.target.checked,
                                     permissionMode: agent.permissionMode,
                                   })
                                 }
-                                className={`w-9 h-5 rounded-full p-0.5 flex items-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                                  agent.enabled
-                                    ? "bg-brand justify-end"
-                                    : "bg-[var(--hkui-sys-color-neutral-border-normal)] justify-start"
-                                }`}
-                              >
-                                <span className="w-4 h-4 rounded-full bg-surface block" />
-                              </button>
+                              />
                             </div>
                           </div>
                         );
@@ -1190,25 +1170,25 @@ function PluginDetailContent({
                           : "Origin 또는 OAuth 스코프 설정을 확인한 뒤 워크스페이스에 활성화해 주세요."}
                       </p>
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={approveMutation.isPending}
-                          className="h-8 px-3.5 rounded-[8px] bg-brand text-brand-on-loud text-[12.5px] font-medium hover:opacity-90 cursor-pointer disabled:opacity-50"
+                        <Button
+                          color="brand"
+                          size="s"
+                          loading={approveMutation.isPending}
                           onClick={() => approveMutation.mutate()}
                         >
                           {plugin.installStatus === "pending_reapproval"
                             ? "변경 재승인 및 반영"
                             : "설치 · SSO 활성화"}
-                        </button>
+                        </Button>
                         {plugin.installStatus === "pending_reapproval" ? (
-                          <button
-                            type="button"
-                            disabled={rejectUpdateMutation.isPending}
-                            className="cowork-btn-secondary h-8 px-3.5"
+                          <Button
+                            variant="outlined"
+                            size="s"
+                            loading={rejectUpdateMutation.isPending}
                             onClick={() => rejectUpdateMutation.mutate()}
                           >
                             변경 거절
-                          </button>
+                          </Button>
                         ) : null}
                       </div>
                     </div>
@@ -1237,21 +1217,24 @@ function PluginDetailContent({
                     </div>
                   ) : null}
 
-                  {isAdmin ? (
-                    <div className="py-3.5 flex items-center justify-between gap-4">
-                      <div>
-                        <p className="text-[13.5px] font-medium text-normal m-0">
-                          Git 동기화 관리
-                        </p>
-                        <p className="text-[12px] text-quiet m-0 mt-0.5">
-                          연결된 저장소와 웹훅 동기화 상태를 확인합니다.
-                        </p>
-                      </div>
-                      <Link to="/admin/git" className="cowork-btn-secondary h-8 px-3 shrink-0">
-                        Git 연동
-                      </Link>
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-[13.5px] font-medium text-normal m-0">
+                        빌더 상세 설정
+                      </p>
+                      <p className="text-[12px] text-quiet m-0 mt-0.5">
+                        구성 요소, 인증, 연결 테스트, 배포 상태를 빌더에서 관리합니다.
+                      </p>
                     </div>
-                  ) : null}
+                    <Link
+                      to="/builder/plugins/$slug"
+                      params={{ slug: plugin.slug }}
+                      search={{ itemType: plugin.itemType, tab: "components" }}
+                      className="cowork-btn-secondary h-8 px-3 shrink-0"
+                    >
+                      빌더 열기
+                    </Link>
+                  </div>
 
                   {plugin.homepageUrl ? (
                     <div className="py-3.5 flex items-center justify-between gap-4">
@@ -1280,14 +1263,15 @@ function PluginDetailContent({
                           워크스페이스 사이드바 노출과 기본 설치 상태를 해제합니다.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        disabled={uninstallMutation.isPending}
-                        className="cowork-btn-secondary h-8 px-3 shrink-0"
+                      <Button
+                        variant="outlined"
+                        size="s"
+                        loading={uninstallMutation.isPending}
+                        className="shrink-0"
                         onClick={() => uninstallMutation.mutate()}
                       >
-                        {uninstallMutation.isPending ? "해제 중..." : "설치 해제"}
-                      </button>
+                        설치 해제
+                      </Button>
                     </div>
                   ) : null}
 
@@ -1299,13 +1283,15 @@ function PluginDetailContent({
                           목록에서 영구 제거합니다. 원본 Git에 남아 있으면 다음 동기화 때 다시 감지됩니다.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        className="h-8 px-3 rounded-[8px] bg-danger-quiet text-danger-on-quiet text-[12.5px] font-medium hover:opacity-90 shrink-0 cursor-pointer"
+                      <Button
+                        color="danger"
+                        variant="filled"
+                        size="s"
+                        className="shrink-0"
                         onClick={() => setDeleteDialogOpen(true)}
                       >
                         삭제
-                      </button>
+                      </Button>
                     </div>
                   ) : null}
                 </section>

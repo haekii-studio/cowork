@@ -12,6 +12,7 @@ import type {
   RemoteMcpSession,
   RemoteMcpTarget,
 } from "../domain/external-mcp-client.port";
+import { McpToolSafetyPolicy } from "../domain/mcp-tool-safety.policy";
 
 /**
  * 마켓스토어에 verified로 등록된 원격 HTTP/SSE MCP 서버만 @ai-sdk/mcp로 연결합니다.
@@ -20,16 +21,9 @@ import type {
 @Injectable()
 export class AiSdkMcpClient implements ExternalMcpClientPort {
   private static readonly CONNECT_TIMEOUT_MS = 6000;
-  private static readonly WRITE_TOOL_NAME_RE =
-    /(?:^|[_-])(create|update|delete|remove|write|post|put|patch|send|publish|approve|reject|execute|run|set|add|drop|insert|upsert|destroy|revoke|invite|close|archive|move|assign|upload)(?:$|[_-])/i;
 
   static isWriteTool(toolName: string, description?: string): boolean {
-    const normalized = toolName.replace(/([a-z0-9])([A-Z])/g, "$1_$2");
-    if (AiSdkMcpClient.WRITE_TOOL_NAME_RE.test(normalized)) {
-      return true;
-    }
-    if (!description) return false;
-    return /(생성|수정|삭제|등록|발송|게시|승인|거절|변경|업로드|초대)/.test(description);
+    return McpToolSafetyPolicy.isWriteTool(toolName, description);
   }
 
   async connect(targets: ReadonlyArray<RemoteMcpTarget>): Promise<RemoteMcpSession> {
@@ -79,6 +73,8 @@ export class AiSdkMcpClient implements ExternalMcpClientPort {
               : "";
           tools.push({
             name: safeName,
+            rawName: remoteName,
+            isWrite,
             description: `[MCP:${target.title}] ${modePrefix}${toolObj.description ?? remoteName}`,
             source: "mcp",
             inputJsonSchema: AiSdkMcpClient.extractJsonSchema(toolObj.inputSchema),

@@ -9,7 +9,7 @@ export const FALLBACK_PERMISSION_DOMAINS: readonly PermissionDomainMeta[] = [
   {
     id: "settings",
     label: "워크스페이스 설정",
-    description: "브랜딩, 메일, 스토리지, Git 연동",
+    description: "브랜딩, 메일, 스토리지",
     icon: "settings",
     levels: [
       { id: "none", label: "없음", keys: [], tier: 0 },

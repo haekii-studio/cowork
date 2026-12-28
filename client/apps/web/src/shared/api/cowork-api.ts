@@ -9,10 +9,11 @@ import {
   rolesApi,
   teamsApi,
 } from "./auth-api";
-import { catalogApi, feedApi, gitApi, ontologyApi } from "./knowledge-api";
+import { catalogApi, feedApi, ontologyApi } from "./knowledge-api";
 import { adminMessagingApi, messagingApi } from "./messaging-api";
 import {
   appsApi,
+  builderApi,
   mcpApi,
   notificationsApi,
   pluginsApi,
@@ -42,13 +43,13 @@ export const coworkApi = {
   media: mediaApi,
   apps: appsApi,
   plugins: pluginsApi,
+  builder: builderApi,
   notifications: notificationsApi,
   smtp: smtpApi,
   storage: storageApi,
   securityAudit: securityAuditApi,
   ontology: ontologyApi,
   catalog: catalogApi,
-  git: gitApi,
   projects: projectsApi,
   tokens: tokensApi,
   mcp: mcpApi,
