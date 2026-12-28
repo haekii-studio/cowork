@@ -25,12 +25,13 @@ import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { CALENDAR_COLOR_ORDER, CALENDAR_COLORS } from "./calendar-colors";
 import {
+  addDaysToDateKey,
   buildRruleString,
   combineDateAndTimeToIso,
+  getEventDaySpan,
   parseRruleToForm,
   RECURRENCE_PRESET_OPTIONS,
   safeParseIso,
-  toDateKey,
   type RecurrencePreset,
 } from "./calendar-date";
 
@@ -121,6 +122,7 @@ function CalendarEventFormInner({
   );
 
   const initialRecurrence = parseRruleToForm(editingEvent?.rrule);
+  const initialSpan = editingEvent ? getEventDaySpan(editingEvent) : null;
   const initialStartDate = editingEvent ? safeParseIso(editingEvent.startsAt) : null;
   const initialEndDate = editingEvent ? safeParseIso(editingEvent.endsAt) : null;
 
@@ -134,10 +136,10 @@ function CalendarEventFormInner({
   const [calendarId, setCalendarId] = useState(defaultCalendarId);
   const [allDay, setAllDay] = useState(editingEvent?.allDay ?? false);
   const [startDate, setStartDate] = useState(
-    initialStartDate ? toDateKey(initialStartDate) : initialDateKey,
+    initialSpan ? initialSpan.startKey : initialDateKey,
   );
   const [endDate, setEndDate] = useState(
-    initialEndDate ? toDateKey(initialEndDate) : initialDateKey,
+    initialSpan ? initialSpan.endKey : initialDateKey,
   );
   const [startTime, setStartTime] = useState(
     initialStartDate ? format(initialStartDate, "HH:mm") : initialStartTime ?? "09:00",
@@ -180,12 +182,13 @@ function CalendarEventFormInner({
       return;
     }
 
+    const safeEndDate = endDate < startDate ? startDate : endDate;
     const startsAt = allDay
-      ? combineDateAndTimeToIso(startDate, "00:00")
+      ? `${startDate}T00:00:00.000Z`
       : combineDateAndTimeToIso(startDate, startTime);
     const endsAt = allDay
-      ? combineDateAndTimeToIso(endDate < startDate ? startDate : endDate, "23:59")
-      : combineDateAndTimeToIso(endDate < startDate ? startDate : endDate, endTime);
+      ? `${addDaysToDateKey(safeEndDate, 1)}T00:00:00.000Z`
+      : combineDateAndTimeToIso(safeEndDate, endTime);
 
     if (new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
       setFormError("종료 시각은 시작 시각보다 빠를 수 없어요.");

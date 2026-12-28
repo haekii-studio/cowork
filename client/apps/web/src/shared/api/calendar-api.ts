@@ -161,6 +161,15 @@ export const calendarApi = {
       })}`,
     ),
 
+  exportIcsText: (params: { calendarId?: string; from?: string; to?: string }) =>
+    apiRequest<string>(
+      `/api/v1/calendar/export.ics${buildQueryString({
+        calendarId: params.calendarId,
+        from: params.from,
+        to: params.to,
+      })}`,
+    ),
+
   importIcs: (body: { calendarId: string; icsText: string }) =>
     apiRequest<CalendarIcsImportResultView>("/api/v1/calendar/import-ics", {
       method: "POST",

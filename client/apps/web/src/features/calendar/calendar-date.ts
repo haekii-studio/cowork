@@ -119,18 +119,76 @@ export function formatTimeShort(iso: string): string {
   return format(safeParseIso(iso), "HH:mm");
 }
 
-export function formatEventTimeSummary(event: CalendarEventOccurrenceView): string {
-  if (event.allDay) {
-    const start = safeParseIso(event.startsAt);
-    const rawEnd = safeParseIso(event.endsAt);
-    const inclusiveEnd =
-      rawEnd > start && format(rawEnd, "HH:mm") === "00:00"
-        ? addDays(rawEnd, -1)
-        : rawEnd;
-    if (isSameDay(start, inclusiveEnd)) {
-      return `${format(start, "M월 d일 (EEE)", { locale: ko })} · 종일`;
+const UTC_MIDNIGHT_ISO_RE = /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/;
+
+export interface EventDaySpan {
+  startKey: string;
+  endKey: string;
+  startDate: Date;
+  endDate: Date;
+}
+
+export function addDaysToDateKey(dateKey: string, days: number): string {
+  const parsed = parseDateKey(dateKey);
+  if (!parsed) return dateKey;
+  return toDateKey(addDays(parsed, days));
+}
+
+/**
+ * 종일/공휴일 일정은 UTC 자정~익일 UTC 자정 규약을 기준으로 날짜 범위를 계산해
+ * KST(UTC+9) 환경에서 하루가 추가로 번지는 현상을 방지합니다.
+ */
+export function getEventDaySpan(event: Pick<CalendarEventOccurrenceView, "startsAt" | "endsAt" | "allDay" | "scopeType">): EventDaySpan {
+  const isAllDay = event.allDay || event.scopeType === "holiday";
+  if (isAllDay && UTC_MIDNIGHT_ISO_RE.test(event.startsAt)) {
+    const startKey = event.startsAt.slice(0, 10);
+    const startDate = parseDateKey(startKey) ?? startOfDay(safeParseIso(event.startsAt));
+    let endKey = startKey;
+
+    if (UTC_MIDNIGHT_ISO_RE.test(event.endsAt)) {
+      const rawEndKey = event.endsAt.slice(0, 10);
+      if (rawEndKey > startKey) {
+        endKey = addDaysToDateKey(rawEndKey, -1);
+      } else {
+        endKey = startKey;
+      }
+    } else {
+      const rawEndKey = event.endsAt.slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(rawEndKey) && rawEndKey >= startKey) {
+        endKey = rawEndKey;
+      }
     }
-    return `${format(start, "M월 d일")} – ${format(inclusiveEnd, "M월 d일")} · 종일`;
+    const endDate = parseDateKey(endKey) ?? startDate;
+    return { startKey, endKey, startDate, endDate };
+  }
+
+  const start = safeParseIso(event.startsAt);
+  const rawEnd = safeParseIso(event.endsAt);
+  const startDate = startOfDay(start);
+  let endDate = startOfDay(rawEnd);
+  if (
+    isAllDay &&
+    rawEnd > start &&
+    (format(rawEnd, "HH:mm") === "00:00" || UTC_MIDNIGHT_ISO_RE.test(event.endsAt))
+  ) {
+    endDate = addDays(endDate, -1);
+  }
+  if (endDate < startDate) endDate = startDate;
+  return {
+    startKey: toDateKey(startDate),
+    endKey: toDateKey(endDate),
+    startDate,
+    endDate,
+  };
+}
+
+export function formatEventTimeSummary(event: CalendarEventOccurrenceView): string {
+  if (event.allDay || event.scopeType === "holiday") {
+    const span = getEventDaySpan(event);
+    if (span.startKey === span.endKey) {
+      return `${format(span.startDate, "M월 d일 (EEE)", { locale: ko })} · 종일`;
+    }
+    return `${format(span.startDate, "M월 d일")} – ${format(span.endDate, "M월 d일")} · 종일`;
   }
   const start = safeParseIso(event.startsAt);
   const end = safeParseIso(event.endsAt);
@@ -141,15 +199,9 @@ export function formatEventTimeSummary(event: CalendarEventOccurrenceView): stri
 }
 
 export function isEventOnDate(event: CalendarEventOccurrenceView, targetDate: Date): boolean {
-  const start = startOfDay(safeParseIso(event.startsAt));
-  const rawEnd = safeParseIso(event.endsAt);
-  let endDay = startOfDay(rawEnd);
-  if (event.allDay && rawEnd > safeParseIso(event.startsAt) && format(rawEnd, "HH:mm") === "00:00") {
-    endDay = addDays(endDay, -1);
-  }
-  if (endDay < start) endDay = start;
-  const target = startOfDay(targetDate);
-  return target >= start && target <= endDay;
+  const span = getEventDaySpan(event);
+  const targetKey = toDateKey(targetDate);
+  return targetKey >= span.startKey && targetKey <= span.endKey;
 }
 
 export function groupEventsByDateKey(
@@ -161,18 +213,10 @@ export function groupEventsByDateKey(
     map.set(toDateKey(day), []);
   }
   for (const event of events) {
-    const startDay = startOfDay(safeParseIso(event.startsAt));
-    const rawEnd = safeParseIso(event.endsAt);
-    let endDay = startOfDay(rawEnd);
-    if (event.allDay && rawEnd > safeParseIso(event.startsAt) && format(rawEnd, "HH:mm") === "00:00") {
-      endDay = addDays(endDay, -1);
-    }
-    if (endDay < startDay) endDay = startDay;
-
+    const span = getEventDaySpan(event);
     for (const day of visibleDays) {
-      const target = startOfDay(day);
-      if (target >= startDay && target <= endDay) {
-        const key = toDateKey(day);
+      const key = toDateKey(day);
+      if (key >= span.startKey && key <= span.endKey) {
         const list = map.get(key);
         if (list) list.push(event);
       }
@@ -330,8 +374,16 @@ export function describeRrule(rrule: string | null | undefined): string | null {
   return untilDateKey ? `${label} (${untilDateKey}까지)` : label;
 }
 
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 /**
- * 외부 앱 딥링크가 안전한 내부 상대 경로인지 검증합니다 (외부 스킴 · 프로토콜 상대 URL 차단).
+ * 외부 앱 딥링크가 안전한 내부 상대 경로인지 검증합니다 (외부 스킴 · 프로토콜 상대 URL · 제어문자 차단).
  */
 export function resolveSafeDeepLink(
   sourceAppSlug: string | null,
@@ -341,7 +393,9 @@ export function resolveSafeDeepLink(
     deepLinkPath &&
     deepLinkPath.startsWith("/") &&
     !deepLinkPath.startsWith("//") &&
-    !deepLinkPath.includes("\\")
+    !deepLinkPath.includes("\\") &&
+    !hasControlChar(deepLinkPath) &&
+    !/(?:^|\/)(?:javascript|data|vbscript):/i.test(deepLinkPath)
       ? deepLinkPath
       : null;
 

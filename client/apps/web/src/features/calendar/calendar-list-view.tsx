@@ -6,7 +6,7 @@ import type { CalendarEventOccurrenceView } from "@/shared/api/types";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { CALENDAR_SCOPE_LABELS, resolveCalendarPalette } from "./calendar-colors";
-import { formatTimeShort, safeParseIso, toDateKey } from "./calendar-date";
+import { formatTimeShort, getEventDaySpan, safeParseIso } from "./calendar-date";
 
 interface CalendarListViewProps {
   events: readonly CalendarEventOccurrenceView[];
@@ -30,13 +30,13 @@ export function CalendarListView({
       (a, b) => safeParseIso(a.startsAt).getTime() - safeParseIso(b.startsAt).getTime(),
     );
     for (const event of sorted) {
-      const startDate = safeParseIso(event.startsAt);
-      const key = toDateKey(startDate);
+      const span = getEventDaySpan(event);
+      const key = span.startKey;
       const existing = map.get(key);
       if (existing) {
         existing.items.push(event);
       } else {
-        map.set(key, { date: startDate, items: [event] });
+        map.set(key, { date: span.startDate, items: [event] });
       }
     }
     return Array.from(map.entries()).map(([dateKey, group]) => ({

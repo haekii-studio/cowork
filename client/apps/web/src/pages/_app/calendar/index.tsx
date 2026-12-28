@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { addDays, addMonths, addWeeks, differenceInMilliseconds } from "date-fns";
+import { addDays, addMonths, addWeeks, differenceInCalendarDays, differenceInMilliseconds } from "date-fns";
 import {
   Button,
   Checkbox,
@@ -23,7 +23,9 @@ import {
   CalendarMobileView,
   CalendarMonthView,
   CalendarWeekView,
+  addDaysToDateKey,
   formatToolbarHeading,
+  getEventDaySpan,
   getQueryRange,
   isEventOnDate,
   parseDateKey,
@@ -177,16 +179,24 @@ function CalendarPage() {
     [activeView, anchorDate],
   );
 
-  const eventQueryParams = useMemo(
-    () => ({
+  const eventQueryParams = useMemo(() => {
+    const calendarIds =
+      calendars.length === 0
+        ? undefined
+        : visibleCalendarIds.length > 0
+          ? visibleCalendarIds
+          : includeHolidays
+            ? ["builtin:kr-holidays"]
+            : ["__none__"];
+
+    return {
       from: queryRange.from,
       to: queryRange.to,
-      calendarIds: calendars.length > 0 ? visibleCalendarIds : undefined,
+      calendarIds,
       includeHolidays,
       overlayUserIds: overlayUserIds.length > 0 ? overlayUserIds : undefined,
-    }),
-    [calendars.length, includeHolidays, overlayUserIds, queryRange.from, queryRange.to, visibleCalendarIds],
-  );
+    };
+  }, [calendars.length, includeHolidays, overlayUserIds, queryRange.from, queryRange.to, visibleCalendarIds]);
 
   const shouldFetchEvents =
     calendars.length === 0 ||
@@ -256,6 +266,7 @@ function CalendarPage() {
     },
     onSuccess: (res) => {
       queryClient.setQueryData(coworkQueryKeys.calendars, res);
+      void invalidateCalendarEvents();
     },
   });
 
@@ -316,7 +327,16 @@ function CalendarPage() {
     }) => coworkApi.calendar.rsvpEvent(eventId, status),
     onSuccess: (updated) => {
       void invalidateCalendarEvents();
-      setDetailEvent(updated);
+      setDetailEvent((prev) =>
+        prev && prev.eventId === updated.eventId
+          ? {
+              ...updated,
+              occurrenceId: prev.occurrenceId,
+              startsAt: prev.startsAt,
+              endsAt: prev.endsAt,
+            }
+          : updated,
+      );
       toast.show({ title: "참석 응답을 저장했어요.", color: "success" });
     },
     onError: (err) => {
@@ -444,6 +464,19 @@ function CalendarPage() {
   ) => {
     const targetDate = parseDateKey(targetDateKey);
     if (!targetDate) return;
+    if (event.allDay) {
+      const span = getEventDaySpan(event);
+      const dayLength = Math.max(1, differenceInCalendarDays(span.endDate, span.startDate) + 1);
+      updateEventMutation.mutate({
+        eventId: event.eventId,
+        body: {
+          startsAt: `${targetDateKey}T00:00:00.000Z`,
+          endsAt: `${addDaysToDateKey(targetDateKey, dayLength)}T00:00:00.000Z`,
+        },
+      });
+      setSelectedDateKey(targetDateKey);
+      return;
+    }
     const oldStart = safeParseIso(event.startsAt);
     const oldEnd = safeParseIso(event.endsAt);
     const durationMs = Math.max(0, differenceInMilliseconds(oldEnd, oldStart));

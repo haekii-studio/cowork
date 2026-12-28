@@ -15,7 +15,9 @@ export {
   resolveCalendarPalette,
 } from "./calendar-colors";
 export {
+  addDaysToDateKey,
   formatToolbarHeading,
+  getEventDaySpan,
   getQueryRange,
   isEventOnDate,
   parseDateKey,

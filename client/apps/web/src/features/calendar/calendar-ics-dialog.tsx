@@ -5,8 +5,10 @@ import {
   Field,
   SegmentedControl,
   Select,
+  useToast,
 } from "@haekii-studio/ui-react";
 import { coworkApi } from "@/shared/api/cowork-api";
+import { ProblemDetailsError } from "@/shared/api/http";
 import type { CalendarIcsImportResultView, CalendarView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -36,8 +38,10 @@ export function CalendarIcsDialog({
   onClose,
   onImport,
 }: CalendarIcsDialogProps) {
+  const toast = useToast();
   const [mode, setMode] = useState<"export" | "import">("export");
   const [exportCalendarId, setExportCalendarId] = useState<string>("");
+  const [exporting, setExporting] = useState(false);
   const [importCalendarId, setImportCalendarId] = useState<string>("");
   const [fileName, setFileName] = useState<string>("");
   const [icsText, setIcsText] = useState<string>("");
@@ -70,8 +74,8 @@ export function CalendarIcsDialog({
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setReadError("2MB 이하의 .ics 파일만 가져올 수 있어요.");
+    if (file.size > 1024 * 1024) {
+      setReadError("1MB 이하의 .ics 파일만 가져올 수 있어요.");
       return;
     }
     const reader = new FileReader();
@@ -93,18 +97,31 @@ export function CalendarIcsDialog({
     reader.readAsText(file, "utf-8");
   };
 
-  const handleDownloadExport = () => {
-    const url = coworkApi.calendar.getExportIcsUrl({
-      calendarId: exportCalendarId || undefined,
-      from: `${defaultFromDateKey}T00:00:00.000Z`,
-      to: `${defaultToDateKey}T23:59:59.999Z`,
-    });
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "cowork-calendar.ics";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  const handleDownloadExport = async () => {
+    setExporting(true);
+    try {
+      const icsData = await coworkApi.calendar.exportIcsText({
+        calendarId: exportCalendarId || undefined,
+        from: `${defaultFromDateKey}T00:00:00.000Z`,
+        to: `${defaultToDateKey}T23:59:59.999Z`,
+      });
+      const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = "cowork-calendar.ics";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (err) {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : ".ics 파일을 내보내지 못했어요.",
+        color: "danger",
+      });
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -175,8 +192,9 @@ export function CalendarIcsDialog({
               <Button
                 color="brand"
                 size="s"
+                loading={exporting}
                 start={<Icon name="download" size={14} />}
-                onClick={handleDownloadExport}
+                onClick={() => void handleDownloadExport()}
               >
                 .ics 다운로드
               </Button>

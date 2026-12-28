@@ -16,6 +16,7 @@ import { Icon } from "@/shared/ui/icon";
 import { resolveCalendarPalette } from "./calendar-colors";
 import {
   formatTimeShort,
+  getEventDaySpan,
   getMonthGridDays,
   groupEventsByDateKey,
   isEventDraggable,
@@ -68,7 +69,7 @@ export function CalendarMonthView({
     const dragged = event.active.data.current?.calendarEvent as CalendarEventOccurrenceView | undefined;
     const targetDateKey = event.over?.data.current?.dateKey as string | undefined;
     if (!dragged || !targetDateKey) return;
-    const sourceDateKey = toDateKey(new Date(dragged.startsAt));
+    const sourceDateKey = getEventDaySpan(dragged).startKey;
     if (sourceDateKey === targetDateKey) return;
     onMoveEventToDate(dragged, targetDateKey);
   };

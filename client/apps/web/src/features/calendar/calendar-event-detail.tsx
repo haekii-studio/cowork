@@ -11,9 +11,8 @@ import { CALENDAR_SCOPE_LABELS, resolveCalendarPalette } from "./calendar-colors
 import {
   describeRrule,
   formatEventTimeSummary,
+  getEventDaySpan,
   resolveSafeDeepLink,
-  toDateKey,
-  safeParseIso,
 } from "./calendar-date";
 
 interface CalendarEventDetailDialogProps {
@@ -87,7 +86,7 @@ export function CalendarEventDetailDialog({
   const deepLink = resolveSafeDeepLink(event.sourceAppSlug, event.deepLinkPath);
   const isReadOnlyExternal = event.scopeType === "external" || (event.isReadOnly && Boolean(event.sourceAppSlug));
   const myAttendee = event.attendees.find((att) => att.userId === currentUserId) ?? null;
-  const occurrenceDateKey = toDateKey(safeParseIso(event.startsAt));
+  const occurrenceDateKey = getEventDaySpan(event).startKey;
   const canDeleteOrEdit =
     event.canEdit &&
     !event.isReadOnly &&
