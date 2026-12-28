@@ -452,10 +452,8 @@ export class AssistantService {
       this.loadRelevantOntology(routine.prompt),
     ]);
 
-    const { equippedSkills, remoteMcpTargets, mcpSummaries } = await this.resolveEquipmentsForRun(
-      equipments,
-      principal,
-    );
+    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
+      await this.resolveEquipmentsForRun(equipments, principal);
     const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
     let outputText = "";
 
@@ -480,6 +478,7 @@ export class AssistantService {
         userRole: principal.role,
         customInstructions: profile.systemInstructions,
         equippedSkills,
+        equippedApps,
         equippedMcpSummaries: mcpSummaries,
         memories,
         relevantOntology: ontologyMatches,
@@ -685,10 +684,8 @@ export class AssistantService {
       });
     }
 
-    const { equippedSkills, remoteMcpTargets, mcpSummaries } = await this.resolveEquipmentsForRun(
-      equipments,
-      principal,
-    );
+    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
+      await this.resolveEquipmentsForRun(equipments, principal);
 
     const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
     try {
@@ -717,6 +714,7 @@ export class AssistantService {
         userRole: principal.role,
         customInstructions: profile.systemInstructions,
         equippedSkills,
+        equippedApps,
         equippedMcpSummaries: finalMcpSummaries,
         memories,
         relevantOntology: ontologyMatches,
@@ -1031,10 +1029,8 @@ export class AssistantService {
       this.loadRelevantOntology(lastUserMessage),
     ]);
 
-    const { equippedSkills, remoteMcpTargets, mcpSummaries } = await this.resolveEquipmentsForRun(
-      equipments,
-      principal,
-    );
+    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
+      await this.resolveEquipmentsForRun(equipments, principal);
     const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
 
     try {
@@ -1080,6 +1076,7 @@ export class AssistantService {
         userRole: principal.role,
         customInstructions,
         equippedSkills,
+        equippedApps,
         equippedMcpSummaries: finalMcpSummaries,
         memories,
         memoryMode,
@@ -1583,7 +1580,7 @@ export class AssistantService {
           canonicalKey: eq.canonicalKey,
           slug,
           title: plugin?.title ?? eq.canonicalKey,
-          description: "",
+          description: plugin?.description ?? "",
           status: plugin ? (plugin.installed ? "verified" : "needs-review") : "unknown",
           transport: plugin?.mcpUrl ? "http" : null,
           enabled: eq.enabled,
@@ -1611,6 +1608,13 @@ export class AssistantService {
       title: string;
       description: string;
     }>;
+    equippedApps: Array<{
+      canonicalKey: string;
+      slug: string;
+      title: string;
+      description: string;
+      launchUrl: string | null;
+    }>;
     remoteMcpTargets: RemoteMcpTarget[];
     mcpSummaries: Array<{ canonicalKey: string; title: string; status: string }>;
   }> {
@@ -1619,6 +1623,13 @@ export class AssistantService {
       slug: string;
       title: string;
       description: string;
+    }> = [];
+    const equippedApps: Array<{
+      canonicalKey: string;
+      slug: string;
+      title: string;
+      description: string;
+      launchUrl: string | null;
     }> = [];
     const remoteMcpTargets: RemoteMcpTarget[] = [];
     const mcpSummaries: Array<{ canonicalKey: string; title: string; status: string }> = [];
@@ -1661,8 +1672,18 @@ export class AssistantService {
         }
       } else if (item.itemType === "app") {
         const plugin = await this.catalog.resolvePluginBySlug(slug, "app");
-        // 워크스페이스에 승인·설치된 앱만 런타임 MCP 도구로 주입해 미승인 앱 노출을 차단합니다.
-        if (!plugin || !plugin.installed || !plugin.mcpUrl) continue;
+        // 워크스페이스에 승인·설치된 앱만 컨텍스트·런타임 도구로 노출해 미승인 앱 노출을 차단합니다.
+        if (!plugin || !plugin.installed) continue;
+        if (!plugin.mcpUrl) {
+          equippedApps.push({
+            canonicalKey: plugin.canonicalKey,
+            slug: plugin.slug,
+            title: plugin.title,
+            description: plugin.description ?? "",
+            launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
+          });
+          continue;
+        }
         remoteMcpTargets.push({
           canonicalKey: plugin.canonicalKey,
           title: plugin.title,
@@ -1688,7 +1709,7 @@ export class AssistantService {
       }
     }
 
-    return { equippedSkills, remoteMcpTargets, mcpSummaries };
+    return { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries };
   }
 
   private static permissionModeLabel(mode: AssistantPermissionMode): string {
