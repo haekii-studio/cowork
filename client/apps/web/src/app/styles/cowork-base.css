@@ -16,13 +16,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* 아이패드(펜슬·트랙패드 병행) 포함 터치 우선 기기 전반에서 iOS/iPadOS 입력 자동 확대를 방지합니다. */
-  @media (pointer: coarse) {
-    :root {
-      --hkui-sys-font-size-input-min: 1rem;
-    }
-  }
-
   /* 토스트가 데스크탑 메시지 전송 버튼이나 모바일 하단 PhoneBar를 가리지 않도록 상단에 배치합니다. */
   .hkui-toaster {
     inset: calc(1rem * var(--hkui-sys-scale)) calc(1rem * var(--hkui-sys-scale)) auto auto;
