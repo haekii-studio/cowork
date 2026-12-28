@@ -329,12 +329,12 @@ export function CreatePluginDialog({
           ) : null}
 
           <div className="flex items-center justify-end gap-2 pt-2">
-            <Button variant="outlined" size="s" onClick={handleClose}>
+            <Button variant="outlined" size="m" onClick={handleClose}>
               닫기
             </Button>
             <Button
               color="brand"
-              size="s"
+              size="m"
               render={
                 <Link
                   to="/builder/plugins/$slug"
@@ -374,7 +374,7 @@ export function CreatePluginDialog({
           <div className="flex flex-col gap-1.5">
             <SegmentedControl
               label="플러그인 유형"
-              size="s"
+              size="m"
               fit="equal"
               value={kind}
               onValueChange={(value) => {
@@ -602,13 +602,13 @@ export function CreatePluginDialog({
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2">
-            <Button variant="outlined" size="s" onClick={handleClose}>
+            <Button variant="outlined" size="m" onClick={handleClose}>
               취소
             </Button>
             <Button
               type="submit"
               color="brand"
-              size="s"
+              size="m"
               loading={createMutation.isPending}
               disabled={!selectedAllowed}
             >

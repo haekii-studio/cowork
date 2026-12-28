@@ -3,6 +3,7 @@ import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
+import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 
 export interface CoworkEntryBrandMarkProps {
   branding?: Pick<PublicBrandingView, "hasCustomLogo" | "logoUrl" | "name">;
@@ -12,7 +13,7 @@ export interface CoworkEntryBrandMarkProps {
 
 /**
  * Row 1 진입 화면 푸터용 브랜드 마크.
- * 커스텀 로고가 있을 때만 워크스페이스 이미지를 쓰고, 기본값은 Cowork 2-사각형 기하학 심볼을 렌더링합니다.
+ * 커스텀 로고가 있을 때만 워크스페이스 이미지를 쓰고, 기본값은 Cowork 2×2 모듈러 허브 심볼을 렌더링합니다.
  */
 export function CoworkEntryBrandMark({
   branding,
@@ -31,29 +32,7 @@ export function CoworkEntryBrandMark({
     );
   }
 
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className="shrink-0 text-normal"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="11" height="11" rx="3.5" fill="currentColor" />
-      <rect
-        x="10"
-        y="10"
-        width="11"
-        height="11"
-        rx="3.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="var(--hkui-sys-color-surface-default)"
-        fillOpacity="0.85"
-      />
-    </svg>
-  );
+  return <CoworkBrandMark size={size} className="text-normal" />;
 }
 
 export interface EntryStageShellProps {

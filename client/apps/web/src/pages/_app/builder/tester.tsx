@@ -231,7 +231,7 @@ function BuilderTesterPage() {
                 value={resolvedTool?.name ?? ""}
                 disabled={toolsQuery.isLoading || tools.length === 0}
                 onChange={(e) => setSelectedToolName(e.target.value)}
-                className="font-mono text-[12.5px]"
+                className="font-mono"
               >
                 {toolsQuery.isLoading ? (
                   <option value="">도구 목록 불러오는 중...</option>

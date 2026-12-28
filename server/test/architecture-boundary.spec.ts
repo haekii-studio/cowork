@@ -127,6 +127,7 @@ describe("백엔드 아키텍처 의존 경계 검사", () => {
       const isFoundation =
         rel.startsWith("modules/storage/") ||
         rel.startsWith("modules/notifications/") ||
+        rel.startsWith("modules/calendar/") ||
         rel.startsWith("modules/audit/");
       if (!isOntology && !isFoundation) continue;
 

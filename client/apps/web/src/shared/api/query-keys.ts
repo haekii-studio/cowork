@@ -80,6 +80,8 @@ export const coworkQueryKeys = {
   smtpSettings: ["admin", "smtp"] as const,
   storageSettings: ["admin", "storage"] as const,
   securityAuditLogs: (params: Record<string, unknown>) => ["admin", "audit-logs", params] as const,
+  calendars: ["calendar", "calendars"] as const,
+  calendarEvents: (params: Record<string, unknown>) => ["calendar", "events", params] as const,
 };
 
 export const meQueryOptions = () =>

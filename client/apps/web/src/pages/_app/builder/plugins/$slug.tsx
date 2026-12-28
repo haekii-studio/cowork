@@ -599,7 +599,7 @@ function BuilderPluginDetailContent({
               title="플러그인을 찾을 수 없어요"
               description="요청한 플러그인이 존재하지 않거나 삭제되었습니다."
               actions={
-                <Button variant="outlined" size="s" render={<Link to="/builder/plugins" />}>
+                <Button variant="outlined" size="m" render={<Link to="/builder/plugins" />}>
                   내 플러그인으로
                 </Button>
               }
@@ -631,7 +631,7 @@ function BuilderPluginDetailContent({
                 {canSave ? (
                   <Button
                     color="brand"
-                    size="s"
+                    size="m"
                     loading={saveMutation.isPending}
                     disabled={!isDirty}
                     onClick={() => saveMutation.mutate()}
@@ -864,7 +864,7 @@ function BuilderPluginDetailContent({
                           <TextField
                             type="url"
                             variant="outlined"
-                            size="s"
+                            size="m"
                             aria-label="MCP 엔드포인트 URL"
                             disabled={!canSave}
                             value={isApp ? draft.mcpUrl : draft.mcpEndpointUrl}
@@ -921,7 +921,7 @@ function BuilderPluginDetailContent({
                         </div>
                         <Textarea
                           variant="outlined"
-                          size="s"
+                          size="m"
                           resize="vertical"
                           rows={8}
                           disabled={!canSave || catalogDetailQuery.isLoading}
@@ -969,7 +969,7 @@ function BuilderPluginDetailContent({
                           <TextField
                             type="url"
                             variant="outlined"
-                            size="s"
+                            size="m"
                             value={draft.launchUrl}
                             onChange={(e) => patchDraft({ launchUrl: e.target.value })}
                             placeholder="https://app.example.com"
@@ -980,7 +980,7 @@ function BuilderPluginDetailContent({
                           <TextField
                             type="url"
                             variant="outlined"
-                            size="s"
+                            size="m"
                             value={draft.adminUrl}
                             onChange={(e) => patchDraft({ adminUrl: e.target.value })}
                             placeholder="https://app.example.com/admin"
@@ -1014,7 +1014,7 @@ function BuilderPluginDetailContent({
                             <div className="flex items-center gap-2">
                               <Button
                                 color="brand"
-                                size="s"
+                                size="m"
                                 loading={approveMutation.isPending}
                                 onClick={() => approveMutation.mutate()}
                               >
@@ -1022,7 +1022,7 @@ function BuilderPluginDetailContent({
                               </Button>
                               <Button
                                 variant="outlined"
-                                size="s"
+                                size="m"
                                 loading={rejectUpdateMutation.isPending}
                                 onClick={() => rejectUpdateMutation.mutate()}
                               >
@@ -1187,7 +1187,7 @@ function BuilderPluginDetailContent({
                     </p>
                     <Button
                       variant="outlined"
-                      size="s"
+                      size="m"
                       render={<Link to="/account/developer" />}
                       className="shrink-0 self-start sm:self-center"
                     >
@@ -1374,7 +1374,7 @@ function BuilderPluginDetailContent({
                     </div>
                     <Button
                       variant="outlined"
-                      size="s"
+                      size="m"
                       render={
                         <Link
                           to="/builder/tester"
@@ -1398,7 +1398,7 @@ function BuilderPluginDetailContent({
                       <Button
                         color="danger"
                         variant="filled"
-                        size="s"
+                        size="m"
                         onClick={() => setDeleteDialogOpen(true)}
                         className="shrink-0"
                       >

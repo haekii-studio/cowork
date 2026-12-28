@@ -10,6 +10,12 @@ import {
 } from "@/features/hosts";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PLACEHOLDER,
+  validateNewPassword,
+} from "@/shared/lib/password-policy";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
@@ -77,6 +83,12 @@ function InitialSetupPage() {
 
     if (isPreview) {
       await navigate({ to: "/" });
+      return;
+    }
+
+    const passwordError = validateNewPassword(password);
+    if (passwordError) {
+      setErrorMessage(passwordError);
       return;
     }
 
@@ -203,10 +215,11 @@ function InitialSetupPage() {
           <span className="text-[13px] font-medium text-normal">비밀번호</span>
           <TextField
             type="password"
-            minLength={12}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
             autoComplete="new-password"
             className="h-12 md:h-11 px-4 md:px-3.5"
-            placeholder="영문·숫자 포함 12자 이상"
+            placeholder={PASSWORD_PLACEHOLDER}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

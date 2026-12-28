@@ -144,7 +144,7 @@ function MobileSearchPage() {
                 query || scope !== "all" ? (
                   <Button
                     variant="filled"
-                    size="s"
+                    size="m"
                     onClick={() => {
                       setQuery("");
                       setScope("all");

@@ -674,7 +674,7 @@ function AdminTeamDetailPage() {
                       <div className="hidden md:inline-flex">
                         <SegmentedControl
                           label={`${member.displayName} 소속 구분`}
-                          size="s"
+                          size="m"
                           fit="content"
                           disabled={membersMutation.isPending}
                           value={member.isPrimary ? "primary" : "secondary"}

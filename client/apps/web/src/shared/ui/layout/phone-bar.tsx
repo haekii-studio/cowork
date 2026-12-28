@@ -27,7 +27,7 @@ interface PhoneBarProps {
 }
 
 interface MobileLinkTabDef {
-  id: "chat" | "inbox" | "plugins";
+  id: "home" | "inbox" | "plugins";
   to: "/" | "/inbox" | "/plugins";
   label: string;
   icon?: IconName;
@@ -36,14 +36,16 @@ interface MobileLinkTabDef {
 
 const MOBILE_LINK_TABS: readonly MobileLinkTabDef[] = [
   {
-    id: "chat",
+    id: "home",
     to: "/",
-    label: "대화",
-    icon: "chat",
+    label: "홈",
+    icon: "home",
     match: (p) =>
       p === "/" ||
       p === "/messages" ||
       p.startsWith("/messages/") ||
+      p === "/calendar" ||
+      p.startsWith("/calendar/") ||
       p === "/org" ||
       p.startsWith("/org/"),
   },
@@ -69,7 +71,7 @@ const MOBILE_LINK_TABS: readonly MobileLinkTabDef[] = [
 
 /**
  * UI v2 모바일 하단 플로팅 PhoneBar (SH-3, 56px Flat 기준):
- * `[ 대화 | 알림 | 플러그인 | 30px 프로필 아바타+초록점 ]  ( 검색 )`.
+ * `[ 홈 | 알림 | 플러그인 | 30px 프로필 아바타+초록점 ]  ( 검색 )`.
  */
 export function PhoneBar({
   pathname,

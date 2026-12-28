@@ -181,7 +181,7 @@ function BuilderPluginsPage() {
             {!(allCount === 0 && !pluginsQuery.isLoading && !pluginsQuery.isError) ? (
               <Button
                 color="brand"
-                size="s"
+                size="m"
                 className="!rounded-full shrink-0"
                 onClick={() => setCreateOpen(true)}
               >
@@ -273,7 +273,7 @@ function BuilderPluginsPage() {
               title="검색 결과가 없어요"
               description="다른 키워드로 다시 검색해 보세요."
               actions={
-                <Button variant="outlined" size="s" onClick={() => setQueryInput("")}>
+                <Button variant="outlined" size="m" onClick={() => setQueryInput("")}>
                   검색 초기화
                 </Button>
               }

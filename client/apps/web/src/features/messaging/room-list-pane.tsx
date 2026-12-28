@@ -8,6 +8,7 @@ import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storag
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
+import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 import { resolveRoomPref } from "./room-prefs-adapter";
@@ -31,20 +32,9 @@ interface RoomListPaneProps {
   onOpenNewRoom: (mode?: NewRoomInitialMode) => void;
 }
 
-function DefaultWorkspaceMark() {
-  return (
-    <svg viewBox="0 0 28 28" width="16" height="16" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="10" height="10" rx="3.2" fill="currentColor" />
-      <rect x="15" y="3" width="10" height="10" rx="5" fill="currentColor" opacity="0.68" />
-      <rect x="3" y="15" width="10" height="10" rx="5" fill="currentColor" opacity="0.68" />
-      <rect x="15" y="15" width="10" height="10" rx="3.2" fill="currentColor" />
-    </svg>
-  );
-}
-
 /**
  * 모바일 `/` 워크스페이스 홈 허브 (데스크톱 WorkspaceSidebar의 모바일판).
- * 상단 워크스페이스 이름 + 조직 진입 행 아래 채널 · 그룹과 다이렉트 메시지 아코디언에 집중합니다.
+ * 상단 워크스페이스 이름 + 캘린더·멤버 진입 블록 아래 채널 · 그룹과 다이렉트 메시지 아코디언에 집중합니다.
  */
 export function RoomListPane({
   branding,
@@ -123,7 +113,7 @@ export function RoomListPane({
                 className="w-5 h-5 object-contain"
               />
             ) : (
-              <DefaultWorkspaceMark />
+              <CoworkBrandMark size={16} />
             )}
           </span>
           <h1 className="text-[19px] font-semibold tracking-[-0.025em] text-normal m-0 truncate">
@@ -143,24 +133,44 @@ export function RoomListPane({
       </header>
 
       <div className="flex-1 overflow-y-auto pt-[64px] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
-        {/* 상단 멤버 진입 행 */}
-        <Link
-          to="/org"
-          className="mx-4 mb-4 px-3.5 py-3 rounded-[12px] bg-surface-lowered active:bg-neutral-normal flex items-center gap-3 transition-colors"
-        >
-          <span className="w-8 h-8 rounded-[8px] bg-surface inline-flex items-center justify-center text-normal shrink-0">
-            <Icon name="sticker-smile-square" variant="duotone" size={17} />
-          </span>
-          <span className="min-w-0 flex-1 flex flex-col">
-            <span className="text-[14.5px] leading-5 font-semibold text-normal">
-              멤버
+        {/* 상단 워크스페이스 메뉴 (캘린더 · 멤버) */}
+        <div className="mx-4 mb-4 rounded-[12px] bg-surface-lowered overflow-hidden divide-y divide-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_70%,transparent)]">
+          <Link
+            to="/calendar"
+            className="px-3.5 py-3 active:bg-neutral-normal flex items-center gap-3 transition-colors"
+          >
+            <span className="w-8 h-8 rounded-[8px] bg-surface inline-flex items-center justify-center text-normal shrink-0">
+              <Icon name="calendar" variant="duotone" size={17} />
             </span>
-            <span className="text-[12px] leading-4 text-quiet truncate tabular-nums">
-              {orgSubtitle}
+            <span className="min-w-0 flex-1 flex flex-col">
+              <span className="text-[14.5px] leading-5 font-semibold text-normal">
+                캘린더
+              </span>
+              <span className="text-[12px] leading-4 text-quiet truncate">
+                워크스페이스 · 팀 · 내 일정
+              </span>
             </span>
-          </span>
-          <Icon name="chevron-right" size={16} className="text-quiet shrink-0" />
-        </Link>
+            <Icon name="chevron-right" size={16} className="text-quiet shrink-0" />
+          </Link>
+
+          <Link
+            to="/org"
+            className="px-3.5 py-3 active:bg-neutral-normal flex items-center gap-3 transition-colors"
+          >
+            <span className="w-8 h-8 rounded-[8px] bg-surface inline-flex items-center justify-center text-normal shrink-0">
+              <Icon name="sticker-smile-square" variant="duotone" size={17} />
+            </span>
+            <span className="min-w-0 flex-1 flex flex-col">
+              <span className="text-[14.5px] leading-5 font-semibold text-normal">
+                멤버
+              </span>
+              <span className="text-[12px] leading-4 text-quiet truncate tabular-nums">
+                {orgSubtitle}
+              </span>
+            </span>
+            <Icon name="chevron-right" size={16} className="text-quiet shrink-0" />
+          </Link>
+        </div>
 
         {loading ? (
           <div className="py-16 flex justify-center">

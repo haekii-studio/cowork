@@ -155,7 +155,7 @@ function AdminAuditLogsPage() {
         <>
           <Button
             variant="outlined"
-            size="s"
+            size="m"
             className="hidden md:inline-flex"
             start={<Icon name="refresh" size={16} />}
             loading={isFetching}

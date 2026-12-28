@@ -70,6 +70,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       listUserRoleSlugs: async () => [],
       listRoleMemberUserIds: async () => [],
       listTeamMemberUserIds: async () => [],
+      listUserTeamIds: async () => [],
+      listAllTeams: async () => [],
       listUserGroupIds: async () => [],
       listUserGroupSlugs: async () => [],
       listGroupMemberUserIds: async () => [],

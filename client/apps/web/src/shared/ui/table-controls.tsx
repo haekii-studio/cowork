@@ -244,7 +244,7 @@ export function TableControlBar({
           <div className="cowork-table-search">
             <TextField
               variant="filled"
-              size="s"
+              size="m"
               aria-label={searchLabel}
               placeholder={searchPlaceholder}
               start={<Icon name="search" size={14} />}
@@ -307,7 +307,7 @@ export function TableControlBar({
               <Button
                 type="button"
                 variant="plain"
-                size="s"
+                size="m"
                 className="cowork-table-reset-btn"
                 onClick={onResetFilters}
               >

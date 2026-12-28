@@ -7,6 +7,7 @@ import { hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
 import { ADMIN_NAV_GROUPS, type NavItem } from "@/shared/ui/layout/nav";
+import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 
 export const Route = createFileRoute("/_app/admin/")({
   component: AdminSettingsIndexPage,
@@ -105,20 +106,7 @@ function AdminSettingsIndexPage() {
             {branding.hasCustomLogo ? (
               <img src={branding.logoUrl} alt="" className="w-5 h-5 object-contain" />
             ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="3" y="3" width="11" height="11" rx="3.5" fill="#14161B" />
-                <rect
-                  x="10"
-                  y="10"
-                  width="11"
-                  height="11"
-                  rx="3.5"
-                  stroke="#14161B"
-                  strokeWidth="2"
-                  fill="#FFFFFF"
-                  fillOpacity="0.88"
-                />
-              </svg>
+              <CoworkBrandMark size={20} className="text-normal" />
             )}
           </div>
           <div className="flex flex-col min-w-0">

@@ -180,8 +180,10 @@ export default tseslint.config(
     files: [
       "src/pages/_app/plugins/**/*.{ts,tsx}",
       "src/pages/_app/builder/**/*.{ts,tsx}",
+      "src/pages/_app/calendar/**/*.{ts,tsx}",
       "src/features/plugins/**/*.{ts,tsx}",
       "src/features/builder/**/*.{ts,tsx}",
+      "src/features/calendar/**/*.{ts,tsx}",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -215,6 +217,24 @@ export default tseslint.config(
           selector: "JSXAttribute[name.name='role'][value.value='radiogroup']",
           message:
             "수동 role=\"radiogroup\" 대신 @haekii-studio/ui-react <SegmentedControl> 또는 <RadioGroup>을 사용하세요.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='TextField']:has(JSXAttribute[name.name='type'][value.value=/^(date|time|datetime-local|month|week)$/])",
+          message:
+            "네이티브 date/time TextField 대신 @haekii-studio/ui-react <DatePicker> 또는 <TimePicker>를 사용하세요.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='button']:has(JSXAttribute[name.name='aria-pressed'])",
+          message:
+            "원시 <button aria-pressed> 토글 대신 @haekii-studio/ui-react <Button>·<Switch>·<SegmentedControl>을 사용하세요.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='button']:has(JSXAttribute[name.name='aria-current'][value.value='step'])",
+          message:
+            "원시 스텝 <button> 대신 @haekii-studio/ui-react <Tabs> 또는 <SegmentedControl>을 사용하세요.",
         },
       ],
     },

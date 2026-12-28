@@ -9,6 +9,12 @@ import type { DeviceType, PatScope, PatView, UserSessionView } from "@/shared/ap
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { isAdminRole } from "@/shared/lib/permissions";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PLACEHOLDER,
+  validateNewPassword,
+} from "@/shared/lib/password-policy";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { Icon, type IconName } from "@/shared/ui/icon";
@@ -177,8 +183,9 @@ function AccountSecurityDeveloperPage() {
   const handlePasswordSubmit = (e: FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
-    if (newPassword.length < 12) {
-      setPasswordError("새 비밀번호는 12자 이상으로 입력해 주세요.");
+    const validationError = validateNewPassword(newPassword);
+    if (validationError) {
+      setPasswordError(validationError);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -251,7 +258,7 @@ function AccountSecurityDeveloperPage() {
           <div className="flex flex-col gap-0.5 min-w-0">
             <h2 className="text-[13.5px] font-medium text-normal">비밀번호 · 이메일 2단계 인증</h2>
             <span className="text-[12.5px] text-quiet">
-              비밀번호는 12자 이상으로 안전하게 유지해요.
+              비밀번호는 영문·숫자 포함 8자 이상 또는 12자 이상으로 유지해요.
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -514,11 +521,13 @@ function AccountSecurityDeveloperPage() {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-normal">새 비밀번호 (12자 이상)</span>
+            <span className="text-[12.5px] font-medium text-normal">새 비밀번호</span>
             <TextField
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
+              placeholder={PASSWORD_PLACEHOLDER}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
@@ -529,7 +538,8 @@ function AccountSecurityDeveloperPage() {
             <TextField
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required

@@ -49,6 +49,7 @@ import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/user
 import { Route as AppAppsSlugRouteImport } from './../../pages/_app/apps/$slug'
 import { Route as AppBuilderIndexRouteImport } from './../../pages/_app/builder/index'
 import { Route as AppBuilderTesterRouteImport } from './../../pages/_app/builder/tester'
+import { Route as AppCalendarIndexRouteImport } from './../../pages/_app/calendar/index'
 import { Route as AppMessagesIndexRouteImport } from './../../pages/_app/messages/index'
 import { Route as AppMessagesRoomIdRouteImport } from './../../pages/_app/messages/$roomId'
 import { Route as AppOntologyIndexRouteImport } from './../../pages/_app/ontology/index'
@@ -265,6 +266,11 @@ const AppBuilderTesterRoute = AppBuilderTesterRouteImport.update({
   path: '/builder/tester',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCalendarIndexRoute = AppCalendarIndexRouteImport.update({
+  id: '/calendar/',
+  path: '/calendar/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
   id: '/messages/',
   path: '/messages/',
@@ -385,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/account/': typeof AppAccountIndexRoute
   '/admin/': typeof AppAdminIndexRoute
   '/builder/': typeof AppBuilderIndexRoute
+  '/calendar/': typeof AppCalendarIndexRoute
   '/messages/': typeof AppMessagesIndexRoute
   '/ontology/': typeof AppOntologyIndexRoute
   '/plugins/': typeof AppPluginsIndexRoute
@@ -440,6 +447,7 @@ export interface FileRoutesByTo {
   '/account': typeof AppAccountIndexRoute
   '/admin': typeof AppAdminIndexRoute
   '/builder': typeof AppBuilderIndexRoute
+  '/calendar': typeof AppCalendarIndexRoute
   '/messages': typeof AppMessagesIndexRoute
   '/ontology': typeof AppOntologyIndexRoute
   '/plugins': typeof AppPluginsIndexRoute
@@ -498,6 +506,7 @@ export interface FileRoutesById {
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/builder/': typeof AppBuilderIndexRoute
+  '/_app/calendar/': typeof AppCalendarIndexRoute
   '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/ontology/': typeof AppOntologyIndexRoute
   '/_app/plugins/': typeof AppPluginsIndexRoute
@@ -556,6 +565,7 @@ export interface FileRouteTypes {
     | '/account/'
     | '/admin/'
     | '/builder/'
+    | '/calendar/'
     | '/messages/'
     | '/ontology/'
     | '/plugins/'
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/builder'
+    | '/calendar'
     | '/messages'
     | '/ontology'
     | '/plugins'
@@ -668,6 +679,7 @@ export interface FileRouteTypes {
     | '/_app/account/'
     | '/_app/admin/'
     | '/_app/builder/'
+    | '/_app/calendar/'
     | '/_app/messages/'
     | '/_app/ontology/'
     | '/_app/plugins/'
@@ -974,6 +986,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBuilderTesterRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/calendar/': {
+      id: '/_app/calendar/'
+      path: '/calendar'
+      fullPath: '/calendar/'
+      preLoaderRoute: typeof AppCalendarIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/messages/': {
       id: '/_app/messages/'
       path: '/messages'
@@ -1156,6 +1175,7 @@ interface AppRouteChildren {
   AppPluginsSlugRoute: typeof AppPluginsSlugRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppBuilderIndexRoute: typeof AppBuilderIndexRoute
+  AppCalendarIndexRoute: typeof AppCalendarIndexRoute
   AppMessagesIndexRoute: typeof AppMessagesIndexRoute
   AppOntologyIndexRoute: typeof AppOntologyIndexRoute
   AppPluginsIndexRoute: typeof AppPluginsIndexRoute
@@ -1186,6 +1206,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPluginsSlugRoute: AppPluginsSlugRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
   AppBuilderIndexRoute: AppBuilderIndexRoute,
+  AppCalendarIndexRoute: AppCalendarIndexRoute,
   AppMessagesIndexRoute: AppMessagesIndexRoute,
   AppOntologyIndexRoute: AppOntologyIndexRoute,
   AppPluginsIndexRoute: AppPluginsIndexRoute,

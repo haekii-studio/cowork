@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
+import { newPasswordSchema } from "../password.schema";
 
 export class CreateInvitationRequest extends createZodDto(
   z.object({
@@ -14,6 +15,6 @@ export class CreateInvitationRequest extends createZodDto(
 export class AcceptInvitationRequest extends createZodDto(
   z.object({
     displayName: z.string().trim().min(1).max(80),
-    password: z.string().min(12).max(128),
+    password: newPasswordSchema,
   }),
 ) {}

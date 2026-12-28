@@ -92,7 +92,7 @@ function BuilderHomePage() {
                   actions={
                     <Button
                       color="brand"
-                      size="s"
+                      size="m"
                       className="!rounded-full"
                       onClick={() => setCreateOpen(true)}
                     >

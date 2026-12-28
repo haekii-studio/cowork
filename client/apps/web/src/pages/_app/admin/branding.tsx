@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   generateBrandingIconPack,
@@ -15,6 +14,7 @@ import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
+import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 
 export const Route = createFileRoute("/_app/admin/branding")({
   validateSearch: (search: Record<string, unknown>): { tab?: "branding" | "smtp" } =>
@@ -48,63 +48,12 @@ const THEME_COLOR_PRESETS = [
   { label: "크림슨", value: "#DC2626" },
 ] as const;
 
-function DefaultLogoSvg({
-  size,
-  darkIcon = false,
-  bgColor = "#FFFFFF",
-}: {
-  size?: number;
-  darkIcon?: boolean;
-  bgColor?: string;
-}) {
+function DefaultLogoSvg({ size, darkIcon = false }: { size?: number; darkIcon?: boolean }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className={size ? "shrink-0" : "w-full h-full"}
-      aria-hidden="true"
-    >
-      {darkIcon ? (
-        <>
-          <rect
-            x="3"
-            y="3"
-            width="11"
-            height="11"
-            rx="3.5"
-            fill={bgColor === "#2563EB" ? "#FFFFFF" : "#A1A1AA"}
-          />
-          <rect
-            x="10"
-            y="10"
-            width="11"
-            height="11"
-            rx="3.5"
-            stroke="#FFFFFF"
-            strokeWidth="2"
-            fill={bgColor}
-            fillOpacity="0.85"
-          />
-        </>
-      ) : (
-        <>
-          <rect x="3" y="3" width="11" height="11" rx="3.5" fill="#14161B" />
-          <rect
-            x="10"
-            y="10"
-            width="11"
-            height="11"
-            rx="3.5"
-            stroke="#14161B"
-            strokeWidth="2"
-            fill="#FFFFFF"
-            fillOpacity="0.88"
-          />
-        </>
-      )}
-    </svg>
+    <CoworkBrandMark
+      size={size ?? "full"}
+      className={`${size ? "" : "w-full h-full"} ${darkIcon ? "text-white" : "text-[#14161B]"}`.trim()}
+    />
   );
 }
 
@@ -114,8 +63,6 @@ function DefaultLogoSvg({
 function AdminBrandingPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const branding = useWorkspaceBranding();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -320,7 +267,7 @@ function AdminBrandingPage() {
             </span>
             <SegmentedControl
               label="미리보기 색상 모드"
-              size={segmentSize}
+              size="m"
               fit="content"
               value={previewMode}
               onValueChange={(next) => setPreviewMode(next === "dark" ? "dark" : "light")}
@@ -340,7 +287,7 @@ function AdminBrandingPage() {
                 {hasCustomPreview ? (
                   <img src={previewFaviconUrl} alt="" className="w-full h-full object-contain" />
                 ) : (
-                  <DefaultLogoSvg size={14} darkIcon={!transparentFavicon && darkIcon} bgColor={iconBgColor} />
+                  <DefaultLogoSvg size={14} darkIcon={!transparentFavicon && darkIcon} />
                 )}
               </span>
               <span className="text-[11.5px] leading-4 font-medium text-normal truncate">
@@ -364,7 +311,7 @@ function AdminBrandingPage() {
                 {hasCustomPreview ? (
                   <img src={previewLogoUrl} alt="" className="w-[18px] h-[18px] object-contain" />
                 ) : (
-                  <DefaultLogoSvg size={18} darkIcon={isDarkPreview} bgColor="#1E1E22" />
+                  <DefaultLogoSvg size={18} darkIcon={isDarkPreview} />
                 )}
               </div>
               <div className="flex flex-col min-w-0">
@@ -412,7 +359,7 @@ function AdminBrandingPage() {
               {hasCustomPreview ? (
                 <img src={previewAppIconUrl} alt="" className="w-full h-full object-contain" />
               ) : (
-                <DefaultLogoSvg darkIcon={darkIcon} bgColor={iconBgColor} />
+                <DefaultLogoSvg darkIcon={darkIcon} />
               )}
             </div>
             <div className="flex flex-col gap-0.5 min-w-0">
@@ -529,7 +476,7 @@ function AdminBrandingPage() {
             <div className="w-full sm:w-[240px] shrink-0">
               <SegmentedControl
                 label="아이콘 여백"
-                size={segmentSize}
+                size="m"
                 value={String(paddingRatio)}
                 onValueChange={(next) => setPaddingRatio(Number(next))}
                 options={PADDING_PRESETS.map((preset) => ({

@@ -82,6 +82,7 @@ export function WorkspaceSidebar({
   const isPluginsActive =
     !activeAppSlug &&
     (pathname === "/plugins" || pathname.startsWith("/plugins/"));
+  const isCalendarActive = pathname === "/calendar" || pathname.startsWith("/calendar/");
   const isMembersActive = pathname === "/org" || pathname.startsWith("/org/");
 
   const exposedPlugins = useMemo(
@@ -271,11 +272,29 @@ export function WorkspaceSidebar({
           <Divider />
         </div>
 
-        {/* 워크스페이스 섹션 라벨 + 멤버 (sticker-smile-square) */}
+        {/* 워크스페이스 섹션 라벨 + 캘린더 + 멤버 (sticker-smile-square) */}
         <div className="h-[26px] px-2 mb-0.5 flex items-center text-[12px] font-medium text-quiet">
           워크스페이스
         </div>
         <div className="flex flex-col gap-0.5 mb-3">
+          <Link
+            to="/calendar"
+            className={`cowork-sb-nav-item h-[32px] px-2 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+              isCalendarActive
+                ? "bg-surface-selected text-normal font-semibold"
+                : "text-quiet font-medium"
+            }`}
+            aria-current={isCalendarActive ? "page" : undefined}
+          >
+            <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
+              <Icon
+                name="calendar"
+                variant={isCalendarActive ? "duotone" : "linear"}
+                size={16}
+              />
+            </span>
+            <span className="truncate">캘린더</span>
+          </Link>
           <Link
             to="/org"
             className={`cowork-sb-nav-item h-[32px] px-2 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${

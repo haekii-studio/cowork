@@ -1841,6 +1841,140 @@ export const workspaceMessagingPolicy = pgTable("workspace_messaging_policy", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// ============================================================================
+// 9. 통합 캘린더 테이블 (ADR 0015)
+// ============================================================================
+
+export const calendars = pgTable(
+  "calendars",
+  {
+    id: uuid("id").primaryKey(),
+    scopeType: text("scope_type")
+      .notNull()
+      .$type<"workspace" | "team" | "personal" | "external">(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    colorToken: text("color_token")
+      .notNull()
+      .default("primary")
+      .$type<"primary" | "info" | "warning" | "success" | "danger" | "neutral">(),
+    ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
+    sourceAppSlug: text("source_app_slug"),
+    isDefault: boolean("is_default").notNull().default(false),
+    isReadOnly: boolean("is_read_only").notNull().default(false),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_calendars_source_app_slug")
+      .on(t.sourceAppSlug)
+      .where(sql`${t.sourceAppSlug} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+    uniqueIndex("uq_calendars_team_active")
+      .on(t.teamId)
+      .where(sql`${t.scopeType} = 'team' AND ${t.teamId} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+    uniqueIndex("uq_calendars_personal_default")
+      .on(t.ownerUserId)
+      .where(
+        sql`${t.scopeType} = 'personal' AND ${t.isDefault} = true AND ${t.deletedAt} IS NULL`,
+      ),
+    uniqueIndex("uq_calendars_workspace_default")
+      .on(t.scopeType)
+      .where(
+        sql`${t.scopeType} = 'workspace' AND ${t.isDefault} = true AND ${t.deletedAt} IS NULL`,
+      ),
+    index("idx_calendars_owner_active")
+      .on(t.ownerUserId)
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const calendarEvents = pgTable(
+  "calendar_events",
+  {
+    id: uuid("id").primaryKey(),
+    calendarId: uuid("calendar_id")
+      .notNull()
+      .references(() => calendars.id, { onDelete: "cascade" }),
+    externalId: text("external_id"),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    location: text("location").notNull().default(""),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    allDay: boolean("all_day").notNull().default(false),
+    timezone: text("timezone").notNull().default("Asia/Seoul"),
+    rrule: text("rrule"),
+    exdatesJson: jsonb("exdates_json").$type<string[]>().notNull().default([]),
+    colorToken: text("color_token").$type<
+      "primary" | "info" | "warning" | "success" | "danger" | "neutral" | null
+    >(),
+    visibility: text("visibility")
+      .notNull()
+      .default("default")
+      .$type<"default" | "public" | "private">(),
+    sourceAppSlug: text("source_app_slug"),
+    deepLinkPath: text("deep_link_path"),
+    targetUserIdsJson: jsonb("target_user_ids_json").$type<string[]>().notNull().default([]),
+    targetTeamIdsJson: jsonb("target_team_ids_json").$type<string[]>().notNull().default([]),
+    isReadOnly: boolean("is_read_only").notNull().default(false),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_calendar_events_cal_external")
+      .on(t.calendarId, t.externalId)
+      .where(sql`${t.externalId} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+    index("idx_calendar_events_calendar_range")
+      .on(t.calendarId, t.startsAt, t.endsAt)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_calendar_events_rrule")
+      .on(t.calendarId, t.startsAt)
+      .where(sql`${t.rrule} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+  ],
+);
+
+export const calendarEventAttendees = pgTable(
+  "calendar_event_attendees",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => calendarEvents.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status")
+      .notNull()
+      .default("needs_action")
+      .$type<"accepted" | "declined" | "tentative" | "needs_action">(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.userId] }),
+    index("idx_calendar_event_attendees_user").on(t.userId),
+  ],
+);
+
+export const calendarLayerPrefs = pgTable(
+  "calendar_layer_prefs",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    layerKey: text("layer_key").notNull(),
+    visible: boolean("visible").notNull().default(true),
+    colorToken: text("color_token").$type<
+      "primary" | "info" | "warning" | "success" | "danger" | "neutral" | null
+    >(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.layerKey] })],
+);
+
 export const schema = {
   users,
   personalAccessTokens,
@@ -1901,6 +2035,10 @@ export const schema = {
   botSchedules,
   chatMessageBookmarks,
   workspaceMessagingPolicy,
+  calendars,
+  calendarEvents,
+  calendarEventAttendees,
+  calendarLayerPrefs,
 };
 
 export type DenSchema = typeof schema;

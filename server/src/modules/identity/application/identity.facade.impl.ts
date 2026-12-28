@@ -13,6 +13,7 @@ import type {
   ProjectSummary,
   ProjectVisibility,
   ProvisionedOAuthClient,
+  TeamSummary,
   UserSummary,
 } from "../identity.facade";
 import { HmacSessionSigner } from "../infrastructure/hmac-session-signer";
@@ -101,6 +102,14 @@ export class IdentityFacadeImpl implements IdentityFacade {
 
   listTeamMemberUserIds(teamIds: ReadonlyArray<string>): Promise<string[]> {
     return this.teamService.listTeamMemberUserIds(teamIds);
+  }
+
+  listUserTeamIds(userId: string): Promise<string[]> {
+    return this.teamService.listUserTeamIds(userId);
+  }
+
+  listAllTeams(): Promise<TeamSummary[]> {
+    return this.teamService.listAllTeams();
   }
 
   listUserGroupIds(userId: string): Promise<string[]> {

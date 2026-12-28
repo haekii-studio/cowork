@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
+import { newPasswordSchema } from "../password.schema";
 
 export class InitialSetupRequest extends createZodDto(
   z.object({
     displayName: z.string().trim().min(1, "이름을 입력해 주세요.").max(80),
     email: z.string().trim().email("올바른 이메일 주소를 입력해 주세요."),
-    password: z.string().min(12, "비밀번호는 12자 이상이어야 해요.").max(128),
+    password: newPasswordSchema,
     tokenMode: z.enum(["cookie", "bearer"]).optional(),
   }),
 ) {}
@@ -37,7 +38,7 @@ export class CreateUserRequest extends createZodDto(
     email: z.string().trim().email(),
     displayName: z.string().trim().min(1).max(80),
     title: z.string().trim().max(80).optional(),
-    password: z.string().min(12).max(128),
+    password: newPasswordSchema,
     role: z.enum(["owner", "admin", "member"]).default("member"),
     roleIds: z.array(z.string().uuid()).max(30).optional(),
     monthlyTokenLimit: z.coerce.number().int().min(0).max(10_000_000_000).nullable().optional(),
@@ -124,6 +125,6 @@ export class RenameSessionRequest extends createZodDto(
 export class ChangePasswordRequest extends createZodDto(
   z.object({
     currentPassword: z.string().min(1, "현재 비밀번호를 입력하세요."),
-    newPassword: z.string().min(12, "새 비밀번호는 12자 이상이어야 합니다.").max(128),
+    newPassword: newPasswordSchema,
   }),
 ) {}

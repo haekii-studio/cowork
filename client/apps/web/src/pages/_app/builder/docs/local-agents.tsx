@@ -101,7 +101,7 @@ function BuilderDocsPage() {
       <div className="md:hidden px-4 py-2.5 border-b border-surface shrink-0 bg-surface">
         <Select
           variant="filled"
-          size="s"
+          size="m"
           aria-label="가이드 분야 선택"
           value={activeSectionId}
           onChange={(e) => switchSection(e.target.value as BuilderDocSectionId)}

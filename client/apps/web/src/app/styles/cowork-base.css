@@ -16,13 +16,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* 아이패드(펜슬·트랙패드 병행) 포함 터치 우선 기기 전반에서 iOS/iPadOS 입력 자동 확대를 방지합니다. */
-  @media (pointer: coarse) {
-    :root {
-      --hkui-sys-font-size-input-min: 1rem;
-    }
-  }
-
   /* 토스트가 데스크탑 메시지 전송 버튼이나 모바일 하단 PhoneBar를 가리지 않도록 상단에 배치합니다. */
   .hkui-toaster {
     inset: calc(1rem * var(--hkui-sys-scale)) calc(1rem * var(--hkui-sys-scale)) auto auto;
@@ -2992,6 +2985,40 @@
   overflow: hidden;
 }
 
+/* DatePicker·TimePicker 등 고정(fixed) 팝오버를 품는 플러시 모달:
+   .hkui-modal-dialog의 scale:1 컨테이닝 블록 안에서 팝오버가 잘리지 않도록 overflow를 엽니다. */
+@media (min-width: 768px) {
+  .cowork-flush-dialog.cowork-flush-dialog-popover-host {
+    overflow: visible;
+  }
+
+  .cowork-flush-dialog.cowork-flush-dialog-popover-host > form > header {
+    border-start-start-radius: var(--hkui-sys-radius-overlay);
+    border-start-end-radius: var(--hkui-sys-radius-overlay);
+  }
+
+  .cowork-flush-dialog.cowork-flush-dialog-popover-host > form > footer {
+    border-end-start-radius: var(--hkui-sys-radius-overlay);
+    border-end-end-radius: var(--hkui-sys-radius-overlay);
+  }
+}
+
+/* 다단계 모달 상단 Haekii UI Tabs 3등분 배치 */
+.cowork-dialog-step-tabs {
+  gap: 0;
+}
+
+.cowork-dialog-step-tabs > .hkui-tabs-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-2xs);
+}
+
+.cowork-dialog-step-tabs > .hkui-tabs-list > .hkui-tabs-tab {
+  width: 100%;
+}
+
 /* ModalDialog / AlertDialog 자체에 기본 패딩이 있으므로 안쪽 콘텐츠에는 중복 패딩을 두지 않는다 */
 /* 열린 .hkui-modal-dialog는 grid라 자식의 기본 min-width(auto)가 한 줄 말줄임 텍스트 길이만큼 늘어난다. 0으로 풀어 창 폭 안에 맞춘다 */
 .cowork-dialog-content {
@@ -5081,6 +5108,21 @@
 
 .cowork-slash-popup[data-placement="below"] {
   top: calc(100% + 6px);
+}
+
+.cowork-slash-popup[data-anchored] {
+  right: auto;
+  bottom: auto;
+  width: min(320px, calc(100% - 16px));
+}
+
+.cowork-slash-popup[data-anchored][data-placement="below"] {
+  top: 0;
+}
+
+.cowork-slash-popup[data-anchored][data-placement="above"] {
+  bottom: auto;
+  transform: translateY(-100%);
 }
 
 .cowork-slash-entry {

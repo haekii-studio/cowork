@@ -1,6 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { coworkApi } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { BotAvatar } from "./bot-avatar";
@@ -78,8 +77,6 @@ export function CrewAvatarPicker({
   className = "",
 }: CrewAvatarPickerProps) {
   const toast = useToast();
-  const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -234,7 +231,7 @@ export function CrewAvatarPicker({
             </span>
             <SegmentedControl
               label="아바타 표현 스타일"
-              size={segmentSize}
+              size="m"
               fit="content"
               value={value.style}
               onValueChange={(next) =>
