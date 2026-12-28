@@ -4,6 +4,8 @@ import { scanSecretsInText } from "../src/shared/domain/secret-scanner";
 import { buildCursorSlice, decodeCursor } from "../src/shared/persistence/cursor";
 import { PersonalAccessToken } from "../src/modules/identity/domain/token/personal-access-token";
 import { Project } from "../src/modules/identity/domain/project/project";
+import { PasswordPolicy } from "../src/modules/identity/domain/user/password.policy";
+import { newPasswordSchema } from "../src/modules/identity/application/password.schema";
 import { OntologyNode } from "../src/modules/ontology/domain/ontology-node";
 import { parseHqLayer1YamlDocuments } from "../src/modules/ontology/domain/yaml-seed.parser";
 import {
@@ -217,5 +219,28 @@ audience: dev
         transport: "http",
       }),
     ).toThrow(DomainRuleViolation);
+  });
+});
+
+describe("identity 비밀번호 보안 정책", () => {
+  it("영문·숫자 포함 8자 이상 또는 조합 무관 12자 이상만 허용한다", () => {
+    expect(PasswordPolicy.isValid("abc1234")).toBe(false);
+    expect(newPasswordSchema.safeParse("abc1234").success).toBe(false);
+
+    expect(PasswordPolicy.isValid("hello123")).toBe(true);
+    expect(PasswordPolicy.isValid("Pass123!")).toBe(true);
+    expect(newPasswordSchema.safeParse("hello123").success).toBe(true);
+
+    expect(PasswordPolicy.isValid("abcdefgh")).toBe(false);
+    expect(PasswordPolicy.isValid("12345678")).toBe(false);
+    expect(newPasswordSchema.safeParse("abcdefgh").success).toBe(false);
+
+    expect(PasswordPolicy.isValid("aaaaaaaaaaaa")).toBe(true);
+    expect(PasswordPolicy.isValid("한글비밀번호열두자이상임")).toBe(true);
+    expect(PasswordPolicy.isValid("123456789012")).toBe(true);
+    expect(newPasswordSchema.safeParse("한글비밀번호열두자이상임").success).toBe(true);
+
+    expect(PasswordPolicy.isValid("a".repeat(129))).toBe(false);
+    expect(newPasswordSchema.safeParse("a".repeat(129)).success).toBe(false);
   });
 });

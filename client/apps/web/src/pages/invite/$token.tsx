@@ -6,6 +6,12 @@ import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel } from "@/shared/lib/permissions";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PLACEHOLDER,
+  validateNewPassword,
+} from "@/shared/lib/password-policy";
 import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/invite/$token")({
@@ -55,6 +61,11 @@ function InviteAcceptPage() {
       return;
     }
     setSubmitError(null);
+    const passwordError = validateNewPassword(password);
+    if (passwordError) {
+      setSubmitError(passwordError);
+      return;
+    }
     setSubmitting(true);
     try {
       const user = await coworkApi.invitations.accept(token, {
@@ -147,10 +158,11 @@ function InviteAcceptPage() {
             <span className="text-[13px] font-medium text-normal">비밀번호</span>
             <input
               type="password"
-              minLength={12}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
               autoComplete="new-password"
               className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
-              placeholder="영문·숫자 포함 12자 이상"
+              placeholder={PASSWORD_PLACEHOLDER}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
