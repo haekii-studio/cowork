@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import {
   extractChatPrefs,
   useMyPreferencesQuery,
@@ -40,8 +39,6 @@ function AccountChatAgentPage() {
 
 function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
   const toast = useToast();
-  const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const savePreferences = useSavePreferencesMutation();
   const [draft, setDraft] = useState<AccountChatPrefs>(saved);
 
@@ -91,7 +88,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
           </div>
           <SegmentedControl
             label="메시지 전송 키"
-            size={segmentSize}
+            size="m"
             fit="content"
             value={draft.sendKey}
             onValueChange={(next) =>
@@ -113,7 +110,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
           </div>
           <SegmentedControl
             label="대화 타임라인 밀도"
-            size={segmentSize}
+            size="m"
             fit="content"
             value={draft.density}
             onValueChange={(next) =>
@@ -133,7 +130,7 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
           </div>
           <SegmentedControl
             label="시간 표기"
-            size={segmentSize}
+            size="m"
             fit="content"
             value={draft.clockFormat}
             onValueChange={(next) =>

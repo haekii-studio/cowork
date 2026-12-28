@@ -162,7 +162,7 @@ export function CalendarIcsDialog({
 
           <SegmentedControl
             label="작업 방식"
-            size="s"
+            size="m"
             fit="equal"
             value={mode}
             onValueChange={(value) => setMode(value as "export" | "import")}

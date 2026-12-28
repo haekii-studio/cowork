@@ -374,7 +374,7 @@ export function CreatePluginDialog({
           <div className="flex flex-col gap-1.5">
             <SegmentedControl
               label="플러그인 유형"
-              size="s"
+              size="m"
               fit="equal"
               value={kind}
               onValueChange={(value) => {

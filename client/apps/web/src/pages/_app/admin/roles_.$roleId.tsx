@@ -153,7 +153,6 @@ function RoleDetailEditor({
   const queryClient = useQueryClient();
   const toast = useToast();
   const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
 
   const isOwnerRole = role.isSystem && role.slug === "owner";
   const isReadOnly = !canManage || isOwnerRole;
@@ -476,7 +475,7 @@ function RoleDetailEditor({
 
                   <SegmentedControl
                     label={`${domain.label} 권한 수준`}
-                    size={segmentSize}
+                    size="m"
                     fit={isMobile ? "equal" : "content"}
                     disabled={isReadOnly}
                     value={activeLevelId}

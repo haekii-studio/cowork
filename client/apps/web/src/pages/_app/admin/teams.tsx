@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, SegmentedControl, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { AdminTeamCreateModal } from "@/features/admin/admin-team-create-modal";
 import { TeamListView } from "@/features/admin/team-list-view";
 import { TeamOrgChartView } from "@/features/admin/team-org-chart-view";
@@ -58,7 +58,6 @@ function AdminTeamsPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
 
   const teamsQuery = useQuery({
     queryKey: coworkQueryKeys.teams,
@@ -227,7 +226,7 @@ function AdminTeamsPage() {
   const viewTabs = () => (
     <SegmentedControl
       label="보기 방식"
-      size={segmentSize}
+      size="m"
       fit="content"
       value={viewMode}
       onValueChange={(next) => {
@@ -405,31 +404,28 @@ function AdminTeamsPage() {
           {viewTabs()}
         </div>
         {viewMode === "list" && mobileSearchOpen ? (
-          <label className="relative block">
-            <Icon
-              name="search"
-              size={16}
-              className="text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="팀 검색"
-              className="cowork-input h-9 pl-9 pr-8"
-              autoFocus
-            />
-            {searchText ? (
-              <button
-                type="button"
-                aria-label="검색어 지우기"
-                onClick={() => setSearchText("")}
-                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
-              >
-                <Icon name="close" size={13} />
-              </button>
-            ) : null}
-          </label>
+          <TextField
+            type="text"
+            size="m"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="팀 검색"
+            aria-label="팀 검색"
+            autoFocus
+            start={<Icon name="search" size={15} />}
+            end={
+              searchText ? (
+                <Button
+                  variant="plain"
+                  size="xs"
+                  aria-label="검색어 지우기"
+                  onClick={() => setSearchText("")}
+                >
+                  <Icon name="close" size={13} />
+                </Button>
+              ) : undefined
+            }
+          />
         ) : null}
       </div>
 
@@ -458,30 +454,29 @@ function AdminTeamsPage() {
         </header>
 
         <div className="flex items-center justify-between gap-4">
-          <label className="relative w-[220px] shrink-0">
-            <Icon
-              name="search"
-              size={16}
-              className="text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            />
-            <input
+          <div className="w-[220px] shrink-0">
+            <TextField
               type="text"
+              size="m"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="검색"
-              className="cowork-input h-9 pl-9 pr-8"
+              aria-label="팀 검색"
+              start={<Icon name="search" size={15} />}
+              end={
+                searchText ? (
+                  <Button
+                    variant="plain"
+                    size="xs"
+                    aria-label="검색어 지우기"
+                    onClick={() => setSearchText("")}
+                  >
+                    <Icon name="close" size={13} />
+                  </Button>
+                ) : undefined
+              }
             />
-            {searchText ? (
-              <button
-                type="button"
-                aria-label="검색어 지우기"
-                onClick={() => setSearchText("")}
-                className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active absolute right-1.5 top-1/2 -translate-y-1/2"
-              >
-                <Icon name="close" size={13} />
-              </button>
-            ) : null}
-          </label>
+          </div>
           {viewTabs()}
         </div>
       </div>

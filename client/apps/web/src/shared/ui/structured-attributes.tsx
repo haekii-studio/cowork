@@ -207,7 +207,7 @@ export function StructuredAttributesEditor({
         </span>
         <SegmentedControl
           label="속성 편집 방식"
-          size="xs"
+          size="s"
           fit="content"
           value={effectiveMode}
           onValueChange={(next) => setMode(next as "form" | "json")}

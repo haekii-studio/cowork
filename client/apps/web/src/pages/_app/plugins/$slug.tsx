@@ -790,7 +790,7 @@ function PluginDetailContent({
                       </h2>
                       <SegmentedControl
                         label="문서 보기 전환"
-                        size="s"
+                        size="m"
                         fit="content"
                         value={docMode}
                         onValueChange={(value) => {

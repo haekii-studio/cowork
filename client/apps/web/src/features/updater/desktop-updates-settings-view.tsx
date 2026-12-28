@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Callout, ProgressBar, SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import type {
   AppUpdateState,
   DesktopPlatformInfo,
@@ -92,8 +91,6 @@ export function DesktopUpdatesSettingsView() {
   const snapshot = useDesktopUpdaterState();
   const checkingAll = useDesktopUpdaterCheckingAll();
   const toast = useToast();
-  const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const showLocalProviders = isLocalProvidersUiEnabled();
   const [platformInfo, setPlatformInfo] = useState<DesktopPlatformInfo | null>(null);
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
@@ -510,7 +507,7 @@ export function DesktopUpdatesSettingsView() {
               </div>
               <SegmentedControl
                 label="릴리스 채널"
-                size={segmentSize}
+                size="m"
                 fit="content"
                 value={settings.channel}
                 onValueChange={(value) =>

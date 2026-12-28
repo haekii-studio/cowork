@@ -70,7 +70,6 @@ function NewRoomDialogInner({
   onCreate,
 }: NewRoomDialogProps) {
   const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const [mode, setMode] = useState<ModalMode>(initialMode);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -171,7 +170,7 @@ function NewRoomDialogInner({
 
         <SegmentedControl
           label="대화 유형"
-          size={segmentSize}
+          size="m"
           value={mode}
           onValueChange={(next) => setMode(next as ModalMode)}
           options={modes.map((m) => ({ value: m.id, label: m.label }))}

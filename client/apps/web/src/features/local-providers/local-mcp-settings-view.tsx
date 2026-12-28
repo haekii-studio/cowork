@@ -6,7 +6,6 @@ import type {
   SavedLocalMcpServer,
 } from "@cowork/desktop-contract";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
@@ -18,8 +17,6 @@ import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
  */
 export function LocalMcpSettingsView() {
   const toast = useToast();
-  const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const [discovered, setDiscovered] = useState<DiscoveredLocalMcpServer[]>([]);
   const [saved, setSaved] = useState<SavedLocalMcpServer[]>([]);
   const [loading, setLoading] = useState(() => isDesktopRuntime());
@@ -488,7 +485,7 @@ export function LocalMcpSettingsView() {
 
           <SegmentedControl
             label="MCP 연결 방식"
-            size={segmentSize}
+            size="m"
             fit="content"
             value={manualType}
             onValueChange={(next) => setManualType(next as "stdio" | "http")}

@@ -329,14 +329,14 @@ function PluginsListPage() {
     });
   };
 
-  const renderSegment = (compact: boolean) => (
+  const renderSegment = () => (
     <SegmentedControl
       label="플러그인 보기 전환"
-      size="s"
+      size="m"
       fit="content"
       value={activeTab}
       onValueChange={(value) => switchTab(value as PluginTab)}
-      className={compact ? "shrink-0" : "shrink-0"}
+      className="shrink-0"
       options={[
         { value: "browse", label: "둘러보기" },
         { value: "installed", label: "설치됨" },
@@ -518,7 +518,7 @@ function PluginsListPage() {
         <h1 className="text-[17px] font-semibold tracking-[-0.02em] text-normal m-0">
           플러그인
         </h1>
-        {renderSegment(true)}
+        {renderSegment()}
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -528,7 +528,7 @@ function PluginsListPage() {
             <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0">
               플러그인
             </h1>
-            {renderSegment(false)}
+            {renderSegment()}
           </div>
 
           {/* 에이전틱 빌더 애니메이션 디더링 배너 (데스크톱 전용) */}

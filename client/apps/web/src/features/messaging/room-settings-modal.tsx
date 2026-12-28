@@ -22,7 +22,6 @@ import type {
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { hasPermission } from "@/shared/lib/permissions";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -115,8 +114,6 @@ function RoomSettingsModalInner({
 }: RoomSettingsModalProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const isMobile = useIsMobile();
-  const segmentSize = isMobile ? "m" : "s";
   const { data: me } = useQuery(meQueryOptions());
   const canManageAgents = hasPermission(me, "agents.manage");
   const pref = resolveRoomPref(room);
@@ -998,7 +995,7 @@ function RoomSettingsModalInner({
                   <div className="text-[12.5px] font-medium text-normal">추론 강도</div>
                   <SegmentedControl
                     label="추론 강도"
-                    size={segmentSize}
+                    size="m"
                     fit="content"
                     value={overrideThinking}
                     onValueChange={(next) =>
