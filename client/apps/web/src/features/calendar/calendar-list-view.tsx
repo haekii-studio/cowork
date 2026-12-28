@@ -54,7 +54,7 @@ export function CalendarListView({
           title="표시할 일정이 없어요"
           description="새 일정을 추가하거나 레이어 필터를 조정해 보세요."
           actions={
-            <Button color="brand" size="s" start={<Icon name="plus" size={14} />} onClick={onCreateEvent}>
+            <Button color="brand" size="m" start={<Icon name="plus" size={14} />} onClick={onCreateEvent}>
               새 일정 만들기
             </Button>
           }

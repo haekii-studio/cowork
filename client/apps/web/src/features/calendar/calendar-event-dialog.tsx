@@ -757,13 +757,13 @@ function CalendarEventFormInner({
       <footer className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:py-3.5 border-t border-surface bg-surface flex items-center justify-between gap-2">
         <div>
           {step === 1 ? (
-            <Button variant="outlined" size="s" onClick={onClose}>
+            <Button variant="outlined" size="m" onClick={onClose}>
               취소
             </Button>
           ) : (
             <Button
               variant="outlined"
-              size="s"
+              size="m"
               start={<Icon name="chevron-left" size={14} />}
               onClick={() => goToStep((step - 1) as EventFormStep)}
             >
@@ -777,7 +777,7 @@ function CalendarEventFormInner({
             <>
               <Button
                 variant="outlined"
-                size="s"
+                size="m"
                 loading={busy}
                 disabled={writableCalendars.length === 0}
                 onClick={handleSave}
@@ -786,7 +786,7 @@ function CalendarEventFormInner({
               </Button>
               <Button
                 color="brand"
-                size="s"
+                size="m"
                 end={<Icon name="chevron-right" size={14} />}
                 onClick={() => goToStep((step + 1) as EventFormStep)}
               >
@@ -796,7 +796,7 @@ function CalendarEventFormInner({
           ) : (
             <Button
               color="brand"
-              size="s"
+              size="m"
               loading={busy}
               disabled={writableCalendars.length === 0}
               onClick={handleSave}

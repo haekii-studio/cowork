@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, Select, Spinner, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -199,7 +199,6 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
           {addableChannels.length > 0 ? (
             <div className="flex items-center gap-2 max-w-[360px] pt-1">
               <Select
-                size="s"
                 value={addChannelId}
                 onChange={(e) => setAddChannelId(e.target.value)}
                 className="flex-1"
@@ -212,9 +211,12 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   </option>
                 ))}
               </Select>
-              <button
+              <Button
                 type="button"
+                variant="outlined"
+                size="m"
                 disabled={!addChannelId}
+                className="shrink-0"
                 onClick={() => {
                   if (!addChannelId) return;
                   setDraft((prev) => ({
@@ -223,10 +225,9 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                   }));
                   setAddChannelId("");
                 }}
-                className="cowork-btn-secondary h-9 px-3.5 shrink-0 disabled:opacity-50"
               >
                 + 채널 추가
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>

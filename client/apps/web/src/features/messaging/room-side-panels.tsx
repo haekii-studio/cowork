@@ -191,7 +191,7 @@ export function ParticipantsPanel({
                 {invitableUsers.length > 0 ? (
                   <div className="flex gap-1.5">
                     <Select
-                      size="s"
+                      size="m"
                       className="flex-1"
                       value={inviteUserId}
                       onChange={(e) => setInviteUserId(e.target.value)}
@@ -217,7 +217,7 @@ export function ParticipantsPanel({
                 {invitableBots.length > 0 ? (
                   <div className="flex gap-1.5">
                     <Select
-                      size="s"
+                      size="m"
                       className="flex-1"
                       value={inviteBotId}
                       onChange={(e) => setInviteBotId(e.target.value)}
@@ -893,7 +893,7 @@ export function SearchPinsPanel({
                     {schedKind === "cron" ? (
                       <>
                         <Select
-                          size="s"
+                          size="m"
                           aria-label="예약 반복 주기"
                           value={
                             CRON_PRESETS.some((p) => p.value === schedCron) ? schedCron : "__custom"
@@ -920,7 +920,7 @@ export function SearchPinsPanel({
                     ) : (
                       <div className="grid grid-cols-2 gap-2" role="group" aria-label="1회 예약 실행 일시">
                         <DatePicker
-                          size="s"
+                          size="m"
                           label="예약 실행 날짜"
                           placeholder="날짜 선택"
                           value={schedRunParts.date || null}
@@ -935,7 +935,7 @@ export function SearchPinsPanel({
                           }}
                         />
                         <TimePicker
-                          size="s"
+                          size="m"
                           label="예약 실행 시간"
                           placeholder="시간 선택"
                           value={schedRunParts.time || schedRunTimeDraft || null}
@@ -950,7 +950,7 @@ export function SearchPinsPanel({
                     )}
                     <Textarea
                       rows={2}
-                      size="s"
+                      size="m"
                       resize="none"
                       placeholder="에이전트에게 맡길 내용"
                       value={schedPrompt}

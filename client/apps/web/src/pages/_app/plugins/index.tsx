@@ -558,7 +558,7 @@ function PluginsListPage() {
                 <div className="pt-2">
                   <Button
                     color="brand"
-                    size="s"
+                    size="m"
                     render={<Link to="/builder" />}
                   >
                     에이전틱 빌더
@@ -836,7 +836,7 @@ function PluginsListPage() {
               title="플러그인 목록을 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
               actions={
-                <Button variant="outlined" size="s" onClick={() => void pluginsQuery.refetch()}>
+                <Button variant="outlined" size="m" onClick={() => void pluginsQuery.refetch()}>
                   다시 시도
                 </Button>
               }
@@ -861,15 +861,15 @@ function PluginsListPage() {
                 }
                 actions={
                   hasActiveFilter ? (
-                    <Button variant="outlined" size="s" onClick={resetFilters}>
+                    <Button variant="outlined" size="m" onClick={resetFilters}>
                       검색 · 필터 초기화
                     </Button>
                   ) : activeTab === "installed" ? (
-                    <Button color="brand" size="s" onClick={() => switchTab("browse")}>
+                    <Button color="brand" size="m" onClick={() => switchTab("browse")}>
                       둘러보기로 이동
                     </Button>
                   ) : (
-                    <Button color="brand" size="s" render={<Link to="/builder" />}>
+                    <Button color="brand" size="m" render={<Link to="/builder" />}>
                       에이전틱 빌더
                     </Button>
                   )

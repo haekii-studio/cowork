@@ -572,7 +572,7 @@ function PluginDetailContent({
                 ) : isAdmin ? (
                   <Button
                     color="brand"
-                    size="s"
+                    size="m"
                     loading={installMutation.isPending}
                     className="!rounded-full whitespace-nowrap"
                     onClick={() => installMutation.mutate()}
@@ -757,7 +757,7 @@ function PluginDetailContent({
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       color="brand"
-                      size="s"
+                      size="m"
                       start={<Icon name="external-link" size={14} />}
                       render={<Link to="/apps/$slug" params={{ slug: plugin.slug }} />}
                     >
@@ -765,7 +765,7 @@ function PluginDetailContent({
                     </Button>
                     <Button
                       variant="outlined"
-                      size="s"
+                      size="m"
                       loading={favoriteMutation.isPending}
                       start={
                         <Icon
@@ -1172,7 +1172,7 @@ function PluginDetailContent({
                       <div className="flex items-center gap-2">
                         <Button
                           color="brand"
-                          size="s"
+                          size="m"
                           loading={approveMutation.isPending}
                           onClick={() => approveMutation.mutate()}
                         >
@@ -1183,7 +1183,7 @@ function PluginDetailContent({
                         {plugin.installStatus === "pending_reapproval" ? (
                           <Button
                             variant="outlined"
-                            size="s"
+                            size="m"
                             loading={rejectUpdateMutation.isPending}
                             onClick={() => rejectUpdateMutation.mutate()}
                           >
@@ -1265,7 +1265,7 @@ function PluginDetailContent({
                       </div>
                       <Button
                         variant="outlined"
-                        size="s"
+                        size="m"
                         loading={uninstallMutation.isPending}
                         className="shrink-0"
                         onClick={() => uninstallMutation.mutate()}
@@ -1286,7 +1286,7 @@ function PluginDetailContent({
                       <Button
                         color="danger"
                         variant="filled"
-                        size="s"
+                        size="m"
                         className="shrink-0"
                         onClick={() => setDeleteDialogOpen(true)}
                       >

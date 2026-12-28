@@ -291,30 +291,30 @@ function CalendarManageFormInner({
             <Button
               variant="plain"
               color="danger"
-              size="s"
+              size="m"
               start={<Icon name="trash" size={14} />}
               onClick={() => setConfirmDelete(true)}
             >
               캘린더 삭제
             </Button>
             <div className="flex items-center gap-2">
-              <Button variant="outlined" size="s" onClick={onClose}>
+              <Button variant="outlined" size="m" onClick={onClose}>
                 취소
               </Button>
-              <Button type="submit" color="brand" size="s" loading={busy}>
+              <Button type="submit" color="brand" size="m" loading={busy}>
                 저장
               </Button>
             </div>
           </div>
         ) : (
           <div className="flex items-center justify-end gap-2">
-            <Button variant="outlined" size="s" onClick={onClose}>
+            <Button variant="outlined" size="m" onClick={onClose}>
               취소
             </Button>
             <Button
               type="submit"
               color="brand"
-              size="s"
+              size="m"
               loading={busy}
               disabled={!editingCalendar && scopeType === "team" && teams.length === 0}
             >

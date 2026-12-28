@@ -57,14 +57,14 @@ export function ConfirmAlertDialog({
           {description}
         </div>
         <div className="cowork-row-end">
-          <Button type="button" variant="outlined" size="s" disabled={loading} onClick={onCancel}>
+          <Button type="button" variant="outlined" size="m" disabled={loading} onClick={onCancel}>
             {cancelLabel}
           </Button>
           <Button
             type="button"
             color={confirmColor}
             variant="accent"
-            size="s"
+            size="m"
             loading={loading}
             onClick={onConfirm}
           >

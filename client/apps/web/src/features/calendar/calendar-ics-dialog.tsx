@@ -260,13 +260,13 @@ export function CalendarIcsDialog({
 
         {/* 하단 고정 푸터 */}
         <footer className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:py-3.5 border-t border-surface bg-surface flex items-center justify-end gap-2">
-          <Button variant="outlined" size="s" onClick={handleClose}>
+          <Button variant="outlined" size="m" onClick={handleClose}>
             닫기
           </Button>
           {mode === "export" ? (
             <Button
               color="brand"
-              size="s"
+              size="m"
               loading={exporting}
               start={<Icon name="download" size={14} />}
               onClick={() => void handleDownloadExport()}
@@ -276,7 +276,7 @@ export function CalendarIcsDialog({
           ) : (
             <Button
               color="brand"
-              size="s"
+              size="m"
               loading={importing}
               disabled={!effectiveImportCalendarId || !icsText}
               onClick={() =>

@@ -1080,7 +1080,7 @@ function RoomSettingsModalInner({
                 <Button
                   variant="plain"
                   color="danger"
-                  size="s"
+                  size="m"
                   start={<Icon name="inbox" size={14} />}
                   onClick={handleArchiveChannel}
                   className="-ml-2"
@@ -1090,13 +1090,13 @@ function RoomSettingsModalInner({
               ) : null}
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outlined" size="s" onClick={onClose}>
+              <Button variant="outlined" size="m" onClick={onClose}>
                 {modalKind === "dm" && activeTab === "profile" ? "닫기" : "취소"}
               </Button>
               <Button
                 type="submit"
                 color="brand"
-                size="s"
+                size="m"
                 loading={saveMutation.isPending}
               >
                 저장

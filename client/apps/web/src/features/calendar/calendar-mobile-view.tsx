@@ -416,7 +416,7 @@ export function CalendarMobileView({
           <footer className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:py-3.5 border-t border-surface bg-surface flex items-center gap-2">
             <Button
               variant="outlined"
-              size="s"
+              size="m"
               className="flex-1"
               start={<Icon name="plus" size={14} />}
               onClick={() => {
@@ -428,7 +428,7 @@ export function CalendarMobileView({
             </Button>
             <Button
               variant="outlined"
-              size="s"
+              size="m"
               className="flex-1"
               start={<Icon name="download" size={14} />}
               onClick={() => {

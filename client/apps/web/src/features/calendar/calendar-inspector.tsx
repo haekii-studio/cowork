@@ -171,7 +171,7 @@ export function CalendarInspector({
       <div className="px-5 py-3.5 border-t border-surface shrink-0">
         <Button
           variant="outlined"
-          size="s"
+          size="m"
           className="w-full"
           start={<Icon name="plus" size={14} />}
           onClick={onCreateAtSelectedDate}

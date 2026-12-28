@@ -279,7 +279,7 @@ function OntologyReadOnlyListPage() {
                       }
                       actions={
                         hasAnyFilter ? (
-                          <Button variant="filled" size="s" onClick={resetFilters}>
+                          <Button variant="filled" size="m" onClick={resetFilters}>
                             필터 초기화
                           </Button>
                         ) : null

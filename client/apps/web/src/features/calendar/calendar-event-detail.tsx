@@ -281,7 +281,7 @@ export function CalendarEventDetailDialog({
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button
                     variant="plain"
-                    size="s"
+                    size="m"
                     disabled={deletePending}
                     onClick={() => setConfirmDeleteMode("none")}
                   >
@@ -290,7 +290,7 @@ export function CalendarEventDetailDialog({
                   {event.isRecurring ? (
                     <Button
                       variant="outlined"
-                      size="s"
+                      size="m"
                       disabled={deletePending}
                       onClick={() => onDelete(event, occurrenceDateKey)}
                     >
@@ -299,7 +299,7 @@ export function CalendarEventDetailDialog({
                   ) : null}
                   <Button
                     color="danger"
-                    size="s"
+                    size="m"
                     loading={deletePending}
                     onClick={() => onDelete(event)}
                   >
@@ -312,7 +312,7 @@ export function CalendarEventDetailDialog({
                 <Button
                   variant="plain"
                   color="danger"
-                  size="s"
+                  size="m"
                   start={<Icon name="trash" size={14} />}
                   onClick={() => setConfirmDeleteMode("choose")}
                 >
@@ -320,7 +320,7 @@ export function CalendarEventDetailDialog({
                 </Button>
                 <Button
                   color="brand"
-                  size="s"
+                  size="m"
                   start={<Icon name="edit" size={14} />}
                   onClick={() => {
                     setConfirmDeleteMode("none");
@@ -334,7 +334,7 @@ export function CalendarEventDetailDialog({
           </footer>
         ) : (
           <footer className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:py-3.5 border-t border-surface bg-surface flex justify-end">
-            <Button variant="outlined" size="s" onClick={handleClose}>
+            <Button variant="outlined" size="m" onClick={handleClose}>
               닫기
             </Button>
           </footer>
