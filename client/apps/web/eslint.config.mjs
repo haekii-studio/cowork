@@ -224,6 +224,18 @@ export default tseslint.config(
           message:
             "네이티브 date/time TextField 대신 @haekii-studio/ui-react <DatePicker> 또는 <TimePicker>를 사용하세요.",
         },
+        {
+          selector:
+            "JSXOpeningElement[name.name='button']:has(JSXAttribute[name.name='aria-pressed'])",
+          message:
+            "원시 <button aria-pressed> 토글 대신 @haekii-studio/ui-react <Button>·<Switch>·<SegmentedControl>을 사용하세요.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='button']:has(JSXAttribute[name.name='aria-current'][value.value='step'])",
+          message:
+            "원시 스텝 <button> 대신 @haekii-studio/ui-react <Tabs> 또는 <SegmentedControl>을 사용하세요.",
+        },
       ],
     },
   },

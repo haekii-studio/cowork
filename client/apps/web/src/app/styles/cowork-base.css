@@ -2992,6 +2992,11 @@
     overflow: visible;
   }
 
+  /* TODO(@haekii-studio/ui >=0.14.3): DatePicker·TimePicker Top-Layer popover("manual") 반영 시 제거 */
+  .cowork-flush-dialog.cowork-flush-dialog-popover-host[open] {
+    scale: none;
+  }
+
   .cowork-flush-dialog.cowork-flush-dialog-popover-host > form > header {
     border-start-start-radius: var(--hkui-sys-radius-overlay);
     border-start-end-radius: var(--hkui-sys-radius-overlay);
@@ -3001,6 +3006,22 @@
     border-end-start-radius: var(--hkui-sys-radius-overlay);
     border-end-end-radius: var(--hkui-sys-radius-overlay);
   }
+}
+
+/* 다단계 모달 상단 Haekii UI Tabs 3등분 배치 */
+.cowork-dialog-step-tabs {
+  gap: 0;
+}
+
+.cowork-dialog-step-tabs > .hkui-tabs-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-2xs);
+}
+
+.cowork-dialog-step-tabs > .hkui-tabs-list > .hkui-tabs-tab {
+  width: 100%;
 }
 
 /* ModalDialog / AlertDialog 자체에 기본 패딩이 있으므로 안쪽 콘텐츠에는 중복 패딩을 두지 않는다 */
@@ -5092,6 +5113,21 @@
 
 .cowork-slash-popup[data-placement="below"] {
   top: calc(100% + 6px);
+}
+
+.cowork-slash-popup[data-anchored] {
+  right: auto;
+  bottom: auto;
+  width: min(320px, calc(100% - 16px));
+}
+
+.cowork-slash-popup[data-anchored][data-placement="below"] {
+  top: 0;
+}
+
+.cowork-slash-popup[data-anchored][data-placement="above"] {
+  bottom: auto;
+  transform: translateY(-100%);
 }
 
 .cowork-slash-entry {

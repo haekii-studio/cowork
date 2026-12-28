@@ -19,6 +19,7 @@ import {
   filterSlashCommands,
   SlashCommandPopup,
   type SlashCommandItem,
+  type SlashPopupAnchor,
 } from "./slash-command-menu";
 
 interface CoworkRichDocumentProps {
@@ -54,6 +55,7 @@ export function CoworkRichDocument({
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [slash, setSlash] = useState<ActiveSlash | null>(null);
   const [slashIdx, setSlashIdx] = useState(0);
+  const [slashAnchor, setSlashAnchor] = useState<SlashPopupAnchor | null>(null);
 
   const slashRef = useRef<ActiveSlash | null>(null);
   const slashItemsRef = useRef<SlashCommandItem[]>([]);
@@ -206,6 +208,61 @@ export function CoworkRichDocument({
   useEffect(() => {
     applySlashRef.current = applySlash;
   }, [applySlash]);
+
+  useEffect(() => {
+    if (!editor || !slash) return;
+    const recomputeAnchor = () => {
+      const shell = shellRef.current;
+      if (!shell) return;
+      try {
+        const caret = editor.view.coordsAtPos(slash.from);
+        const shellRect = shell.getBoundingClientRect();
+        if (shellRect.width <= 0) return;
+
+        let boundTop = 0;
+        let boundBottom = window.innerHeight;
+        for (let p = shell.parentElement; p; p = p.parentElement) {
+          const oy = getComputedStyle(p).overflowY;
+          if (oy === "auto" || oy === "scroll") {
+            const pr = p.getBoundingClientRect();
+            boundTop = Math.max(boundTop, pr.top);
+            boundBottom = Math.min(boundBottom, pr.bottom);
+            break;
+          }
+        }
+
+        const popupW = Math.min(320, Math.max(220, shellRect.width - 16));
+        const left = Math.max(
+          8,
+          Math.min(shellRect.width - popupW - 8, caret.left - shellRect.left),
+        );
+        const spaceBelow = boundBottom - caret.bottom - 10;
+        const spaceAbove = caret.top - boundTop - 10;
+        const openAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
+        const top = openAbove
+          ? caret.top - shellRect.top - 6
+          : caret.bottom - shellRect.top + 6;
+        const maxHeight = Math.max(132, Math.min(240, openAbove ? spaceAbove : spaceBelow));
+        setSlashAnchor({
+          top,
+          left,
+          placement: openAbove ? "above" : "below",
+          maxHeight,
+        });
+      } catch {
+        setSlashAnchor(null);
+      }
+    };
+
+    const rafId = requestAnimationFrame(recomputeAnchor);
+    window.addEventListener("resize", recomputeAnchor);
+    window.addEventListener("scroll", recomputeAnchor, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", recomputeAnchor);
+      window.removeEventListener("scroll", recomputeAnchor, { capture: true });
+    };
+  }, [editor, slash]);
 
   useEffect(() => {
     if (!editor) return;
@@ -500,6 +557,7 @@ export function CoworkRichDocument({
           activeIndex={safeSlashIdx}
           query={slash.query}
           placement="below"
+          anchor={slashAnchor ?? undefined}
           onHoverIndex={setSlashIdx}
           onSelect={applySlash}
         />

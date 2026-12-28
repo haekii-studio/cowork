@@ -8,6 +8,7 @@ import type {
   DirectoryUserSummary,
 } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
+import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import {
   CALENDAR_SCOPE_LABELS,
@@ -44,6 +45,7 @@ interface CalendarMobileViewProps {
   onToggleLayer: (calendar: CalendarView) => void;
   onToggleOverlayUser: (userId: string) => void;
   onOpenCreateCalendar: () => void;
+  onOpenEditCalendar: (calendar: CalendarView) => void;
   onOpenIcsDialog: () => void;
 }
 
@@ -71,6 +73,7 @@ export function CalendarMobileView({
   onToggleLayer,
   onToggleOverlayUser,
   onOpenCreateCalendar,
+  onOpenEditCalendar,
   onOpenIcsDialog,
 }: CalendarMobileViewProps) {
   const navigate = useNavigate();
@@ -248,9 +251,14 @@ export function CalendarMobileView({
           </div>
 
           {selectedDayEvents.length === 0 ? (
-            <p className="m-0 py-8 text-center text-[13px] text-quiet">
-              선택한 날짜에 등록된 일정이 없어요.
-            </p>
+            <div className="py-6">
+              <CoworkEmptyState
+                kind="empty"
+                layout="compact"
+                title="등록된 일정이 없어요"
+                description="우측 상단 + 버튼으로 새 일정을 추가해 보세요."
+              />
+            </div>
           ) : (
             <div className="flex flex-col divide-y divide-surface/70">
               {selectedDayEvents.map((ev) => {
@@ -340,22 +348,40 @@ export function CalendarMobileView({
                   <span className="text-[11.5px] font-medium text-quiet">{group.label}</span>
                   {group.items.map((cal) => {
                     const palette = resolveCalendarPalette(cal.colorToken);
+                    const canEditCalendar =
+                      cal.canWrite &&
+                      !cal.isReadOnly &&
+                      cal.scopeType !== "external" &&
+                      cal.scopeType !== "holiday";
                     return (
-                      <label
-                        key={cal.layerKey}
-                        className="flex items-center gap-2.5 py-1.5 text-[13.5px] text-normal cursor-pointer"
-                      >
-                        <Checkbox
-                          size="s"
-                          checked={cal.visible}
-                          onChange={() => onToggleLayer(cal)}
-                        />
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: palette.dot }}
-                        />
-                        <span className="truncate">{cal.name}</span>
-                      </label>
+                      <div key={cal.layerKey} className="flex items-center gap-2">
+                        <label className="flex items-center gap-2.5 py-1.5 min-w-0 flex-1 text-[13.5px] text-normal cursor-pointer">
+                          <Checkbox
+                            size="s"
+                            checked={cal.visible}
+                            onChange={() => onToggleLayer(cal)}
+                          />
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: palette.dot }}
+                          />
+                          <span className="truncate">{cal.name}</span>
+                        </label>
+                        {canEditCalendar ? (
+                          <Button
+                            variant="plain"
+                            size="xs"
+                            aria-label={`${cal.name} 설정`}
+                            className="!w-7 !h-7 !p-0 text-quiet hover:text-normal shrink-0"
+                            onClick={() => {
+                              setLayerSheetOpen(false);
+                              onOpenEditCalendar(cal);
+                            }}
+                          >
+                            <Icon name="settings" size={14} />
+                          </Button>
+                        ) : null}
+                      </div>
                     );
                   })}
                 </div>

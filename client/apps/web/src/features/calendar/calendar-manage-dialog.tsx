@@ -235,24 +235,28 @@ function CalendarManageFormInner({
               const palette = CALENDAR_COLORS[token];
               const active = colorToken === token;
               return (
-                <button
+                <Button
                   key={token}
-                  type="button"
-                  className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-surface-selected text-normal ring-1 ring-[var(--hkui-sys-color-brand-fill-loud)]"
-                      : "bg-surface-lowered text-quiet hover:text-normal"
-                  }`}
-                  onClick={() => setColorToken(token)}
+                  size="xs"
+                  className="!rounded-full"
+                  color={active ? palette.badgeColor : "neutral"}
+                  variant={active ? "accent" : "filled"}
                   aria-pressed={active}
+                  onClick={() => setColorToken(token)}
+                  start={
+                    active ? (
+                      <Icon name="check" size={12} />
+                    ) : (
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: palette.dot }}
+                        aria-hidden="true"
+                      />
+                    )
+                  }
                 >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: palette.dot }}
-                    aria-hidden="true"
-                  />
-                  <span>{palette.label}</span>
-                </button>
+                  {palette.label}
+                </Button>
               );
             })}
           </div>

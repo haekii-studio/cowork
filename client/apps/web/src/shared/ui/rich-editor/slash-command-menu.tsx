@@ -155,11 +155,19 @@ export function filterSlashCommands(
     .slice(0, maxItems);
 }
 
+export interface SlashPopupAnchor {
+  top: number;
+  left: number;
+  placement: "above" | "below";
+  maxHeight?: number;
+}
+
 interface SlashCommandPopupProps {
   items: readonly SlashCommandItem[];
   activeIndex: number;
   query: string;
   placement?: "above" | "below";
+  anchor?: SlashPopupAnchor;
   onSelect: (item: SlashCommandItem) => void;
   onHoverIndex?: (index: number) => void;
 }
@@ -172,10 +180,19 @@ export function SlashCommandPopup({
   activeIndex,
   query,
   placement = "above",
+  anchor,
   onSelect,
   onHoverIndex,
 }: SlashCommandPopupProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const resolvedPlacement = anchor ? anchor.placement : placement;
+  const anchorStyle = anchor
+    ? {
+        top: `${anchor.top}px`,
+        left: `${anchor.left}px`,
+        ...(anchor.maxHeight ? { maxHeight: `${anchor.maxHeight}px` } : {}),
+      }
+    : undefined;
 
   useEffect(() => {
     const el = listRef.current?.querySelector<HTMLElement>("[data-active]");
@@ -186,7 +203,9 @@ export function SlashCommandPopup({
     return (
       <div
         className="cowork-slash-popup"
-        data-placement={placement}
+        data-placement={resolvedPlacement}
+        data-anchored={anchor ? "" : undefined}
+        style={anchorStyle}
         role="listbox"
         aria-label="슬래시 명령어"
       >
@@ -201,7 +220,9 @@ export function SlashCommandPopup({
     <div
       ref={listRef}
       className="cowork-slash-popup"
-      data-placement={placement}
+      data-placement={resolvedPlacement}
+      data-anchored={anchor ? "" : undefined}
+      style={anchorStyle}
       role="listbox"
       aria-label="슬래시 명령어"
     >

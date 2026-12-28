@@ -107,108 +107,119 @@ export function CalendarWeekView({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveEvent(null)}
     >
-      <div className="flex-1 min-h-0 flex flex-col bg-surface select-none">
-        {/* 상단 요일 헤더 */}
-        <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-surface shrink-0">
-          <div className="border-e border-surface flex items-end justify-end pr-2 pb-1.5 text-[10.5px] text-quiet">
-            GMT+9
-          </div>
-          {days.map((day, idx) => {
-            const dateKey = toDateKey(day);
-            const today = isToday(day);
-            const selected = dateKey === selectedDateKey;
-            const dayEvents = eventsByDate.get(dateKey) ?? [];
-            const hasHoliday = dayEvents.some((ev) => ev.scopeType === "holiday");
+      {/* 단일 스크롤 컨테이너 + sticky 헤더/종일 행으로 스크롤바 너비 오차 0px 보장 */}
+      <div
+        ref={scrollRef}
+        className="flex-1 min-h-0 overflow-y-auto relative bg-surface select-none"
+      >
+        <div className="sticky top-0 z-30 bg-surface">
+          {/* 상단 요일 헤더 */}
+          <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-surface">
+            <div className="border-e border-surface flex items-end justify-end pr-2 pb-1.5 text-[10.5px] text-quiet">
+              GMT+9
+            </div>
+            {days.map((day, idx) => {
+              const dateKey = toDateKey(day);
+              const today = isToday(day);
+              const selected = dateKey === selectedDateKey;
+              const dayEvents = eventsByDate.get(dateKey) ?? [];
+              const hasHoliday = dayEvents.some((ev) => ev.scopeType === "holiday");
 
-            return (
-              <button
-                key={dateKey}
-                type="button"
-                onClick={() => onSelectDate(dateKey)}
-                className={`py-2 px-1 flex flex-col items-center gap-1 cursor-pointer transition-colors ${
-                  idx < 6 ? "border-e border-surface" : ""
-                } ${selected ? "bg-surface-raised" : "hover:bg-surface-hover/50"}`}
-              >
-                <span
-                  className={`text-[11px] font-medium ${
-                    hasHoliday || idx === 0
-                      ? "text-danger-on-quiet"
-                      : idx === 6
-                        ? "text-info-on-quiet"
-                        : "text-quiet"
-                  }`}
+              return (
+                <button
+                  key={dateKey}
+                  type="button"
+                  onClick={() => onSelectDate(dateKey)}
+                  className={`py-2 px-1 flex flex-col items-center gap-1 cursor-pointer transition-colors ${
+                    idx < 6 ? "border-e border-surface" : ""
+                  } ${selected ? "bg-surface-raised" : "hover:bg-surface-hover/50"}`}
                 >
-                  {WEEKDAY_LABELS_KO[idx]}
-                </span>
-                <span
-                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center text-[13.5px] tabular-nums ${
-                    today
-                      ? "bg-brand text-brand-on-loud font-semibold"
-                      : hasHoliday || idx === 0
-                        ? "text-danger-on-quiet font-medium"
-                        : "text-normal font-medium"
-                  }`}
-                >
-                  {day.getDate()}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 종일 / 공휴일 행 */}
-        <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-surface shrink-0 bg-surface-raised/50">
-          <div className="border-e border-surface px-1.5 py-1.5 flex items-start justify-end text-[10.5px] text-quiet">
-            종일
+                  <span
+                    className={`text-[11px] font-medium ${
+                      hasHoliday || idx === 0
+                        ? "text-danger-on-quiet"
+                        : idx === 6
+                          ? "text-info-on-quiet"
+                          : "text-quiet"
+                    }`}
+                  >
+                    {WEEKDAY_LABELS_KO[idx]}
+                  </span>
+                  <span
+                    className={`w-7 h-7 rounded-full inline-flex items-center justify-center text-[13.5px] tabular-nums ${
+                      today
+                        ? "bg-brand text-brand-on-loud font-semibold"
+                        : hasHoliday || idx === 0
+                          ? "text-danger-on-quiet font-medium"
+                          : "text-normal font-medium"
+                    }`}
+                  >
+                    {day.getDate()}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          {days.map((day, idx) => {
-            const dateKey = toDateKey(day);
-            const allDayItems = (eventsByDate.get(dateKey) ?? []).filter(
-              (ev) => ev.allDay || ev.scopeType === "holiday",
-            );
-            return (
-              <div
-                key={`allday:${dateKey}`}
-                className={`min-w-0 min-h-[28px] p-1 flex flex-col gap-1 ${
-                  idx < 6 ? "border-e border-surface" : ""
-                }`}
-              >
-                {allDayItems.map((ev) => {
-                  const palette = resolveCalendarPalette(ev.colorToken);
-                  const isHoliday = ev.scopeType === "holiday";
-                  return (
-                    <button
-                      key={`ad:${dateKey}:${ev.occurrenceId}`}
-                      type="button"
-                      onClick={() => onSelectEvent(ev)}
-                      className="w-full min-w-0 h-[20px] px-1.5 rounded-[4px] flex items-center text-[11px] font-medium truncate cursor-pointer hover:opacity-85"
-                      style={{
-                        backgroundColor: isHoliday
-                          ? "var(--hkui-sys-color-danger-fill-quiet)"
-                          : palette.bg,
-                        color: isHoliday
-                          ? "var(--hkui-sys-color-danger-on-quiet)"
-                          : palette.text,
-                        borderInlineStart: `2px solid ${
-                          isHoliday ? "var(--hkui-sys-color-danger-fill-loud)" : palette.bar
-                        }`,
-                      }}
-                    >
-                      <span className="truncate">{ev.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
 
-        {/* 스크롤 타임 그리드 (00:00 ~ 23:00) */}
-        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto relative">
+          {/* 종일 / 공휴일 행 (스크롤 시 아래 블록이 비치지 않도록 불투명 합성 배경) */}
           <div
-            className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] relative"
-            style={{ height: `${24 * HOUR_HEIGHT}px` }}
+            className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-surface"
+            style={{
+              backgroundColor:
+                "color-mix(in oklch, var(--hkui-sys-color-surface-lowered) 45%, var(--hkui-sys-color-surface-default))",
+            }}
           >
+            <div className="border-e border-surface px-1.5 py-1.5 flex items-start justify-end text-[10.5px] text-quiet">
+              종일
+            </div>
+            {days.map((day, idx) => {
+              const dateKey = toDateKey(day);
+              const allDayItems = (eventsByDate.get(dateKey) ?? []).filter(
+                (ev) => ev.allDay || ev.scopeType === "holiday",
+              );
+              return (
+                <div
+                  key={`allday:${dateKey}`}
+                  className={`min-w-0 min-h-[28px] p-1 flex flex-col gap-1 ${
+                    idx < 6 ? "border-e border-surface" : ""
+                  }`}
+                >
+                  {allDayItems.map((ev) => {
+                    const palette = resolveCalendarPalette(ev.colorToken);
+                    const isHoliday = ev.scopeType === "holiday";
+                    return (
+                      <button
+                        key={`ad:${dateKey}:${ev.occurrenceId}`}
+                        type="button"
+                        onClick={() => onSelectEvent(ev)}
+                        className="w-full min-w-0 h-[20px] px-1.5 rounded-[4px] flex items-center text-[11px] font-medium truncate cursor-pointer hover:opacity-85"
+                        style={{
+                          backgroundColor: isHoliday
+                            ? "var(--hkui-sys-color-danger-fill-quiet)"
+                            : palette.bg,
+                          color: isHoliday
+                            ? "var(--hkui-sys-color-danger-on-quiet)"
+                            : palette.text,
+                          borderInlineStart: `2px solid ${
+                            isHoliday ? "var(--hkui-sys-color-danger-fill-loud)" : palette.bar
+                          }`,
+                        }}
+                      >
+                        <span className="truncate">{ev.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 타임 그리드 (00:00 ~ 23:00) */}
+        <div
+          className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] relative"
+          style={{ height: `${24 * HOUR_HEIGHT}px` }}
+        >
             {/* 시각 축 */}
             <div className="border-e border-surface relative">
               {HOURS.map((hour) => (
@@ -289,7 +300,6 @@ export function CalendarWeekView({
                 </div>
               );
             })}
-          </div>
         </div>
       </div>
 

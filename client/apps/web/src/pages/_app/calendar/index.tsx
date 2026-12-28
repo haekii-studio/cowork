@@ -570,6 +570,7 @@ function CalendarPage() {
           onToggleLayer={handleToggleLayer}
           onToggleOverlayUser={handleToggleOverlayUser}
           onOpenCreateCalendar={() => setCalendarDialogState({ open: true, editing: null })}
+          onOpenEditCalendar={(calendar) => setCalendarDialogState({ open: true, editing: calendar })}
           onOpenIcsDialog={() => {
             setIcsImportResult(null);
             setIcsDialogOpen(true);
@@ -578,8 +579,21 @@ function CalendarPage() {
 
         {/* 데스크톱 상단 캘린더 툴바 */}
         <div className="hidden md:flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 min-h-[52px] py-2 border-b border-surface shrink-0">
-          {/* 좌측: 기간 이동 + 오늘 + 월|주|목록 */}
+          {/* 좌측: 월|주|목록(고정 위치) + 기간 이동 + 오늘 + 기간 제목 */}
           <div className="flex items-center gap-2 min-w-0">
+            <SegmentedControl
+              label="캘린더 보기 전환"
+              size="m"
+              fit="content"
+              value={activeView}
+              onValueChange={(value) => handleViewChange(value as CalendarDisplayView)}
+              options={[
+                { value: "month", label: "월" },
+                { value: "week", label: "주" },
+                { value: "list", label: "목록" },
+              ]}
+            />
+
             <div className="flex items-center gap-0.5 shrink-0">
               <Button
                 variant="plain"
@@ -601,26 +615,13 @@ function CalendarPage() {
               </Button>
             </div>
 
-            <h1 className="m-0 text-[16px] leading-6 font-semibold tracking-[-0.02em] text-normal whitespace-nowrap tabular-nums">
-              {formatToolbarHeading(activeView, anchorDate)}
-            </h1>
-
-            <Button variant="outlined" size="xs" onClick={handleToday} className="shrink-0">
+            <Button variant="outlined" size="m" onClick={handleToday} className="shrink-0">
               오늘
             </Button>
 
-            <SegmentedControl
-              label="캘린더 보기 전환"
-              size="s"
-              fit="content"
-              value={activeView}
-              onValueChange={(value) => handleViewChange(value as CalendarDisplayView)}
-              options={[
-                { value: "month", label: "월" },
-                { value: "week", label: "주" },
-                { value: "list", label: "목록" },
-              ]}
-            />
+            <h1 className="m-0 text-[16px] leading-6 font-semibold tracking-[-0.02em] text-normal whitespace-nowrap tabular-nums">
+              {formatToolbarHeading(activeView, anchorDate)}
+            </h1>
           </div>
 
           {/* 우측: 팀원 겹쳐보기 + Amie식 레이어 N 도트 스택 필 + 새 일정 */}
@@ -629,7 +630,7 @@ function CalendarPage() {
             <div>
               <Button
                 variant="filled"
-                size="s"
+                size="m"
                 popoverTarget="calendar-overlay-popover"
                 className="!rounded-full"
                 start={<Icon name="users" size={14} />}
@@ -683,7 +684,7 @@ function CalendarPage() {
             <div>
               <Button
                 variant="filled"
-                size="s"
+                size="m"
                 popoverTarget="calendar-layers-popover"
                 className="!rounded-full"
               >
@@ -717,22 +718,43 @@ function CalendarPage() {
                         </span>
                         {group.items.map((cal) => {
                           const palette = resolveCalendarPalette(cal.colorToken);
+                          const canEditCalendar =
+                            cal.canWrite &&
+                            !cal.isReadOnly &&
+                            cal.scopeType !== "external" &&
+                            cal.scopeType !== "holiday";
                           return (
-                            <label
+                            <div
                               key={cal.layerKey}
-                              className="flex items-center gap-2 py-1 px-1 -mx-1 rounded-selector hover:bg-surface-hover text-[12.5px] text-normal cursor-pointer"
+                              className="flex items-center gap-1.5 py-1 px-1 -mx-1 rounded-selector hover:bg-surface-hover group"
                             >
-                              <Checkbox
-                                size="s"
-                                checked={cal.visible}
-                                onChange={() => handleToggleLayer(cal)}
-                              />
-                              <span
-                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: palette.dot }}
-                              />
-                              <span className="truncate flex-1">{cal.name}</span>
-                            </label>
+                              <label className="flex items-center gap-2 min-w-0 flex-1 text-[12.5px] text-normal cursor-pointer">
+                                <Checkbox
+                                  size="s"
+                                  checked={cal.visible}
+                                  onChange={() => handleToggleLayer(cal)}
+                                />
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: palette.dot }}
+                                />
+                                <span className="truncate flex-1">{cal.name}</span>
+                              </label>
+                              {canEditCalendar ? (
+                                <Button
+                                  variant="plain"
+                                  size="xs"
+                                  aria-label={`${cal.name} 설정`}
+                                  title={`${cal.name} 설정`}
+                                  className="!w-6 !h-6 !p-0 text-quiet hover:text-normal shrink-0"
+                                  onClick={() =>
+                                    setCalendarDialogState({ open: true, editing: cal })
+                                  }
+                                >
+                                  <Icon name="settings" size={13} />
+                                </Button>
+                              ) : null}
+                            </div>
                           );
                         })}
                       </div>
@@ -770,7 +792,8 @@ function CalendarPage() {
 
             <Button
               color="brand"
-              size="s"
+              size="m"
+              className="!rounded-full"
               start={<Icon name="plus" size={14} />}
               onClick={() => openCreateEventModal(selectedDateKey)}
             >
@@ -821,17 +844,9 @@ function CalendarPage() {
         <CalendarInspector
           selectedDateKey={selectedDateKey}
           selectedDayEvents={selectedDayEvents}
-          calendars={calendars}
           onClose={() => setInspectorOpen(false)}
           onSelectEvent={setDetailEvent}
           onCreateAtSelectedDate={() => openCreateEventModal(selectedDateKey)}
-          onToggleLayer={handleToggleLayer}
-          onOpenCreateCalendar={() => setCalendarDialogState({ open: true, editing: null })}
-          onOpenEditCalendar={(calendar) => setCalendarDialogState({ open: true, editing: calendar })}
-          onOpenIcsDialog={() => {
-            setIcsImportResult(null);
-            setIcsDialogOpen(true);
-          }}
         />
       ) : null}
 

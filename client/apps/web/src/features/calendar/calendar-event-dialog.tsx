@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   Field,
   Select,
   Switch,
+  Tabs,
   TextField,
   TimePicker,
 } from "@haekii-studio/ui-react";
@@ -90,6 +91,7 @@ export function CalendarEventDialog({
       open={open}
       label={editingEvent ? "일정 수정" : "새 일정 만들기"}
       size="l"
+      placement="top"
       className="cowork-flush-dialog cowork-flush-dialog-popover-host"
       onClose={onClose}
     >
@@ -278,9 +280,107 @@ function CalendarEventFormInner({
 
   const otherUsers = directoryUsers.filter((u) => u.id !== currentUserId);
   const saveLabel = editingEvent ? "변경 저장" : "일정 등록";
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // TODO(@haekii-studio/ui >=0.14.3): ModalDialog 내장 높이 전환 반영 시 제거
+  useEffect(() => {
+    const dialog = formRef.current?.closest("dialog");
+    if (
+      !dialog ||
+      typeof ResizeObserver === "undefined" ||
+      typeof dialog.animate !== "function" ||
+      !window.matchMedia("(min-width: 768px)").matches ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    let ready = false;
+    let lastHeight = 0;
+    let lastWidth = 0;
+    let animating = false;
+    let activeAnim: Animation | null = null;
+    const rafId = requestAnimationFrame(() => {
+      if (!dialog.open) return;
+      const rect = dialog.getBoundingClientRect();
+      lastHeight = rect.height;
+      lastWidth = rect.width;
+      ready = true;
+    });
+
+    const animateHeight = (from: number, to: number) => {
+      if (Math.abs(to - from) < 2) {
+        lastHeight = to;
+        return;
+      }
+      animating = true;
+      const anim = dialog.animate(
+        [
+          { height: `${from}px`, overflow: "hidden" },
+          { height: `${to}px`, overflow: "hidden" },
+        ],
+        { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      );
+      activeAnim = anim;
+      const finish = () => {
+        if (activeAnim !== anim) return;
+        activeAnim = null;
+        animating = false;
+        if (dialog.open) {
+          const rect = dialog.getBoundingClientRect();
+          lastHeight = rect.height;
+          lastWidth = rect.width;
+        }
+      };
+      anim.onfinish = finish;
+      anim.oncancel = finish;
+    };
+
+    const ro = new ResizeObserver(() => {
+      if (!dialog.open || !ready || animating) return;
+      const rect = dialog.getBoundingClientRect();
+      if (Math.abs(rect.width - lastWidth) >= 2) {
+        lastHeight = rect.height;
+        lastWidth = rect.width;
+        return;
+      }
+      if (Math.abs(rect.height - lastHeight) >= 2) {
+        const prev = lastHeight;
+        lastHeight = rect.height;
+        animateHeight(prev, rect.height);
+      }
+    });
+    ro.observe(dialog);
+
+    const mo = new MutationObserver(() => {
+      if (!animating || !activeAnim || !dialog.open) return;
+      const currentH = dialog.getBoundingClientRect().height;
+      activeAnim.cancel();
+      activeAnim = null;
+      animating = false;
+      const nextH = dialog.getBoundingClientRect().height;
+      lastHeight = nextH;
+      animateHeight(currentH, nextH);
+    });
+    mo.observe(dialog, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["hidden", "open", "style", "class"],
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      activeAnim?.cancel();
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => e.preventDefault()}
       className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full"
     >
@@ -306,40 +406,36 @@ function CalendarEventFormInner({
           </Button>
         </div>
 
-        <nav aria-label="일정 작성 단계" className="grid grid-cols-3 gap-1.5">
-          {EVENT_STEPS.map((item) => {
+        <Tabs
+          variant="filled"
+          size="m"
+          label="일정 작성 단계"
+          value={String(step)}
+          onValueChange={(value) => goToStep(Number(value) as EventFormStep)}
+          className="cowork-dialog-step-tabs"
+          items={EVENT_STEPS.map((item) => {
             const active = step === item.step;
             const completed = step > item.step;
-            return (
-              <button
-                key={item.step}
-                type="button"
-                aria-current={active ? "step" : undefined}
-                onClick={() => goToStep(item.step)}
-                className={`h-9 px-2 rounded-field flex items-center justify-center gap-1.5 text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? "bg-surface-selected text-normal font-semibold"
-                    : completed
-                      ? "bg-surface-lowered text-normal font-medium hover:bg-surface-hover"
-                      : "bg-surface-lowered/60 text-quiet font-medium hover:bg-surface-hover hover:text-normal"
-                }`}
-              >
+            return {
+              value: String(item.step),
+              label: item.label,
+              icon: (
                 <span
+                  aria-hidden="true"
                   className={`w-4 h-4 rounded-full text-[10.5px] leading-none inline-flex items-center justify-center shrink-0 tabular-nums ${
                     active
                       ? "bg-brand text-brand-on-loud font-semibold"
                       : completed
                         ? "bg-success-quiet text-success-on-quiet"
-                        : "bg-surface text-quiet"
+                        : "bg-surface-lowered text-quiet"
                   }`}
                 >
                   {completed ? <Icon name="check" size={10} /> : item.step}
                 </span>
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
+              ),
+            };
           })}
-        </nav>
+        />
       </header>
 
       {/* 중간 스크롤 본문 */}
@@ -585,8 +681,11 @@ function CalendarEventFormInner({
               <div className="flex items-center flex-wrap gap-1.5">
                 <Button
                   size="xs"
+                  className="!rounded-full"
                   variant={colorToken === "" ? "accent" : "filled"}
                   color={colorToken === "" ? "brand" : "neutral"}
+                  aria-pressed={colorToken === ""}
+                  start={colorToken === "" ? <Icon name="check" size={12} /> : undefined}
                   onClick={() => setColorToken("")}
                 >
                   캘린더 기본
@@ -595,24 +694,28 @@ function CalendarEventFormInner({
                   const palette = CALENDAR_COLORS[token];
                   const active = colorToken === token;
                   return (
-                    <button
+                    <Button
                       key={token}
-                      type="button"
-                      className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                        active
-                          ? "bg-surface-selected text-normal ring-1 ring-[var(--hkui-sys-color-brand-fill-loud)]"
-                          : "bg-surface-lowered text-quiet hover:text-normal"
-                      }`}
-                      onClick={() => setColorToken(token)}
+                      size="xs"
+                      className="!rounded-full"
+                      color={active ? palette.badgeColor : "neutral"}
+                      variant={active ? "accent" : "filled"}
                       aria-pressed={active}
+                      onClick={() => setColorToken(token)}
+                      start={
+                        active ? (
+                          <Icon name="check" size={12} />
+                        ) : (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: palette.dot }}
+                            aria-hidden="true"
+                          />
+                        )
+                      }
                     >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: palette.dot }}
-                        aria-hidden="true"
-                      />
-                      <span>{palette.label}</span>
-                    </button>
+                      {palette.label}
+                    </Button>
                   );
                 })}
               </div>
