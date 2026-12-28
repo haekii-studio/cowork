@@ -218,6 +218,12 @@ export default tseslint.config(
           message:
             "수동 role=\"radiogroup\" 대신 @haekii-studio/ui-react <SegmentedControl> 또는 <RadioGroup>을 사용하세요.",
         },
+        {
+          selector:
+            "JSXOpeningElement[name.name='TextField']:has(JSXAttribute[name.name='type'][value.value=/^(date|time|datetime-local|month|week)$/])",
+          message:
+            "네이티브 date/time TextField 대신 @haekii-studio/ui-react <DatePicker> 또는 <TimePicker>를 사용하세요.",
+        },
       ],
     },
   },

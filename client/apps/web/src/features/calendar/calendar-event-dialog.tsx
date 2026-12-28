@@ -1,14 +1,15 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
   Button,
   Callout,
   Checkbox,
+  DatePicker,
   Field,
   Select,
   Switch,
-  Textarea,
   TextField,
+  TimePicker,
 } from "@haekii-studio/ui-react";
 import type {
   CreateCalendarEventPayload,
@@ -22,6 +23,7 @@ import type {
   DirectoryUserSummary,
 } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
+import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { CALENDAR_COLOR_ORDER, CALENDAR_COLORS } from "./calendar-colors";
 import {
@@ -34,6 +36,14 @@ import {
   safeParseIso,
   type RecurrencePreset,
 } from "./calendar-date";
+
+type EventFormStep = 1 | 2 | 3;
+
+const EVENT_STEPS: ReadonlyArray<{ step: EventFormStep; label: string }> = [
+  { step: 1, label: "기본 정보" },
+  { step: 2, label: "상세 내용" },
+  { step: 3, label: "반복 · 참석자" },
+];
 
 interface CalendarEventDialogProps {
   open: boolean;
@@ -51,8 +61,10 @@ interface CalendarEventDialogProps {
 }
 
 /**
- * 일정 생성 · 수정 모달 (데스크톱 ModalDialog / 모바일 풀페이지 <dialog>).
- * ESLint Haekii UI 엄격 게이트를 준수합니다.
+ * 일정 생성 · 수정 3단계 모달 (데스크톱 ModalDialog l / 모바일 풀페이지 <dialog>).
+ * - Haekii UI DatePicker · TimePicker 적용
+ * - Tiptap 3 공용 리치 문서 에디터(CoworkRichDocument) 연결
+ * - 고정 헤더 + 스크롤 본문 + 하단 고정 푸터 3단 플렉스로 모바일 스크롤 보장
  */
 export function CalendarEventDialog({
   open,
@@ -77,7 +89,8 @@ export function CalendarEventDialog({
       id="calendar-event-form-dialog"
       open={open}
       label={editingEvent ? "일정 수정" : "새 일정 만들기"}
-      size="m"
+      size="l"
+      className="cowork-flush-dialog cowork-flush-dialog-popover-host"
       onClose={onClose}
     >
       {open ? (
@@ -116,7 +129,11 @@ function CalendarEventFormInner({
   const writableCalendars = useMemo(
     () =>
       calendars.filter(
-        (cal) => cal.canWrite && !cal.isReadOnly && cal.scopeType !== "external" && cal.scopeType !== "holiday",
+        (cal) =>
+          cal.canWrite &&
+          !cal.isReadOnly &&
+          cal.scopeType !== "external" &&
+          cal.scopeType !== "holiday",
       ),
     [calendars],
   );
@@ -132,6 +149,7 @@ function CalendarEventFormInner({
     writableCalendars[0]?.id ??
     "";
 
+  const [step, setStep] = useState<EventFormStep>(1);
   const [title, setTitle] = useState(editingEvent?.title ?? "");
   const [calendarId, setCalendarId] = useState(defaultCalendarId);
   const [allDay, setAllDay] = useState(editingEvent?.allDay ?? false);
@@ -142,10 +160,10 @@ function CalendarEventFormInner({
     initialSpan ? initialSpan.endKey : initialDateKey,
   );
   const [startTime, setStartTime] = useState(
-    initialStartDate ? format(initialStartDate, "HH:mm") : initialStartTime ?? "09:00",
+    initialStartDate ? format(initialStartDate, "HH:mm") : (initialStartTime ?? "09:00"),
   );
   const [endTime, setEndTime] = useState(
-    initialEndDate ? format(initialEndDate, "HH:mm") : initialEndTime ?? "10:00",
+    initialEndDate ? format(initialEndDate, "HH:mm") : (initialEndTime ?? "10:00"),
   );
   const [location, setLocation] = useState(editingEvent?.location ?? "");
   const [description, setDescription] = useState(editingEvent?.description ?? "");
@@ -170,30 +188,56 @@ function CalendarEventFormInner({
     );
   };
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      setFormError("일정 제목을 입력해 주세요.");
-      return;
+  const validateBasicStep = (): string | null => {
+    if (!title.trim()) {
+      return "일정 제목을 입력해 주세요.";
     }
     if (!calendarId) {
-      setFormError("일정을 저장할 캘린더를 선택해 주세요.");
+      return "일정을 저장할 캘린더를 선택해 주세요.";
+    }
+    if (!startDate) {
+      return "시작 날짜를 선택해 주세요.";
+    }
+    const safeEndDate = !endDate || endDate < startDate ? startDate : endDate;
+    if (!allDay) {
+      const startsAt = combineDateAndTimeToIso(startDate, startTime || "09:00");
+      const endsAt = combineDateAndTimeToIso(safeEndDate, endTime || "10:00");
+      if (new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
+        return "종료 시각은 시작 시각보다 빠를 수 없어요.";
+      }
+    }
+    return null;
+  };
+
+  const goToStep = (nextStep: EventFormStep) => {
+    if (nextStep > 1) {
+      const err = validateBasicStep();
+      if (err) {
+        setFormError(err);
+        setStep(1);
+        return;
+      }
+    }
+    setFormError(null);
+    setStep(nextStep);
+  };
+
+  const handleSave = () => {
+    const basicErr = validateBasicStep();
+    if (basicErr) {
+      setFormError(basicErr);
+      setStep(1);
       return;
     }
 
-    const safeEndDate = endDate < startDate ? startDate : endDate;
+    const trimmedTitle = title.trim();
+    const safeEndDate = !endDate || endDate < startDate ? startDate : endDate;
     const startsAt = allDay
       ? `${startDate}T00:00:00.000Z`
-      : combineDateAndTimeToIso(startDate, startTime);
+      : combineDateAndTimeToIso(startDate, startTime || "09:00");
     const endsAt = allDay
       ? `${addDaysToDateKey(safeEndDate, 1)}T00:00:00.000Z`
-      : combineDateAndTimeToIso(safeEndDate, endTime);
-
-    if (new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
-      setFormError("종료 시각은 시작 시각보다 빠를 수 없어요.");
-      return;
-    }
+      : combineDateAndTimeToIso(safeEndDate, endTime || "10:00");
 
     const rrule = buildRruleString(recurrencePreset, recurrenceUntil);
     setFormError(null);
@@ -233,307 +277,432 @@ function CalendarEventFormInner({
   };
 
   const otherUsers = directoryUsers.filter((u) => u.id !== currentUserId);
+  const saveLabel = editingEvent ? "변경 저장" : "일정 등록";
 
   return (
-    <form onSubmit={handleSubmit} className="p-5 md:p-6 flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal m-0">
-            {editingEvent ? "일정 수정" : "새 일정"}
-          </h2>
-          <p className="text-[12.5px] text-quiet m-0 mt-1">
-            워크스페이스 · 팀 · 내 캘린더에 일정을 등록합니다.
-          </p>
-        </div>
-        <Button
-          variant="plain"
-          size="xs"
-          aria-label="닫기"
-          onClick={onClose}
-          className="!w-8 !h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
-        >
-          <Icon name="close" size={16} />
-        </Button>
-      </div>
-
-      {writableCalendars.length === 0 ? (
-        <Callout color="warning" size="s">
-          <p className="m-0 text-[12.5px]">
-            일정을 저장할 수 있는 쓰기 가능 캘린더가 없어요. 먼저 캘린더를 만들어 주세요.
-          </p>
-        </Callout>
-      ) : null}
-
-      {formError ? (
-        <Callout color="danger" size="s" role="alert">
-          <p className="m-0 text-[12.5px]">{formError}</p>
-        </Callout>
-      ) : null}
-
-      <Field label="제목" required>
-        <TextField
-          type="text"
-          variant="filled"
-          size="m"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="예: 주간 스프린트 회의"
-          autoFocus
-        />
-      </Field>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-        <Field label="캘린더" required>
-          <Select
-            variant="filled"
-            size="m"
-            value={calendarId}
-            onChange={(e) => setCalendarId(e.target.value)}
-          >
-            {writableCalendars.map((cal) => (
-              <option key={cal.id} value={cal.id}>
-                {cal.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-
-        <label className="inline-flex items-center justify-between gap-2 h-10 px-3 rounded-field bg-surface-lowered text-[13px] text-normal cursor-pointer">
-          <span>종일 일정</span>
-          <Switch
-            size="s"
-            checked={allDay}
-            onChange={(e) => setAllDay(e.target.checked)}
-            aria-label="종일 일정"
-          />
-        </label>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="시작 날짜" required>
-          <TextField
-            type="date"
-            variant="filled"
-            size="m"
-            value={startDate}
-            onChange={(e) => {
-              const next = e.target.value;
-              setStartDate(next);
-              if (endDate < next) setEndDate(next);
-            }}
-          />
-        </Field>
-
-        {!allDay ? (
-          <Field label="시작 시각" required>
-            <TextField
-              type="time"
-              variant="filled"
-              size="m"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-            />
-          </Field>
-        ) : (
-          <Field label="종료 날짜" required>
-            <TextField
-              type="date"
-              variant="filled"
-              size="m"
-              value={endDate}
-              min={startDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-          </Field>
-        )}
-      </div>
-
-      {!allDay ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="종료 날짜" required>
-            <TextField
-              type="date"
-              variant="filled"
-              size="m"
-              value={endDate}
-              min={startDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-          </Field>
-          <Field label="종료 시각" required>
-            <TextField
-              type="time"
-              variant="filled"
-              size="m"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-            />
-          </Field>
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="반복">
-          <Select
-            variant="filled"
-            size="m"
-            value={recurrencePreset}
-            onChange={(e) => setRecurrencePreset(e.target.value as RecurrencePreset)}
-          >
-            {RECURRENCE_PRESET_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-
-        {recurrencePreset !== "none" ? (
-          <Field label="반복 종료일 (선택)">
-            <TextField
-              type="date"
-              variant="filled"
-              size="m"
-              value={recurrenceUntil}
-              min={startDate}
-              onChange={(e) => setRecurrenceUntil(e.target.value)}
-            />
-          </Field>
-        ) : (
-          <Field label="공개 범위">
-            <Select
-              variant="filled"
-              size="m"
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value as CalendarEventVisibility)}
-            >
-              <option value="default">기본</option>
-              <option value="public">전체 공개</option>
-              <option value="private">비공개</option>
-            </Select>
-          </Field>
-        )}
-      </div>
-
-      {recurrencePreset !== "none" ? (
-        <Field label="공개 범위">
-          <Select
-            variant="filled"
-            size="m"
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value as CalendarEventVisibility)}
-          >
-            <option value="default">기본</option>
-            <option value="public">전체 공개</option>
-            <option value="private">비공개</option>
-          </Select>
-        </Field>
-      ) : null}
-
-      <Field label="장소 (선택)">
-        <TextField
-          type="text"
-          variant="filled"
-          size="m"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="예: 회의실 B 또는 화상 링크"
-        />
-      </Field>
-
-      <Field label="설명 (선택)">
-        <Textarea
-          variant="filled"
-          size="m"
-          resize="vertical"
-          rows={3}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="안건이나 참고 메모를 적어 주세요."
-        />
-      </Field>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12.5px] font-medium text-normal">색상 덮어쓰기 (선택)</span>
-        <div className="flex items-center flex-wrap gap-1.5">
+    <form
+      onSubmit={(e) => e.preventDefault()}
+      className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full"
+    >
+      {/* 상단 고정 헤더 + 3단계 스텝 바 */}
+      <header className="shrink-0 px-5 pt-4 pb-3 border-b border-surface flex flex-col gap-3 bg-surface">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal m-0">
+              {editingEvent ? "일정 수정" : "새 일정"}
+            </h2>
+            <p className="text-[12.5px] text-quiet m-0 mt-0.5">
+              워크스페이스 · 팀 · 내 캘린더에 차근차근 일정을 등록해요.
+            </p>
+          </div>
           <Button
+            variant="plain"
             size="xs"
-            variant={colorToken === "" ? "accent" : "filled"}
-            color={colorToken === "" ? "brand" : "neutral"}
-            onClick={() => setColorToken("")}
+            aria-label="닫기"
+            onClick={onClose}
+            className="!w-8 !h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           >
-            캘린더 기본
+            <Icon name="close" size={16} />
           </Button>
-          {CALENDAR_COLOR_ORDER.map((token) => {
-            const palette = CALENDAR_COLORS[token];
-            const active = colorToken === token;
+        </div>
+
+        <nav aria-label="일정 작성 단계" className="grid grid-cols-3 gap-1.5">
+          {EVENT_STEPS.map((item) => {
+            const active = step === item.step;
+            const completed = step > item.step;
             return (
               <button
-                key={token}
+                key={item.step}
                 type="button"
-                className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                aria-current={active ? "step" : undefined}
+                onClick={() => goToStep(item.step)}
+                className={`h-9 px-2 rounded-field flex items-center justify-center gap-1.5 text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? "bg-surface-selected text-normal ring-1 ring-[var(--hkui-sys-color-brand-fill-loud)]"
-                    : "bg-surface-lowered text-quiet hover:text-normal"
+                    ? "bg-surface-selected text-normal font-semibold"
+                    : completed
+                      ? "bg-surface-lowered text-normal font-medium hover:bg-surface-hover"
+                      : "bg-surface-lowered/60 text-quiet font-medium hover:bg-surface-hover hover:text-normal"
                 }`}
-                onClick={() => setColorToken(token)}
-                aria-pressed={active}
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: palette.dot }}
-                  aria-hidden="true"
-                />
-                <span>{palette.label}</span>
+                  className={`w-4 h-4 rounded-full text-[10.5px] leading-none inline-flex items-center justify-center shrink-0 tabular-nums ${
+                    active
+                      ? "bg-brand text-brand-on-loud font-semibold"
+                      : completed
+                        ? "bg-success-quiet text-success-on-quiet"
+                        : "bg-surface text-quiet"
+                  }`}
+                >
+                  {completed ? <Icon name="check" size={10} /> : item.step}
+                </span>
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
-        </div>
-      </div>
+        </nav>
+      </header>
 
-      {otherUsers.length > 0 ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[12.5px] font-medium text-normal">
-            참석자 초대 ({attendeeIds.length}명 선택)
-          </span>
-          <div className="max-h-[144px] overflow-y-auto rounded-field bg-surface-lowered p-2 flex flex-col gap-1">
-            {otherUsers.map((member) => {
-              const checked = attendeeIds.includes(member.id);
-              return (
-                <label
-                  key={member.id}
-                  className="flex items-center gap-2.5 px-2 py-1.5 rounded-selector hover:bg-surface-hover text-[12.5px] text-normal cursor-pointer"
+      {/* 중간 스크롤 본문 */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 flex flex-col gap-4">
+        {writableCalendars.length === 0 ? (
+          <Callout color="warning" size="s">
+            <p className="m-0 text-[12.5px]">
+              일정을 저장할 수 있는 쓰기 가능 캘린더가 없어요. 먼저 캘린더를 만들어 주세요.
+            </p>
+          </Callout>
+        ) : null}
+
+        {formError ? (
+          <Callout color="danger" size="s" role="alert">
+            <p className="m-0 text-[12.5px]">{formError}</p>
+          </Callout>
+        ) : null}
+
+        {/* Step 1: 기본 정보 */}
+        {step === 1 ? (
+          <div className="flex flex-col gap-4">
+            <Field label="제목" required>
+              <TextField
+                type="text"
+                variant="filled"
+                size="m"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="예: 주간 스프린트 회의"
+                autoFocus
+              />
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <Field label="캘린더" required>
+                <Select
+                  variant="filled"
+                  size="m"
+                  value={calendarId}
+                  onChange={(e) => setCalendarId(e.target.value)}
                 >
-                  <Checkbox
-                    size="s"
-                    checked={checked}
-                    onChange={() => toggleAttendee(member.id)}
-                  />
-                  <span className="truncate font-medium">{member.displayName}</span>
-                  <span className="truncate text-[11.5px] text-quiet ml-auto">
-                    {member.email}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
+                  {writableCalendars.map((cal) => (
+                    <option key={cal.id} value={cal.id}>
+                      {cal.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
 
-      <div className="flex items-center justify-end gap-2 pt-2">
-        <Button variant="outlined" size="s" onClick={onClose}>
-          취소
-        </Button>
-        <Button
-          type="submit"
-          color="brand"
-          size="s"
-          loading={busy}
-          disabled={writableCalendars.length === 0}
-        >
-          {editingEvent ? "변경 저장" : "일정 등록"}
-        </Button>
+              <label className="inline-flex items-center justify-between gap-2 h-10 px-3 rounded-field bg-surface-lowered text-[13px] text-normal cursor-pointer">
+                <span>종일 일정</span>
+                <Switch
+                  size="s"
+                  checked={allDay}
+                  onChange={(e) => setAllDay(e.target.checked)}
+                  aria-label="종일 일정"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="시작 날짜" required>
+                <DatePicker
+                  variant="filled"
+                  size="m"
+                  label="시작 날짜"
+                  placeholder="시작 날짜 선택"
+                  value={startDate || null}
+                  onValueChange={(next) => {
+                    setStartDate(next);
+                    if (!endDate || endDate < next) {
+                      setEndDate(next);
+                    }
+                  }}
+                />
+              </Field>
+
+              {!allDay ? (
+                <Field label="시작 시각" required>
+                  <TimePicker
+                    variant="filled"
+                    size="m"
+                    step={5}
+                    label="시작 시각"
+                    placeholder="시작 시각 선택"
+                    value={startTime || null}
+                    onValueChange={setStartTime}
+                  />
+                </Field>
+              ) : (
+                <Field label="종료 날짜" required>
+                  <DatePicker
+                    variant="filled"
+                    size="m"
+                    label="종료 날짜"
+                    placeholder="종료 날짜 선택"
+                    min={startDate}
+                    value={endDate || null}
+                    onValueChange={setEndDate}
+                  />
+                </Field>
+              )}
+            </div>
+
+            {!allDay ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="종료 날짜" required>
+                  <DatePicker
+                    variant="filled"
+                    size="m"
+                    label="종료 날짜"
+                    placeholder="종료 날짜 선택"
+                    min={startDate}
+                    value={endDate || null}
+                    onValueChange={setEndDate}
+                  />
+                </Field>
+
+                <Field label="종료 시각" required>
+                  <TimePicker
+                    variant="filled"
+                    size="m"
+                    step={5}
+                    label="종료 시각"
+                    placeholder="종료 시각 선택"
+                    value={endTime || null}
+                    onValueChange={setEndTime}
+                  />
+                </Field>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Step 2: 상세 내용 (장소 + 리치 에디터) */}
+        {step === 2 ? (
+          <div className="flex flex-col gap-4">
+            <Field label="장소 (선택)">
+              <TextField
+                type="text"
+                variant="filled"
+                size="m"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="예: 회의실 B 또는 화상 링크"
+              />
+            </Field>
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-medium text-normal">설명 (선택)</span>
+              <CoworkRichDocument
+                value={description}
+                editable={true}
+                onChangeMarkdown={setDescription}
+                minHeight={200}
+                placeholder="안건이나 메모를 적어 주세요. '/'를 입력해 제목·체크리스트·표·코드를 삽입할 수 있어요."
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {/* Step 3: 반복 · 참석자 · 색상 */}
+        {step === 3 ? (
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="반복">
+                <Select
+                  variant="filled"
+                  size="m"
+                  value={recurrencePreset}
+                  onChange={(e) => setRecurrencePreset(e.target.value as RecurrencePreset)}
+                >
+                  {RECURRENCE_PRESET_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+
+              {recurrencePreset !== "none" ? (
+                <Field label="반복 종료일 (선택)">
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex-1 min-w-0">
+                      <DatePicker
+                        variant="filled"
+                        size="m"
+                        label="반복 종료일"
+                        placeholder="종료일 없음"
+                        min={startDate}
+                        value={recurrenceUntil || null}
+                        onValueChange={setRecurrenceUntil}
+                      />
+                    </div>
+                    {recurrenceUntil ? (
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        onClick={() => setRecurrenceUntil("")}
+                        className="shrink-0"
+                      >
+                        초기화
+                      </Button>
+                    ) : null}
+                  </div>
+                </Field>
+              ) : (
+                <Field label="공개 범위">
+                  <Select
+                    variant="filled"
+                    size="m"
+                    value={visibility}
+                    onChange={(e) => setVisibility(e.target.value as CalendarEventVisibility)}
+                  >
+                    <option value="default">기본</option>
+                    <option value="public">전체 공개</option>
+                    <option value="private">비공개</option>
+                  </Select>
+                </Field>
+              )}
+            </div>
+
+            {recurrencePreset !== "none" ? (
+              <Field label="공개 범위">
+                <Select
+                  variant="filled"
+                  size="m"
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value as CalendarEventVisibility)}
+                >
+                  <option value="default">기본</option>
+                  <option value="public">전체 공개</option>
+                  <option value="private">비공개</option>
+                </Select>
+              </Field>
+            ) : null}
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-medium text-normal">색상 덮어쓰기 (선택)</span>
+              <div className="flex items-center flex-wrap gap-1.5">
+                <Button
+                  size="xs"
+                  variant={colorToken === "" ? "accent" : "filled"}
+                  color={colorToken === "" ? "brand" : "neutral"}
+                  onClick={() => setColorToken("")}
+                >
+                  캘린더 기본
+                </Button>
+                {CALENDAR_COLOR_ORDER.map((token) => {
+                  const palette = CALENDAR_COLORS[token];
+                  const active = colorToken === token;
+                  return (
+                    <button
+                      key={token}
+                      type="button"
+                      className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? "bg-surface-selected text-normal ring-1 ring-[var(--hkui-sys-color-brand-fill-loud)]"
+                          : "bg-surface-lowered text-quiet hover:text-normal"
+                      }`}
+                      onClick={() => setColorToken(token)}
+                      aria-pressed={active}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: palette.dot }}
+                        aria-hidden="true"
+                      />
+                      <span>{palette.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {otherUsers.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-medium text-normal">
+                  참석자 초대 ({attendeeIds.length}명 선택)
+                </span>
+                <div className="max-h-[220px] overflow-y-auto rounded-field bg-surface-lowered p-2 flex flex-col gap-1">
+                  {otherUsers.map((member) => {
+                    const checked = attendeeIds.includes(member.id);
+                    return (
+                      <label
+                        key={member.id}
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-selector hover:bg-surface-hover text-[12.5px] text-normal cursor-pointer"
+                      >
+                        <Checkbox
+                          size="s"
+                          checked={checked}
+                          onChange={() => toggleAttendee(member.id)}
+                        />
+                        <span className="truncate font-medium">{member.displayName}</span>
+                        <span className="truncate text-[11.5px] text-quiet ml-auto">
+                          {member.email}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+
+      {/* 하단 고정 푸터 */}
+      <footer className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:py-3.5 border-t border-surface bg-surface flex items-center justify-between gap-2">
+        <div>
+          {step === 1 ? (
+            <Button variant="outlined" size="s" onClick={onClose}>
+              취소
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              size="s"
+              start={<Icon name="chevron-left" size={14} />}
+              onClick={() => goToStep((step - 1) as EventFormStep)}
+            >
+              이전
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {step < 3 ? (
+            <>
+              <Button
+                variant="outlined"
+                size="s"
+                loading={busy}
+                disabled={writableCalendars.length === 0}
+                onClick={handleSave}
+              >
+                {editingEvent ? saveLabel : "바로 등록"}
+              </Button>
+              <Button
+                color="brand"
+                size="s"
+                end={<Icon name="chevron-right" size={14} />}
+                onClick={() => goToStep((step + 1) as EventFormStep)}
+              >
+                다음
+              </Button>
+            </>
+          ) : (
+            <Button
+              color="brand"
+              size="s"
+              loading={busy}
+              disabled={writableCalendars.length === 0}
+              onClick={handleSave}
+            >
+              {saveLabel}
+            </Button>
+          )}
+        </div>
+      </footer>
     </form>
   );
 }

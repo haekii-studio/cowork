@@ -577,7 +577,7 @@ function CalendarPage() {
         />
 
         {/* 데스크톱 상단 캘린더 툴바 */}
-        <div className="hidden md:flex items-center justify-between gap-3 px-4 h-[52px] border-b border-surface shrink-0">
+        <div className="hidden md:flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 min-h-[52px] py-2 border-b border-surface shrink-0">
           {/* 좌측: 기간 이동 + 오늘 + 월|주|목록 */}
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-center gap-0.5 shrink-0">

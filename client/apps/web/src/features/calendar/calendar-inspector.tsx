@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { isToday } from "date-fns";
 import { Badge, Button, Checkbox, Divider } from "@haekii-studio/ui-react";
 import type { CalendarEventOccurrenceView, CalendarView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
+import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import {
   CALENDAR_SCOPE_LABELS,
   CALENDAR_SCOPE_ORDER,
@@ -29,8 +32,8 @@ interface CalendarInspectorProps {
 }
 
 /**
- * 데스크톱 우측 ◨ 토글 인스펙터 (300px, L1 도킹 카드 · 이중 부유/그림자 금지).
- * 선택 날짜 일정 목록 + 표시 중인 레이어 빠른 토글 + 하단 새 일정 보조 버튼.
+ * 데스크톱 우측 ◨ 토글 인스펙터 (기본 560px · 리사이즈 320~640px, L1 도킹 카드).
+ * 알림함·채팅 우측 패널과 동일한 너비 및 리사이즈 규격을 따릅니다.
  */
 export function CalendarInspector({
   selectedDateKey,
@@ -45,6 +48,17 @@ export function CalendarInspector({
   onOpenIcsDialog,
 }: CalendarInspectorProps) {
   const navigate = useNavigate();
+  const { setPanelResizing } = useWorkspaceShell();
+  const { setPanelNode, width, resizerProps } = useResizablePanel({
+    storageKey: "cowork:ws:aside-calendar-width:v2",
+    defaultWidth: 560,
+    minWidth: 320,
+    maxWidth: 640,
+    edge: "start",
+    maxViewportRatio: 0.5,
+    onResizingChange: setPanelResizing,
+  });
+
   const parsedDate = parseDateKey(selectedDateKey) ?? new Date();
   const today = isToday(parsedDate);
 
@@ -56,12 +70,15 @@ export function CalendarInspector({
 
   return (
     <aside
-      className="cowork-ws-aside hidden md:flex flex-col shrink-0 h-full bg-surface"
-      style={{ width: "300px" }}
+      ref={setPanelNode}
+      className="cowork-ws-aside hidden md:flex flex-col shrink-0 h-full bg-surface md:border-l border-surface"
+      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
       aria-label="선택 날짜 및 레이어 패널"
     >
+      <WorkspacePanelResizer {...resizerProps} label="캘린더 패널 너비 조절" />
+
       {/* 선택 날짜 헤더 */}
-      <div className="px-4 py-3.5 border-b border-surface flex items-start justify-between gap-2 shrink-0">
+      <div className="px-5 py-3.5 border-b border-surface flex items-start justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.02em] text-normal truncate">
@@ -90,7 +107,7 @@ export function CalendarInspector({
       </div>
 
       {/* 본문 스크롤 */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 flex flex-col gap-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-5">
         {/* 이날의 항목 */}
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -100,7 +117,7 @@ export function CalendarInspector({
           </div>
 
           {selectedDayEvents.length === 0 ? (
-            <p className="m-0 py-4 text-[12.5px] text-quiet text-center rounded-field bg-surface-lowered/60">
+            <p className="m-0 py-6 text-[12.5px] text-quiet text-center rounded-field bg-surface-lowered/60">
               등록된 일정이 없어요.
             </p>
           ) : (
@@ -112,7 +129,7 @@ export function CalendarInspector({
                 return (
                   <div
                     key={`insp:${ev.occurrenceId}`}
-                    className="group rounded-field px-2.5 py-2 flex items-start gap-2 hover:bg-surface-hover transition-colors"
+                    className="group rounded-field px-3 py-2.5 flex items-start gap-2 hover:bg-surface-hover transition-colors"
                     style={{
                       backgroundColor: "var(--hkui-sys-color-surface-raised)",
                       borderInlineStart: `2.5px solid ${palette.bar}`,
@@ -123,10 +140,10 @@ export function CalendarInspector({
                       onClick={() => onSelectEvent(ev)}
                       className="min-w-0 flex-1 text-left cursor-pointer"
                     >
-                      <p className="m-0 text-[12.5px] font-semibold text-normal leading-[1.35] truncate">
+                      <p className="m-0 text-[13px] font-semibold text-normal leading-[1.35] truncate">
                         {ev.overlayUserName ? `[${ev.overlayUserName}] ${ev.title}` : ev.title}
                       </p>
-                      <p className="m-0 mt-0.5 text-[11px] text-quiet tabular-nums truncate">
+                      <p className="m-0 mt-0.5 text-[11.5px] text-quiet tabular-nums truncate">
                         {ev.allDay
                           ? "종일"
                           : `${formatTimeShort(ev.startsAt)}–${formatTimeShort(ev.endsAt)}`}
@@ -246,7 +263,7 @@ export function CalendarInspector({
       </div>
 
       {/* 하단 보조 버튼 */}
-      <div className="p-3.5 border-t border-surface shrink-0">
+      <div className="px-5 py-3.5 border-t border-surface shrink-0">
         <Button
           variant="outlined"
           size="s"

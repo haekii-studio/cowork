@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { format, isToday } from "date-fns";
 import { Badge, Button, Checkbox, Divider } from "@haekii-studio/ui-react";
 import type {
@@ -49,6 +49,7 @@ interface CalendarMobileViewProps {
 
 /**
  * CAL-1M 모바일 TimeTree식 2단 캘린더 뷰 (< md).
+ * - cowork-mobile-bar Liquid Glass 상단 바 (홈 뒤로가기 · 월 이동 · 레이어 · +)
  * - 상단 컴팩트 7열 월간 달력(오늘 원형 강조 + 컬러 도트 1~3개)
  * - 하단 선택 날짜 풀블리드 오픈 리스트(px-5, 외곽 박스 금지, PhoneBar 여백 확보)
  */
@@ -90,59 +91,67 @@ export function CalendarMobileView({
 
   return (
     <div className="md:hidden flex-1 min-h-0 flex flex-col bg-surface">
-      {/* 상단 컴팩트 헤더 */}
-      <header className="h-12 px-4 border-b border-surface flex items-center justify-between gap-2 shrink-0 bg-surface">
-        <div className="flex items-center gap-1 min-w-0">
-          <Button
-            variant="plain"
-            size="xs"
-            aria-label="이전 달"
-            className="!w-7 !h-7 !p-0 text-quiet"
-            onClick={onPrevMonth}
+      {/* Liquid Glass 상단 바 */}
+      <header className="cowork-mobile-bar">
+        <div className="cowork-mobile-bar-left gap-1.5 min-w-0">
+          <Link
+            to="/"
+            className="cowork-liquid-glass-btn shrink-0"
+            aria-label="홈으로 돌아가기"
           >
-            <Icon name="chevron-left" size={16} />
-          </Button>
-          <button
-            type="button"
-            onClick={onGoToday}
-            className="text-[16px] font-semibold tracking-[-0.02em] text-normal px-1 truncate cursor-pointer"
-          >
-            {format(anchorDate, "yyyy년 M월")}
-          </button>
-          <Button
-            variant="plain"
-            size="xs"
-            aria-label="다음 달"
-            className="!w-7 !h-7 !p-0 text-quiet"
-            onClick={onNextMonth}
-          >
-            <Icon name="chevron-right" size={16} />
-          </Button>
+            <Icon name="arrow-left" size={17} />
+          </Link>
+          <div className="flex items-center gap-0.5 min-w-0">
+            <Button
+              variant="plain"
+              size="xs"
+              aria-label="이전 달"
+              className="!w-7 !h-7 !p-0 text-quiet shrink-0"
+              onClick={onPrevMonth}
+            >
+              <Icon name="chevron-left" size={16} />
+            </Button>
+            <button
+              type="button"
+              onClick={onGoToday}
+              className="text-[16px] font-semibold tracking-[-0.02em] text-normal px-1 truncate cursor-pointer whitespace-nowrap"
+            >
+              {format(anchorDate, "yyyy년 M월")}
+            </button>
+            <Button
+              variant="plain"
+              size="xs"
+              aria-label="다음 달"
+              className="!w-7 !h-7 !p-0 text-quiet shrink-0"
+              onClick={onNextMonth}
+            >
+              <Icon name="chevron-right" size={16} />
+            </Button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Button
-            variant="filled"
-            size="xs"
-            start={<Icon name="layers" size={13} />}
-            className="!rounded-full"
+        <div className="cowork-mobile-bar-right gap-1.5 shrink-0">
+          <button
+            type="button"
+            className="cowork-liquid-glass-btn !w-auto !px-2.5 gap-1 text-[12px] font-medium tabular-nums"
+            aria-label="레이어 및 보기 설정"
             onClick={() => setLayerSheetOpen(true)}
           >
-            {activeLayerCount}
-          </Button>
-          <Button
-            color="brand"
-            size="xs"
+            <Icon name="layers" size={14} />
+            <span>{activeLayerCount}</span>
+          </button>
+          <button
+            type="button"
+            className="cowork-liquid-primary-pill !w-9 !h-9 !p-0"
             aria-label="새 일정 추가"
-            className="!w-8 !h-8 !rounded-full !p-0"
             onClick={onCreateAtSelectedDate}
           >
-            <Icon name="plus" size={16} />
-          </Button>
+            <Icon name="plus" size={18} />
+          </button>
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
+      <div className="flex-1 min-h-0 overflow-y-auto pt-[calc(62px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
         {/* 컴팩트 7열 월간 달력 */}
         <section className="px-3 pt-2.5 pb-3 border-b border-surface">
           <div className="grid grid-cols-7 mb-1">
@@ -301,16 +310,17 @@ export function CalendarMobileView({
         </section>
       </div>
 
-      {/* 모바일 레이어 · 팀원 겹쳐보기 시트 */}
+      {/* 모바일 레이어 · 팀원 겹쳐보기 풀페이지 시트 (고정 헤더 + 스크롤 본문 + 고정 푸터) */}
       <ResponsiveFormDialog
         id="calendar-mobile-layers-dialog"
         open={layerSheetOpen}
         label="캘린더 레이어 및 옵션"
         size="s"
+        className="cowork-flush-dialog"
         onClose={() => setLayerSheetOpen(false)}
       >
-        <div className="p-5 flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full">
+          <header className="shrink-0 px-5 pt-4 pb-3 border-b border-surface flex items-center justify-between gap-2 bg-surface">
             <h2 className="m-0 text-[18px] font-semibold text-normal">레이어 · 보기 설정</h2>
             <Button
               variant="plain"
@@ -321,62 +331,63 @@ export function CalendarMobileView({
             >
               <Icon name="close" size={16} />
             </Button>
-          </div>
+          </header>
 
-          <div className="flex flex-col gap-3">
-            {groupedCalendars.map((group) => (
-              <div key={group.scope} className="flex flex-col gap-1">
-                <span className="text-[11.5px] font-medium text-quiet">{group.label}</span>
-                {group.items.map((cal) => {
-                  const palette = resolveCalendarPalette(cal.colorToken);
-                  return (
-                    <label
-                      key={cal.layerKey}
-                      className="flex items-center gap-2.5 py-1.5 text-[13.5px] text-normal cursor-pointer"
-                    >
-                      <Checkbox
-                        size="s"
-                        checked={cal.visible}
-                        onChange={() => onToggleLayer(cal)}
-                      />
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: palette.dot }}
-                      />
-                      <span className="truncate">{cal.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {otherUsers.length > 0 ? (
-            <>
-              <Divider />
-              <div className="flex flex-col gap-2">
-                <span className="text-[12px] font-semibold text-quiet">팀원 겹쳐보기</span>
-                <div className="flex flex-col gap-1 max-h-[180px] overflow-y-auto">
-                  {otherUsers.map((member) => (
-                    <label
-                      key={member.id}
-                      className="flex items-center gap-2.5 py-1.5 text-[13px] text-normal cursor-pointer"
-                    >
-                      <Checkbox
-                        size="s"
-                        checked={overlayUserIds.includes(member.id)}
-                        onChange={() => onToggleOverlayUser(member.id)}
-                      />
-                      <span className="truncate">{member.displayName}</span>
-                    </label>
-                  ))}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 flex flex-col gap-5">
+            <div className="flex flex-col gap-3">
+              {groupedCalendars.map((group) => (
+                <div key={group.scope} className="flex flex-col gap-1">
+                  <span className="text-[11.5px] font-medium text-quiet">{group.label}</span>
+                  {group.items.map((cal) => {
+                    const palette = resolveCalendarPalette(cal.colorToken);
+                    return (
+                      <label
+                        key={cal.layerKey}
+                        className="flex items-center gap-2.5 py-1.5 text-[13.5px] text-normal cursor-pointer"
+                      >
+                        <Checkbox
+                          size="s"
+                          checked={cal.visible}
+                          onChange={() => onToggleLayer(cal)}
+                        />
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: palette.dot }}
+                        />
+                        <span className="truncate">{cal.name}</span>
+                      </label>
+                    );
+                  })}
                 </div>
-              </div>
-            </>
-          ) : null}
+              ))}
+            </div>
 
-          <Divider />
-          <div className="flex items-center gap-2">
+            {otherUsers.length > 0 ? (
+              <>
+                <Divider />
+                <div className="flex flex-col gap-2">
+                  <span className="text-[12px] font-semibold text-quiet">팀원 겹쳐보기</span>
+                  <div className="flex flex-col gap-1">
+                    {otherUsers.map((member) => (
+                      <label
+                        key={member.id}
+                        className="flex items-center gap-2.5 py-1.5 text-[13px] text-normal cursor-pointer"
+                      >
+                        <Checkbox
+                          size="s"
+                          checked={overlayUserIds.includes(member.id)}
+                          onChange={() => onToggleOverlayUser(member.id)}
+                        />
+                        <span className="truncate">{member.displayName}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <footer className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:py-3.5 border-t border-surface bg-surface flex items-center gap-2">
             <Button
               variant="outlined"
               size="s"
@@ -401,7 +412,7 @@ export function CalendarMobileView({
             >
               .ics
             </Button>
-          </div>
+          </footer>
         </div>
       </ResponsiveFormDialog>
     </div>
