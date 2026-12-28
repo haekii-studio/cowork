@@ -7,6 +7,8 @@ import { NotificationsModule } from "../notifications";
 import { OntologyModule } from "../ontology";
 import { AssistantFacadeImpl } from "./application/assistant.facade.impl";
 import { ASSISTANT_QUERY } from "./application/assistant.query";
+import { BuilderTesterController } from "./application/builder-tester/builder-tester.controller";
+import { BuilderTesterService } from "./application/builder-tester/builder-tester.service";
 import { AssistantToolBuilder } from "./application/chat/assistant-tool.builder";
 import { AssistantController } from "./application/chat/assistant.controller";
 import { AssistantService } from "./application/chat/assistant.service";
@@ -37,7 +39,12 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     CatalogModule,
     FeedModule,
   ],
-  controllers: [AssistantController, LlmProviderController, PluginBindingController],
+  controllers: [
+    AssistantController,
+    LlmProviderController,
+    PluginBindingController,
+    BuilderTesterController,
+  ],
   providers: [
     { provide: LLM_PROVIDER_REPOSITORY, useClass: DrizzleLlmProviderRepository },
     { provide: ASSISTANT_REPOSITORY, useClass: DrizzleAssistantRepository },
@@ -51,6 +58,7 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     LlmProviderService,
     AssistantService,
     PluginBindingService,
+    BuilderTesterService,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },
   ],
   exports: [ASSISTANT_FACADE_TOKEN],

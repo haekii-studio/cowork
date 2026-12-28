@@ -6,6 +6,8 @@ import type {
   AppDetailView,
   AppInstallScope,
   AppSummaryView,
+  BuilderPluginToolsView,
+  BuilderToolTestResultView,
   CatalogItemType,
   CatalogVisibility,
   FavoriteAppItemView,
@@ -108,6 +110,7 @@ export const appsApi = {
       allowedOrigins?: string[];
       redirectUris?: string[];
       authMode?: AppAuthMode;
+      capabilities?: AppCapability[];
       requestedScopes?: OAuthScope[];
       allowedRoleIds?: string[];
       allowedGroupIds?: string[];
@@ -297,6 +300,28 @@ export const pluginsApi = {
       `/api/v1/plugins/${encodeURIComponent(slug)}/agents/${encodeURIComponent(agentId)}`,
       {
         method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    ),
+};
+
+export const builderApi = {
+  listTools: (slug: string, itemType?: CatalogItemType) =>
+    apiRequest<BuilderPluginToolsView>(
+      `/api/v1/builder/plugins/${encodeURIComponent(slug)}/tools${buildQueryString({ itemType })}`,
+    ),
+  testTool: (
+    slug: string,
+    payload: {
+      itemType?: CatalogItemType;
+      toolName: string;
+      args?: Record<string, unknown>;
+    },
+  ) =>
+    apiRequest<BuilderToolTestResultView>(
+      `/api/v1/builder/plugins/${encodeURIComponent(slug)}/test`,
+      {
+        method: "POST",
         body: JSON.stringify(payload),
       },
     ),

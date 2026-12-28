@@ -20,6 +20,8 @@ export interface AgentConversationMessage {
 
 export interface AgentRuntimeTool {
   name: string;
+  rawName?: string;
+  isWrite?: boolean;
   description: string;
   source: "core" | "mcp";
   inputJsonSchema: Record<string, unknown>;

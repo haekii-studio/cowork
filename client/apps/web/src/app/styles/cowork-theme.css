@@ -1307,7 +1307,7 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
   justify-content: space-between;
   gap: 8px;
   height: 52px;
-  padding: 6px 10px;
+  padding: 6px 10px 6px 6px;
   border-radius: var(--hkui-sys-radius-field);
   border: 1px solid var(--hkui-sys-color-surface-border);
   background-color: var(--hkui-sys-color-surface-default);
@@ -1858,6 +1858,13 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
     overflow: hidden;
   }
 
+  html[data-cowork-layout="inset"] .cowork-inbox-panel[data-overlay="true"] {
+    inset: calc(var(--cowork-titlebar-h, 40px) + 4px) 12px 12px auto;
+    border-radius: 12px;
+    border: 1px solid var(--hkui-sys-color-surface-border);
+    overflow: hidden;
+  }
+
   /* Flat: 에지 투 에지 1px 구분선 · 상단 통합 바는 사이드바와 컨텐츠 중간 톤 */
   html[data-cowork-layout="flat"] .cowork-topbar {
     background-color: color-mix(
@@ -1888,7 +1895,7 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
 
 @media (min-width: 768px) {
   .cowork-ws-aside {
-    width: var(--cowork-aside-width, 340px);
+    width: var(--cowork-aside-width, 560px);
   }
 }
 
@@ -1900,7 +1907,7 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
 
 .cowork-inbox-panel {
   position: relative;
-  width: var(--cowork-aside-width, 340px);
+  width: var(--cowork-aside-width, 560px);
   flex-shrink: 0;
   height: 100%;
   display: flex;

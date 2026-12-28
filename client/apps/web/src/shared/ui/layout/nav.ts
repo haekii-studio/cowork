@@ -27,7 +27,6 @@ export type DenNavPath =
   | "/account/mcp"
   | "/account/updates"
   | "/admin"
-  | "/admin/git"
   | "/admin/agents"
   | "/admin/members"
   | "/admin/users"

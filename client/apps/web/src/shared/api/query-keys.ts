@@ -60,8 +60,9 @@ export const coworkQueryKeys = {
     ["plugins", "detail", slug, itemType ?? "auto"] as const,
   pluginAgents: (slug: string, itemType?: CatalogItemType) =>
     ["plugins", "agents", slug, itemType ?? "auto"] as const,
+  builderTools: (slug: string, itemType?: CatalogItemType | "core") =>
+    ["builder", "tools", slug, itemType ?? "auto"] as const,
   adminNavApps: ["admin", "apps"] as const,
-  gitConnections: ["admin", "git", "connections"] as const,
   oauthGrants: ["oauth", "grants"] as const,
   notifications: (unreadOnly = false, limit = 80) =>
     ["notifications", unreadOnly ? "unread" : "all", limit] as const,

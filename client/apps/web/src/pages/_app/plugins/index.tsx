@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
-import { RegisterAppDialog } from "@/features/apps";
+import {
+  Button,
+  Callout,
+  Popover,
+  SegmentedControl,
+  Spinner,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
 import {
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_CATEGORY_META,
@@ -22,9 +29,11 @@ import type {
   PluginTab,
 } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { hasPermission } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { DitherArtwork } from "@/shared/ui/dither-artwork";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
@@ -77,16 +86,13 @@ function PluginsListPage() {
   const branding = useWorkspaceBranding();
   const { setTopbarMeta } = useWorkspaceShell();
   const { data: user } = useSuspenseQuery(meQueryOptions());
+  const isMobile = useIsMobile();
   const isAdmin = hasPermission(user, "apps.approve");
-
-  const registerDialogRef = useRef<HTMLDialogElement>(null);
-  const filterPopoverRef = useRef<HTMLDivElement>(null);
 
   const [queryInput, setQueryInput] = useState("");
   const debouncedQuery = useDebouncedValue(queryInput.trim(), 160);
   const [sourceFilter, setSourceFilter] = useState<PluginSourceFilter>("all");
   const [capabilityFilter, setCapabilityFilter] = useState<PluginCapabilityFilter>("all");
-  const [filterOpen, setFilterOpen] = useState(false);
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [issuedOAuth, setIssuedOAuth] = useState<{
     title: string;
@@ -102,19 +108,15 @@ function PluginsListPage() {
   }, [branding.name, setTopbarMeta]);
 
   useEffect(() => {
-    if (!filterOpen && !openMenuKey) return;
+    if (!openMenuKey) return;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
-      if (filterOpen && filterPopoverRef.current && !filterPopoverRef.current.contains(target)) {
-        setFilterOpen(false);
-      }
-      if (openMenuKey && !target.closest("[data-plugin-row-menu]")) {
+      if (!target.closest("[data-plugin-row-menu]")) {
         setOpenMenuKey(null);
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setFilterOpen(false);
         setOpenMenuKey(null);
       }
     };
@@ -124,7 +126,7 @@ function PluginsListPage() {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [filterOpen, openMenuKey]);
+  }, [openMenuKey]);
 
   const queryParams = useMemo(
     () => ({
@@ -271,7 +273,6 @@ function PluginsListPage() {
   });
 
   const items = useMemo(() => pluginsQuery.data?.items ?? [], [pluginsQuery.data]);
-  const featured = pluginsQuery.data?.featured ?? null;
   const hasActiveFilter =
     Boolean(queryInput.trim()) || sourceFilter !== "all" || capabilityFilter !== "all";
   const activeFilterCount = (sourceFilter !== "all" ? 1 : 0) + (capabilityFilter !== "all" ? 1 : 0);
@@ -283,9 +284,6 @@ function PluginsListPage() {
         item.installStatus === "pending_install" || item.installStatus === "pending_reapproval",
     );
   }, [pendingListQuery.data, items]);
-
-  const showFeaturedBanner =
-    activeTab === "browse" && !hasActiveFilter && featured !== null;
 
   const groupedSections = useMemo(() => {
     const map = new Map<PluginCategory, PluginSummaryView[]>();
@@ -305,13 +303,6 @@ function PluginsListPage() {
     })).filter((group) => group.items.length > 0);
   }, [items]);
 
-  // 데스크톱 추천 배너 좌측 무대는 실제 카탈로그 항목만으로 구성합니다(가짜 샘플 금지).
-  const stagePlugins = useMemo(() => {
-    if (!featured) return [];
-    const rest = items.filter((it) => it.canonicalKey !== featured.canonicalKey).slice(0, 5);
-    return [featured, ...rest];
-  }, [featured, items]);
-
   const switchTab = (next: PluginTab) => {
     void navigate({
       to: "/plugins",
@@ -324,7 +315,6 @@ function PluginsListPage() {
     setQueryInput("");
     setSourceFilter("all");
     setCapabilityFilter("all");
-    setFilterOpen(false);
   };
 
   const handleRowPlusClick = (plugin: PluginSummaryView) => {
@@ -340,38 +330,18 @@ function PluginsListPage() {
   };
 
   const renderSegment = (compact: boolean) => (
-    <div
-      className="inline-flex items-center p-0.5 rounded-full bg-surface-lowered shrink-0"
-      role="tablist"
-      aria-label="플러그인 보기 전환"
-    >
-      {(
-        [
-          { value: "browse", label: "둘러보기" },
-          { value: "installed", label: "설치됨" },
-        ] as const
-      ).map((tab) => {
-        const active = activeTab === tab.value;
-        return (
-          <button
-            key={tab.value}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            className={`${
-              compact ? "px-3 text-[11.5px]" : "px-3.5 text-[12.5px]"
-            } py-1 rounded-full font-medium transition-colors cursor-pointer ${
-              active
-                ? "bg-surface text-normal shadow-sm"
-                : "text-quiet hover:text-normal"
-            }`}
-            onClick={() => switchTab(tab.value)}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      label="플러그인 보기 전환"
+      size="s"
+      fit="content"
+      value={activeTab}
+      onValueChange={(value) => switchTab(value as PluginTab)}
+      className={compact ? "shrink-0" : "shrink-0"}
+      options={[
+        { value: "browse", label: "둘러보기" },
+        { value: "installed", label: "설치됨" },
+      ]}
+    />
   );
 
   const renderPluginRow = (plugin: PluginSummaryView) => {
@@ -439,16 +409,17 @@ function PluginsListPage() {
 
         {plugin.installed ? (
           <div className="relative shrink-0" data-plugin-row-menu="">
-            <button
-              type="button"
+            <Button
+              variant="plain"
+              size="xs"
               aria-label={`${plugin.title} 메뉴`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered flex items-center justify-center text-quiet hover:text-normal shrink-0 transition-colors cursor-pointer"
+              className="!w-7 !h-7 !p-0 text-quiet hover:text-normal shrink-0"
               onClick={() => setOpenMenuKey(menuOpen ? null : rowKey)}
             >
               <Icon name="menu-dots-vertical" variant="solid" size={15} />
-            </button>
+            </Button>
 
             {menuOpen ? (
               <div
@@ -525,19 +496,16 @@ function PluginsListPage() {
             ) : null}
           </div>
         ) : (
-          <button
-            type="button"
-            disabled={isInstalling}
+          <Button
+            variant="plain"
+            size="xs"
+            loading={isInstalling}
             aria-label={`${plugin.title} 추가`}
-            className="w-7 h-7 rounded-[6px] hover:bg-surface-lowered flex items-center justify-center text-quiet hover:text-normal shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+            className="!w-7 !h-7 !p-0 text-quiet hover:text-normal shrink-0"
             onClick={() => handleRowPlusClick(plugin)}
           >
-            {isInstalling ? (
-              <Spinner size="s" label="추가 중" />
-            ) : (
-              <Icon name="plus" size={16} />
-            )}
-          </button>
+            <Icon name="plus" size={16} />
+          </Button>
         )}
       </div>
     );
@@ -563,46 +531,81 @@ function PluginsListPage() {
             {renderSegment(false)}
           </div>
 
+          {/* 에이전틱 빌더 애니메이션 디더링 배너 (데스크톱 전용) */}
+          {!isMobile && activeTab === "browse" && !hasActiveFilter ? (
+            <section
+              aria-label="에이전틱 빌더 안내"
+              className="rounded-[16px] overflow-hidden bg-surface-lowered border border-surface hidden md:grid md:grid-cols-[200px_1fr]"
+            >
+              <div className="relative min-h-[132px] overflow-hidden">
+                <DitherArtwork
+                  src="/brand/login-art.webp"
+                  dominantColor="#3f86c6"
+                  pixelSize={2}
+                  focalX={0.44}
+                  focalY={0.58}
+                  fadeRight
+                  shimmer
+                />
+              </div>
+              <div className="px-6 py-5 flex flex-col justify-center gap-1.5 min-w-0">
+                <h2 className="text-[17px] leading-[22px] font-semibold tracking-[-0.02em] text-normal m-0">
+                  Claude · Codex · Antigravity를 쓰고 계신가요?
+                </h2>
+                <p className="text-[12.5px] leading-[18px] text-quiet m-0">
+                  팀 전용 플러그인을 직접 만들고 에이전트와 연결해 보세요.
+                </p>
+                <div className="pt-2">
+                  <Button
+                    color="brand"
+                    size="s"
+                    render={<Link to="/builder" />}
+                  >
+                    에이전틱 빌더
+                  </Button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
           {/* 검색 + 원형 필터 버튼 */}
           <div className="flex items-center gap-2 md:gap-2.5">
-            <div className="relative flex-1 min-w-0">
-              <Icon
-                name="search"
-                size={16}
-                className="text-quiet absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-              <input
+            <div className="flex-1 min-w-0">
+              <TextField
                 type="search"
+                variant="filled"
+                size="m"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 placeholder="플러그인 검색..."
                 aria-label="플러그인 검색"
-                className="w-full h-10 pl-10 pr-9 rounded-full bg-surface-lowered border border-transparent hover:border-surface focus:bg-surface focus:border-[var(--hkui-sys-color-neutral-border-normal)] focus:outline-none text-[14px] md:text-[13.5px] text-normal placeholder:text-quiet transition-colors"
+                className="!rounded-full"
+                start={<Icon name="search" size={16} className="text-quiet" />}
+                end={
+                  queryInput ? (
+                    <Button
+                      variant="plain"
+                      size="xs"
+                      aria-label="검색어 지우기"
+                      className="!w-6 !h-6 !rounded-full !p-0"
+                      onClick={() => setQueryInput("")}
+                    >
+                      <Icon name="close" size={12} />
+                    </Button>
+                  ) : undefined
+                }
               />
-              {queryInput ? (
-                <button
-                  type="button"
-                  aria-label="검색어 지우기"
-                  className="w-6 h-6 rounded-full hover:bg-surface-hover text-quiet hover:text-normal inline-flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
-                  onClick={() => setQueryInput("")}
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              ) : null}
             </div>
 
-            <div ref={filterPopoverRef} className="relative shrink-0">
-              <button
-                type="button"
+            <div className="shrink-0">
+              <Button
+                variant="filled"
+                size="m"
+                popoverTarget="plugins-filter-popover"
                 aria-label="필터"
-                aria-expanded={filterOpen}
-                aria-haspopup="dialog"
-                className={`relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                  filterOpen || activeFilterCount > 0
-                    ? "bg-surface-selected text-normal"
-                    : "bg-surface-lowered hover:bg-surface-hover text-quiet hover:text-normal"
+                className={`relative !w-10 !h-10 !rounded-full !p-0 border-surface hover:border-surface shrink-0 ${
+                  activeFilterCount > 0 ? "bg-surface-selected text-normal" : "text-quiet"
                 }`}
-                onClick={() => setFilterOpen((prev) => !prev)}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path
@@ -618,32 +621,31 @@ function PluginsListPage() {
                     aria-hidden="true"
                   />
                 ) : null}
-              </button>
+              </Button>
 
-              {filterOpen ? (
-                <div
-                  role="dialog"
-                  aria-label="플러그인 필터"
-                  className="cowork-menu-popover absolute right-0 top-12 z-40 w-[264px] p-3.5 flex flex-col gap-3.5"
-                >
+              <Popover
+                id="plugins-filter-popover"
+                label="플러그인 필터"
+                placement="bottom"
+                style={{ positionArea: "block-end span-inline-start" }}
+              >
+                <div className="w-[248px] flex flex-col gap-3.5">
                   <div className="flex flex-col gap-1.5">
                     <span className="text-[11.5px] font-medium text-quiet">출처</span>
                     <div className="flex flex-wrap gap-1.5">
                       {SOURCE_FILTER_OPTIONS.map((opt) => {
                         const active = sourceFilter === opt.value;
                         return (
-                          <button
+                          <Button
                             key={opt.value}
-                            type="button"
-                            className={`h-7 px-2.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                              active
-                                ? "bg-brand text-brand-on-loud"
-                                : "bg-surface-lowered text-quiet hover:text-normal"
-                            }`}
+                            color={active ? "brand" : "neutral"}
+                            variant={active ? "accent" : "filled"}
+                            size="xs"
+                            className="!rounded-full"
                             onClick={() => setSourceFilter(opt.value)}
                           >
                             {opt.label}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -655,34 +657,30 @@ function PluginsListPage() {
                       {CAPABILITY_FILTER_OPTIONS.map((opt) => {
                         const active = capabilityFilter === opt.value;
                         return (
-                          <button
+                          <Button
                             key={opt.value}
-                            type="button"
-                            className={`h-7 px-2.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                              active
-                                ? "bg-brand text-brand-on-loud"
-                                : "bg-surface-lowered text-quiet hover:text-normal"
-                            }`}
+                            color={active ? "brand" : "neutral"}
+                            variant={active ? "accent" : "filled"}
+                            size="xs"
+                            className="!rounded-full"
                             onClick={() => setCapabilityFilter(opt.value)}
                           >
                             {opt.label}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
                   </div>
 
                   {activeFilterCount > 0 ? (
-                    <button
-                      type="button"
-                      className="text-[12px] font-medium text-quiet hover:text-normal text-left pt-1 border-t border-surface cursor-pointer"
-                      onClick={resetFilters}
-                    >
-                      필터 초기화
-                    </button>
+                    <div className="pt-2 border-t border-surface flex justify-start">
+                      <Button variant="plain" size="xs" onClick={resetFilters}>
+                        필터 초기화
+                      </Button>
+                    </div>
                   ) : null}
                 </div>
-              ) : null}
+              </Popover>
             </div>
           </div>
 
@@ -712,28 +710,6 @@ function PluginsListPage() {
             </div>
           ) : null}
 
-          {/* 조용한 1줄 안내 (데스크톱) + 관리자 전용 조용한 텍스트 액션 */}
-          <div className="hidden md:flex items-center justify-between gap-4 -mt-1.5 text-[12px] text-quiet">
-            <p className="flex items-center gap-1.5 m-0 min-w-0">
-              <Icon name="info" size={13} className="shrink-0 opacity-80" />
-              <span className="truncate">추가된 플러그인은 워크스페이스와 동기화됩니다.</span>
-            </p>
-            {isAdmin ? (
-              <div className="flex items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  className="hover:text-normal transition-colors cursor-pointer"
-                  onClick={() => registerDialogRef.current?.showModal()}
-                >
-                  직접 등록
-                </button>
-                <Link to="/admin/git" className="hover:text-normal transition-colors">
-                  Git 연동
-                </Link>
-              </div>
-            ) : null}
-          </div>
-
           {/* 1회성 OAuth 자격증명 표시 */}
           {issuedOAuth ? (
             <div className="flex flex-col gap-2">
@@ -742,13 +718,9 @@ function PluginsListPage() {
                   <strong className="text-[13px]">
                     &lsquo;{issuedOAuth.title}&rsquo; OAuth 2.0 SSO 클라이언트가 발급되었어요
                   </strong>
-                  <button
-                    type="button"
-                    className="text-[12px] font-medium hover:underline cursor-pointer shrink-0"
-                    onClick={() => setIssuedOAuth(null)}
-                  >
+                  <Button variant="plain" size="xs" onClick={() => setIssuedOAuth(null)}>
                     닫기
-                  </button>
+                  </Button>
                 </div>
                 <p className="text-[12.5px] m-0 mt-0.5">
                   Client Secret은 보안을 위해 지금 1회만 표시됩니다. 서버 환경변수에 저장해 주세요.
@@ -822,19 +794,21 @@ function PluginsListPage() {
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isReapproval ? (
-                          <button
-                            type="button"
+                          <Button
+                            variant="outlined"
+                            size="xs"
                             disabled={busy}
-                            className="h-7 px-3 rounded-full bg-surface text-normal text-[12px] font-medium hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50"
+                            className="!rounded-full"
                             onClick={() => rejectUpdateMutation.mutate(pending.slug)}
                           >
                             거절
-                          </button>
+                          </Button>
                         ) : null}
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className="h-7 px-3 rounded-full bg-brand text-brand-on-loud text-[12px] font-medium hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                        <Button
+                          color="brand"
+                          size="xs"
+                          loading={busy}
+                          className="!rounded-full"
                           onClick={() =>
                             isReapproval
                               ? approveMutation.mutate(pending)
@@ -842,172 +816,13 @@ function PluginsListPage() {
                           }
                         >
                           {isReapproval ? "변경 재승인" : "설치 · SSO 활성화"}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );
                 })}
               </div>
             </section>
-          ) : null}
-
-          {/* 보더리스 2단 추천 배너 (둘러보기 + 필터 미적용 + featured 존재 시) */}
-          {showFeaturedBanner && featured ? (
-            <>
-              {/* 데스크톱 2단 추천 배너 (P-1) */}
-              <section
-                aria-label="추천 플러그인"
-                className="hidden md:grid rounded-[16px] overflow-hidden grid-cols-[1.15fr_1fr] bg-surface-lowered"
-              >
-                <div
-                  className="relative min-h-[188px] overflow-hidden p-5 flex items-center justify-center"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, color-mix(in oklch, var(--hkui-sys-color-info-fill-quiet) 72%, var(--hkui-sys-color-surface-lowered)) 0%, var(--hkui-sys-color-surface-lowered) 100%)",
-                  }}
-                >
-                  <div
-                    className={
-                      stagePlugins.length <= 2
-                        ? "flex items-center justify-center gap-6"
-                        : "grid grid-cols-3 gap-x-6 gap-y-4 items-center justify-items-center"
-                    }
-                  >
-                    {stagePlugins.map((it, idx) => (
-                      <div
-                        key={it.canonicalKey}
-                        className={`flex items-center justify-center bg-surface rounded-[14px] ${
-                          idx === 0
-                            ? "w-12 h-12 shadow-md ring-2 ring-[var(--hkui-sys-color-brand-fill-loud)]/20 -translate-y-1"
-                            : idx === 1
-                              ? "w-10 h-10 shadow-sm translate-y-1 opacity-95"
-                              : idx === 2
-                                ? "w-11 h-11 shadow-sm -translate-y-0.5 opacity-95"
-                                : idx === 3
-                                  ? "w-10 h-10 shadow-sm translate-x-1 opacity-90"
-                                  : idx === 4
-                                    ? "w-10 h-10 shadow-sm translate-y-1.5 opacity-90"
-                                    : "w-10 h-10 shadow-sm -translate-x-1 opacity-90"
-                        }`}
-                      >
-                        <PluginIconTile
-                          slug={it.slug}
-                          title={it.title}
-                          itemType={it.itemType}
-                          iconUrl={it.iconUrl}
-                          capabilities={it.capabilities}
-                          tags={it.tags}
-                          size="sm"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-6 flex flex-col justify-center gap-2.5 bg-surface-lowered">
-                  <span className="text-[11.5px] font-medium text-quiet">추천</span>
-                  <h2 className="text-[19px] leading-[24px] font-semibold tracking-[-0.02em] text-normal m-0 truncate">
-                    {featured.title}
-                  </h2>
-                  <p className="text-[12.5px] leading-[18px] text-quiet break-keep line-clamp-2 m-0">
-                    {featured.description}
-                  </p>
-                  <div className="flex items-center gap-2 pt-1.5">
-                    {featured.installed && featured.hasUi ? (
-                      <Link
-                        to="/apps/$slug"
-                        params={{ slug: featured.slug }}
-                        className="h-8 px-3.5 rounded-full bg-brand text-brand-on-loud text-[12.5px] font-medium inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
-                      >
-                        열기
-                      </Link>
-                    ) : !featured.installed ? (
-                      <button
-                        type="button"
-                        disabled={
-                          installMutation.isPending &&
-                          installMutation.variables?.canonicalKey === featured.canonicalKey
-                        }
-                        className="h-8 px-3.5 rounded-full bg-brand text-brand-on-loud text-[12.5px] font-medium inline-flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
-                        onClick={() => handleRowPlusClick(featured)}
-                      >
-                        + 추가
-                      </button>
-                    ) : null}
-                    <Link
-                      to="/plugins/$slug"
-                      params={{ slug: featured.slug }}
-                      search={{ itemType: featured.itemType }}
-                      className="h-8 px-3.5 rounded-full bg-neutral-quiet hover:bg-surface-active text-normal text-[12.5px] font-medium inline-flex items-center transition-colors"
-                    >
-                      세부정보
-                    </Link>
-                  </div>
-                </div>
-              </section>
-
-              {/* 모바일 컴팩트 추천 카드 (P-1M) */}
-              <section
-                aria-label="추천 플러그인"
-                className="md:hidden rounded-[14px] p-4 flex items-center gap-3.5"
-                style={{
-                  background:
-                    "linear-gradient(135deg, color-mix(in oklch, var(--hkui-sys-color-info-fill-quiet) 58%, var(--hkui-sys-color-surface-lowered)) 0%, var(--hkui-sys-color-surface-lowered) 100%)",
-                }}
-              >
-                <PluginIconTile
-                  slug={featured.slug}
-                  title={featured.title}
-                  itemType={featured.itemType}
-                  iconUrl={featured.iconUrl}
-                  capabilities={featured.capabilities}
-                  tags={featured.tags}
-                  size="md"
-                />
-                <Link
-                  to="/plugins/$slug"
-                  params={{ slug: featured.slug }}
-                  search={{ itemType: featured.itemType }}
-                  className="min-w-0 flex-1"
-                >
-                  <span className="text-[11px] font-medium text-quiet block">추천</span>
-                  <p className="text-[15px] font-semibold text-normal truncate m-0">
-                    {featured.title}
-                  </p>
-                  <p className="text-[12px] text-quiet truncate m-0">{featured.description}</p>
-                </Link>
-                {featured.installed && featured.hasUi ? (
-                  <Link
-                    to="/apps/$slug"
-                    params={{ slug: featured.slug }}
-                    className="h-8 px-3 rounded-full bg-brand text-brand-on-loud text-[12px] font-medium inline-flex items-center shrink-0"
-                  >
-                    열기
-                  </Link>
-                ) : !featured.installed ? (
-                  <button
-                    type="button"
-                    disabled={
-                      installMutation.isPending &&
-                      installMutation.variables?.canonicalKey === featured.canonicalKey
-                    }
-                    className="h-8 px-3 rounded-full bg-brand text-brand-on-loud text-[12px] font-medium shrink-0 cursor-pointer disabled:opacity-50"
-                    onClick={() => handleRowPlusClick(featured)}
-                  >
-                    + 추가
-                  </button>
-                ) : (
-                  <Link
-                    to="/plugins/$slug"
-                    params={{ slug: featured.slug }}
-                    search={{ itemType: featured.itemType }}
-                    className="h-8 px-3 rounded-full bg-surface text-normal text-[12px] font-medium inline-flex items-center shrink-0"
-                  >
-                    보기
-                  </Link>
-                )}
-              </section>
-            </>
           ) : null}
 
           {/* 본문 목록 / 로딩 / 0건 빈 상태 */}
@@ -1021,13 +836,9 @@ function PluginsListPage() {
               title="플러그인 목록을 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
               actions={
-                <button
-                  type="button"
-                  className="cowork-btn-secondary h-9 px-3.5"
-                  onClick={() => void pluginsQuery.refetch()}
-                >
+                <Button variant="outlined" size="s" onClick={() => void pluginsQuery.refetch()}>
                   다시 시도
-                </button>
+                </Button>
               }
             />
           ) : items.length === 0 ? (
@@ -1036,49 +847,32 @@ function PluginsListPage() {
                 kind={hasActiveFilter ? "search" : "empty"}
                 title={
                   hasActiveFilter
-                    ? "조건에 맞는 플러그인이 없어요"
+                    ? "검색 결과가 없어요"
                     : activeTab === "installed"
-                      ? "아직 설치된 플러그인이 없어요"
-                      : "등록된 플러그인이 아직 없어요"
+                      ? "설치된 플러그인이 없어요"
+                      : "등록된 플러그인이 없어요"
                 }
                 description={
                   hasActiveFilter
-                    ? "검색어나 필터 조건을 바꿔 다시 찾아보세요."
+                    ? "검색어나 필터를 바꿔 다시 찾아보세요."
                     : activeTab === "installed"
-                      ? "둘러보기 탭에서 필요한 플러그인을 워크스페이스에 추가해 보세요."
-                      : "Git 저장소를 연동하거나 플러그인을 직접 등록하면 이곳에 표시됩니다."
+                      ? "둘러보기에서 필요한 플러그인을 추가해 보세요."
+                      : "빌더에서 첫 플러그인을 만들어 보세요."
                 }
                 actions={
                   hasActiveFilter ? (
-                    <button
-                      type="button"
-                      className="cowork-btn-secondary h-9 px-3.5"
-                      onClick={resetFilters}
-                    >
+                    <Button variant="outlined" size="s" onClick={resetFilters}>
                       검색 · 필터 초기화
-                    </button>
+                    </Button>
                   ) : activeTab === "installed" ? (
-                    <button
-                      type="button"
-                      className="h-9 px-4 rounded-[8px] bg-brand text-brand-on-loud text-[13px] font-medium hover:opacity-90 cursor-pointer"
-                      onClick={() => switchTab("browse")}
-                    >
+                    <Button color="brand" size="s" onClick={() => switchTab("browse")}>
                       둘러보기로 이동
-                    </button>
-                  ) : isAdmin ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="h-9 px-4 rounded-[8px] bg-brand text-brand-on-loud text-[13px] font-medium hover:opacity-90 cursor-pointer"
-                        onClick={() => registerDialogRef.current?.showModal()}
-                      >
-                        플러그인 등록
-                      </button>
-                      <Link to="/admin/git" className="cowork-btn-secondary h-9 px-3.5">
-                        Git 연동
-                      </Link>
-                    </div>
-                  ) : null
+                    </Button>
+                  ) : (
+                    <Button color="brand" size="s" render={<Link to="/builder" />}>
+                      에이전틱 빌더
+                    </Button>
+                  )
                 }
               />
             </div>
@@ -1090,14 +884,9 @@ function PluginsListPage() {
                   className="flex flex-col gap-2 md:gap-3"
                   data-category={group.category}
                 >
-                  <div>
-                    <h2 className="text-[13.5px] md:text-[14.5px] font-semibold text-normal tracking-[-0.015em] m-0">
-                      {group.meta.label}
-                    </h2>
-                    <p className="hidden md:block text-[12px] text-quiet mt-0.5 mb-0">
-                      {group.meta.description}
-                    </p>
-                  </div>
+                  <h2 className="text-[13.5px] md:text-[14.5px] font-semibold text-normal tracking-[-0.015em] m-0">
+                    {group.meta.label}
+                  </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 md:gap-y-3.5">
                     {group.items.map((plugin) => renderPluginRow(plugin))}
                   </div>
@@ -1108,7 +897,6 @@ function PluginsListPage() {
         </div>
       </div>
 
-      {isAdmin ? <RegisterAppDialog dialogRef={registerDialogRef} /> : null}
     </div>
   );
 }

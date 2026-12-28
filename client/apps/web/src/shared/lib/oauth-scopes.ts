@@ -17,7 +17,7 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   },
   {
     scope: "org:read",
-    label: "조직 멤버 · 팀 트리 읽기",
+    label: "워크스페이스 멤버 · 팀 트리 읽기",
     description: "멤버 목록(이름·이메일·타이틀·상태)과 팀 트리·리더 정보를 조회합니다.",
     icon: "users",
   },
@@ -30,18 +30,18 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   {
     scope: "files:read",
     label: "이 앱의 첨부 파일 읽기",
-    description: "이 인앱에 업로드된 파일과 문서를 조회합니다.",
+    description: "이 앱에 업로드된 파일과 문서를 조회합니다.",
     icon: "folder",
   },
   {
     scope: "files:write",
     label: "이 앱의 첨부 파일 업로드 · 삭제",
-    description: "이 인앱 전용 격리 저장소에 파일을 올리거나 삭제합니다.",
+    description: "이 앱 전용 격리 저장소에 파일을 올리거나 삭제합니다.",
     icon: "upload",
   },
   {
     scope: "ontology:read",
-    label: "조직 지식 허브 읽기",
+    label: "워크스페이스 지식 허브 읽기",
     description: "회사 제품, 정책, 용어 등 온톨로지 정보를 조회합니다.",
     icon: "layers",
   },
@@ -53,7 +53,7 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   },
   {
     scope: "catalog:read",
-    label: "마켓 카탈로그 · 스킬 읽기",
+    label: "플러그인 카탈로그 · 스킬 읽기",
     description: "승인된 스킬, MCP 명세, 번들 목록을 탐색합니다.",
     icon: "grid",
   },

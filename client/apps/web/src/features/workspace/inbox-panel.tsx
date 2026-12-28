@@ -47,10 +47,10 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-inbox-width",
-    defaultWidth: 340,
-    minWidth: 280,
-    maxWidth: 560,
+    storageKey: "cowork:ws:aside-inbox-width:v2",
+    defaultWidth: 560,
+    minWidth: 320,
+    maxWidth: 640,
     edge: "start",
     overlay,
     maxViewportRatio: 0.5,

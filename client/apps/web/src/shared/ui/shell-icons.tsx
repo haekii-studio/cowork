@@ -150,26 +150,3 @@ export function CollapseChevronsIcon({
     </svg>
   );
 }
-
-/**
- * 사이드바 상단 플러그인/빌더와 워크스페이스 메뉴 사이의 짧은 중앙 물결 구분선 (52×8 SVG).
- */
-export function WavyDivider({ className }: { className?: string }) {
-  return (
-    <svg
-      width="52"
-      height="8"
-      viewBox="0 0 52 8"
-      fill="none"
-      className={className ?? "text-[var(--hkui-sys-color-neutral-border-normal)]"}
-      aria-hidden="true"
-    >
-      <path
-        d="M2 4C4.5 1.5 7 1.5 9.5 4C12 6.5 14.5 6.5 17 4C19.5 1.5 22 1.5 24.5 4C27 6.5 29.5 6.5 32 4C34.5 1.5 37 1.5 39.5 4C42 6.5 44.5 6.5 47 4C48.2 2.8 49.4 2.4 50 2.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}

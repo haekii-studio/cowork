@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Badge,
   Button,
@@ -9,11 +9,10 @@ import {
   TableSortButton,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { OntologyNamespace, OntologyStatus } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
-import { isAdminRole } from "@/shared/lib/permissions";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
@@ -81,8 +80,6 @@ type SortOption = (typeof SORT_OPTIONS)[number]["value"];
  * 웹 생성·수정·삭제를 제거하고 관계 그래프, 영향도 분석(ontology_impact), AI/MCP 검색에 집중합니다.
  */
 function OntologyReadOnlyListPage() {
-  const { data: user } = useSuspenseQuery(meQueryOptions());
-  const isAdmin = isAdminRole(user.role);
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -139,21 +136,8 @@ function OntologyReadOnlyListPage() {
       actions={
         <div className="cowork-row" style={{ gap: "8px" }}>
           <Badge variant="outlined" size="xs" className="cowork-desktop-only">
-            Git 읽기 전용
+            읽기 전용
           </Badge>
-          {isAdmin ? (
-            <Button
-              render={<Link to="/admin/git" />}
-              variant="outlined"
-              size="s"
-              className="cowork-header-mobile-circle"
-              aria-label="Git 연동 설정"
-              title="Git 연동 설정"
-              start={<Icon name="git-branch" size={15} />}
-            >
-              <span className="cowork-desktop-only">Git 연동 설정</span>
-            </Button>
-          ) : null}
         </div>
       }
     >
@@ -291,22 +275,12 @@ function OntologyReadOnlyListPage() {
                       description={
                         hasAnyFilter
                           ? "검색어나 분류·상태 필터를 조정해 보세요."
-                          : "Git 연동에서 사내 저장소의 ontology/**/*.yaml 파일을 동기화하면 관계 그래프와 영향도 분석이 활성화됩니다."
+                          : "연결된 플러그인에서 온톨로지 데이터(ontology/**/*.yaml)가 동기화되면 관계 그래프와 영향도 분석이 활성화됩니다."
                       }
                       actions={
                         hasAnyFilter ? (
                           <Button variant="filled" size="s" onClick={resetFilters}>
                             필터 초기화
-                          </Button>
-                        ) : isAdmin ? (
-                          <Button
-                            render={<Link to="/admin/git" />}
-                            color="brand"
-                            variant="accent"
-                            size="s"
-                            start={<Icon name="git-branch" size={15} />}
-                          >
-                            Git 연동 설정
                           </Button>
                         ) : null
                       }

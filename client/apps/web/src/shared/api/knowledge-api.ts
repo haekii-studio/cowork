@@ -1,6 +1,5 @@
 import { apiRequest, buildQueryString } from "./http";
 import type {
-  BrowseGitReposView,
   CatalogItemDetail,
   CatalogItemSummary,
   CatalogItemType,
@@ -11,7 +10,6 @@ import type {
   CatalogRuntime,
   CatalogSkillFileDetail,
   CatalogVisibility,
-  CreatedGitConnectionView,
   CursorSlice,
   FeedLinkPreview,
   FeedMediaAttachment,
@@ -21,10 +19,6 @@ import type {
   FeedReactionSummaryView,
   FeedSourceView,
   FeedVisibility,
-  GitAuthMethod,
-  GitConnectionRepoView,
-  GitConnectionView,
-  GitProvider,
   ImpactReport,
   IncomingSkillFileInput,
   OntologyDomainGroup,
@@ -35,15 +29,12 @@ import type {
   OntologyStatus,
   ProjectContextBindingView,
   RevisionView,
-  RotatedWebhookSecretView,
   SyncFeedResult,
-  SyncGitRepoResultView,
   UploadedMediaView,
-  VerifyGitConnectionResultView,
   YamlImportResult,
 } from "./types";
 
-/** 온톨로지 · 카탈로그 · Git 연동 · 피드 API 묶음입니다. */
+/** 온톨로지 · 카탈로그 · 피드 API 묶음입니다. */
 export const ontologyApi = {
   stats: () => apiRequest<OntologyStatsView>("/api/v1/ontology/stats"),
   list: (params: {
@@ -177,6 +168,8 @@ export const catalogApi = {
     payload: {
       title?: string;
       description?: string;
+      version?: string;
+      homepageUrl?: string | null;
       visibility?: CatalogVisibility;
       runtime?: CatalogRuntime;
       status?: OntologyStatus;
@@ -281,111 +274,6 @@ export const catalogApi = {
     apiRequest<void>(`/api/v1/catalog/feed-sources/${encodeURIComponent(slug)}`, {
       method: "DELETE",
     }),
-};
-
-export const gitApi = {
-  listConnections: () => apiRequest<GitConnectionView[]>("/api/v1/admin/git/connections"),
-  verifyConnection: (payload: {
-    provider: GitProvider;
-    authMethod?: GitAuthMethod;
-    baseUrl?: string;
-    token: string;
-    allowPrivateNetwork?: boolean;
-  }) =>
-    apiRequest<VerifyGitConnectionResultView>("/api/v1/admin/git/connections/verify", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  createConnection: (payload: {
-    name: string;
-    provider: GitProvider;
-    authMethod?: GitAuthMethod;
-    baseUrl?: string;
-    token: string;
-    allowPrivateNetwork?: boolean;
-    appId?: string | null;
-    installationId?: string | null;
-    pollIntervalSeconds?: number;
-    enabled?: boolean;
-  }) =>
-    apiRequest<CreatedGitConnectionView>("/api/v1/admin/git/connections", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateConnection: (
-    id: string,
-    payload: {
-      name?: string;
-      authMethod?: GitAuthMethod;
-      baseUrl?: string;
-      token?: string;
-      allowPrivateNetwork?: boolean;
-      appId?: string | null;
-      installationId?: string | null;
-      pollIntervalSeconds?: number;
-      enabled?: boolean;
-    },
-  ) =>
-    apiRequest<GitConnectionView>(`/api/v1/admin/git/connections/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
-  deleteConnection: (id: string) =>
-    apiRequest<void>(`/api/v1/admin/git/connections/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    }),
-  rotateWebhookSecret: (id: string) =>
-    apiRequest<RotatedWebhookSecretView>(
-      `/api/v1/admin/git/connections/${encodeURIComponent(id)}/rotate-webhook-secret`,
-      { method: "POST" },
-    ),
-  browseRemoteRepos: (
-    id: string,
-    params?: { q?: string; page?: number; perPage?: number },
-  ) =>
-    apiRequest<BrowseGitReposView>(
-      `/api/v1/admin/git/connections/${encodeURIComponent(id)}/remote-repos${buildQueryString(params ?? {})}`,
-    ),
-  addRepo: (
-    connectionId: string,
-    payload: {
-      repoFullName: string;
-      cloneUrl: string;
-      webUrl?: string;
-      defaultBranch?: string;
-      isPrivate?: boolean;
-      syncImmediately?: boolean;
-    },
-  ) =>
-    apiRequest<GitConnectionRepoView>(
-      `/api/v1/admin/git/connections/${encodeURIComponent(connectionId)}/repos`,
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      },
-    ),
-  updateRepo: (
-    connectionId: string,
-    repoId: string,
-    payload: { defaultBranch?: string; enabled?: boolean },
-  ) =>
-    apiRequest<GitConnectionRepoView>(
-      `/api/v1/admin/git/connections/${encodeURIComponent(connectionId)}/repos/${encodeURIComponent(repoId)}`,
-      {
-        method: "PATCH",
-        body: JSON.stringify(payload),
-      },
-    ),
-  removeRepo: (connectionId: string, repoId: string) =>
-    apiRequest<void>(
-      `/api/v1/admin/git/connections/${encodeURIComponent(connectionId)}/repos/${encodeURIComponent(repoId)}`,
-      { method: "DELETE" },
-    ),
-  syncRepo: (repoId: string) =>
-    apiRequest<SyncGitRepoResultView>(
-      `/api/v1/admin/git/repos/${encodeURIComponent(repoId)}/sync`,
-      { method: "POST" },
-    ),
 };
 
 export const feedApi = {

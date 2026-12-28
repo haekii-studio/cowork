@@ -115,11 +115,12 @@ export function ParticipantsPanel({
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-participants-width",
-    defaultWidth: 260,
-    minWidth: 220,
-    maxWidth: 420,
+    storageKey: "cowork:ws:aside-participants-width:v2",
+    defaultWidth: 560,
+    minWidth: 320,
+    maxWidth: 640,
     edge: "start",
+    maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
   const sheetRef = useRef<HTMLDialogElement>(null);
@@ -368,11 +369,12 @@ export function ThreadPanel({
 }: ThreadPanelProps) {
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-thread-width",
-    defaultWidth: 340,
-    minWidth: 280,
-    maxWidth: 560,
+    storageKey: "cowork:ws:aside-thread-width:v2",
+    defaultWidth: 560,
+    minWidth: 320,
+    maxWidth: 640,
     edge: "start",
+    maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
   const [draft, setDraft] = useState("");
@@ -566,11 +568,12 @@ export function SearchPinsPanel({
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-search-width",
-    defaultWidth: 340,
-    minWidth: 280,
-    maxWidth: 560,
+    storageKey: "cowork:ws:aside-search-width:v2",
+    defaultWidth: 560,
+    minWidth: 320,
+    maxWidth: 640,
     edge: "start",
+    maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
   const bookmarks = useSavedBookmarks();
@@ -1056,9 +1059,9 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-artifact-width",
-    defaultWidth: 420,
-    minWidth: 300,
+    storageKey: "cowork:ws:aside-artifact-width:v2",
+    defaultWidth: 560,
+    minWidth: 320,
     maxWidth: 760,
     edge: "start",
     maxViewportRatio: 0.55,

@@ -175,4 +175,48 @@ export default tseslint.config(
   },
   // features 상위 레이어 금지 및 슬라이스 간 깊은 import 금지 (cross-feature는 @/features/<slice> 경유)
   ...featureBoundaryConfigs,
+  // 2·3단계 개편·신규 화면에서 원시 폼/탭/토글 컨트롤 사용 자동 차단 (Haekii UI 사용 강제)
+  {
+    files: [
+      "src/pages/_app/plugins/**/*.{ts,tsx}",
+      "src/pages/_app/builder/**/*.{ts,tsx}",
+      "src/features/plugins/**/*.{ts,tsx}",
+      "src/features/builder/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message:
+            "원시 <select> 대신 @haekii-studio/ui-react <Select> 또는 <Combobox>를 사용하세요.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='textarea']",
+          message: "원시 <textarea> 대신 @haekii-studio/ui-react <Textarea>를 사용하세요.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|color)$/]))",
+          message:
+            "원시 <input> 대신 @haekii-studio/ui-react <TextField>·<Checkbox>·<Switch>를 사용하세요.",
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='button']:has(JSXAttribute[name.name='role'][value.value='switch'])",
+          message: "수제 role=\"switch\" 버튼 대신 @haekii-studio/ui-react <Switch>를 사용하세요.",
+        },
+        {
+          selector: "JSXAttribute[name.name='role'][value.value='tablist']",
+          message:
+            "수동 role=\"tablist\" 대신 @haekii-studio/ui-react <Tabs> 또는 <SegmentedControl>을 사용하세요.",
+        },
+        {
+          selector: "JSXAttribute[name.name='role'][value.value='radiogroup']",
+          message:
+            "수동 role=\"radiogroup\" 대신 @haekii-studio/ui-react <SegmentedControl> 또는 <RadioGroup>을 사용하세요.",
+        },
+      ],
+    },
+  },
 );
