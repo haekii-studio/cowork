@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   calendarEventAttendees,
@@ -107,9 +107,9 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
 
     const ownerPredicates = [
       sql`${calendarEvents.targetUserIdsJson} ?| array[${sql.join(
-        unique.map((id) => sql`${id}`),
+        unique.map((id) => sql`${id}::text`),
         sql`, `,
-      )}]`,
+      )}]::text[]`,
     ];
     if (personalCalIds.length > 0) {
       ownerPredicates.push(inArray(calendarEvents.calendarId, personalCalIds));
@@ -120,11 +120,13 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
 
     const rows = await this.tx
       .current()
-      .select()
+      .select({ event: calendarEvents })
       .from(calendarEvents)
+      .innerJoin(calendars, eq(calendars.id, calendarEvents.calendarId))
       .where(
         and(
           isNull(calendarEvents.deletedAt),
+          isNull(calendars.deletedAt),
           // 타인 비공개 일정은 쿼리 계층에서부터 1차 차단한다.
           ne(calendarEvents.visibility, "private"),
           or(...ownerPredicates),
@@ -136,7 +138,7 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
       )
       .orderBy(asc(calendarEvents.startsAt));
 
-    return rows.map((row) => DrizzleCalendarEventRepository.toDomain(row));
+    return rows.map((row) => DrizzleCalendarEventRepository.toDomain(row.event));
   }
 
   async save(event: CalendarEvent): Promise<void> {
@@ -147,6 +149,7 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
       .onConflictDoUpdate({
         target: calendarEvents.id,
         set: {
+          calendarId: event.calendarId,
           title: event.title,
           description: event.description,
           location: event.location,
@@ -199,6 +202,45 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
           updatedAt: now,
         },
       });
+  }
+
+  async syncAttendees(
+    eventId: string,
+    userIds: ReadonlyArray<string>,
+    now: Date,
+  ): Promise<void> {
+    const unique = Array.from(new Set(userIds.filter(Boolean)));
+    if (unique.length === 0) {
+      await this.tx
+        .current()
+        .delete(calendarEventAttendees)
+        .where(eq(calendarEventAttendees.eventId, eventId));
+      return;
+    }
+
+    await this.tx
+      .current()
+      .delete(calendarEventAttendees)
+      .where(
+        and(
+          eq(calendarEventAttendees.eventId, eventId),
+          notInArray(calendarEventAttendees.userId, unique),
+        ),
+      );
+
+    // 기존 참석자의 RSVP 상태는 유지하고 신규 초대자만 needs_action으로 추가한다.
+    await this.tx
+      .current()
+      .insert(calendarEventAttendees)
+      .values(
+        unique.map((userId) => ({
+          eventId,
+          userId,
+          status: "needs_action" as const,
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoNothing();
   }
 
   async listAttendeesByEventIds(

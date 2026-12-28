@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { calendars } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -92,11 +92,16 @@ export class DrizzleCalendarRepository implements CalendarRepository {
     teamIds: ReadonlyArray<string>;
     isAdmin: boolean;
   }): Promise<Calendar[]> {
-    const scopePredicates = [
+    const scopePredicates: Array<SQL | undefined> = [
       eq(calendars.scopeType, "workspace"),
       eq(calendars.scopeType, "external"),
-      and(eq(calendars.scopeType, "personal"), eq(calendars.ownerUserId, params.userId)),
     ];
+
+    if (params.userId) {
+      scopePredicates.push(
+        and(eq(calendars.scopeType, "personal"), eq(calendars.ownerUserId, params.userId)),
+      );
+    }
 
     if (params.isAdmin) {
       scopePredicates.push(eq(calendars.scopeType, "team"));

@@ -23,6 +23,7 @@ export interface CalendarEventRepository {
   save(event: CalendarEvent): Promise<void>;
   saveMany(events: ReadonlyArray<CalendarEvent>): Promise<void>;
   upsertAttendee(eventId: string, userId: string, status: CalendarAttendeeStatus, now: Date): Promise<void>;
+  syncAttendees(eventId: string, userIds: ReadonlyArray<string>, now: Date): Promise<void>;
   listAttendeesByEventIds(eventIds: ReadonlyArray<string>): Promise<Map<string, CalendarAttendeeRow[]>>;
 }
 

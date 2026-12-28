@@ -210,15 +210,20 @@ export class CalendarService {
 
     return this.tx.inWriteTx(async () => {
       await this.ensureDefaultCalendars(principal.userId, now);
-      const entities = body.prefs.map((item) =>
-        CalendarLayerPref.create({
+      const existingPrefs = await this.layerPrefRepo.listByUserId(principal.userId);
+      const existingByKey = new Map(existingPrefs.map((p) => [p.layerKey, p]));
+      const entities = body.prefs.map((item) => {
+        const prev = existingByKey.get(item.layerKey.trim());
+        // colorToken이 생략(undefined)되면 기존 색상을 유지하고, null 명시 시에만 초기화한다.
+        const nextColor = item.colorToken === undefined ? (prev?.colorToken ?? null) : item.colorToken;
+        return CalendarLayerPref.create({
           userId: principal.userId,
           layerKey: item.layerKey,
           visible: item.visible,
-          colorToken: item.colorToken ?? null,
+          colorToken: nextColor,
           now,
-        }),
-      );
+        });
+      });
       await this.layerPrefRepo.upsertMany(entities);
       return this.buildCalendarLayerViews(principal, teamIds, now);
     });
@@ -263,7 +268,9 @@ export class CalendarService {
       const prefByKey = new Map(prefs.map((p) => [p.layerKey, p]));
 
       const targetCalendars = accessible.filter((cal) => {
-        if (!hasFilter) return true;
+        if (!hasFilter) {
+          return prefByKey.get(Calendar.layerKeyFor(cal.id))?.visible ?? true;
+        }
         return filterTokens.has(cal.id) || filterTokens.has(Calendar.layerKeyFor(cal.id));
       });
       const calendarById = new Map(targetCalendars.map((c) => [c.id, c]));
@@ -423,9 +430,14 @@ export class CalendarService {
 
     // 3. 대한민국 공휴일 내장 레이어
     const holidayPref = data.prefByKey.get(KR_HOLIDAYS_LAYER_KEY);
-    const holidaySelected = !hasFilter || filterTokens.has(KR_HOLIDAYS_LAYER_KEY);
     const includeHolidays =
-      query.includeHolidays && holidaySelected && (hasFilter || (holidayPref?.visible ?? true));
+      query.includeHolidays === false
+        ? false
+        : query.includeHolidays === true
+          ? true
+          : hasFilter
+            ? filterTokens.has(KR_HOLIDAYS_LAYER_KEY)
+            : (holidayPref?.visible ?? true);
     if (includeHolidays) {
       const holidayColor = holidayPref?.colorToken ?? "danger";
       for (const holiday of KoreanHolidayPolicy.listInRange(from, to)) {
@@ -533,6 +545,12 @@ export class CalendarService {
     body: UpdateCalendarEventRequest,
   ): Promise<CalendarEventOccurrenceView> {
     const teamIds = await this.identityFacade.listUserTeamIds(principal.userId);
+    const requestedAttendeeIds =
+      body.attendeeUserIds !== undefined ? Array.from(new Set(body.attendeeUserIds)) : undefined;
+    const validAttendeeUsersMap =
+      requestedAttendeeIds && requestedAttendeeIds.length > 0
+        ? await this.identityFacade.findUsersByIds(requestedAttendeeIds)
+        : new Map<string, UserSummary>();
     const now = this.clock.now();
 
     const { calendar, event, attendeeRows } = await this.tx.inWriteTx(async () => {
@@ -540,17 +558,28 @@ export class CalendarService {
       if (!existing) {
         throw new BusinessException(CalendarErrorCode.EVENT_NOT_FOUND);
       }
-      const cal = await this.calendarRepo.findById(existing.calendarId);
-      if (!cal) {
+      const sourceCal = await this.calendarRepo.findById(existing.calendarId);
+      if (!sourceCal) {
         throw new BusinessException(CalendarErrorCode.CALENDAR_NOT_FOUND);
       }
       if (existing.isReadOnly) {
         throw new BusinessException(CalendarErrorCode.READ_ONLY);
       }
-      CalendarService.assertCanWriteCalendar(cal, principal, teamIds);
+      CalendarService.assertCanWriteCalendar(sourceCal, principal, teamIds);
+
+      let targetCal = sourceCal;
+      if (body.calendarId && body.calendarId !== existing.calendarId) {
+        const foundTarget = await this.calendarRepo.findById(body.calendarId);
+        if (!foundTarget) {
+          throw new BusinessException(CalendarErrorCode.CALENDAR_NOT_FOUND);
+        }
+        CalendarService.assertCanWriteCalendar(foundTarget, principal, teamIds);
+        targetCal = foundTarget;
+      }
 
       existing.update(
         {
+          calendarId: targetCal.id,
           title: body.title,
           description: body.description,
           location: body.location,
@@ -570,8 +599,19 @@ export class CalendarService {
       );
       await this.eventRepo.save(existing);
 
+      if (requestedAttendeeIds !== undefined) {
+        const validAttendeeIds = requestedAttendeeIds.filter((uid) =>
+          validAttendeeUsersMap.has(uid),
+        );
+        await this.eventRepo.syncAttendees(existing.id, validAttendeeIds, now);
+      }
+
       const attendeesMap = await this.eventRepo.listAttendeesByEventIds([existing.id]);
-      return { calendar: cal, event: existing, attendeeRows: attendeesMap.get(existing.id) ?? [] };
+      return {
+        calendar: targetCal,
+        event: existing,
+        attendeeRows: attendeesMap.get(existing.id) ?? [],
+      };
     });
 
     const userMap =
@@ -631,6 +671,10 @@ export class CalendarService {
       if (!cal) {
         throw new BusinessException(CalendarErrorCode.CALENDAR_NOT_FOUND);
       }
+      const existingAttendeesMap = await this.eventRepo.listAttendeesByEventIds([existing.id]);
+      const isInvited = (existingAttendeesMap.get(existing.id) ?? []).some(
+        (row) => row.userId === principal.userId,
+      );
       const canReadCalendar = CalendarService.canReadCalendar(cal, principal, teamIds);
       const canReadEvent = CalendarService.isEventVisibleToPrincipal(
         existing,
@@ -639,7 +683,7 @@ export class CalendarService {
         teamIds,
         isAdmin,
       );
-      if (!canReadCalendar || !canReadEvent) {
+      if (!isInvited && (!canReadCalendar || !canReadEvent)) {
         throw new BusinessException(CalendarErrorCode.FORBIDDEN);
       }
 

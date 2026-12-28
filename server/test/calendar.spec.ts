@@ -4,6 +4,9 @@ import type { Clock } from "../src/shared/domain/clock";
 import { DomainRuleViolation } from "../src/shared/domain/domain-rule-violation";
 import { BusinessException } from "../src/shared/error/business-exception";
 import type { TxManager } from "../src/shared/persistence/tx-manager";
+import {
+  CreateCalendarRequest,
+} from "../src/modules/calendar/application/calendar.requests";
 import { CalendarService } from "../src/modules/calendar/application/calendar.service";
 import { FoundationCalendarController } from "../src/modules/calendar/application/foundation-calendar.controller";
 import { Calendar } from "../src/modules/calendar/domain/calendar";
@@ -150,7 +153,7 @@ function createHarness() {
       [...calendarStore.values()].filter((c) => {
         if (c.deletedAt !== null) return false;
         if (c.scopeType === "workspace" || c.scopeType === "external") return true;
-        if (c.scopeType === "personal") return c.ownerUserId === userId;
+        if (c.scopeType === "personal") return Boolean(userId) && c.ownerUserId === userId;
         if (c.scopeType === "team") {
           return isAdmin || (c.teamId !== null && teamIds.includes(c.teamId));
         }
@@ -222,6 +225,8 @@ function createHarness() {
       );
       return [...eventStore.values()].filter((e) => {
         if (e.deletedAt !== null || e.visibility === "private") return false;
+        const cal = calendarStore.get(e.calendarId);
+        if (!cal || cal.deletedAt !== null) return false;
         const inWindow =
           (e.startsAt < to && e.endsAt > from) || (e.rrule !== null && e.startsAt <= to);
         if (!inWindow) return false;
@@ -241,6 +246,20 @@ function createHarness() {
     },
     upsertAttendee: async (eventId, userId, status) => {
       attendeeStore.set(`${eventId}:${userId}`, { eventId, userId, status });
+    },
+    syncAttendees: async (eventId, userIds) => {
+      const keep = new Set(userIds);
+      for (const [key, row] of attendeeStore.entries()) {
+        if (row.eventId === eventId && !keep.has(row.userId)) {
+          attendeeStore.delete(key);
+        }
+      }
+      for (const userId of keep) {
+        const key = `${eventId}:${userId}`;
+        if (!attendeeStore.has(key)) {
+          attendeeStore.set(key, { eventId, userId, status: "needs_action" });
+        }
+      }
     },
     listAttendeesByEventIds: async (eventIds) => {
       const map = new Map<string, CalendarAttendeeRow[]>();
@@ -706,5 +725,113 @@ describe("통합 캘린더 서비스 · 권한 · 프라이버시 · Foundation 
     await expect(makeGuard(["notifications:write"]).canActivate(fakeExecCtx)).rejects.toThrow(
       BusinessException,
     );
+  });
+
+  it("회귀 검증: calendarIds+includeHolidays 조합, layer_prefs 색상 유지/필터, PATCH calendarId/attendeeUserIds 동기화, 초대 RSVP, countExternalCalendars, teamId:null", async () => {
+    const { service } = createHarness();
+    const { items: aliceCals } = await service.listCalendars(alicePrincipal);
+    const alicePersonal = aliceCals.find((c) => c.scopeType === "personal")!;
+    const devTeamCal = await service.createCalendar(alicePrincipal, {
+      scopeType: "team",
+      teamId: TEAM_DEV_ID,
+      name: "제품팀",
+    });
+
+    // teamId: null 허용 (개인/워크스페이스 생성 요청 DTO)
+    const parsedCreate = CreateCalendarRequest.schema.parse({
+      scopeType: "personal",
+      name: "추가 개인 캘린더",
+      teamId: null,
+    });
+    expect(parsedCreate.teamId).toBeNull();
+
+    // calendarIds 지정 + includeHolidays=true이면 공휴일 반드시 포함
+    const withHolidays = await service.listEvents(alicePrincipal, {
+      from: "2026-02-15T00:00:00Z",
+      to: "2026-03-05T00:00:00Z",
+      calendarIds: [alicePersonal.id],
+      includeHolidays: true,
+      overlayUserIds: [],
+    });
+    expect(withHolidays.items.some((e) => e.scopeType === "holiday" && e.externalId === "2026-02-17")).toBe(true);
+
+    // calendarIds 지정 + includeHolidays=false이면 공휴일 제외
+    const withoutHolidays = await service.listEvents(alicePrincipal, {
+      from: "2026-02-15T00:00:00Z",
+      to: "2026-03-05T00:00:00Z",
+      calendarIds: [alicePersonal.id],
+      includeHolidays: false,
+      overlayUserIds: [],
+    });
+    expect(withoutHolidays.items.some((e) => e.scopeType === "holiday")).toBe(false);
+
+    // layer_prefs: colorToken 생략 시 기존 색상 유지, null 명시 시 초기화, visible=false 미필터 조회 반영
+    await service.updateLayerPrefs(alicePrincipal, {
+      prefs: [{ layerKey: KR_HOLIDAYS_LAYER_KEY, visible: true, colorToken: "warning" }],
+    });
+    const keptColor = await service.updateLayerPrefs(alicePrincipal, {
+      prefs: [{ layerKey: KR_HOLIDAYS_LAYER_KEY, visible: false }],
+    });
+    const holidayAfterHide = keptColor.items.find((c) => c.layerKey === KR_HOLIDAYS_LAYER_KEY)!;
+    expect(holidayAfterHide.visible).toBe(false);
+    expect(holidayAfterHide.colorToken).toBe("warning");
+
+    const clearedColor = await service.updateLayerPrefs(alicePrincipal, {
+      prefs: [{ layerKey: KR_HOLIDAYS_LAYER_KEY, visible: true, colorToken: null }],
+    });
+    expect(clearedColor.items.find((c) => c.layerKey === KR_HOLIDAYS_LAYER_KEY)?.colorToken).toBe("danger");
+
+    // PATCH calendarId 이동 + attendeeUserIds 동기화(기존 RSVP 유지)
+    const createdEv = await service.createEvent(alicePrincipal, {
+      calendarId: alicePersonal.id,
+      title: "1:1 미팅",
+      startsAt: "2026-06-18T02:00:00Z",
+      endsAt: "2026-06-18T03:00:00Z",
+      attendeeUserIds: [BOB_ID],
+    });
+    // 밥은 앨리스 개인 캘린더에 초대된 참석자이므로 RSVP 허용
+    await service.updateRsvp(bobPrincipal, createdEv.eventId, { status: "accepted" });
+
+    // 캘린더 이동 + 참석자에 ADMIN 추가 (밥의 accepted 유지)
+    const movedEv = await service.updateEvent(alicePrincipal, createdEv.eventId, {
+      calendarId: devTeamCal.id,
+      attendeeUserIds: [BOB_ID, ADMIN_ID],
+    });
+    expect(movedEv.calendarId).toBe(devTeamCal.id);
+    expect(movedEv.attendees.find((a) => a.userId === BOB_ID)?.status).toBe("accepted");
+    expect(movedEv.attendees.find((a) => a.userId === ADMIN_ID)?.status).toBe("needs_action");
+
+    // 일반 캘린더 숨김 시 calendarIds 미지정 조회에서도 제외
+    await service.updateLayerPrefs(alicePrincipal, {
+      prefs: [{ layerKey: devTeamCal.layerKey, visible: false }],
+    });
+    const hiddenFiltered = await service.listEvents(alicePrincipal, {
+      from: "2026-06-17T00:00:00Z",
+      to: "2026-06-20T00:00:00Z",
+      calendarIds: [],
+      includeHolidays: undefined,
+      overlayUserIds: [],
+    });
+    expect(hiddenFiltered.items.some((e) => e.eventId === createdEv.eventId)).toBe(false);
+
+    // 외부 캘린더 카운트(빈 userId 안전성)
+    await service.upsertFromFoundation(makeOAuthContext("hr-app", ["calendar:write"]), "hr-1", {
+      title: "전사 워크숍",
+      startsAt: "2026-06-20T00:00:00Z",
+      endsAt: "2026-06-21T00:00:00Z",
+      allDay: true,
+    });
+    await expect(service.countExternalCalendars()).resolves.toBe(1);
+
+    // 소프트 삭제된 캘린더의 일정은 overlay 조회에서도 제외
+    await service.deleteCalendar(alicePrincipal, devTeamCal.id);
+    const overlayAfterDelete = await service.listEvents(bobPrincipal, {
+      from: "2026-06-17T00:00:00Z",
+      to: "2026-06-20T00:00:00Z",
+      calendarIds: [],
+      includeHolidays: false,
+      overlayUserIds: [ALICE_ID],
+    });
+    expect(overlayAfterDelete.items.some((e) => e.eventId === createdEv.eventId)).toBe(false);
   });
 });

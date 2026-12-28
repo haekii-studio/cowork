@@ -116,6 +116,7 @@ export class CalendarEvent {
 
   update(
     patch: {
+      calendarId?: string;
       title?: string;
       description?: string;
       location?: string;
@@ -139,6 +140,7 @@ export class CalendarEvent {
     CalendarEvent.assertTimeRange(nextStartsAt, nextEndsAt, nextAllDay);
 
     this.assign({
+      calendarId: patch.calendarId ?? this.calendarId,
       title: patch.title !== undefined ? CalendarEvent.normalizeTitle(patch.title) : this.title,
       description:
         patch.description !== undefined

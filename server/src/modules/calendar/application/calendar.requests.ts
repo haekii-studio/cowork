@@ -16,7 +16,7 @@ export class CreateCalendarRequest extends createZodDto(
     name: z.string().trim().min(1).max(100),
     description: z.string().trim().max(500).optional(),
     colorToken: colorTokenSchema.optional(),
-    teamId: z.string().uuid().optional(),
+    teamId: z.string().uuid().nullable().optional(),
   }),
 ) {}
 
@@ -54,7 +54,7 @@ export class ListCalendarEventsQuery extends createZodDto(
     includeHolidays: z
       .enum(["true", "false"])
       .optional()
-      .transform((val) => val !== "false"),
+      .transform((val) => (val === undefined ? undefined : val === "true")),
     overlayUserIds: z
       .union([z.string(), z.array(z.string())])
       .optional()
@@ -84,6 +84,7 @@ export class CreateCalendarEventRequest extends createZodDto(
 
 export class UpdateCalendarEventRequest extends createZodDto(
   z.object({
+    calendarId: z.string().uuid().optional(),
     title: z.string().trim().min(1).max(200).optional(),
     description: z.string().max(4000).optional(),
     location: z.string().max(300).optional(),
@@ -98,6 +99,7 @@ export class UpdateCalendarEventRequest extends createZodDto(
     deepLinkPath: z.string().trim().max(500).nullable().optional(),
     targetUserIds: z.array(z.string().uuid()).max(200).optional(),
     targetTeamIds: z.array(z.string().uuid()).max(50).optional(),
+    attendeeUserIds: z.array(z.string().uuid()).max(200).optional(),
   }),
 ) {}
 
