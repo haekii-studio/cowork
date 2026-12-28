@@ -8,6 +8,7 @@ import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storag
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
+import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 import { resolveRoomPref } from "./room-prefs-adapter";
@@ -29,17 +30,6 @@ interface RoomListPaneProps {
   selectedRoomId: string | null;
   onSelectRoom: (roomId: string) => void;
   onOpenNewRoom: (mode?: NewRoomInitialMode) => void;
-}
-
-function DefaultWorkspaceMark() {
-  return (
-    <svg viewBox="0 0 28 28" width="16" height="16" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="10" height="10" rx="3.2" fill="currentColor" />
-      <rect x="15" y="3" width="10" height="10" rx="5" fill="currentColor" opacity="0.68" />
-      <rect x="3" y="15" width="10" height="10" rx="5" fill="currentColor" opacity="0.68" />
-      <rect x="15" y="15" width="10" height="10" rx="3.2" fill="currentColor" />
-    </svg>
-  );
 }
 
 /**
@@ -123,7 +113,7 @@ export function RoomListPane({
                 className="w-5 h-5 object-contain"
               />
             ) : (
-              <DefaultWorkspaceMark />
+              <CoworkBrandMark size={16} />
             )}
           </span>
           <h1 className="text-[19px] font-semibold tracking-[-0.025em] text-normal m-0 truncate">

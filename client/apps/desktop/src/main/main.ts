@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { BrowserWindow, app, session, shell } from "electron";
 import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract";
@@ -58,6 +59,14 @@ function resolveStaticRootDir(): string {
   return path.resolve(__dirname, "../../web/dist");
 }
 
+function resolveAppIconPath(): string | undefined {
+  const candidates = [
+    path.join(resolveStaticRootDir(), "brand", "default-icon-512.png"),
+    path.resolve(__dirname, "../../web/public/brand/default-icon-512.png"),
+  ];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
 function updateMacTrafficLights(win: BrowserWindow): void {
   if (process.platform !== "darwin" || win.isDestroyed()) return;
   const zoomFactor = win.webContents.getZoomFactor() || 1;
@@ -82,6 +91,7 @@ function createMainWindow(): BrowserWindow {
 
   const isMac = process.platform === "darwin";
   const isLinux = process.platform === "linux";
+  const appIconPath = resolveAppIconPath();
 
   const win = new BrowserWindow({
     x: bounds.x,
@@ -93,6 +103,7 @@ function createMainWindow(): BrowserWindow {
     show: false,
     backgroundColor: "#14161b",
     title: "Cowork",
+    ...(appIconPath && !isMac ? { icon: appIconPath } : {}),
     titleBarStyle: isMac ? "hiddenInset" : "hidden",
     ...(isMac
       ? {}
@@ -237,6 +248,12 @@ if (gotSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     const userDataDir = app.getPath("userData");
+    if (process.platform === "darwin" && !app.isPackaged) {
+      const dockIconPath = resolveAppIconPath();
+      if (dockIconPath) {
+        app.dock?.setIcon(dockIconPath);
+      }
+    }
     const catalogStore = new SecureCatalogStore(userDataDir);
     const providerStore = new ProviderStore(userDataDir);
     const processTracker = new ProcessTreeTracker();

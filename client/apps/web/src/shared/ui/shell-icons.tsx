@@ -3,24 +3,30 @@ interface ShellIconProps {
   className?: string;
 }
 
+interface CoworkBrandMarkProps {
+  size?: number | "full";
+  className?: string;
+}
+
 /**
- * 기본 Cowork 브랜드 로고 마크 (커스텀 로고가 없을 때 40px 통합 바 및 모바일 홈에 표시).
+ * 기본 Cowork 브랜드 로고 마크 (시안 C 2×2 모듈러 허브 심볼).
+ * 커스텀 로고가 없을 때 40px 통합 바, 설정, 진입 화면, 모바일 홈 등에 공용으로 사용합니다.
  */
-export function CoworkBrandMark({ size = 16, className }: ShellIconProps) {
+export function CoworkBrandMark({ size = 16, className }: CoworkBrandMarkProps) {
+  const dim = size === "full" ? undefined : size;
   return (
     <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
+      width={dim}
+      height={dim}
+      viewBox="0 0 64 64"
       fill="none"
       className={className ? `shrink-0 ${className}` : "shrink-0"}
       aria-hidden="true"
     >
-      <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" />
-      <path
-        d="M8.5 12C8.5 10.067 10.067 8.5 12 8.5H15.5V12C15.5 13.933 13.933 15.5 12 15.5C10.067 15.5 8.5 13.933 8.5 12Z"
-        fill="var(--hkui-sys-color-surface-default)"
-      />
+      <rect x="4" y="4" width="26" height="26" rx="3" fill="currentColor" />
+      <circle cx="47" cy="17" r="13" fill="currentColor" />
+      <rect x="4" y="34" width="26" height="26" rx="3" fill="currentColor" />
+      <rect x="34" y="34" width="26" height="26" rx="3" fill="currentColor" />
     </svg>
   );
 }

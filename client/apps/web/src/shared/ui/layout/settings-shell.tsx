@@ -7,6 +7,7 @@ import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
 import { isDesktopRuntime, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
+import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 import {
   ACCOUNT_NAV_ITEMS,
   ADMIN_NAV_GROUPS,
@@ -22,32 +23,6 @@ interface SettingsShellProps {
   pathname: string;
   searchStr: string;
   children: ReactNode;
-}
-
-function DefaultCoworkGlyph({ size = 20 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className="shrink-0"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="11" height="11" rx="3.5" fill="currentColor" />
-      <rect
-        x="10"
-        y="10"
-        width="11"
-        height="11"
-        rx="3.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="var(--hkui-sys-color-surface-default)"
-        fillOpacity="0.88"
-      />
-    </svg>
-  );
 }
 
 /**
@@ -206,7 +181,7 @@ export function SettingsShell({
                 className="w-5 h-5 rounded-[4px] object-contain shrink-0"
               />
             ) : (
-              <DefaultCoworkGlyph size={20} />
+              <CoworkBrandMark size={20} className="text-normal" />
             )}
             <span className="truncate">{branding.name}</span>
           </div>
