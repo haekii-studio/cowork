@@ -16,6 +16,7 @@ export type OAuthScope =
   | "identity:read"
   | "org:read"
   | "notifications:write"
+  | "calendar:write"
   | "files:read"
   | "files:write"
   | "ontology:read"
@@ -27,6 +28,7 @@ export const ALL_OAUTH_SCOPES: readonly OAuthScope[] = [
   "identity:read",
   "org:read",
   "notifications:write",
+  "calendar:write",
   "files:read",
   "files:write",
   "ontology:read",
@@ -121,6 +123,12 @@ export interface GroupSummary {
   description: string;
 }
 
+export interface TeamSummary {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 export interface AiQuotaCheckResult {
   monthKey: string;
   billingSource: BillingSource;
@@ -188,6 +196,8 @@ export interface IdentityFacade {
   listUserRoleSlugs(userId: string): Promise<string[]>;
   listRoleMemberUserIds(roleIds: ReadonlyArray<string>): Promise<string[]>;
   listTeamMemberUserIds(teamIds: ReadonlyArray<string>): Promise<string[]>;
+  listUserTeamIds(userId: string): Promise<string[]>;
+  listAllTeams(): Promise<TeamSummary[]>;
   /** @deprecated listUserRoleIds의 하위 호환 별칭입니다. */
   listUserGroupIds(userId: string): Promise<string[]>;
   /** @deprecated listUserRoleSlugs의 하위 호환 별칭입니다. */

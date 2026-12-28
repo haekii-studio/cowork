@@ -9,7 +9,7 @@ import { Team } from "../../domain/team/team";
 import { TeamHierarchyPolicy } from "../../domain/team/team-hierarchy.policy";
 import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
 import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
-import type { AuthPrincipal } from "../../identity.facade";
+import type { AuthPrincipal, TeamSummary } from "../../identity.facade";
 import { IdentityErrorCode } from "../identity.error-code";
 import { IDENTITY_QUERY_TOKEN, type IdentityQuery } from "../identity.query";
 import type {
@@ -193,6 +193,17 @@ export class TeamService {
       for (const row of rows) unique.add(row.userId);
     }
     return Array.from(unique);
+  }
+
+  async listUserTeamIds(userId: string): Promise<string[]> {
+    if (!userId) return [];
+    const rows = await this.tx.inReadTx(() => this.teamRepo.listMembershipsByUserId(userId));
+    return Array.from(new Set(rows.map((r) => r.teamId)));
+  }
+
+  async listAllTeams(): Promise<TeamSummary[]> {
+    const activeTeams = await this.tx.inReadTx(() => this.teamRepo.listActive());
+    return activeTeams.map((t) => ({ id: t.id, slug: t.slug, name: t.name }));
   }
 
   /**

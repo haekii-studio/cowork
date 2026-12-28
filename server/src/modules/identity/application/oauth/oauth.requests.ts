@@ -5,6 +5,7 @@ export const oauthScopeSchema = z.enum([
   "identity:read",
   "org:read",
   "notifications:write",
+  "calendar:write",
   "files:read",
   "files:write",
   "ontology:read",

@@ -35,6 +35,7 @@ export {
   type ProjectVisibility,
   type ProvisionedOAuthClient,
   type RoleSummary,
+  type TeamSummary,
   type UserRole,
   type UserSummary,
 } from "./identity.facade";
