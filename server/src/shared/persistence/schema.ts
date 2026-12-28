@@ -567,6 +567,12 @@ export const catalogItems = pgTable(
       .notNull()
       .default("org")
       .$type<"official" | "org" | "external">(),
+    pluginCategory: text("plugin_category")
+      .notNull()
+      .default("general")
+      .$type<"dev" | "collab" | "general">(),
+    isFeatured: boolean("is_featured").notNull().default(false),
+    contextTokenEstimate: integer("context_token_estimate"),
     audience: text("audience").notNull().default("all").$type<"dev" | "ops" | "docs" | "all">(),
     runtime: text("runtime")
       .notNull()
@@ -601,6 +607,9 @@ export const catalogItems = pgTable(
       .where(sql`${t.deletedAt} IS NULL`),
     index("idx_catalog_items_type_vis_status")
       .on(t.itemType, t.visibility, t.status)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_catalog_items_plugin_category")
+      .on(t.pluginCategory, t.isFeatured)
       .where(sql`${t.deletedAt} IS NULL`),
     index("idx_catalog_items_title_trgm")
       .using("gin", t.title.op("gin_trgm_ops"))
@@ -998,13 +1007,19 @@ export const assistantEquipments = pgTable(
     profileId: uuid("profile_id")
       .notNull()
       .references(() => assistantProfiles.id, { onDelete: "cascade" }),
-    itemType: text("item_type").notNull().$type<"skill" | "mcp">(),
+    itemType: text("item_type").notNull().$type<"skill" | "mcp" | "app" | "guide" | "bundle">(),
     canonicalKey: text("canonical_key").notNull(),
     enabled: boolean("enabled").notNull().default(true),
+    permissionMode: text("permission_mode")
+      .notNull()
+      .default("ask_write")
+      .$type<"read_only" | "ask_write" | "auto_allow">(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("uq_assistant_equipments_profile_key").on(t.profileId, t.canonicalKey),
+    index("idx_assistant_equipments_canonical_key").on(t.canonicalKey),
   ],
 );
 

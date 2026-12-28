@@ -9,7 +9,8 @@ export interface AgentCoreConnections {
   feed: boolean;
   memory: boolean;
 }
-export type AssistantEquipmentType = "skill" | "mcp";
+export type AssistantEquipmentType = "skill" | "mcp" | "app" | "guide" | "bundle";
+export type AssistantPermissionMode = "read_only" | "ask_write" | "auto_allow";
 export type AssistantMemoryCategory = "preference" | "fact" | "workflow" | "project";
 export type AssistantApprovalStatus = "pending" | "executed" | "rejected" | "failed";
 

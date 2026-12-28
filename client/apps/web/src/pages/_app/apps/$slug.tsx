@@ -189,8 +189,8 @@ function ExternalAppFullbleedPage() {
       <header className="relative flex md:hidden h-12 px-3 bg-surface-raised border-b border-surface items-center justify-between shrink-0 z-20 gap-2">
         <div className="flex items-center gap-1 min-w-0">
           <Link
-            to="/explore"
-            aria-label="앱 목록으로 돌아가기"
+            to="/plugins"
+            aria-label="플러그인 목록으로 돌아가기"
             className="w-8 h-8 rounded-full inline-flex items-center justify-center text-normal hover:bg-surface-hover active:bg-surface-active shrink-0"
           >
             <Icon name="arrow-left" size={18} />
@@ -236,12 +236,12 @@ function ExternalAppFullbleedPage() {
         {switcherOpen ? (
           <div className="absolute left-3 top-11 w-[220px] cowork-menu-popover z-30">
             <Link
-              to="/explore"
+              to="/plugins"
               className="cowork-menu-item"
               onClick={() => setSwitcherOpen(false)}
             >
               <Icon name="widget-4" size={15} className="text-quiet" />
-              <span>전체 제품 보기</span>
+              <span>전체 플러그인 보기</span>
             </Link>
             {allApps.length > 0 ? <div className="h-px bg-[var(--hkui-sys-color-surface-border)] my-1 mx-1.5" /> : null}
             {allApps.map((item) => (
@@ -278,8 +278,8 @@ function ExternalAppFullbleedPage() {
               title="외부 제품을 불러오지 못했어요"
               description="제품이 등록되어 있는지, 접근 권한이 있는지 확인해 주세요."
               actions={
-                <Link to="/explore" className="cowork-btn-secondary">
-                  제품 목록으로 이동
+                <Link to="/plugins" className="cowork-btn-secondary">
+                  플러그인 목록으로 이동
                 </Link>
               }
             />

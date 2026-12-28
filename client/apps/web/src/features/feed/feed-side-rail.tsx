@@ -158,7 +158,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         }
         footer={
           <Button
-            render={<Link to="/catalog" />}
+            render={<Link to="/plugins" />}
             variant="plain"
             size="xs"
             end={<Icon name="arrow-right" size={13} />}
@@ -173,8 +173,9 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
               <div key={item.id} className="cowork-row-between">
                 <div style={{ minWidth: 0 }}>
                   <Link
-                    to="/catalog/$itemType/$slug"
-                    params={{ itemType: item.itemType, slug: item.slug }}
+                    to="/plugins/$slug"
+                    params={{ slug: item.slug }}
+                    search={{ itemType: item.itemType }}
                     style={{
                       color: "var(--hkui-sys-color-text-link)",
                       fontWeight: 600,

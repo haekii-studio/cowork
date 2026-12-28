@@ -3,6 +3,13 @@ import type { AuthPrincipal } from "../identity";
 import type { OntologyStatus } from "../ontology";
 
 export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle" | "app";
+export type PluginCategory = "dev" | "collab" | "general";
+export type PluginCapability = "ui" | "mcp" | "a2ui" | "skill";
+export type PluginInstallStatus =
+  | "not_installed"
+  | "installed"
+  | "pending_install"
+  | "pending_reapproval";
 export type CatalogVisibility = "public" | "org_private";
 export type CatalogOrigin = "local" | "synced";
 export type CatalogSourceOrigin = "official" | "org" | "external";
@@ -168,7 +175,21 @@ export interface CreatedProposalResult {
   createdAt: string;
 }
 
+export interface ResolvedPluginInfo {
+  id: string;
+  slug: string;
+  itemType: CatalogItemType;
+  canonicalKey: string;
+  title: string;
+  mcpUrl: string | null;
+  installed: boolean;
+}
+
 export interface CatalogFacade {
+  resolvePluginBySlug(
+    slug: string,
+    itemType?: CatalogItemType,
+  ): Promise<ResolvedPluginInfo | null>;
   searchCatalog(
     params: CatalogSearchParams,
     principal: AuthPrincipal,

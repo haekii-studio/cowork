@@ -4,6 +4,7 @@ export {
   type AssistantEquipmentType,
   type AssistantFacade,
   type AssistantMemoryCategory,
+  type AssistantPermissionMode,
   type AssistantScope,
   type AssistantToolCallRecord,
   type BotExtraTool,

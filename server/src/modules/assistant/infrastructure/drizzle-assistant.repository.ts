@@ -10,7 +10,11 @@ import {
   assistantThreads,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
-import type { AssistantEquipmentType, AssistantScope } from "../assistant.facade";
+import type {
+  AssistantEquipmentType,
+  AssistantPermissionMode,
+  AssistantScope,
+} from "../assistant.facade";
 import type {
   AssistantRepository,
   StoredAssistantEquipment,
@@ -112,6 +116,21 @@ export class DrizzleAssistantRepository implements AssistantRepository {
     );
   }
 
+  async listOrgProfiles(): Promise<AssistantProfile[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(assistantProfiles)
+      .where(and(eq(assistantProfiles.scope, "org"), isNull(assistantProfiles.deletedAt)))
+      .orderBy(desc(assistantProfiles.isDefault), asc(assistantProfiles.createdAt));
+    return rows.map((row) =>
+      AssistantProfile.reconstitute({
+        ...row,
+        coreConnections: row.coreConnectionsJson,
+      }),
+    );
+  }
+
   async saveProfile(profile: AssistantProfile): Promise<void> {
     await this.tx
       .current()
@@ -180,6 +199,15 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .orderBy(asc(assistantEquipments.createdAt));
   }
 
+  async listEquipmentsByCanonicalKey(canonicalKey: string): Promise<StoredAssistantEquipment[]> {
+    return this.tx
+      .current()
+      .select()
+      .from(assistantEquipments)
+      .where(eq(assistantEquipments.canonicalKey, canonicalKey))
+      .orderBy(asc(assistantEquipments.createdAt));
+  }
+
   async listEquipmentsByProfileIds(
     profileIds: ReadonlyArray<string>,
   ): Promise<Map<string, StoredAssistantEquipment[]>> {
@@ -205,8 +233,12 @@ export class DrizzleAssistantRepository implements AssistantRepository {
     profileId: string;
     itemType: AssistantEquipmentType;
     canonicalKey: string;
+    enabled?: boolean;
+    permissionMode?: AssistantPermissionMode;
     now: Date;
   }): Promise<void> {
+    const enabled = params.enabled ?? true;
+    const permissionMode = params.permissionMode ?? "ask_write";
     await this.tx
       .current()
       .insert(assistantEquipments)
@@ -215,12 +247,19 @@ export class DrizzleAssistantRepository implements AssistantRepository {
         profileId: params.profileId,
         itemType: params.itemType,
         canonicalKey: params.canonicalKey,
-        enabled: true,
+        enabled,
+        permissionMode,
         createdAt: params.now,
+        updatedAt: params.now,
       })
       .onConflictDoUpdate({
         target: [assistantEquipments.profileId, assistantEquipments.canonicalKey],
-        set: { enabled: true },
+        set: {
+          itemType: params.itemType,
+          enabled,
+          permissionMode,
+          updatedAt: params.now,
+        },
       });
   }
 

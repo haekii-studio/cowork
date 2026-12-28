@@ -209,8 +209,10 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
             .map((id) => (id === hqBot.id ? hqBot : id === personalBot.id ? personalBot : null))
             .filter((p): p is AssistantProfile => Boolean(p)),
         listAccessibleProfiles: async () => [personalBot, hqBot],
+        listOrgProfiles: async () => [hqBot],
         saveProfile: async () => undefined,
         listEquipments: async () => [],
+        listEquipmentsByCanonicalKey: async () => [],
         listEquipmentsByProfileIds: async () => new Map(),
         upsertEquipment: async () => undefined,
         removeEquipment: async () => false,

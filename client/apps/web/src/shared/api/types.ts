@@ -1633,3 +1633,123 @@ export interface SyncGitRepoResultView {
   summary: GitRepoSyncSummary;
   warnings: string[];
 }
+
+// ============================================================================
+// 통합 플러그인 카탈로그 & 에이전트 N:M 연결 타입 (ADR-0014)
+// ============================================================================
+
+export type PluginCategory = "dev" | "collab" | "general";
+export type PluginCapability = "ui" | "mcp" | "a2ui" | "skill";
+export type PluginInstallStatus =
+  | "not_installed"
+  | "installed"
+  | "pending_install"
+  | "pending_reapproval";
+export type PluginPermissionMode = "read_only" | "ask_write" | "auto_allow";
+export type PluginTab = "browse" | "installed";
+export type PluginSourceFilter = "all" | CatalogSourceOrigin;
+export type PluginCategoryFilter = "all" | PluginCategory;
+export type PluginCapabilityFilter = "all" | PluginCapability;
+
+export interface PluginListParams {
+  tab?: PluginTab;
+  q?: string;
+  category?: PluginCategoryFilter;
+  capability?: PluginCapabilityFilter;
+  source?: PluginSourceFilter;
+}
+
+export interface PluginSummaryView {
+  id: string;
+  slug: string;
+  itemType: CatalogItemType;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  category: PluginCategory;
+  isFeatured: boolean;
+  sourceOrigin: CatalogSourceOrigin;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  capabilities: PluginCapability[];
+  contextTokenEstimate: number | null;
+  installed: boolean;
+  installStatus: PluginInstallStatus;
+  hasUi: boolean;
+  launchUrl: string | null;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  authMode: AppAuthMode | null;
+  sourceDisconnected: boolean;
+  sourceDisconnectedReason: string | null;
+  favorited: boolean;
+  updatedAt: string;
+}
+
+export interface PluginConnectionSummary {
+  connected: boolean;
+  label: string;
+  detail: string | null;
+}
+
+export interface PluginDetailView extends PluginSummaryView {
+  visibility: CatalogVisibility;
+  runtime: CatalogRuntime;
+  status: OntologyStatus;
+  screenshots: string[];
+  contentBody: string | null;
+  sourcePath: string | null;
+  allowedOrigins: string[];
+  oauthClientId: string | null;
+  requestedScopes: OAuthScope[];
+  allowedRoleIds: string[];
+  pendingManifest: PendingAppManifestUpdate | null;
+  refs: Array<{ targetEntityKey: string; refField: string }>;
+  files: CatalogSkillFileSummary[];
+  bundleMembers: CatalogItemSummary[];
+  connectionSummary: PluginConnectionSummary;
+  createdAt: string;
+}
+
+export interface PluginListView {
+  featured: PluginSummaryView | null;
+  items: PluginSummaryView[];
+  pendingApprovalCount: number;
+  counts: {
+    all: number;
+    installed: number;
+  };
+}
+
+export interface InstallPluginResultView {
+  plugin: PluginDetailView;
+  oauthCredentials: {
+    clientId: string;
+    clientSecret: string;
+  } | null;
+}
+
+export interface PluginAgentBindingView {
+  agentId: string;
+  name: string;
+  handle: string | null;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarStyle: "3d" | "2d" | "pixel";
+  avatarUrl: string | null;
+  avatarDominantColor: string | null;
+  enabled: boolean;
+  permissionMode: PluginPermissionMode;
+  updatedAt: string | null;
+}
+
+export interface PluginAgentBindingsView {
+  pluginSlug: string;
+  canonicalKey: string;
+  itemType: CatalogItemType;
+  canManage: boolean;
+  agents: PluginAgentBindingView[];
+}

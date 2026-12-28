@@ -13,11 +13,9 @@ export type DenNavPath =
   | "/messages"
   | "/inbox"
   | "/org"
-  | "/explore"
+  | "/plugins"
   | "/builder"
-  | "/notifications"
   | "/ontology"
-  | "/catalog"
   | "/account"
   | "/account/profile"
   | "/account/notifications"
@@ -68,7 +66,7 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
     id: "ws-inbox",
     to: "/inbox",
-    matchPaths: ["/inbox", "/notifications"],
+    matchPaths: ["/inbox"],
     label: "알림",
     shortLabel: "알림",
     description: "받은함 · 승인 요청 · 멘션 · 외부 제품 알림 · 저장됨",
@@ -95,8 +93,8 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   },
   {
     id: "ws-apps",
-    to: "/explore",
-    matchPaths: ["/explore", "/apps", "/catalog"],
+    to: "/plugins",
+    matchPaths: ["/plugins", "/apps"],
     label: "플러그인",
     shortLabel: "플러그인",
     description: "설치된 플러그인 실행 · 둘러보기",

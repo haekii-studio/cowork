@@ -1,3 +1,4 @@
+import type { AssistantPermissionMode } from "../assistant.facade";
 import type { AgentRuntimeTool } from "./agent-runtime.port";
 
 export interface RemoteMcpTarget {
@@ -6,6 +7,7 @@ export interface RemoteMcpTarget {
   transport: "http" | "sse";
   url: string;
   headers?: Record<string, string>;
+  permissionMode?: AssistantPermissionMode;
 }
 
 export interface RemoteMcpConnectionWarning {

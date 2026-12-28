@@ -81,9 +81,7 @@ export function WorkspaceSidebar({
 
   const isPluginsActive =
     !activeAppSlug &&
-    (pathname === "/explore" ||
-      pathname === "/catalog" ||
-      pathname.startsWith("/catalog/"));
+    (pathname === "/plugins" || pathname.startsWith("/plugins/"));
   const isBuilderActive = pathname === "/builder" || pathname.startsWith("/builder/");
   const isMembersActive = pathname === "/org" || pathname.startsWith("/org/");
 
@@ -157,7 +155,7 @@ export function WorkspaceSidebar({
             aria-current={isPluginsActive ? "page" : undefined}
           >
             <Link
-              to="/explore"
+              to="/plugins"
               className="flex items-center gap-2.5 min-w-0 flex-1 h-full"
               aria-current={isPluginsActive ? "page" : undefined}
             >
@@ -198,7 +196,8 @@ export function WorkspaceSidebar({
                 aria-label="플러그인 메뉴"
               >
                 <Link
-                  to="/catalog"
+                  to="/plugins"
+                  search={{ tab: "browse" }}
                   className="cowork-menu-item"
                   role="menuitem"
                   onClick={() => setPluginMenuOpen(false)}
@@ -207,7 +206,8 @@ export function WorkspaceSidebar({
                   <span>플러그인 둘러보기</span>
                 </Link>
                 <Link
-                  to="/explore"
+                  to="/plugins"
+                  search={{ tab: "installed" }}
                   className="cowork-menu-item"
                   role="menuitem"
                   onClick={() => setPluginMenuOpen(false)}

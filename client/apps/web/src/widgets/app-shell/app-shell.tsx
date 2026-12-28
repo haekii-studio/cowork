@@ -114,13 +114,7 @@ export function AppShell({ user, children }: AppShellProps) {
     return slug || null;
   }, [pathname]);
 
-  const isFullbleedExternalApp = Boolean(activeAppSlug);
-  const isExploreAppOpen = useMemo(() => {
-    if (pathname !== "/explore") return false;
-    const params = new URLSearchParams(searchStr);
-    return Boolean(params.get("app")?.trim());
-  }, [pathname, searchStr]);
-  const isViewingExternalApp = isFullbleedExternalApp || isExploreAppOpen;
+  const isViewingExternalApp = Boolean(activeAppSlug);
 
   const appsQuery = useQuery({
     queryKey: coworkQueryKeys.apps,

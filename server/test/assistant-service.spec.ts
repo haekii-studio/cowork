@@ -128,10 +128,16 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
           .filter((p): p is AssistantProfile => Boolean(p && p.deletedAt === null)),
       listAccessibleProfiles: async (userId) =>
         Array.from(profiles.values()).filter((p) => p.canBeReadBy(userId)),
+      listOrgProfiles: async () =>
+        Array.from(profiles.values()).filter((p) => p.scope === "org" && p.deletedAt === null),
       saveProfile: async (p) => {
         profiles.set(p.id, p);
       },
       listEquipments: async (profileId) => equipments.get(profileId) ?? [],
+      listEquipmentsByCanonicalKey: async (canonicalKey) =>
+        Array.from(equipments.values())
+          .flat()
+          .filter((e) => e.canonicalKey === canonicalKey),
       listEquipmentsByProfileIds: async (profileIds) => {
         const map = new Map<string, StoredAssistantEquipment[]>();
         for (const id of profileIds) {
@@ -141,14 +147,21 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       },
       upsertEquipment: async (params) => {
         const list = equipments.get(params.profileId) ?? [];
-        if (!list.some((e) => e.canonicalKey === params.canonicalKey)) {
+        const existing = list.find((e) => e.canonicalKey === params.canonicalKey);
+        if (existing) {
+          existing.enabled = params.enabled ?? true;
+          existing.permissionMode = params.permissionMode ?? existing.permissionMode;
+          existing.updatedAt = params.now;
+        } else {
           list.push({
             id: params.id,
             profileId: params.profileId,
             itemType: params.itemType,
             canonicalKey: params.canonicalKey,
-            enabled: true,
+            enabled: params.enabled ?? true,
+            permissionMode: params.permissionMode ?? "ask_write",
             createdAt: params.now,
+            updatedAt: params.now,
           });
         }
         equipments.set(params.profileId, list);
@@ -362,6 +375,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
     };
 
     const catalog: CatalogFacade = {
+      resolvePluginBySlug: async () => null,
       searchCatalog: async () => ({ items: [], nextCursor: null }),
       getSkillDetail: async (slug) => {
         if (slug === "coding-only") {

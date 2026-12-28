@@ -1,5 +1,6 @@
 import type {
   AssistantEquipmentType,
+  AssistantPermissionMode,
   AssistantScope,
   AssistantToolCallRecord,
 } from "../assistant.facade";
@@ -28,7 +29,9 @@ export interface StoredAssistantEquipment {
   itemType: AssistantEquipmentType;
   canonicalKey: string;
   enabled: boolean;
+  permissionMode: AssistantPermissionMode;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface AssistantRepository {
@@ -36,9 +39,11 @@ export interface AssistantRepository {
   findProfileById(profileId: string): Promise<AssistantProfile | null>;
   findProfilesByIds(profileIds: ReadonlyArray<string>): Promise<AssistantProfile[]>;
   listAccessibleProfiles(userId: string): Promise<AssistantProfile[]>;
+  listOrgProfiles(): Promise<AssistantProfile[]>;
   saveProfile(profile: AssistantProfile): Promise<void>;
 
   listEquipments(profileId: string): Promise<StoredAssistantEquipment[]>;
+  listEquipmentsByCanonicalKey(canonicalKey: string): Promise<StoredAssistantEquipment[]>;
   listEquipmentsByProfileIds(
     profileIds: ReadonlyArray<string>,
   ): Promise<Map<string, StoredAssistantEquipment[]>>;
@@ -47,6 +52,8 @@ export interface AssistantRepository {
     profileId: string;
     itemType: AssistantEquipmentType;
     canonicalKey: string;
+    enabled?: boolean;
+    permissionMode?: AssistantPermissionMode;
     now: Date;
   }): Promise<void>;
   removeEquipment(profileId: string, canonicalKey: string): Promise<boolean>;

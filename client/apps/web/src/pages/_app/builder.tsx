@@ -38,7 +38,7 @@ function BuilderPlaceholderPage() {
           description="플러그인 제작, 연결 테스트 디버거, 로컬 에이전트 가이드가 다음 단계에서 열립니다. 지금은 둘러보기에서 설치된 플러그인을 확인해 보세요."
           actions={
             <>
-              <Button color="brand" size="s" render={<Link to="/catalog" />}>
+              <Button color="brand" size="s" render={<Link to="/plugins" />}>
                 플러그인 둘러보기
               </Button>
               <Button variant="outlined" size="s" render={<Link to="/" />}>

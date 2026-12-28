@@ -66,6 +66,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
     mutationFn: coworkApi.apps.register,
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot });
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps });
       setRegistered(res);
@@ -264,13 +265,14 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
               start={<Icon name="compass" size={15} />}
               render={
                 <Link
-                  to="/explore"
-                  search={{ app: registered.app.slug }}
+                  to="/plugins/$slug"
+                  params={{ slug: registered.app.slug }}
+                  search={{ itemType: "app" }}
                   onClick={() => dialogRef.current?.close()}
                 />
               }
             >
-              탐색에서 바로 열기
+              플러그인 상세 보기
             </Button>
           </div>
         </div>
@@ -497,7 +499,7 @@ export function RegisterAppDialog({ dialogRef }: RegisterAppDialogProps) {
                     checked={installForOrg}
                     onChange={(e) => setInstallForOrg(e.target.checked)}
                   />
-                  <span>등록 즉시 조직 전체에 설치</span>
+                  <span>등록 즉시 워크스페이스 전체에 설치</span>
                 </label>
                 {installForOrg ? (
                   <label className="cowork-row" style={{ gap: "8px", fontSize: "var(--hkui-sys-font-size-xs)" }}>

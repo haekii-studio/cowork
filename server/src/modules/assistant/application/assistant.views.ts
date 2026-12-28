@@ -6,6 +6,7 @@ import type {
   AssistantApprovalStatus,
   AssistantEquipmentType,
   AssistantMemoryCategory,
+  AssistantPermissionMode,
   AssistantScope,
   AssistantToolCallRecord,
   BotRoutineConfig,
@@ -67,7 +68,9 @@ export interface AssistantEquipmentView {
   status: string;
   transport: string | null;
   enabled: boolean;
+  permissionMode: AssistantPermissionMode;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface AssistantProfileView {

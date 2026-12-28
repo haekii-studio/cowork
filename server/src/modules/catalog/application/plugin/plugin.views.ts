@@ -1,0 +1,86 @@
+import type { OAuthScope } from "../../../identity";
+import type { OntologyStatus } from "../../../ontology";
+import type {
+  CatalogItemSummary,
+  CatalogItemType,
+  CatalogRuntime,
+  CatalogSkillFileSummary,
+  CatalogSourceOrigin,
+  CatalogVisibility,
+  PluginCapability,
+  PluginCategory,
+  PluginInstallStatus,
+} from "../../catalog.facade";
+import type { AppAuthMode, PendingAppManifestUpdate } from "../../domain/app/app-manifest";
+
+export interface PluginConnectionSummaryView {
+  connected: boolean;
+  label: string;
+  detail: string | null;
+}
+
+export interface PluginSummaryView {
+  id: string;
+  slug: string;
+  itemType: CatalogItemType;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  category: PluginCategory;
+  isFeatured: boolean;
+  sourceOrigin: CatalogSourceOrigin;
+  version: string;
+  iconUrl: string | null;
+  homepageUrl: string | null;
+  tags: string[];
+  capabilities: PluginCapability[];
+  contextTokenEstimate: number | null;
+  installed: boolean;
+  installStatus: PluginInstallStatus;
+  hasUi: boolean;
+  launchUrl: string | null;
+  adminUrl: string | null;
+  mcpUrl: string | null;
+  authMode: AppAuthMode | null;
+  sourceDisconnected: boolean;
+  sourceDisconnectedReason: string | null;
+  favorited: boolean;
+  updatedAt: string;
+}
+
+export interface PluginListView {
+  featured: PluginSummaryView | null;
+  items: PluginSummaryView[];
+  pendingApprovalCount: number;
+  counts: {
+    all: number;
+    installed: number;
+  };
+}
+
+export interface PluginDetailView extends PluginSummaryView {
+  visibility: CatalogVisibility;
+  runtime: CatalogRuntime;
+  status: OntologyStatus;
+  screenshots: string[];
+  contentBody: string | null;
+  sourcePath: string | null;
+  allowedOrigins: string[];
+  oauthClientId: string | null;
+  requestedScopes: OAuthScope[];
+  allowedRoleIds: string[];
+  pendingManifest: PendingAppManifestUpdate | null;
+  refs: Array<{ targetEntityKey: string; refField: string }>;
+  files: CatalogSkillFileSummary[];
+  bundleMembers: CatalogItemSummary[];
+  connectionSummary: PluginConnectionSummaryView;
+  createdAt: string;
+}
+
+export interface InstalledPluginResultView {
+  plugin: PluginDetailView;
+  oauthCredentials: {
+    clientId: string;
+    clientSecret: string;
+  } | null;
+}

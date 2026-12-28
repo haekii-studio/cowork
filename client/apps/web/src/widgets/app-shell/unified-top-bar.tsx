@@ -107,7 +107,7 @@ export function UnifiedTopBar({
     if (activeAppSlug) {
       const app = apps.find((item) => item.slug === activeAppSlug);
       return [
-        { label: "플러그인", to: "/explore" },
+        { label: "플러그인", to: "/plugins" },
         { label: app?.title ?? activeAppSlug },
       ];
     }
@@ -117,13 +117,13 @@ export function UnifiedTopBar({
     if (pathname === "/org" || pathname.startsWith("/org/")) {
       return [{ label: baseLabel, to: "/" }, { label: "멤버" }];
     }
-    if (pathname === "/explore") {
+    if (pathname === "/plugins") {
       return [{ label: baseLabel, to: "/" }, { label: "플러그인" }];
     }
-    if (pathname === "/catalog" || pathname.startsWith("/catalog/")) {
-      return [{ label: "플러그인", to: "/explore" }, { label: "둘러보기" }];
+    if (pathname.startsWith("/plugins/")) {
+      return [{ label: "플러그인", to: "/plugins" }, { label: "상세" }];
     }
-    if (pathname === "/inbox" || pathname === "/notifications") {
+    if (pathname === "/inbox") {
       return [{ label: baseLabel, to: "/" }, { label: "알림" }];
     }
     if (pathname === "/search") {
@@ -227,7 +227,7 @@ export function UnifiedTopBar({
                 </Link>
               ) : null}
               <Link
-                to="/catalog"
+                to="/plugins"
                 className="cowork-menu-item"
                 role="menuitem"
                 onClick={() => setWsMenuOpen(false)}

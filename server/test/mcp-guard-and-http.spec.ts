@@ -200,6 +200,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     };
 
     const catalogFacade: CatalogFacade = {
+      resolvePluginBySlug: async () => null,
       searchCatalog: async () => ({ items: [], nextCursor: null }),
       getSkillDetail: async () => null,
       getSkillFile: async () => null,

@@ -18,8 +18,12 @@ export {
   type CreatedProposalResult,
   type DriftCheckItemResult,
   type FreezeContextResult,
+  type PluginCapability,
+  type PluginCategory,
+  type PluginInstallStatus,
   type PullContextResult,
   type PulledContextItem,
+  type ResolvedPluginInfo,
   type SkillAutonomy,
   type SkillTier,
 } from "./catalog.facade";

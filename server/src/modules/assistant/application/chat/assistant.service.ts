@@ -23,7 +23,9 @@ import {
 } from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type {
+  AssistantEquipmentType,
   AssistantMemoryCategory,
+  AssistantPermissionMode,
   AssistantToolCallRecord,
   BotSummary,
   BotTurnInput,
@@ -1261,10 +1263,12 @@ export class AssistantService {
     preloaded?: {
       equipments: ReadonlyArray<{
         id: string;
-        itemType: "skill" | "mcp";
+        itemType: AssistantEquipmentType;
         canonicalKey: string;
         enabled: boolean;
+        permissionMode: AssistantPermissionMode;
         createdAt: Date;
+        updatedAt: Date;
       }>;
       memoryCount: number;
       catalogCache?: Map<string, Promise<CatalogItemDetail | null>>;
@@ -1529,52 +1533,75 @@ export class AssistantService {
   private async enrichEquipments(
     equipments: ReadonlyArray<{
       id: string;
-      itemType: "skill" | "mcp";
+      itemType: AssistantEquipmentType;
       canonicalKey: string;
       enabled: boolean;
+      permissionMode: AssistantPermissionMode;
       createdAt: Date;
+      updatedAt: Date;
     }>,
     principal: AuthPrincipal,
     catalogCache?: Map<string, Promise<CatalogItemDetail | null>>,
   ): Promise<AssistantEquipmentView[]> {
     const views: AssistantEquipmentView[] = [];
     for (const eq of equipments) {
-      const slug = eq.canonicalKey.replace(/^(skill|mcp)\./, "");
-      const cacheKey = `${eq.itemType}:${eq.canonicalKey}`;
-      let detailPromise = catalogCache?.get(cacheKey);
-      if (!detailPromise) {
-        detailPromise =
-          eq.itemType === "skill"
-            ? this.catalog.getSkillDetail(slug, principal)
-            : this.catalog.getMcpByKey(eq.canonicalKey, principal);
-        catalogCache?.set(cacheKey, detailPromise);
-      }
-      const detail = await detailPromise;
+      const slug = eq.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
+      if (eq.itemType === "skill" || eq.itemType === "mcp") {
+        const cacheKey = `${eq.itemType}:${eq.canonicalKey}`;
+        let detailPromise = catalogCache?.get(cacheKey);
+        if (!detailPromise) {
+          detailPromise =
+            eq.itemType === "skill"
+              ? this.catalog.getSkillDetail(slug, principal)
+              : this.catalog.getMcpByKey(eq.canonicalKey, principal);
+          catalogCache?.set(cacheKey, detailPromise);
+        }
+        const detail = await detailPromise;
 
-      views.push({
-        id: eq.id,
-        itemType: eq.itemType,
-        canonicalKey: eq.canonicalKey,
-        slug,
-        title: detail?.title ?? eq.canonicalKey,
-        description: detail?.description ?? "",
-        status: detail?.status ?? "unknown",
-        transport:
-          eq.itemType === "mcp" && typeof detail?.spec.transport === "string"
-            ? detail.spec.transport
-            : null,
-        enabled: eq.enabled,
-        createdAt: eq.createdAt.toISOString(),
-      });
+        views.push({
+          id: eq.id,
+          itemType: eq.itemType,
+          canonicalKey: eq.canonicalKey,
+          slug,
+          title: detail?.title ?? eq.canonicalKey,
+          description: detail?.description ?? "",
+          status: detail?.status ?? "unknown",
+          transport:
+            eq.itemType === "mcp" && typeof detail?.spec.transport === "string"
+              ? detail.spec.transport
+              : null,
+          enabled: eq.enabled,
+          permissionMode: eq.permissionMode,
+          createdAt: eq.createdAt.toISOString(),
+          updatedAt: eq.updatedAt.toISOString(),
+        });
+      } else {
+        const plugin = await this.catalog.resolvePluginBySlug(slug, eq.itemType);
+        views.push({
+          id: eq.id,
+          itemType: eq.itemType,
+          canonicalKey: eq.canonicalKey,
+          slug,
+          title: plugin?.title ?? eq.canonicalKey,
+          description: "",
+          status: plugin ? (plugin.installed ? "verified" : "needs-review") : "unknown",
+          transport: plugin?.mcpUrl ? "http" : null,
+          enabled: eq.enabled,
+          permissionMode: eq.permissionMode,
+          createdAt: eq.createdAt.toISOString(),
+          updatedAt: eq.updatedAt.toISOString(),
+        });
+      }
     }
     return views;
   }
 
   private async resolveEquipmentsForRun(
     equipments: ReadonlyArray<{
-      itemType: "skill" | "mcp";
+      itemType: AssistantEquipmentType;
       canonicalKey: string;
       enabled: boolean;
+      permissionMode: AssistantPermissionMode;
     }>,
     principal: AuthPrincipal,
   ): Promise<{
@@ -1598,7 +1625,9 @@ export class AssistantService {
 
     for (const item of equipments) {
       if (!item.enabled) continue;
-      const slug = item.canonicalKey.replace(/^(skill|mcp)\./, "");
+      const slug = item.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
+      const modeLabel = AssistantService.permissionModeLabel(item.permissionMode);
+
       if (item.itemType === "skill") {
         const detail = await this.catalog.getSkillDetail(slug, principal);
         if (detail) {
@@ -1606,10 +1635,10 @@ export class AssistantService {
             canonicalKey: detail.canonicalKey,
             slug: detail.slug,
             title: detail.title,
-            description: detail.description,
+            description: `${detail.description} [권한: ${modeLabel}]`,
           });
         }
-      } else {
+      } else if (item.itemType === "mcp") {
         const detail = await this.catalog.getMcpByKey(item.canonicalKey, principal);
         if (!detail) continue;
         const transport = String(detail.spec.transport ?? "").toLowerCase();
@@ -1622,17 +1651,50 @@ export class AssistantService {
             transport,
             url,
             headers,
+            permissionMode: item.permissionMode,
           });
           mcpSummaries.push({
             canonicalKey: detail.canonicalKey,
             title: detail.title,
-            status: `연결됨 (${transport})`,
+            status: `연결됨 (${transport} · ${modeLabel})`,
+          });
+        }
+      } else if (item.itemType === "app") {
+        const plugin = await this.catalog.resolvePluginBySlug(slug, "app");
+        // 워크스페이스에 승인·설치된 앱만 런타임 MCP 도구로 주입해 미승인 앱 노출을 차단합니다.
+        if (!plugin || !plugin.installed || !plugin.mcpUrl) continue;
+        remoteMcpTargets.push({
+          canonicalKey: plugin.canonicalKey,
+          title: plugin.title,
+          transport: "http",
+          url: plugin.mcpUrl,
+          permissionMode: item.permissionMode,
+        });
+        mcpSummaries.push({
+          canonicalKey: plugin.canonicalKey,
+          title: plugin.title,
+          status: `연결됨 (http · ${modeLabel})`,
+        });
+      } else {
+        const plugin = await this.catalog.resolvePluginBySlug(slug, item.itemType);
+        if (plugin) {
+          equippedSkills.push({
+            canonicalKey: plugin.canonicalKey,
+            slug: plugin.slug,
+            title: plugin.title,
+            description: `[권한: ${modeLabel}]`,
           });
         }
       }
     }
 
     return { equippedSkills, remoteMcpTargets, mcpSummaries };
+  }
+
+  private static permissionModeLabel(mode: AssistantPermissionMode): string {
+    if (mode === "read_only") return "읽기 전용";
+    if (mode === "auto_allow") return "자동 허용";
+    return "쓰기 시 확인";
   }
 
   async listRoomMemorySummaries(roomId: string, limit = 100): Promise<RoomMemorySummary[]> {
