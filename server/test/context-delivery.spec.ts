@@ -116,6 +116,13 @@ class InMemoryCatalogItemRepository implements CatalogItemRepository {
     }
     return map;
   }
+  async listAllActive(): Promise<CatalogItem[]> {
+    return [...this.items.values()].filter((i) => !i.deletedAt);
+  }
+  async listActiveBySlug(slug: string): Promise<CatalogItem[]> {
+    const normalized = slug.trim().toLowerCase();
+    return [...this.items.values()].filter((i) => i.slug === normalized && !i.deletedAt);
+  }
   async listBySourceRepoId(sourceRepoId: string): Promise<CatalogItem[]> {
     return [...this.items.values()].filter(
       (item) => item.sourceRepoId === sourceRepoId && !item.deletedAt,

@@ -154,7 +154,7 @@ export function InAppHost({
           { label: app ? `${app.title} 관리` : slug },
         ]
       : [
-          { label: "플러그인", to: "/catalog" as const },
+          { label: "플러그인", to: "/plugins" as const },
           { label: app?.title ?? slug },
         ];
 
@@ -193,9 +193,9 @@ export function InAppHost({
                 variant="outlined"
                 size="s"
                 start={<Icon name="compass" size={14} />}
-                render={<Link to="/explore" search={{ app: app.slug }} />}
+                render={<Link to="/plugins/$slug" params={{ slug: app.slug }} search={{ itemType: "app" }} />}
               >
-                <span className="cowork-desktop-only">탐색에서 열기</span>
+                <span className="cowork-desktop-only">플러그인 상세</span>
               </Button>
             ) : null}
             {mode === "user" ? (
@@ -286,7 +286,7 @@ export function InAppHost({
                 description={description}
                 actions={
                   status === 403 || status === 404 ? (
-                    <Button variant="outlined" size="s" render={<Link to="/catalog" />}>
+                    <Button variant="outlined" size="s" render={<Link to="/plugins" />}>
                       플러그인으로 돌아가기
                     </Button>
                   ) : (
@@ -311,7 +311,7 @@ export function InAppHost({
             }
             description="플러그인에서 인앱 설정을 확인해 주세요."
             actions={
-              <Button variant="outlined" size="s" render={<Link to="/catalog" />}>
+              <Button variant="outlined" size="s" render={<Link to="/plugins" />}>
                 플러그인으로 돌아가기
               </Button>
             }

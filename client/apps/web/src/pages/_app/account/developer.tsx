@@ -358,8 +358,8 @@ function AccountSecurityDeveloperPage() {
         ) : grants.length === 0 ? (
           <div className="py-3 flex items-center justify-between gap-4">
             <span className="text-[13px] text-quiet">연결된 외부 제품이 아직 없어요.</span>
-            <Link to="/explore" className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 shrink-0">
-              제품 보기
+            <Link to="/plugins" className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 shrink-0">
+              플러그인 보기
             </Link>
           </div>
         ) : (

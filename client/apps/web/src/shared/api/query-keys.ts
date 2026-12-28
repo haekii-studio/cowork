@@ -54,6 +54,12 @@ export const coworkQueryKeys = {
   apps: ["apps"] as const,
   appFavorites: ["apps", "favorites"] as const,
   appDetail: (slug: string) => ["apps", slug] as const,
+  pluginsRoot: ["plugins"] as const,
+  plugins: (params: Record<string, unknown> = {}) => ["plugins", "list", params] as const,
+  pluginDetail: (slug: string, itemType?: CatalogItemType) =>
+    ["plugins", "detail", slug, itemType ?? "auto"] as const,
+  pluginAgents: (slug: string, itemType?: CatalogItemType) =>
+    ["plugins", "agents", slug, itemType ?? "auto"] as const,
   adminNavApps: ["admin", "apps"] as const,
   gitConnections: ["admin", "git", "connections"] as const,
   oauthGrants: ["oauth", "grants"] as const,

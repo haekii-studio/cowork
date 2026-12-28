@@ -6,14 +6,22 @@ import type {
   AppDetailView,
   AppInstallScope,
   AppSummaryView,
+  CatalogItemType,
   CatalogVisibility,
   FavoriteAppItemView,
+  InstallPluginResultView,
   McpAuditLogView,
   NotificationListView,
   NotificationView,
   OAuthScope,
   PatScope,
   PatView,
+  PluginAgentBindingsView,
+  PluginAgentBindingView,
+  PluginDetailView,
+  PluginListParams,
+  PluginListView,
+  PluginPermissionMode,
   ProjectSnippets,
   ProjectView,
   RegisteredAppView,
@@ -244,5 +252,52 @@ export const mcpApi = {
   listAuditLogs: (params?: { limit?: number; project?: string }) =>
     apiRequest<McpAuditLogView[]>(
       `/api/v1/mcp/audit-logs${buildQueryString(params ?? {})}`,
+    ),
+};
+
+export const pluginsApi = {
+  list: (params?: PluginListParams) =>
+    apiRequest<PluginListView>(
+      `/api/v1/plugins${buildQueryString({
+        tab: params?.tab,
+        q: params?.q,
+        category: params?.category,
+        capability: params?.capability,
+        source: params?.source,
+      })}`,
+    ),
+  get: (slug: string, itemType?: CatalogItemType) =>
+    apiRequest<PluginDetailView>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}${buildQueryString({ itemType })}`,
+    ),
+  install: (slug: string, payload?: { itemType?: CatalogItemType; pinned?: boolean }) =>
+    apiRequest<InstallPluginResultView>(`/api/v1/plugins/${encodeURIComponent(slug)}/install`, {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    }),
+  uninstall: (slug: string, itemType?: CatalogItemType) =>
+    apiRequest<void>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/install${buildQueryString({ itemType })}`,
+      { method: "DELETE" },
+    ),
+  listAgents: (slug: string, itemType?: CatalogItemType) =>
+    apiRequest<PluginAgentBindingsView>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/agents${buildQueryString({ itemType })}`,
+    ),
+  updateAgentBinding: (
+    slug: string,
+    agentId: string,
+    payload: {
+      itemType?: CatalogItemType;
+      enabled?: boolean;
+      permissionMode?: PluginPermissionMode;
+    },
+  ) =>
+    apiRequest<PluginAgentBindingView>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/agents/${encodeURIComponent(agentId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
     ),
 };

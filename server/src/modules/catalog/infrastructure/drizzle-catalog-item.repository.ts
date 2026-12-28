@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   catalogBundleMembers,
@@ -59,6 +59,26 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
     return map;
   }
 
+  async listAllActive(): Promise<CatalogItem[]> {
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(catalogItems)
+      .where(isNull(catalogItems.deletedAt))
+      .orderBy(asc(catalogItems.title), asc(catalogItems.canonicalKey));
+    return rows.map((row) => CatalogItem.reconstitute(row));
+  }
+
+  async listActiveBySlug(slug: string): Promise<CatalogItem[]> {
+    const normalizedSlug = slug.trim().toLowerCase();
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(catalogItems)
+      .where(and(eq(catalogItems.slug, normalizedSlug), isNull(catalogItems.deletedAt)));
+    return rows.map((row) => CatalogItem.reconstitute(row));
+  }
+
   async listBySourceRepoId(sourceRepoId: string): Promise<CatalogItem[]> {
     const rows = await this.tx
       .current()
@@ -90,6 +110,9 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
         sourceRepoId: item.sourceRepoId,
         sourcePath: item.sourcePath,
         sourceOrigin: item.sourceOrigin,
+        pluginCategory: item.pluginCategory,
+        isFeatured: item.isFeatured,
+        contextTokenEstimate: item.contextTokenEstimate,
         audience: item.audience,
         runtime: item.runtime,
         autonomy: item.autonomy,
@@ -122,6 +145,9 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
           sourceRepoId: item.sourceRepoId,
           sourcePath: item.sourcePath,
           sourceOrigin: item.sourceOrigin,
+          pluginCategory: item.pluginCategory,
+          isFeatured: item.isFeatured,
+          contextTokenEstimate: item.contextTokenEstimate,
           audience: item.audience,
           runtime: item.runtime,
           autonomy: item.autonomy,

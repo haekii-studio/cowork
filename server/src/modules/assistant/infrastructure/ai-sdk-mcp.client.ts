@@ -20,6 +20,17 @@ import type {
 @Injectable()
 export class AiSdkMcpClient implements ExternalMcpClientPort {
   private static readonly CONNECT_TIMEOUT_MS = 6000;
+  private static readonly WRITE_TOOL_NAME_RE =
+    /(?:^|[_-])(create|update|delete|remove|write|post|put|patch|send|publish|approve|reject|execute|run|set|add|drop|insert|upsert|destroy|revoke|invite|close|archive|move|assign|upload)(?:$|[_-])/i;
+
+  static isWriteTool(toolName: string, description?: string): boolean {
+    const normalized = toolName.replace(/([a-z0-9])([A-Z])/g, "$1_$2");
+    if (AiSdkMcpClient.WRITE_TOOL_NAME_RE.test(normalized)) {
+      return true;
+    }
+    if (!description) return false;
+    return /(생성|수정|삭제|등록|발송|게시|승인|거절|변경|업로드|초대)/.test(description);
+  }
 
   async connect(targets: ReadonlyArray<RemoteMcpTarget>): Promise<RemoteMcpSession> {
     const clients: MCPClient[] = [];
@@ -51,14 +62,24 @@ export class AiSdkMcpClient implements ExternalMcpClientPort {
           `MCP 도구 목록 조회 시간 초과 (${target.canonicalKey})`,
         );
 
-        const prefix = target.canonicalKey.replace(/^mcp\./, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const prefix = target.canonicalKey
+          .replace(/^(mcp|app)\./, "")
+          .replace(/[^a-zA-Z0-9_-]/g, "_");
+        const permissionMode = target.permissionMode ?? "ask_write";
         for (const [remoteName, rawTool] of Object.entries(remoteToolSet)) {
           const toolObj = rawTool as unknown as RemoteAiSdkToolShape;
           if (typeof toolObj.execute !== "function") continue;
+          const isWrite = AiSdkMcpClient.isWriteTool(remoteName, toolObj.description);
+          // 읽기 전용 연결에서는 쓰기성 MCP 도구 자체를 노출하지 않아 에이전트 오작동을 원천 차단합니다.
+          if (permissionMode === "read_only" && isWrite) continue;
           const safeName = `${prefix}_${remoteName}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+          const modePrefix =
+            permissionMode === "ask_write" && isWrite
+              ? "[쓰기 작업 - 실행 전 사용자 확인 필요] "
+              : "";
           tools.push({
             name: safeName,
-            description: `[MCP:${target.title}] ${toolObj.description ?? remoteName}`,
+            description: `[MCP:${target.title}] ${modePrefix}${toolObj.description ?? remoteName}`,
             source: "mcp",
             inputJsonSchema: AiSdkMcpClient.extractJsonSchema(toolObj.inputSchema),
             execute: async (args) =>

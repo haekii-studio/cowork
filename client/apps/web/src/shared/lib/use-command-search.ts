@@ -175,8 +175,9 @@ export function useCommandSearch({
           icon: "shapes",
           onSelect: async () => {
             await navigate({
-              to: "/catalog/$itemType/$slug",
-              params: { itemType: asset.itemType, slug: asset.slug },
+              to: "/plugins/$slug",
+              params: { slug: asset.slug },
+              search: { itemType: asset.itemType },
             });
           },
         });

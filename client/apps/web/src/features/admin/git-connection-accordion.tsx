@@ -278,7 +278,7 @@ export function GitConnectionAccordion({
                               온톨로지 {repo.lastSyncSummary.ontology}
                             </Badge>
                             {pendingTotal > 0 ? (
-                              <Link to="/catalog" search={{ tab: "apps" }}>
+                              <Link to="/plugins" search={{ tab: "browse" }}>
                                 <Badge color="warning" variant="filled" size="xs">
                                   승인 대기 {pendingTotal}
                                 </Badge>

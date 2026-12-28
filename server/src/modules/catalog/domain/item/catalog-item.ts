@@ -8,6 +8,7 @@ import type {
   CatalogRuntime,
   CatalogSourceOrigin,
   CatalogVisibility,
+  PluginCategory,
   SkillAutonomy,
   SkillTier,
 } from "../../catalog.facade";
@@ -29,6 +30,9 @@ export class CatalogItem {
   readonly sourceRepoId!: string | null;
   readonly sourcePath!: string | null;
   readonly sourceOrigin!: CatalogSourceOrigin;
+  readonly pluginCategory!: PluginCategory;
+  readonly isFeatured!: boolean;
+  readonly contextTokenEstimate!: number | null;
   readonly audience!: CatalogAudience;
   readonly runtime!: CatalogRuntime;
   readonly autonomy!: SkillAutonomy | null;
@@ -64,6 +68,12 @@ export class CatalogItem {
     return `${itemType}.${slug}`;
   }
 
+  static inferDefaultPluginCategory(itemType: CatalogItemType): PluginCategory {
+    if (itemType === "app") return "collab";
+    if (itemType === "skill" || itemType === "guide" || itemType === "mcp") return "dev";
+    return "general";
+  }
+
   static create(params: {
     id: string;
     itemType: CatalogItemType;
@@ -76,6 +86,9 @@ export class CatalogItem {
     sourceRepoId?: string | null;
     sourcePath?: string | null;
     sourceOrigin?: CatalogSourceOrigin;
+    pluginCategory?: PluginCategory;
+    isFeatured?: boolean;
+    contextTokenEstimate?: number | null;
     audience: CatalogAudience;
     runtime?: CatalogRuntime;
     autonomy: SkillAutonomy | null;
@@ -107,6 +120,9 @@ export class CatalogItem {
       sourceRepoId: params.sourceRepoId ?? null,
       sourcePath: params.sourcePath ?? null,
       sourceOrigin: params.sourceOrigin ?? "org",
+      pluginCategory: params.pluginCategory ?? CatalogItem.inferDefaultPluginCategory(params.itemType),
+      isFeatured: params.isFeatured ?? false,
+      contextTokenEstimate: params.contextTokenEstimate ?? null,
       runtime: params.runtime ?? inferDefaultRuntime(params.itemType),
       ...normalized,
       createdBy: params.actorId,
@@ -131,6 +147,9 @@ export class CatalogItem {
       sourceRepoId?: string | null;
       sourcePath?: string | null;
       sourceOrigin?: CatalogSourceOrigin;
+      pluginCategory?: PluginCategory;
+      isFeatured?: boolean;
+      contextTokenEstimate?: number | null;
       audience?: CatalogAudience;
       runtime?: CatalogRuntime;
       autonomy?: SkillAutonomy | null;
@@ -169,6 +188,12 @@ export class CatalogItem {
       sourceRepoId: patch.sourceRepoId !== undefined ? patch.sourceRepoId : this.sourceRepoId,
       sourcePath: patch.sourcePath !== undefined ? patch.sourcePath : this.sourcePath,
       sourceOrigin: patch.sourceOrigin ?? this.sourceOrigin,
+      pluginCategory: patch.pluginCategory ?? this.pluginCategory,
+      isFeatured: patch.isFeatured ?? this.isFeatured,
+      contextTokenEstimate:
+        patch.contextTokenEstimate !== undefined
+          ? patch.contextTokenEstimate
+          : this.contextTokenEstimate,
       audience: patch.audience ?? this.audience,
       runtime: patch.runtime ?? this.runtime,
       autonomy: patch.autonomy !== undefined ? patch.autonomy : this.autonomy,

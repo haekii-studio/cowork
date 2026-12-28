@@ -28,7 +28,7 @@ interface PhoneBarProps {
 
 interface MobileLinkTabDef {
   id: "chat" | "inbox" | "plugins";
-  to: "/" | "/inbox" | "/explore";
+  to: "/" | "/inbox" | "/plugins";
   label: string;
   icon?: IconName;
   match: (pathname: string) => boolean;
@@ -52,17 +52,16 @@ const MOBILE_LINK_TABS: readonly MobileLinkTabDef[] = [
     to: "/inbox",
     label: "알림",
     icon: "bell",
-    match: (p) => p === "/inbox" || p === "/notifications",
+    match: (p) => p === "/inbox",
   },
   {
     id: "plugins",
-    to: "/explore",
+    to: "/plugins",
     label: "플러그인",
     match: (p) =>
-      p === "/explore" ||
+      p === "/plugins" ||
+      p.startsWith("/plugins/") ||
       p.startsWith("/apps/") ||
-      p === "/catalog" ||
-      p.startsWith("/catalog/") ||
       p === "/builder" ||
       p.startsWith("/builder/"),
   },
@@ -271,7 +270,8 @@ export function PhoneBar({
               ) : null}
 
               <Link
-                to="/catalog"
+                to="/plugins"
+                search={{ tab: "browse" }}
                 className="cowork-phone-more-item"
                 role="menuitem"
                 onClick={() => setMoreOpen(false)}

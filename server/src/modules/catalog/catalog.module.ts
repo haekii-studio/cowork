@@ -22,6 +22,8 @@ import { CatalogItemService } from "./application/item/catalog-item.service";
 import { WellKnownSkillsController } from "./application/item/well-known-skills.controller";
 import { CatalogMediaController } from "./application/media/catalog-media.controller";
 import { CatalogMediaService } from "./application/media/catalog-media.service";
+import { PluginController } from "./application/plugin/plugin.controller";
+import { PluginService } from "./application/plugin/plugin.service";
 import { CATALOG_FACADE_TOKEN } from "./catalog.facade";
 import { APP_REPOSITORY_TOKEN } from "./domain/app/app.repository";
 import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-delivery.repository";
@@ -55,6 +57,7 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
     FeedSourceController,
     GitConnectionController,
     GitWebhookController,
+    PluginController,
     WellKnownSkillsController,
   ],
   providers: [
@@ -76,6 +79,7 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
     FeedSourceService,
     GitConnectionService,
     GitPollRunner,
+    PluginService,
     CatalogImpactContributor,
     { provide: CATALOG_FACADE_TOKEN, useClass: CatalogFacadeImpl },
   ],

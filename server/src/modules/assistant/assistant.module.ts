@@ -10,6 +10,8 @@ import { ASSISTANT_QUERY } from "./application/assistant.query";
 import { AssistantToolBuilder } from "./application/chat/assistant-tool.builder";
 import { AssistantController } from "./application/chat/assistant.controller";
 import { AssistantService } from "./application/chat/assistant.service";
+import { PluginBindingController } from "./application/plugin-binding/plugin-binding.controller";
+import { PluginBindingService } from "./application/plugin-binding/plugin-binding.service";
 import { LlmProviderController } from "./application/provider/llm-provider.controller";
 import { LlmProviderService } from "./application/provider/llm-provider.service";
 import { ASSISTANT_FACADE_TOKEN } from "./assistant.facade";
@@ -35,7 +37,7 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     CatalogModule,
     FeedModule,
   ],
-  controllers: [AssistantController, LlmProviderController],
+  controllers: [AssistantController, LlmProviderController, PluginBindingController],
   providers: [
     { provide: LLM_PROVIDER_REPOSITORY, useClass: DrizzleLlmProviderRepository },
     { provide: ASSISTANT_REPOSITORY, useClass: DrizzleAssistantRepository },
@@ -48,6 +50,7 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     LlmModelDiscoveryClient,
     LlmProviderService,
     AssistantService,
+    PluginBindingService,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },
   ],
   exports: [ASSISTANT_FACADE_TOKEN],

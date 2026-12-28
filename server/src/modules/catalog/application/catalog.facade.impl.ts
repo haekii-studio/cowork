@@ -5,6 +5,7 @@ import type {
   CatalogFacade,
   CatalogItemDetail,
   CatalogItemSummary,
+  CatalogItemType,
   CatalogSearchParams,
   CatalogSkillFileDetail,
   ContextBindingMode,
@@ -14,17 +15,27 @@ import type {
   DriftCheckItemResult,
   FreezeContextResult,
   PullContextResult,
+  ResolvedPluginInfo,
 } from "../catalog.facade";
 import { CatalogItem } from "../domain/item/catalog-item";
 import { ContextDeliveryService } from "./delivery/context-delivery.service";
 import { CatalogItemService } from "./item/catalog-item.service";
+import { PluginService } from "./plugin/plugin.service";
 
 @Injectable()
 export class CatalogFacadeImpl implements CatalogFacade {
   constructor(
     @Inject(CatalogItemService) private readonly itemService: CatalogItemService,
     @Inject(ContextDeliveryService) private readonly deliveryService: ContextDeliveryService,
+    @Inject(PluginService) private readonly pluginService: PluginService,
   ) {}
+
+  resolvePluginBySlug(
+    slug: string,
+    itemType?: CatalogItemType,
+  ): Promise<ResolvedPluginInfo | null> {
+    return this.pluginService.resolvePluginBySlug(slug, itemType);
+  }
 
   searchCatalog(
     params: CatalogSearchParams,
