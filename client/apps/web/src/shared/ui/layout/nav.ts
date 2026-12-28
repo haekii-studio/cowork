@@ -14,6 +14,7 @@ export type DenNavPath =
   | "/inbox"
   | "/org"
   | "/explore"
+  | "/builder"
   | "/notifications"
   | "/ontology"
   | "/catalog"
@@ -78,28 +79,37 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     to: "/",
     exact: true,
     matchPaths: ["/messages"],
-    label: "홈",
-    shortLabel: "홈",
-    description: "조직 · 채널 · 그룹 · 다이렉트 메시지",
-    icon: "home",
+    label: "대화",
+    shortLabel: "대화",
+    description: "멤버 · 채널 · DM · 에이전트",
+    icon: "chat",
   },
   {
     id: "ws-org",
     to: "/org",
     matchPaths: ["/org"],
-    label: "조직",
-    shortLabel: "조직",
+    label: "멤버",
+    shortLabel: "멤버",
     description: "멤버 · 에이전트 · 팀 디렉토리",
-    icon: "sprout",
+    icon: "sticker-smile-square",
   },
   {
     id: "ws-apps",
     to: "/explore",
-    matchPaths: ["/explore", "/apps"],
-    label: "앱",
-    shortLabel: "앱",
-    description: "설치된 사내 앱 실행 · 익스텐션",
+    matchPaths: ["/explore", "/apps", "/catalog"],
+    label: "플러그인",
+    shortLabel: "플러그인",
+    description: "설치된 플러그인 실행 · 둘러보기",
     icon: "widget-4",
+  },
+  {
+    id: "ws-builder",
+    to: "/builder",
+    matchPaths: ["/builder"],
+    label: "빌더",
+    shortLabel: "빌더",
+    description: "에이전틱 빌더 · 플러그인 제작",
+    icon: "layers",
   },
 ];
 
@@ -158,8 +168,8 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
   {
     id: "acc-developer",
     to: "/account/developer",
-    label: "보안 · 연결 · 개발자",
-    shortLabel: "보안",
+    label: "보안 · 연결 · 토큰",
+    shortLabel: "보안 · 토큰",
     description: "비밀번호 · 로그인 기기 · SSO 연결 · MCP 토큰",
     icon: "shield-lock",
   },

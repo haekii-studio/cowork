@@ -314,7 +314,7 @@ function ExtensionsPage() {
 
   return (
     <Page
-      crumbs={[{ label: "익스텐션" }]}
+      crumbs={[{ label: "플러그인" }]}
       maxWidth={1000}
       borderlessChrome
       backdrop={
@@ -366,7 +366,7 @@ function ExtensionsPage() {
         <header className="cowork-store-hero">
           <div className="cowork-store-hero-row">
             <div className="cowork-stack-2xs" style={{ minWidth: 0 }}>
-              <h2 className="cowork-store-hero-title">익스텐션</h2>
+              <h2 className="cowork-store-hero-title">플러그인</h2>
               <p className="cowork-store-hero-sub">
                 연결된 Git 저장소와 Haekii 공식 피드에서 자동 동기화되는 사내 앱과 AI 스킬을
                 탐색하고 장착합니다.
@@ -377,7 +377,7 @@ function ExtensionsPage() {
               <TextField
                 variant="filled"
                 size="s"
-                aria-label="익스텐션 검색"
+                aria-label="플러그인 검색"
                 placeholder={
                   activeTab === "apps"
                     ? "앱 이름, 슬러그, #태그 검색..."
@@ -405,7 +405,7 @@ function ExtensionsPage() {
           {/* 2축 메인 탭 (앱 · 스킬) + 출처 필터 */}
           <div className="cowork-ext-toolbar">
             <Tabs
-              label="익스텐션 분류"
+              label="플러그인 분류"
               variant="plain"
               size="m"
               value={activeTab}

@@ -22,21 +22,17 @@ interface UserDockProps {
   user: UserView;
   unreadCount: number;
   inboxOpen: boolean;
-  compact?: boolean;
   onToggleInbox: () => void;
   onLogout: () => Promise<void>;
 }
 
 /**
- * 디스코드식 하단 통합 유저 독 (DESIGN.md §4).
- * - 워크스페이스 모드: 레일(56px) + 사이드바(232px) = 288px 단일 평면 인셋 박스 (상단 보더 없음).
- * - 외부 제품 풀블리드 모드(compact): 56px 레일 폭 안으로 세로 압축.
+ * 하단 통합 유저 독 (SH-1 Inset · SH-2 Flat, 268px 단일 사이드바 하단 고정).
  */
 export function UserDock({
   user,
   unreadCount,
   inboxOpen,
-  compact = false,
   onToggleInbox,
   onLogout,
 }: UserDockProps) {
@@ -83,9 +79,7 @@ export function UserDock({
   const renderPopover = () =>
     popoverOpen ? (
       <div
-        className={`absolute z-40 w-[272px] rounded-[14px] cowork-l2-overlay p-3 flex flex-col gap-2.5 ${
-          compact ? "left-2 bottom-[132px]" : "left-2 bottom-[66px]"
-        }`}
+        className="absolute z-40 w-[272px] rounded-[14px] cowork-l2-overlay p-3 flex flex-col gap-2.5 left-2 bottom-[66px]"
         role="dialog"
         aria-label="내 상태 설정"
       >
@@ -229,80 +223,6 @@ export function UserDock({
         </div>
       </div>
     ) : null;
-
-  if (compact) {
-    return (
-      <div ref={zoneRef} className="relative">
-        {renderPopover()}
-        <div className="cowork-ws-dock-compact" aria-label="내 계정 및 빠른 도구 (압축)">
-          <button
-            type="button"
-            className={`relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
-              inboxOpen
-                ? "bg-surface text-normal"
-                : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
-            }`}
-            aria-label={
-              unreadCount > 0 ? `받은함 (읽지 않음 ${unreadCount}건)` : "받은함"
-            }
-            aria-pressed={inboxOpen}
-            title="받은함"
-            onClick={onToggleInbox}
-          >
-            <Icon name="bell" variant={inboxOpen ? "duotone" : "linear"} size={17} />
-            {unreadCount > 0 ? (
-              <span
-                className="absolute top-[6px] right-[6px] w-[6px] h-[6px] rounded-full bg-danger"
-                aria-hidden="true"
-              />
-            ) : null}
-          </button>
-
-          <Link
-            to="/account"
-            className="relative w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
-            aria-label={pendingUpdates.total > 0 ? `설정 (업데이트 ${pendingUpdates.total}건)` : "설정"}
-            title={pendingUpdates.total > 0 ? `설정 · 업데이트 ${pendingUpdates.total}건` : "설정"}
-          >
-            <Icon name="settings" size={17} />
-            {pendingUpdates.total > 0 ? (
-              <span
-                className="absolute top-[6px] right-[6px] w-[6px] h-[6px] rounded-full bg-brand"
-                aria-hidden="true"
-              />
-            ) : null}
-          </Link>
-
-          <button
-            type="button"
-            className="relative w-8 h-8 rounded-full inline-flex items-center justify-center hover:ring-2 hover:ring-[var(--hkui-sys-color-surface-hover)] hover:opacity-90 active:opacity-80 transition-[opacity,box-shadow] cursor-pointer"
-            aria-label={`${user.displayName} · ${statusMeta.label}`}
-            title={`${user.displayName} · ${statusMeta.label}`}
-            onClick={openPopover}
-          >
-          <UserAvatar
-            seed={user.id}
-            member={user.avatarMember}
-            avatarStyle={user.avatarStyle}
-            bgColor={user.avatarBgColor}
-            avatarUrl={user.avatarUrl}
-            dominantColor={user.avatarDominantColor}
-            size={28}
-            presenceColor={statusMeta.color}
-            presenceBorderColor="var(--hkui-sys-color-neutral-fill-quiet)"
-          />
-          {isSyncingPresence ? (
-            <span
-              className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full cowork-presence-syncing"
-              style={{ backgroundColor: statusMeta.color }}
-              aria-label="상태 동기화 중"
-            />
-          ) : null}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div ref={zoneRef} className="cowork-ws-dock-zone">

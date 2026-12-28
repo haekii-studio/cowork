@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Icon } from "@/shared/ui/icon";
+import { PluginGridIcon } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { IconName } from "@/shared/config/icons";
 
@@ -26,26 +27,19 @@ interface PhoneBarProps {
 }
 
 interface MobileLinkTabDef {
-  id: "inbox" | "home" | "apps";
-  to: "/inbox" | "/" | "/explore";
+  id: "chat" | "inbox" | "plugins";
+  to: "/" | "/inbox" | "/explore";
   label: string;
-  icon: IconName;
+  icon?: IconName;
   match: (pathname: string) => boolean;
 }
 
 const MOBILE_LINK_TABS: readonly MobileLinkTabDef[] = [
   {
-    id: "inbox",
-    to: "/inbox",
-    label: "알림",
-    icon: "bell",
-    match: (p) => p === "/inbox" || p === "/notifications",
-  },
-  {
-    id: "home",
+    id: "chat",
     to: "/",
-    label: "홈",
-    icon: "home",
+    label: "대화",
+    icon: "chat",
     match: (p) =>
       p === "/" ||
       p === "/messages" ||
@@ -54,22 +48,29 @@ const MOBILE_LINK_TABS: readonly MobileLinkTabDef[] = [
       p.startsWith("/org/"),
   },
   {
-    id: "apps",
+    id: "inbox",
+    to: "/inbox",
+    label: "알림",
+    icon: "bell",
+    match: (p) => p === "/inbox" || p === "/notifications",
+  },
+  {
+    id: "plugins",
     to: "/explore",
-    label: "앱",
-    icon: "widget-4",
+    label: "플러그인",
     match: (p) =>
       p === "/explore" ||
       p.startsWith("/apps/") ||
       p === "/catalog" ||
-      p.startsWith("/catalog/"),
+      p.startsWith("/catalog/") ||
+      p === "/builder" ||
+      p.startsWith("/builder/"),
   },
 ];
 
 /**
- * UI v2 모바일 하단 플로팅 PhoneBar: `[ 알림 | 홈 | 앱 | 더보기 ]  ( 검색 )`.
- * - 진입 기본 경로는 `/`이므로 처음 열면 `홈` 탭이 활성 상태입니다.
- * - `더보기`를 누르면 하단 필 자리에서 위로 펼쳐지는 시트가 열립니다.
+ * UI v2 모바일 하단 플로팅 PhoneBar (SH-3, 56px Flat 기준):
+ * `[ 대화 | 알림 | 플러그인 | 30px 프로필 아바타+초록점 ]  ( 검색 )`.
  */
 export function PhoneBar({
   pathname,
@@ -135,7 +136,7 @@ export function PhoneBar({
         >
           {MOBILE_LINK_TABS.map((tab) => {
             const active = tab.match(pathname);
-            const showDot = tab.id === "inbox" && unreadNotificationCount > 0;
+            const showBadge = tab.id === "inbox" && unreadNotificationCount > 0;
             return (
               <Link
                 key={tab.id}
@@ -143,19 +144,25 @@ export function PhoneBar({
                 className="cowork-phone-tab"
                 aria-current={active ? "page" : undefined}
                 aria-label={
-                  showDot
+                  showBadge
                     ? `${tab.label} (읽지 않음 ${unreadNotificationCount}건)`
                     : tab.label
                 }
               >
                 <span className="relative inline-flex" aria-hidden="true">
-                  <Icon
-                    name={tab.icon}
-                    variant={active ? "duotone" : "linear"}
-                    size={19}
-                  />
-                  {showDot ? (
-                    <span className="absolute -top-[1px] -right-[2px] w-[6px] h-[6px] rounded-full bg-danger" />
+                  {tab.id === "plugins" ? (
+                    <PluginGridIcon size={17} />
+                  ) : (
+                    <Icon
+                      name={tab.icon ?? "chat"}
+                      variant={active ? "duotone" : "linear"}
+                      size={18}
+                    />
+                  )}
+                  {showBadge ? (
+                    <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-brand text-brand-on-loud text-[9.5px] font-medium leading-none inline-flex items-center justify-center tabular-nums">
+                      {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                    </span>
                   ) : null}
                 </span>
                 <span className="text-[10.5px] leading-[13px] font-medium">
@@ -200,7 +207,7 @@ export function PhoneBar({
           aria-label="통합 검색"
           onClick={onOpenSearch}
         >
-          <Icon name="search" size={21} />
+          <Icon name="search" size={20} />
         </button>
 
         {moreOpen ? (
@@ -274,7 +281,26 @@ export function PhoneBar({
                   size={18}
                   className="text-quiet shrink-0"
                 />
-                <span className="flex-1 min-w-0 truncate">익스텐션 탐색</span>
+                <span className="flex-1 min-w-0 truncate">플러그인 둘러보기</span>
+                <Icon
+                  name="chevron-right"
+                  size={15}
+                  className="text-quiet/75 shrink-0"
+                />
+              </Link>
+
+              <Link
+                to="/builder"
+                className="cowork-phone-more-item"
+                role="menuitem"
+                onClick={() => setMoreOpen(false)}
+              >
+                <Icon
+                  name="layers"
+                  size={18}
+                  className="text-quiet shrink-0"
+                />
+                <span className="flex-1 min-w-0 truncate">에이전틱 빌더</span>
                 <Icon
                   name="chevron-right"
                   size={15}

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { AvatarCrew } from "@haekii-studio/ui/assets/avatars";
 
 export type CoworkColorScheme = "system" | "light" | "dark";
-export type CoworkShellLayout = "inset" | "split";
+export type CoworkShellLayout = "inset" | "flat";
 export type CoworkScale = "95" | "100" | "105";
 export type CoworkArtworkDitherStyle = "bayer" | "halftone" | "palette";
 export type CoworkMaterial = "solid" | "frost";
@@ -163,7 +163,7 @@ function readInitialState(): CoworkAppearanceState {
 
   return {
     scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : "system",
-    layout: rawLayout === "inset" ? "inset" : "split",
+    layout: rawLayout === "flat" || rawLayout === "split" ? "flat" : "inset",
     scale: rawScale === "95" || rawScale === "105" ? rawScale : "100",
     material: readInitialMaterial(),
     depth: readInitialDepth(),

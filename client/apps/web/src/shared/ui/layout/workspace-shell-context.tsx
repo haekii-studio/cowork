@@ -7,7 +7,25 @@ export interface RoomSettingsRequest {
   nonce: number;
 }
 
+export interface WorkspaceTopbarCrumb {
+  label: string;
+  to?: string;
+}
+
+export interface WorkspaceTopbarMeta {
+  crumbs?: readonly WorkspaceTopbarCrumb[];
+  rightPanelOpen?: boolean;
+  rightPanelLabel?: string;
+  onToggleRightPanel?: () => void;
+  onOpenMore?: () => void;
+  moreLabel?: string;
+}
+
 export interface WorkspaceShellContextValue {
+  sidebarOpen: boolean;
+  toggleSidebar: () => void;
+  topbarMeta: WorkspaceTopbarMeta | null;
+  setTopbarMeta: (meta: WorkspaceTopbarMeta | null) => void;
   inboxOpen: boolean;
   setInboxOpen: (open: boolean) => void;
   toggleInbox: () => void;
@@ -20,6 +38,10 @@ export interface WorkspaceShellContextValue {
 }
 
 const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
+  sidebarOpen: true,
+  toggleSidebar: () => undefined,
+  topbarMeta: null,
+  setTopbarMeta: () => undefined,
   inboxOpen: false,
   setInboxOpen: () => undefined,
   toggleInbox: () => undefined,

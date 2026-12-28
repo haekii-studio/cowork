@@ -78,7 +78,7 @@ function AccountDisplayPage() {
           <div className="flex flex-col gap-0.5 min-w-0">
             <span className="text-[13.5px] font-medium text-normal">레이아웃</span>
             <span className="text-[12.5px] text-quiet">
-              분할은 화면 끝까지 넓게 채우고, 카드형은 본문을 둥근 카드로 띄워 보여 줘요.
+              워크스페이스와 빌더 화면의 배치를 선택해요. 설정 화면은 항상 Flat으로 표시돼요.
             </span>
           </div>
           <SegmentedControl
@@ -88,8 +88,8 @@ function AccountDisplayPage() {
             value={layout}
             onValueChange={(value) => setLayout(value as CoworkShellLayout)}
             options={[
-              { value: "split", label: "분할" },
-              { value: "inset", label: "카드형" },
+              { value: "inset", label: "Inset" },
+              { value: "flat", label: "Flat" },
             ]}
           />
         </div>

@@ -143,17 +143,17 @@ export function RoomListPane({
       </header>
 
       <div className="flex-1 overflow-y-auto pt-[64px] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
-        {/* 상단 조직 진입 행 */}
+        {/* 상단 멤버 진입 행 */}
         <Link
           to="/org"
           className="mx-4 mb-4 px-3.5 py-3 rounded-[12px] bg-surface-lowered active:bg-neutral-normal flex items-center gap-3 transition-colors"
         >
           <span className="w-8 h-8 rounded-[8px] bg-surface inline-flex items-center justify-center text-normal shrink-0">
-            <Icon name="sprout" variant="duotone" size={17} />
+            <Icon name="sticker-smile-square" variant="duotone" size={17} />
           </span>
           <span className="min-w-0 flex-1 flex flex-col">
             <span className="text-[14.5px] leading-5 font-semibold text-normal">
-              조직
+              멤버
             </span>
             <span className="text-[12px] leading-4 text-quiet truncate tabular-nums">
               {orgSubtitle}
@@ -195,7 +195,7 @@ export function RoomListPane({
                 onClick={toggleChannels}
               >
                 <Icon name="chevron-down" size={13} className="cowork-sb-chev shrink-0" />
-                <span>채널 · 그룹</span>
+                <span>채널</span>
                 {!channelsOpen && channelUnreadSum > 0 ? (
                   <span className="ml-1 min-w-[18px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
                     {channelUnreadSum > 99 ? "99+" : channelUnreadSum}
@@ -295,7 +295,7 @@ export function RoomListPane({
                 onClick={toggleDms}
               >
                 <Icon name="chevron-down" size={13} className="cowork-sb-chev shrink-0" />
-                <span>다이렉트 메시지</span>
+                <span>DM · 에이전트</span>
                 {!dmsOpen && dmUnreadSum > 0 ? (
                   <span className="ml-1 min-w-[18px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
                     {dmUnreadSum > 99 ? "99+" : dmUnreadSum}

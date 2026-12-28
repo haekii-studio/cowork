@@ -47,6 +47,7 @@ import {
   SearchPinsPanel,
   ThreadPanel,
 } from "./room-side-panels";
+import { resolveRoomPref } from "./room-prefs-adapter";
 import { useLocalProviderTurns } from "./use-local-provider-turns";
 import { useMessagingRealtime } from "./use-messaging-realtime";
 
@@ -64,6 +65,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     setInboxOpen,
     roomSettingsRequest,
     clearRoomSettingsRequest,
+    setTopbarMeta,
   } = useWorkspaceShell();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -586,6 +588,51 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     [setInboxOpen],
   );
 
+  const activeRoomDetail = roomDetailQuery.data;
+  const activeRoomType = activeRoomDetail ? resolveRoomPref(activeRoomDetail).roomType : undefined;
+  const activeRoomTitle = activeRoomDetail?.title;
+  const activeRoomKind = activeRoomDetail?.kind;
+
+  useEffect(() => {
+    if (!isDesktop || !activeRoomId || !activeRoomTitle) {
+      setTopbarMeta(null);
+      return;
+    }
+    const isChannel =
+      activeRoomKind === "group" &&
+      (activeRoomType === "channel_public" || activeRoomType === "channel_private" || !activeRoomType);
+    const roomLabel = isChannel ? `# ${activeRoomTitle}` : activeRoomTitle;
+    setTopbarMeta({
+      crumbs: [{ label: branding.name || "Cowork", to: "/" }, { label: roomLabel }],
+      rightPanelOpen: showParticipants,
+      rightPanelLabel: showParticipants ? "참여자 패널 닫기" : "참여자 패널 열기",
+      onToggleRightPanel: () => {
+        setDesktopParticipantsAuto(false);
+        setRightPanel((prev) =>
+          prev.kind === "participants" || (prev.kind === "none" && showParticipants)
+            ? { kind: "none" }
+            : { kind: "participants" },
+        );
+        setInboxOpen(false);
+      },
+      onOpenMore: () => setSettingsRoomId(activeRoomId),
+      moreLabel: "대화 설정",
+    });
+    return () => {
+      setTopbarMeta(null);
+    };
+  }, [
+    isDesktop,
+    activeRoomId,
+    activeRoomTitle,
+    activeRoomKind,
+    activeRoomType,
+    branding.name,
+    showParticipants,
+    setInboxOpen,
+    setTopbarMeta,
+  ]);
+
   // 모바일 /(routeRoomId === null) -> 워크스페이스 홈 허브
   if (!isDesktop && !routeRoomId) {
     return (
@@ -608,7 +655,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   }
 
   return (
-    <div className="flex-1 min-w-0 min-h-0 h-full flex bg-surface overflow-hidden">
+    <div className="cowork-ws-split-view flex-1 min-w-0 min-h-0 h-full flex overflow-hidden">
       {!activeRoomId ? (
         <div className="flex-1 flex items-center justify-center p-10">
           {roomsQuery.isLoading ? (

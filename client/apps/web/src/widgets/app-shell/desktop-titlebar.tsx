@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
@@ -16,11 +16,27 @@ function resolveColorScheme(scheme: "system" | "light" | "dark"): "light" | "dar
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+function usesUnifiedTopBar(pathname: string): boolean {
+  const standalonePrefixes = [
+    "/login",
+    "/setup",
+    "/connect",
+    "/onboarding",
+    "/invite",
+    "/oauth",
+    "/admin",
+    "/account",
+  ];
+  return !standalonePrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 /**
  * Electron 데스크톱 앱 전용 36px 슬림 타이틀바.
- * 네이티브 창 제어 버튼(— □ ✕ / macOS 신호등)이 패널 닫기·헤더 액션·토스트와 겹치지 않도록
- * 최상단 전용 드래그 영역을 확보하고 라이트·다크 심볼 색상을 동기화합니다.
- * 웹 브라우저에서는 아무것도 렌더링하지 않습니다.
+ * - 워크스페이스 경로에서는 UnifiedTopBar(40px)가 타이틀바 역할을 겸하므로 중복 바를 숨깁니다.
+ * - 진입·설정 화면 등 통합 바가 없는 경로에서만 표시합니다.
+ * - 웹 브라우저에서는 아무것도 렌더링하지 않습니다.
  */
 export function DesktopTitlebar() {
   if (!isDesktopRuntime()) return null;
@@ -28,11 +44,14 @@ export function DesktopTitlebar() {
 }
 
 function DesktopTitlebarInner() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const branding = useWorkspaceBranding();
   const { scheme } = useCoworkTheme();
   const updaterSnapshot = useDesktopUpdaterState();
   const pending = getPendingUpdateSummary(updaterSnapshot);
   const [isFullScreen, setIsFullScreen] = useState(false);
+
+  const unifiedBarActive = usesUnifiedTopBar(pathname);
 
   useEffect(() => {
     const bridge = getDesktopBridge();
@@ -81,6 +100,18 @@ function DesktopTitlebarInner() {
   }, [isFullScreen]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (unifiedBarActive) {
+      root.setAttribute("data-cowork-unified-bar", "true");
+    } else {
+      root.removeAttribute("data-cowork-unified-bar");
+    }
+    return () => {
+      root.removeAttribute("data-cowork-unified-bar");
+    };
+  }, [unifiedBarActive]);
+
+  useEffect(() => {
     const bridge = getDesktopBridge();
     if (!bridge?.window.setTitleBarOverlay) return;
 
@@ -97,7 +128,7 @@ function DesktopTitlebarInner() {
     };
   }, [scheme]);
 
-  if (isFullScreen) return null;
+  if (isFullScreen || unifiedBarActive) return null;
 
   return (
     <header className="cowork-desktop-titlebar" aria-label="데스크톱 창 제목 표시줄">

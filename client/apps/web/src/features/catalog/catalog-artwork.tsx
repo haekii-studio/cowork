@@ -482,7 +482,7 @@ export function CatalogMediaUploader({
           <div className="cowork-stack-2xs">
             <strong style={{ fontSize: "var(--hkui-sys-font-size-s)" }}>상품 아이콘 · 스크린샷</strong>
             <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
-              아이콘과 미리보기 이미지를 첨부하면 익스텐션 카드와 상세 갤러리에 전시됩니다.
+              아이콘과 미리보기 이미지를 첨부하면 플러그인 카드와 상세 갤러리에 전시됩니다.
             </span>
           </div>
         </div>

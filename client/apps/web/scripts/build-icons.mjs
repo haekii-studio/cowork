@@ -21,7 +21,7 @@ const VARIANT_SUFFIX = {
 };
 
 // solid(-bold) 변형은 앱 전역에서 실제 solid로 호출되는 아이콘만 추출해 번들 크기를 줄입니다.
-const SOLID_ICON_KEYS = new Set(["bookmark", "star"]);
+const SOLID_ICON_KEYS = new Set(["bookmark", "star", "menu-dots-vertical"]);
 
 const entries = {};
 let variantCount = 0;

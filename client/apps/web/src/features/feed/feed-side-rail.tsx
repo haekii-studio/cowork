@@ -163,7 +163,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
             size="xs"
             end={<Icon name="arrow-right" size={13} />}
           >
-            익스텐션 열기
+            플러그인 열기
           </Button>
         }
       >
@@ -198,7 +198,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         <strong>개발 도구 연동 (MCP)</strong> — Claude Code · Codex · Cursor에 회사 지식을
         연결하려면{" "}
         <Link to="/account/developer" style={{ textDecoration: "underline", fontWeight: 600 }}>
-          개발자 연동
+          연동 · 토큰
         </Link>
         에서 설정 코드를 복사하세요.
       </Callout>

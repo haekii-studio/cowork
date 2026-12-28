@@ -224,7 +224,7 @@ function OntologyReadOnlyDetailPage() {
                     직접 영향 레이어 1: <strong>{impactQuery.data.directEntities.length}</strong>건
                     · 간접 영향 레이어 1:{" "}
                     <strong>{impactQuery.data.transitiveEntities.length}</strong>건 · 영향 레이어 2
-                    익스텐션: <strong>{impactQuery.data.impactedAssets.length}</strong>건
+                    플러그인: <strong>{impactQuery.data.impactedAssets.length}</strong>건
                   </p>
                 </Callout>
 
@@ -273,9 +273,9 @@ function OntologyReadOnlyDetailPage() {
                   )}
                 </FlatSection>
 
-                <FlatSection title="영향받는 레이어 2 익스텐션 (앱 · 스킬 · 규칙)">
+                <FlatSection title="영향받는 레이어 2 플러그인 (앱 · 스킬 · 규칙)">
                   {impactQuery.data.impactedAssets.length === 0 ? (
-                    <div className="cowork-muted">영향받는 레이어 2 익스텐션이 없습니다.</div>
+                    <div className="cowork-muted">영향받는 레이어 2 플러그인이 없습니다.</div>
                   ) : (
                     <div className="cowork-table-canvas">
                       <Table size="s">

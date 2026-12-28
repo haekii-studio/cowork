@@ -580,7 +580,9 @@ export function RoomConversationPane({
 
   return (
     <section
-      {...getRootProps({ className: "relative flex-1 min-w-0 h-full flex flex-col bg-surface" })}
+      {...getRootProps({
+        className: "cowork-ws-split-primary relative flex-1 min-w-0 h-full flex flex-col bg-surface",
+      })}
       aria-label={`${room.title} 대화`}
     >
       <input {...getInputProps()} />

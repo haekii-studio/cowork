@@ -272,7 +272,7 @@ function AdminGitPage() {
           <div className="cowork-git-convention-item">
             <strong>스킬 · 가이드</strong>
             <span className="cowork-mono">skills/*/SKILL.md · guides/*.md</span>
-            <span>머지 즉시 익스텐션 &gt; 스킬에 자동 반영됩니다.</span>
+            <span>머지 즉시 플러그인 &gt; 스킬에 자동 반영됩니다.</span>
           </div>
           <div className="cowork-git-convention-item">
             <strong>업무 인앱</strong>

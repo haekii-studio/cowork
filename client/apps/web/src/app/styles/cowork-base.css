@@ -2963,19 +2963,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-hkui-color-scheme="light"]) .cowork-login-backdrop {
-    filter: blur(28px) brightness(0.48) saturate(1.18);
+    filter: blur(28px) brightness(0.58) saturate(1.22);
   }
 }
 
 [data-hkui-color-scheme="dark"] .cowork-login-backdrop {
-  filter: blur(28px) brightness(0.48) saturate(1.18);
-}
-
-@container style(--hkui-sys-depth: flat) {
-  .cowork-login-backdrop {
-    filter: none;
-    opacity: 0.14;
-  }
+  filter: blur(28px) brightness(0.58) saturate(1.22);
 }
 
 @media (max-width: 767px) {

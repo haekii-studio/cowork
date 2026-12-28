@@ -156,7 +156,7 @@ function AppsWorkspacePage() {
     queryFn: () => coworkApi.apps.list(),
   });
 
-  // 미설치 대기(pending_install) 상태의 앱은 익스텐션에서 관리자 승인 후 런처에 노출합니다.
+  // 미설치 대기(pending_install) 상태의 앱은 플러그인에서 관리자 승인 후 런처에 노출합니다.
   const allApps = useMemo(
     () => (appsQuery.data ?? []).filter((a) => a.approvalStatus !== "pending_install"),
     [appsQuery.data],
@@ -593,7 +593,7 @@ function AppsWorkspacePage() {
               start={<Icon name="shapes" size={14} />}
               render={<Link to="/catalog" search={{ tab: "apps" }} />}
             >
-              익스텐션에서 앱 찾기
+              플러그인에서 앱 찾기
             </Button>
           )}
         </div>
@@ -642,7 +642,7 @@ function AppsWorkspacePage() {
                     ? "검색어와 일치하는 앱이 없습니다"
                     : "아직 설치된 사내 앱이 없습니다"
                 }
-                description="Git 저장소에 cowork-app.json을 추가하거나 익스텐션에서 승인된 업무 앱을 설치해 보세요."
+                description="Git 저장소에 cowork-app.json을 추가하거나 플러그인에서 승인된 업무 앱을 설치해 보세요."
                 actions={
                   <Button
                     color="brand"
@@ -651,7 +651,7 @@ function AppsWorkspacePage() {
                     start={<Icon name="shapes" size={14} />}
                     render={<Link to="/catalog" search={{ tab: "apps" }} />}
                   >
-                    익스텐션 앱 보기
+                    플러그인 앱 보기
                   </Button>
                 }
               />

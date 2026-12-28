@@ -653,7 +653,7 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
             : undefined
         }
       >
-        <Icon name="menu-dots-vertical" size={16} />
+        <Icon name="menu-dots-vertical" variant="solid" size={16} />
       </Button>
 
       {isMobile ? (
