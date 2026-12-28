@@ -588,9 +588,21 @@ function CalendarPage() {
               value={activeView}
               onValueChange={(value) => handleViewChange(value as CalendarDisplayView)}
               options={[
-                { value: "month", label: "월" },
-                { value: "week", label: "주" },
-                { value: "list", label: "목록" },
+                {
+                  value: "month",
+                  label: "월",
+                  icon: <Icon name="calendar" variant={activeView === "month" ? "duotone" : "linear"} size={14} />,
+                },
+                {
+                  value: "week",
+                  label: "주",
+                  icon: <Icon name="grid" variant={activeView === "week" ? "duotone" : "linear"} size={14} />,
+                },
+                {
+                  value: "list",
+                  label: "목록",
+                  icon: <Icon name="layout-list" variant={activeView === "list" ? "duotone" : "linear"} size={14} />,
+                },
               ]}
             />
 

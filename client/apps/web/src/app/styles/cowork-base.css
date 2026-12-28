@@ -2992,11 +2992,6 @@
     overflow: visible;
   }
 
-  /* TODO(@haekii-studio/ui >=0.14.3): DatePicker·TimePicker Top-Layer popover("manual") 반영 시 제거 */
-  .cowork-flush-dialog.cowork-flush-dialog-popover-host[open] {
-    scale: none;
-  }
-
   .cowork-flush-dialog.cowork-flush-dialog-popover-host > form > header {
     border-start-start-radius: var(--hkui-sys-radius-overlay);
     border-start-end-radius: var(--hkui-sys-radius-overlay);

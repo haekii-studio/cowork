@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
   Button,
@@ -280,107 +280,9 @@ function CalendarEventFormInner({
 
   const otherUsers = directoryUsers.filter((u) => u.id !== currentUserId);
   const saveLabel = editingEvent ? "변경 저장" : "일정 등록";
-  const formRef = useRef<HTMLFormElement>(null);
-
-  // TODO(@haekii-studio/ui >=0.14.3): ModalDialog 내장 높이 전환 반영 시 제거
-  useEffect(() => {
-    const dialog = formRef.current?.closest("dialog");
-    if (
-      !dialog ||
-      typeof ResizeObserver === "undefined" ||
-      typeof dialog.animate !== "function" ||
-      !window.matchMedia("(min-width: 768px)").matches ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    let ready = false;
-    let lastHeight = 0;
-    let lastWidth = 0;
-    let animating = false;
-    let activeAnim: Animation | null = null;
-    const rafId = requestAnimationFrame(() => {
-      if (!dialog.open) return;
-      const rect = dialog.getBoundingClientRect();
-      lastHeight = rect.height;
-      lastWidth = rect.width;
-      ready = true;
-    });
-
-    const animateHeight = (from: number, to: number) => {
-      if (Math.abs(to - from) < 2) {
-        lastHeight = to;
-        return;
-      }
-      animating = true;
-      const anim = dialog.animate(
-        [
-          { height: `${from}px`, overflow: "hidden" },
-          { height: `${to}px`, overflow: "hidden" },
-        ],
-        { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-      );
-      activeAnim = anim;
-      const finish = () => {
-        if (activeAnim !== anim) return;
-        activeAnim = null;
-        animating = false;
-        if (dialog.open) {
-          const rect = dialog.getBoundingClientRect();
-          lastHeight = rect.height;
-          lastWidth = rect.width;
-        }
-      };
-      anim.onfinish = finish;
-      anim.oncancel = finish;
-    };
-
-    const ro = new ResizeObserver(() => {
-      if (!dialog.open || !ready || animating) return;
-      const rect = dialog.getBoundingClientRect();
-      if (Math.abs(rect.width - lastWidth) >= 2) {
-        lastHeight = rect.height;
-        lastWidth = rect.width;
-        return;
-      }
-      if (Math.abs(rect.height - lastHeight) >= 2) {
-        const prev = lastHeight;
-        lastHeight = rect.height;
-        animateHeight(prev, rect.height);
-      }
-    });
-    ro.observe(dialog);
-
-    const mo = new MutationObserver(() => {
-      if (!animating || !activeAnim || !dialog.open) return;
-      const currentH = dialog.getBoundingClientRect().height;
-      activeAnim.cancel();
-      activeAnim = null;
-      animating = false;
-      const nextH = dialog.getBoundingClientRect().height;
-      lastHeight = nextH;
-      animateHeight(currentH, nextH);
-    });
-    mo.observe(dialog, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["hidden", "open", "style", "class"],
-    });
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      activeAnim?.cancel();
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, []);
 
   return (
     <form
-      ref={formRef}
       onSubmit={(e) => e.preventDefault()}
       className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full"
     >
