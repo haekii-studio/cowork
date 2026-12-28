@@ -181,6 +181,9 @@ export interface ResolvedPluginInfo {
   itemType: CatalogItemType;
   canonicalKey: string;
   title: string;
+  description?: string;
+  launchUrl?: string | null;
+  homepageUrl?: string | null;
   mcpUrl: string | null;
   mcpTransport?: "http" | "sse" | null;
   mcpHeaders?: Record<string, string>;

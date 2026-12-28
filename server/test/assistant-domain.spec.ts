@@ -104,6 +104,15 @@ describe("assistant 도메인 정책 및 4층 컨텍스트 예산", () => {
         },
       ],
       equippedMcpSummaries: [],
+      equippedApps: [
+        {
+          canonicalKey: "app.haekiiui",
+          slug: "haekiiui",
+          title: "해키스튜디오 UI",
+          description: "해키스튜디오 디자인시스템",
+          launchUrl: "https://ui.haekii.org/",
+        },
+      ],
       memories: [{ category: "workflow", importance: 5, content: "NestJS 백엔드를 담당한다." }],
       relevantOntology: [
         {
@@ -117,6 +126,9 @@ describe("assistant 도메인 정책 및 4층 컨텍스트 예산", () => {
     });
 
     expect(instructions).toContain("skill.sample-repo-check");
+    expect(instructions).toContain("app.haekiiui");
+    expect(instructions).toContain("https://ui.haekii.org/");
+    expect(instructions).toContain("화면 전용 앱");
     expect(instructions).toContain("NestJS 백엔드를 담당한다.");
     expect(instructions).toContain("product.sample-app");
     expect(instructions).toContain("이전 배포 이력 확인");

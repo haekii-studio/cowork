@@ -192,13 +192,13 @@ export class AssistantToolBuilder {
       },
       {
         name: "catalog_search",
-        description: "레이어 2 마켓스토어의 에이전트 스킬, 승인 MCP, 번들을 검색합니다.",
+        description: "워크스페이스 플러그인(스킬, 가이드, 승인 MCP, 앱, 번들)을 검색합니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
           properties: {
             q: { type: "string", description: "검색어" },
-            itemType: { type: "string", enum: ["guide", "skill", "mcp", "bundle"] },
+            itemType: { type: "string", enum: ["guide", "skill", "mcp", "bundle", "app"] },
             size: { type: "number", minimum: 1, maximum: 20 },
           },
         },
@@ -720,8 +720,16 @@ export class AssistantToolBuilder {
       : undefined;
   }
 
-  private static asCatalogType(value: unknown): "guide" | "skill" | "mcp" | "bundle" | undefined {
-    if (value === "guide" || value === "skill" || value === "mcp" || value === "bundle") {
+  private static asCatalogType(
+    value: unknown,
+  ): "guide" | "skill" | "mcp" | "bundle" | "app" | undefined {
+    if (
+      value === "guide" ||
+      value === "skill" ||
+      value === "mcp" ||
+      value === "bundle" ||
+      value === "app"
+    ) {
       return value;
     }
     return undefined;

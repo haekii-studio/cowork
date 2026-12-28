@@ -520,7 +520,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
     await expect(h.service.getPluginDetail(memberPrincipal, "custom-pending")).rejects.toThrow();
   });
 
-  it("resolveEquipmentsForRun은 미설치·미승인 app 플러그인 MCP를 연결하지 않는다", async () => {
+  it("resolveEquipmentsForRun은 미설치·미승인 app 플러그인 MCP를 연결하지 않고, 설치된 UI 전용 앱 메타데이터는 equippedApps로 반환한다", async () => {
     const { AssistantService } = await import(
       "../src/modules/assistant/application/chat/assistant.service"
     );
@@ -534,6 +534,19 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
           title: "미설치 앱",
           mcpUrl: "https://uninstalled.example.org/mcp",
           installed: false,
+        };
+      }
+      if (slug === "ui-only-app") {
+        return {
+          id: "app-ui",
+          slug,
+          itemType: "app" as const,
+          canonicalKey: "app.ui-only-app",
+          title: "해키스튜디오 UI",
+          description: "디자인 시스템",
+          launchUrl: "https://ui.haekii.org/",
+          mcpUrl: null,
+          installed: true,
         };
       }
       return {
@@ -558,6 +571,13 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
         }>,
         principal: AuthPrincipal,
       ) => Promise<{
+        equippedApps: Array<{
+          canonicalKey: string;
+          slug: string;
+          title: string;
+          description: string;
+          launchUrl: string | null;
+        }>;
         remoteMcpTargets: Array<{ canonicalKey: string; url: string; permissionMode?: string }>;
       }>;
     };
@@ -570,6 +590,12 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
           canonicalKey: "app.uninstalled-app",
           enabled: true,
           permissionMode: "auto_allow",
+        },
+        {
+          itemType: "app",
+          canonicalKey: "app.ui-only-app",
+          enabled: true,
+          permissionMode: "ask_write",
         },
         {
           itemType: "app",
@@ -588,6 +614,15 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
         transport: "http",
         url: "https://installed.example.org/mcp",
         permissionMode: "read_only",
+      },
+    ]);
+    expect(resolved.equippedApps).toEqual([
+      {
+        canonicalKey: "app.ui-only-app",
+        slug: "ui-only-app",
+        title: "해키스튜디오 UI",
+        description: "디자인 시스템",
+        launchUrl: "https://ui.haekii.org/",
       },
     ]);
   });
