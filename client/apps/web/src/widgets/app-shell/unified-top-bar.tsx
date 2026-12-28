@@ -131,6 +131,9 @@ export function UnifiedTopBar({
         { label: "로컬 에이전트 연결" },
       ];
     }
+    if (pathname === "/calendar" || pathname.startsWith("/calendar/")) {
+      return [{ label: baseLabel, to: "/" }, { label: "캘린더" }];
+    }
     if (pathname === "/org" || pathname.startsWith("/org/")) {
       return [{ label: baseLabel, to: "/" }, { label: "멤버" }];
     }

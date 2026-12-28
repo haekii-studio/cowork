@@ -1,4 +1,5 @@
 import { assistantApi, llmProvidersApi } from "./ai-api";
+import { calendarApi } from "./calendar-api";
 import {
   authApi,
   brandingApi,
@@ -58,4 +59,5 @@ export const coworkApi = {
   assistant: assistantApi,
   messaging: messagingApi,
   adminMessaging: adminMessagingApi,
+  calendar: calendarApi,
 };

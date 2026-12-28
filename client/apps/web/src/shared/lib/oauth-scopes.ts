@@ -28,6 +28,12 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
     icon: "bell",
   },
   {
+    scope: "calendar:write",
+    label: "Cowork 통합 캘린더 일정 동기화",
+    description: "외부 플러그인의 일정을 통합 캘린더 읽기 전용 레이어에 반영합니다.",
+    icon: "calendar",
+  },
+  {
     scope: "files:read",
     label: "이 앱의 첨부 파일 읽기",
     description: "이 앱에 업로드된 파일과 문서를 조회합니다.",

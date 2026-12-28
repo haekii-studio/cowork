@@ -915,6 +915,7 @@ export type OAuthScope =
   | "identity:read"
   | "org:read"
   | "notifications:write"
+  | "calendar:write"
   | "files:read"
   | "files:write"
   | "ontology:read"
@@ -1791,4 +1792,72 @@ export interface BuilderToolTestResultView {
   output: unknown;
   error: string | null;
   executedAt: string;
+}
+
+// ============================================================================
+// 통합 캘린더 타입 (ADR-0015)
+// ============================================================================
+
+export type CalendarScopeType = "workspace" | "team" | "personal" | "external" | "holiday";
+export type CalendarColorToken = "primary" | "info" | "warning" | "success" | "danger" | "neutral";
+export type CalendarAttendeeStatus = "accepted" | "declined" | "tentative" | "needs_action";
+export type CalendarEventVisibility = "default" | "public" | "private";
+
+export interface CalendarView {
+  id: string;
+  layerKey: string;
+  scopeType: CalendarScopeType;
+  name: string;
+  description: string;
+  colorToken: CalendarColorToken;
+  ownerUserId: string | null;
+  teamId: string | null;
+  sourceAppSlug: string | null;
+  isDefault: boolean;
+  isReadOnly: boolean;
+  visible: boolean;
+  canWrite: boolean;
+  createdAt: string;
+}
+
+export interface CalendarEventAttendeeView {
+  userId: string;
+  displayName: string;
+  email: string;
+  status: CalendarAttendeeStatus;
+}
+
+export interface CalendarEventOccurrenceView {
+  occurrenceId: string;
+  eventId: string;
+  calendarId: string;
+  calendarName: string;
+  scopeType: CalendarScopeType;
+  colorToken: CalendarColorToken;
+  title: string;
+  description: string;
+  location: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  timezone: string;
+  rrule: string | null;
+  isRecurring: boolean;
+  visibility: CalendarEventVisibility;
+  sourceAppSlug: string | null;
+  externalId: string | null;
+  deepLinkPath: string | null;
+  isReadOnly: boolean;
+  canEdit: boolean;
+  createdBy: string | null;
+  attendees: CalendarEventAttendeeView[];
+  targetUserIds: string[];
+  overlayUserId: string | null;
+  overlayUserName: string | null;
+}
+
+export interface CalendarIcsImportResultView {
+  importedCount: number;
+  skippedCount: number;
+  errors: string[];
 }

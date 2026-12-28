@@ -180,8 +180,10 @@ export default tseslint.config(
     files: [
       "src/pages/_app/plugins/**/*.{ts,tsx}",
       "src/pages/_app/builder/**/*.{ts,tsx}",
+      "src/pages/_app/calendar/**/*.{ts,tsx}",
       "src/features/plugins/**/*.{ts,tsx}",
       "src/features/builder/**/*.{ts,tsx}",
+      "src/features/calendar/**/*.{ts,tsx}",
     ],
     rules: {
       "no-restricted-syntax": [

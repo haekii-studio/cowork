@@ -12,6 +12,7 @@ export type DenNavPath =
   | "/"
   | "/messages"
   | "/inbox"
+  | "/calendar"
   | "/org"
   | "/plugins"
   | "/builder"
@@ -80,6 +81,15 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "대화",
     description: "멤버 · 채널 · DM · 에이전트",
     icon: "chat",
+  },
+  {
+    id: "ws-calendar",
+    to: "/calendar",
+    matchPaths: ["/calendar"],
+    label: "캘린더",
+    shortLabel: "캘린더",
+    description: "워크스페이스 · 팀 · 개인 · 외부 앱 통합 일정",
+    icon: "calendar",
   },
   {
     id: "ws-org",
