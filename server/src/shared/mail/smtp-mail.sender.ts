@@ -1,13 +1,16 @@
 import net from "node:net";
 import tls from "node:tls";
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { eq } from "drizzle-orm";
 import { getEnv } from "../config/env";
+import { CLOCK_TOKEN, type Clock } from "../domain/clock";
 import { TX_MANAGER_TOKEN } from "../persistence/database.tokens";
-import { workspaceSmtpSettings } from "../persistence/schema";
+import { workspaceBranding, workspaceSmtpSettings } from "../persistence/schema";
 import type { TxManager } from "../persistence/tx-manager";
 import { decryptSecret } from "../security/secret-box";
 import type { MailDeliveryResult, MailMessage, MailSenderPort } from "./mail-sender.port";
+import { renderMailTemplate, type MailBrandContext } from "./mail-template";
+import { buildMimeMessage } from "./mime-builder";
 
 interface LoadedSmtpConfig {
   enabled: boolean;
@@ -19,15 +22,25 @@ interface LoadedSmtpConfig {
   fromAddress: string;
 }
 
+interface PreparedMailPayload {
+  subject: string;
+  text: string;
+  html?: string;
+  fromName?: string;
+}
+
 /**
- * 워크스페이스 SMTP 설정(`workspace_smtp_settings`)을 읽어 메일을 발송합니다.
+ * 워크스페이스 SMTP 설정(`workspace_smtp_settings`)과 브랜딩(`workspace_branding`)을 읽어 메일을 발송합니다.
  * SMTP가 비활성 상태면 오류 없이 미발송 결과를 반환해 초대 링크 복사 / 개발 로그 폴백을 허용합니다.
  */
 @Injectable()
 export class SmtpMailSender implements MailSenderPort {
   private readonly logger = new Logger(SmtpMailSender.name);
 
-  constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
+  constructor(
+    @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
+    @Optional() @Inject(CLOCK_TOKEN) private readonly clock?: Clock,
+  ) {}
 
   async isEmailMfaRequired(): Promise<boolean> {
     const row = await this.tx.inReadTx(async () => {
@@ -46,15 +59,24 @@ export class SmtpMailSender implements MailSenderPort {
   }
 
   async send(message: MailMessage): Promise<MailDeliveryResult> {
-    const config = await this.loadConfig();
-    if (!config || !config.enabled) {
+    const loaded = await this.loadConfigAndBrand();
+    if (!loaded) {
       this.logger.log(`[SMTP 비활성] 수신자=${message.to} 제목="${message.subject}"`);
       return { delivered: false, reason: "smtp_disabled" };
     }
 
+    const payload: PreparedMailPayload = message.template
+      ? renderMailTemplate(message.template, loaded.brand)
+      : {
+          subject: message.subject,
+          text: message.text,
+          html: message.html,
+          fromName: message.fromName ?? loaded.brand.workspaceName,
+        };
+
     try {
       // 외부 네트워크 I/O는 DB 트랜잭션 바깥에서 수행합니다.
-      await this.deliverViaSmtp(config, message);
+      await this.deliverViaSmtp(loaded.config, message.to, payload);
       return { delivered: true };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -63,41 +85,82 @@ export class SmtpMailSender implements MailSenderPort {
     }
   }
 
-  private async loadConfig(): Promise<LoadedSmtpConfig | null> {
-    const row = await this.tx.inReadTx(async () => {
-      const rows = await this.tx
-        .current()
+  private async loadConfigAndBrand(): Promise<{
+    config: LoadedSmtpConfig;
+    brand: MailBrandContext;
+  } | null> {
+    const { smtpRow, brandRow } = await this.tx.inReadTx(async () => {
+      const db = this.tx.current();
+      const smtpRows = await db
         .select()
         .from(workspaceSmtpSettings)
         .where(eq(workspaceSmtpSettings.id, 1))
         .limit(1);
-      return rows[0] ?? null;
+      const brandRows = await db
+        .select({
+          name: workspaceBranding.name,
+          tagline: workspaceBranding.tagline,
+          themeColor: workspaceBranding.themeColor,
+          logoVersion: workspaceBranding.logoVersion,
+          icon192File: workspaceBranding.icon192File,
+        })
+        .from(workspaceBranding)
+        .where(eq(workspaceBranding.id, "default"))
+        .limit(1);
+      return { smtpRow: smtpRows[0] ?? null, brandRow: brandRows[0] ?? null };
     });
-    if (!row || !row.enabled || !row.host || !row.port || !row.fromAddress) {
+
+    if (!smtpRow || !smtpRow.enabled || !smtpRow.host || !smtpRow.port || !smtpRow.fromAddress) {
       return null;
     }
+
     const env = getEnv();
     const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
     let password: string | null = null;
-    if (row.passwordEncrypted) {
-      password = decryptSecret(row.passwordEncrypted, masterSecret);
+    if (smtpRow.passwordEncrypted) {
+      password = decryptSecret(smtpRow.passwordEncrypted, masterSecret);
     }
+
+    const publicUrl = env.COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const hasHttpPublicUrl = /^https?:\/\//i.test(publicUrl);
+    const logoUrl = hasHttpPublicUrl
+      ? brandRow?.icon192File
+        ? `${publicUrl}/api/v1/branding/assets/icon-192?v=${brandRow.logoVersion}`
+        : `${publicUrl}/brand/default-icon-192.png`
+      : null;
+
     return {
-      enabled: row.enabled,
-      host: row.host,
-      port: row.port,
-      secure: row.secure,
-      username: row.username ?? null,
-      password,
-      fromAddress: row.fromAddress,
+      config: {
+        enabled: smtpRow.enabled,
+        host: smtpRow.host,
+        port: smtpRow.port,
+        secure: smtpRow.secure,
+        username: smtpRow.username ?? null,
+        password,
+        fromAddress: smtpRow.fromAddress,
+      },
+      brand: {
+        workspaceName: brandRow?.name?.trim() || "Cowork",
+        tagline: brandRow?.tagline?.trim() || "팀의 대화와 사내 앱이 모이는 공간",
+        themeColor: brandRow?.themeColor?.trim() || "#14161B",
+        publicUrl,
+        logoUrl,
+      },
     };
   }
 
-  private async deliverViaSmtp(config: LoadedSmtpConfig, message: MailMessage): Promise<void> {
+  private async deliverViaSmtp(
+    config: LoadedSmtpConfig,
+    to: string,
+    payload: PreparedMailPayload,
+  ): Promise<void> {
     // SMTP 명령 인젝션(CRLF)을 차단하기 위해 봉투 주소를 사전에 검증합니다.
-    if (/[\r\n]/.test(config.fromAddress) || /[\r\n]/.test(message.to)) {
+    if (/[\r\n]/.test(config.fromAddress) || /[\r\n]/.test(to)) {
       throw new Error("SMTP 주소에 허용되지 않는 개행 문자가 포함되어 있습니다.");
     }
+
+    const domainCandidate = config.fromAddress.split("@")[1]?.trim() ?? "";
+    const ehloHost = /^[A-Za-z0-9.-]+$/.test(domainCandidate) ? domainCandidate : "cowork.local";
 
     let socket: net.Socket | tls.TLSSocket = await new Promise((resolve, reject) => {
       const s = config.secure
@@ -169,7 +232,7 @@ export class SmtpMailSender implements MailSenderPort {
       if (!greeting.startsWith("220")) {
         throw new Error(`SMTP 인사 오류: ${greeting.trim()}`);
       }
-      const ehlo = await command("EHLO cowork.local", "250");
+      const ehlo = await command(`EHLO ${ehloHost}`, "250");
       if (!config.secure && ehlo.toUpperCase().includes("STARTTLS")) {
         await command("STARTTLS", "220");
         socket = await new Promise<tls.TLSSocket>((resolve, reject) => {
@@ -177,7 +240,7 @@ export class SmtpMailSender implements MailSenderPort {
           upgraded.once("error", reject);
           upgraded.once("secureConnect", () => resolve(upgraded));
         });
-        await command("EHLO cowork.local", "250");
+        await command(`EHLO ${ehloHost}`, "250");
       }
       if (config.username && config.password) {
         await command("AUTH LOGIN", "334");
@@ -189,21 +252,21 @@ export class SmtpMailSender implements MailSenderPort {
         );
       }
       await command(`MAIL FROM:<${config.fromAddress}>`, "250");
-      await command(`RCPT TO:<${message.to}>`, "250");
+      await command(`RCPT TO:<${to}>`, "250");
       await command("DATA", "354");
-      const safeBody = message.text.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
-      const encodedSubject = `=?UTF-8?B?${Buffer.from(message.subject, "utf8").toString("base64")}?=`;
-      const payload = [
-        `From: <${config.fromAddress}>`,
-        `To: <${message.to}>`,
-        `Subject: ${encodedSubject}`,
-        "MIME-Version: 1.0",
-        "Content-Type: text/plain; charset=UTF-8",
-        "",
-        safeBody,
-        ".",
-      ].join("\r\n");
-      await command(payload, "250");
+
+      const mime = buildMimeMessage({
+        fromAddress: config.fromAddress,
+        fromName: payload.fromName,
+        to,
+        subject: payload.subject,
+        text: payload.text,
+        html: payload.html,
+        date: this.clock ? this.clock.now() : new Date(),
+      });
+      // RFC 5321 dot-stuffing으로 본문 내 단독 점(.)이 DATA 종료 신호로 오인되지 않게 합니다.
+      const safeBody = mime.replace(/^\./gm, "..");
+      await command(`${safeBody}\r\n.`, "250", "DATA BODY");
       await command("QUIT", "221").catch((_ignored) => {
         // 일부 SMTP 서버는 QUIT 직후 즉시 소켓을 닫으므로 종료 오류는 무시합니다.
       });

@@ -85,6 +85,11 @@ export class SmtpSettingsService {
       to: body.to,
       subject: "[Cowork] SMTP 테스트 메일",
       text: "Cowork 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
+      template: {
+        kind: "smtp_test",
+        recipientEmail: body.to,
+        sentAt: this.clock.now(),
+      },
     });
   }
 

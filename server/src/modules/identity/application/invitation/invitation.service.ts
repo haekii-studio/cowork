@@ -83,7 +83,7 @@ export class InvitationService {
     const rawToken = generateOpaqueToken("den_inv_", 24);
     const expiresAt = new Date(now.getTime() + input.expiresInDays * 24 * 60 * 60 * 1000);
 
-    const invitation = await this.tx.inWriteTx(async () => {
+    const { invitation, roleName, teamName } = await this.tx.inWriteTx(async () => {
       const existingUser = await this.userRepo.findByEmail(input.email);
       if (existingUser) {
         throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
@@ -98,6 +98,7 @@ export class InvitationService {
 
       let resolvedRoleIds: string[] = [];
       let derivedRole: "owner" | "admin" | "member" = input.role;
+      let resolvedRoleName: string | null = null;
       const heldPermissions = new Set<string>(actor.permissions ?? []);
       if (input.roleIds && input.roleIds.length > 0) {
         const roles = await this.roleRepo.findByIds(input.roleIds);
@@ -112,6 +113,7 @@ export class InvitationService {
             throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
           }
           resolvedRoleIds = [single.id];
+          resolvedRoleName = single.name;
           derivedRole = derivePrimarySystemRole(single.isSystem ? [single.slug] : []);
         }
       }
@@ -128,15 +130,18 @@ export class InvitationService {
             throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
           }
           resolvedRoleIds = [fallbackRole.id];
+          resolvedRoleName = fallbackRole.name;
           derivedRole = derivePrimarySystemRole(fallbackRole.isSystem ? [fallbackRole.slug] : []);
         }
       }
 
       let validTeamId: string | null = null;
+      let resolvedTeamName: string | null = null;
       if (input.teamId) {
         const team = await this.teamRepo.findById(input.teamId);
         if (team) {
           validTeamId = team.id;
+          resolvedTeamName = team.name;
         }
       }
 
@@ -152,7 +157,11 @@ export class InvitationService {
         now,
       });
       await this.invitationRepo.save(created);
-      return created;
+      return {
+        invitation: created,
+        roleName: resolvedRoleName,
+        teamName: resolvedTeamName,
+      };
     });
 
     const baseUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
@@ -163,6 +172,15 @@ export class InvitationService {
       to: invitation.email,
       subject: "[Cowork] 워크스페이스 초대장이 도착했습니다",
       text: `${actor.displayName}님이 Cowork 워크스페이스에 초대했습니다.\n아래 링크에서 계정을 활성화하세요:\n${inviteUrl}`,
+      template: {
+        kind: "invitation",
+        inviterName: actor.displayName,
+        recipientEmail: invitation.email,
+        inviteUrl,
+        roleName,
+        teamName,
+        expiresAt: invitation.expiresAt,
+      },
     });
 
     await this.safeAudit({

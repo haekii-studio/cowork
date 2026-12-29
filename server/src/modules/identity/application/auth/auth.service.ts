@@ -1458,10 +1458,16 @@ export class AuthService {
     await this.tx.inWriteTx(() => this.otpRepo.save(otp));
 
     // SMTP 네트워크 I/O는 DB 트랜잭션 바깥에서 수행합니다.
+    const expiresInMinutes = Math.max(1, Math.round(ttlSeconds / 60));
     const delivery = await this.mailSender.send({
       to: normalized,
       subject: "[Cowork] 로그인 2단계 인증 코드",
-      text: `Cowork 로그인 2단계 인증 코드는 ${rawCode} 입니다.\n5분 안에 입력해 주세요.`,
+      text: `Cowork 로그인 2단계 인증 코드는 ${rawCode} 입니다.\n${expiresInMinutes}분 안에 입력해 주세요.`,
+      template: {
+        kind: "login_otp",
+        code: rawCode,
+        expiresInMinutes,
+      },
     });
 
     const isProd = getEnv().NODE_ENV === "production";
