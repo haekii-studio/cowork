@@ -6,6 +6,7 @@ import type { CalendarEventOccurrenceView } from "@/shared/api/types";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { WorkspaceAsideBackdrop } from "@/shared/ui/layout/workspace-aside-backdrop";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { resolveCalendarPalette } from "./calendar-colors";
 import {
@@ -16,6 +17,7 @@ import {
 } from "./calendar-date";
 
 interface CalendarInspectorProps {
+  overlay?: boolean;
   selectedDateKey: string;
   selectedDayEvents: readonly CalendarEventOccurrenceView[];
   onClose: () => void;
@@ -24,10 +26,11 @@ interface CalendarInspectorProps {
 }
 
 /**
- * 데스크톱 우측 ◨ 토글 인스펙터 (기본 560px · 리사이즈 320~640px, L1 도킹 카드).
+ * 데스크톱 우측 ◨ 토글 인스펙터 (기본 560px · 리사이즈 320~640px, 와이드 L1 도킹 / 태블릿 오버레이).
  * 알림함·채팅 우측 패널과 동일한 너비 및 리사이즈 규격을 따릅니다.
  */
 export function CalendarInspector({
+  overlay = false,
   selectedDateKey,
   selectedDayEvents,
   onClose,
@@ -42,6 +45,7 @@ export function CalendarInspector({
     minWidth: 320,
     maxWidth: 640,
     edge: "start",
+    overlay,
     maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
@@ -50,12 +54,25 @@ export function CalendarInspector({
   const today = isToday(parsedDate);
 
   return (
-    <aside
-      ref={setPanelNode}
-      className="cowork-ws-aside hidden md:flex flex-col shrink-0 h-full bg-surface md:border-l border-surface"
-      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
-      aria-label="선택 날짜 일정 패널"
-    >
+    <>
+      {overlay ? (
+        <WorkspaceAsideBackdrop
+          open={overlay}
+          label="선택 날짜 일정 패널 닫기"
+          onClose={onClose}
+        />
+      ) : null}
+      <aside
+        ref={setPanelNode}
+        data-overlay={overlay ? "true" : undefined}
+        className={
+          overlay
+            ? "cowork-ws-aside hidden md:flex flex-col shrink-0 bg-surface"
+            : "cowork-ws-aside hidden md:flex flex-col shrink-0 h-full bg-surface md:border-l border-surface"
+        }
+        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        aria-label="선택 날짜 일정 패널"
+      >
       <WorkspacePanelResizer {...resizerProps} label="캘린더 패널 너비 조절" />
 
       {/* 선택 날짜 헤더 */}
@@ -180,5 +197,6 @@ export function CalendarInspector({
         </Button>
       </div>
     </aside>
+    </>
   );
 }

@@ -28,10 +28,12 @@ import type {
 } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
+import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { WorkspaceAsideBackdrop } from "@/shared/ui/layout/workspace-aside-backdrop";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { formatFileSize } from "@/shared/ui/rich-editor/file-utils";
 
@@ -113,6 +115,8 @@ export function ParticipantsPanel({
   onClose,
 }: ParticipantsPanelProps) {
   const isMobile = useIsMobile();
+  const isWideDesktop = useIsWideDesktop();
+  const isTabletOverlay = !isMobile && !isWideDesktop;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -123,6 +127,7 @@ export function ParticipantsPanel({
     minWidth: 320,
     maxWidth: 640,
     edge: "start",
+    overlay: isTabletOverlay,
     maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
@@ -430,18 +435,28 @@ export function ParticipantsPanel({
   }
 
   return (
-    <aside
-      ref={setPanelNode}
-      className="hidden md:flex cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex-col"
-      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
-      aria-label="참여자"
-    >
-      <WorkspacePanelResizer
-        {...resizerProps}
-        label="참여자 패널 너비 조절"
-      />
-      {body}
-    </aside>
+    <>
+      {isTabletOverlay ? (
+        <WorkspaceAsideBackdrop open label="참여자 패널 닫기" onClose={onClose} />
+      ) : null}
+      <aside
+        ref={setPanelNode}
+        data-overlay={isTabletOverlay ? "true" : undefined}
+        className={
+          isTabletOverlay
+            ? "hidden md:flex cowork-ws-aside shrink-0 bg-surface flex-col"
+            : "hidden md:flex cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex-col"
+        }
+        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        aria-label="참여자"
+      >
+        <WorkspacePanelResizer
+          {...resizerProps}
+          label="참여자 패널 너비 조절"
+        />
+        {body}
+      </aside>
+    </>
   );
 }
 
@@ -462,6 +477,9 @@ export function ThreadPanel({
   onClose,
   onSendReply,
 }: ThreadPanelProps) {
+  const isMobile = useIsMobile();
+  const isWideDesktop = useIsWideDesktop();
+  const isTabletOverlay = !isMobile && !isWideDesktop;
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
     storageKey: "cowork:ws:aside-thread-width:v2",
@@ -469,6 +487,7 @@ export function ThreadPanel({
     minWidth: 320,
     maxWidth: 640,
     edge: "start",
+    overlay: isTabletOverlay,
     maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
@@ -489,12 +508,23 @@ export function ThreadPanel({
   };
 
   return (
-    <aside
-      ref={setPanelNode}
-      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto cowork-ws-aside shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
-      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
-      aria-label="스레드"
-    >
+    <>
+      {isTabletOverlay ? (
+        <WorkspaceAsideBackdrop open label="스레드 닫기" onClose={onClose} />
+      ) : null}
+      <aside
+        ref={setPanelNode}
+        data-overlay={isTabletOverlay ? "true" : undefined}
+        className={
+          isMobile
+            ? "fixed inset-0 z-40 cowork-ws-aside shrink-0 h-full bg-surface flex flex-col"
+            : isTabletOverlay
+              ? "cowork-ws-aside shrink-0 bg-surface flex flex-col"
+              : "relative cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
+        }
+        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        aria-label="스레드"
+      >
       <WorkspacePanelResizer
         {...resizerProps}
         label="스레드 패널 너비 조절"
@@ -635,6 +665,7 @@ export function ThreadPanel({
         </button>
       </form>
     </aside>
+    </>
   );
 }
 
@@ -659,6 +690,9 @@ export function SearchPinsPanel({
   onClose,
   onPreviewImage,
 }: SearchPinsPanelProps) {
+  const isMobile = useIsMobile();
+  const isWideDesktop = useIsWideDesktop();
+  const isTabletOverlay = !isMobile && !isWideDesktop;
   const queryClient = useQueryClient();
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
@@ -668,6 +702,7 @@ export function SearchPinsPanel({
     minWidth: 320,
     maxWidth: 640,
     edge: "start",
+    overlay: isTabletOverlay,
     maxViewportRatio: 0.5,
     onResizingChange: setPanelResizing,
   });
@@ -771,12 +806,23 @@ export function SearchPinsPanel({
   });
 
   return (
-    <aside
-      ref={setPanelNode}
-      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto cowork-ws-aside shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
-      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
-      aria-label="검색 및 고정 메시지"
-    >
+    <>
+      {isTabletOverlay ? (
+        <WorkspaceAsideBackdrop open label="대화 도구 패널 닫기" onClose={onClose} />
+      ) : null}
+      <aside
+        ref={setPanelNode}
+        data-overlay={isTabletOverlay ? "true" : undefined}
+        className={
+          isMobile
+            ? "fixed inset-0 z-40 cowork-ws-aside shrink-0 h-full bg-surface flex flex-col"
+            : isTabletOverlay
+              ? "cowork-ws-aside shrink-0 bg-surface flex flex-col"
+              : "relative cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
+        }
+        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        aria-label="검색 및 고정 메시지"
+      >
       <WorkspacePanelResizer
         {...resizerProps}
         label="대화 도구 패널 너비 조절"
@@ -1138,6 +1184,7 @@ export function SearchPinsPanel({
         ) : null}
       </div>
     </aside>
+    </>
   );
 }
 
@@ -1151,6 +1198,9 @@ interface ArtifactSplitPanelProps {
 }
 
 export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProps) {
+  const isMobile = useIsMobile();
+  const isWideDesktop = useIsWideDesktop();
+  const isTabletOverlay = !isMobile && !isWideDesktop;
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
@@ -1159,6 +1209,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
     minWidth: 320,
     maxWidth: 760,
     edge: "start",
+    overlay: isTabletOverlay,
     maxViewportRatio: 0.55,
     onResizingChange: setPanelResizing,
   });
@@ -1166,12 +1217,23 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
   const lines = artifact.content.split(/\r?\n/).length;
 
   return (
-    <aside
-      ref={setPanelNode}
-      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto cowork-ws-aside shrink-0 h-full bg-surface md:border-l border-surface flex flex-col"
-      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
-      aria-label="아티팩트 뷰어"
-    >
+    <>
+      {isTabletOverlay ? (
+        <WorkspaceAsideBackdrop open label="아티팩트 닫기" onClose={onClose} />
+      ) : null}
+      <aside
+        ref={setPanelNode}
+        data-overlay={isTabletOverlay ? "true" : undefined}
+        className={
+          isMobile
+            ? "fixed inset-0 z-40 cowork-ws-aside shrink-0 h-full bg-surface flex flex-col"
+            : isTabletOverlay
+              ? "cowork-ws-aside shrink-0 bg-surface flex flex-col"
+              : "relative cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
+        }
+        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        aria-label="아티팩트 뷰어"
+      >
       <WorkspacePanelResizer
         {...resizerProps}
         label="아티팩트 뷰어 너비 조절"
@@ -1243,6 +1305,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
         )}
       </div>
     </aside>
+    </>
   );
 }
 

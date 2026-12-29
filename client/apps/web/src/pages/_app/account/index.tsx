@@ -171,7 +171,7 @@ export function AccountProfileStatusView() {
   const savedPrefs = extractProfilePrefs(prefsQuery.data);
   return (
     <AccountProfileStatusEditor
-      key={`${user.id}-${prefsQuery.data?.updatedAt ?? "loading"}`}
+      key={`${user.id}-${user.displayName}-${user.title ?? ""}-${prefsQuery.data?.updatedAt ?? "loading"}`}
       user={user}
       savedPrefs={savedPrefs}
     />
@@ -191,6 +191,7 @@ function AccountProfileStatusEditor({
   const { updatePresence, isPending: isSyncingPresence } = useUpdateMyPresence();
   const savePreferences = useSavePreferencesMutation();
 
+  const [displayName, setDisplayName] = useState(user.displayName);
   const [title, setTitle] = useState(user.title ?? "");
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const initialAvatarSpec = resolveUserAvatarSpec({
@@ -219,14 +220,20 @@ function AccountProfileStatusEditor({
     avatarDraft.avatarUrl !== (user.avatarUrl ?? null) ||
     avatarDraft.dominantColor !== (user.avatarDominantColor ?? null);
 
+  const trimmedDisplayName = displayName.trim();
+  const previewDisplayName = trimmedDisplayName || user.displayName;
+  const profileFieldsDirty =
+    trimmedDisplayName !== user.displayName || title !== (user.title ?? "");
+
   const isDirty =
-    title !== (user.title ?? "") ||
+    profileFieldsDirty ||
     avatarDirty ||
     JSON.stringify(draftPrefs) !== JSON.stringify(savedPrefs);
 
   const saveProfileMutation = useMutation({
     mutationFn: () =>
       coworkApi.auth.updateMe({
+        displayName: trimmedDisplayName,
         title: title.trim(),
         avatarMember: avatarDraft.member,
         avatarStyle: avatarDraft.style,
@@ -237,6 +244,7 @@ function AccountProfileStatusEditor({
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(user.id) }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
@@ -247,7 +255,11 @@ function AccountProfileStatusEditor({
 
   const handleSave = async () => {
     try {
-      if (title !== (user.title ?? "") || avatarDirty) {
+      if (profileFieldsDirty || avatarDirty) {
+        if (!trimmedDisplayName) {
+          toast.show({ title: "표시 이름을 입력해 주세요.", color: "danger" });
+          return;
+        }
         await saveProfileMutation.mutateAsync();
       }
       if (JSON.stringify(draftPrefs) !== JSON.stringify(savedPrefs)) {
@@ -270,6 +282,7 @@ function AccountProfileStatusEditor({
   };
 
   const handleReset = () => {
+    setDisplayName(user.displayName);
     setTitle(user.title ?? "");
     setAvatarDraft({
       member: initialAvatarSpec.member,
@@ -348,12 +361,12 @@ function AccountProfileStatusEditor({
                 avatarUrl={avatarDraft.avatarUrl}
                 dominantColor={avatarDraft.dominantColor}
                 size={64}
-                name={user.displayName}
+                name={previewDisplayName}
                 presenceColor={PRESENCE_META[myPresence.status].color}
               />
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="text-[16px] font-semibold tracking-[-0.02em] text-normal truncate">
-                  {user.displayName}
+                  {previewDisplayName}
                 </span>
                 <span className="text-[13px] text-quiet truncate">
                   {user.email} · {roleLabel}
@@ -388,7 +401,7 @@ function AccountProfileStatusEditor({
           {avatarPickerOpen ? (
             <CrewAvatarPicker
               crew="bite"
-              displayName={user.displayName}
+              displayName={previewDisplayName}
               value={avatarDraft}
               onChange={setAvatarDraft}
             />
@@ -400,12 +413,13 @@ function AccountProfileStatusEditor({
             <span className="text-[13px] font-medium text-normal">표시 이름</span>
             <TextField
               type="text"
-              value={user.displayName}
-              disabled
-              className="opacity-70"
+              value={displayName}
+              maxLength={80}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="표시 이름"
             />
             <span className="text-[11.5px] text-quiet">
-              표시 이름 변경은 관리자 멤버 메뉴에서 처리해요.
+              대화와 지식베이스, 활동 기록에 표시되는 이름이에요.
             </span>
           </label>
 

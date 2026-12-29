@@ -49,6 +49,7 @@ import type {
   CalendarView,
 } from "@/shared/api/types";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
+import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
@@ -80,6 +81,7 @@ function CalendarPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const branding = useWorkspaceBranding();
+  const isWideDesktop = useIsWideDesktop();
   const { setTopbarMeta } = useWorkspaceShell();
   const { data: user } = useSuspenseQuery(meQueryOptions());
 
@@ -91,7 +93,9 @@ function CalendarPage() {
   const [selectedDateKey, setSelectedDateKey] = useState<string>(() =>
     toDateKey(parseDateKey(search.date) ?? new Date()),
   );
-  const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
+  const [wideInspectorOpen, setWideInspectorOpen] = useState<boolean>(true);
+  const [tabletInspectorOpen, setTabletInspectorOpen] = useState<boolean>(false);
+  const inspectorOpen = isWideDesktop ? wideInspectorOpen : tabletInspectorOpen;
   const [overlayUserIds, setOverlayUserIds] = useState<string[]>([]);
 
   // 모달 상태
@@ -117,8 +121,12 @@ function CalendarPage() {
   const [icsImportResult, setIcsImportResult] = useState<CalendarIcsImportResultView | null>(null);
 
   const toggleInspector = useCallback(() => {
-    setInspectorOpen((prev) => !prev);
-  }, []);
+    if (isWideDesktop) {
+      setWideInspectorOpen((prev) => !prev);
+    } else {
+      setTabletInspectorOpen((prev) => !prev);
+    }
+  }, [isWideDesktop]);
 
   useEffect(() => {
     setTopbarMeta({
@@ -851,12 +859,19 @@ function CalendarPage() {
         </div>
       </div>
 
-      {/* 데스크톱 우측 ◨ 토글 인스펙터 (L1 도킹 카드) */}
+      {/* 데스크톱/태블릿 우측 ◨ 토글 인스펙터 (와이드: L1 도킹 / 태블릿: 오버레이) */}
       {inspectorOpen ? (
         <CalendarInspector
+          overlay={!isWideDesktop}
           selectedDateKey={selectedDateKey}
           selectedDayEvents={selectedDayEvents}
-          onClose={() => setInspectorOpen(false)}
+          onClose={() => {
+            if (isWideDesktop) {
+              setWideInspectorOpen(false);
+            } else {
+              setTabletInspectorOpen(false);
+            }
+          }}
           onSelectEvent={setDetailEvent}
           onCreateAtSelectedDate={() => openCreateEventModal(selectedDateKey)}
         />
