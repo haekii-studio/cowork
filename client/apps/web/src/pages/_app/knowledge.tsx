@@ -46,6 +46,7 @@ import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
+import { useTableColumnResize } from "@/shared/ui/use-table-column-resize";
 
 type KnowledgeTab = "items" | "history";
 
@@ -82,6 +83,8 @@ function KnowledgeBasePage() {
   const [deleteTarget, setDeleteTarget] = useState<OntologyEntityDetail | null>(null);
 
   const debouncedSearch = useDebouncedValue(search, 250);
+  const itemsTableScrollRef = useTableColumnResize<HTMLDivElement>(!isMobile && tab === "items");
+  const historyTableScrollRef = useTableColumnResize<HTMLDivElement>(!isMobile && tab === "history");
 
   useEffect(() => {
     setTopbarMeta({
@@ -617,7 +620,7 @@ function KnowledgeBasePage() {
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-surface">
+    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-surface">
       <div className="max-w-[1040px] mx-auto px-10 pt-9 pb-16">
         <header className="flex items-start justify-between gap-4 mb-6">
           <div>
@@ -900,15 +903,22 @@ function KnowledgeBasePage() {
                 }
               />
             ) : (
-              <Table className="cowork-table" size="m" aria-label="지식베이스 항목 목록">
+              <div ref={itemsTableScrollRef}>
+              <Table
+                className="cowork-table"
+                size="m"
+                aria-label="지식베이스 항목 목록"
+                data-layout="fixed"
+                data-resizable=""
+              >
                 <thead>
                   <tr>
-                    <th className="w-[38%]">항목</th>
-                    <th className="w-[10%]">유형</th>
-                    <th className="w-[12%]">상태</th>
-                    <th className="w-[18%]">유효 기간</th>
-                    <th className="w-[10%]">수정</th>
-                    <th className="w-[12%] text-right">작업</th>
+                    <th>항목</th>
+                    <th className="w-[74px]">유형</th>
+                    <th className="w-[84px]">상태</th>
+                    <th className="w-[118px]">유효 기간</th>
+                    <th className="w-[76px]">수정</th>
+                    <th className="w-[112px] text-right">작업</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -930,31 +940,37 @@ function KnowledgeBasePage() {
                             <span className="w-7 h-7 rounded-[7px] bg-surface-lowered text-quiet inline-flex items-center justify-center shrink-0 mt-0.5">
                               <Icon name={domain?.icon ?? "database"} size={15} />
                             </span>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[13.5px] font-medium text-normal truncate">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className="text-[13.5px] font-medium text-normal truncate"
+                                  title={item.title}
+                                >
                                   {item.title}
                                 </span>
                                 {item.pinned ? (
-                                  <Badge color="brand" variant="filled" size="xs">
+                                  <Badge color="brand" variant="filled" size="xs" className="shrink-0">
                                     핵심
                                   </Badge>
                                 ) : null}
                               </div>
-                              <div className="text-[12px] text-quiet truncate">
+                              <div
+                                className="text-[12px] text-quiet truncate"
+                                title={item.summary ? `${item.summary} · ${item.entityKey}` : item.entityKey}
+                              >
                                 {item.summary ? `${item.summary} · ` : ""}
                                 <span className="cowork-mono">{item.entityKey}</span>
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td>
+                        <td className="whitespace-nowrap">
                           <span className="text-[12.5px] text-quiet">
                             {domain?.label ?? item.domainGroup}
                           </span>
                         </td>
-                        <td>{renderStatusBadge(item.status)}</td>
-                        <td>
+                        <td className="whitespace-nowrap">{renderStatusBadge(item.status)}</td>
+                        <td className="whitespace-nowrap">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[12.5px] text-normal tabular-nums">
                               {validityRange ?? "상시 유효"}
@@ -966,7 +982,7 @@ function KnowledgeBasePage() {
                             ) : null}
                           </div>
                         </td>
-                        <td>
+                        <td className="whitespace-nowrap">
                           <span
                             className="text-[12px] text-quiet tabular-nums"
                             title={formatFullDateTime(item.updatedAt)}
@@ -974,7 +990,7 @@ function KnowledgeBasePage() {
                             {formatRelativeDate(item.updatedAt)}
                           </span>
                         </td>
-                        <td className="text-right">
+                        <td className="text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1">
                             {canWrite && item.status !== "verified" ? (
                               <Button
@@ -1030,6 +1046,7 @@ function KnowledgeBasePage() {
                   })}
                 </tbody>
               </Table>
+              </div>
             )}
           </>
         ) : historyQuery.isLoading ? (
@@ -1044,16 +1061,23 @@ function KnowledgeBasePage() {
             description="항목을 추가하거나 수정·승인·롤백하면 이곳에 순서대로 기록돼요."
           />
         ) : (
-          <Table className="cowork-table" size="m" aria-label="지식베이스 변경 이력">
+          <div ref={historyTableScrollRef}>
+          <Table
+            className="cowork-table"
+            size="m"
+            aria-label="지식베이스 변경 이력"
+            data-layout="fixed"
+            data-resizable=""
+          >
             <thead>
               <tr>
-                <th className="w-[26%]">항목</th>
-                <th className="w-[10%]">버전</th>
-                <th className="w-[12%]">작업</th>
-                <th className="w-[12%]">상태</th>
-                <th className="w-[22%]">변경 내용</th>
-                <th className="w-[10%]">시각</th>
-                <th className="w-[8%] text-right">롤백</th>
+                <th>항목</th>
+                <th className="w-[58px]">버전</th>
+                <th className="w-[82px]">작업</th>
+                <th className="w-[84px]">상태</th>
+                <th className="w-[26%]">변경 내용</th>
+                <th className="w-[74px]">시각</th>
+                <th className="w-[68px] text-right">롤백</th>
               </tr>
             </thead>
             <tbody>
@@ -1066,37 +1090,50 @@ function KnowledgeBasePage() {
                         type="button"
                         variant="plain"
                         size="xs"
-                        className="text-left min-w-0 !px-0 !h-auto hover:underline"
+                        className="w-full max-w-full justify-start text-left min-w-0 !px-0 !h-auto hover:underline"
                         onClick={() => setDetailKey(rev.entityKey)}
                       >
-                        <div className="text-[13.5px] font-medium text-normal truncate">
-                          {rev.entityTitle}
-                        </div>
-                        <div className="text-[11.5px] text-quiet cowork-mono truncate">
-                          {rev.entityKey}
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className="text-[13.5px] font-medium text-normal truncate"
+                            title={rev.entityTitle}
+                          >
+                            {rev.entityTitle}
+                          </div>
+                          <div
+                            className="text-[11.5px] text-quiet cowork-mono truncate"
+                            title={rev.entityKey}
+                          >
+                            {rev.entityKey}
+                          </div>
                         </div>
                       </Button>
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <span className="cowork-mono text-[12.5px] text-normal tabular-nums">
                         #{rev.revisionNo}
                       </span>
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <Badge color="neutral" variant="filled" size="xs">
                         {KNOWLEDGE_CHANGE_TYPE_LABELS[rev.changeType] ?? rev.changeType}
                       </Badge>
                     </td>
-                    <td>{renderStatusBadge(rev.statusSnapshot)}</td>
-                    <td>
-                      <div className="text-[12.5px] text-normal truncate">
+                    <td className="whitespace-nowrap">{renderStatusBadge(rev.statusSnapshot)}</td>
+                    <td className="min-w-0">
+                      <div
+                        className="text-[12.5px] text-normal truncate"
+                        title={rev.diffSummary ?? undefined}
+                      >
                         {rev.diffSummary ?? "-"}
                       </div>
                       {rev.reason ? (
-                        <div className="text-[11.5px] text-quiet truncate">{rev.reason}</div>
+                        <div className="text-[11.5px] text-quiet truncate" title={rev.reason}>
+                          {rev.reason}
+                        </div>
                       ) : null}
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <span
                         className="text-[12px] text-quiet tabular-nums"
                         title={formatFullDateTime(rev.createdAt)}
@@ -1104,7 +1141,7 @@ function KnowledgeBasePage() {
                         {formatRelativeDate(rev.createdAt)}
                       </span>
                     </td>
-                    <td className="text-right">
+                    <td className="text-right whitespace-nowrap">
                       {canWrite && !isLatest ? (
                         <Button
                           variant="outlined"
@@ -1128,6 +1165,7 @@ function KnowledgeBasePage() {
               })}
             </tbody>
           </Table>
+          </div>
         )}
       </div>
 

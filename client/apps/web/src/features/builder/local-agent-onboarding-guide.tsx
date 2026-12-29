@@ -10,11 +10,13 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { Icon } from "@/shared/ui/icon";
 import {
   buildOnboardingPrompt,
+  buildTeamInviteGuide,
   getLocalAgentPatSnippets,
-  getLocalAgentSnippets,
+  getPluginInstallSnippets,
   normalizeServerAlias,
   type LocalAgentToolId,
 } from "./docs-content";
@@ -26,9 +28,9 @@ export interface LocalAgentOnboardingGuideProps {
 }
 
 const AGENT_TABS: ReadonlyArray<{ id: LocalAgentToolId; label: string }> = [
-  { id: "antigravity", label: "Antigravity" },
   { id: "claude", label: "Claude Code" },
   { id: "codex", label: "Codex" },
+  { id: "antigravity", label: "Antigravity" },
 ];
 
 const WORKSPACE_ISOLATION_EXAMPLES: ReadonlyArray<{
@@ -78,14 +80,16 @@ export function LocalAgentOnboardingGuide({
   onServerAliasChange,
 }: LocalAgentOnboardingGuideProps) {
   const toast = useToast();
-  const [agentTool, setAgentTool] = useState<LocalAgentToolId>("antigravity");
+  const branding = useWorkspaceBranding();
+  const [agentTool, setAgentTool] = useState<LocalAgentToolId>("claude");
+  const [showManualConfig, setShowManualConfig] = useState(false);
   const [showPatFallback, setShowPatFallback] = useState(false);
 
   const cleanOrigin = origin.replace(/\/+$/, "");
   const mcpUrl = `${cleanOrigin}/mcp`;
   const effectiveAlias = normalizeServerAlias(serverAlias);
-  const snippets = useMemo(
-    () => getLocalAgentSnippets(cleanOrigin, effectiveAlias),
+  const pluginInstallSnippets = useMemo(
+    () => getPluginInstallSnippets(cleanOrigin, effectiveAlias),
     [cleanOrigin, effectiveAlias],
   );
   const patSnippets = useMemo(
@@ -95,6 +99,15 @@ export function LocalAgentOnboardingGuide({
   const onboardingPrompt = useMemo(
     () => buildOnboardingPrompt({ origin: cleanOrigin, serverAlias: effectiveAlias }),
     [cleanOrigin, effectiveAlias],
+  );
+  const teamInviteGuide = useMemo(
+    () =>
+      buildTeamInviteGuide({
+        origin: cleanOrigin,
+        workspaceName: branding.name,
+        serverAlias: effectiveAlias,
+      }),
+    [cleanOrigin, branding.name, effectiveAlias],
   );
   const publishSample = `POST ${cleanOrigin}/api/v1/catalog/items/skill/<slug>/revisions`;
 
@@ -209,16 +222,27 @@ export function LocalAgentOnboardingGuide({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
               <p className="text-[12px] text-quiet m-0">
-                CI · 헤드리스 자동화처럼 브라우저 로그인을 못 쓰는 환경만 토큰(PAT)을 발급하세요.
+                새 팀원에게는 첫 3분 안내문을 메신저로 바로 전달하세요. 자동화 환경만 토큰(PAT)을 발급해요.
               </p>
-              <Button
-                variant="plain"
-                size="xs"
-                render={<Link to="/account/developer" />}
-                className="shrink-0 self-start sm:self-center"
-              >
-                자동화용 토큰(PAT) 관리
-              </Button>
+              <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                <Button
+                  variant="outlined"
+                  size="xs"
+                  start={<Icon name="copy" size={12} />}
+                  onClick={() =>
+                    void copyText(teamInviteGuide, "팀원 초대 첫 3분 안내문을 복사했어요.")
+                  }
+                >
+                  팀원 안내문 복사
+                </Button>
+                <Button
+                  variant="plain"
+                  size="xs"
+                  render={<Link to="/account/developer" />}
+                >
+                  PAT 관리
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -268,7 +292,7 @@ export function LocalAgentOnboardingGuide({
             <div className="flex items-center gap-2 min-w-0">
               <Icon name="sparkles" variant="duotone" size={15} className="text-info-on-quiet shrink-0" />
               <span className="text-[12.5px] font-semibold text-info-on-quiet truncate">
-                복사형 온보딩 프롬프트 (권장)
+                에이전트에게 말로 시키기 (권장 · 터미널 불필요)
               </span>
             </div>
             <Button
@@ -287,7 +311,24 @@ export function LocalAgentOnboardingGuide({
           </pre>
         </div>
 
-        {/* 직접 설정 스니펫 (도구별 탭) */}
+        {/* 직접 설정 스니펫 토글 (선택 사항) */}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span className="text-[12px] text-quiet">
+            설정 파일이나 CLI 명령어를 직접 확인하고 싶으신가요?
+          </span>
+          <Button
+            variant="plain"
+            size="xs"
+            onClick={() => setShowManualConfig((prev) => !prev)}
+            aria-expanded={showManualConfig}
+            className="shrink-0"
+          >
+            {showManualConfig ? "직접 설정 스니펫 숨기기" : "직접 설정 스니펫 보기 (선택)"}
+          </Button>
+        </div>
+
+        {/* 직접 설정 스니펫 (도구별 탭 · 기본 접힘) */}
+        {showManualConfig ? (
         <div className="rounded-box bg-surface-raised border border-surface overflow-hidden">
           <div className="flex items-center justify-between px-4 border-b border-surface bg-surface">
             <div className="min-w-0">
@@ -312,7 +353,12 @@ export function LocalAgentOnboardingGuide({
               variant="plain"
               size="xs"
               start={<Icon name="copy" size={13} />}
-              onClick={() => void copyText(snippets[agentTool], "연결 설정을 복사했어요.")}
+              onClick={() =>
+                void copyText(
+                  pluginInstallSnippets[agentTool],
+                  "플러그인 설치 · 연결 설정을 복사했어요.",
+                )
+              }
               className="shrink-0 ml-3"
             >
               복사
@@ -320,7 +366,7 @@ export function LocalAgentOnboardingGuide({
           </div>
 
           <pre className="px-4 py-4 font-mono text-[12.5px] leading-[1.65] text-normal overflow-x-auto m-0">
-            {snippets[agentTool]}
+            {pluginInstallSnippets[agentTool]}
           </pre>
 
           <div className="px-4 py-2.5 border-t border-surface bg-surface-lowered/50 flex items-center justify-between gap-2">
@@ -362,6 +408,7 @@ export function LocalAgentOnboardingGuide({
             </div>
           ) : null}
         </div>
+        ) : null}
       </section>
 
       {/* 3단계: 폴더 단위 멀티 워크스페이스 격리 */}

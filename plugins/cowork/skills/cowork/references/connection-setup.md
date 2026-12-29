@@ -1,11 +1,22 @@
 # Cowork Remote MCP 연결 · 멀티 워크스페이스 격리 가이드
 
-## 1. OAuth 2.1 원클릭 브라우저 로그인 (권장 · 토큰/환경변수 불필요)
+## 1. 공식 플러그인 설치 및 OAuth 2.1 원클릭 브라우저 로그인 (권장)
 
 `https://cowork.example.com`을 실제 워크스페이스 주소로, `cowork`를 워크스페이스별 서버 별칭(예: `cowork-acme`, `cowork-studio`)으로 바꿔 사용합니다.
 헤더나 토큰 없이 URL만 등록하면 첫 호출 시 브라우저 로그인·권한 승인 창이 자동으로 열립니다(PKCE S256 · DCR).
 
-### Antigravity / 프로젝트 로컬 `.mcp.json`
+### Claude Code
+
+```bash
+# 공식 플러그인 설치 (업데이트: claude plugin marketplace update cowork)
+claude plugin marketplace add haekii-studio/cowork
+claude plugin install cowork@cowork
+
+# 워크스페이스 OAuth 2.1 MCP 연결
+claude mcp add --transport http cowork https://cowork.example.com/mcp
+```
+
+### 프로젝트 로컬 `.mcp.json` (Claude Code · 표준 Streamable HTTP)
 
 ```json
 {
@@ -18,16 +29,30 @@
 }
 ```
 
-### Claude Code
-
-```bash
-claude mcp add --transport http cowork https://cowork.example.com/mcp
-```
-
 ### Codex
 
 ```bash
+# 공식 플러그인 설치 (업데이트: codex plugin marketplace update cowork)
+codex plugin marketplace add haekii-studio/cowork --ref main
+codex plugin add cowork@cowork
+
+# 워크스페이스 OAuth 2.1 MCP 연결
 codex mcp add cowork https://cowork.example.com/mcp
+```
+
+### Antigravity (`~/.gemini/config/plugins/cowork` · `mcp_config.json`)
+
+- `haekii-studio/cowork` 저장소의 `plugins/cowork` 폴더를 `~/.gemini/config/plugins/cowork`에 배치하거나 최신 버전으로 갱신합니다.
+- `mcp_config.json`에는 `url`이 아니라 **`serverUrl`** 키를 사용합니다.
+
+```json
+{
+  "mcpServers": {
+    "cowork": {
+      "serverUrl": "https://cowork.example.com/mcp"
+    }
+  }
+}
 ```
 
 ## 2. CI · 헤드리스 · OAuth 미지원 환경용 PAT 연결 (선택)

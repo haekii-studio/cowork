@@ -23,6 +23,7 @@ import type {
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { hasPermission } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { formatFileSize } from "@/shared/ui/rich-editor/file-utils";
@@ -184,6 +185,7 @@ function RoomSettingsModalInner({
   );
   const [inviteUserId, setInviteUserId] = useState("");
   const [inviteBotId, setInviteBotId] = useState("");
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const filesQuery = useQuery({
     queryKey: coworkQueryKeys.messagingAttachments(room.id),
@@ -276,6 +278,26 @@ function RoomSettingsModalInner({
     },
   });
 
+  const deleteRoomMutation = useMutation({
+    mutationFn: () => coworkApi.messaging.deleteRoom(room.id),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingMessages(room.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      setDeleteConfirmOpen(false);
+      toast.show({ title: "에이전트 대화를 완전히 삭제했어요.", color: "neutral" });
+      onClose();
+      onLeftRoom?.();
+    },
+    onError: (err) => {
+      toast.show({
+        title: "대화를 삭제하지 못했어요",
+        description: err instanceof Error ? err.message : undefined,
+        color: "danger",
+      });
+    },
+  });
+
   const handleArchiveChannel = () => {
     void coworkApi.messaging
       .updateRoom(room.id, { archived: true })
@@ -326,6 +348,7 @@ function RoomSettingsModalInner({
   };
 
   return (
+    <>
     <ResponsiveFormDialog
       id="cowork-room-settings-dialog"
       open={open}
@@ -1087,6 +1110,18 @@ function RoomSettingsModalInner({
                 >
                   채널 보관
                 </Button>
+              ) : modalKind === "agent_dm" ? (
+                <Button
+                  type="button"
+                  variant="plain"
+                  color="danger"
+                  size="m"
+                  start={<Icon name="trash" size={14} />}
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  className="-ml-2"
+                >
+                  대화 삭제
+                </Button>
               ) : null}
             </div>
             <div className="flex items-center gap-2">
@@ -1106,5 +1141,37 @@ function RoomSettingsModalInner({
         </div>
       </form>
     </ResponsiveFormDialog>
+
+    <DestructiveConfirmDialog
+      open={deleteConfirmOpen}
+      title="에이전트 대화를 완전히 삭제할까요?"
+      summary={
+        <div className="rounded-field bg-surface-lowered px-3.5 py-3 flex items-center gap-3">
+          <BotAvatar
+            shape={room.avatarShape}
+            color={room.avatarColor}
+            avatarStyle={room.avatarStyle}
+            avatarUrl={room.avatarUrl}
+            dominantColor={room.avatarDominantColor}
+            size="s"
+          />
+          <div className="flex flex-col min-w-0">
+            <span className="text-[14px] font-medium text-normal truncate">
+              {room.title}
+            </span>
+            <span className="text-[12px] text-quiet truncate">
+              1:1 에이전트 다이렉트 메시지
+            </span>
+          </div>
+        </div>
+      }
+      description="삭제하면 이 에이전트와의 메시지, 첨부 파일, 방 공유 기억, 예약 작업이 모두 영구 삭제되며 되돌릴 수 없어요. 에이전트 자체는 유지되며 새 대화로 다시 시작할 수 있어요."
+      confirmWord="삭제"
+      confirmLabel="영구 삭제"
+      busy={deleteRoomMutation.isPending}
+      onConfirm={() => deleteRoomMutation.mutate()}
+      onClose={() => setDeleteConfirmOpen(false)}
+    />
+    </>
   );
 }

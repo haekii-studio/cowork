@@ -4,7 +4,7 @@ export type BuilderDocSectionId =
   | "build-plugin"
   | "reference";
 
-export type LocalAgentToolId = "antigravity" | "claude" | "codex";
+export type LocalAgentToolId = "claude" | "codex" | "antigravity";
 
 export interface BuilderDocSectionMeta {
   readonly id: BuilderDocSectionId;
@@ -74,20 +74,66 @@ export function getLocalAgentSnippets(
   const alias = normalizeServerAlias(serverAlias);
 
   return {
+    claude: `claude mcp add --transport http ${alias} ${mcpUrl}`,
+    codex: `codex mcp add ${alias} ${mcpUrl}`,
     antigravity: JSON.stringify(
       {
         mcpServers: {
           [alias]: {
-            type: "http",
-            url: mcpUrl,
+            serverUrl: mcpUrl,
           },
         },
       },
       null,
       2,
     ),
-    claude: `claude mcp add --transport http ${alias} ${mcpUrl}`,
-    codex: `codex mcp add ${alias} ${mcpUrl}`,
+  };
+}
+
+/**
+ * 공식 Cowork 플러그인 설치·업데이트 명령과 OAuth 2.1 MCP 연결 스니펫을 함께 반환합니다.
+ * 순서는 Claude Code → Codex → Antigravity를 따릅니다.
+ */
+export function getPluginInstallSnippets(
+  origin: string,
+  serverAlias = "cowork",
+): Record<LocalAgentToolId, string> {
+  const mcpUrl = `${normalizeOrigin(origin)}/mcp`;
+  const alias = normalizeServerAlias(serverAlias);
+
+  return {
+    claude: [
+      "# 1. 공식 플러그인 설치 (업데이트: claude plugin marketplace update cowork)",
+      "claude plugin marketplace add haekii-studio/cowork",
+      "claude plugin install cowork@cowork",
+      "",
+      "# 2. 워크스페이스 OAuth 2.1 MCP 연결",
+      `claude mcp add --transport http ${alias} ${mcpUrl}`,
+    ].join("\n"),
+    codex: [
+      "# 1. 공식 플러그인 설치 (업데이트: codex plugin marketplace update cowork)",
+      "codex plugin marketplace add haekii-studio/cowork --ref main",
+      "codex plugin add cowork@cowork",
+      "",
+      "# 2. 워크스페이스 OAuth 2.1 MCP 연결",
+      `codex mcp add ${alias} ${mcpUrl}`,
+    ].join("\n"),
+    antigravity: [
+      "// 1. haekii-studio/cowork 저장소의 plugins/cowork 폴더를",
+      "//    ~/.gemini/config/plugins/cowork 로 복사하거나 최신 버전으로 갱신",
+      "// 2. ~/.gemini/config/plugins/cowork/mcp_config.json (serverUrl 키 사용)",
+      JSON.stringify(
+        {
+          mcpServers: {
+            [alias]: {
+              serverUrl: mcpUrl,
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    ].join("\n"),
   };
 }
 
@@ -106,12 +152,13 @@ export function getLocalAgentPatSnippets(
       : `COWORK_TOKEN_${alias.replace(/[^a-z0-9]+/gi, "_").toUpperCase()}`;
 
   return {
+    claude: `claude mcp add --transport http ${alias} ${mcpUrl} \\\n  --header "Authorization: Bearer \${${tokenEnv}}"`,
+    codex: `codex mcp add ${alias} ${mcpUrl} \\\n  --bearer-token-env-var ${tokenEnv}`,
     antigravity: JSON.stringify(
       {
         mcpServers: {
           [alias]: {
-            type: "http",
-            url: mcpUrl,
+            serverUrl: mcpUrl,
             headers: {
               Authorization: `Bearer \${${tokenEnv}}`,
             },
@@ -121,8 +168,6 @@ export function getLocalAgentPatSnippets(
       null,
       2,
     ),
-    claude: `claude mcp add --transport http ${alias} ${mcpUrl} \\\n  --header "Authorization: Bearer \${${tokenEnv}}"`,
-    codex: `codex mcp add ${alias} ${mcpUrl} \\\n  --bearer-token-env-var ${tokenEnv}`,
   };
 }
 
@@ -138,15 +183,50 @@ export function buildOnboardingPrompt(params: {
   const alias = normalizeServerAlias(params.serverAlias ?? "cowork");
 
   return [
-    `이 프로젝트 폴더를 Cowork 워크스페이스(${cleanOrigin})에 연결해 줘.`,
+    `공식 Cowork 플러그인(https://github.com/haekii-studio/cowork)을 설치·갱신하고, ${mcpUrl} 를 내 Cowork MCP(${alias})로 연결해 줘.`,
     "",
-    "아래 원칙을 지켜서 진행해:",
-    `1. MCP 서버 주소는 \`${mcpUrl}\`, 서버 이름은 \`${alias}\`로 설정해. 인증 헤더나 토큰 없이 URL만 등록하면 첫 연결 시 브라우저 로그인(OAuth 2.1)으로 자동 인증돼.`,
-    "2. 다른 워크스페이스와 문맥이 섞이지 않게 **현재 프로젝트 폴더 안에만** 설정 파일(`.mcp.json`, `AGENTS.md`, `.agents/`)을 격리해서 만들어.",
-    "3. 전역 MCP 설정만 지원하는 도구라면 서버 이름을 워크스페이스별로 구분하고, 루트 `AGENTS.md`에 현재 워크스페이스 연결 정보를 적어 줘.",
+    "터미널 명령어를 나한테 시키지 말고 아래 원칙으로 네가 직접 설정해:",
+    "1. 현재 도구에 맞춰 공식 플러그인(`cowork`)을 설치하거나 최신으로 업데이트해:",
+    "   - Claude Code: `claude plugin marketplace add haekii-studio/cowork` 후 `claude plugin install cowork@cowork`",
+    "   - Codex: `codex plugin marketplace add haekii-studio/cowork --ref main` 후 `codex plugin add cowork@cowork`",
+    "   - Antigravity: `~/.gemini/config/plugins/cowork`에 `plugins/cowork` 최신본 동기화 및 `mcp_config.json`의 `serverUrl` 키 사용",
+    `2. 헤더나 토큰 없이 주소(\`${mcpUrl}\`)만 등록해. (첫 연결 시 브라우저 로그인 OAuth 2.1로 자동 인증)`,
+    "3. 다른 워크스페이스와 문맥이 섞이지 않게 **현재 프로젝트 폴더 안에만** 프로젝트 파일(`.agents/`, `AGENTS.md`)을 격리해서 관리해.",
     "4. `.gitignore`에 `.mcp.json`과 도구별 임시 스킬 링크 경로(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`)를 추가하고 토큰 원문은 파일이나 답변에 남기지 마.",
-    "5. 연결이 끝나면 추천 가이드·스킬을 `.agents/`와 `docs/guides/`에 배치하고 `cowork_check_drift`로 연결 상태를 점검해 줘.",
-    "6. 앞으로 가이드와 스킬을 수정할 때는 이 로컬·Git 원본을 고친 뒤 MCP 또는 CI(CLI)로 스냅샷 `publish`하는 흐름으로 안내해 줘.",
+    "5. 브라우저 동의 창에서 연결 허용이 끝나면 `ontology_pinned_summary`로 연결을 확인하고, 필요 시 `cowork_check_drift`로 규칙·스킬 동기화를 점검해 줘.",
+  ].join("\n");
+}
+
+/**
+ * 새로 초대받은 팀원에게 메신저로 바로 전달할 수 있는 첫 3분 시작 안내문을 생성합니다.
+ */
+export function buildTeamInviteGuide(params: {
+  origin: string;
+  workspaceName: string;
+  serverAlias?: string;
+}): string {
+  const cleanOrigin = normalizeOrigin(params.origin);
+  const mcpUrl = `${cleanOrigin}/mcp`;
+  const alias = normalizeServerAlias(params.serverAlias ?? "cowork");
+  const name = params.workspaceName.trim() || "Cowork";
+
+  return [
+    `[${name}] 처음 시작 3분 안내`,
+    "",
+    "1. 초대 링크 수락 및 로그인",
+    `- 받은 초대 링크에서 이름과 비밀번호를 정해 ${cleanOrigin} 에 로그인해 주세요.`,
+    "- 로그인 직후 좌측 다이렉트 메시지에 온 **시스템 도우미** 환영 메시지를 확인하면 준비 끝이에요.",
+    "",
+    "2. 내 로컬 에이전트에 Cowork 연결 (Claude Code · Codex · Antigravity)",
+    "- 토큰 발급이나 터미널 입력은 필요 없어요. 쓰는 에이전트 채팅창에 아래 문단을 그대로 붙여 넣어 주세요:",
+    `  "https://github.com/haekii-studio/cowork 공식 cowork 플러그인을 설치·업데이트하고, ${mcpUrl} 를 ${alias} MCP로 OAuth 2.1 방식(토큰·헤더 없음, Antigravity는 serverUrl 키)으로 연결해 줘. 끝나면 ontology_pinned_summary로 확인해 줘."`,
+    "",
+    "3. 브라우저 로그인 1회 승인",
+    "- 처음 연결할 때 열리는 브라우저 동의 화면에서 [허용]을 한 번만 눌러 주세요.",
+    "",
+    "4. 첫 질문 해보기",
+    `- 에이전트나 웹의 @시스템 도우미에게 "우리 팀 지식베이스 핵심 항목 요약해 줘"라고 물어보세요.`,
+    `- 자세한 화면 가이드는 ${cleanOrigin}/builder/docs/local-agents 에서 볼 수 있어요.`,
   ].join("\n");
 }
 
@@ -158,7 +238,7 @@ export function buildDocMarkdown(
   const cleanOrigin = normalizeOrigin(origin);
   const mcpUrl = `${cleanOrigin}/mcp`;
   const alias = normalizeServerAlias(serverAlias);
-  const snippets = getLocalAgentSnippets(cleanOrigin, alias);
+  const installSnippets = getPluginInstallSnippets(cleanOrigin, alias);
   const prompt = buildOnboardingPrompt({ origin: cleanOrigin, serverAlias: alias });
 
   switch (sectionId) {
@@ -174,7 +254,7 @@ export function buildDocMarkdown(
         "",
         "## 핵심 흐름",
         `1. **로컬 에이전트 연결**: 현재 워크스페이스 주소(\`${mcpUrl}\`)를 프로젝트 폴더에 격리 연결합니다.`,
-        "2. **스냅샷 publish**: 가이드와 스킬 모두 로컬·Git 원본에서 로컬 에이전트(MCP) 또는 CI(CLI)로 publish합니다.",
+        "2. **스냅샷 publish**: 가이드와 스킬 모두 로컬·Git 원본에서 로컬 에이전트(MCP)나 CI(CLI)로 publish합니다.",
         "3. **웹에서 점검 · 관리**: 버전과 내용을 확인하고 연결 테스트, 권한, 에이전트 연결을 관리합니다.",
       ].join("\n");
 
@@ -186,29 +266,29 @@ export function buildDocMarkdown(
         "",
         "## 1단계. 연결 준비 (원클릭 브라우저 로그인 · OAuth 2.1)",
         "- 별도 토큰(PAT)이나 환경 변수를 만들 필요가 없어요.",
-        "- 아래 MCP 주소만 등록하고 처음 연결할 때 열리는 브라우저 로그인 창에서 승인하면 바로 연결됩니다.",
+        "- 공식 `cowork` 플러그인을 설치하고 MCP 주소만 등록하면 첫 연결 때 열리는 브라우저 로그인 창에서 바로 승인됩니다.",
         "- CI · 헤드리스 자동화처럼 브라우저 로그인을 못 쓰는 환경만 내 계정 > 보안 · 연결 · 토큰에서 PAT를 발급해 사용하세요.",
         "- 연결할 프로젝트 폴더를 열고 `.gitignore`에 `.mcp.json`이 포함될 수 있게 준비합니다.",
         "",
-        "## 2단계. 로컬 에이전트 연결",
-        "### 복사형 온보딩 프롬프트",
+        "## 2단계. 플러그인 설치 · 로컬 에이전트 연결",
+        "### 복사형 온보딩 프롬프트 (권장)",
         "```text",
         prompt,
         "```",
         "",
-        "### Antigravity",
-        "```json",
-        snippets.antigravity,
-        "```",
-        "",
         "### Claude Code",
         "```bash",
-        snippets.claude,
+        installSnippets.claude,
         "```",
         "",
         "### Codex",
         "```bash",
-        snippets.codex,
+        installSnippets.codex,
+        "```",
+        "",
+        "### Antigravity",
+        "```jsonc",
+        installSnippets.antigravity,
         "```",
         "",
         "## 3단계. 폴더 단위 멀티 워크스페이스 격리",
@@ -230,7 +310,7 @@ export function buildDocMarkdown(
         "",
         "## 가이드 · 스킬 단일 배포 흐름",
         "1. 로컬 또는 Git 저장소에서 `docs/guides/*`, `SKILL.md`, `references/*`를 수정합니다.",
-        "2. 리뷰가 끝나면 로컬 에이전트(MCP) 또는 CI(CLI)로 `publish`합니다.",
+        "2. 리뷰가 끝나면 로컬 에이전트(MCP)나 CI(CLI)로 `publish`합니다.",
         "3. 웹 빌더에서는 발행된 버전과 내용을 확인하고 연결 테스트, 권한, 에이전트 연결만 가볍게 관리합니다.",
         "",
         "## 플러그인 유형 3가지",

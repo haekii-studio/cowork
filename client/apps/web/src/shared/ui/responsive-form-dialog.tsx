@@ -66,7 +66,9 @@ export function ResponsiveFormDialog({
       ref={modalRef}
       size={size}
       placement={placement}
-      className={className}
+      className={["grid-cols-[minmax(0,1fr)] overflow-x-clip", className]
+        .filter(Boolean)
+        .join(" ")}
       label={label}
       onClose={onClose}
     >

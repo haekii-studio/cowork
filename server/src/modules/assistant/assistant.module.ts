@@ -21,7 +21,8 @@ import { PluginBindingController } from "./application/plugin-binding/plugin-bin
 import { PluginBindingService } from "./application/plugin-binding/plugin-binding.service";
 import { LlmProviderController } from "./application/provider/llm-provider.controller";
 import { LlmProviderService } from "./application/provider/llm-provider.service";
-import { ASSISTANT_FACADE_TOKEN } from "./assistant.facade";
+import { ASSISTANT_FACADE_TOKEN, BOT_LIFECYCLE_REGISTRY_TOKEN } from "./assistant.facade";
+import { BotLifecycleRegistry } from "./bot-lifecycle.registry";
 import { AGENT_RUNTIME_PORT } from "./domain/agent-runtime.port";
 import { ASSISTANT_REPOSITORY } from "./domain/assistant.repository";
 import { EXTERNAL_MCP_CLIENT_PORT } from "./domain/external-mcp-client.port";
@@ -68,8 +69,9 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     BuilderTesterService,
     SystemAgentsBootstrapRunner,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },
+    { provide: BOT_LIFECYCLE_REGISTRY_TOKEN, useClass: BotLifecycleRegistry },
   ],
-  exports: [ASSISTANT_FACADE_TOKEN],
+  exports: [ASSISTANT_FACADE_TOKEN, BOT_LIFECYCLE_REGISTRY_TOKEN],
 })
 export class AssistantModule implements OnModuleInit {
   constructor(

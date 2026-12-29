@@ -22,18 +22,20 @@ import {
   type NotificationsFacade,
 } from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
-import type {
-  AssistantEquipmentType,
-  AssistantMemoryCategory,
-  AssistantPermissionMode,
-  AssistantToolCallRecord,
-  BotSummary,
-  BotTurnInput,
-  BotTurnResult,
-  LlmProviderType,
-  RoomMemorySummary,
-  SystemAgentsBundle,
+import {
+  BOT_LIFECYCLE_REGISTRY_TOKEN,
+  type AssistantEquipmentType,
+  type AssistantMemoryCategory,
+  type AssistantPermissionMode,
+  type AssistantToolCallRecord,
+  type BotSummary,
+  type BotTurnInput,
+  type BotTurnResult,
+  type LlmProviderType,
+  type RoomMemorySummary,
+  type SystemAgentsBundle,
 } from "../../assistant.facade";
+import type { BotLifecycleRegistry } from "../../bot-lifecycle.registry";
 import {
   AGENT_RUNTIME_PORT,
   type AgentExternalWorkerConfig,
@@ -100,6 +102,9 @@ export class AssistantService {
     @Optional()
     @Inject(NOTIFICATIONS_FACADE_TOKEN)
     private readonly notifications?: NotificationsFacade,
+    @Optional()
+    @Inject(BOT_LIFECYCLE_REGISTRY_TOKEN)
+    private readonly botLifecycle?: BotLifecycleRegistry,
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
@@ -293,6 +298,10 @@ export class AssistantService {
     profile.softDelete(this.clock.now());
     await this.tx.inWriteTx(async () => {
       await this.repo.saveProfile(profile);
+    });
+    await this.botLifecycle?.notifyDeleted({
+      botId: profile.id,
+      deletedByUserId: principal.userId,
     });
   }
 

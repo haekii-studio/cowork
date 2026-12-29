@@ -1,5 +1,12 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Checkbox, SegmentedControl } from "@haekii-studio/ui-react";
+import {
+  Button,
+  Checkbox,
+  Field,
+  SegmentedControl,
+  Switch,
+  TextField,
+} from "@haekii-studio/ui-react";
 import type {
   ChatRoomKind,
   ChatRoomType,
@@ -149,23 +156,31 @@ function NewRoomDialogInner({
       size="m"
       onClose={onClose}
     >
-      <div className={isMobile ? "flex flex-col gap-4 p-5" : "flex flex-col gap-3.5"}>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-normal m-0">
+      <div
+        className={
+          isMobile
+            ? "flex flex-col gap-4 p-5 min-w-0 w-full"
+            : "flex flex-col gap-3.5 min-w-0 w-full"
+        }
+      >
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-normal m-0 truncate">
             {mode === "channel"
               ? "새 채널 만들기"
               : mode === "group"
                 ? "새 그룹 대화"
                 : "새 대화 시작"}
           </h2>
-          <button
+          <Button
             type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
+            variant="plain"
+            size="xs"
+            className="w-7 h-7 !p-0 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet shrink-0"
             aria-label="닫기"
             onClick={onClose}
           >
             <Icon name="close" size={14} />
-          </button>
+          </Button>
         </div>
 
         <SegmentedControl
@@ -178,22 +193,18 @@ function NewRoomDialogInner({
         />
 
         {mode === "dm" ? (
-          <div className="flex flex-col gap-3">
-            <div className="relative">
-              <Icon
-                name="search"
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet"
-              />
-              <input
-                type="search"
-                className="cowork-input pl-9"
-                placeholder="멤버 이름 또는 이메일 검색"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col max-h-[300px] overflow-y-auto divide-y divide-surface/60">
+          <div className="flex flex-col gap-3 min-w-0">
+            <TextField
+              type="search"
+              variant="filled"
+              size="m"
+              placeholder="멤버 이름 또는 이메일 검색"
+              aria-label="멤버 이름 또는 이메일 검색"
+              start={<Icon name="search" size={15} aria-hidden="true" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="flex flex-col max-h-[300px] overflow-y-auto overflow-x-hidden divide-y divide-surface/60 min-w-0">
               {filteredUsers.length === 0 ? (
                 <div className="py-8 text-center text-[13px] text-quiet">
                   대화할 수 있는 다른 멤버가 아직 없어요.
@@ -204,7 +215,7 @@ function NewRoomDialogInner({
                     key={u.id}
                     type="button"
                     disabled={busy}
-                    className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-hover active:bg-surface-active flex items-center gap-3 text-left transition-colors"
+                    className="w-full min-w-0 py-2.5 px-2 rounded-[8px] hover:bg-surface-hover active:bg-surface-active flex items-center gap-3 text-left transition-colors"
                     onClick={() => onCreate({ kind: "dm", targetUserId: u.id })}
                   >
                     <UserAvatar
@@ -224,7 +235,7 @@ function NewRoomDialogInner({
                         {u.email}
                       </span>
                     </span>
-                    <Icon name="chevron-right" size={14} className="text-quiet/75" />
+                    <Icon name="chevron-right" size={14} className="text-quiet/75 shrink-0" />
                   </button>
                 ))
               )}
@@ -233,22 +244,18 @@ function NewRoomDialogInner({
         ) : null}
 
         {mode === "agent_dm" ? (
-          <div className="flex flex-col gap-3">
-            <div className="relative">
-              <Icon
-                name="search"
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet"
-              />
-              <input
-                type="search"
-                className="cowork-input pl-9"
-                placeholder="에이전트 이름 검색"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col max-h-[300px] overflow-y-auto divide-y divide-surface/60">
+          <div className="flex flex-col gap-3 min-w-0">
+            <TextField
+              type="search"
+              variant="filled"
+              size="m"
+              placeholder="에이전트 이름 검색"
+              aria-label="에이전트 이름 검색"
+              start={<Icon name="search" size={15} aria-hidden="true" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="flex flex-col max-h-[300px] overflow-y-auto overflow-x-hidden divide-y divide-surface/60 min-w-0">
               {filteredBots.length === 0 ? (
                 <div className="py-8 text-center text-[13px] text-quiet">
                   표시할 에이전트가 없어요.
@@ -259,7 +266,7 @@ function NewRoomDialogInner({
                     key={bot.id}
                     type="button"
                     disabled={busy}
-                    className="py-2.5 px-2 -mx-2 rounded-[8px] hover:bg-surface-hover active:bg-surface-active flex items-center gap-3 text-left transition-colors"
+                    className="w-full min-w-0 py-2.5 px-2 rounded-[8px] hover:bg-surface-hover active:bg-surface-active flex items-center gap-3 text-left transition-colors"
                     onClick={() => onCreate({ kind: "bot_dm", targetBotId: bot.id })}
                   >
                     <BotAvatar
@@ -272,11 +279,11 @@ function NewRoomDialogInner({
                       className="!w-8 !h-8 !rounded-[9px]"
                     />
                     <span className="flex flex-col min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-1.5 min-w-0">
                         <span className="text-[13.5px] font-medium text-normal truncate">
                           {bot.name}
                         </span>
-                        <span className="cowork-ai-tag" aria-label="에이전트">
+                        <span className="cowork-ai-tag shrink-0" aria-label="에이전트">
                           AI
                         </span>
                       </span>
@@ -286,7 +293,7 @@ function NewRoomDialogInner({
                         </span>
                       ) : null}
                     </span>
-                    <Icon name="chevron-right" size={14} className="text-quiet/75" />
+                    <Icon name="chevron-right" size={14} className="text-quiet/75 shrink-0" />
                   </button>
                 ))
               )}
@@ -295,61 +302,52 @@ function NewRoomDialogInner({
         ) : null}
 
         {isFormMode ? (
-          <form className="flex flex-col gap-4" onSubmit={handleGroupSubmit}>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="cowork-new-room-name" className="text-[12.5px] font-medium text-normal">
-                {mode === "channel" ? "채널 이름" : "그룹 이름"}
-              </label>
-              <input
+          <form className="flex flex-col gap-4 min-w-0" onSubmit={handleGroupSubmit}>
+            <Field label={mode === "channel" ? "채널 이름" : "그룹 이름"} required>
+              <TextField
                 id="cowork-new-room-name"
                 type="text"
-                className="cowork-input"
+                variant="outlined"
+                size="m"
                 placeholder={mode === "channel" ? "예: 제품-런칭" : "예: v2.4 배포 TF"}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
               />
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="cowork-new-room-desc" className="text-[12.5px] font-medium text-normal">
-                설명 (선택)
-              </label>
-              <input
+            <Field label="설명 (선택)">
+              <TextField
                 id="cowork-new-room-desc"
                 type="text"
-                className="cowork-input"
+                variant="outlined"
+                size="m"
                 placeholder="주로 나누는 주제를 짧게 적어 주세요."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
-            </div>
+            </Field>
 
             {mode === "channel" ? (
-              <div className="flex items-center justify-between py-2 px-3 rounded-[8px] bg-surface-raised border border-surface/80">
-                <div className="flex flex-col">
+              <label className="flex items-center justify-between gap-3 py-2 px-3 rounded-[8px] bg-surface-raised border border-surface/80 cursor-pointer">
+                <div className="flex flex-col min-w-0">
                   <span className="text-[13px] font-medium text-normal">비공개 채널</span>
                   <span className="text-[11.5px] text-quiet">
                     초대받은 멤버와 에이전트만 참여할 수 있어요.
                   </span>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isPrivateChannel}
-                  className="cowork-toggle"
-                  onClick={() => setIsPrivateChannel((v) => !v)}
-                >
-                  <span className="cowork-toggle-thumb" />
-                </button>
-              </div>
+                <Switch
+                  checked={isPrivateChannel}
+                  onChange={(e) => setIsPrivateChannel(e.target.checked)}
+                />
+              </label>
             ) : null}
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12px] font-medium text-quiet">
                 함께 참여할 멤버 ({selectedUserIds.length})
               </span>
-              <div className="max-h-[120px] overflow-y-auto flex flex-col gap-1">
+              <div className="max-h-[120px] overflow-y-auto overflow-x-hidden flex flex-col gap-1 min-w-0">
                 {otherUsers.length === 0 ? (
                   <span className="text-[12px] text-quiet py-2">
                     초대할 수 있는 다른 멤버가 아직 없어요.
@@ -360,7 +358,7 @@ function NewRoomDialogInner({
                     return (
                       <label
                         key={u.id}
-                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active cursor-pointer"
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active cursor-pointer min-w-0"
                       >
                         <Checkbox
                           size="s"
@@ -378,8 +376,8 @@ function NewRoomDialogInner({
                           dominantColor={u.avatarDominantColor}
                           size={24}
                         />
-                        <span className="text-[13px] text-normal">{u.displayName}</span>
-                        <span className="text-[11.5px] text-quiet ml-auto truncate">
+                        <span className="text-[13px] text-normal shrink-0">{u.displayName}</span>
+                        <span className="text-[11.5px] text-quiet ml-auto truncate min-w-0">
                           {u.email}
                         </span>
                       </label>
@@ -390,17 +388,17 @@ function NewRoomDialogInner({
             </div>
 
             {bots.length > 0 ? (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <span className="text-[12px] font-medium text-quiet">
                   함께 참여할 에이전트 ({selectedBotIds.length})
                 </span>
-                <div className="max-h-[110px] overflow-y-auto flex flex-col gap-1">
+                <div className="max-h-[110px] overflow-y-auto overflow-x-hidden flex flex-col gap-1 min-w-0">
                   {bots.map((bot) => {
                     const checked = selectedBotIds.includes(bot.id);
                     return (
                       <label
                         key={bot.id}
-                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active cursor-pointer"
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active cursor-pointer min-w-0"
                       >
                         <Checkbox
                           size="s"
@@ -417,8 +415,8 @@ function NewRoomDialogInner({
                           dominantColor={bot.avatarDominantColor}
                           size="xs"
                         />
-                        <span className="text-[13px] text-normal">{bot.name}</span>
-                        <span className="cowork-ai-tag ml-auto" aria-label="에이전트">
+                        <span className="text-[13px] text-normal truncate min-w-0">{bot.name}</span>
+                        <span className="cowork-ai-tag ml-auto shrink-0" aria-label="에이전트">
                           AI
                         </span>
                       </label>
@@ -429,24 +427,22 @@ function NewRoomDialogInner({
             ) : null}
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
-              <button
-                type="button"
-                className="cowork-btn-secondary"
-                onClick={onClose}
-              >
+              <Button type="button" variant="outlined" size="m" onClick={onClose}>
                 취소
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="filled"
+                color="brand"
+                size="m"
                 disabled={!name.trim() || busy}
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-50"
               >
                 {busy
                   ? "만드는 중..."
                   : mode === "channel"
                     ? "채널 만들기"
                     : "그룹 만들기"}
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}

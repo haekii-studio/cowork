@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { chatRoomMembers, chatRooms } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -82,6 +82,59 @@ export class DrizzleChatRoomRepository implements ChatRoomRepository {
           archivedAt: room.archivedAt,
         },
       });
+  }
+
+  async deleteRoom(roomId: string): Promise<void> {
+    // 외래 키 ON DELETE CASCADE로 참여자·메시지·첨부·반응·북마크·실행 로그·승인·예약·방 기억이 함께 정리됩니다.
+    await this.tx.current().delete(chatRooms).where(eq(chatRooms.id, roomId));
+  }
+
+  async deleteBotDmRoomsByBotId(
+    botId: string,
+  ): Promise<Array<{ roomId: string; memberUserIds: string[] }>> {
+    const db = this.tx.current();
+    const byPrimary = await db
+      .select({ id: chatRooms.id })
+      .from(chatRooms)
+      .where(and(eq(chatRooms.kind, "bot_dm"), eq(chatRooms.primaryBotId, botId)));
+    const byMember = await db
+      .select({ id: chatRooms.id })
+      .from(chatRoomMembers)
+      .innerJoin(chatRooms, eq(chatRooms.id, chatRoomMembers.roomId))
+      .where(
+        and(
+          eq(chatRooms.kind, "bot_dm"),
+          eq(chatRoomMembers.memberType, "bot"),
+          eq(chatRoomMembers.botId, botId),
+        ),
+      );
+
+    const roomIds = [...new Set([...byPrimary, ...byMember].map((r) => r.id))];
+    if (roomIds.length === 0) return [];
+
+    const userRows = await db
+      .select({ roomId: chatRoomMembers.roomId, userId: chatRoomMembers.userId })
+      .from(chatRoomMembers)
+      .where(
+        and(
+          inArray(chatRoomMembers.roomId, roomIds),
+          eq(chatRoomMembers.memberType, "user"),
+          isNull(chatRoomMembers.leftAt),
+        ),
+      );
+    const usersByRoom = new Map<string, Set<string>>();
+    for (const row of userRows) {
+      if (!row.userId) continue;
+      const set = usersByRoom.get(row.roomId) ?? new Set<string>();
+      set.add(row.userId);
+      usersByRoom.set(row.roomId, set);
+    }
+
+    await db.delete(chatRooms).where(inArray(chatRooms.id, roomIds));
+    return roomIds.map((roomId) => ({
+      roomId,
+      memberUserIds: [...(usersByRoom.get(roomId) ?? [])],
+    }));
   }
 
   async allocateNextSeq(roomId: string): Promise<number> {

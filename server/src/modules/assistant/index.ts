@@ -1,5 +1,6 @@
 export {
   ASSISTANT_FACADE_TOKEN,
+  BOT_LIFECYCLE_REGISTRY_TOKEN,
   type AssistantApprovalStatus,
   type AssistantEquipmentType,
   type AssistantFacade,
@@ -16,5 +17,10 @@ export {
   type RoomMemorySummary,
   type SystemAgentsBundle,
 } from "./assistant.facade";
+export {
+  BotLifecycleRegistry,
+  type BotDeletedEvent,
+  type BotLifecycleHook,
+} from "./bot-lifecycle.registry";
 export { SystemAgentsPolicy, type SystemAgentKind } from "./domain/profile/system-agents.policy";
 export { AssistantModule } from "./assistant.module";

@@ -381,7 +381,7 @@
 }
 
 .cowork-table thead th {
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--hkui-sys-color-surface-border);
   color: var(--hkui-sys-color-text-quiet);
   font-size: 12px;
@@ -392,10 +392,65 @@
 }
 
 .cowork-table tbody td {
-  padding: 14px;
+  padding: 12px;
   border-bottom: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 72%, transparent);
   vertical-align: middle;
   transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.cowork-table:is([data-layout="fixed"], [data-resizable]) {
+  table-layout: fixed;
+}
+
+.cowork-table:is([data-layout="fixed"], [data-resizable]) :is(th, td) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cowork-table[data-resizable]:not([data-sticky-header]) thead th {
+  position: relative;
+}
+
+.cowork-table[data-resizing] {
+  user-select: none;
+}
+
+/* @haekii-studio/ui 0.14.5 호환용 무소음 열 폭 조절 핸들 */
+.hkui-table-resizer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -5px;
+  z-index: 2;
+  width: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.hkui-table-resizer::after {
+  content: "";
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-start: 4px;
+  width: 2px;
+  border-radius: var(--hkui-sys-radius-pill);
+  background-color: transparent;
+  transition: background-color 120ms ease-out;
+}
+
+.hkui-table-resizer:hover::after {
+  background-color: color-mix(in oklch, var(--hkui-sys-color-text-normal) 28%, transparent);
+}
+
+.hkui-table-resizer:is([data-resizing="true"], :focus-visible)::after {
+  background-color: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.hkui-table-resizer:focus-visible {
+  outline: var(--hkui-sys-focus-ring);
+  outline-offset: -2px;
 }
 
 .cowork-table tbody tr:last-child td {

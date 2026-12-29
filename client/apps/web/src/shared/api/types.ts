@@ -1547,7 +1547,7 @@ export interface BotScheduleView {
 export type MessagingWsEvent =
   | { type: "connected"; userId: string; serverTime: string }
   | { type: "pong"; serverTime: string }
-  | { type: "room.updated"; roomId: string; removedUserId?: string | null }
+  | { type: "room.updated"; roomId: string; removedUserId?: string | null; deleted?: boolean }
   | { type: "message.created"; roomId: string; message: ChatMessageView }
   | { type: "message.updated"; roomId: string; message: ChatMessageView }
   | { type: "message.deleted"; roomId: string; messageId: string }

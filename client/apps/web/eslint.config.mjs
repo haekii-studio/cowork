@@ -182,7 +182,7 @@ export default tseslint.config(
       // 영구 허용 예외: 리치 텍스트 에디터 · 마크다운 렌더러 내부
       "src/shared/ui/rich-editor/**",
       "src/shared/ui/markdown/**",
-      // 임시 레거시 예외(38개): Haekii UI 전환 완료 시 한 줄씩 제거합니다.
+      // 임시 레거시 예외(37개): Haekii UI 전환 완료 시 한 줄씩 제거합니다.
       "src/features/admin/admin-agent-create-modal.tsx",
       "src/features/admin/admin-llm-connect-modal.tsx",
       "src/features/admin/admin-member-invite-modal.tsx",
@@ -195,7 +195,6 @@ export default tseslint.config(
       "src/features/local-providers/add-provider-wizard-modal.tsx",
       "src/features/local-providers/composer-model-picker.tsx",
       "src/features/messaging/message-item-row.tsx",
-      "src/features/messaging/new-room-dialog.tsx",
       "src/features/messaging/room-conversation-pane.tsx",
       "src/features/messaging/room-settings-modal.tsx",
       "src/features/messaging/room-side-panels.tsx",
