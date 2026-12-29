@@ -22,8 +22,12 @@ import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/ro
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
 import type { AuthPrincipal } from "../../identity.facade";
 import { IdentityErrorCode } from "../identity.error-code";
-import type { RoleView } from "../identity.views";
-import type { CreateRoleRequest, UpdateRoleRequest } from "./role.requests";
+import type { RoleView, TransferOwnershipResultView } from "../identity.views";
+import type {
+  CreateRoleRequest,
+  TransferOwnershipRequest,
+  UpdateRoleRequest,
+} from "./role.requests";
 
 @Injectable()
 export class RoleService {
@@ -165,11 +169,32 @@ export class RoleService {
         if (remainingActiveOwners === 0) {
           throw new BusinessException(IdentityErrorCode.LAST_OWNER_REQUIRED);
         }
+      } else {
+        // 1인 1역할 모델이므로 다른 역할로 소유자를 끌어오면 소유자 역할이 덮어씌워집니다.
+        const ownerMemberMap = await this.roleRepo.listMemberIdsByRoleIds([SYSTEM_ROLE_IDS.owner]);
+        const ownerIds = ownerMemberMap.get(SYSTEM_ROLE_IDS.owner) ?? [];
+        const reassignedOwnerIds = ownerIds.filter((uid) => nextSet.has(uid));
+        if (reassignedOwnerIds.length > 0) {
+          if (actor && actor.role !== "owner") {
+            throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+          }
+          const remainingOwnerIds = ownerIds.filter((uid) => !nextSet.has(uid));
+          const remainingOwnerUsers =
+            remainingOwnerIds.length > 0 ? await this.userRepo.findByIds(remainingOwnerIds) : [];
+          if (remainingOwnerUsers.filter((user) => user.isActive).length === 0) {
+            throw new BusinessException(IdentityErrorCode.LAST_OWNER_REQUIRED);
+          }
+        }
       }
 
       if (actor && actor.role !== "owner") {
         const removingSelf = prevIds.includes(actor.userId) && !nextSet.has(actor.userId);
         if (removingSelf && role.hasPermission("roles.manage")) {
+          throw new BusinessException(IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED);
+        }
+        const pullingSelfWithoutManage =
+          nextSet.has(actor.userId) && !role.hasPermission("roles.manage");
+        if (pullingSelfWithoutManage) {
           throw new BusinessException(IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED);
         }
       }
@@ -217,6 +242,88 @@ export class RoleService {
     });
 
     return RoleService.toView(updated.role, updated.memberIds);
+  }
+
+  async transferOwnership(
+    input: TransferOwnershipRequest,
+    actor: AuthPrincipal,
+  ): Promise<TransferOwnershipResultView> {
+    if (actor.role !== "owner") {
+      throw new BusinessException(
+        IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED,
+        "소유자만 소유자 권한을 이전할 수 있습니다.",
+      );
+    }
+    if (input.targetUserId === actor.userId) {
+      throw new BusinessException(
+        IdentityErrorCode.INVALID_OWNER_TRANSFER,
+        "본인에게는 소유자를 이전할 수 없습니다.",
+      );
+    }
+
+    const now = this.clock.now();
+    const result = await this.tx.inWriteTx(async () => {
+      const actorRoles = await this.roleRepo.listRolesByUserId(actor.userId);
+      if (!actorRoles.some((r) => r.isOwnerSystemRole())) {
+        throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
+      }
+
+      const target = await this.userRepo.findById(input.targetUserId);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      if (!target.isActive) {
+        throw new BusinessException(
+          IdentityErrorCode.INVALID_OWNER_TRANSFER,
+          "활성 상태인 멤버에게만 소유자를 이전할 수 있습니다.",
+        );
+      }
+
+      const ownerRole = await this.roleRepo.findById(SYSTEM_ROLE_IDS.owner);
+      if (!ownerRole) {
+        throw new BusinessException(IdentityErrorCode.ROLE_NOT_FOUND);
+      }
+
+      const nextRoleId = input.previousOwnerNextRoleId ?? SYSTEM_ROLE_IDS.admin;
+      const nextRole = await this.roleRepo.findById(nextRoleId);
+      if (!nextRole || nextRole.isOwnerSystemRole()) {
+        throw new BusinessException(IdentityErrorCode.INVALID_FALLBACK_ROLE);
+      }
+
+      await this.roleRepo.replaceUsersRole([target.id], ownerRole.id);
+      await this.userRepo.updatePrimaryRoleByIds([target.id], "owner", now);
+
+      const prevDerived = derivePrimarySystemRole(nextRole.isSystem ? [nextRole.slug] : []);
+      await this.roleRepo.replaceUsersRole([actor.userId], nextRole.id);
+      await this.userRepo.updatePrimaryRoleByIds([actor.userId], prevDerived, now);
+
+      const updatedMemberMap = await this.roleRepo.listMemberIdsByRoleIds([ownerRole.id]);
+      return {
+        ownerRole,
+        memberIds: updatedMemberMap.get(ownerRole.id) ?? [],
+        nextRoleId: nextRole.id,
+        targetId: target.id,
+      };
+    });
+
+    await this.safeAudit({
+      actorUserId: actor.userId,
+      action: "admin.ownership.transferred",
+      targetType: "user",
+      targetId: result.targetId,
+      metadata: {
+        fromUserId: actor.userId,
+        toUserId: result.targetId,
+        previousOwnerNextRoleId: result.nextRoleId,
+      },
+    });
+
+    return {
+      ownerRole: RoleService.toView(result.ownerRole, result.memberIds),
+      newOwnerUserId: result.targetId,
+      previousOwnerUserId: actor.userId,
+      previousOwnerNextRoleId: result.nextRoleId,
+    };
   }
 
   async deleteRole(

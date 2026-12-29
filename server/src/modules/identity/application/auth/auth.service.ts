@@ -903,8 +903,11 @@ export class AuthService {
         throw new BusinessException(IdentityErrorCode.ROLE_NOT_FOUND);
       }
 
+      const currentRoles = await this.roleRepo.listRolesByUserId(targetUserId);
+      const currentlyOwner = currentRoles.some((r) => r.isOwnerSystemRole());
+
       if (actor.role !== "owner") {
-        if (chosenRole.isOwnerSystemRole()) {
+        if (currentlyOwner || chosenRole.isOwnerSystemRole()) {
           throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
         }
         const held = new Set<string>(actor.permissions ?? []);
@@ -916,8 +919,6 @@ export class AuthService {
         }
       }
 
-      const currentRoles = await this.roleRepo.listRolesByUserId(targetUserId);
-      const currentlyOwner = currentRoles.some((r) => r.isOwnerSystemRole());
       const staysOwner = chosenRole.isOwnerSystemRole();
 
       if (currentlyOwner && !staysOwner && target.isActive) {

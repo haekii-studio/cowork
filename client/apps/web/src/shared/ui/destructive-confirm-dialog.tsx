@@ -9,8 +9,9 @@ export interface DestructiveConfirmDialogProps {
   description: string;
   summary?: ReactNode;
   extraField?: ReactNode;
-  confirmWord: "탈퇴" | "삭제";
+  confirmWord: "탈퇴" | "삭제" | "이전";
   confirmLabel: string;
+  confirmDisabled?: boolean;
   busy?: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -28,6 +29,7 @@ export function DestructiveConfirmDialog({
   extraField,
   confirmWord,
   confirmLabel,
+  confirmDisabled = false,
   busy = false,
   onConfirm,
   onClose,
@@ -61,6 +63,7 @@ export function DestructiveConfirmDialog({
   };
 
   const matched = typed.trim() === confirmWord;
+  const particle = confirmWord === "이전" ? "을" : "를";
 
   const body = (
     <div className="flex flex-col gap-4">
@@ -86,7 +89,7 @@ export function DestructiveConfirmDialog({
 
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-normal">
-          확인을 위해 <strong className="font-semibold text-danger">{confirmWord}</strong>를 입력해 주세요
+          확인을 위해 <strong className="font-semibold text-danger">{confirmWord}</strong>{particle} 입력해 주세요
         </span>
         <input
           type="text"
@@ -105,7 +108,7 @@ export function DestructiveConfirmDialog({
         </button>
         <button
           type="button"
-          disabled={!matched || busy}
+          disabled={!matched || busy || confirmDisabled}
           onClick={onConfirm}
           className="inline-flex items-center justify-center h-10 px-4 rounded-field bg-danger text-danger-on-loud text-[13px] font-medium transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
         >

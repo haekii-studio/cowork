@@ -14,9 +14,9 @@ import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
 } from "@/features/admin";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import type { MemberDetailView, RoleView, TeamView } from "@/shared/api/types";
+import type { MemberDetailView, RoleView, TeamView, UserView } from "@/shared/api/types";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
@@ -42,6 +42,7 @@ function formatDotDate(iso: string): string {
 function AdminMemberDetailPage() {
   const { userId } = Route.useParams();
 
+  const { data: me } = useQuery(meQueryOptions());
   const detailQuery = useQuery({
     queryKey: coworkQueryKeys.memberDetail(userId),
     queryFn: () => coworkApi.auth.getMemberDetail(userId),
@@ -53,6 +54,10 @@ function AdminMemberDetailPage() {
   const teamsQuery = useQuery({
     queryKey: coworkQueryKeys.teams,
     queryFn: () => coworkApi.teams.list(),
+  });
+  const usersQuery = useQuery({
+    queryKey: coworkQueryKeys.users,
+    queryFn: () => coworkApi.auth.listUsers(),
   });
 
   if (detailQuery.isLoading) {
@@ -83,6 +88,8 @@ function AdminMemberDetailPage() {
       member={detailQuery.data}
       roles={rolesQuery.data ?? []}
       teams={teamsQuery.data?.items ?? []}
+      users={usersQuery.data ?? []}
+      isMeOwner={me?.role === "owner"}
     />
   );
 }
@@ -91,10 +98,14 @@ function MemberDetailEditor({
   member,
   roles,
   teams,
+  users,
+  isMeOwner,
 }: {
   member: MemberDetailView;
   roles: RoleView[];
   teams: TeamView[];
+  users: UserView[];
+  isMeOwner: boolean;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -127,6 +138,18 @@ function MemberDetailEditor({
     roles.find((r) => r.id === initialRoleId)?.name ??
     (member.role === "owner" ? "소유자" : member.role === "admin" ? "관리자" : "멤버");
 
+  const ownerRole = roles.find((r) => r.isSystem && r.slug === "owner");
+  const ownerMemberIdSet = new Set(ownerRole?.memberIds ?? []);
+  const activeOwnerIds = new Set(
+    users.filter((u) => u.isActive && ownerMemberIdSet.has(u.id)).map((u) => u.id),
+  );
+  const isTargetOwner = member.role === "owner" || ownerMemberIdSet.has(member.id);
+  const isSoleActiveOwner = isTargetOwner && member.isActive && activeOwnerIds.size <= 1;
+  const roleSelectDisabled = isSoleActiveOwner || (!isMeOwner && isTargetOwner);
+  const selectableRoles = isTargetOwner
+    ? roles
+    : roles.filter((r) => !(r.isSystem && r.slug === "owner"));
+
   const isDirty =
     roleId !== initialRoleId ||
     teamId !== initialTeamId ||
@@ -141,6 +164,7 @@ function MemberDetailEditor({
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
   };
 
   const saveMutation = useMutation({
@@ -343,19 +367,38 @@ function MemberDetailEditor({
                   역할
                 </label>
                 <span className="text-[12.5px] leading-4 text-quiet">
-                  워크스페이스 관리 접근 수준
+                  {isSoleActiveOwner ? (
+                    <>
+                      유일한 소유자는 역할을 직접 바꿀 수 없어요.
+                      {isMeOwner && ownerRole ? (
+                        <Link
+                          to="/admin/roles/$roleId"
+                          params={{ roleId: ownerRole.id }}
+                          search={{ tab: "members" }}
+                          className="text-normal font-medium underline underline-offset-2 ml-1"
+                        >
+                          소유자 이전 →
+                        </Link>
+                      ) : null}
+                    </>
+                  ) : !isTargetOwner && isMeOwner && ownerRole ? (
+                    "소유자 권한은 역할 > 소유자에서 이전할 수 있어요."
+                  ) : (
+                    "워크스페이스 관리 접근 수준"
+                  )}
                 </span>
               </div>
               <Select
                 id="f-member-role"
                 value={roleId}
+                disabled={roleSelectDisabled}
                 onChange={(e) => setRoleId(e.target.value)}
                 className="w-[240px] shrink-0"
               >
-                {roles.length === 0 ? (
+                {selectableRoles.length === 0 ? (
                   <option value={initialRoleId}>{roleLabel}</option>
                 ) : (
-                  roles.map((r) => (
+                  selectableRoles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
@@ -402,19 +445,35 @@ function MemberDetailEditor({
               <span className="text-[12px] font-medium text-normal">역할</span>
               <Select
                 value={roleId}
+                disabled={roleSelectDisabled}
                 onChange={(e) => setRoleId(e.target.value)}
                 className="text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
               >
-                {roles.length === 0 ? (
+                {selectableRoles.length === 0 ? (
                   <option value={initialRoleId}>{roleLabel}</option>
                 ) : (
-                  roles.map((r) => (
+                  selectableRoles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
                   ))
                 )}
               </Select>
+              {isSoleActiveOwner ? (
+                <span className="text-[11px] leading-4 text-quiet">
+                  유일한 소유자는 직접 변경할 수 없어요.
+                  {isMeOwner && ownerRole ? (
+                    <Link
+                      to="/admin/roles/$roleId"
+                      params={{ roleId: ownerRole.id }}
+                      search={{ tab: "members" }}
+                      className="text-normal font-medium underline underline-offset-2 ml-1"
+                    >
+                      소유자 이전 →
+                    </Link>
+                  ) : null}
+                </span>
+              ) : null}
             </label>
             <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[12px] font-medium text-normal">소속 팀</span>
@@ -541,15 +600,18 @@ function MemberDetailEditor({
               </span>
               <span className="text-[12px] md:text-[12.5px] leading-4 text-quiet break-keep">
                 {member.isActive
-                  ? "접근 권한을 즉시 해제해요. 작성한 문서와 기록은 유지돼요."
+                  ? isSoleActiveOwner
+                    ? "유일한 소유자는 먼저 다른 멤버에게 소유자를 이전한 뒤 탈퇴시킬 수 있어요."
+                    : "접근 권한을 즉시 해제해요. 작성한 문서와 기록은 유지돼요."
                   : "비활성화된 계정의 접근 권한을 다시 열어요."}
               </span>
             </div>
             {member.isActive ? (
               <button
                 type="button"
+                disabled={isSoleActiveOwner}
                 onClick={() => setRemoveOpen(true)}
-                className="w-full md:w-auto inline-flex items-center justify-center h-10 md:h-9 px-3.5 rounded-field bg-danger-quiet text-danger-on-quiet hover:opacity-90 text-[13px] font-medium transition-opacity shrink-0"
+                className="w-full md:w-auto inline-flex items-center justify-center h-10 md:h-9 px-3.5 rounded-field bg-danger-quiet text-danger-on-quiet hover:opacity-90 text-[13px] font-medium transition-opacity shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 탈퇴시키기
               </button>

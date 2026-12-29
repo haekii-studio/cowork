@@ -167,6 +167,13 @@ export interface FoundationOrgTeamView {
   memberCount: number;
 }
 
+export interface TransferOwnershipResultView {
+  ownerRole: RoleView;
+  newOwnerUserId: string;
+  previousOwnerUserId: string;
+  previousOwnerNextRoleId: string;
+}
+
 export interface FoundationOrgSnapshotView {
   teamsEnabled: boolean;
   members: FoundationOrgMemberView[];

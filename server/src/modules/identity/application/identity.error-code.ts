@@ -59,7 +59,13 @@ export const IdentityErrorCode = {
   LAST_OWNER_REQUIRED: {
     code: "IDENTITY_LAST_OWNER_REQUIRED",
     httpStatus: 409,
-    defaultMessage: "최소 1명의 활성 오너(owner) 계정이 필요합니다.",
+    defaultMessage:
+      "최소 1명의 활성 소유자가 필요합니다. 유일한 소유자는 먼저 다른 멤버에게 소유자를 이전해 주세요.",
+  },
+  INVALID_OWNER_TRANSFER: {
+    code: "IDENTITY_INVALID_OWNER_TRANSFER",
+    httpStatus: 400,
+    defaultMessage: "소유자 이전 대상이 올바르지 않습니다.",
   },
   AI_QUOTA_EXCEEDED: {
     code: "IDENTITY_AI_QUOTA_EXCEEDED",

@@ -19,12 +19,13 @@ import type {
 } from "../../domain/role/permission-key";
 import type { AuthPrincipal } from "../../identity.facade";
 import { CurrentPrincipal, RequirePermissions } from "../auth.decorators";
-import type { RoleView } from "../identity.views";
+import type { RoleView, TransferOwnershipResultView } from "../identity.views";
 import { AuthGuard } from "../session.guard";
 import {
   CreateRoleRequest,
   DeleteRoleQuery,
   ReplaceRoleMembersRequest,
+  TransferOwnershipRequest,
   UpdateRoleRequest,
 } from "./role.requests";
 import { RoleService } from "./role.service";
@@ -82,6 +83,17 @@ export class RoleController {
     @ValidatedBody(ReplaceRoleMembersRequest) body: ReplaceRoleMembersRequest,
   ): Promise<RoleView> {
     return this.roleService.replaceMembers(id, body.userIds, principal);
+  }
+
+  @Post("admin/roles/owner/transfer")
+  @HttpCode(200)
+  @RequirePermissions("roles.manage")
+  @ApiOperation({ summary: "소유자 권한 안전 이전 (원자적 교체 · 소유자 전용)" })
+  transferOwnership(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(TransferOwnershipRequest) body: TransferOwnershipRequest,
+  ): Promise<TransferOwnershipResultView> {
+    return this.roleService.transferOwnership(body, principal);
   }
 
   @Delete("admin/roles/:id")

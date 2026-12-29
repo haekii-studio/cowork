@@ -18,6 +18,7 @@ import type {
   RoleView,
   TeamsListView,
   TeamView,
+  TransferOwnershipResultView,
   UploadBrandingLogoPayload,
   UserInvitationView,
   UserPreferencesView,
@@ -261,6 +262,14 @@ export const rolesApi = {
     apiRequest<RoleView>(`/api/v1/admin/roles/${encodeURIComponent(id)}/members`, {
       method: "PUT",
       body: JSON.stringify({ userIds }),
+    }),
+  transferOwnership: (payload: {
+    targetUserId: string;
+    previousOwnerNextRoleId?: string;
+  }) =>
+    apiRequest<TransferOwnershipResultView>("/api/v1/admin/roles/owner/transfer", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   remove: (id: string, fallbackRoleId?: string) => {
     const qs = fallbackRoleId ? `?fallbackRoleId=${encodeURIComponent(fallbackRoleId)}` : "";

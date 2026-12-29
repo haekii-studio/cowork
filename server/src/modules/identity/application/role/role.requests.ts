@@ -29,6 +29,13 @@ export class ReplaceRoleMembersRequest extends createZodDto(
   }),
 ) {}
 
+export class TransferOwnershipRequest extends createZodDto(
+  z.object({
+    targetUserId: z.string().uuid(),
+    previousOwnerNextRoleId: z.string().uuid().optional(),
+  }),
+) {}
+
 export class DeleteRoleQuery extends createZodDto(
   z.object({
     fallbackRoleId: z.string().uuid().optional(),
