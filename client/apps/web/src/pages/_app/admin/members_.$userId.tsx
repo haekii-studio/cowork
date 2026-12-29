@@ -85,6 +85,7 @@ function AdminMemberDetailPage() {
   return (
     <MemberDetailEditor
       key={`${detailQuery.data.id}-${detailQuery.data.displayName}-${detailQuery.data.primaryTeamId ?? ""}-${(detailQuery.data.roleIds ?? []).join(",")}`}
+      routeUserId={userId}
       member={detailQuery.data}
       roles={rolesQuery.data ?? []}
       teams={teamsQuery.data?.items ?? []}
@@ -95,12 +96,14 @@ function AdminMemberDetailPage() {
 }
 
 function MemberDetailEditor({
+  routeUserId,
   member,
   roles,
   teams,
   users,
   isMeOwner,
 }: {
+  routeUserId: string;
   member: MemberDetailView;
   roles: RoleView[];
   teams: TeamView[];
@@ -160,7 +163,10 @@ function MemberDetailEditor({
     note !== initialExtras.note;
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(member.id) });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(routeUserId) });
+    if (routeUserId !== member.id) {
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(member.id) });
+    }
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
@@ -373,7 +379,7 @@ function MemberDetailEditor({
                       {isMeOwner && ownerRole ? (
                         <Link
                           to="/admin/roles/$roleId"
-                          params={{ roleId: ownerRole.id }}
+                          params={{ roleId: ownerRole.publicId ?? ownerRole.id }}
                           search={{ tab: "members" }}
                           className="text-normal font-medium underline underline-offset-2 ml-1"
                         >
@@ -465,7 +471,7 @@ function MemberDetailEditor({
                   {isMeOwner && ownerRole ? (
                     <Link
                       to="/admin/roles/$roleId"
-                      params={{ roleId: ownerRole.id }}
+                      params={{ roleId: ownerRole.publicId ?? ownerRole.id }}
                       search={{ tab: "members" }}
                       className="text-normal font-medium underline underline-offset-2 ml-1"
                     >

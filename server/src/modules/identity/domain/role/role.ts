@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
+import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
 import {
   ALL_PERMISSION_KEYS,
   normalizePermissions,
@@ -14,6 +15,7 @@ export class Role {
   private static readonly SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
   readonly id!: string;
+  readonly publicId!: string;
   readonly slug!: string;
   readonly name!: string;
   readonly description!: string;
@@ -33,6 +35,7 @@ export class Role {
 
   static create(params: {
     id: string;
+    publicId?: string;
     slug: string;
     name: string;
     description?: string;
@@ -53,6 +56,10 @@ export class Role {
         { field: "name", message: "역할 이름을 입력하세요." },
       ]);
     }
+    const publicId = params.publicId ?? generatePublicId();
+    if (!isPublicId(publicId)) {
+      throw new DomainRuleViolation("공개 식별자(publicId)는 12자리 영숫자여야 합니다.");
+    }
     const isSystem = Boolean(params.isSystem);
     const permissions =
       isSystem && slug === "owner"
@@ -61,6 +68,7 @@ export class Role {
 
     return new Role({
       id: params.id,
+      publicId,
       slug,
       name,
       description: (params.description ?? "").trim().slice(0, 300),

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
@@ -59,40 +60,43 @@ export class TeamService {
   }
 
   async createTeam(input: CreateTeamRequest, actor?: AuthPrincipal): Promise<TeamView> {
-    const created = await this.tx.inWriteTx(async () => {
-      const existing = await this.teamRepo.findBySlug(input.slug);
-      if (existing) {
-        throw new BusinessException(IdentityErrorCode.TEAM_ALREADY_EXISTS);
-      }
-      if (input.parentId) {
-        const parent = await this.teamRepo.findById(input.parentId);
-        if (!parent) {
-          throw new BusinessException(
-            IdentityErrorCode.TEAM_NOT_FOUND,
-            "지정한 상위 팀을 찾을 수 없습니다.",
-          );
+    const created = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.teamRepo.findBySlug(input.slug);
+        if (existing) {
+          throw new BusinessException(IdentityErrorCode.TEAM_ALREADY_EXISTS);
         }
-      }
-      const team = Team.create({
-        id: crypto.randomUUID(),
-        slug: input.slug,
-        name: input.name,
-        description: input.description,
-        colorHex: input.colorHex,
-        icon: input.icon,
-        parentId: input.parentId ?? null,
-        leadUserId: input.leadUserId ?? null,
-        position: input.position ?? 0,
-        now: this.clock.now(),
-      });
-      await this.teamRepo.save(team);
-      if (team.leadUserId) {
-        const existingMemberships = await this.teamRepo.listMembershipsByUserId(team.leadUserId);
-        const hasPrimary = existingMemberships.some((m) => m.isPrimary);
-        await this.teamRepo.addMemberIfMissing(team.id, team.leadUserId, !hasPrimary);
-      }
-      return team;
-    });
+        if (input.parentId) {
+          const parent = await this.teamRepo.findById(input.parentId);
+          if (!parent) {
+            throw new BusinessException(
+              IdentityErrorCode.TEAM_NOT_FOUND,
+              "지정한 상위 팀을 찾을 수 없습니다.",
+            );
+          }
+        }
+        const team = Team.create({
+          id: crypto.randomUUID(),
+          publicId,
+          slug: input.slug,
+          name: input.name,
+          description: input.description,
+          colorHex: input.colorHex,
+          icon: input.icon,
+          parentId: input.parentId ?? null,
+          leadUserId: input.leadUserId ?? null,
+          position: input.position ?? 0,
+          now: this.clock.now(),
+        });
+        await this.teamRepo.save(team);
+        if (team.leadUserId) {
+          const existingMemberships = await this.teamRepo.listMembershipsByUserId(team.leadUserId);
+          const hasPrimary = existingMemberships.some((m) => m.isPrimary);
+          await this.teamRepo.addMemberIfMissing(team.id, team.leadUserId, !hasPrimary);
+        }
+        return team;
+      }),
+    );
 
     await this.safeAudit({
       actorUserId: actor?.userId ?? null,
@@ -108,7 +112,8 @@ export class TeamService {
   async updateTeam(id: string, input: UpdateTeamRequest, actor?: AuthPrincipal): Promise<TeamView> {
     const updated = await this.tx.inWriteTx(async () => {
       const activeTeams = await this.teamRepo.listActive();
-      const target = activeTeams.find((t) => t.id === id);
+      const target =
+        activeTeams.find((t) => t.publicId === id) ?? activeTeams.find((t) => t.id === id);
       if (!target) {
         throw new BusinessException(IdentityErrorCode.TEAM_NOT_FOUND);
       }
@@ -216,7 +221,7 @@ export class TeamService {
 
   async listAllTeams(): Promise<TeamSummary[]> {
     const activeTeams = await this.tx.inReadTx(() => this.teamRepo.listActive());
-    return activeTeams.map((t) => ({ id: t.id, slug: t.slug, name: t.name }));
+    return activeTeams.map((t) => ({ id: t.id, publicId: t.publicId, slug: t.slug, name: t.name }));
   }
 
   /**
@@ -241,6 +246,7 @@ export class TeamService {
         const primary = memberships.find((m) => m.isPrimary) ?? null;
         return {
           id: u.id,
+          publicId: u.publicId,
           name: u.displayName,
           displayName: u.displayName,
           email: u.email,
@@ -257,6 +263,7 @@ export class TeamService {
       const flattened = TeamHierarchyPolicy.flattenWithDepth(activeTeams);
       const teams: FoundationOrgTeamView[] = flattened.map(({ team }) => ({
         id: team.id,
+        publicId: team.publicId,
         slug: team.slug,
         name: team.name,
         description: team.description,
@@ -356,6 +363,7 @@ export class TeamService {
     const leadSummary = team.leadUserId ? userMap.get(team.leadUserId) : undefined;
     return {
       id: team.id,
+      publicId: team.publicId,
       slug: team.slug,
       name: team.name,
       description: team.description,

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
@@ -53,28 +54,31 @@ export class ProjectService {
     principal: AuthPrincipal,
     input: CreateProjectRequest,
   ): Promise<ProjectView> {
-    return this.tx.inWriteTx(async () => {
-      const existing = await this.projectRepo.findBySlug(input.slug);
-      if (existing) {
-        throw new BusinessException(
-          CommonErrorCode.CONFLICT,
-          `프로젝트 슬러그 '${input.slug}'가 이미 존재합니다.`,
-        );
-      }
-      const project = Project.create({
-        id: crypto.randomUUID(),
-        slug: input.slug,
-        name: input.name,
-        repoSlug: input.repoSlug ?? null,
-        ontologyProductKey: input.ontologyProductKey ?? null,
-        visibility: input.visibility,
-        now: this.clock.now(),
-      });
+    return withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.projectRepo.findBySlug(input.slug);
+        if (existing) {
+          throw new BusinessException(
+            CommonErrorCode.CONFLICT,
+            `프로젝트 슬러그 '${input.slug}'가 이미 존재합니다.`,
+          );
+        }
+        const project = Project.create({
+          id: crypto.randomUUID(),
+          publicId,
+          slug: input.slug,
+          name: input.name,
+          repoSlug: input.repoSlug ?? null,
+          ontologyProductKey: input.ontologyProductKey ?? null,
+          visibility: input.visibility,
+          now: this.clock.now(),
+        });
 
-      await this.projectRepo.save(project);
-      await this.projectRepo.addMember(project.id, principal.userId, "maintainer");
-      return this.toView(project);
-    });
+        await this.projectRepo.save(project);
+        await this.projectRepo.addMember(project.id, principal.userId, "maintainer");
+        return this.toView(project);
+      }),
+    );
   }
 
   /**
@@ -89,60 +93,64 @@ export class ProjectService {
     visibility?: ProjectVisibility;
   }): Promise<OnboardedProjectResult> {
     const normalizedSlug = params.slug.trim().toLowerCase();
-    const { created, project } = await this.tx.inWriteTx(async () => {
-      const existing = await this.projectRepo.findBySlug(normalizedSlug);
-      if (existing) {
-        if (!existing.isActive) {
-          throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-        }
-        if (
-          params.principal.allowedProjectIds !== null &&
-          !params.principal.allowedProjectIds.includes(existing.id)
-        ) {
-          throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-        }
-        if (params.principal.role === "member") {
-          const memberCount = await this.projectRepo.countMembers(existing.id);
-          if (memberCount > 0) {
-            const isMember = await this.projectRepo.hasMember(
-              existing.id,
-              params.principal.userId,
-            );
-            if (!isMember && existing.visibility === "private") {
-              throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+    const { created, project } = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.projectRepo.findBySlug(normalizedSlug);
+        if (existing) {
+          if (!existing.isActive) {
+            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+          }
+          if (
+            params.principal.allowedProjectIds !== null &&
+            !params.principal.allowedProjectIds.includes(existing.id)
+          ) {
+            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+          }
+          if (params.principal.role === "member") {
+            const memberCount = await this.projectRepo.countMembers(existing.id);
+            if (memberCount > 0) {
+              const isMember = await this.projectRepo.hasMember(
+                existing.id,
+                params.principal.userId,
+              );
+              if (!isMember && existing.visibility === "private") {
+                throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+              }
             }
           }
+          return { created: false, project: existing };
         }
-        return { created: false, project: existing };
-      }
 
-      if (
-        params.principal.authType === "pat" &&
-        !params.principal.scopes.includes("projects:write")
-      ) {
-        throw new BusinessException(
-          CommonErrorCode.FORBIDDEN,
-          "새 프로젝트를 자동 온보딩하려면 PAT에 'projects:write' 스코프가 필요합니다.",
-        );
-      }
+        if (
+          params.principal.authType === "pat" &&
+          !params.principal.scopes.includes("projects:write")
+        ) {
+          throw new BusinessException(
+            CommonErrorCode.FORBIDDEN,
+            "새 프로젝트를 자동 온보딩하려면 PAT에 'projects:write' 스코프가 필요합니다.",
+          );
+        }
 
-      const nextProject = Project.create({
-        id: crypto.randomUUID(),
-        slug: normalizedSlug,
-        name: params.name.trim() || normalizedSlug,
-        repoSlug: params.repoSlug?.trim() || null,
-        ontologyProductKey: null,
-        visibility: params.visibility ?? "private",
-        now: this.clock.now(),
-      });
-      await this.projectRepo.save(nextProject);
-      await this.projectRepo.addMember(nextProject.id, params.principal.userId, "maintainer");
-      return { created: true, project: nextProject };
-    });
+        const nextProject = Project.create({
+          id: crypto.randomUUID(),
+          publicId,
+          slug: normalizedSlug,
+          name: params.name.trim() || normalizedSlug,
+          repoSlug: params.repoSlug?.trim() || null,
+          ontologyProductKey: null,
+          visibility: params.visibility ?? "private",
+          now: this.clock.now(),
+        });
+        await this.projectRepo.save(nextProject);
+        await this.projectRepo.addMember(nextProject.id, params.principal.userId, "maintainer");
+        return { created: true, project: nextProject };
+      }),
+    );
 
     const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
     const summary: ProjectSummary = {
       id: project.id,
+      publicId: project.publicId,
       slug: project.slug,
       name: project.name,
       repoSlug: project.repoSlug,
@@ -271,6 +279,7 @@ export class ProjectService {
 
       const summary: ProjectSummary = {
         id: project.id,
+        publicId: project.publicId,
         slug: project.slug,
         name: project.name,
         repoSlug: project.repoSlug,
@@ -286,6 +295,7 @@ export class ProjectService {
   private toView(project: Project): ProjectView {
     return {
       id: project.id,
+      publicId: project.publicId,
       slug: project.slug,
       name: project.name,
       repoSlug: project.repoSlug,

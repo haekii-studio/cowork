@@ -89,7 +89,10 @@ function AdminTeamDetailPage() {
 
   const teams = useMemo(() => teamsQuery.data?.items ?? [], [teamsQuery.data?.items]);
   const users = useMemo(() => usersQuery.data ?? [], [usersQuery.data]);
-  const team = useMemo(() => teams.find((t) => t.id === teamId) ?? null, [teams, teamId]);
+  const team = useMemo(
+    () => teams.find((t) => t.publicId === teamId) ?? teams.find((t) => t.id === teamId) ?? null,
+    [teams, teamId],
+  );
 
   const [draft, setDraft] = useState<TeamFormDraft | null>(null);
   const [baseline, setBaseline] = useState<TeamFormDraft | null>(null);
@@ -125,15 +128,17 @@ function AdminTeamDetailPage() {
 
   const treeRows = useMemo(() => buildTeamTreeRows(teams), [teams]);
   const currentTreeRow = useMemo(
-    () => treeRows.find((r) => r.team.id === teamId) ?? null,
-    [treeRows, teamId],
+    () => (team ? treeRows.find((r) => r.team.id === team.id) ?? null : null),
+    [treeRows, team],
   );
   const childTeams = useMemo(
     () =>
-      teams
-        .filter((t) => t.parentId === teamId)
-        .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, "ko")),
-    [teams, teamId],
+      team
+        ? teams
+            .filter((t) => t.parentId === team.id)
+            .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, "ko"))
+        : [],
+    [teams, team],
   );
 
   const activeUsers = useMemo(
@@ -224,7 +229,7 @@ function AdminTeamDetailPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => coworkApi.teams.remove(teamId),
+    mutationFn: () => coworkApi.teams.remove(team?.id ?? teamId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
@@ -748,7 +753,7 @@ function AdminTeamDetailPage() {
                   <Link
                     key={child.id}
                     to="/admin/teams/$teamId"
-                    params={{ teamId: child.id }}
+                    params={{ teamId: child.publicId ?? child.id }}
                     className="rounded-box bg-surface-raised border border-surface/80 hover:border-neutral-normal px-3.5 md:px-4 py-3 flex items-center justify-between gap-3 md:gap-4 transition-colors"
                   >
                     <div className="flex items-center gap-2 md:gap-2.5 min-w-0">

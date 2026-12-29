@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
+import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
 import type { ProjectVisibility } from "../../identity.facade";
 
 export class Project {
@@ -9,6 +10,7 @@ export class Project {
   private static readonly PRODUCT_KEY_REGEX = /^product\.[a-z0-9-]+$/;
 
   readonly id!: string;
+  readonly publicId!: string;
   readonly slug!: string;
   readonly name!: string;
   readonly repoSlug!: string | null;
@@ -30,6 +32,7 @@ export class Project {
 
   static create(params: {
     id: string;
+    publicId?: string;
     slug: string;
     name: string;
     repoSlug: string | null;
@@ -45,8 +48,13 @@ export class Project {
       ontologyProductKey: params.ontologyProductKey?.trim() || null,
     };
     Project.validateFields(normalized);
+    const publicId = params.publicId ?? generatePublicId();
+    if (!isPublicId(publicId)) {
+      throw new DomainRuleViolation("공개 식별자(publicId)는 12자리 영숫자여야 합니다.");
+    }
     return new Project({
       id: params.id,
+      publicId,
       ...normalized,
       markerToken: params.markerToken ?? Project.generateMarkerToken(),
       visibility: params.visibility,

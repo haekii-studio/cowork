@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { MAIL_SENDER_TOKEN, type MailSenderPort } from "../../../../shared/mail/mail-sender.port";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
@@ -259,84 +260,87 @@ export class InvitationService {
     const expiresAt = new Date(now.getTime() + getEnv().SESSION_TTL_HOURS * 3600 * 1000);
 
     const { user, session, assignedRoleIds, assignedRoleNames, assignedPermissions } =
-      await this.tx.inWriteTx(async () => {
-      const invitation = await this.invitationRepo.findByTokenHash(sha256Hex(rawToken));
-      if (!invitation || !invitation.isPending(now)) {
-        throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
-      }
-      const existing = await this.userRepo.findByEmail(invitation.email);
-      if (existing) {
-        throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
-      }
+      await withPublicIdRetry((publicId) =>
+        this.tx.inWriteTx(async () => {
+          const invitation = await this.invitationRepo.findByTokenHash(sha256Hex(rawToken));
+          if (!invitation || !invitation.isPending(now)) {
+            throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
+          }
+          const existing = await this.userRepo.findByEmail(invitation.email);
+          if (existing) {
+            throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
+          }
 
-      let roleIdsToAssign = [...invitation.roleIds];
-      if (roleIdsToAssign.length === 0) {
-        const fallbackRole =
-          (await this.roleRepo.findBySlug(invitation.role)) ??
-          (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
-        if (fallbackRole) {
-          roleIdsToAssign = [fallbackRole.id];
-        }
-      }
+          let roleIdsToAssign = [...invitation.roleIds];
+          if (roleIdsToAssign.length === 0) {
+            const fallbackRole =
+              (await this.roleRepo.findBySlug(invitation.role)) ??
+              (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
+            if (fallbackRole) {
+              roleIdsToAssign = [fallbackRole.id];
+            }
+          }
 
-      const validRoles = await this.roleRepo.findByIds(roleIdsToAssign);
-      const effectiveRoleIds = validRoles.map((r) => r.id);
-      const derivedPrimaryRole =
-        validRoles.length > 0
-          ? derivePrimarySystemRole(validRoles.filter((r) => r.isSystem).map((r) => r.slug))
-          : invitation.role;
+          const validRoles = await this.roleRepo.findByIds(roleIdsToAssign);
+          const effectiveRoleIds = validRoles.map((r) => r.id);
+          const derivedPrimaryRole =
+            validRoles.length > 0
+              ? derivePrimarySystemRole(validRoles.filter((r) => r.isSystem).map((r) => r.slug))
+              : invitation.role;
 
-      const createdUser = User.create({
-        id: crypto.randomUUID(),
-        email: invitation.email,
-        displayName: input.displayName,
-        passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
-        role: derivedPrimaryRole,
-        now,
-      });
-      invitation.accept(now);
-      await this.userRepo.save(createdUser);
-      if (effectiveRoleIds.length > 0) {
-        await this.roleRepo.replaceUserRoles(createdUser.id, effectiveRoleIds);
-      }
-      if (invitation.teamId) {
-        const team = await this.teamRepo.findById(invitation.teamId);
-        if (team) {
-          await this.teamRepo.replaceUserTeams(createdUser.id, [team.id], team.id);
-        }
-      }
-      await this.invitationRepo.save(invitation);
+          const createdUser = User.create({
+            id: crypto.randomUUID(),
+            publicId,
+            email: invitation.email,
+            displayName: input.displayName,
+            passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
+            role: derivedPrimaryRole,
+            now,
+          });
+          invitation.accept(now);
+          await this.userRepo.save(createdUser);
+          if (effectiveRoleIds.length > 0) {
+            await this.roleRepo.replaceUserRoles(createdUser.id, effectiveRoleIds);
+          }
+          if (invitation.teamId) {
+            const team = await this.teamRepo.findById(invitation.teamId);
+            if (team) {
+              await this.teamRepo.replaceUserTeams(createdUser.id, [team.id], team.id);
+            }
+          }
+          await this.invitationRepo.save(invitation);
 
-      const createdSession = UserSession.create({
-        id: crypto.randomUUID(),
-        userId: createdUser.id,
-        deviceId: device.deviceId,
-        deviceName: parsed.defaultDeviceName,
-        deviceType: parsed.deviceType,
-        os: parsed.os,
-        browser: parsed.browser,
-        userAgent: device.userAgent,
-        ipAddress: device.ipAddress,
-        expiresAt,
-        now,
-      });
-      await this.sessionRepo.save(createdSession);
-      const permSet = new Set<PermissionKey>();
-      if (derivedPrimaryRole === "owner") {
-        for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
-      } else {
-        for (const role of validRoles) {
-          for (const key of role.permissions) permSet.add(key);
-        }
-      }
-      return {
-        user: createdUser,
-        session: createdSession,
-        assignedRoleIds: effectiveRoleIds,
-        assignedRoleNames: validRoles.map((r) => r.name),
-        assignedPermissions: Array.from(permSet),
-      };
-    });
+          const createdSession = UserSession.create({
+            id: crypto.randomUUID(),
+            userId: createdUser.id,
+            deviceId: device.deviceId,
+            deviceName: parsed.defaultDeviceName,
+            deviceType: parsed.deviceType,
+            os: parsed.os,
+            browser: parsed.browser,
+            userAgent: device.userAgent,
+            ipAddress: device.ipAddress,
+            expiresAt,
+            now,
+          });
+          await this.sessionRepo.save(createdSession);
+          const permSet = new Set<PermissionKey>();
+          if (derivedPrimaryRole === "owner") {
+            for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+          } else {
+            for (const role of validRoles) {
+              for (const key of role.permissions) permSet.add(key);
+            }
+          }
+          return {
+            user: createdUser,
+            session: createdSession,
+            assignedRoleIds: effectiveRoleIds,
+            assignedRoleNames: validRoles.map((r) => r.name),
+            assignedPermissions: Array.from(permSet),
+          };
+        }),
+      );
 
     await this.safeAudit({
       actorUserId: user.id,
@@ -373,6 +377,7 @@ export class InvitationService {
       sessionToken,
       user: {
         id: user.id,
+        publicId: user.publicId,
         email: user.email,
         displayName: user.displayName,
         title: user.title,

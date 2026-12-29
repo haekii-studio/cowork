@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { isPublicId, isUuid } from "../../../shared/domain/public-id";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { roles, userRoles, users } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -12,11 +13,20 @@ export class DrizzleRoleRepository implements RoleRepository {
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
   async findById(id: string): Promise<Role | null> {
+    const trimmed = id.trim();
+    if (!trimmed) return null;
+    // 외부 12자 public_id를 우선 조회하고, 기존 36자 UUID는 하위호환 경로로 유지합니다.
+    const condition = isPublicId(trimmed)
+      ? eq(roles.publicId, trimmed)
+      : isUuid(trimmed)
+        ? eq(roles.id, trimmed)
+        : null;
+    if (!condition) return null;
     const rows = await this.tx
       .current()
       .select()
       .from(roles)
-      .where(and(eq(roles.id, id), isNull(roles.deletedAt)))
+      .where(and(condition, isNull(roles.deletedAt)))
       .limit(1);
     const row = rows[0];
     return row ? DrizzleRoleRepository.toDomain(row) : null;
@@ -160,6 +170,7 @@ export class DrizzleRoleRepository implements RoleRepository {
       .insert(roles)
       .values({
         id: role.id,
+        publicId: role.publicId,
         slug: role.slug,
         name: role.name,
         description: role.description,
@@ -186,6 +197,7 @@ export class DrizzleRoleRepository implements RoleRepository {
   private static toDomain(row: typeof roles.$inferSelect): Role {
     return Role.reconstitute({
       id: row.id,
+      publicId: row.publicId,
       slug: row.slug,
       name: row.name,
       description: row.description,

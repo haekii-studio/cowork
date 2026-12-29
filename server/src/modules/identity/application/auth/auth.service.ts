@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { MAIL_SENDER_TOKEN, type MailSenderPort } from "../../../../shared/mail/mail-sender.port";
@@ -111,27 +112,30 @@ export class AuthService {
     if (!params.email || !params.password) {
       return false;
     }
-    return this.tx.inWriteTx(async () => {
-      const existingCount = await this.userRepo.countActive();
-      if (existingCount > 0) {
-        return false;
-      }
-      const owner = User.create({
-        id: crypto.randomUUID(),
-        email: params.email!,
-        displayName: params.displayName,
-        passwordHash: this.passwordHasher.hash(params.password!),
-        role: "owner",
-        now: this.clock.now(),
-      });
-      await this.userRepo.save(owner);
-      const ownerRole = await this.roleRepo.findBySlug("owner");
-      if (ownerRole) {
-        await this.roleRepo.replaceUserRoles(owner.id, [ownerRole.id]);
-      }
-      this.logger.log(`초기 Owner 계정을 생성했습니다: ${owner.email}`);
-      return true;
-    });
+    return withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existingCount = await this.userRepo.countActive();
+        if (existingCount > 0) {
+          return false;
+        }
+        const owner = User.create({
+          id: crypto.randomUUID(),
+          publicId,
+          email: params.email!,
+          displayName: params.displayName,
+          passwordHash: this.passwordHasher.hash(params.password!),
+          role: "owner",
+          now: this.clock.now(),
+        });
+        await this.userRepo.save(owner);
+        const ownerRole = await this.roleRepo.findBySlug("owner");
+        if (ownerRole) {
+          await this.roleRepo.replaceUserRoles(owner.id, [ownerRole.id]);
+        }
+        this.logger.log(`초기 Owner 계정을 생성했습니다: ${owner.email}`);
+        return true;
+      }),
+    );
   }
 
   async getSetupStatus(): Promise<SetupStatusView> {
@@ -151,26 +155,29 @@ export class AuthService {
   }> {
     const now = this.clock.now();
     // 최초 소유자 생성은 계정이 0명일 때만 허용해, 설정 완료 후 임의 계정 탈취를 원천 차단합니다.
-    const owner = await this.tx.inWriteTx(async () => {
-      const existingCount = await this.userRepo.countActive();
-      if (existingCount > 0) {
-        throw new BusinessException(IdentityErrorCode.SETUP_ALREADY_COMPLETED);
-      }
-      const created = User.create({
-        id: crypto.randomUUID(),
-        email: params.email,
-        displayName: params.displayName,
-        passwordHash: this.passwordHasher.hash(params.password),
-        role: "owner",
-        now,
-      });
-      await this.userRepo.save(created);
-      const ownerRole = await this.roleRepo.findBySlug("owner");
-      if (ownerRole) {
-        await this.roleRepo.replaceUserRoles(created.id, [ownerRole.id]);
-      }
-      return created;
-    });
+    const owner = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existingCount = await this.userRepo.countActive();
+        if (existingCount > 0) {
+          throw new BusinessException(IdentityErrorCode.SETUP_ALREADY_COMPLETED);
+        }
+        const created = User.create({
+          id: crypto.randomUUID(),
+          publicId,
+          email: params.email,
+          displayName: params.displayName,
+          passwordHash: this.passwordHasher.hash(params.password),
+          role: "owner",
+          now,
+        });
+        await this.userRepo.save(created);
+        const ownerRole = await this.roleRepo.findBySlug("owner");
+        if (ownerRole) {
+          await this.roleRepo.replaceUserRoles(created.id, [ownerRole.id]);
+        }
+        return created;
+      }),
+    );
 
     const issued = await this.issueSessionOrDeviceLimit(owner, device, now, "initial_setup");
     if (issued.kind !== "authenticated") {
@@ -704,7 +711,7 @@ export class AuthService {
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
       }
-      return this.sessionRepo.listActiveByUserId(targetUserId, now);
+      return this.sessionRepo.listActiveByUserId(target.id, now);
     });
     return {
       maxDevices: UserSession.MAX_ACTIVE_DEVICES,
@@ -718,21 +725,22 @@ export class AuthService {
     ipAddress: string | null,
   ): Promise<number> {
     const now = this.clock.now();
-    const revokedIds = await this.tx.inWriteTx(async () => {
+    const { revokedIds, targetId } = await this.tx.inWriteTx(async () => {
       const target = await this.userRepo.findById(targetUserId);
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
       }
-      return this.sessionRepo.revokeAllByUserId(targetUserId, "admin_revoked", now);
+      const ids = await this.sessionRepo.revokeAllByUserId(target.id, "admin_revoked", now);
+      return { revokedIds: ids, targetId: target.id };
     });
 
-    emitSessionRevoked({ userId: targetUserId, sessionId: null });
+    emitSessionRevoked({ userId: targetId, sessionId: null });
 
     await this.safeAudit({
       actorUserId: actor.userId,
       action: "admin.user.sessions_revoked",
       targetType: "user",
-      targetId: targetUserId,
+      targetId,
       ipAddress,
       metadata: { revokedCount: revokedIds.length },
     });
@@ -856,20 +864,21 @@ export class AuthService {
     ipAddress: string | null = null,
   ): Promise<MemberDetailView> {
     const now = this.clock.now();
-    await this.tx.inWriteTx(async () => {
+    const targetId = await this.tx.inWriteTx(async () => {
       const target = await this.userRepo.findById(targetUserId);
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
       }
       target.updateProfile(input, now);
       await this.userRepo.save(target);
+      return target.id;
     });
 
     await this.safeAudit({
       actorUserId: actor.userId,
       action: "admin.user.updated",
       targetType: "user",
-      targetId: targetUserId,
+      targetId,
       ipAddress,
       metadata: {
         displayName: input.displayName,
@@ -882,7 +891,7 @@ export class AuthService {
       },
     });
 
-    return this.getMemberDetail(targetUserId);
+    return this.getMemberDetail(targetId);
   }
 
   async replaceUserRoles(
@@ -892,7 +901,7 @@ export class AuthService {
     ipAddress: string | null = null,
   ): Promise<MemberDetailView> {
     const now = this.clock.now();
-    await this.tx.inWriteTx(async () => {
+    const targetId = await this.tx.inWriteTx(async () => {
       const target = await this.userRepo.findById(targetUserId);
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
@@ -903,7 +912,7 @@ export class AuthService {
         throw new BusinessException(IdentityErrorCode.ROLE_NOT_FOUND);
       }
 
-      const currentRoles = await this.roleRepo.listRolesByUserId(targetUserId);
+      const currentRoles = await this.roleRepo.listRolesByUserId(target.id);
       const currentlyOwner = currentRoles.some((r) => r.isOwnerSystemRole());
 
       if (actor.role !== "owner") {
@@ -914,7 +923,7 @@ export class AuthService {
         if (chosenRole.permissions.some((key) => !held.has(key))) {
           throw new BusinessException(IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED);
         }
-        if (actor.userId === targetUserId && !chosenRole.hasPermission("roles.manage")) {
+        if (actor.userId === target.id && !chosenRole.hasPermission("roles.manage")) {
           throw new BusinessException(IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED);
         }
       }
@@ -929,22 +938,23 @@ export class AuthService {
       }
 
       // 1인 1역할 모델: 단일 역할만 부여합니다.
-      await this.roleRepo.replaceUserRoles(targetUserId, [chosenRole.id]);
+      await this.roleRepo.replaceUserRoles(target.id, [chosenRole.id]);
       const derived = derivePrimarySystemRole(chosenRole.isSystem ? [chosenRole.slug] : []);
       target.syncPrimaryRole(derived, now);
       await this.userRepo.save(target);
+      return target.id;
     });
 
     await this.safeAudit({
       actorUserId: actor.userId,
       action: "admin.user.roles_updated",
       targetType: "user",
-      targetId: targetUserId,
+      targetId,
       ipAddress,
       metadata: { roleIds: [...roleIds] },
     });
 
-    return this.getMemberDetail(targetUserId);
+    return this.getMemberDetail(targetId);
   }
 
   async replaceUserTeams(
@@ -954,7 +964,7 @@ export class AuthService {
     primaryTeamId: string | null | undefined,
     ipAddress: string | null = null,
   ): Promise<MemberDetailView> {
-    await this.tx.inWriteTx(async () => {
+    const targetId = await this.tx.inWriteTx(async () => {
       const target = await this.userRepo.findById(targetUserId);
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
@@ -962,19 +972,20 @@ export class AuthService {
       const activeTeams = await this.teamRepo.listActive();
       const validIds = new Set(activeTeams.map((t) => t.id));
       const filtered = teamIds.filter((id) => validIds.has(id));
-      await this.teamRepo.replaceUserTeams(targetUserId, filtered, primaryTeamId ?? null);
+      await this.teamRepo.replaceUserTeams(target.id, filtered, primaryTeamId ?? null);
+      return target.id;
     });
 
     await this.safeAudit({
       actorUserId: actor.userId,
       action: "admin.user.teams_updated",
       targetType: "user",
-      targetId: targetUserId,
+      targetId,
       ipAddress,
       metadata: { teamIds: [...teamIds], primaryTeamId: primaryTeamId ?? null },
     });
 
-    return this.getMemberDetail(targetUserId);
+    return this.getMemberDetail(targetId);
   }
 
   async revokeSingleUserSessionForAdmin(
@@ -984,17 +995,21 @@ export class AuthService {
     ipAddress: string | null = null,
   ): Promise<void> {
     const now = this.clock.now();
-    const revoked = await this.tx.inWriteTx(async () => {
+    const { session: revoked, targetId } = await this.tx.inWriteTx(async () => {
+      const target = await this.userRepo.findById(targetUserId);
+      if (!target) {
+        throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
       const session = await this.sessionRepo.findById(sessionId);
-      if (!session || session.userId !== targetUserId || session.revokedAt !== null) {
+      if (!session || session.userId !== target.id || session.revokedAt !== null) {
         throw new BusinessException(IdentityErrorCode.SESSION_NOT_FOUND);
       }
       session.revoke("admin_revoked", now);
       await this.sessionRepo.save(session);
-      return session;
+      return { session, targetId: target.id };
     });
 
-    emitSessionRevoked({ userId: targetUserId, sessionId: revoked.id });
+    emitSessionRevoked({ userId: targetId, sessionId: revoked.id });
 
     await this.safeAudit({
       actorUserId: actor.userId,
@@ -1002,7 +1017,7 @@ export class AuthService {
       targetType: "user_session",
       targetId: revoked.id,
       ipAddress,
-      metadata: { targetUserId, deviceName: revoked.deviceName },
+      metadata: { targetUserId: targetId, deviceName: revoked.deviceName },
     });
   }
 
@@ -1111,44 +1126,47 @@ export class AuthService {
     input: CreateUserRequest,
     ipAddress: string | null = null,
   ): Promise<UserView> {
-    const created = await this.tx.inWriteTx(async () => {
-      const existing = await this.userRepo.findByEmail(input.email);
-      if (existing) {
-        throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
-      }
-
-      let resolvedRoleIds: string[] = [];
-      let derivedRole = input.role;
-      if (input.roleIds && input.roleIds.length > 0) {
-        const roles = await this.roleRepo.findByIds(input.roleIds);
-        resolvedRoleIds = roles.map((r) => r.id);
-        derivedRole = derivePrimarySystemRole(roles.filter((r) => r.isSystem).map((r) => r.slug));
-      } else {
-        const fallbackRole =
-          (await this.roleRepo.findBySlug(input.role)) ??
-          (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
-        if (fallbackRole) {
-          resolvedRoleIds = [fallbackRole.id];
+    const created = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.userRepo.findByEmail(input.email);
+        if (existing) {
+          throw new BusinessException(IdentityErrorCode.USER_ALREADY_EXISTS);
         }
-      }
 
-      const user = User.create({
-        id: crypto.randomUUID(),
-        email: input.email,
-        displayName: input.displayName,
-        title: input.title,
-        passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
-        role: derivedRole,
-        monthlyTokenLimit: input.monthlyTokenLimit ?? null,
-        quotaEnforceHardBlock: input.quotaEnforceHardBlock ?? false,
-        now: this.clock.now(),
-      });
-      await this.userRepo.save(user);
-      if (resolvedRoleIds.length > 0) {
-        await this.roleRepo.replaceUserRoles(user.id, resolvedRoleIds);
-      }
-      return user;
-    });
+        let resolvedRoleIds: string[] = [];
+        let derivedRole = input.role;
+        if (input.roleIds && input.roleIds.length > 0) {
+          const roles = await this.roleRepo.findByIds(input.roleIds);
+          resolvedRoleIds = roles.map((r) => r.id);
+          derivedRole = derivePrimarySystemRole(roles.filter((r) => r.isSystem).map((r) => r.slug));
+        } else {
+          const fallbackRole =
+            (await this.roleRepo.findBySlug(input.role)) ??
+            (await this.roleRepo.findById(SYSTEM_ROLE_IDS.member));
+          if (fallbackRole) {
+            resolvedRoleIds = [fallbackRole.id];
+          }
+        }
+
+        const user = User.create({
+          id: crypto.randomUUID(),
+          publicId,
+          email: input.email,
+          displayName: input.displayName,
+          title: input.title,
+          passwordHash: input.password ? this.passwordHasher.hash(input.password) : null,
+          role: derivedRole,
+          monthlyTokenLimit: input.monthlyTokenLimit ?? null,
+          quotaEnforceHardBlock: input.quotaEnforceHardBlock ?? false,
+          now: this.clock.now(),
+        });
+        await this.userRepo.save(user);
+        if (resolvedRoleIds.length > 0) {
+          await this.roleRepo.replaceUserRoles(user.id, resolvedRoleIds);
+        }
+        return user;
+      }),
+    );
 
     await this.safeAudit({
       actorUserId: actor.userId,
@@ -1179,6 +1197,12 @@ export class AuthService {
       const target = await this.userRepo.findById(targetUserId);
       if (!target) {
         throw new BusinessException(IdentityErrorCode.USER_NOT_FOUND);
+      }
+      if (actor.userId === target.id && !isActive) {
+        throw new BusinessException(
+          CommonErrorCode.FORBIDDEN,
+          "본인 계정은 비활성화할 수 없습니다.",
+        );
       }
       const now = this.clock.now();
       if (isActive) {
@@ -1530,6 +1554,7 @@ export class AuthService {
   private toView(user: User): UserView {
     return {
       id: user.id,
+      publicId: user.publicId,
       email: user.email,
       displayName: user.displayName,
       title: user.title,
@@ -1620,6 +1645,7 @@ export class AuthService {
 
     return {
       id: params.user.id,
+      publicId: params.user.publicId,
       email: params.user.email,
       displayName: params.user.displayName,
       title: params.user.title,

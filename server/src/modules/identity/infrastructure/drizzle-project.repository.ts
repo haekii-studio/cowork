@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq, isNull } from "drizzle-orm";
+import { isPublicId, isUuid } from "../../../shared/domain/public-id";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { projectMembers, projects } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -11,11 +12,20 @@ export class DrizzleProjectRepository implements ProjectRepository {
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
   async findById(id: string): Promise<Project | null> {
+    const trimmed = id.trim();
+    if (!trimmed) return null;
+    // 외부 12자 public_id를 우선 조회하고, 기존 36자 UUID는 하위호환 경로로 유지합니다.
+    const condition = isPublicId(trimmed)
+      ? eq(projects.publicId, trimmed)
+      : isUuid(trimmed)
+        ? eq(projects.id, trimmed)
+        : null;
+    if (!condition) return null;
     const rows = await this.tx
       .current()
       .select()
       .from(projects)
-      .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+      .where(and(condition, isNull(projects.deletedAt)))
       .limit(1);
     const row = rows[0];
     return row ? Project.reconstitute(row) : null;
@@ -38,6 +48,7 @@ export class DrizzleProjectRepository implements ProjectRepository {
       .insert(projects)
       .values({
         id: project.id,
+        publicId: project.publicId,
         slug: project.slug,
         name: project.name,
         repoSlug: project.repoSlug,

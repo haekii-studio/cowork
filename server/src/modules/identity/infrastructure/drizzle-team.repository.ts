@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { isPublicId, isUuid } from "../../../shared/domain/public-id";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { teamMembers, teams } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -11,11 +12,20 @@ export class DrizzleTeamRepository implements TeamRepository {
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
   async findById(id: string): Promise<Team | null> {
+    const trimmed = id.trim();
+    if (!trimmed) return null;
+    // 외부 12자 public_id를 우선 조회하고, 기존 36자 UUID는 하위호환 경로로 유지합니다.
+    const condition = isPublicId(trimmed)
+      ? eq(teams.publicId, trimmed)
+      : isUuid(trimmed)
+        ? eq(teams.id, trimmed)
+        : null;
+    if (!condition) return null;
     const rows = await this.tx
       .current()
       .select()
       .from(teams)
-      .where(and(eq(teams.id, id), isNull(teams.deletedAt)))
+      .where(and(condition, isNull(teams.deletedAt)))
       .limit(1);
     const row = rows[0];
     return row ? Team.reconstitute(row) : null;
@@ -191,6 +201,7 @@ export class DrizzleTeamRepository implements TeamRepository {
       .insert(teams)
       .values({
         id: team.id,
+        publicId: team.publicId,
         slug: team.slug,
         name: team.name,
         description: team.description,
