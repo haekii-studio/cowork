@@ -33,7 +33,8 @@ import { USER_SESSION_REPOSITORY_TOKEN } from "./domain/session/user-session.rep
 import { TEAM_REPOSITORY_TOKEN } from "./domain/team/team.repository";
 import { PAT_REPOSITORY_TOKEN } from "./domain/token/pat.repository";
 import { USER_REPOSITORY_TOKEN } from "./domain/user/user.repository";
-import { IDENTITY_FACADE_TOKEN } from "./identity.facade";
+import { IDENTITY_FACADE_TOKEN, USER_ONBOARDING_REGISTRY_TOKEN } from "./identity.facade";
+import { UserOnboardingRegistry } from "./user-onboarding.registry";
 import { BootstrapOwnerRunner } from "./infrastructure/bootstrap-owner.runner";
 import { DrizzleAuthOtpRepository } from "./infrastructure/drizzle-auth-otp.repository";
 import { DrizzleIdentityQuery } from "./infrastructure/drizzle-identity.query";
@@ -88,11 +89,12 @@ import { ScryptPasswordHasher } from "./infrastructure/scrypt-password-hasher";
     PatService,
     ProjectService,
     { provide: IDENTITY_FACADE_TOKEN, useClass: IdentityFacadeImpl },
+    { provide: USER_ONBOARDING_REGISTRY_TOKEN, useClass: UserOnboardingRegistry },
     AuthGuard,
     OAuthScopeGuard,
     RateLimitGuard,
     BootstrapOwnerRunner,
   ],
-  exports: [IDENTITY_FACADE_TOKEN, AuthGuard, OAuthScopeGuard],
+  exports: [IDENTITY_FACADE_TOKEN, USER_ONBOARDING_REGISTRY_TOKEN, AuthGuard, OAuthScopeGuard],
 })
 export class IdentityModule {}

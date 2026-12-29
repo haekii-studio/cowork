@@ -1,11 +1,21 @@
-import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import { ASSISTANT_FACADE_TOKEN, type AssistantFacade } from "../../assistant";
 import { IDENTITY_FACADE_TOKEN, type IdentityFacade } from "../../identity";
+import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../ontology";
+import { OnboardingDmHook } from "../application/onboarding/onboarding-dm.hook";
 import { BotTurnOrchestrator } from "../application/runtime/bot-turn.orchestrator";
 import { MessagingPresenter } from "../application/runtime/messaging-presenter";
+import { ProactiveBotDmDispatcher } from "../application/runtime/proactive-bot-dm.dispatcher";
 import {
   REALTIME_BROKER_PORT,
   type RealtimeBrokerPort,
@@ -18,6 +28,7 @@ import {
   BOT_SCHEDULE_REPOSITORY,
   type BotScheduleRepository,
 } from "../domain/schedule/bot-schedule.repository";
+import { WeeklyKnowledgeAuditPolicy } from "../domain/schedule/weekly-knowledge-audit.policy";
 
 /**
  * 30초 주기로 실행 시각이 도래한 bot_schedules를 FOR UPDATE SKIP LOCKED로 점유해
@@ -42,6 +53,13 @@ export class BotScheduleRunner implements OnModuleInit, OnModuleDestroy {
     @Inject(REALTIME_BROKER_PORT) private readonly broker: RealtimeBrokerPort,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontology?: OntologyFacade,
+    @Optional()
+    @Inject(ProactiveBotDmDispatcher)
+    private readonly proactiveDm?: ProactiveBotDmDispatcher,
+    @Optional()
+    @Inject(OnboardingDmHook)
+    private readonly onboardingHook?: OnboardingDmHook,
   ) {}
 
   onModuleInit(): void {
@@ -53,10 +71,45 @@ export class BotScheduleRunner implements OnModuleInit, OnModuleDestroy {
     ) {
       return;
     }
+    void this.ensureDefaultWeeklyAuditSchedule();
     this.timer = setInterval(() => {
       void this.tick();
     }, BotScheduleRunner.POLL_INTERVAL_MS);
     this.timer.unref();
+  }
+
+  async ensureDefaultWeeklyAuditSchedule(): Promise<boolean> {
+    if (!this.onboardingHook || !this.proactiveDm) return false;
+    try {
+      const users =
+        typeof this.identity.listActiveUsers === "function"
+          ? await this.identity.listActiveUsers()
+          : [];
+      let ownerUserId = users.find((u) => u.role === "owner")?.id;
+      if (!ownerUserId) {
+        const adminIds = await this.identity.listAdminUserIds();
+        ownerUserId = adminIds[0];
+      }
+      if (!ownerUserId) return false;
+      const ensured = await this.assistant.ensureSystemAgents(ownerUserId);
+      if (!ensured) return false;
+      const roomId = await this.proactiveDm.ensureBotDmRoom({
+        userId: ownerUserId,
+        bot: ensured.systemHelper,
+      });
+      return this.onboardingHook.ensureWeeklyKnowledgeAuditSchedule({
+        roomId,
+        botId: ensured.systemHelper.id,
+        ownerUserId,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `주간 지식베이스 점검 기본 스케줄 보장을 건너뛰었습니다: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return false;
+    }
   }
 
   onModuleDestroy(): void {
@@ -112,7 +165,27 @@ export class BotScheduleRunner implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      await this.orchestrator.executeScheduledRun(schedule, owner);
+      if (
+        WeeklyKnowledgeAuditPolicy.isWeeklyAuditSchedule(schedule) &&
+        this.ontology &&
+        this.proactiveDm
+      ) {
+        const now = this.clock.now();
+        const report = await this.ontology.getReviewCandidates({
+          asOf: now.toISOString(),
+          expiringWithinDays: 14,
+        });
+        const bodyText = WeeklyKnowledgeAuditPolicy.formatReport(report);
+        await this.proactiveDm.postProactiveMessageOnce({
+          roomId: schedule.roomId,
+          botId: schedule.botId,
+          userId: schedule.ownerUserId,
+          bodyText,
+          clientMsgId: WeeklyKnowledgeAuditPolicy.dailyClientMsgId(schedule.id, now),
+        });
+      } else {
+        await this.orchestrator.executeScheduledRun(schedule, owner);
+      }
       schedule.recordRunResult({ status: "ok", now: this.clock.now() });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

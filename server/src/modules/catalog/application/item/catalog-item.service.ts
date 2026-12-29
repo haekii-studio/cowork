@@ -82,7 +82,7 @@ export class CatalogItemService {
   async getSkillFile(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<CatalogSkillFileDetail> {
     const file = await this.tx.inReadTx(() => this.query.findSkillFile(slug, relPath, options));
     if (!file) {
@@ -94,7 +94,7 @@ export class CatalogItemService {
   async getSkillFileRaw(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<RawSkillFileResult> {
     const file = await this.tx.inReadTx(() => this.query.findSkillFileRaw(slug, relPath, options));
     if (!file) {
@@ -106,7 +106,7 @@ export class CatalogItemService {
   async findSkillFileOrNull(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<CatalogSkillFileDetail | null> {
     return this.tx.inReadTx(() => this.query.findSkillFile(slug, relPath, options));
   }

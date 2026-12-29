@@ -30,6 +30,8 @@ export interface CatalogItemRepository {
     files: ReadonlyArray<SkillFileInput>,
     now: Date,
   ): Promise<void>;
+  upsertSkillFile(catalogItemId: string, file: SkillFileInput, now: Date): Promise<void>;
+  deleteSkillFile(catalogItemId: string, relPath: string): Promise<boolean>;
   replaceEntityRefs(
     catalogItemId: string,
     refs: ReadonlyArray<EntityRefInput>,

@@ -5,10 +5,14 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
+  Put,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { FastifyReply } from "fastify";
 import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
@@ -16,16 +20,21 @@ import {
   RequirePermissions,
   type AuthPrincipal,
 } from "../../../identity";
+import type { CatalogSkillFileDetail } from "../../catalog.facade";
 import {
   InstallPluginRequest,
   ListPluginsQuery,
   PluginItemTypeQuery,
+  PluginSkillFileQuery,
+  UpdatePluginRequest,
+  UpsertPluginSkillFileRequest,
 } from "./plugin.requests";
 import { PluginService } from "./plugin.service";
 import type {
   InstalledPluginResultView,
   PluginDetailView,
   PluginListView,
+  PluginSkillFilesView,
 } from "./plugin.views";
 
 @ApiTags("plugins")
@@ -51,6 +60,92 @@ export class PluginController {
     @ValidatedQuery(PluginItemTypeQuery) query: PluginItemTypeQuery,
   ): Promise<PluginDetailView> {
     return this.service.getPluginDetail(principal, slug, query.itemType);
+  }
+
+  @Patch(":slug")
+  @HttpCode(200)
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "통합 플러그인 구성(UI·스킬·MCP·계정·권한) 일괄 수정 (apps.approve)" })
+  update(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(UpdatePluginRequest) body: UpdatePluginRequest,
+  ): Promise<InstalledPluginResultView> {
+    return this.service.updatePlugin(principal, slug, body);
+  }
+
+  @Get(":slug/skill/files")
+  @ApiOperation({ summary: "플러그인 스킬 본문(SKILL.md) 및 참조 파일 목록 조회" })
+  listSkillFiles(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedQuery(PluginItemTypeQuery) query: PluginItemTypeQuery,
+  ): Promise<PluginSkillFilesView> {
+    return this.service.getPluginSkillFiles(principal, slug, query.itemType);
+  }
+
+  @Get(":slug/skill/file")
+  @ApiOperation({ summary: "플러그인 스킬 본문(SKILL.md) 또는 참조 파일 단건 조회" })
+  getSkillFile(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedQuery(PluginSkillFileQuery) query: PluginSkillFileQuery,
+  ): Promise<CatalogSkillFileDetail> {
+    return this.service.getPluginSkillFile(principal, slug, query.path, query.itemType);
+  }
+
+  @Get(":slug/skill/file/raw")
+  @ApiOperation({ summary: "플러그인 스킬 첨부 파일 원본 스트림 다운로드" })
+  async getSkillFileRaw(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedQuery(PluginSkillFileQuery) query: PluginSkillFileQuery,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const file = await this.service.getPluginSkillFileRaw(
+      principal,
+      slug,
+      query.path,
+      query.itemType,
+    );
+    const filename = file.relPath.split("/").pop() ?? "file";
+    const safeFilename = filename.replace(/["\\\r\n]/g, "_");
+    const isPreviewableImage =
+      file.mimeType.startsWith("image/") && file.mimeType !== "image/svg+xml";
+    const disposition = isPreviewableImage ? "inline" : "attachment";
+
+    void reply
+      .header("Content-Type", file.mimeType)
+      .header("Content-Disposition", `${disposition}; filename="${safeFilename}"`)
+      .header("Content-Security-Policy", "sandbox; default-src 'none'")
+      .header("ETag", `"${file.contentHash}"`)
+      .header("Cache-Control", "private, max-age=300")
+      .header("X-Content-Type-Options", "nosniff")
+      .send(file.buffer);
+  }
+
+  @Put(":slug/skill/file")
+  @HttpCode(200)
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "플러그인 SKILL.md 또는 참조 파일 생성·수정 (apps.approve)" })
+  upsertSkillFile(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(UpsertPluginSkillFileRequest) body: UpsertPluginSkillFileRequest,
+  ): Promise<CatalogSkillFileDetail> {
+    return this.service.upsertPluginSkillFile(principal, slug, body);
+  }
+
+  @Delete(":slug/skill/file")
+  @HttpCode(204)
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "플러그인 SKILL.md 초기화 또는 참조 파일 삭제 (apps.approve)" })
+  deleteSkillFile(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedQuery(PluginSkillFileQuery) query: PluginSkillFileQuery,
+  ): Promise<void> {
+    return this.service.deletePluginSkillFile(principal, slug, query.path, query.itemType);
   }
 
   @Post(":slug/install")

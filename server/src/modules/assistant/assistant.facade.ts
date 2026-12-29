@@ -52,6 +52,12 @@ export interface BotSummary {
   coreConnections: AgentCoreConnections;
   disabledEquipmentKeys: string[];
   isDefault: boolean;
+  isSystemAgent?: boolean;
+}
+
+export interface SystemAgentsBundle {
+  systemHelper: BotSummary;
+  builderHelper: BotSummary;
 }
 
 export interface BotExtraTool {
@@ -115,6 +121,7 @@ export interface RoomMemorySummary {
 export interface AssistantFacade {
   countPendingApprovalsForUser(userId: string): Promise<number>;
   ensurePersonalBot(actor: { userId: string; displayName: string }): Promise<BotSummary>;
+  ensureSystemAgents(preferredOwnerUserId?: string): Promise<SystemAgentsBundle | null>;
   listAccessibleBots(userId: string): Promise<BotSummary[]>;
   findBotsByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>>;
   findReadableBot(botId: string, userId: string): Promise<BotSummary | null>;

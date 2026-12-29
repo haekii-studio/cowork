@@ -2,12 +2,16 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { CursorSlice } from "../../../shared/persistence/cursor";
 import type {
   ImpactReport,
+  KnowledgeReviewReport,
   OntologyEntityDetail,
   OntologyEntitySummary,
   OntologyFacade,
   OntologySearchParams,
   OntologyStatus,
+  PinnedKnowledgeSummary,
   ProjectOntologyBundle,
+  SupersedeEntityInput,
+  SupersedeEntityResult,
 } from "../ontology.facade";
 import { OntologyService } from "./ontology.service";
 
@@ -39,13 +43,35 @@ export class OntologyFacadeImpl implements OntologyFacade {
     return this.service.getProjectContext(productEntityKey);
   }
 
+  getPinnedSummary(params?: {
+    asOf?: string;
+    limit?: number;
+  }): Promise<PinnedKnowledgeSummary> {
+    return this.service.getPinnedSummary(params);
+  }
+
+  getReviewCandidates(params?: {
+    asOf?: string;
+    expiringWithinDays?: number;
+  }): Promise<KnowledgeReviewReport> {
+    return this.service.getReviewCandidates(params);
+  }
+
   proposeChange(input: {
     entityKey: string;
     attributesPatch: Record<string, unknown>;
     reason: string;
     actorId: string;
+    directApply?: boolean;
+    pinned?: boolean;
+    validFrom?: string | null;
+    validTo?: string | null;
   }): Promise<{ entityKey: string; revisionNo: number; status: OntologyStatus }> {
     return this.service.proposeChange(input);
+  }
+
+  supersedeEntity(input: SupersedeEntityInput): Promise<SupersedeEntityResult> {
+    return this.service.supersedeEntity(input);
   }
 
   syncFromGitYaml(

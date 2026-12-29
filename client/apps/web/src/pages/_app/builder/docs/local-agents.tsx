@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Button, Select, Tabs, TabsList, TabsTab, useToast } from "@haekii-studio/ui-react";
+import { Button, Select, useToast } from "@haekii-studio/ui-react";
 import {
   BUILDER_DOC_SECTIONS,
   buildDocMarkdown,
   BuilderMobileHeader,
-  getLocalAgentSnippets,
+  LocalAgentOnboardingGuide,
   type BuilderDocSectionId,
-  type LocalAgentToolId,
 } from "@/features/builder";
 import { OAUTH_SCOPE_LIST } from "@/shared/lib/oauth-scopes";
 import { Icon } from "@/shared/ui/icon";
@@ -26,12 +25,6 @@ function parseSection(value: unknown): BuilderDocSectionId {
     : "local-agents";
 }
 
-const AGENT_TABS: ReadonlyArray<{ id: LocalAgentToolId; label: string }> = [
-  { id: "antigravity", label: "Antigravity" },
-  { id: "claude", label: "Claude Code" },
-  { id: "codex", label: "Codex" },
-];
-
 export const Route = createFileRoute("/_app/builder/docs/local-agents")({
   validateSearch: (search: Record<string, unknown>): { section?: BuilderDocSectionId } => ({
     section:
@@ -49,7 +42,7 @@ function BuilderDocsPage() {
   const { setTopbarMeta } = useWorkspaceShell();
 
   const activeSectionId = parseSection(search.section);
-  const [agentTool, setAgentTool] = useState<LocalAgentToolId>("antigravity");
+  const [serverAlias, setServerAlias] = useState("cowork");
 
   const activeSection = useMemo(
     () => BUILDER_DOC_SECTIONS.find((s) => s.id === activeSectionId) ?? BUILDER_DOC_SECTIONS[1]!,
@@ -59,7 +52,6 @@ function BuilderDocsPage() {
   const origin =
     typeof window !== "undefined" ? window.location.origin : "https://cowork.example.com";
   const mcpUrl = `${origin.replace(/\/+$/, "")}/mcp`;
-  const snippets = useMemo(() => getLocalAgentSnippets(origin), [origin]);
 
   useEffect(() => {
     setTopbarMeta({
@@ -89,7 +81,7 @@ function BuilderDocsPage() {
   };
 
   const handleCopyPage = () => {
-    const markdown = buildDocMarkdown(activeSectionId, origin);
+    const markdown = buildDocMarkdown(activeSectionId, origin, serverAlias);
     void copyText(markdown, "가이드 페이지를 마크다운으로 복사했어요.");
   };
 
@@ -144,61 +136,11 @@ function BuilderDocsPage() {
           </p>
 
           {activeSectionId === "local-agents" ? (
-            <>
-              <div className="rounded-box bg-surface-raised border border-surface overflow-hidden">
-                <div className="flex items-center justify-between px-4 border-b border-surface bg-surface">
-                  <div className="min-w-0">
-                    <Tabs
-                      value={agentTool}
-                      onValueChange={(value) => setAgentTool(value as LocalAgentToolId)}
-                      variant="plain"
-                      size="s"
-                      label="에이전트 도구 선택"
-                    >
-                      <TabsList className="gap-2">
-                        {AGENT_TABS.map((tab) => (
-                          <TabsTab key={tab.id} value={tab.id}>
-                            {tab.label}
-                          </TabsTab>
-                        ))}
-                      </TabsList>
-                    </Tabs>
-                  </div>
-
-                  <Button
-                    variant="plain"
-                    size="xs"
-                    start={<Icon name="copy" size={13} />}
-                    onClick={() => void copyText(snippets[agentTool], "연결 설정을 복사했어요.")}
-                    className="shrink-0 ml-3"
-                  >
-                    복사
-                  </Button>
-                </div>
-
-                <pre className="px-4 py-4 font-mono text-[12.5px] leading-[1.65] text-normal overflow-x-auto m-0">
-                  {snippets[agentTool]}
-                </pre>
-              </div>
-
-              <section className="flex flex-col gap-3">
-                <h2 className="text-[14px] font-semibold text-normal m-0">토큰 발급 안내</h2>
-                <div className="rounded-field bg-surface-lowered/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-[12.5px] text-quiet m-0 leading-[1.55]">
-                    위 설정의 <span className="font-mono text-normal">&lt;COWORK_TOKEN&gt;</span> 자리에는{" "}
-                    <span className="font-mono text-normal">mcp:read</span> 권한이 포함된 개인 액세스 토큰을 넣어 주세요.
-                  </p>
-                  <Button
-                    variant="outlined"
-                    size="s"
-                    render={<Link to="/account/developer" />}
-                    className="shrink-0 self-start sm:self-center"
-                  >
-                    토큰 발급하러 가기
-                  </Button>
-                </div>
-              </section>
-            </>
+            <LocalAgentOnboardingGuide
+              origin={origin}
+              serverAlias={serverAlias}
+              onServerAliasChange={setServerAlias}
+            />
           ) : null}
 
           {activeSectionId === "getting-started" ? (
@@ -206,27 +148,27 @@ function BuilderDocsPage() {
               <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
                 <div className="py-3.5 flex flex-col gap-1">
                   <p className="text-[13.5px] font-semibold text-normal m-0">
-                    1. 로컬 에이전트에 Cowork MCP 연결
+                    1. 0단계 시각 가이드 · 빌더 도우미 DM으로 연결
                   </p>
                   <p className="text-[12.5px] text-quiet m-0 leading-[1.6]">
-                    Antigravity, Claude Code, Codex에서 현재 워크스페이스 엔드포인트(
-                    <span className="font-mono text-normal">{mcpUrl}</span>)를 등록하면 설치된 스킬과 도구를 바로 호출할 수 있어요.
+                    복사형 온보딩 프롬프트로 현재 워크스페이스 주소(
+                    <span className="font-mono text-normal">{mcpUrl}</span>)를 프로젝트 폴더에 격리 연결하고, 막히면 빌더 도우미에게 바로 물어보세요.
                   </p>
                 </div>
                 <div className="py-3.5 flex flex-col gap-1">
                   <p className="text-[13.5px] font-semibold text-normal m-0">
-                    2. 필요한 구성 요소로 플러그인 조합
+                    2. 로컬·Git 원본에서 스냅샷 publish
                   </p>
                   <p className="text-[12.5px] text-quiet m-0 leading-[1.6]">
-                    외부 웹 화면(앱), 원격 MCP 도구 서버, 마크다운 절차서(스킬)를 하나의 플러그인 단위로 묶어 관리합니다.
+                    가이드와 스킬 모두 로컬·Git 원본에서 작성·리뷰한 뒤 로컬 에이전트(MCP)나 CI(CLI)로 Cowork 스냅샷 허브에 publish해요.
                   </p>
                 </div>
                 <div className="py-3.5 flex flex-col gap-1">
                   <p className="text-[13.5px] font-semibold text-normal m-0">
-                    3. 디버거에서 즉시 점검
+                    3. 웹에서 버전 확인 · 연결 테스트 · 권한 관리
                   </p>
                   <p className="text-[12.5px] text-quiet m-0 leading-[1.6]">
-                    에이전트에 연결하기 전에 연결 테스트 화면에서 입력 스키마와 응답 JSON, 쓰기 권한 가드를 미리 검증하세요.
+                    발행된 버전과 내용을 확인하고 연결 테스트 화면에서 입력 스키마와 쓰기 권한 가드를 바로 검증해요.
                   </p>
                 </div>
               </div>
@@ -249,24 +191,36 @@ function BuilderDocsPage() {
           {activeSectionId === "build-plugin" ? (
             <div className="flex flex-col gap-5">
               <section className="flex flex-col gap-2">
+                <h2 className="text-[14px] font-semibold text-normal m-0">
+                  가이드 · 스킬 단일 배포 원칙
+                </h2>
+                <div className="rounded-field bg-surface-lowered/70 px-4 py-3.5 text-[12.5px] text-quiet leading-[1.6]">
+                  Cowork 코어는 외부 Git 저장소에 직접 연결되지 않아요. 수정 원본은 로컬과 Git에 두고,{" "}
+                  <span className="text-normal font-medium">로컬 에이전트(MCP) 또는 CI(CLI)</span>로 버전 스냅샷을{" "}
+                  <span className="font-mono text-normal">publish</span>해 주세요. 웹 화면은 버전·내용 확인, 연결 테스트, 권한·에이전트 연결과 가벼운 예외 수정에 사용해요.
+                </div>
+              </section>
+
+              <section className="flex flex-col gap-2">
                 <h2 className="text-[14px] font-semibold text-normal m-0">플러그인 유형 3가지</h2>
                 <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
                   <div className="py-3.5">
                     <p className="text-[13.5px] font-semibold text-normal m-0">앱 · 화면</p>
                     <p className="text-[12.5px] text-quiet m-0 mt-1 leading-[1.55]">
-                      외부 웹 제품을 사이드바에 노출하고 OAuth 2.0 PKCE SSO로 계정 연동을 제공합니다. 원격 MCP URL을 함께 지정해 도구도 노출할 수 있어요.
+                      외부 웹 제품을 사이드바에 노출하고 OAuth 2.0 PKCE SSO로 계정 연동을 제공해요. 원격 MCP URL을 함께 지정해 도구도 연결할 수 있어요.
                     </p>
                   </div>
                   <div className="py-3.5">
                     <p className="text-[13.5px] font-semibold text-normal m-0">MCP 커넥터</p>
                     <p className="text-[12.5px] text-quiet m-0 mt-1 leading-[1.55]">
-                      Streamable HTTP 또는 SSE 엔드포인트를 등록해 워크스페이스 에이전트와 로컬 에이전트가 외부 도구를 안전하게 호출하도록 연결합니다.
+                      Streamable HTTP 또는 SSE 엔드포인트를 등록해 워크스페이스 에이전트와 로컬 에이전트가 외부 도구를 안전하게 호출하도록 연결해요.
                     </p>
                   </div>
                   <div className="py-3.5">
                     <p className="text-[13.5px] font-semibold text-normal m-0">스킬 · 지침</p>
                     <p className="text-[12.5px] text-quiet m-0 mt-1 leading-[1.55]">
-                      반복 업무 절차와 팀 규칙을 마크다운 문서(<span className="font-mono text-normal">SKILL.md</span>)로 저장해 에이전트 문맥에 포함합니다.
+                      반복 업무 절차(<span className="font-mono text-normal">SKILL.md</span> ·{" "}
+                      <span className="font-mono text-normal">references/*</span>)와 팀 가이드를 스냅샷(버전 + CAS)으로 발행해 배포해요.
                     </p>
                   </div>
                 </div>
@@ -277,15 +231,15 @@ function BuilderDocsPage() {
                 <dl className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface m-0">
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[13px]">
                     <dt className="font-mono text-normal">read_only</dt>
-                    <dd className="m-0 text-quiet">읽기 전용 도구만 허용하고 쓰기 호출을 차단합니다.</dd>
+                    <dd className="m-0 text-quiet">읽기 전용 도구만 허용하고 쓰기 호출을 차단해요.</dd>
                   </div>
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[13px]">
                     <dt className="font-mono text-normal">ask_write</dt>
-                    <dd className="m-0 text-quiet">쓰기 도구는 대화방 승인 카드를 거쳐 실행합니다(권장).</dd>
+                    <dd className="m-0 text-quiet">쓰기 도구는 대화방 승인 카드를 거쳐 실행해요(권장).</dd>
                   </div>
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[13px]">
                     <dt className="font-mono text-normal">auto_allow</dt>
-                    <dd className="m-0 text-quiet">연결된 에이전트가 도구를 즉시 실행하도록 허용합니다.</dd>
+                    <dd className="m-0 text-quiet">연결된 에이전트가 도구를 즉시 실행하도록 허용해요.</dd>
                   </div>
                 </dl>
               </section>
@@ -302,6 +256,16 @@ function BuilderDocsPage() {
                     <dd className="m-0 text-quiet">Remote MCP (Streamable HTTP · Bearer PAT)</dd>
                   </div>
                   <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <dt className="font-mono text-normal">
+                      POST /api/v1/catalog/items/:itemType/:slug/revisions
+                    </dt>
+                    <dd className="m-0 text-quiet">가이드·스킬·플러그인 스냅샷 publish (CAS 보관)</dd>
+                  </div>
+                  <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <dt className="font-mono text-normal">GET /api/v1/catalog/official/status</dt>
+                    <dd className="m-0 text-quiet">공식 카탈로그 URL 구독 상태 조회 (토큰 없음)</dd>
+                  </div>
+                  <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <dt className="font-mono text-normal">GET /api/v1/builder/plugins/:slug/tools</dt>
                     <dd className="m-0 text-quiet">도구 목록 · 입력 스키마 · 기본 파라미터 조회</dd>
                   </div>
@@ -310,6 +274,13 @@ function BuilderDocsPage() {
                     <dd className="m-0 text-quiet">도구 테스트 실행 (내장 기본 도구 슬러그: _cowork)</dd>
                   </div>
                 </dl>
+              </section>
+
+              <section className="flex flex-col gap-2">
+                <h2 className="text-[14px] font-semibold text-normal m-0">공식 카탈로그 구독 설정</h2>
+                <div className="rounded-field bg-surface-lowered/70 px-4 py-3 text-[12.5px] text-quiet leading-[1.6]">
+                  환경 변수 <span className="font-mono text-normal">COWORK_OFFICIAL_CATALOG_URL</span>에 공식 카탈로그 주소 1곳을 지정하면 별도 토큰 없이 구독해요. 비워 두거나 일시적으로 연결할 수 없어도 서버 부팅에는 영향이 없어요.
+                </div>
               </section>
 
               <section className="flex flex-col gap-2">
@@ -347,7 +318,7 @@ function BuilderDocsPage() {
                 className="py-3 flex items-center justify-between gap-3 group"
               >
                 <span className="text-[13px] font-medium text-normal group-hover:underline">
-                  내 플러그인에 도구·스킬 조합하기
+                  내 플러그인 버전·권한 관리하기
                 </span>
                 <Icon name="chevron-right" size={16} className="text-quiet shrink-0" />
               </Link>

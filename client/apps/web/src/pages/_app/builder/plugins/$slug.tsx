@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
+  Badge,
   Button,
   Callout,
   Checkbox,
+  Divider,
   Field,
   Select,
   Spinner,
@@ -18,13 +20,14 @@ import {
 } from "@haekii-studio/ui-react";
 import {
   BuilderMobileHeader,
-  estimateMarkdownTokens,
+  BuilderSkillSection,
   extractMcpEnvKeysFromSpec,
   extractMcpTransportFromSpec,
   extractMcpUrlFromSpec,
   getBuilderPluginStatus,
 } from "@/features/builder";
 import {
+  PLUGIN_CAPABILITY_LABELS,
   PLUGIN_ITEM_TYPE_LABELS,
   PLUGIN_PERMISSION_OPTIONS,
   PluginIconTile,
@@ -34,6 +37,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
   AppAuthMode,
+  AppCapability,
   CatalogItemDetail,
   CatalogItemType,
   CatalogVisibility,
@@ -57,6 +61,7 @@ const APP_OAUTH_SCOPES: ReadonlySet<OAuthScope> = new Set<OAuthScope>([
   "identity:read",
   "org:read",
   "notifications:write",
+  "calendar:write",
   "files:read",
   "files:write",
   "ontology:read",
@@ -94,6 +99,8 @@ interface BuilderPluginDraft {
   mcpUrl: string;
   toolsEnabled: boolean;
   screenEnabled: boolean;
+  skillEnabled: boolean;
+  a2uiEnabled: boolean;
   authMode: AppAuthMode;
   allowedOriginsText: string;
   requestedScopes: OAuthScope[];
@@ -102,7 +109,7 @@ interface BuilderPluginDraft {
   mcpTransport: "http" | "sse";
   mcpEndpointUrl: string;
   mcpEnvKeysText: string;
-  // Skill/Guide fields
+  // Skill/Guide fields (unified app SKILL.md 포함)
   contentBody: string;
 }
 
@@ -124,7 +131,7 @@ function buildInitialDraft(
     mcpUrl: plugin.mcpUrl ?? "",
     toolsEnabled:
       plugin.itemType === "app"
-        ? Boolean(plugin.mcpUrl?.trim() || plugin.capabilities.includes("mcp"))
+        ? Boolean(plugin.mcpUrl?.trim() || plugin.capabilities.includes("mcp") || plugin.hasMcp)
         : plugin.itemType === "mcp"
           ? Boolean(mcpEndpointUrl.trim())
           : false,
@@ -132,6 +139,17 @@ function buildInitialDraft(
       plugin.itemType === "app"
         ? Boolean(plugin.capabilities.includes("ui") || plugin.hasUi)
         : false,
+    skillEnabled:
+      plugin.itemType === "app"
+        ? Boolean(
+            plugin.capabilities.includes("skill") ||
+              plugin.hasSkill ||
+              plugin.contentBody?.trim() ||
+              plugin.files.length > 0,
+          )
+        : plugin.itemType === "skill" || plugin.itemType === "guide",
+    a2uiEnabled:
+      plugin.itemType === "app" ? plugin.capabilities.includes("a2ui") : false,
     authMode: plugin.authMode ?? "none",
     allowedOriginsText: plugin.allowedOrigins.join("\n"),
     requestedScopes: [...plugin.requestedScopes],
@@ -242,7 +260,7 @@ function BuilderPluginDetailContent({
   const rolesQuery = useQuery({
     queryKey: coworkQueryKeys.roles,
     queryFn: () => coworkApi.roles.list(),
-    enabled: Boolean(isApp && activeTab === "auth"),
+    enabled: Boolean(isApp && (activeTab === "auth" || activeTab === "components")),
   });
 
   const baselineDraft = useMemo<BuilderPluginDraft | null>(() => {
@@ -301,17 +319,22 @@ function BuilderPluginDetailContent({
           .filter(Boolean);
         const normalizedMcpUrl =
           draft.toolsEnabled && draft.mcpUrl.trim() ? draft.mcpUrl.trim() : null;
-        const nextCapabilities: Array<"ui" | "mcp" | "a2ui"> = [];
-        if (draft.screenEnabled || !normalizedMcpUrl) {
+        const nextCapabilities: AppCapability[] = [];
+        if (draft.screenEnabled || (!normalizedMcpUrl && !draft.skillEnabled)) {
           nextCapabilities.push("ui");
         }
         if (normalizedMcpUrl) {
           nextCapabilities.push("mcp");
         }
-        if (plugin.capabilities.includes("a2ui")) {
+        if (draft.skillEnabled) {
+          nextCapabilities.push("skill");
+        }
+        if (draft.a2uiEnabled) {
           nextCapabilities.push("a2ui");
         }
-        const res = await coworkApi.apps.update(slug, {
+
+        const res = await coworkApi.plugins.update(slug, {
+          itemType: "app",
           title: draft.title.trim(),
           description: draft.description.trim(),
           version: draft.version.trim() || undefined,
@@ -329,8 +352,9 @@ function BuilderPluginDetailContent({
               ? draft.requestedScopes.filter((scope) => APP_OAUTH_SCOPES.has(scope))
               : [],
           allowedRoleIds: draft.allowedRoleIds,
+          contentBody: draft.skillEnabled ? draft.contentBody : undefined,
         });
-        return { oauthCredentials: res.oauthCredentials };
+        return { oauthCredentials: res.oauthCredentials, plugin: res.plugin };
       }
 
       if (isMcp) {
@@ -356,7 +380,7 @@ function BuilderPluginDetailContent({
             ...(envKeys.length > 0 ? { env: envKeys } : {}),
           },
         });
-        return { oauthCredentials: null };
+        return { oauthCredentials: null, plugin: null };
       }
 
       if (isDoc) {
@@ -369,12 +393,15 @@ function BuilderPluginDetailContent({
           tags,
           contentBody: draft.contentBody,
         });
-        return { oauthCredentials: null };
+        return { oauthCredentials: null, plugin: null };
       }
 
       return null;
     },
     onSuccess: async (res) => {
+      if (res?.plugin) {
+        queryClient.setQueryData(coworkQueryKeys.pluginDetail(slug, itemType), res.plugin);
+      }
       setDraftOverrides({});
       await invalidateAll();
       if (res?.oauthCredentials) {
@@ -562,24 +589,27 @@ function BuilderPluginDetailContent({
     : isMcp
       ? Boolean(draft?.mcpEnvKeysText.trim())
       : false;
-
   const toolsEnabled = isApp || isMcp ? Boolean(draft?.toolsEnabled) : false;
-
-  const skillEnabled = isDoc;
+  const skillEnabled = isApp ? Boolean(draft?.skillEnabled) : isDoc;
   const screenEnabled = isApp ? Boolean(draft?.screenEnabled) : false;
+  const a2uiEnabled = isApp ? Boolean(draft?.a2uiEnabled) : false;
+
+  // 앱 플러그인은 MCP 또는 스킬 중 하나라도 켜져 있으면 UI(화면) 토글을 끌 수 있습니다.
   const screenToggleLocked =
-    isApp && screenEnabled && !(toolsEnabled && draft?.mcpUrl.trim());
+    isApp &&
+    screenEnabled &&
+    !(toolsEnabled && draft?.mcpUrl.trim()) &&
+    !skillEnabled;
 
   const statusMeta = plugin ? getBuilderPluginStatus(plugin) : null;
-  const estimatedTokens = estimateMarkdownTokens(draft?.contentBody);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-surface">
+    <div className="flex-1 min-h-0 flex flex-col bg-surface overflow-x-hidden">
       <BuilderMobileHeader />
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="max-w-[700px] mx-auto px-4 md:px-6 py-6 md:py-7 pb-24 md:pb-12 flex flex-col gap-5">
-          <div>
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+        <div className="max-w-[720px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5 min-w-0">
+          <div className="flex items-center justify-between gap-3">
             <Link
               to="/builder/plugins"
               className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-quiet hover:text-normal transition-colors"
@@ -587,6 +617,18 @@ function BuilderPluginDetailContent({
               <Icon name="arrow-left" size={16} />
               <span>내 플러그인</span>
             </Link>
+
+            {plugin ? (
+              <Link
+                to="/plugins/$slug"
+                params={{ slug: plugin.slug }}
+                search={{ itemType: plugin.itemType }}
+                className="inline-flex items-center gap-1 text-[12px] text-quiet hover:text-normal transition-colors shrink-0"
+              >
+                <span>상세 보기</span>
+                <Icon name="external-link" size={13} />
+              </Link>
+            ) : null}
           </div>
 
           {detailQuery.isLoading ? (
@@ -606,8 +648,8 @@ function BuilderPluginDetailContent({
             />
           ) : (
             <>
-              {/* 헤더 */}
-              <header className="flex items-center justify-between gap-4">
+              {/* 헤더 (B-2D / B-2DM 반응형) */}
+              <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 min-w-0">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <PluginIconTile
                     slug={plugin.slug}
@@ -618,27 +660,60 @@ function BuilderPluginDetailContent({
                     tags={plugin.tags}
                     size="md"
                   />
-                  <div className="min-w-0">
-                    <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0 truncate">
-                      {plugin.title}
-                    </h1>
-                    <p className="text-[12px] font-mono text-quiet mt-0.5 mb-0 truncate">
+                  <div className="min-w-0 flex flex-col gap-1">
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0 truncate">
+                        {plugin.title}
+                      </h1>
+                      {statusMeta ? (
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium shrink-0 whitespace-nowrap ${statusMeta.textClass}`}
+                        >
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: statusMeta.dotVar }}
+                          />
+                          {statusMeta.label}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[12px] font-mono text-quiet m-0 truncate">
                       {plugin.sourcePath || plugin.slug} · v{plugin.version}
                     </p>
+                    {plugin.capabilities.length > 0 ? (
+                      <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                        {plugin.capabilities.map((cap) => (
+                          <Badge key={cap} size="xs" color="neutral" variant="filled">
+                            {PLUGIN_CAPABILITY_LABELS[cap]}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 
                 {canSave ? (
-                  <Button
-                    color="brand"
-                    size="m"
-                    loading={saveMutation.isPending}
-                    disabled={!isDirty}
-                    onClick={() => saveMutation.mutate()}
-                    className="!rounded-full shrink-0"
-                  >
-                    변경 저장
-                  </Button>
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    {isDirty ? (
+                      <Button
+                        variant="plain"
+                        size="m"
+                        onClick={() => setDraftOverrides({})}
+                      >
+                        되돌리기
+                      </Button>
+                    ) : null}
+                    <Button
+                      color="brand"
+                      size="m"
+                      loading={saveMutation.isPending}
+                      disabled={!isDirty}
+                      onClick={() => saveMutation.mutate()}
+                      className="!rounded-full shrink-0"
+                    >
+                      변경 저장
+                    </Button>
+                  </div>
                 ) : null}
               </header>
 
@@ -665,22 +740,34 @@ function BuilderPluginDetailContent({
                 </div>
               ) : null}
 
-              {/* 5개 언더라인 탭 */}
-              <Tabs
-                value={activeTab}
-                onValueChange={(value) => switchTab(value as BuilderPluginTab)}
-                variant="plain"
-                size="m"
-                label="빌더 플러그인 탭"
-              >
-                <TabsList className="gap-2">
-                  <TabsTab value="basic">기본 정보</TabsTab>
-                  <TabsTab value="components">구성 요소</TabsTab>
-                  <TabsTab value="auth">인증 · 연결</TabsTab>
-                  <TabsTab value="agents">에이전트 연결</TabsTab>
-                  <TabsTab value="deploy">배포</TabsTab>
-                </TabsList>
-              </Tabs>
+              {/* 5개 언더라인 탭 (모바일 가로 스크롤 격리) */}
+              <div className="overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+                <Tabs
+                  value={activeTab}
+                  onValueChange={(value) => switchTab(value as BuilderPluginTab)}
+                  variant="plain"
+                  size="m"
+                  label="빌더 플러그인 탭"
+                >
+                  <TabsList className="gap-2 w-max min-w-full">
+                    <TabsTab value="basic" className="whitespace-nowrap shrink-0">
+                      기본 정보
+                    </TabsTab>
+                    <TabsTab value="components" className="whitespace-nowrap shrink-0">
+                      구성 요소
+                    </TabsTab>
+                    <TabsTab value="auth" className="whitespace-nowrap shrink-0">
+                      인증 · 연결
+                    </TabsTab>
+                    <TabsTab value="agents" className="whitespace-nowrap shrink-0">
+                      에이전트 연결
+                    </TabsTab>
+                    <TabsTab value="deploy" className="whitespace-nowrap shrink-0">
+                      배포
+                    </TabsTab>
+                  </TabsList>
+                </Tabs>
+              </div>
 
               {/* 탭 1: 기본 정보 */}
               {activeTab === "basic" ? (
@@ -777,89 +864,186 @@ function BuilderPluginDetailContent({
                 </section>
               ) : null}
 
-              {/* 탭 2: 구성 요소 (B-2D 4대 구성 요소 오픈 리스트) */}
+              {/* 탭 2: 구성 요소 (B-2D / B-2DM 통합 UI · 스킬 · MCP · 계정) */}
               {activeTab === "components" ? (
                 <section
-                  className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70"
-                  aria-label="4대 구성 요소"
+                  className="flex flex-col"
+                  aria-label="플러그인 구성 요소"
                 >
-                  {/* 1. 인증 · 연결 */}
+                  {!canSave ? (
+                    <Callout color="neutral" size="s" className="mb-3">
+                      <p className="m-0 text-[12.5px]">
+                        앱 구성 요소 변경에는 관리자 승인 권한(apps.approve)이 필요해요. 현재 읽기 전용으로 표시됩니다.
+                      </p>
+                    </Callout>
+                  ) : null}
+
+                  {/* 1. UI (전용 화면) */}
                   <div className="py-4 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-normal m-0">인증 · 연결</p>
-                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                          워크스페이스 공용 토큰 또는 OAuth 2.0으로 외부 서비스에 접속합니다.
-                        </p>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                          <Icon name="monitor" variant={screenEnabled ? "duotone" : "linear"} size={15} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-[13.5px] font-semibold text-normal m-0">UI (전용 화면)</p>
+                            {screenEnabled ? (
+                              <Badge size="xs" color="success" variant="filled">활성</Badge>
+                            ) : null}
+                          </div>
+                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                            사이드바에 전용 웹 화면을 노출하고 허용 Origin을 관리합니다.
+                          </p>
+                        </div>
                       </div>
                       <Switch
                         size="s"
-                        checked={authEnabled}
-                        aria-label="인증 · 연결 사용"
-                        disabled={!canSave || !isApp}
-                        onChange={(e) =>
-                          patchDraft({ authMode: e.target.checked ? "oauth" : "none" })
-                        }
+                        checked={screenEnabled}
+                        aria-label="UI (전용 화면) 사용"
+                        disabled={!canSave || !isApp || screenToggleLocked}
+                        onChange={(e) => patchDraft({ screenEnabled: e.target.checked })}
                       />
                     </div>
 
-                    {isApp && authEnabled ? (
-                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
-                        <span className="text-normal truncate">
-                          OAuth 2.0 · 워크스페이스 공용 연결
-                          {plugin.oauthClientId ? (
-                            <>
-                              {" · "}
-                              <span className="font-mono text-quiet">
-                                {plugin.oauthClientId.slice(0, 14)}…
-                              </span>
-                            </>
-                          ) : null}
-                        </span>
-                        <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
-                          변경
-                        </Button>
-                      </div>
-                    ) : isMcp ? (
-                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
-                        <span className="text-normal truncate">
-                          {draft.mcpEnvKeysText.trim()
-                            ? `환경 변수 키 · ${draft.mcpEnvKeysText}`
-                            : "설정된 환경 변수 키가 없어요."}
-                        </span>
-                        <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
-                          설정
-                        </Button>
-                      </div>
-                    ) : isDoc ? (
+                    {isApp && screenToggleLocked ? (
                       <p className="text-[12px] text-quiet m-0">
-                        문서 기반 스킬·가이드는 별도 인증 설정이 필요하지 않아요.
+                        원격 MCP 또는 스킬 구성 요소가 없으면 UI 구성 요소를 끌 수 없어요.
+                      </p>
+                    ) : null}
+
+                    {isApp && screenEnabled ? (
+                      <div className="rounded-field bg-surface-lowered/70 p-3 sm:p-3.5 flex flex-col gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <Field label="실행 URL (launchUrl)" disabled={!canSave}>
+                            <TextField
+                              type="url"
+                              variant="outlined"
+                              size="m"
+                              value={draft.launchUrl}
+                              onChange={(e) => patchDraft({ launchUrl: e.target.value })}
+                              placeholder="https://app.example.com"
+                              className="font-mono text-[12px]"
+                            />
+                          </Field>
+                          <Field label="관리 URL (선택)" disabled={!canSave}>
+                            <TextField
+                              type="url"
+                              variant="outlined"
+                              size="m"
+                              value={draft.adminUrl}
+                              onChange={(e) => patchDraft({ adminUrl: e.target.value })}
+                              placeholder="https://app.example.com/admin"
+                              className="font-mono text-[12px]"
+                            />
+                          </Field>
+                        </div>
+
+                        <Field
+                          label="허용 Origin (줄바꿈 또는 쉼표로 구분)"
+                          disabled={!canSave}
+                        >
+                          <Textarea
+                            variant="outlined"
+                            size="m"
+                            resize="vertical"
+                            rows={2}
+                            value={draft.allowedOriginsText}
+                            onChange={(e) => patchDraft({ allowedOriginsText: e.target.value })}
+                            placeholder="https://app.example.com"
+                            className="font-mono text-[12px]"
+                          />
+                        </Field>
+                      </div>
+                    ) : !isApp ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        전용 웹 화면은 앱 · 화면 유형 플러그인에서 지원합니다.
                       </p>
                     ) : null}
                   </div>
 
-                  {/* 2. 도구 (API · 원격 MCP) */}
+                  <Divider decorative />
+
+                  {/* 2. 스킬 (SKILL.md · 참고 파일) */}
                   <div className="py-4 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-normal m-0">
-                          도구 (API · 원격 MCP)
-                        </p>
-                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                          원격 MCP 서버의 도구를 에이전트와 로컬 에이전트에 노출합니다.
-                        </p>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                          <Icon name="sparkles" variant={skillEnabled ? "duotone" : "linear"} size={15} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-[13.5px] font-semibold text-normal m-0">스킬</p>
+                            {skillEnabled ? (
+                              <Badge size="xs" color="success" variant="filled">활성</Badge>
+                            ) : null}
+                          </div>
+                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                            SKILL.md 본문과 참고 파일(references/*)을 에이전트 문맥에 포함합니다.
+                          </p>
+                        </div>
+                      </div>
+                      <Switch
+                        size="s"
+                        checked={skillEnabled}
+                        aria-label="스킬 사용"
+                        disabled={!canSave || !isApp}
+                        onChange={(e) => patchDraft({ skillEnabled: e.target.checked })}
+                      />
+                    </div>
+
+                    {skillEnabled && resolvedItemType && resolvedItemType !== "bundle" ? (
+                      <BuilderSkillSection
+                        slug={slug}
+                        itemType={resolvedItemType}
+                        contentBody={draft.contentBody}
+                        canSave={canSave}
+                        loadingBody={!isApp && catalogDetailQuery.isLoading}
+                        onContentBodyChange={(next) => patchDraft({ contentBody: next })}
+                      />
+                    ) : !isApp && !isDoc ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        스킬 본문과 참고 파일은 앱 또는 스킬 · 가이드 유형 플러그인에서 편집할 수 있어요.
+                      </p>
+                    ) : isApp && !skillEnabled ? (
+                      <p className="text-[12px] text-quiet m-0">
+                        스위치를 켜면 이 앱 플러그인에 SKILL.md 지침과 참고 파일을 함께 담을 수 있어요.
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <Divider decorative />
+
+                  {/* 3. MCP (원격 도구) */}
+                  <div className="py-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                          <Icon name="plug" variant={toolsEnabled ? "duotone" : "linear"} size={15} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-[13.5px] font-semibold text-normal m-0">MCP (원격 도구)</p>
+                            {toolsEnabled ? (
+                              <Badge size="xs" color="success" variant="filled">활성</Badge>
+                            ) : null}
+                          </div>
+                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                            원격 MCP 서버의 도구를 에이전트와 로컬 에이전트에 노출합니다.
+                          </p>
+                        </div>
                       </div>
                       <Switch
                         size="s"
                         checked={toolsEnabled}
-                        aria-label="도구 (API · 원격 MCP) 사용"
+                        aria-label="MCP (원격 도구) 사용"
                         disabled={!canSave || (!isApp && !isMcp)}
                         onChange={(e) => patchDraft({ toolsEnabled: e.target.checked })}
                       />
                     </div>
 
                     {(isApp || isMcp) && toolsEnabled ? (
-                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[12px]">
+                      <div className="rounded-field bg-surface-lowered/70 p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
                         <div className="flex-1 min-w-0">
                           <TextField
                             type="url"
@@ -877,13 +1061,20 @@ function BuilderPluginDetailContent({
                             className="font-mono text-[12px]"
                           />
                         </div>
-                        <Link
-                          to="/builder/tester"
-                          search={{ slug: plugin.slug, itemType: plugin.itemType }}
-                          className="font-medium text-normal hover:underline shrink-0 whitespace-nowrap"
+                        <Button
+                          variant="outlined"
+                          size="m"
+                          start={<Icon name="workflow" size={14} />}
+                          render={
+                            <Link
+                              to="/builder/tester"
+                              search={{ slug: plugin.slug, itemType: plugin.itemType }}
+                            />
+                          }
+                          className="shrink-0 whitespace-nowrap self-end sm:self-center"
                         >
                           연결 테스트
-                        </Link>
+                        </Button>
                       </div>
                     ) : !isApp && !isMcp ? (
                       <p className="text-[12px] text-quiet m-0">
@@ -892,106 +1083,126 @@ function BuilderPluginDetailContent({
                     ) : null}
                   </div>
 
-                  {/* 3. 스킬 · 지식 */}
-                  <div className="py-4 flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-normal m-0">스킬 · 지식</p>
-                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                          업무 체크리스트와 저장소 지침을 에이전트 문맥에 포함합니다.
-                        </p>
-                      </div>
-                      <Switch
-                        size="s"
-                        checked={skillEnabled}
-                        aria-label="스킬 · 지식 사용"
-                        disabled
-                      />
-                    </div>
+                  <Divider decorative />
 
-                    {isDoc ? (
-                      <div className="rounded-field bg-surface-lowered/70 p-3 flex flex-col gap-2">
-                        <div className="flex items-center justify-between text-[12px]">
-                          <span className="font-mono text-normal">
-                            {resolvedItemType === "guide" ? `${slug}.md` : "SKILL.md"}
-                          </span>
-                          <span className="text-quiet tabular-nums">
-                            예상 {estimatedTokens.toLocaleString()} 토큰
-                          </span>
+                  {/* 4. 계정 (OAuth 2.0 · 요청 스코프 · A2UI 블록) */}
+                  <div className="py-4 flex flex-col gap-3.5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                          <Icon name="shield-lock" variant={authEnabled ? "duotone" : "linear"} size={15} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-[13.5px] font-semibold text-normal m-0">계정 (OAuth 2.0)</p>
+                            {authEnabled ? (
+                              <Badge size="xs" color="success" variant="filled">연동</Badge>
+                            ) : null}
+                          </div>
+                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                            워크스페이스 공용 인증 모드와 OAuth 요청 스코프, 대화 내 블록을 설정합니다.
+                          </p>
                         </div>
-                        <Textarea
-                          variant="outlined"
-                          size="m"
-                          resize="vertical"
-                          rows={8}
-                          disabled={!canSave || catalogDetailQuery.isLoading}
-                          value={draft.contentBody}
-                          onChange={(e) => patchDraft({ contentBody: e.target.value })}
-                          className="font-mono text-[12.5px] leading-[1.6]"
-                        />
-                      </div>
-                    ) : (
-                      <p className="text-[12px] text-quiet m-0">
-                        이 플러그인 유형은 본문 지침을 직접 저장하지 않아요. 별도 스킬 플러그인으로 분리해 에이전트에 함께 연결할 수 있어요.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* 4. 화면 (전용 UI) */}
-                  <div className="py-4 flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-normal m-0">
-                          화면 (전용 UI)
-                        </p>
-                        <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                          사이드바에 전용 웹 화면을 노출해 Cowork 안에서 바로 엽니다.
-                        </p>
                       </div>
                       <Switch
                         size="s"
-                        checked={screenEnabled}
-                        aria-label="화면 (전용 UI) 사용"
-                        disabled={!canSave || !isApp || screenToggleLocked}
-                        onChange={(e) => patchDraft({ screenEnabled: e.target.checked })}
+                        checked={authEnabled}
+                        aria-label="계정 (OAuth 2.0) 사용"
+                        disabled={!canSave || !isApp}
+                        onChange={(e) =>
+                          patchDraft({ authMode: e.target.checked ? "oauth" : "none" })
+                        }
                       />
                     </div>
 
-                    {isApp && screenToggleLocked ? (
+                    {isApp && authEnabled ? (
+                      <div className="rounded-field bg-surface-lowered/70 p-3 sm:p-3.5 flex flex-col gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
+                          <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                            <span className="text-normal font-medium">OAuth Client ID</span>
+                            <span className="font-mono text-quiet break-all">
+                              {plugin.oauthClientId ?? "저장 시 자동 발급"}
+                            </span>
+                          </div>
+                          <Button
+                            variant="plain"
+                            size="xs"
+                            onClick={() => switchTab("auth")}
+                            className="self-start sm:self-center shrink-0"
+                          >
+                            접근 역할 · 세부 설정
+                          </Button>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--hkui-sys-color-surface-border)]/70">
+                          <span className="text-[12px] font-medium text-normal">
+                            요청 스코프 ({draft.requestedScopes.length})
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {APP_SELECTABLE_SCOPES.map((item) => (
+                              <label
+                                key={item.scope}
+                                className="px-2.5 py-2 rounded-selector bg-surface/80 flex items-start gap-2 cursor-pointer"
+                              >
+                                <Checkbox
+                                  disabled={!canSave}
+                                  checked={draft.requestedScopes.includes(item.scope)}
+                                  onChange={(e) => toggleScope(item.scope, e.target.checked)}
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-[12px] font-medium text-normal m-0 leading-[1.35]">
+                                    {item.label}
+                                  </p>
+                                  <p className="font-mono text-[11px] text-quiet m-0 truncate">
+                                    {item.scope}
+                                  </p>
+                                </div>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : isMcp ? (
+                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
+                        <span className="text-normal truncate">
+                          {draft.mcpEnvKeysText.trim()
+                            ? `환경 변수 키 · ${draft.mcpEnvKeysText}`
+                            : "설정된 환경 변수 키가 없어요."}
+                        </span>
+                        <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
+                          설정
+                        </Button>
+                      </div>
+                    ) : isDoc ? (
                       <p className="text-[12px] text-quiet m-0">
-                        원격 MCP 도구가 없는 앱은 전용 웹 화면(UI) 구성 요소를 끌 수 없어요.
+                        문서 기반 스킬·가이드는 별도 계정 인증 설정이 필요하지 않아요.
                       </p>
                     ) : null}
 
-                    {isApp && screenEnabled ? (
-                      <div className="rounded-field bg-surface-lowered/70 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Field label="실행 URL" disabled={!canSave}>
-                          <TextField
-                            type="url"
-                            variant="outlined"
-                            size="m"
-                            value={draft.launchUrl}
-                            onChange={(e) => patchDraft({ launchUrl: e.target.value })}
-                            placeholder="https://app.example.com"
-                            className="font-mono text-[12px]"
-                          />
-                        </Field>
-                        <Field label="관리 URL (선택)" disabled={!canSave}>
-                          <TextField
-                            type="url"
-                            variant="outlined"
-                            size="m"
-                            value={draft.adminUrl}
-                            onChange={(e) => patchDraft({ adminUrl: e.target.value })}
-                            placeholder="https://app.example.com/admin"
-                            className="font-mono text-[12px]"
-                          />
-                        </Field>
+                    {/* A2UI 기능 토글 */}
+                    {isApp ? (
+                      <div className="rounded-field bg-surface-lowered/55 px-3.5 py-3 flex items-center justify-between gap-4">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-6 h-6 rounded-[6px] bg-surface flex items-center justify-center text-normal shrink-0 mt-0.5">
+                            <Icon name="shapes" variant={a2uiEnabled ? "duotone" : "linear"} size={14} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-medium text-normal m-0">
+                              A2UI 블록 (대화 내 조작 UI)
+                            </p>
+                            <p className="text-[12px] text-quiet m-0 mt-0.5">
+                              대화 흐름과 우측 패널에서 승인 카드 · 미니 폼 블록을 표시합니다.
+                            </p>
+                          </div>
+                        </div>
+                        <Switch
+                          size="s"
+                          checked={a2uiEnabled}
+                          aria-label="A2UI 블록 사용"
+                          disabled={!canSave}
+                          onChange={(e) => patchDraft({ a2uiEnabled: e.target.checked })}
+                        />
                       </div>
-                    ) : !isApp ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        전용 웹 화면은 앱 · 화면 유형 플러그인에서 지원합니다.
-                      </p>
                     ) : null}
                   </div>
                 </section>
@@ -1011,7 +1222,7 @@ function BuilderPluginDetailContent({
                                 ? plugin.pendingManifest.reasons.join(" · ")
                                 : "Origin 또는 OAuth 스코프 변경이 감지되었습니다."}
                             </p>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <Button
                                 color="brand"
                                 size="m"
@@ -1224,7 +1435,7 @@ function BuilderPluginDetailContent({
                           return (
                             <div
                               key={agent.agentId}
-                              className="py-3.5 flex items-center justify-between gap-4"
+                              className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <BotAvatar
@@ -1255,8 +1466,8 @@ function BuilderPluginDetailContent({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-3 shrink-0">
-                                <div className="w-[128px]">
+                              <div className="flex items-center justify-end gap-3 shrink-0">
+                                <div className="w-[132px]">
                                   <Select
                                     variant="filled"
                                     size="s"
@@ -1318,7 +1529,7 @@ function BuilderPluginDetailContent({
                     </div>
                     {statusMeta ? (
                       <span
-                        className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${statusMeta.textClass}`}
+                        className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium shrink-0 ${statusMeta.textClass}`}
                       >
                         <span
                           className="w-1.5 h-1.5 rounded-full"
@@ -1354,7 +1565,7 @@ function BuilderPluginDetailContent({
                   </div>
 
                   {plugin.sourcePath ? (
-                    <div className="py-4 flex items-center justify-between gap-4">
+                    <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-[13.5px] font-medium text-normal m-0">원본 저장소 경로</p>
                         <p className="text-[12px] text-quiet font-mono m-0 mt-0.5 truncate">
@@ -1365,7 +1576,7 @@ function BuilderPluginDetailContent({
                     </div>
                   ) : null}
 
-                  <div className="py-4 flex items-center justify-between gap-4">
+                  <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <p className="text-[13.5px] font-medium text-normal m-0">연결 테스트</p>
                       <p className="text-[12px] text-quiet m-0 mt-0.5">
@@ -1381,14 +1592,14 @@ function BuilderPluginDetailContent({
                           search={{ slug: plugin.slug, itemType: plugin.itemType }}
                         />
                       }
-                      className="shrink-0"
+                      className="shrink-0 self-start sm:self-center"
                     >
                       디버거 열기
                     </Button>
                   </div>
 
                   {canDeletePlugin(resolvedItemType) ? (
-                    <div className="py-4 flex items-center justify-between gap-4">
+                    <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <p className="text-[13.5px] font-medium text-danger m-0">플러그인 삭제</p>
                         <p className="text-[12px] text-quiet m-0 mt-0.5">
@@ -1400,7 +1611,7 @@ function BuilderPluginDetailContent({
                         variant="filled"
                         size="m"
                         onClick={() => setDeleteDialogOpen(true)}
-                        className="shrink-0"
+                        className="shrink-0 self-start sm:self-center"
                       >
                         삭제
                       </Button>

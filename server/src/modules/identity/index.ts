@@ -22,6 +22,7 @@ export {
   ALL_OAUTH_SCOPES,
   MCP_OAUTH_SCOPES,
   IDENTITY_FACADE_TOKEN,
+  USER_ONBOARDING_REGISTRY_TOKEN,
   type AiQuotaCheckResult,
   type AuthPrincipal,
   type GroupSummary,
@@ -50,4 +51,9 @@ export {
 export { OAuthScopeGuard } from "./application/oauth-scope.guard";
 export { AuthGuard } from "./application/session.guard";
 export { HmacSessionSigner } from "./infrastructure/hmac-session-signer";
+export {
+  UserOnboardingRegistry,
+  type UserOnboardingEvent,
+  type UserOnboardingHook,
+} from "./user-onboarding.registry";
 export { IdentityModule } from "./identity.module";

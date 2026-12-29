@@ -157,6 +157,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
               title: "Den",
               summary: "셀프호스트 AI 회사 본부",
               status: "verified",
+              pinned: true,
+              validFrom: null,
+              validTo: null,
               attributes: { name: "Den", repo: "example-org/den", visibility: "public" },
               currentRevisionNo: 1,
               outgoingRelations: [],
@@ -186,6 +189,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
             title: "실물 시크릿 금지",
             summary: "금고에만 보관",
             status: "verified",
+            pinned: true,
+            validFrom: null,
+            validTo: null,
             currentRevisionNo: 1,
             updatedAt: "2026-12-17T00:00:00.000Z",
           },
@@ -193,11 +199,40 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         relatedDomains: [],
         relatedSecrets: [],
       }),
+      getPinnedSummary: async () => ({
+        asOf: "2026-12-29T00:00:00.000Z",
+        markdown: "## 핵심 지식베이스 목차 (1건 · 기준 2026-12-29)\n- `policy.no-secrets` [정책] 실물 시크릿 금지",
+        items: [
+          {
+            entityKey: "policy.no-secrets",
+            title: "실물 시크릿 금지",
+            domainGroup: "policies",
+            namespace: "policy",
+            status: "verified",
+            validFrom: null,
+            validTo: null,
+            keyRelations: [],
+          },
+        ],
+        totalPinnedCount: 1,
+        truncated: false,
+      }),
+      getReviewCandidates: async () => ({
+        asOf: "2026-12-29T00:00:00.000Z",
+        expiringWithinDays: 14,
+        duplicates: [],
+        conflicts: [],
+        expiringSoon: [],
+        totalCount: 0,
+      }),
       proposeChange: async ({ entityKey }) => ({
         entityKey,
         revisionNo: 2,
         status: "needs-review",
       }),
+      supersedeEntity: async ({ oldEntityKey, newEntityKey }) => {
+        throw new Error(`stub ${oldEntityKey} -> ${newEntityKey}`);
+      },
       syncFromGitYaml: async () => ({ created: 0, updated: 0, warnings: [], entityKeys: [] }),
     };
 

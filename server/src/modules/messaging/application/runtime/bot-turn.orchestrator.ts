@@ -1,12 +1,15 @@
 import crypto from "node:crypto";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import {
   ASSISTANT_FACADE_TOKEN,
+  SystemAgentsPolicy,
   type AssistantFacade,
   type BotExtraTool,
+  type BotSummary,
 } from "../../../assistant";
 import {
   IDENTITY_FACADE_TOKEN,
@@ -28,6 +31,7 @@ import {
   CHAT_MESSAGE_REPOSITORY,
   type ChatMessageRepository,
 } from "../../domain/message/chat-message.repository";
+import { OnboardingMessagePolicy } from "../../domain/onboarding/onboarding-message.policy";
 import {
   REALTIME_BROKER_PORT,
   type RealtimeBrokerPort,
@@ -46,6 +50,7 @@ import type { ChatBotTriggerType } from "../../messaging.facade";
 import { MESSAGING_QUERY, type MessagingQuery } from "../messaging.query";
 import type { ChatMessageView } from "../messaging.views";
 import { MessagingPresenter } from "./messaging-presenter";
+import { ProactiveBotDmDispatcher } from "./proactive-bot-dm.dispatcher";
 
 /**
  * 대화방 내 봇 응답 실행(1:1 DM · 그룹 @멘션/답장 · 자율 스케줄)을 단일 파이프라인으로 조율합니다.
@@ -74,6 +79,9 @@ export class BotTurnOrchestrator {
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
     @Optional() @Inject(MESSAGING_QUERY) private readonly query?: MessagingQuery,
     @Optional() @Inject(IDENTITY_FACADE_TOKEN) private readonly identity?: IdentityFacade,
+    @Optional()
+    @Inject(ProactiveBotDmDispatcher)
+    private readonly proactiveDm?: ProactiveBotDmDispatcher,
   ) {}
 
   /**
@@ -250,7 +258,13 @@ export class BotTurnOrchestrator {
       },
       runId: run.id,
     });
+    const handoffTools = this.buildHandoffTools({
+      bot,
+      actor: params.actor,
+      runId: run.id,
+    });
 
+    const isSystemHelper = SystemAgentsPolicy.isSystemHelper(bot);
     const roomContextLines = [
       room.kind === "group"
         ? `현재 대화방은 팀 그룹 채팅방("${room.name}")입니다. 여러 팀원이 함께 보고 있으므로 간결하고 구조적으로 답변하세요.`
@@ -259,6 +273,12 @@ export class BotTurnOrchestrator {
         ? ["사용자가 이전 메시지에 답장(Reply)하며 호출했습니다. 답장 대상 대화 흐름을 최우선 맥락으로 참고하세요."]
         : []),
       ...(params.commandDirective ? [`실행 명령 지시: ${params.commandDirective}`] : []),
+      ...(isSystemHelper
+        ? [
+            "대화 말미에 사용자가 플러그인 제작 또는 로컬 에이전트(Antigravity · Claude Code · Codex) 연결에 관심이 있는지 가볍게 물어보고, 사용자가 동의했을 때만 handoff_to_builder_agent 도구를 호출하세요.",
+            "handoff_to_builder_agent 도구 결과로 받은 이동 링크(/messages/<roomId>)는 답변에 반드시 그대로 안내하세요.",
+          ]
+        : []),
       "사용자가 특정 시각이나 반복 주기로 미리 실행해 달라고 부탁하면 schedule_create 도구를 사용해 일정을 등록하고 결과를 안내하세요.",
       `현재 기준 시각(UTC): ${startedAt.toISOString()} (기본 사용자 타임존: Asia/Seoul).`,
     ];
@@ -277,7 +297,7 @@ export class BotTurnOrchestrator {
         roomContextNote: roomContextLines.join("\n"),
         rollingSummary: room.rollingSummary,
         messages: llmMessages,
-        extraTools: [...scheduleTools, ...channelTools],
+        extraTools: [...scheduleTools, ...channelTools, ...handoffTools],
         allowWriteApprovals: true,
         onTextDelta: (text) => {
           this.broker.publishToUsers(memberUserIds, {
@@ -876,5 +896,81 @@ export class BotTurnOrchestrator {
     // identity 주입이 없으면 기존과 동일하게 동작하도록 유지합니다.
     void this.identity;
     return tools;
+  }
+
+  private buildHandoffTools(params: {
+    bot: BotSummary;
+    actor: UserSummary;
+    runId: string;
+  }): BotExtraTool[] {
+    if (!SystemAgentsPolicy.isSystemHelper(params.bot) || !this.proactiveDm) {
+      return [];
+    }
+
+    return [
+      {
+        name: "handoff_to_builder_agent",
+        description:
+          "사용자가 플러그인 제작이나 로컬 에이전트(Antigravity · Claude Code · Codex) 연결에 동의했을 때만 호출합니다. (사용자, 빌더 도우미) DM 방을 열어 빌더 도우미가 먼저 첫 인사와 0단계 온보딩 안내를 보내고, 이동 링크(/messages/<roomId>)를 반환합니다.",
+        inputJsonSchema: {
+          type: "object",
+          properties: {
+            contextSummary: {
+              type: "string",
+              description: "사용자가 원하는 플러그인 제작·로컬 에이전트 연결 맥락 요약 (1~3문장)",
+            },
+            preferredTool: {
+              type: "string",
+              description: "선택: Antigravity, Claude Code, Codex 등 사용자가 언급한 도구",
+            },
+          },
+          required: ["contextSummary"],
+        },
+        execute: async (args) => {
+          const contextSummary = String(args.contextSummary ?? "").trim();
+          const preferredTool =
+            typeof args.preferredTool === "string" && args.preferredTool.trim()
+              ? args.preferredTool.trim()
+              : null;
+
+          const ensured = await this.assistant.ensureSystemAgents(params.actor.id);
+          if (!ensured) {
+            return {
+              handedOff: false,
+              reason: "빌더 도우미를 아직 준비할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+            };
+          }
+
+          const builderBot = ensured.builderHelper;
+          const roomId = await this.proactiveDm!.ensureBotDmRoom({
+            userId: params.actor.id,
+            bot: builderBot,
+          });
+          const bodyText = OnboardingMessagePolicy.buildBuilderHandoffGreeting({
+            displayName: params.actor.displayName,
+            contextSummary,
+            preferredTool,
+            publicUrl: getEnv().COWORK_PUBLIC_URL,
+          });
+          await this.proactiveDm!.postProactiveMessageOnce({
+            roomId,
+            botId: builderBot.id,
+            userId: params.actor.id,
+            bodyText,
+            clientMsgId: OnboardingMessagePolicy.handoffClientMsgId(params.runId),
+          });
+
+          const dmLink = `/messages/${roomId}`;
+          return {
+            handedOff: true,
+            builderBotId: builderBot.id,
+            builderBotName: builderBot.name,
+            roomId,
+            dmLink,
+            message: `${builderBot.name}가 DM(${dmLink})에 첫 인사와 0단계 온보딩 안내를 먼저 보냈습니다. 사용자 응답에 이동 링크(${dmLink})를 반드시 포함하세요.`,
+          };
+        },
+      },
+    ];
   }
 }

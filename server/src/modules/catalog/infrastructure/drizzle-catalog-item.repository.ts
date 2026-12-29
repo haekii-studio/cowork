@@ -200,6 +200,54 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
     );
   }
 
+  async upsertSkillFile(catalogItemId: string, file: SkillFileInput, now: Date): Promise<void> {
+    await this.tx
+      .current()
+      .insert(catalogSkillFiles)
+      .values({
+        id: crypto.randomUUID(),
+        catalogItemId,
+        relPath: file.relPath,
+        content: file.content,
+        contentHash: file.contentHash,
+        blobSha256: file.blobSha256,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        isBinary: file.isBinary,
+        executable: file.executable,
+        lineCount: file.lineCount,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [catalogSkillFiles.catalogItemId, catalogSkillFiles.relPath],
+        set: {
+          content: file.content,
+          contentHash: file.contentHash,
+          blobSha256: file.blobSha256,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          isBinary: file.isBinary,
+          executable: file.executable,
+          lineCount: file.lineCount,
+          updatedAt: now,
+        },
+      });
+  }
+
+  async deleteSkillFile(catalogItemId: string, relPath: string): Promise<boolean> {
+    const deleted = await this.tx
+      .current()
+      .delete(catalogSkillFiles)
+      .where(
+        and(
+          eq(catalogSkillFiles.catalogItemId, catalogItemId),
+          eq(catalogSkillFiles.relPath, relPath),
+        ),
+      )
+      .returning({ id: catalogSkillFiles.id });
+    return deleted.length > 0;
+  }
+
   async replaceEntityRefs(
     catalogItemId: string,
     refs: ReadonlyArray<EntityRefInput>,

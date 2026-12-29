@@ -1,5 +1,9 @@
 import type { OAuthScope } from "../../../identity";
-import type { CatalogSourceOrigin, CatalogVisibility } from "../../catalog.facade";
+import type {
+  CatalogSkillFileSummary,
+  CatalogSourceOrigin,
+  CatalogVisibility,
+} from "../../catalog.facade";
 import type { AppInstallScope } from "../../domain/app/app-installation";
 import type {
   AppApprovalStatus,
@@ -46,6 +50,8 @@ export interface AppDetailView extends AppSummaryView {
   screenshots: string[];
   allowedOrigins: string[];
   oauthClientId: string | null;
+  contentBody: string | null;
+  files: CatalogSkillFileSummary[];
   createdAt: string;
 }
 

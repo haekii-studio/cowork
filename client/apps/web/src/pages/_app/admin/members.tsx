@@ -3,7 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { AdminMemberInviteModal } from "@/features/admin/admin-member-invite-modal";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
+import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { UserInvitationView, UserRole, UserView } from "@/shared/api/types";
@@ -104,6 +105,7 @@ function AdminMembersPage() {
   const [removeTarget, setRemoveTarget] = useState<UnifiedMemberRow | null>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
+  const meQuery = useQuery(meQueryOptions());
   const usersQuery = useQuery({
     queryKey: coworkQueryKeys.users,
     queryFn: () => coworkApi.auth.listUsers(),
@@ -327,6 +329,52 @@ function AdminMembersPage() {
       });
     },
   });
+
+  const startDmMutation = useMutation({
+    mutationFn: (targetUserId: string) =>
+      coworkApi.messaging.createOrOpenRoom({ kind: "dm", targetUserId }),
+    onSuccess: async (room) => {
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      await navigate({ to: "/messages/$roomId", params: { roomId: room.id } });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "대화를 열지 못했어요",
+        description: err instanceof Error ? err.message : undefined,
+        color: "danger",
+      });
+    },
+  });
+
+  const buildRowProfile = (row: UnifiedMemberRow): ProfileCardProfile => {
+    const primaryTeam = row.user?.teams?.find((t) => t.isPrimary) ?? row.user?.teams?.[0];
+    const isSelf = row.kind === "member" && meQuery.data?.id === row.id;
+    return {
+      kind: "member",
+      id: row.seed,
+      name: row.displayName,
+      email: row.email,
+      title: row.user?.title || undefined,
+      description: row.user?.note || undefined,
+      roleLabel: row.roleLabel,
+      roleColor: row.roleRank === 1 ? "brand" : "neutral",
+      teamLabel: row.teamName !== "미지정" ? row.teamName : undefined,
+      teamSlug: primaryTeam?.slug,
+      status:
+        row.status === "invited"
+          ? "invited"
+          : row.status === "inactive"
+            ? "inactive"
+            : (row.user?.presenceStatus ?? "active"),
+      statusMessage: row.user?.statusMessage || undefined,
+      isSelf,
+      avatarShape: row.user?.avatarMember,
+      avatarColor: row.user?.avatarBgColor,
+      avatarStyle: row.user?.avatarStyle,
+      avatarUrl: row.user?.avatarUrl,
+      avatarDominantColor: row.user?.avatarDominantColor,
+    };
+  };
 
   const renderSortHeader = (key: SortKey, widthClass: string) => {
     const active = sortKey === key && sortDir !== "none";
@@ -567,7 +615,29 @@ function AdminMembersPage() {
                     }}
                   >
                     <td>
-                      <div className="flex items-center gap-3 min-w-0">
+                      <ProfileCard
+                        profile={buildRowProfile(row)}
+                        placement="bottom"
+                        onMessage={
+                          row.kind === "member" &&
+                          row.status === "active" &&
+                          meQuery.data?.id !== row.id
+                            ? () => startDmMutation.mutate(row.id)
+                            : undefined
+                        }
+                        messageLoading={startDmMutation.isPending}
+                        onViewProfile={
+                          row.kind === "member"
+                            ? () =>
+                                void navigate({
+                                  to: "/admin/members/$userId",
+                                  params: { userId: row.id },
+                                })
+                            : undefined
+                        }
+                        profileLabel="상세 보기"
+                        triggerClassName="max-w-full gap-3 min-w-0 hover:opacity-85 transition-opacity"
+                      >
                         <UserAvatar
                           seed={row.seed}
                           member={row.user?.avatarMember}
@@ -585,7 +655,7 @@ function AdminMembersPage() {
                             {row.email}
                           </span>
                         </div>
-                      </div>
+                      </ProfileCard>
                     </td>
                     <td className="text-[12px] font-medium text-quiet whitespace-nowrap">
                       {row.teamName}
@@ -864,7 +934,28 @@ function AdminMembersPage() {
                       : ""
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <ProfileCard
+                    profile={buildRowProfile(row)}
+                    onMessage={
+                      row.kind === "member" &&
+                      row.status === "active" &&
+                      meQuery.data?.id !== row.id
+                        ? () => startDmMutation.mutate(row.id)
+                        : undefined
+                    }
+                    messageLoading={startDmMutation.isPending}
+                    onViewProfile={
+                      row.kind === "member"
+                        ? () =>
+                            void navigate({
+                              to: "/admin/members/$userId",
+                              params: { userId: row.id },
+                            })
+                        : undefined
+                    }
+                    profileLabel="상세 보기"
+                    triggerClassName="flex-1 min-w-0 gap-3"
+                  >
                     <UserAvatar
                       seed={row.seed}
                       member={row.user?.avatarMember}
@@ -891,7 +982,7 @@ function AdminMembersPage() {
                         {row.teamName} · {row.email}
                       </span>
                     </div>
-                  </div>
+                  </ProfileCard>
 
                   {row.kind === "invite" && row.invitation ? (
                     <button

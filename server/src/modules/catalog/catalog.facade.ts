@@ -175,6 +175,37 @@ export interface CreatedProposalResult {
   createdAt: string;
 }
 
+export interface PluginConnectedAgentSummary {
+  agentId: string;
+  name: string;
+  handle: string | null;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarStyle: "3d" | "2d" | "pixel";
+  avatarUrl: string | null;
+  avatarDominantColor: string | null;
+  enabled: boolean;
+  permissionMode: "read_only" | "ask_write" | "auto_allow";
+  updatedAt: string | null;
+}
+
+export interface PluginCreatorSummary {
+  userId: string;
+  displayName: string;
+  email: string;
+  handle: string | null;
+  role: "owner" | "admin" | "member";
+  title: string;
+  avatarMember: string | null;
+  avatarStyle: "3d" | "2d" | "pixel";
+  avatarBgColor: string | null;
+  avatarUrl: string | null;
+  avatarDominantColor: string | null;
+  presenceStatus: "online" | "away" | "dnd" | "offline" | null;
+  statusMessage: string | null;
+}
+
 export interface ResolvedPluginInfo {
   id: string;
   slug: string;
@@ -187,6 +218,10 @@ export interface ResolvedPluginInfo {
   mcpUrl: string | null;
   mcpTransport?: "http" | "sse" | null;
   mcpHeaders?: Record<string, string>;
+  capabilities?: PluginCapability[];
+  hasSkill?: boolean;
+  contentBody?: string | null;
+  skillFileCount?: number;
   installed: boolean;
 }
 
@@ -204,6 +239,7 @@ export interface CatalogFacade {
     slug: string,
     relPath: string,
     principal: AuthPrincipal,
+    itemType?: CatalogItemType,
   ): Promise<CatalogSkillFileDetail | null>;
   getMcpByKey(canonicalKey: string, principal: AuthPrincipal): Promise<CatalogItemDetail | null>;
   listApprovedMcps(principal: AuthPrincipal): Promise<CatalogItemDetail[]>;
@@ -273,3 +309,4 @@ export interface CatalogFacade {
 }
 
 export const CATALOG_FACADE_TOKEN = Symbol("CATALOG_FACADE");
+export const PLUGIN_AGENT_REGISTRY_TOKEN = Symbol("PLUGIN_AGENT_REGISTRY");

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { scanSecretsInText } from "../../../../shared/domain/secret-scanner";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
@@ -24,8 +25,20 @@ import { CatalogItem } from "../../domain/item/catalog-item";
 import {
   CATALOG_ITEM_REPOSITORY_TOKEN,
   type CatalogItemRepository,
+  type SkillFileInput,
 } from "../../domain/item/catalog-item.repository";
+import {
+  ARTIFACT_BLOB_STORAGE_TOKEN,
+  type ArtifactBlobStoragePort,
+} from "../../domain/storage/artifact-blob-storage.port";
+import {
+  prepareSkillFilePayloads,
+  type IncomingSkillFilePayload,
+} from "../../domain/storage/skill-file-payload.policy";
 import { CatalogErrorCode } from "../catalog.error-code";
+import { CATALOG_QUERY_TOKEN, type CatalogQuery } from "../catalog.query";
+import type { CatalogSkillFileSummary } from "../../catalog.facade";
+import type { AppCapability } from "../../domain/app/app-manifest";
 import type {
   ApproveAppRequest,
   InstallAppRequest,
@@ -53,6 +66,12 @@ export class AppService {
     private readonly identityFacade: IdentityFacade,
     @Inject(AUDIT_FACADE_TOKEN)
     private readonly auditFacade: AuditFacade,
+    @Optional()
+    @Inject(ARTIFACT_BLOB_STORAGE_TOKEN)
+    private readonly blobStorage?: ArtifactBlobStoragePort,
+    @Optional()
+    @Inject(CATALOG_QUERY_TOKEN)
+    private readonly catalogQuery?: CatalogQuery,
   ) {}
 
   async registerApp(
@@ -62,6 +81,22 @@ export class AppService {
     const slug = body.slug.trim().toLowerCase();
     const canonicalKey = CatalogItem.buildCanonicalKey("app", slug);
     const now = this.clock.now();
+
+    const normalizedContentBody =
+      body.contentBody !== undefined ? (body.contentBody?.replace(/\r\n/g, "\n") ?? null) : null;
+    if (normalizedContentBody) {
+      AppService.assertNoSecretsInSkillBody(normalizedContentBody);
+    }
+    const storedFiles = body.files
+      ? await this.prepareAndStoreSkillFiles(body.files, `app.${slug}`)
+      : [];
+    const hasSkillData = Boolean(normalizedContentBody?.trim()) || storedFiles.length > 0;
+    const derivedCaps = AppService.resolveNextCapabilities({
+      requested: body.capabilities,
+      existing: ["ui"],
+      mcpUrl: body.mcpUrl ?? null,
+      hasSkillData,
+    });
 
     const result = await this.tx.inWriteTx(async () => {
       const existing = await this.itemRepo.findByCanonicalKey(canonicalKey);
@@ -90,14 +125,17 @@ export class AppService {
         screenshots: body.screenshots ?? [],
         activation: {},
         tags: body.tags ?? [],
+        contextTokenEstimate: normalizedContentBody?.trim()
+          ? Math.max(1, Math.ceil(normalizedContentBody.length / 4))
+          : null,
         spec: {
           launchUrl: body.launchUrl,
           adminUrl: body.adminUrl ?? null,
           mcpUrl: body.mcpUrl ?? null,
           authMode: body.authMode,
-          capabilities: body.capabilities ?? ["ui"],
+          capabilities: derivedCaps,
         },
-        contentBody: null,
+        contentBody: normalizedContentBody,
         actorId: principal.userId,
         now,
       });
@@ -109,7 +147,7 @@ export class AppService {
         mcpUrl: body.mcpUrl ?? null,
         allowedOrigins: body.allowedOrigins ?? [],
         authMode: body.authMode,
-        capabilities: body.capabilities,
+        capabilities: derivedCaps,
         requestedScopes: body.requestedScopes ?? [],
         allowedGroupIds: body.allowedRoleIds ?? body.allowedGroupIds ?? [],
         approvalStatus: "approved",
@@ -130,6 +168,9 @@ export class AppService {
 
       await this.itemRepo.save(item);
       await this.appRepo.saveManifest(manifest);
+      if (body.files !== undefined) {
+        await this.itemRepo.replaceSkillFiles(item.id, storedFiles, now);
+      }
 
       const installations: AppInstallation[] = [];
       if (body.installForOrg) {
@@ -145,8 +186,12 @@ export class AppService {
         installations.push(orgInstall);
       }
 
+      const detail = this.catalogQuery
+        ? await this.catalogQuery.findDetailByCanonicalKey(item.canonicalKey)
+        : null;
+
       return {
-        app: AppService.toDetailView({ item, manifest }, installations, null),
+        app: AppService.toDetailView({ item, manifest }, installations, null, detail?.files ?? []),
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -178,6 +223,15 @@ export class AppService {
     body: UpdateAppRequest,
   ): Promise<RegisteredAppView> {
     const now = this.clock.now();
+    const normalizedContentBody =
+      body.contentBody !== undefined ? (body.contentBody?.replace(/\r\n/g, "\n") ?? null) : undefined;
+    if (normalizedContentBody) {
+      AppService.assertNoSecretsInSkillBody(normalizedContentBody);
+    }
+    const storedFiles =
+      body.files !== undefined
+        ? await this.prepareAndStoreSkillFiles(body.files, `app.${slug.trim().toLowerCase()}`)
+        : undefined;
 
     const result = await this.tx.inWriteTx(async () => {
       const record = await this.appRepo.findAppBySlug(slug);
@@ -186,6 +240,17 @@ export class AppService {
       }
 
       const previousClientId = record.manifest.oauthClientId;
+      const nextContentBody =
+        normalizedContentBody !== undefined ? normalizedContentBody : record.item.contentBody;
+      const nextMcpUrl = body.mcpUrl !== undefined ? body.mcpUrl : record.manifest.mcpUrl;
+      const hasSkillData =
+        Boolean(nextContentBody?.trim()) || (storedFiles !== undefined && storedFiles.length > 0);
+      const nextCapabilities = AppService.resolveNextCapabilities({
+        requested: body.capabilities,
+        existing: record.manifest.capabilities,
+        mcpUrl: nextMcpUrl,
+        hasSkillData,
+      });
 
       record.manifest.update(
         {
@@ -194,7 +259,7 @@ export class AppService {
           mcpUrl: body.mcpUrl,
           allowedOrigins: body.allowedOrigins,
           authMode: body.authMode,
-          capabilities: body.capabilities,
+          capabilities: nextCapabilities,
           requestedScopes: body.requestedScopes,
           allowedGroupIds: body.allowedRoleIds ?? body.allowedGroupIds,
         },
@@ -211,6 +276,13 @@ export class AppService {
           homepageUrl: body.homepageUrl,
           screenshots: body.screenshots,
           tags: body.tags,
+          contentBody: normalizedContentBody,
+          contextTokenEstimate:
+            normalizedContentBody !== undefined
+              ? normalizedContentBody?.trim()
+                ? Math.max(1, Math.ceil(normalizedContentBody.length / 4))
+                : null
+              : undefined,
           spec: {
             ...record.item.spec,
             launchUrl: record.manifest.launchUrl,
@@ -258,16 +330,22 @@ export class AppService {
 
       await this.itemRepo.save(record.item);
       await this.appRepo.saveManifest(record.manifest);
+      if (storedFiles !== undefined) {
+        await this.itemRepo.replaceSkillFiles(record.item.id, storedFiles, now);
+      }
 
-      const [installations, favorites] = await Promise.all([
+      const [installations, favorites, detail] = await Promise.all([
         this.appRepo.listInstallationsForUser(principal.userId),
         this.appRepo.listFavoritesForUser(principal.userId),
+        this.catalogQuery
+          ? this.catalogQuery.findDetailByCanonicalKey(record.item.canonicalKey)
+          : Promise.resolve(null),
       ]);
       const itemInstalls = installations.filter((i) => i.catalogItemId === record.item.id);
       const fav = favorites.find((f) => f.catalogItemId === record.item.id) ?? null;
 
       return {
-        app: AppService.toDetailView(record, itemInstalls, fav),
+        app: AppService.toDetailView(record, itemInstalls, fav, detail?.files ?? []),
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -616,19 +694,23 @@ export class AppService {
 
   async getAppLaunchContext(principal: AuthPrincipal, slug: string): Promise<AppDetailView> {
     const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
-    const { record, installations, favorite } = await this.tx.inReadTx(async () => {
+    const { record, installations, favorite, files } = await this.tx.inReadTx(async () => {
       const found = await this.appRepo.findAppBySlug(slug);
       if (!found) {
         throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
       }
-      const [userInstalls, favorites] = await Promise.all([
+      const [userInstalls, favorites, detail] = await Promise.all([
         this.appRepo.listInstallationsForUser(principal.userId),
         this.appRepo.listFavoritesForUser(principal.userId),
+        this.catalogQuery
+          ? this.catalogQuery.findDetailByCanonicalKey(found.item.canonicalKey)
+          : Promise.resolve(null),
       ]);
       return {
         record: found,
         installations: userInstalls.filter((i) => i.catalogItemId === found.item.id),
         favorite: favorites.find((f) => f.catalogItemId === found.item.id) ?? null,
+        files: detail?.files ?? [],
       };
     });
 
@@ -636,7 +718,7 @@ export class AppService {
       throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
     }
 
-    return AppService.toDetailView(record, installations, favorite);
+    return AppService.toDetailView(record, installations, favorite, files);
   }
 
   async listAdminNavApps(): Promise<AdminAppNavItemView[]> {
@@ -813,16 +895,76 @@ export class AppService {
     };
   }
 
+  private async prepareAndStoreSkillFiles(
+    files: ReadonlyArray<IncomingSkillFilePayload>,
+    contextLabel: string,
+  ): Promise<SkillFileInput[]> {
+    const prepared = prepareSkillFilePayloads(files, contextLabel);
+    const storedFiles: SkillFileInput[] = [];
+    for (const file of prepared) {
+      let blobSha256: string | null = null;
+      let content = file.isBinary ? "" : file.buffer.toString("utf8");
+      if (this.blobStorage) {
+        const stored = await this.blobStorage.putBlob(file.buffer);
+        blobSha256 = stored.sha256;
+        content = "";
+      }
+      storedFiles.push({
+        relPath: file.relPath,
+        content,
+        contentHash: file.contentHash,
+        blobSha256,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        isBinary: file.isBinary,
+        executable: file.executable,
+        lineCount: file.lineCount,
+      });
+    }
+    return storedFiles;
+  }
+
+  private static assertNoSecretsInSkillBody(body: string): void {
+    const findings = scanSecretsInText(body);
+    if (findings.length > 0) {
+      throw new BusinessException(
+        CatalogErrorCode.GOVERNANCE_VIOLATION,
+        findings[0]?.message ?? "실물 시크릿 패턴이 감지되었습니다.",
+        findings.map((f) => ({ field: "contentBody", message: f.message })),
+      );
+    }
+  }
+
+  private static resolveNextCapabilities(params: {
+    requested?: ReadonlyArray<AppCapability>;
+    existing: ReadonlyArray<AppCapability>;
+    mcpUrl: string | null;
+    hasSkillData: boolean;
+  }): AppCapability[] {
+    if (params.requested) {
+      const capSet = new Set<AppCapability>(params.requested);
+      if (params.mcpUrl) capSet.add("mcp");
+      return capSet.size > 0 ? Array.from(capSet) : ["ui"];
+    }
+    const capSet = new Set<AppCapability>(params.existing.length > 0 ? params.existing : ["ui"]);
+    if (params.mcpUrl) capSet.add("mcp");
+    if (params.hasSkillData) capSet.add("skill");
+    return Array.from(capSet);
+  }
+
   private static toDetailView(
     record: AppCatalogRecord,
     installations: ReadonlyArray<AppInstallation>,
     favorite: UserAppFavoriteRecord | null,
+    files: CatalogSkillFileSummary[] = [],
   ): AppDetailView {
     return {
       ...AppService.toSummaryView(record, installations, favorite),
       screenshots: [...record.item.screenshots],
       allowedOrigins: [...record.manifest.allowedOrigins],
       oauthClientId: record.manifest.oauthClientId,
+      contentBody: record.item.contentBody,
+      files,
       createdAt: record.item.createdAt.toISOString(),
     };
   }

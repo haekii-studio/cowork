@@ -392,6 +392,7 @@ export function AppShell({ user, children }: AppShellProps) {
                     pathname={pathname}
                     apps={apps}
                     activeAppSlug={activeAppSlug}
+                    activeRoomId={topbarMeta?.activeRoomId ?? null}
                     rooms={rooms}
                     onOpenNewRoom={openNewRoom}
                     onOpenRoomSettings={requestRoomSettings}

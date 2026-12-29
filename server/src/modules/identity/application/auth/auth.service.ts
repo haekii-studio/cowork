@@ -48,7 +48,12 @@ import {
 import { AiQuotaPolicy } from "../../domain/user/ai-quota.policy";
 import { User } from "../../domain/user/user";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
-import type { AiQuotaCheckResult, AuthPrincipal } from "../../identity.facade";
+import {
+  USER_ONBOARDING_REGISTRY_TOKEN,
+  type AiQuotaCheckResult,
+  type AuthPrincipal,
+} from "../../identity.facade";
+import type { UserOnboardingRegistry } from "../../user-onboarding.registry";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { InMemoryWsTicketStore } from "../../infrastructure/in-memory-ws-ticket.store";
 import { IdentityErrorCode } from "../identity.error-code";
@@ -93,6 +98,9 @@ export class AuthService {
     @Inject(HmacSessionSigner) private readonly sessionSigner: HmacSessionSigner,
     @Inject(InMemoryWsTicketStore) private readonly wsTicketStore: InMemoryWsTicketStore,
     @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
+    @Optional()
+    @Inject(USER_ONBOARDING_REGISTRY_TOKEN)
+    private readonly onboardingRegistry?: UserOnboardingRegistry,
   ) {}
 
   async bootstrapInitialOwnerIfEmpty(params: {
@@ -164,7 +172,7 @@ export class AuthService {
       return created;
     });
 
-    const issued = await this.issueSessionOrDeviceLimit(owner, device, now);
+    const issued = await this.issueSessionOrDeviceLimit(owner, device, now, "initial_setup");
     if (issued.kind !== "authenticated") {
       throw new BusinessException(IdentityErrorCode.DEVICE_LIMIT_EXCEEDED);
     }
@@ -403,6 +411,8 @@ export class AuthService {
       ipAddress: challenge.ipAddress,
       metadata: { deviceName: createdSession.deviceName, deviceType: createdSession.deviceType },
     });
+
+    await this.safeNotifyOnboarding(user, "login");
 
     const sessionToken = this.sessionSigner.sign(user.id, createdSession.id, now);
     const bearer = this.sessionSigner.signBearer(user.id, createdSession.id, now);
@@ -1281,6 +1291,7 @@ export class AuthService {
     user: User,
     device: ClientDeviceContext,
     now: Date,
+    onboardingTrigger: "initial_setup" | "login" = "login",
   ): Promise<
     | {
         kind: "authenticated";
@@ -1385,6 +1396,8 @@ export class AuthService {
       },
     });
 
+    await this.safeNotifyOnboarding(user, onboardingTrigger);
+
     const sessionToken = this.sessionSigner.sign(user.id, outcome.session.id, now);
     const bearer = this.sessionSigner.signBearer(user.id, outcome.session.id, now);
     return {
@@ -1471,6 +1484,39 @@ export class AuthService {
       await this.audit.record(input);
     } catch {
       // 감사 로그 저장 실패가 본 인증 흐름을 중단시키지 않도록 보호합니다.
+    }
+  }
+
+  private async safeNotifyOnboarding(
+    user: User,
+    trigger: "initial_setup" | "login",
+  ): Promise<void> {
+    if (!this.onboardingRegistry) return;
+    try {
+      const roles = await this.tx.inReadTx(() => this.roleRepo.listRolesByUserId(user.id));
+      const primaryRole =
+        roles.length > 0
+          ? derivePrimarySystemRole(roles.filter((r) => r.isSystem).map((r) => r.slug))
+          : user.role;
+      const permSet = new Set<PermissionKey>();
+      if (primaryRole === "owner") {
+        for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+      } else {
+        for (const role of roles) {
+          for (const key of role.permissions) permSet.add(key);
+        }
+      }
+      await this.onboardingRegistry.notify({
+        userId: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        role: primaryRole,
+        roleNames: roles.map((r) => r.name),
+        permissions: Array.from(permSet),
+        trigger,
+      });
+    } catch {
+      // 온보딩 DM 알림 실패가 로그인 본 흐름을 중단시키지 않도록 격리합니다.
     }
   }
 

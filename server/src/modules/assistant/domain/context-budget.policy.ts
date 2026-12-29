@@ -43,10 +43,17 @@ export class ContextBudgetPolicy {
       sections.push(`## 사용자 지정 에이전트 지침\n${input.customInstructions.trim()}`);
     }
 
-    if (input.equippedSkills.length > 0) {
-      const skillLines = input.equippedSkills.map(
-        (s) => `- ${s.canonicalKey} (slug: ${s.slug}): ${s.title} — ${s.description}`,
+    if (input.pinnedKnowledgeMarkdown?.trim()) {
+      sections.push(
+        `## 핵심 지식베이스 요약 지도 (상시 참고 · 세부 항목은 ontology_search/ontology_get으로 조회)\n${input.pinnedKnowledgeMarkdown.trim()}`,
       );
+    }
+
+    if (input.equippedSkills.length > 0) {
+      const skillLines = input.equippedSkills.map((s) => {
+        const urlNote = s.launchUrl ? ` · UI 주소: ${s.launchUrl}` : "";
+        return `- ${s.canonicalKey} (slug: ${s.slug}): ${s.title} — ${s.description}${urlNote}`;
+      });
       sections.push(
         `## 장착된 스킬 목록 (필요 시 catalog_get_skill(slug)로 전문 로드)\n${skillLines.join("\n")}`,
       );
@@ -162,11 +169,13 @@ export interface ContextInstructionsInput {
   userDisplayName: string;
   userRole: string;
   customInstructions: string;
+  pinnedKnowledgeMarkdown?: string;
   equippedSkills: ReadonlyArray<{
     canonicalKey: string;
     slug: string;
     title: string;
     description: string;
+    launchUrl?: string | null;
   }>;
   equippedMcpSummaries: ReadonlyArray<{
     canonicalKey: string;

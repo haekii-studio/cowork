@@ -5,6 +5,7 @@ import { resolveRoomPref } from "@/features/messaging";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, ChatRoomSummaryView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -22,6 +23,7 @@ interface WorkspaceSidebarProps {
   pathname: string;
   apps: readonly AppSummaryView[];
   activeAppSlug: string | null;
+  activeRoomId?: string | null;
   rooms: readonly ChatRoomSummaryView[];
   onOpenNewRoom: (mode: NewRoomInitialMode) => void;
   onOpenRoomSettings: (roomId: string) => void;
@@ -37,10 +39,12 @@ export function WorkspaceSidebar({
   pathname,
   apps,
   activeAppSlug,
+  activeRoomId: propActiveRoomId = null,
   rooms,
   onOpenNewRoom,
   onOpenRoomSettings,
 }: WorkspaceSidebarProps) {
+  const isMobile = useIsMobile();
   const [pluginsOpen, setPluginsOpen] = useState(
     () => getHostStorageItem(PLUGINS_EXPANDED_KEY) !== "0",
   );
@@ -74,16 +78,22 @@ export function WorkspaceSidebar({
   }, [pluginMenuOpen]);
 
   const activeRoomId = useMemo(() => {
-    if (!pathname.startsWith("/messages/")) return null;
-    const rest = pathname.slice("/messages/".length).split(/[/?#]/)[0];
-    return rest || null;
-  }, [pathname]);
+    if (pathname.startsWith("/messages/")) {
+      const rest = pathname.slice("/messages/".length).split(/[/?#]/)[0];
+      return rest || null;
+    }
+    if (pathname === "/" && !isMobile) {
+      return propActiveRoomId ?? rooms[0]?.id ?? null;
+    }
+    return null;
+  }, [pathname, isMobile, propActiveRoomId, rooms]);
 
   const isPluginsActive =
     !activeAppSlug &&
     (pathname === "/plugins" || pathname.startsWith("/plugins/"));
   const isCalendarActive = pathname === "/calendar" || pathname.startsWith("/calendar/");
   const isMembersActive = pathname === "/org" || pathname.startsWith("/org/");
+  const isKnowledgeActive = pathname === "/knowledge" || pathname.startsWith("/knowledge/");
 
   const exposedPlugins = useMemo(
     () => apps.filter((app) => app.approvalStatus !== "pending_install"),
@@ -312,6 +322,24 @@ export function WorkspaceSidebar({
               />
             </span>
             <span className="truncate">멤버</span>
+          </Link>
+          <Link
+            to="/knowledge"
+            className={`cowork-sb-nav-item h-[32px] px-2 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+              isKnowledgeActive
+                ? "bg-surface-selected text-normal font-semibold"
+                : "text-quiet font-medium"
+            }`}
+            aria-current={isKnowledgeActive ? "page" : undefined}
+          >
+            <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
+              <Icon
+                name="database"
+                variant={isKnowledgeActive ? "duotone" : "linear"}
+                size={16}
+              />
+            </span>
+            <span className="truncate">지식베이스</span>
           </Link>
         </div>
 

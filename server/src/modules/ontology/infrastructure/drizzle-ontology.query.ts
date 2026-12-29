@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
@@ -10,6 +10,9 @@ import {
   ontologyRevisions,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
+import type { OntologyQuery } from "../application/ontology.query";
+import type { GlobalRevisionView, OntologyStatsView, RevisionView } from "../application/ontology.views";
+import { parseIsoDateOrNull, type ReviewEntityRecord } from "../domain/ontology-temporal.policy";
 import type {
   ImpactNode,
   OntologyDomainGroup,
@@ -19,9 +22,8 @@ import type {
   OntologyRelationEdge,
   OntologySearchParams,
   OntologyStatus,
+  PinnedKnowledgeIndexItem,
 } from "../ontology.facade";
-import type { OntologyQuery } from "../application/ontology.query";
-import type { OntologyStatsView, RevisionView } from "../application/ontology.views";
 
 @Injectable()
 export class DrizzleOntologyQuery implements OntologyQuery {
@@ -31,6 +33,7 @@ export class DrizzleOntologyQuery implements OntologyQuery {
 
   async search(params: OntologySearchParams): Promise<CursorSlice<OntologyEntitySummary>> {
     const size = Math.min(Math.max(1, params.size ?? 25), 100);
+    const asOfDate = parseIsoDateOrNull(params.asOf);
     const conditions = [isNull(ontologyEntities.deletedAt)];
 
     if (params.namespace) {
@@ -42,6 +45,39 @@ export class DrizzleOntologyQuery implements OntologyQuery {
     if (params.status) {
       conditions.push(eq(ontologyEntities.status, params.status));
     }
+    if (params.pinned !== undefined) {
+      conditions.push(eq(ontologyEntities.pinned, params.pinned));
+    }
+
+    if (asOfDate) {
+      const validity = params.validity;
+      if (validity === "scheduled") {
+        conditions.push(isNotNull(ontologyEntities.validFrom));
+        conditions.push(gt(ontologyEntities.validFrom, asOfDate));
+      } else if (validity === "expired") {
+        conditions.push(isNotNull(ontologyEntities.validTo));
+        conditions.push(lt(ontologyEntities.validTo, asOfDate));
+      } else if (validity === "active") {
+        conditions.push(
+          or(isNull(ontologyEntities.validFrom), lte(ontologyEntities.validFrom, asOfDate))!,
+        );
+        conditions.push(
+          or(isNull(ontologyEntities.validTo), gte(ontologyEntities.validTo, asOfDate))!,
+        );
+      } else if (validity !== "all") {
+        if (!params.includeScheduled) {
+          conditions.push(
+            or(isNull(ontologyEntities.validFrom), lte(ontologyEntities.validFrom, asOfDate))!,
+          );
+        }
+        if (!params.includeExpired) {
+          conditions.push(
+            or(isNull(ontologyEntities.validTo), gte(ontologyEntities.validTo, asOfDate))!,
+          );
+        }
+      }
+    }
+
     if (params.q && params.q.trim().length > 0) {
       const pattern = `%${escapeLikePattern(params.q.trim())}%`;
       conditions.push(
@@ -75,6 +111,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         title: ontologyEntities.title,
         summary: ontologyEntities.summary,
         status: ontologyEntities.status,
+        pinned: ontologyEntities.pinned,
+        validFrom: ontologyEntities.validFrom,
+        validTo: ontologyEntities.validTo,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
         updatedAt: ontologyEntities.updatedAt,
       })
@@ -91,6 +130,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       title: row.title,
       summary: row.summary,
       status: row.status,
+      pinned: row.pinned,
+      validFrom: row.validFrom?.toISOString() ?? null,
+      validTo: row.validTo?.toISOString() ?? null,
       currentRevisionNo: row.currentRevisionNo,
       updatedAt: row.updatedAt.toISOString(),
     }));
@@ -166,6 +208,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       title: row.title,
       summary: row.summary,
       status: row.status,
+      pinned: row.pinned,
+      validFrom: row.validFrom?.toISOString() ?? null,
+      validTo: row.validTo?.toISOString() ?? null,
       attributes: row.attributes,
       currentRevisionNo: row.currentRevisionNo,
       outgoingRelations: outgoingRows as OntologyRelationEdge[],
@@ -191,6 +236,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         title: ontologyEntities.title,
         summary: ontologyEntities.summary,
         status: ontologyEntities.status,
+        pinned: ontologyEntities.pinned,
+        validFrom: ontologyEntities.validFrom,
+        validTo: ontologyEntities.validTo,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
         updatedAt: ontologyEntities.updatedAt,
       })
@@ -201,6 +249,8 @@ export class DrizzleOntologyQuery implements OntologyQuery {
     for (const row of rows) {
       map.set(row.entityKey, {
         ...row,
+        validFrom: row.validFrom?.toISOString() ?? null,
+        validTo: row.validTo?.toISOString() ?? null,
         updatedAt: row.updatedAt.toISOString(),
       });
     }
@@ -227,6 +277,51 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       approvedBy: row.approvedBy,
       approvedAt: row.approvedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async listGlobalRevisions(limit: number): Promise<GlobalRevisionView[]> {
+    const bounded = Math.min(Math.max(1, limit), 100);
+    const rows = await this.tx
+      .current()
+      .select({
+        id: ontologyRevisions.id,
+        revisionNo: ontologyRevisions.revisionNo,
+        changeType: ontologyRevisions.changeType,
+        statusSnapshot: ontologyRevisions.statusSnapshot,
+        attributesSnapshot: ontologyRevisions.attributesSnapshot,
+        diffSummary: ontologyRevisions.diffSummary,
+        reason: ontologyRevisions.reason,
+        actorId: ontologyRevisions.actorId,
+        approvedBy: ontologyRevisions.approvedBy,
+        approvedAt: ontologyRevisions.approvedAt,
+        createdAt: ontologyRevisions.createdAt,
+        entityKey: ontologyEntities.entityKey,
+        entityTitle: ontologyEntities.title,
+        domainGroup: ontologyEntities.domainGroup,
+        currentRevisionNo: ontologyEntities.currentRevisionNo,
+      })
+      .from(ontologyRevisions)
+      .innerJoin(ontologyEntities, eq(ontologyRevisions.entityId, ontologyEntities.id))
+      .orderBy(desc(ontologyRevisions.createdAt), desc(ontologyRevisions.revisionNo))
+      .limit(bounded);
+
+    return rows.map((row) => ({
+      id: row.id,
+      revisionNo: row.revisionNo,
+      changeType: row.changeType,
+      statusSnapshot: row.statusSnapshot,
+      attributesSnapshot: row.attributesSnapshot,
+      diffSummary: row.diffSummary,
+      reason: row.reason,
+      actorId: row.actorId,
+      approvedBy: row.approvedBy,
+      approvedAt: row.approvedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      entityKey: row.entityKey,
+      entityTitle: row.entityTitle,
+      domainGroup: row.domainGroup,
+      currentRevisionNo: row.currentRevisionNo,
     }));
   }
 
@@ -301,8 +396,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       .sort((a, b) => a.depth - b.depth || a.entityKey.localeCompare(b.entityKey));
   }
 
-  async getStats(): Promise<OntologyStatsView> {
-    const [statusRows, namespaceRows] = await Promise.all([
+  async getStats(asOf: Date): Promise<OntologyStatsView> {
+    const asOfIso = asOf.toISOString();
+    const [statusRows, namespaceRows, metaRows] = await Promise.all([
       this.tx
         .current()
         .select({
@@ -321,6 +417,16 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         .from(ontologyEntities)
         .where(isNull(ontologyEntities.deletedAt))
         .groupBy(ontologyEntities.namespace),
+      this.tx
+        .current()
+        .select({
+          pinned: sql<number>`COUNT(*) FILTER (WHERE ${ontologyEntities.pinned} = true AND (${ontologyEntities.validFrom} IS NULL OR ${ontologyEntities.validFrom} <= ${asOfIso}::timestamptz) AND (${ontologyEntities.validTo} IS NULL OR ${ontologyEntities.validTo} >= ${asOfIso}::timestamptz))::int`,
+          active: sql<number>`COUNT(*) FILTER (WHERE (${ontologyEntities.validFrom} IS NULL OR ${ontologyEntities.validFrom} <= ${asOfIso}::timestamptz) AND (${ontologyEntities.validTo} IS NULL OR ${ontologyEntities.validTo} >= ${asOfIso}::timestamptz))::int`,
+          scheduled: sql<number>`COUNT(*) FILTER (WHERE ${ontologyEntities.validFrom} IS NOT NULL AND ${ontologyEntities.validFrom} > ${asOfIso}::timestamptz)::int`,
+          expired: sql<number>`COUNT(*) FILTER (WHERE ${ontologyEntities.validTo} IS NOT NULL AND ${ontologyEntities.validTo} < ${asOfIso}::timestamptz)::int`,
+        })
+        .from(ontologyEntities)
+        .where(isNull(ontologyEntities.deletedAt)),
     ]);
 
     const byStatus: Record<OntologyStatus, number> = {
@@ -340,14 +446,21 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       byNamespace[row.namespace] = Number(row.count ?? 0);
     }
 
+    const meta = metaRows[0];
     return {
       total,
+      pinned: Number(meta?.pinned ?? 0),
       byStatus,
+      byValidity: {
+        active: Number(meta?.active ?? 0),
+        scheduled: Number(meta?.scheduled ?? 0),
+        expired: Number(meta?.expired ?? 0),
+      },
       byNamespace,
     };
   }
 
-  async listAllByNamespace(namespace: string): Promise<OntologyEntitySummary[]> {
+  async listAllByNamespace(namespace: string, asOf: Date): Promise<OntologyEntitySummary[]> {
     const rows = await this.tx
       .current()
       .select({
@@ -358,6 +471,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         title: ontologyEntities.title,
         summary: ontologyEntities.summary,
         status: ontologyEntities.status,
+        pinned: ontologyEntities.pinned,
+        validFrom: ontologyEntities.validFrom,
+        validTo: ontologyEntities.validTo,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
         updatedAt: ontologyEntities.updatedAt,
       })
@@ -366,13 +482,116 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         and(
           eq(ontologyEntities.namespace, namespace as OntologyNamespace),
           isNull(ontologyEntities.deletedAt),
+          or(isNull(ontologyEntities.validFrom), lte(ontologyEntities.validFrom, asOf))!,
+          or(isNull(ontologyEntities.validTo), gte(ontologyEntities.validTo, asOf))!,
         ),
       )
       .orderBy(asc(ontologyEntities.entityKey));
 
     return rows.map((row) => ({
       ...row,
+      validFrom: row.validFrom?.toISOString() ?? null,
+      validTo: row.validTo?.toISOString() ?? null,
       updatedAt: row.updatedAt.toISOString(),
     }));
+  }
+
+  async listPinnedValid(
+    asOf: Date,
+    limit: number,
+  ): Promise<{ items: PinnedKnowledgeIndexItem[]; totalPinnedCount: number }> {
+    const validPinnedWhere = and(
+      isNull(ontologyEntities.deletedAt),
+      eq(ontologyEntities.pinned, true),
+      // 미승인 초안(needs-review)은 매 턴 시스템 프롬프트 상시 주입에서 제외합니다.
+      ne(ontologyEntities.status, "needs-review"),
+      or(isNull(ontologyEntities.validFrom), lte(ontologyEntities.validFrom, asOf))!,
+      or(isNull(ontologyEntities.validTo), gte(ontologyEntities.validTo, asOf))!,
+    );
+
+    const [rows, countRows] = await Promise.all([
+      this.tx
+        .current()
+        .select({
+          id: ontologyEntities.id,
+          entityKey: ontologyEntities.entityKey,
+          namespace: ontologyEntities.namespace,
+          domainGroup: ontologyEntities.domainGroup,
+          title: ontologyEntities.title,
+          status: ontologyEntities.status,
+          validFrom: ontologyEntities.validFrom,
+          validTo: ontologyEntities.validTo,
+        })
+        .from(ontologyEntities)
+        .where(validPinnedWhere)
+        .orderBy(asc(ontologyEntities.domainGroup), asc(ontologyEntities.entityKey))
+        .limit(limit),
+      this.tx
+        .current()
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(ontologyEntities)
+        .where(validPinnedWhere),
+    ]);
+
+    const ids = rows.map((r) => r.id);
+    const relationsByFromId = new Map<string, string[]>();
+    if (ids.length > 0) {
+      const toE = alias(ontologyEntities, "pinned_to_e");
+      const relRows = await this.tx
+        .current()
+        .select({
+          fromEntityId: ontologyRelations.fromEntityId,
+          relationType: ontologyRelations.relationType,
+          toEntityKey: toE.entityKey,
+        })
+        .from(ontologyRelations)
+        .innerJoin(toE, eq(ontologyRelations.toEntityId, toE.id))
+        .where(
+          and(inArray(ontologyRelations.fromEntityId, ids), isNull(toE.deletedAt)),
+        )
+        .orderBy(asc(ontologyRelations.relationType), asc(toE.entityKey));
+
+      for (const rel of relRows) {
+        const list = relationsByFromId.get(rel.fromEntityId) ?? [];
+        if (list.length < 3) {
+          list.push(`${rel.relationType}: ${rel.toEntityKey}`);
+          relationsByFromId.set(rel.fromEntityId, list);
+        }
+      }
+    }
+
+    return {
+      items: rows.map((row) => ({
+        entityKey: row.entityKey,
+        title: row.title,
+        domainGroup: row.domainGroup,
+        namespace: row.namespace,
+        status: row.status,
+        validFrom: row.validFrom?.toISOString() ?? null,
+        validTo: row.validTo?.toISOString() ?? null,
+        keyRelations: relationsByFromId.get(row.id) ?? [],
+      })),
+      totalPinnedCount: Number(countRows[0]?.count ?? 0),
+    };
+  }
+
+  async listAllActiveForReview(): Promise<ReviewEntityRecord[]> {
+    const rows = await this.tx
+      .current()
+      .select({
+        entityKey: ontologyEntities.entityKey,
+        domainGroup: ontologyEntities.domainGroup,
+        title: ontologyEntities.title,
+        summary: ontologyEntities.summary,
+        status: ontologyEntities.status,
+        attributes: ontologyEntities.attributes,
+        validFrom: ontologyEntities.validFrom,
+        validTo: ontologyEntities.validTo,
+      })
+      .from(ontologyEntities)
+      .where(isNull(ontologyEntities.deletedAt))
+      .orderBy(asc(ontologyEntities.domainGroup), asc(ontologyEntities.entityKey));
+
+    return rows;
   }
 }

@@ -335,9 +335,17 @@ export interface ProjectSnippets {
   };
 }
 
+export type OntologyValidityFilter = "active" | "scheduled" | "expired" | "all";
+
 export interface OntologyStatsView {
   total: number;
+  pinned?: number;
   byStatus: Record<OntologyStatus, number>;
+  byValidity?: {
+    active: number;
+    scheduled: number;
+    expired: number;
+  };
   byNamespace: Record<string, number>;
 }
 
@@ -349,6 +357,9 @@ export interface OntologyEntitySummary {
   title: string;
   summary: string;
   status: OntologyStatus;
+  pinned?: boolean;
+  validFrom?: string | null;
+  validTo?: string | null;
   currentRevisionNo: number;
   updatedAt: string;
 }
@@ -381,6 +392,56 @@ export interface RevisionView {
   approvedBy: string | null;
   approvedAt: string | null;
   createdAt: string;
+}
+
+export interface GlobalRevisionView extends RevisionView {
+  entityKey: string;
+  entityTitle: string;
+  domainGroup: OntologyDomainGroup;
+  currentRevisionNo: number;
+}
+
+export interface PinnedKnowledgeIndexItem {
+  entityKey: string;
+  title: string;
+  domainGroup: OntologyDomainGroup;
+  namespace: OntologyNamespace;
+  status: OntologyStatus;
+  validFrom: string | null;
+  validTo: string | null;
+  keyRelations: string[];
+}
+
+export interface PinnedKnowledgeSummary {
+  asOf: string;
+  markdown: string;
+  items: PinnedKnowledgeIndexItem[];
+  totalPinnedCount: number;
+  truncated: boolean;
+}
+
+export interface KnowledgeReviewCandidate {
+  kind: "duplicate" | "conflict" | "expiring_soon";
+  severity: "info" | "warning";
+  entityKeys: string[];
+  title: string;
+  summary: string;
+  validTo?: string | null;
+}
+
+export interface KnowledgeReviewReport {
+  asOf: string;
+  expiringWithinDays: number;
+  duplicates: KnowledgeReviewCandidate[];
+  conflicts: KnowledgeReviewCandidate[];
+  expiringSoon: KnowledgeReviewCandidate[];
+  totalCount: number;
+}
+
+export interface SupersedeEntityResult {
+  supersededEntityKey: string;
+  supersededValidTo: string;
+  createdEntity: OntologyEntityDetail;
 }
 
 export interface ImpactReport {
@@ -925,7 +986,7 @@ export type OAuthScope =
 
 export type AppAuthMode = "none" | "oauth";
 export type AppInstallScope = "org" | "personal";
-export type AppCapability = "ui" | "mcp" | "a2ui";
+export type AppCapability = "ui" | "mcp" | "a2ui" | "skill";
 export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
 
 export interface PendingAppManifestUpdate {
@@ -995,6 +1056,8 @@ export interface AppDetailView extends AppSummaryView {
   screenshots: string[];
   allowedOrigins: string[];
   oauthClientId: string | null;
+  contentBody: string | null;
+  files: CatalogSkillFileSummary[];
   createdAt: string;
 }
 
@@ -1679,6 +1742,8 @@ export interface PluginSummaryView {
   installed: boolean;
   installStatus: PluginInstallStatus;
   hasUi: boolean;
+  hasSkill: boolean;
+  hasMcp: boolean;
   launchUrl: string | null;
   adminUrl: string | null;
   mcpUrl: string | null;
@@ -1695,6 +1760,86 @@ export interface PluginConnectionSummary {
   detail: string | null;
 }
 
+export interface PluginConnectedAgentSummary {
+  agentId: string;
+  name: string;
+  handle: string | null;
+  description: string;
+  avatarShape: string;
+  avatarColor: string;
+  avatarStyle: "3d" | "2d" | "pixel";
+  avatarUrl: string | null;
+  avatarDominantColor: string | null;
+  enabled: boolean;
+  permissionMode: PluginPermissionMode;
+  updatedAt: string | null;
+}
+
+export interface PluginCreatorSummary {
+  userId: string;
+  displayName: string;
+  email: string;
+  handle: string | null;
+  role: UserRole;
+  title: string;
+  avatarMember: string | null;
+  avatarStyle: "3d" | "2d" | "pixel";
+  avatarBgColor: string | null;
+  avatarUrl: string | null;
+  avatarDominantColor: string | null;
+  presenceStatus: PresenceStatus | null;
+  statusMessage: string | null;
+}
+
+export interface PluginAccountSummary {
+  authMode: AppAuthMode | null;
+  oauthClientId: string | null;
+  requestedScopes: OAuthScope[];
+  connected: boolean;
+  label: string;
+  detail: string | null;
+}
+
+export interface PluginSkillFilesView {
+  slug: string;
+  itemType: CatalogItemType;
+  contentBody: string | null;
+  files: CatalogSkillFileSummary[];
+}
+
+export interface UpdatePluginPayload {
+  itemType?: CatalogItemType;
+  title?: string;
+  description?: string;
+  visibility?: CatalogVisibility;
+  version?: string;
+  iconUrl?: string | null;
+  homepageUrl?: string | null;
+  screenshots?: string[];
+  tags?: string[];
+  launchUrl?: string;
+  adminUrl?: string | null;
+  allowedOrigins?: string[];
+  mcpUrl?: string | null;
+  authMode?: AppAuthMode;
+  redirectUris?: string[];
+  requestedScopes?: OAuthScope[];
+  allowedRoleIds?: string[];
+  capabilities?: AppCapability[];
+  contentBody?: string | null;
+  files?: IncomingSkillFileInput[];
+}
+
+export interface UpsertPluginSkillFilePayload {
+  itemType?: CatalogItemType;
+  relPath: string;
+  content?: string;
+  contentBase64?: string;
+  mimeType?: string;
+  isBinary?: boolean;
+  executable?: boolean;
+}
+
 export interface PluginDetailView extends PluginSummaryView {
   visibility: CatalogVisibility;
   runtime: CatalogRuntime;
@@ -1706,6 +1851,11 @@ export interface PluginDetailView extends PluginSummaryView {
   oauthClientId: string | null;
   requestedScopes: OAuthScope[];
   allowedRoleIds: string[];
+  hasAccount: boolean;
+  hasPermissions: boolean;
+  connectedAgents: PluginConnectedAgentSummary[];
+  creator: PluginCreatorSummary | null;
+  accountSummary: PluginAccountSummary;
   pendingManifest: PendingAppManifestUpdate | null;
   refs: Array<{ targetEntityKey: string; refField: string }>;
   files: CatalogSkillFileSummary[];
@@ -1731,6 +1881,8 @@ export interface InstallPluginResultView {
     clientSecret: string;
   } | null;
 }
+
+export type UpdatePluginResultView = InstallPluginResultView;
 
 export interface PluginAgentBindingView {
   agentId: string;

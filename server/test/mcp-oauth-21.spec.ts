@@ -134,6 +134,9 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
               title: "Cowork",
               summary: "AI 워크스페이스",
               status: "verified",
+              pinned: true,
+              validFrom: null,
+              validTo: null,
               attributes: { name: "Cowork" },
               currentRevisionNo: 1,
               outgoingRelations: [],
@@ -149,6 +152,24 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
         relatedDomains: [],
         relatedSecrets: [],
       }),
+      getPinnedSummary: async () => ({
+        asOf: NOW.toISOString(),
+        markdown: "",
+        items: [],
+        totalPinnedCount: 0,
+        truncated: false,
+      }),
+      getReviewCandidates: async () => ({
+        asOf: NOW.toISOString(),
+        expiringWithinDays: 14,
+        duplicates: [],
+        conflicts: [],
+        expiringSoon: [],
+        totalCount: 0,
+      }),
+      supersedeEntity: async ({ oldEntityKey, newEntityKey }: { oldEntityKey: string; newEntityKey: string }) => {
+        throw new Error(`stub ${oldEntityKey} -> ${newEntityKey}`);
+      },
     } as unknown as OntologyFacade;
 
     const catalogFacade = {} as CatalogFacade;

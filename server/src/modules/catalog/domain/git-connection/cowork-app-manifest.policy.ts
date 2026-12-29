@@ -25,7 +25,7 @@ export interface ParsedCoworkAppManifest {
 }
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const VALID_CAPABILITIES = new Set<AppCapability>(["ui", "mcp", "a2ui"]);
+const VALID_CAPABILITIES = new Set<AppCapability>(["ui", "mcp", "a2ui", "skill"]);
 const VALID_SCOPES = new Set<string>(ALL_OAUTH_SCOPES);
 
 function parseHttpUrlStrict(raw: unknown, field: string, sourcePath: string): URL {

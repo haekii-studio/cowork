@@ -21,6 +21,8 @@ export type OntologyDomainGroup =
 
 export type OntologyStatus = "verified" | "inferred" | "needs-review";
 
+export type OntologyValidityFilter = "active" | "scheduled" | "expired" | "all";
+
 export interface OntologyEntitySummary {
   id: string;
   entityKey: string;
@@ -29,6 +31,9 @@ export interface OntologyEntitySummary {
   title: string;
   summary: string;
   status: OntologyStatus;
+  pinned: boolean;
+  validFrom: string | null;
+  validTo: string | null;
   currentRevisionNo: number;
   updatedAt: string;
 }
@@ -89,8 +94,79 @@ export interface OntologySearchParams {
   namespace?: OntologyNamespace;
   domainGroup?: OntologyDomainGroup;
   status?: OntologyStatus;
+  pinned?: boolean;
+  /** 기준 시각(ISO 문자열). 생략 시 서버 현재 시각 */
+  asOf?: string;
+  /** 만료 항목(valid_to < asOf) 포함 여부 (기본 false) */
+  includeExpired?: boolean;
+  /** 미래 예약 항목(valid_from > asOf) 포함 여부 (기본 false) */
+  includeScheduled?: boolean;
+  /** 특정 시점 구분 필터 (지정 시 includeExpired/includeScheduled보다 우선) */
+  validity?: OntologyValidityFilter;
   cursor?: string;
   size?: number;
+}
+
+export interface PinnedKnowledgeIndexItem {
+  entityKey: string;
+  title: string;
+  domainGroup: OntologyDomainGroup;
+  namespace: OntologyNamespace;
+  status: OntologyStatus;
+  validFrom: string | null;
+  validTo: string | null;
+  /** 핵심 관계 요약 (예: "hosting_dns: infra.domain.api") */
+  keyRelations: string[];
+}
+
+export interface PinnedKnowledgeSummary {
+  asOf: string;
+  /** 에이전트 매 턴 상시 주입용 10~20줄 목차 텍스트 */
+  markdown: string;
+  items: PinnedKnowledgeIndexItem[];
+  totalPinnedCount: number;
+  truncated: boolean;
+}
+
+export interface KnowledgeReviewCandidate {
+  kind: "duplicate" | "conflict" | "expiring_soon";
+  severity: "info" | "warning";
+  entityKeys: string[];
+  title: string;
+  summary: string;
+  validTo?: string | null;
+}
+
+export interface KnowledgeReviewReport {
+  asOf: string;
+  expiringWithinDays: number;
+  duplicates: KnowledgeReviewCandidate[];
+  conflicts: KnowledgeReviewCandidate[];
+  expiringSoon: KnowledgeReviewCandidate[];
+  totalCount: number;
+}
+
+export interface SupersedeEntityInput {
+  oldEntityKey: string;
+  newEntityKey: string;
+  domainGroup?: OntologyDomainGroup;
+  title?: string;
+  summary?: string;
+  attributes: Record<string, unknown>;
+  /** 교체 기준일(ISO). 기존 항목 valid_to 마감과 신규 항목 valid_from으로 연결 */
+  effectiveFrom?: string;
+  validTo?: string | null;
+  pinned?: boolean;
+  reason?: string;
+  actorId: string | null;
+  /** true면 즉시 verified 반영, false면 needs-review 제안 생성 */
+  directApply?: boolean;
+}
+
+export interface SupersedeEntityResult {
+  supersededEntityKey: string;
+  supersededValidTo: string;
+  createdEntity: OntologyEntityDetail;
 }
 
 export interface OntologyFacade {
@@ -100,12 +176,30 @@ export interface OntologyFacade {
   searchEntities(params: OntologySearchParams): Promise<CursorSlice<OntologyEntitySummary>>;
   analyzeImpact(entityKey: string, maxDepth?: number): Promise<ImpactReport>;
   getProjectContext(productEntityKey: string | null): Promise<ProjectOntologyBundle>;
+  /**
+   * 유효한 핵심(pinned=true) 항목 10~20줄 요약 지도를 반환합니다.
+   * 에이전트 시스템 컨텍스트에 상시 주입해 지식 존재 여부를 놓치지 않게 합니다.
+   */
+  getPinnedSummary(params?: { asOf?: string; limit?: number }): Promise<PinnedKnowledgeSummary>;
+  /**
+   * 주간 자동 점검용 중복·상충·만료 임박 후보를 조회합니다(자동 삭제 없음).
+   */
+  getReviewCandidates(params?: {
+    asOf?: string;
+    expiringWithinDays?: number;
+  }): Promise<KnowledgeReviewReport>;
   proposeChange(input: {
     entityKey: string;
     attributesPatch: Record<string, unknown>;
     reason: string;
     actorId: string;
+    /** knowledge.write 권한자의 직접 지시 시 true → 즉시 verified 반영(이력·롤백 동일 기록) */
+    directApply?: boolean;
+    pinned?: boolean;
+    validFrom?: string | null;
+    validTo?: string | null;
   }): Promise<{ entityKey: string; revisionNo: number; status: OntologyStatus }>;
+  supersedeEntity(input: SupersedeEntityInput): Promise<SupersedeEntityResult>;
   syncFromGitYaml(
     files: ReadonlyArray<{ filename: string; content: string }>,
     actorId: string | null,

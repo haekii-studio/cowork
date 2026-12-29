@@ -1,4 +1,5 @@
 import { apiRequest, buildQueryString } from "./http";
+import { resolveApiUrl } from "./host-connection";
 import type {
   AdminAppNavItemView,
   AppAuthMode,
@@ -9,8 +10,10 @@ import type {
   BuilderPluginToolsView,
   BuilderToolTestResultView,
   CatalogItemType,
+  CatalogSkillFileDetail,
   CatalogVisibility,
   FavoriteAppItemView,
+  IncomingSkillFileInput,
   InstallPluginResultView,
   McpAuditLogView,
   NotificationListView,
@@ -24,6 +27,7 @@ import type {
   PluginListParams,
   PluginListView,
   PluginPermissionMode,
+  PluginSkillFilesView,
   ProjectSnippets,
   ProjectView,
   RegisteredAppView,
@@ -31,6 +35,8 @@ import type {
   StorageDriver,
   TestMailResultView,
   TestStorageResultView,
+  UpdatePluginPayload,
+  UpsertPluginSkillFilePayload,
   WorkspaceSmtpView,
   WorkspaceStorageView,
 } from "./types";
@@ -74,6 +80,8 @@ export const appsApi = {
     requestedScopes?: OAuthScope[];
     allowedRoleIds?: string[];
     allowedGroupIds?: string[];
+    contentBody?: string | null;
+    files?: IncomingSkillFileInput[];
     installForOrg?: boolean;
     pinned?: boolean;
   }) =>
@@ -114,6 +122,8 @@ export const appsApi = {
       requestedScopes?: OAuthScope[];
       allowedRoleIds?: string[];
       allowedGroupIds?: string[];
+      contentBody?: string | null;
+      files?: IncomingSkillFileInput[];
     },
   ) =>
     apiRequest<RegisteredAppView>(`/api/v1/apps/${encodeURIComponent(slug)}`, {
@@ -272,6 +282,45 @@ export const pluginsApi = {
   get: (slug: string, itemType?: CatalogItemType) =>
     apiRequest<PluginDetailView>(
       `/api/v1/plugins/${encodeURIComponent(slug)}${buildQueryString({ itemType })}`,
+    ),
+  update: (slug: string, payload: UpdatePluginPayload) =>
+    apiRequest<InstallPluginResultView>(`/api/v1/plugins/${encodeURIComponent(slug)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  listSkillFiles: (slug: string, itemType?: CatalogItemType) =>
+    apiRequest<PluginSkillFilesView>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/files${buildQueryString({ itemType })}`,
+    ),
+  getSkillFile: (slug: string, relPath: string, itemType?: CatalogItemType) =>
+    apiRequest<CatalogSkillFileDetail>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/file${buildQueryString({
+        path: relPath,
+        itemType,
+      })}`,
+    ),
+  upsertSkillFile: (slug: string, payload: UpsertPluginSkillFilePayload) =>
+    apiRequest<CatalogSkillFileDetail>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/file`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    ),
+  deleteSkillFile: (slug: string, relPath: string, itemType?: CatalogItemType) =>
+    apiRequest<void>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/file${buildQueryString({
+        path: relPath,
+        itemType,
+      })}`,
+      { method: "DELETE" },
+    ),
+  getSkillFileRawUrl: (slug: string, relPath: string, itemType?: CatalogItemType) =>
+    resolveApiUrl(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/file/raw${buildQueryString({
+        path: relPath,
+        itemType,
+      })}`,
     ),
   install: (slug: string, payload?: { itemType?: CatalogItemType; pinned?: boolean }) =>
     apiRequest<InstallPluginResultView>(`/api/v1/plugins/${encodeURIComponent(slug)}/install`, {

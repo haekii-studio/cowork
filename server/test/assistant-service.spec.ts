@@ -370,7 +370,25 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         relatedDomains: [],
         relatedSecrets: [],
       }),
+      getPinnedSummary: async () => ({
+        asOf: now.toISOString(),
+        markdown: "",
+        items: [],
+        totalPinnedCount: 0,
+        truncated: false,
+      }),
+      getReviewCandidates: async () => ({
+        asOf: now.toISOString(),
+        expiringWithinDays: 14,
+        duplicates: [],
+        conflicts: [],
+        expiringSoon: [],
+        totalCount: 0,
+      }),
       proposeChange: proposeChangeSpy,
+      supersedeEntity: async () => {
+        throw new Error("not used in test");
+      },
       syncFromGitYaml: async () => ({ created: 0, updated: 0, warnings: [], entityKeys: [] }),
     };
 

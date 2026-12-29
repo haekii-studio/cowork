@@ -1,5 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
+import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
+import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AvatarArtStyle,
   ChatApprovalView,
@@ -158,6 +162,9 @@ export const MessageItemRow = memo(function MessageItemRow({
   onPreviewImage,
 }: MessageItemRowProps) {
   const toast = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [startingDm, setStartingDm] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -259,6 +266,75 @@ export const MessageItemRow = memo(function MessageItemRow({
     [toast],
   );
 
+  const speakerProfile: ProfileCardProfile = isAgent
+    ? {
+        kind: "agent",
+        id: message.senderBotId ?? message.senderName,
+        name: message.senderName,
+        roleLabel: "에이전트",
+        teamLabel: message.modelUsed
+          ? message.modelUsed.startsWith("local:")
+            ? `로컬 · ${message.modelUsed.slice("local:".length)}`
+            : message.modelUsed
+          : undefined,
+        status: "active",
+        avatarShape: message.senderAvatarShape,
+        avatarColor: message.senderAvatarColor,
+        avatarStyle: message.senderAvatarStyle,
+        avatarUrl: message.senderAvatarUrl,
+        avatarDominantColor: message.senderAvatarDominantColor,
+      }
+    : {
+        kind: "member",
+        id: message.senderUserId ?? message.senderName,
+        name: message.senderName,
+        isSelf: isMine,
+        status: "online",
+        avatarShape: message.senderAvatarShape,
+        avatarColor: message.senderAvatarColor,
+        avatarStyle: message.senderAvatarStyle,
+        avatarUrl: message.senderAvatarUrl,
+        avatarDominantColor: message.senderAvatarDominantColor,
+      };
+
+  const canStartSpeakerDm =
+    !isMine &&
+    ((isAgent && Boolean(message.senderBotId)) ||
+      (!isAgent && Boolean(message.senderUserId)));
+
+  const handleStartSpeakerDm = useCallback(() => {
+    if (startingDm || !canStartSpeakerDm) return;
+    setStartingDm(true);
+    const payload = isAgent
+      ? { kind: "bot_dm" as const, targetBotId: message.senderBotId! }
+      : { kind: "dm" as const, targetUserId: message.senderUserId! };
+    void coworkApi.messaging
+      .createOrOpenRoom(payload)
+      .then(async (room) => {
+        await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        await navigate({ to: "/messages/$roomId", params: { roomId: room.id } });
+      })
+      .catch((err) => {
+        toast.show({
+          title: "대화를 열지 못했어요",
+          description: err instanceof Error ? err.message : undefined,
+          color: "danger",
+        });
+      })
+      .finally(() => {
+        setStartingDm(false);
+      });
+  }, [
+    canStartSpeakerDm,
+    isAgent,
+    message.senderBotId,
+    message.senderUserId,
+    navigate,
+    queryClient,
+    startingDm,
+    toast,
+  ]);
+
   return (
     <div className="cowork-msg-row-wrap">
       {dateDividerLabel ? (
@@ -345,35 +421,53 @@ export const MessageItemRow = memo(function MessageItemRow({
                 >
                   {formatClockTime(message.createdAt)}
                 </time>
-              ) : isAgent ? (
-                <BotAvatar
-                  shape={message.senderAvatarShape}
-                  color={message.senderAvatarColor}
-                  avatarStyle={message.senderAvatarStyle}
-                  avatarUrl={message.senderAvatarUrl}
-                  dominantColor={message.senderAvatarDominantColor}
-                  size="s"
-                  className="!w-8 !h-8 !rounded-[9px]"
-                />
               ) : (
-                <UserAvatar
-                  seed={message.senderUserId ?? message.senderName}
-                  member={message.senderAvatarShape}
-                  avatarStyle={message.senderAvatarStyle}
-                  bgColor={message.senderAvatarColor}
-                  avatarUrl={message.senderAvatarUrl}
-                  dominantColor={message.senderAvatarDominantColor}
-                  size={32}
-                />
+                <ProfileCard
+                  profile={speakerProfile}
+                  placement="end"
+                  onMessage={canStartSpeakerDm ? handleStartSpeakerDm : undefined}
+                  messageLoading={startingDm}
+                  triggerClassName="rounded-[9px]"
+                >
+                  {isAgent ? (
+                    <BotAvatar
+                      shape={message.senderAvatarShape}
+                      color={message.senderAvatarColor}
+                      avatarStyle={message.senderAvatarStyle}
+                      avatarUrl={message.senderAvatarUrl}
+                      dominantColor={message.senderAvatarDominantColor}
+                      size="s"
+                      className="!w-8 !h-8 !rounded-[9px]"
+                    />
+                  ) : (
+                    <UserAvatar
+                      seed={message.senderUserId ?? message.senderName}
+                      member={message.senderAvatarShape}
+                      avatarStyle={message.senderAvatarStyle}
+                      bgColor={message.senderAvatarColor}
+                      avatarUrl={message.senderAvatarUrl}
+                      dominantColor={message.senderAvatarDominantColor}
+                      size={32}
+                    />
+                  )}
+                </ProfileCard>
               )}
             </div>
 
             <div className="min-w-0 flex-1">
               {!grouped ? (
                 <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                  <span className="text-[14px] font-semibold text-normal">
-                    {message.senderName}
-                  </span>
+                  <ProfileCard
+                    profile={speakerProfile}
+                    placement="bottom"
+                    onMessage={canStartSpeakerDm ? handleStartSpeakerDm : undefined}
+                    messageLoading={startingDm}
+                    triggerClassName="hover:underline"
+                  >
+                    <span className="text-[14px] font-semibold text-normal">
+                      {message.senderName}
+                    </span>
+                  </ProfileCard>
                   {isAgent ? (
                     <span className="cowork-ai-tag" aria-label="에이전트">
                       AI

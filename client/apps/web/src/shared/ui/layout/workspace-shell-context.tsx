@@ -13,6 +13,7 @@ export interface WorkspaceTopbarCrumb {
 }
 
 export interface WorkspaceTopbarMeta {
+  activeRoomId?: string | null;
   crumbs?: readonly WorkspaceTopbarCrumb[];
   rightPanelOpen?: boolean;
   rightPanelLabel?: string;

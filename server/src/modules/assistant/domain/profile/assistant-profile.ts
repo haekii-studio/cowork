@@ -8,6 +8,7 @@ import type {
   AssistantScope,
   BotRoutineConfig,
 } from "../../assistant.facade";
+import { SystemAgentsPolicy } from "./system-agents.policy";
 
 export class AssistantProfile {
   private static readonly MAX_NAME_LENGTH = 80;
@@ -192,6 +193,15 @@ export class AssistantProfile {
     });
   }
 
+  isSystemAgent(): boolean {
+    return (
+      this.scope === "org" &&
+      this.isDefault &&
+      (SystemAgentsPolicy.isSystemAgentId(this.id) ||
+        SystemAgentsPolicy.isSystemAgentHandle(this.handle))
+    );
+  }
+
   canBeReadBy(userId: string): boolean {
     if (this.deletedAt !== null) return false;
     if (this.scope === "org") return true;
@@ -329,7 +339,7 @@ export class AssistantProfile {
   }
 
   softDelete(now: Date): void {
-    if (this.scope === "personal" && this.isDefault) {
+    if ((this.scope === "personal" && this.isDefault) || this.isSystemAgent()) {
       throw new DomainRuleViolation("기본 에이전트는 삭제할 수 없습니다.");
     }
     this.assign({ deletedAt: now, updatedAt: now });

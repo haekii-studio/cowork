@@ -14,5 +14,7 @@ export {
   type BotTurnResult,
   type LlmProviderType,
   type RoomMemorySummary,
+  type SystemAgentsBundle,
 } from "./assistant.facade";
+export { SystemAgentsPolicy, type SystemAgentKind } from "./domain/profile/system-agents.policy";
 export { AssistantModule } from "./assistant.module";

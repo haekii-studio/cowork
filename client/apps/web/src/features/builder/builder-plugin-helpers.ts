@@ -10,7 +10,10 @@ export interface BuilderPluginStatusMeta {
  * 빌더 홈·목록에서 사용하는 플러그인 상태 도트/문구 매핑입니다.
  */
 export function getBuilderPluginStatus(
-  plugin: Pick<PluginSummaryView, "installStatus" | "installed" | "authMode" | "mcpUrl" | "sourceDisconnected">,
+  plugin: Pick<
+    PluginSummaryView,
+    "installStatus" | "installed" | "authMode" | "mcpUrl" | "sourceDisconnected"
+  >,
 ): BuilderPluginStatusMeta {
   if (plugin.installStatus === "pending_reapproval") {
     return {
@@ -55,7 +58,7 @@ export function getBuilderPluginStatus(
 }
 
 /**
- * 빌더 목록 행의 기능 요약 문자열(`인증 · 화면 · 도구 · 스킬`)을 생성합니다.
+ * 빌더 목록 행의 기능 요약 문자열(`인증 · 화면 · 도구 · 스킬 · 블록`)을 생성합니다.
  */
 export function getBuilderCapabilitySummary(
   plugin: Pick<PluginSummaryView, "authMode" | "hasUi" | "capabilities" | "itemType">,
@@ -149,6 +152,96 @@ export function estimateMarkdownTokens(body: string | null | undefined): number 
   const trimmed = body.trim();
   if (!trimmed) return 0;
   return Math.max(1, Math.round(trimmed.length / 2.8));
+}
+
+/**
+ * 바이트 크기를 읽기 쉬운 문자열로 변환합니다.
+ */
+export function formatByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * 스킬 참고 파일 상대 경로를 정규화합니다.
+ */
+export function normalizeSkillRelPath(input: string): string {
+  return input
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .replace(/^\.\//, "")
+    .replace(/\/+/g, "/");
+}
+
+/**
+ * 참고 파일 상대 경로의 안전성을 검증합니다.
+ */
+export function isValidSkillRefPath(relPath: string): boolean {
+  const normalized = normalizeSkillRelPath(relPath);
+  if (!normalized) return false;
+  if (normalized.toLowerCase() === "skill.md") return false;
+  const segments = normalized.split("/");
+  return segments.every((seg) => seg.length > 0 && seg !== "." && seg !== "..");
+}
+
+const TEXT_EXTENSIONS = new Set([
+  "md",
+  "mdx",
+  "txt",
+  "json",
+  "yaml",
+  "yml",
+  "toml",
+  "csv",
+  "tsv",
+  "xml",
+  "html",
+  "css",
+  "js",
+  "mjs",
+  "cjs",
+  "ts",
+  "tsx",
+  "jsx",
+  "py",
+  "sh",
+  "sql",
+  "svg",
+]);
+
+/**
+ * 업로드할 파일이 텍스트 파일인지 판별합니다.
+ */
+export function isTextSkillFile(fileName: string, mimeType: string): boolean {
+  if (mimeType.startsWith("text/")) return true;
+  if (
+    mimeType === "application/json" ||
+    mimeType === "application/xml" ||
+    mimeType === "application/javascript" ||
+    mimeType === "application/x-yaml" ||
+    mimeType === "image/svg+xml"
+  ) {
+    return true;
+  }
+  const ext = fileName.includes(".") ? fileName.split(".").pop()?.toLowerCase() ?? "" : "";
+  return TEXT_EXTENSIONS.has(ext);
+}
+
+/**
+ * 브라우저 File 객체를 Base64 본문으로 변환합니다.
+ */
+export async function readFileAsBase64(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
 }
 
 /**

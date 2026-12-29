@@ -366,6 +366,9 @@ export const ontologyEntities = pgTable(
     searchText: text("search_text").notNull().default(""),
     embedding: vector("embedding", { dimensions: 1536 }),
     currentRevisionNo: integer("current_revision_no").notNull().default(1),
+    validFrom: timestamp("valid_from", { withTimezone: true }),
+    validTo: timestamp("valid_to", { withTimezone: true }),
+    pinned: boolean("pinned").notNull().default(false),
     createdBy: uuid("created_by"),
     updatedBy: uuid("updated_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -382,6 +385,12 @@ export const ontologyEntities = pgTable(
     index("idx_ontology_entities_title_trgm")
       .using("gin", t.title.op("gin_trgm_ops"))
       .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_ontology_entities_validity")
+      .on(t.validFrom, t.validTo)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("idx_ontology_entities_pinned")
+      .on(t.pinned, t.domainGroup)
+      .where(sql`${t.deletedAt} IS NULL AND ${t.pinned} = true`),
   ],
 );
 

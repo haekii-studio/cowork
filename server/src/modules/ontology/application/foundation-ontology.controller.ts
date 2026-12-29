@@ -15,7 +15,7 @@ export class FoundationOntologyController {
   constructor(@Inject(OntologyService) private readonly service: OntologyService) {}
 
   @Get("entities")
-  @ApiOperation({ summary: "인앱용 레이어 1 온톨로지 엔티티 목록·검색 (Bearer ontology:read)" })
+  @ApiOperation({ summary: "인앱용 지식베이스 항목 목록·검색 (Bearer ontology:read)" })
   list(
     @ValidatedQuery(SearchOntologyQuery) query: SearchOntologyQuery,
   ): Promise<CursorSlice<OntologyEntitySummary>> {
@@ -24,13 +24,18 @@ export class FoundationOntologyController {
       namespace: query.namespace,
       domainGroup: query.domainGroup,
       status: query.status,
+      pinned: query.pinned,
+      asOf: query.asOf || undefined,
+      includeExpired: query.includeExpired,
+      includeScheduled: query.includeScheduled,
+      validity: query.validity,
       cursor: query.cursor || undefined,
       size: query.size,
     });
   }
 
   @Get("entities/:entityKey")
-  @ApiOperation({ summary: "인앱용 레이어 1 온톨로지 단건 상세 조회 (Bearer ontology:read)" })
+  @ApiOperation({ summary: "인앱용 지식베이스 단건 상세 조회 (Bearer ontology:read)" })
   getOne(@Param("entityKey") entityKey: string): Promise<OntologyEntityDetail> {
     return this.service.getDetailByKey(entityKey);
   }

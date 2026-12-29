@@ -60,6 +60,10 @@ export const coworkQueryKeys = {
     ["plugins", "detail", slug, itemType ?? "auto"] as const,
   pluginAgents: (slug: string, itemType?: CatalogItemType) =>
     ["plugins", "agents", slug, itemType ?? "auto"] as const,
+  pluginSkillFiles: (slug: string, itemType?: CatalogItemType) =>
+    ["plugins", "skill-files", slug, itemType ?? "auto"] as const,
+  pluginSkillFile: (slug: string, path: string, itemType?: CatalogItemType) =>
+    ["plugins", "skill-file", slug, itemType ?? "auto", path] as const,
   builderTools: (slug: string, itemType?: CatalogItemType | "core") =>
     ["builder", "tools", slug, itemType ?? "auto"] as const,
   adminNavApps: ["admin", "apps"] as const,

@@ -87,7 +87,7 @@ export class CatalogItemController {
     @Param("slug") slug: string,
     @ValidatedQuery(SkillFileQuery) query: SkillFileQuery,
   ): Promise<CatalogSkillFileDetail> {
-    return this.itemService.getSkillFile(slug, query.path);
+    return this.itemService.getSkillFile(slug, query.path, { itemType: query.itemType });
   }
 
   @Get("skills/:slug/file/raw")
@@ -98,7 +98,9 @@ export class CatalogItemController {
     @ValidatedQuery(SkillFileQuery) query: SkillFileQuery,
     @Res() reply: FastifyReply,
   ): Promise<void> {
-    const file = await this.itemService.getSkillFileRaw(slug, query.path);
+    const file = await this.itemService.getSkillFileRaw(slug, query.path, {
+      itemType: query.itemType,
+    });
     const filename = file.relPath.split("/").pop() ?? "file";
     const safeFilename = filename.replace(/["\\\r\n]/g, "_");
     const isPreviewableImage =

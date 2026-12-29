@@ -16,6 +16,7 @@ import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AppAuthMode,
+  AppCapability,
   CatalogItemType,
   CatalogVisibility,
   OAuthScope,
@@ -44,7 +45,7 @@ const CREATE_KIND_META: ReadonlyArray<{
   {
     id: "app",
     label: "앱 · 화면",
-    description: "UI · OAuth 2.0 SSO · MCP 연결",
+    description: "UI · OAuth 2.0 SSO · MCP · 스킬 통합 연결",
     icon: "buildings",
   },
   {
@@ -62,6 +63,8 @@ const CREATE_KIND_META: ReadonlyArray<{
 ];
 
 const DEFAULT_OAUTH_SCOPES: OAuthScope[] = ["identity:read", "notifications:write"];
+const DEFAULT_SKILL_BODY =
+  "# 스킬 개요\n\n이 스킬을 사용할 때 따를 절차와 규칙을 작성해 주세요.\n";
 
 /**
  * 빌더 전용 새 플러그인 생성 모달 (앱 · MCP 커넥터 · 스킬 3종 통합).
@@ -95,6 +98,7 @@ export function CreatePluginDialog({
   const [adminUrl, setAdminUrl] = useState("");
   const [appMcpUrl, setAppMcpUrl] = useState("");
   const [authMode, setAuthMode] = useState<AppAuthMode>("oauth");
+  const [includeSkill, setIncludeSkill] = useState(false);
   const [installForOrg, setInstallForOrg] = useState(true);
 
   // MCP 커넥터 전용 필드
@@ -102,10 +106,8 @@ export function CreatePluginDialog({
   const [endpointUrl, setEndpointUrl] = useState("");
   const [envKeysText, setEnvKeysText] = useState("");
 
-  // 스킬 전용 필드
-  const [skillBody, setSkillBody] = useState(
-    "# 스킬 개요\n\n이 스킬을 사용할 때 따를 절차와 규칙을 작성해 주세요.\n",
-  );
+  // 스킬 전용 필드 (앱 통합 스킬 초안 겸용)
+  const [skillBody, setSkillBody] = useState(DEFAULT_SKILL_BODY);
 
   const [formError, setFormError] = useState<string | null>(null);
   const navigatingRef = useRef(false);
@@ -128,11 +130,12 @@ export function CreatePluginDialog({
     setAdminUrl("");
     setAppMcpUrl("");
     setAuthMode("oauth");
+    setIncludeSkill(false);
     setInstallForOrg(true);
     setTransport("http");
     setEndpointUrl("");
     setEnvKeysText("");
-    setSkillBody("# 스킬 개요\n\n이 스킬을 사용할 때 따를 절차와 규칙을 작성해 주세요.\n");
+    setSkillBody(DEFAULT_SKILL_BODY);
     setFormError(null);
     setCreatedResult(null);
   };
@@ -176,6 +179,10 @@ export function CreatePluginDialog({
         if (!launchUrl.trim()) {
           throw new Error("실행 URL을 입력해 주세요.");
         }
+        const capabilities: AppCapability[] = ["ui"];
+        if (appMcpUrl.trim()) capabilities.push("mcp");
+        if (includeSkill) capabilities.push("skill");
+
         const res = await coworkApi.apps.register({
           slug: cleanSlug,
           title: cleanTitle,
@@ -187,7 +194,8 @@ export function CreatePluginDialog({
           mcpUrl: appMcpUrl.trim() ? appMcpUrl.trim() : null,
           authMode,
           requestedScopes: authMode === "oauth" ? DEFAULT_OAUTH_SCOPES : [],
-          capabilities: appMcpUrl.trim() ? ["ui", "mcp"] : ["ui"],
+          capabilities,
+          contentBody: includeSkill ? skillBody : undefined,
           installForOrg,
           pinned: installForOrg,
         });
@@ -304,7 +312,7 @@ export function CreatePluginDialog({
               size="xs"
               aria-label="닫기"
               onClick={handleClose}
-              className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+              className="w-8 h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
             >
               <Icon name="close" size={16} />
             </Button>
@@ -312,7 +320,8 @@ export function CreatePluginDialog({
 
           <Callout color="success" size="s">
             <p className="m-0 text-[13px]">
-              <strong>{createdResult.title}</strong> 플러그인이 준비되었어요. 상세 설정에서 구성 요소와 에이전트 연결을 마무리해 보세요.
+              <strong>{createdResult.title}</strong> 플러그인이 준비되었어요. 상세 설정에서 구성
+              요소와 에이전트 연결을 마무리해 보세요.
             </p>
           </Callout>
 
@@ -364,7 +373,7 @@ export function CreatePluginDialog({
               size="xs"
               aria-label="닫기"
               onClick={handleClose}
-              className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+              className="w-8 h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
             >
               <Icon name="close" size={16} />
             </Button>
@@ -516,6 +525,39 @@ export function CreatePluginDialog({
                   />
                   <span>생성 즉시 워크스페이스에 설치</span>
                 </label>
+              </div>
+
+              <div className="rounded-field bg-surface-lowered/70 p-3 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-normal m-0">
+                      스킬 · 지식 (SKILL.md) 포함
+                    </p>
+                    <p className="text-[12px] text-quiet m-0 mt-0.5">
+                      에이전트가 따를 절차서와 참고 파일을 이 앱 플러그인 안에 함께 담습니다.
+                    </p>
+                  </div>
+                  <Switch
+                    size="s"
+                    checked={includeSkill}
+                    onChange={(e) => setIncludeSkill(e.target.checked)}
+                    aria-label="스킬 · 지식 포함"
+                  />
+                </div>
+
+                {includeSkill ? (
+                  <Field label="SKILL.md 초안">
+                    <Textarea
+                      variant="outlined"
+                      size="m"
+                      resize="vertical"
+                      rows={5}
+                      value={skillBody}
+                      onChange={(e) => setSkillBody(e.target.value)}
+                      className="font-mono text-[12.5px] leading-[1.6]"
+                    />
+                  </Field>
+                ) : null}
               </div>
             </div>
           ) : null}
