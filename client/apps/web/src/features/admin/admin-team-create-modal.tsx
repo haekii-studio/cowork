@@ -96,6 +96,8 @@ export function AdminTeamCreateModal({
       }),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
       toast.show({ title: `'${created.name}' 팀을 만들었어요.`, color: "success" });
       onCreated?.(created);
       onClose();

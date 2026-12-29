@@ -194,6 +194,7 @@ function AdminTeamDetailPage() {
       setDraft(fresh);
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
       toast.show({ title: "변경 사항을 저장했어요.", color: "success" });
     },
     onError: (err) => {
@@ -212,6 +213,7 @@ function AdminTeamDetailPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
     },
     onError: (err) => {
       toast.show({
@@ -226,6 +228,7 @@ function AdminTeamDetailPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
       void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
       toast.show({ title: "팀을 삭제했어요.", color: "success" });
       setDeleteOpen(false);
       void navigate({ to: "/admin/teams" });

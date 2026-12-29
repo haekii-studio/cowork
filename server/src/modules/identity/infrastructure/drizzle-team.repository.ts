@@ -129,6 +129,32 @@ export class DrizzleTeamRepository implements TeamRepository {
       );
   }
 
+  async addMemberIfMissing(teamId: string, userId: string, isPrimary: boolean): Promise<void> {
+    if (!userId) return;
+    const existing = await this.tx
+      .current()
+      .select({ teamId: teamMembers.teamId })
+      .from(teamMembers)
+      .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
+      .limit(1);
+    if (existing.length > 0) return;
+
+    // 부분 유니크 인덱스(uq_team_members_primary_user)가 삭제된 팀 잔존 행과 충돌하지 않도록 먼저 해제합니다.
+    if (isPrimary) {
+      await this.tx
+        .current()
+        .update(teamMembers)
+        .set({ isPrimary: false })
+        .where(and(eq(teamMembers.userId, userId), eq(teamMembers.isPrimary, true)));
+    }
+
+    await this.tx
+      .current()
+      .insert(teamMembers)
+      .values({ teamId, userId, isPrimary })
+      .onConflictDoNothing();
+  }
+
   async replaceUserTeams(
     userId: string,
     teamIds: ReadonlyArray<string>,
