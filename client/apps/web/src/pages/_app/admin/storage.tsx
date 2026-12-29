@@ -128,8 +128,11 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
       coworkApi.storage.test({
         driver: draft.driver,
         bucket: draft.bucket,
+        region: draft.region,
         endpoint: draft.endpoint,
         accessKeyId: draft.accessKeyId,
+        secretAccessKey: secretKey.length > 0 ? secretKey : undefined,
+        pathStyle: draft.pathStyle,
       }),
     onSuccess: (res) => {
       setTestFeedback(res);
@@ -200,7 +203,8 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   setDraft((prev) => ({
                     ...prev,
                     driver: option.id,
-                    pathStyle: option.id === "custom" ? true : prev.pathStyle,
+                    pathStyle:
+                      option.id === "r2" || option.id === "custom" ? true : prev.pathStyle,
                   }));
                   setTestFeedback(null);
                 }}
@@ -389,7 +393,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="text-[13px] font-medium text-normal">Path-style 주소 사용</span>
                 <span className="text-[12.5px] leading-4 text-quiet">
-                  버킷 이름을 경로에 포함해요. 사내 MinIO 연결 시 켜세요.
+                  버킷 이름을 경로에 포함해요. Cloudflare R2 · 사내 MinIO 연결 시 켜세요.
                 </span>
               </div>
               <CoworkToggle

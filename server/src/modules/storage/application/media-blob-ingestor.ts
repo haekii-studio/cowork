@@ -10,7 +10,7 @@ import {
   type ImageVariantDigest,
 } from "../domain/image-processor.port";
 import { StorageAttachment } from "../domain/storage-attachment";
-import { StorageBlob } from "../domain/storage-blob";
+import { StorageBlob, type StorageDriver } from "../domain/storage-blob";
 import {
   STORAGE_BLOB_REPOSITORY_TOKEN,
   type StorageBlobRepository,
@@ -37,10 +37,14 @@ export class MediaBlobIngestor {
   async ingest(input: IngestMediaInput): Promise<IngestedMediaBlob> {
     // 1. 원본 바이너리 CAS 기록은 DB 트랜잭션 밖에서 수행합니다.
     const storedOriginal = await this.blobStorage.putBlob(input.buffer);
+    const activeDriver: StorageDriver = storedOriginal.storageDriver ?? "local_cas";
 
     // 2. 동일 해시 블롭이 이미 존재하고 분석까지 마쳤다면 이미지 재인코딩을 생략합니다.
     const existing = await this.tx.inReadTx(async () => {
-      const blob = await this.blobRepo.findActiveBlobByChecksum("local_cas", storedOriginal.sha256);
+      const blob = await this.blobRepo.findActiveBlobByChecksum(
+        activeDriver,
+        storedOriginal.sha256,
+      );
       if (!blob) return null;
       const variants = await this.blobRepo.listVariantsByBlobId(blob.id);
       return { blob, variants };
@@ -58,6 +62,7 @@ export class MediaBlobIngestor {
 
     const storedVariants: Array<{
       variationDigest: ImageVariantDigest;
+      storageDriver: StorageDriver;
       storageKey: string;
       mimeType: "image/webp";
       sizeBytes: number;
@@ -70,6 +75,7 @@ export class MediaBlobIngestor {
         const storedVar = await this.blobStorage.putBlob(variant.buffer);
         storedVariants.push({
           variationDigest: variant.variationDigest,
+          storageDriver: storedVar.storageDriver ?? activeDriver,
           storageKey: storedVar.sha256,
           mimeType: variant.mimeType,
           sizeBytes: storedVar.sizeBytes,
@@ -83,12 +89,12 @@ export class MediaBlobIngestor {
 
     // 4. DB 트랜잭션 안에서 storage_blobs · storage_blob_variants · storage_attachments를 원자적으로 반영합니다.
     const persisted = await this.tx.inWriteTx(async () => {
-      let blob = await this.blobRepo.findActiveBlobByChecksum("local_cas", storedOriginal.sha256);
+      let blob = await this.blobRepo.findActiveBlobByChecksum(activeDriver, storedOriginal.sha256);
 
       if (!blob) {
         blob = StorageBlob.create({
           id: crypto.randomUUID(),
-          storageDriver: "local_cas",
+          storageDriver: activeDriver,
           storageKey: storedOriginal.sha256,
           checksumSha256: storedOriginal.sha256,
           fileName: input.fileName,
@@ -116,7 +122,7 @@ export class MediaBlobIngestor {
           id: crypto.randomUUID(),
           blobId: blob.id,
           variationDigest: variant.variationDigest,
-          storageDriver: "local_cas",
+          storageDriver: variant.storageDriver,
           storageKey: variant.storageKey,
           mimeType: variant.mimeType,
           sizeBytes: variant.sizeBytes,

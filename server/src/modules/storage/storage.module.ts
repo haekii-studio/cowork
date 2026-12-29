@@ -17,6 +17,8 @@ import { DrizzleAppFileRepository } from "./infrastructure/drizzle-app-file.repo
 import { DrizzleStorageBlobRepository } from "./infrastructure/drizzle-storage-blob.repository";
 import { DrizzleStorageSettingsRepository } from "./infrastructure/drizzle-storage-settings.repository";
 import { LocalCasBlobStorage } from "./infrastructure/local-cas-blob.storage";
+import { RoutingBlobStorage } from "./infrastructure/routing-blob.storage";
+import { S3SigV4Client } from "./infrastructure/s3-sigv4-client";
 import { SharpImageProcessor } from "./infrastructure/sharp-image.processor";
 import { STORAGE_FACADE_TOKEN } from "./storage.facade";
 
@@ -24,7 +26,10 @@ import { STORAGE_FACADE_TOKEN } from "./storage.facade";
   imports: [IdentityModule],
   controllers: [FoundationFilesController, StorageSettingsController, AvatarMediaController],
   providers: [
-    { provide: BLOB_STORAGE_TOKEN, useClass: LocalCasBlobStorage },
+    LocalCasBlobStorage,
+    S3SigV4Client,
+    RoutingBlobStorage,
+    { provide: BLOB_STORAGE_TOKEN, useExisting: RoutingBlobStorage },
     { provide: IMAGE_PROCESSOR_TOKEN, useClass: SharpImageProcessor },
     { provide: STORAGE_BLOB_REPOSITORY_TOKEN, useClass: DrizzleStorageBlobRepository },
     { provide: STORAGE_SETTINGS_REPOSITORY_TOKEN, useClass: DrizzleStorageSettingsRepository },
