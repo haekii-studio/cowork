@@ -1,8 +1,7 @@
 {
   "mcpServers": {
     "cowork": {
-      "type": "http",
-      "url": "https://cowork.example.com/mcp"
+      "serverUrl": "https://cowork.example.com/mcp"
     }
   }
 }
