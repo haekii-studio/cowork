@@ -373,6 +373,7 @@ export const CoworkChatComposerEditor = forwardRef<DenChatComposerHandle, Cowork
           const files = Array.from(event.clipboardData?.files ?? []);
           if (files.length > 0 && onPasteFiles) {
             event.preventDefault();
+            event.stopPropagation();
             onPasteFiles(files);
             return true;
           }

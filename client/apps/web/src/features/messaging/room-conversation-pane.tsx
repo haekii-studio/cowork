@@ -453,6 +453,7 @@ export function RoomConversationPane({
   const { getRootProps, getInputProps, isDragActive, open: openFilePicker } = useDropzone({
     noClick: true,
     noKeyboard: true,
+    noPaste: true,
     onDrop: (accepted) => {
       void enqueueFiles(accepted);
     },
