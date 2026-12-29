@@ -39,8 +39,8 @@ export class SchedulesService {
   ) {}
 
   async listSchedules(principal: AuthPrincipal, roomId: string): Promise<BotScheduleView[]> {
-    await this.assertRoomMember(roomId, principal.userId);
-    const schedules = await this.tx.inReadTx(() => this.scheduleRepo.listByRoom(roomId));
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
+    const schedules = await this.tx.inReadTx(() => this.scheduleRepo.listByRoom(resolvedRoomId));
     const bots = await this.assistant.findBotsByIds(schedules.map((s) => s.botId));
     return schedules.map((s) =>
       this.presenter.toScheduleView(s, bots.get(s.botId)?.name ?? "Cowork 봇"),
@@ -55,15 +55,16 @@ export class SchedulesService {
     const { room, activeMembers } = await this.tx.inReadTx(async () => {
       const foundRoom = await this.roomRepo.findById(roomId);
       const membership = foundRoom
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(foundRoom.id, principal.userId)
         : null;
       if (!foundRoom || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
-      const members = await this.roomRepo.listActiveMembers(roomId);
+      const members = await this.roomRepo.listActiveMembers(foundRoom.id);
       return { room: foundRoom, activeMembers: members };
     });
 
+    const resolvedRoomId = room.id;
     const roomBotIds = activeMembers
       .filter((m) => m.memberType === "bot" && m.botId)
       .map((m) => m.botId!);
@@ -82,7 +83,7 @@ export class SchedulesService {
 
     const schedule = BotSchedule.create({
       id: crypto.randomUUID(),
-      roomId,
+      roomId: resolvedRoomId,
       botId: bot.id,
       ownerUserId: principal.userId,
       title: body.title,
@@ -103,7 +104,7 @@ export class SchedulesService {
       .map((m) => m.userId!);
     this.broker.publishToUsers(memberUserIds, {
       type: "schedule.updated",
-      roomId,
+      roomId: resolvedRoomId,
       schedule: view,
     });
     return view;
@@ -115,9 +116,9 @@ export class SchedulesService {
     scheduleId: string,
     body: UpdateBotScheduleRequest,
   ): Promise<BotScheduleView> {
-    await this.assertRoomMember(roomId, principal.userId);
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
     const schedule = await this.tx.inReadTx(() => this.scheduleRepo.findById(scheduleId));
-    if (!schedule || schedule.roomId !== roomId) {
+    if (!schedule || schedule.roomId !== resolvedRoomId) {
       throw new BusinessException(MessagingErrorCode.SCHEDULE_NOT_FOUND);
     }
     if (
@@ -141,14 +142,14 @@ export class SchedulesService {
 
     const memberUserIds = await this.tx.inWriteTx(async () => {
       await this.scheduleRepo.save(schedule);
-      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+      return this.roomRepo.listActiveUserIdsInRoom(resolvedRoomId);
     });
 
     const bots = await this.assistant.findBotsByIds([schedule.botId]);
     const view = this.presenter.toScheduleView(schedule, bots.get(schedule.botId)?.name ?? "Cowork 봇");
     this.broker.publishToUsers(memberUserIds, {
       type: "schedule.updated",
-      roomId,
+      roomId: resolvedRoomId,
       schedule: view,
     });
     return view;
@@ -159,9 +160,9 @@ export class SchedulesService {
     roomId: string,
     scheduleId: string,
   ): Promise<void> {
-    await this.assertRoomMember(roomId, principal.userId);
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
     const schedule = await this.tx.inReadTx(() => this.scheduleRepo.findById(scheduleId));
-    if (!schedule || schedule.roomId !== roomId) {
+    if (!schedule || schedule.roomId !== resolvedRoomId) {
       throw new BusinessException(MessagingErrorCode.SCHEDULE_NOT_FOUND);
     }
     if (
@@ -175,12 +176,12 @@ export class SchedulesService {
     schedule.softDelete(this.clock.now());
     const memberUserIds = await this.tx.inWriteTx(async () => {
       await this.scheduleRepo.save(schedule);
-      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+      return this.roomRepo.listActiveUserIdsInRoom(resolvedRoomId);
     });
 
     this.broker.publishToUsers(memberUserIds, {
       type: "schedule.deleted",
-      roomId,
+      roomId: resolvedRoomId,
       scheduleId: schedule.id,
     });
   }
@@ -190,9 +191,9 @@ export class SchedulesService {
     roomId: string,
     scheduleId: string,
   ): Promise<{ schedule: BotScheduleView; message: ChatMessageView | null }> {
-    await this.assertRoomMember(roomId, principal.userId);
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
     const schedule = await this.tx.inReadTx(() => this.scheduleRepo.findById(scheduleId));
-    if (!schedule || schedule.roomId !== roomId) {
+    if (!schedule || schedule.roomId !== resolvedRoomId) {
       throw new BusinessException(MessagingErrorCode.SCHEDULE_NOT_FOUND);
     }
 
@@ -206,25 +207,29 @@ export class SchedulesService {
     schedule.recordManualRunResult({ status: "ok", now: this.clock.now() });
     const memberUserIds = await this.tx.inWriteTx(async () => {
       await this.scheduleRepo.save(schedule);
-      return this.roomRepo.listActiveUserIdsInRoom(roomId);
+      return this.roomRepo.listActiveUserIdsInRoom(resolvedRoomId);
     });
 
     const bots = await this.assistant.findBotsByIds([schedule.botId]);
     const view = this.presenter.toScheduleView(schedule, bots.get(schedule.botId)?.name ?? "Cowork 봇");
     this.broker.publishToUsers(memberUserIds, {
       type: "schedule.updated",
-      roomId,
+      roomId: resolvedRoomId,
       schedule: view,
     });
     return { schedule: view, message };
   }
 
-  private async assertRoomMember(roomId: string, userId: string): Promise<void> {
-    const membership = await this.tx.inReadTx(() =>
-      this.roomRepo.findActiveUserMember(roomId, userId),
-    );
-    if (!membership) {
+  private async assertRoomMember(roomId: string, userId: string): Promise<string> {
+    const resolvedRoomId = await this.tx.inReadTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      if (!room) return null;
+      const membership = await this.roomRepo.findActiveUserMember(room.id, userId);
+      return membership ? room.id : null;
+    });
+    if (!resolvedRoomId) {
       throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
     }
+    return resolvedRoomId;
   }
 }

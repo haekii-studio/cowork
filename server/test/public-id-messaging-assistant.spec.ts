@@ -19,17 +19,27 @@ import { Role } from "../src/modules/identity/domain/role/role";
 import type { RoleRepository } from "../src/modules/identity/domain/role/role.repository";
 import type { UserRepository } from "../src/modules/identity/domain/user/user.repository";
 import { SYSTEM_ROLE_IDS } from "../src/modules/identity/domain/role/permission-key";
+import { ApprovalsService } from "../src/modules/messaging/application/approvals/approvals.service";
+import { MessagesService } from "../src/modules/messaging/application/messages/messages.service";
 import type { MessagingQuery } from "../src/modules/messaging/application/messaging.query";
+import { RoomMemoriesService } from "../src/modules/messaging/application/rooms/room-memories.service";
 import { RoomsService } from "../src/modules/messaging/application/rooms/rooms.service";
 import { MessagingPresenter } from "../src/modules/messaging/application/runtime/messaging-presenter";
+import { SchedulesService } from "../src/modules/messaging/application/schedules/schedules.service";
+import { ChatApproval } from "../src/modules/messaging/domain/approval/chat-approval";
 import type { ChatApprovalRepository } from "../src/modules/messaging/domain/approval/chat-approval.repository";
+import { ChatMessage } from "../src/modules/messaging/domain/message/chat-message";
 import type { ChatMessageRepository } from "../src/modules/messaging/domain/message/chat-message.repository";
 import type { RealtimeBrokerPort } from "../src/modules/messaging/domain/ports/realtime-broker.port";
 import { ChatRoom } from "../src/modules/messaging/domain/room/chat-room";
-import type { ChatRoomMember } from "../src/modules/messaging/domain/room/chat-room-member";
+import { ChatRoomMember } from "../src/modules/messaging/domain/room/chat-room-member";
 import type { ChatRoomRepository } from "../src/modules/messaging/domain/room/chat-room.repository";
+import { BotSchedule } from "../src/modules/messaging/domain/schedule/bot-schedule";
+import type { BotScheduleRepository } from "../src/modules/messaging/domain/schedule/bot-schedule.repository";
 import { DrizzleChatRoomRepository } from "../src/modules/messaging/infrastructure/drizzle-chat-room.repository";
 import { DrizzleMessagingQuery } from "../src/modules/messaging/infrastructure/drizzle-messaging.query";
+import type { NotificationsFacade } from "../src/modules/notifications";
+import type { StorageFacade } from "../src/modules/storage";
 
 const NOW = new Date("2026-12-29T08:30:00.000Z");
 
@@ -507,5 +517,228 @@ describe("messaging·assistant public_id 듀얼 리드 및 삭제 봇 목록 정
         err instanceof BusinessException &&
         err.errorCode === IdentityErrorCode.INVALID_FALLBACK_ROLE,
     );
+  });
+
+  it("MessagesService·ApprovalsService·SchedulesService·RoomMemoriesService는 publicId 호출 시 내부 UUID(room.id)로 모든 FK 조회·저장·이벤트를 처리한다", async () => {
+    const room = ChatRoom.createGroup({
+      id: "22222222-2222-4222-8222-222222222222",
+      publicId: "RmSvc1234567",
+      name: "협업 채널",
+      createdByUserId: OWNER.userId,
+      now: NOW,
+    });
+    const member = ChatRoomMember.createUser({
+      id: "66666666-6666-4666-8666-666666666666",
+      roomId: room.id,
+      userId: OWNER.userId,
+      role: "owner",
+      now: NOW,
+    });
+    const message = ChatMessage.create({
+      id: "88888888-8888-4888-8888-888888888888",
+      roomId: room.id,
+      seq: 1,
+      senderType: "user",
+      senderUserId: OWNER.userId,
+      messageKind: "text",
+      bodyText: "원문",
+      now: NOW,
+    });
+    const schedule = BotSchedule.create({
+      id: "99999999-9999-4999-8999-999999999999",
+      roomId: room.id,
+      botId: "55555555-5555-4555-8555-555555555555",
+      ownerUserId: OWNER.userId,
+      title: "점검",
+      prompt: "상태 확인",
+      scheduleKind: "once",
+      runAt: new Date(NOW.getTime() + 60_000),
+      timezone: "Asia/Seoul",
+      enabled: true,
+      notifyOnComplete: true,
+      now: NOW,
+    });
+    const approval = ChatApproval.createPending({
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      roomId: room.id,
+      botId: null,
+      requestedByUserId: OWNER.userId,
+      toolName: "channel_update_info",
+      title: "채널 이름 변경",
+      summary: "요약",
+      toolArgs: { roomId: room.publicId, name: "새 협업 채널" },
+      now: NOW,
+    });
+
+    const recordedRoomIds: string[] = [];
+    const publishedRoomIds: string[] = [];
+    const assertInternalRoomId = (id: string) => {
+      recordedRoomIds.push(id);
+      if (id !== room.id) {
+        throw new Error(`Expected internal UUID ${room.id}, got ${id}`);
+      }
+    };
+
+    const roomRepo: ChatRoomRepository = {
+      findById: async (id) => (id === room.publicId || id === room.id ? room : null),
+      findByDirectKey: async () => null,
+      saveRoom: async () => {},
+      deleteRoom: async (id) => assertInternalRoomId(id),
+      deleteBotDmRoomsByBotId: async () => [],
+      allocateNextSeq: async (id) => {
+        assertInternalRoomId(id);
+        return room.lastSeq + 1;
+      },
+      listActiveMembers: async (id) => {
+        assertInternalRoomId(id);
+        return [member];
+      },
+      findActiveUserMember: async (id, userId) => {
+        assertInternalRoomId(id);
+        return userId === OWNER.userId ? member : null;
+      },
+      findActiveBotMember: async (id) => {
+        assertInternalRoomId(id);
+        return null;
+      },
+      findMemberById: async () => member,
+      listActiveUserIdsInRoom: async (id) => {
+        assertInternalRoomId(id);
+        return [OWNER.userId];
+      },
+      saveMember: async (m) => assertInternalRoomId(m.roomId),
+      saveMembers: async (list) => list.forEach((m) => assertInternalRoomId(m.roomId)),
+    };
+    const messageRepo = {
+      findMessageByClientId: async (id: string) => {
+        assertInternalRoomId(id);
+        return null;
+      },
+      findMessageById: async () => message,
+      findAttachmentsByIds: async (id: string) => {
+        assertInternalRoomId(id);
+        return [];
+      },
+      bindAttachmentsToMessage: async (id: string) => assertInternalRoomId(id),
+      listAttachmentsByMessageId: async () => [],
+      saveMessage: async (m: ChatMessage) => assertInternalRoomId(m.roomId),
+      toggleReaction: async () => {},
+      listReactionsForMessage: async () => [],
+    } as unknown as ChatMessageRepository;
+    const scheduleRepo = {
+      listByRoom: async (id: string) => {
+        assertInternalRoomId(id);
+        return [schedule];
+      },
+      findById: async () => schedule,
+      save: async (s: BotSchedule) => assertInternalRoomId(s.roomId),
+    } as unknown as BotScheduleRepository;
+    const approvalRepo = {
+      findById: async () => approval,
+      save: async () => {},
+    } as unknown as ChatApprovalRepository;
+    const broker: RealtimeBrokerPort = {
+      registerConnection: () => {},
+      unregisterConnection: () => {},
+      disconnectSession: () => {},
+      publishToUser: (_u, event) => {
+        if (typeof event.roomId === "string") publishedRoomIds.push(event.roomId);
+      },
+      publishToUsers: (_u, event) => {
+        if (typeof event.roomId === "string") publishedRoomIds.push(event.roomId);
+      },
+      getConnectedUserCount: () => 0,
+    };
+    const identity = {
+      findUsersByIds: async () => new Map(),
+      listActiveUsers: async () => [],
+    } as unknown as IdentityFacade;
+    const assistant = {
+      findBotsByIds: async () => new Map<string, BotSummary>(),
+      listAccessibleBots: async () => [],
+      listRoomMemories: async (id: string) => {
+        assertInternalRoomId(id);
+        return [];
+      },
+      deleteRoomMemory: async (id: string) => {
+        assertInternalRoomId(id);
+        return true;
+      },
+    } as unknown as AssistantFacade;
+    const presenter = new MessagingPresenter(identity, assistant);
+    const tx: TxManager = {
+      inReadTx: async (fn) => fn(),
+      inWriteTx: async (fn) => fn(),
+      current: () => {
+        throw new Error("unused");
+      },
+    };
+    const clock = { now: () => NOW };
+
+    const messagesService = new MessagesService(
+      roomRepo,
+      messageRepo,
+      approvalRepo,
+      {} as MessagingQuery,
+      {} as StorageFacade,
+      broker,
+      { send: async () => {} } as unknown as NotificationsFacade,
+      { triggerReplyInBackground: () => {} } as never,
+      presenter,
+      tx,
+      clock,
+    );
+    await messagesService.sendMessage(OWNER, room.publicId, {
+      bodyText: "안녕하세요",
+      attachmentIds: [],
+      mentions: [],
+    });
+    await messagesService.editMessage(OWNER, room.publicId, message.id, {
+      bodyText: "수정됨",
+      mentions: [],
+    });
+    await messagesService.toggleReaction(OWNER, room.publicId, message.id, { emoji: "👍" });
+    await messagesService.deleteMessage(OWNER, room.publicId, message.id);
+
+    const approvalsService = new ApprovalsService(
+      approvalRepo,
+      roomRepo,
+      {} as never,
+      {} as never,
+      broker,
+      presenter,
+      tx,
+      clock,
+      undefined,
+      assistant,
+      identity,
+    );
+    const decided = await approvalsService.decideApproval(OWNER, approval.id, {
+      decision: "approve",
+    });
+    expect(decided.status).toBe("executed");
+
+    const schedulesService = new SchedulesService(
+      scheduleRepo,
+      roomRepo,
+      assistant,
+      {} as never,
+      broker,
+      presenter,
+      tx,
+      clock,
+    );
+    await schedulesService.listSchedules(OWNER, room.publicId);
+    await schedulesService.updateSchedule(OWNER, room.publicId, schedule.id, { title: "점검2" });
+    await schedulesService.deleteSchedule(OWNER, room.publicId, schedule.id);
+
+    const memoriesService = new RoomMemoriesService(roomRepo, assistant, tx);
+    await memoriesService.list(OWNER, room.publicId);
+    await memoriesService.remove(OWNER, room.publicId, "mem-1");
+
+    expect(recordedRoomIds.length).toBeGreaterThan(10);
+    expect(recordedRoomIds.every((id) => id === room.id)).toBe(true);
+    expect(publishedRoomIds.length).toBeGreaterThan(5);
+    expect(publishedRoomIds.every((id) => id === room.id)).toBe(true);
   });
 });

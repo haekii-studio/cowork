@@ -274,15 +274,15 @@ export class ApprovalsService {
             )
           : [];
       const now = this.clock.now();
-      const { addedCount, notifyUserIds } = await this.tx.inWriteTx(async () => {
+      const { resolvedRoomId, addedCount, notifyUserIds } = await this.tx.inWriteTx(async () => {
         const room = await this.roomRepo.findById(targetRoomId);
         const actorMember = room
-          ? await this.roomRepo.findActiveUserMember(targetRoomId, principal.userId)
+          ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
           : null;
         if (!room || !actorMember || room.kind !== "group") {
           throw new Error("초대할 그룹 채널을 찾을 수 없거나 권한이 없습니다.");
         }
-        const existing = await this.roomRepo.listActiveMembers(targetRoomId);
+        const existing = await this.roomRepo.listActiveMembers(room.id);
         const existingUsers = new Set(existing.map((m) => m.userId).filter(Boolean));
         const existingBots = new Set(existing.map((m) => m.botId).filter(Boolean));
         const toInsert: ChatRoomMember[] = [];
@@ -291,7 +291,7 @@ export class ApprovalsService {
           toInsert.push(
             ChatRoomMember.createUser({
               id: crypto.randomUUID(),
-              roomId: targetRoomId,
+              roomId: room.id,
               userId: u.id,
               role: "member",
               now,
@@ -303,7 +303,7 @@ export class ApprovalsService {
           toInsert.push(
             ChatRoomMember.createBot({
               id: crypto.randomUUID(),
-              roomId: targetRoomId,
+              roomId: room.id,
               botId: b.id,
               now,
             }),
@@ -312,20 +312,20 @@ export class ApprovalsService {
         if (toInsert.length > 0) {
           await this.roomRepo.saveMembers(toInsert);
         }
-        const userIds = await this.roomRepo.listActiveUserIdsInRoom(targetRoomId);
-        return { addedCount: toInsert.length, notifyUserIds: userIds };
+        const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+        return { resolvedRoomId: room.id, addedCount: toInsert.length, notifyUserIds: userIds };
       });
-      this.broker.publishToUsers(notifyUserIds, { type: "room.updated", roomId: targetRoomId });
+      this.broker.publishToUsers(notifyUserIds, { type: "room.updated", roomId: resolvedRoomId });
       return `채널에 ${addedCount}명의 멤버/에이전트 초대 완료`;
     }
 
     if (approval.toolName === "channel_update_info") {
       const targetRoomId = String(args.roomId ?? approval.roomId).trim();
       const now = this.clock.now();
-      const { updatedName, notifyUserIds } = await this.tx.inWriteTx(async () => {
+      const { resolvedRoomId, updatedName, notifyUserIds } = await this.tx.inWriteTx(async () => {
         const room = await this.roomRepo.findById(targetRoomId);
         const actorMember = room
-          ? await this.roomRepo.findActiveUserMember(targetRoomId, principal.userId)
+          ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
           : null;
         if (!room || !actorMember || room.kind !== "group") {
           throw new Error("대상 그룹 채널을 찾을 수 없습니다.");
@@ -341,10 +341,10 @@ export class ApprovalsService {
           now,
         });
         await this.roomRepo.saveRoom(room);
-        const userIds = await this.roomRepo.listActiveUserIdsInRoom(targetRoomId);
-        return { updatedName: room.name, notifyUserIds: userIds };
+        const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+        return { resolvedRoomId: room.id, updatedName: room.name, notifyUserIds: userIds };
       });
-      this.broker.publishToUsers(notifyUserIds, { type: "room.updated", roomId: targetRoomId });
+      this.broker.publishToUsers(notifyUserIds, { type: "room.updated", roomId: resolvedRoomId });
       return `채널 정보 변경 완료 (#${updatedName})`;
     }
 

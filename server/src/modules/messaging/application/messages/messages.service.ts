@@ -150,17 +150,21 @@ export class MessagesService {
     const writeResult = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
+      const resolvedRoomId = room.id;
 
       if (body.clientMsgId) {
-        const duplicate = await this.messageRepo.findMessageByClientId(roomId, body.clientMsgId);
+        const duplicate = await this.messageRepo.findMessageByClientId(
+          resolvedRoomId,
+          body.clientMsgId,
+        );
         if (duplicate) {
           const existingAtts = await this.messageRepo.findAttachmentsByIds(
-            roomId,
+            resolvedRoomId,
             body.attachmentIds,
           );
           return {
@@ -169,7 +173,7 @@ export class MessagesService {
             message: duplicate,
             attachments: existingAtts.filter((a) => a.messageId === duplicate.id),
             replyTarget: null as ChatMessage | null,
-            activeMembers: await this.roomRepo.listActiveMembers(roomId),
+            activeMembers: await this.roomRepo.listActiveMembers(resolvedRoomId),
           };
         }
       }
@@ -178,7 +182,7 @@ export class MessagesService {
         ? await this.messageRepo.findMessageById(body.replyToMessageId)
         : null;
       // 다른 대화방(예: 타인의 개인 봇 방) 메시지를 답장으로 인용해 원문이 유출되는 IDOR를 차단합니다.
-      if (body.replyToMessageId && (!replyTarget || replyTarget.roomId !== roomId)) {
+      if (body.replyToMessageId && (!replyTarget || replyTarget.roomId !== resolvedRoomId)) {
         throw new BusinessException(
           MessagingErrorCode.MESSAGE_NOT_FOUND,
           "답장 대상 메시지를 이 대화방에서 찾을 수 없습니다.",
@@ -187,15 +191,15 @@ export class MessagesService {
 
       const attachments =
         body.attachmentIds.length > 0
-          ? (await this.messageRepo.findAttachmentsByIds(roomId, body.attachmentIds)).filter(
+          ? (await this.messageRepo.findAttachmentsByIds(resolvedRoomId, body.attachmentIds)).filter(
               (a) => a.messageId === null,
             )
           : [];
 
-      const seq = await this.roomRepo.allocateNextSeq(roomId);
+      const seq = await this.roomRepo.allocateNextSeq(resolvedRoomId);
       const message = ChatMessage.create({
         id: crypto.randomUUID(),
-        roomId,
+        roomId: resolvedRoomId,
         seq,
         clientMsgId: body.clientMsgId ?? null,
         senderType: "user",
@@ -212,7 +216,7 @@ export class MessagesService {
       await this.messageRepo.saveMessage(message);
       if (attachments.length > 0) {
         await this.messageRepo.bindAttachmentsToMessage(
-          roomId,
+          resolvedRoomId,
           attachments.map((a) => a.id),
           message.id,
         );
@@ -226,7 +230,7 @@ export class MessagesService {
       membership.markRead(seq);
       await this.roomRepo.saveMember(membership);
 
-      const activeMembers = await this.roomRepo.listActiveMembers(roomId);
+      const activeMembers = await this.roomRepo.listActiveMembers(resolvedRoomId);
 
       return {
         duplicate: false,
@@ -238,6 +242,7 @@ export class MessagesService {
       };
     });
 
+    const resolvedRoomId = writeResult.room.id;
     const userIds = [
       principal.userId,
       ...(writeResult.replyTarget?.senderUserId ? [writeResult.replyTarget.senderUserId] : []),
@@ -281,7 +286,7 @@ export class MessagesService {
 
     this.broker.publishToUsers(memberUserIds, {
       type: "message.created",
-      roomId,
+      roomId: resolvedRoomId,
       message: view,
     });
 
@@ -301,7 +306,7 @@ export class MessagesService {
       const targetBotId = writeResult.room.primaryBotId ?? activeBotIds[0];
       if (targetBotId) {
         this.botOrchestrator.triggerReplyInBackground({
-          roomId,
+          roomId: resolvedRoomId,
           botId: targetBotId,
           actor: actorSummary,
           triggerType: "dm",
@@ -328,7 +333,7 @@ export class MessagesService {
       });
       for (const trigger of triggers) {
         this.botOrchestrator.triggerReplyInBackground({
-          roomId,
+          roomId: resolvedRoomId,
           botId: trigger.botId,
           actor: actorSummary,
           triggerType: trigger.triggerType,
@@ -352,7 +357,7 @@ export class MessagesService {
           appSlug: null,
           title: `${principal.displayName}님이 멘션했습니다`,
           body: writeResult.message.previewText(writeResult.attachments.length),
-          deepLinkPath: `/messages/${roomId}`,
+          deepLinkPath: `/messages/${writeResult.room.publicId ?? resolvedRoomId}`,
         })
         .catch((err: unknown) => {
           this.logger.warn(
@@ -380,11 +385,12 @@ export class MessagesService {
     const writeResult = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
+      const resolvedRoomId = room.id;
       if (room.kind !== "bot_dm") {
         throw new BusinessException(
           MessagingErrorCode.MESSAGE_FORBIDDEN,
@@ -393,13 +399,14 @@ export class MessagesService {
       }
 
       const [existingUser, existingBot] = await Promise.all([
-        this.messageRepo.findMessageByClientId(roomId, userClientMsgId),
-        this.messageRepo.findMessageByClientId(roomId, botClientMsgId),
+        this.messageRepo.findMessageByClientId(resolvedRoomId, userClientMsgId),
+        this.messageRepo.findMessageByClientId(resolvedRoomId, botClientMsgId),
       ]);
-      const activeMembers = await this.roomRepo.listActiveMembers(roomId);
+      const activeMembers = await this.roomRepo.listActiveMembers(resolvedRoomId);
       if (existingUser && existingBot) {
         return {
           duplicate: true,
+          resolvedRoomId,
           userMessage: existingUser,
           assistantMessage: existingBot,
           replyTarget: null as ChatMessage | null,
@@ -411,7 +418,7 @@ export class MessagesService {
         ? await this.messageRepo.findMessageById(body.replyToMessageId)
         : null;
       // 타 대화방 메시지를 답장 대상으로 인용해 원문이 노출되는 IDOR를 차단합니다.
-      if (body.replyToMessageId && (!replyTarget || replyTarget.roomId !== roomId)) {
+      if (body.replyToMessageId && (!replyTarget || replyTarget.roomId !== resolvedRoomId)) {
         throw new BusinessException(
           MessagingErrorCode.MESSAGE_NOT_FOUND,
           "답장 대상 메시지를 이 대화방에서 찾을 수 없습니다.",
@@ -423,10 +430,10 @@ export class MessagesService {
         .map((m) => m.botId!);
       const primaryBotId = room.primaryBotId ?? activeBotIds[0] ?? null;
 
-      const userSeq = await this.roomRepo.allocateNextSeq(roomId);
+      const userSeq = await this.roomRepo.allocateNextSeq(resolvedRoomId);
       const userMessage = ChatMessage.create({
         id: crypto.randomUUID(),
-        roomId,
+        roomId: resolvedRoomId,
         seq: userSeq,
         clientMsgId: userClientMsgId,
         senderType: "user",
@@ -437,7 +444,7 @@ export class MessagesService {
         now,
       });
 
-      const botSeq = await this.roomRepo.allocateNextSeq(roomId);
+      const botSeq = await this.roomRepo.allocateNextSeq(resolvedRoomId);
       const mappedToolCalls = body.toolCalls.map((call) => ({
         callId: call.callId,
         toolName: call.toolName,
@@ -452,7 +459,7 @@ export class MessagesService {
 
       const assistantMessage = ChatMessage.create({
         id: crypto.randomUUID(),
-        roomId,
+        roomId: resolvedRoomId,
         seq: botSeq,
         clientMsgId: botClientMsgId,
         senderType: "bot",
@@ -475,6 +482,7 @@ export class MessagesService {
 
       return {
         duplicate: false,
+        resolvedRoomId,
         userMessage,
         assistantMessage,
         replyTarget,
@@ -514,12 +522,12 @@ export class MessagesService {
         .map((m) => m.userId!);
       this.broker.publishToUsers(memberUserIds, {
         type: "message.created",
-        roomId,
+        roomId: writeResult.resolvedRoomId,
         message: userView,
       });
       this.broker.publishToUsers(memberUserIds, {
         type: "message.created",
-        roomId,
+        roomId: writeResult.resolvedRoomId,
         message: assistantView,
       });
     }
@@ -542,13 +550,14 @@ export class MessagesService {
     const writeResult = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
+      const resolvedRoomId = room.id;
       const message = await this.messageRepo.findMessageById(messageId);
-      if (!message || message.roomId !== roomId) {
+      if (!message || message.roomId !== resolvedRoomId) {
         throw new BusinessException(MessagingErrorCode.MESSAGE_NOT_FOUND);
       }
       if (!message.canBeEditedBy(principal.userId)) {
@@ -590,12 +599,13 @@ export class MessagesService {
         message.replyToMessageId
           ? this.messageRepo.findMessageById(message.replyToMessageId)
           : Promise.resolve(null),
-        this.roomRepo.listActiveUserIdsInRoom(roomId),
+        this.roomRepo.listActiveUserIdsInRoom(resolvedRoomId),
       ]);
       const replyTarget =
-        replyTargetRaw && replyTargetRaw.roomId === roomId ? replyTargetRaw : null;
+        replyTargetRaw && replyTargetRaw.roomId === resolvedRoomId ? replyTargetRaw : null;
 
       return {
+        resolvedRoomId,
         message,
         attachments,
         reactionRows,
@@ -655,14 +665,14 @@ export class MessagesService {
             };
       this.broker.publishToUser(uid, {
         type: "message.updated",
-        roomId,
+        roomId: writeResult.resolvedRoomId,
         message: viewForUser,
       });
     }
     if (writeResult.previewUpdated) {
       this.broker.publishToUsers(writeResult.memberUserIds, {
         type: "room.updated",
-        roomId,
+        roomId: writeResult.resolvedRoomId,
       });
     }
 
@@ -675,16 +685,16 @@ export class MessagesService {
     messageId: string,
   ): Promise<void> {
     const now = this.clock.now();
-    const { memberUserIds, previewUpdated } = await this.tx.inWriteTx(async () => {
+    const { resolvedRoomId, memberUserIds, previewUpdated } = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
       const message = await this.messageRepo.findMessageById(messageId);
-      if (!message || message.roomId !== roomId) {
+      if (!message || message.roomId !== room.id) {
         throw new BusinessException(MessagingErrorCode.MESSAGE_NOT_FOUND);
       }
       if (!message.canBeDeletedBy(principal.userId)) {
@@ -700,19 +710,19 @@ export class MessagesService {
         updatedPreview = true;
       }
 
-      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
-      return { memberUserIds: userIds, previewUpdated: updatedPreview };
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+      return { resolvedRoomId: room.id, memberUserIds: userIds, previewUpdated: updatedPreview };
     });
 
     this.broker.publishToUsers(memberUserIds, {
       type: "message.deleted",
-      roomId,
+      roomId: resolvedRoomId,
       messageId,
     });
     if (previewUpdated) {
       this.broker.publishToUsers(memberUserIds, {
         type: "room.updated",
-        roomId,
+        roomId: resolvedRoomId,
       });
     }
   }
@@ -724,13 +734,16 @@ export class MessagesService {
     body: ToggleReactionRequest,
   ): Promise<ChatReactionSummaryView[]> {
     const now = this.clock.now();
-    const { rows, memberUserIds } = await this.tx.inWriteTx(async () => {
-      const membership = await this.roomRepo.findActiveUserMember(roomId, principal.userId);
-      if (!membership) {
+    const { resolvedRoomId, rows, memberUserIds } = await this.tx.inWriteTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      const membership = room
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
+        : null;
+      if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
       const message = await this.messageRepo.findMessageById(messageId);
-      if (!message || message.roomId !== roomId || message.deletedAt !== null) {
+      if (!message || message.roomId !== room.id || message.deletedAt !== null) {
         throw new BusinessException(MessagingErrorCode.MESSAGE_NOT_FOUND);
       }
       await this.messageRepo.toggleReaction({
@@ -740,14 +753,14 @@ export class MessagesService {
         now,
       });
       const updatedRows = await this.messageRepo.listReactionsForMessage(messageId);
-      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
-      return { rows: updatedRows, memberUserIds: userIds };
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+      return { resolvedRoomId: room.id, rows: updatedRows, memberUserIds: userIds };
     });
 
     for (const uid of memberUserIds) {
       this.broker.publishToUser(uid, {
         type: "reaction.updated",
-        roomId,
+        roomId: resolvedRoomId,
         messageId,
         reactions: this.presenter.summarizeReactionsForViewer(rows, uid),
       });
