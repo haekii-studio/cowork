@@ -4,6 +4,7 @@ import type { TxManager } from "../src/shared/persistence/tx-manager";
 import { IdentityErrorCode } from "../src/modules/identity/application/identity.error-code";
 import { RoleService } from "../src/modules/identity/application/role/role.service";
 import {
+  ALL_PERMISSION_KEYS,
   DEFAULT_MEMBER_PERMISSIONS,
   SYSTEM_ROLE_IDS,
 } from "../src/modules/identity/domain/role/permission-key";
@@ -38,8 +39,18 @@ function makeHarness() {
     permissions: [],
     now: NOW,
   });
+  const adminRole = Role.create({
+    id: SYSTEM_ROLE_IDS.admin,
+    slug: "admin",
+    name: "관리자",
+    isSystem: true,
+    position: 1,
+    permissions: ALL_PERMISSION_KEYS,
+    now: NOW,
+  });
   roles.set(memberRole.id, memberRole);
   roles.set(ownerRole.id, ownerRole);
+  roles.set(adminRole.id, adminRole);
 
   const seedUser = (id: string, email: string, role: "owner" | "admin" | "member", roleId: string) => {
     const user = User.create({
@@ -236,5 +247,86 @@ describe("RoleService (1인 1역할 · 안전장치 3종)", () => {
     await expect(service.deleteRole(editorRole.id, ownerActor, editorRole.id)).rejects.toBeInstanceOf(
       BusinessException,
     );
+  });
+
+  it("다른 역할 배정으로 유일한 활성 소유자를 덮어쓰는 시도를 차단한다", async () => {
+    const { service, ownerActor, assignments, users } = makeHarness();
+
+    await expect(
+      service.replaceMembers(SYSTEM_ROLE_IDS.admin, ["u-owner"], ownerActor),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.LAST_OWNER_REQUIRED });
+
+    expect([...assignments.get("u-owner")!]).toEqual([SYSTEM_ROLE_IDS.owner]);
+    expect(users.get("u-owner")!.role).toBe("owner");
+  });
+
+  it("비소유자 관리자는 소유자를 다른 역할로 옮기거나 본인 권한 관리 권한을 스스로 해제할 수 없다", async () => {
+    const { service, seedUser } = makeHarness();
+    seedUser("u-admin", "admin@coop.example", "admin", SYSTEM_ROLE_IDS.admin);
+    const adminActor: AuthPrincipal = {
+      userId: "u-admin",
+      email: "admin@coop.example",
+      displayName: "관리자",
+      role: "admin",
+      authType: "session",
+      scopes: [],
+      allowedProjectIds: [],
+      permissions: ALL_PERMISSION_KEYS,
+    };
+
+    await expect(
+      service.replaceMembers(SYSTEM_ROLE_IDS.admin, ["u-admin", "u-owner"], adminActor),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED });
+
+    await expect(
+      service.replaceMembers(SYSTEM_ROLE_IDS.member, ["u-admin"], adminActor),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.SELF_ROLE_LOCKOUT_DENIED });
+  });
+
+  it("transferOwnership은 소유자 권한을 원자적으로 이전하고 잘못된 대상·권한을 차단한다", async () => {
+    const { service, ownerActor, assignments, users, seedUser } = makeHarness();
+    seedUser("u-admin", "admin@coop.example", "admin", SYSTEM_ROLE_IDS.admin);
+    const inactiveUser = seedUser("u-inactive", "off@coop.example", "member", SYSTEM_ROLE_IDS.member);
+    inactiveUser.deactivate(NOW);
+
+    const adminActor: AuthPrincipal = {
+      userId: "u-admin",
+      email: "admin@coop.example",
+      displayName: "관리자",
+      role: "admin",
+      authType: "session",
+      scopes: [],
+      allowedProjectIds: [],
+      permissions: ALL_PERMISSION_KEYS,
+    };
+
+    await expect(
+      service.transferOwnership({ targetUserId: "u-bob" }, adminActor),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.PRIVILEGE_ESCALATION_DENIED });
+
+    await expect(
+      service.transferOwnership({ targetUserId: "u-owner" }, ownerActor),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.INVALID_OWNER_TRANSFER });
+
+    await expect(
+      service.transferOwnership({ targetUserId: "u-inactive" }, ownerActor),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.INVALID_OWNER_TRANSFER });
+
+    await expect(
+      service.transferOwnership(
+        { targetUserId: "u-bob", previousOwnerNextRoleId: SYSTEM_ROLE_IDS.owner },
+        ownerActor,
+      ),
+    ).rejects.toMatchObject({ errorCode: IdentityErrorCode.INVALID_FALLBACK_ROLE });
+
+    const res = await service.transferOwnership({ targetUserId: "u-bob" }, ownerActor);
+    expect(res.newOwnerUserId).toBe("u-bob");
+    expect(res.previousOwnerUserId).toBe("u-owner");
+    expect(res.previousOwnerNextRoleId).toBe(SYSTEM_ROLE_IDS.admin);
+    expect([...assignments.get("u-bob")!]).toEqual([SYSTEM_ROLE_IDS.owner]);
+    expect(users.get("u-bob")!.role).toBe("owner");
+    expect([...assignments.get("u-owner")!]).toEqual([SYSTEM_ROLE_IDS.admin]);
+    expect(users.get("u-owner")!.role).toBe("admin");
+    expect(res.ownerRole.memberIds).toEqual(["u-bob"]);
   });
 });

@@ -14,6 +14,7 @@ export interface TeamRepository {
   listMembershipsByUserIds(userIds: ReadonlyArray<string>): Promise<Map<string, TeamMembershipRow[]>>;
   listMembershipsByUserId(userId: string): Promise<TeamMembershipRow[]>;
   replaceMembers(teamId: string, members: ReadonlyArray<{ userId: string; isPrimary: boolean }>): Promise<void>;
+  addMemberIfMissing(teamId: string, userId: string, isPrimary: boolean): Promise<void>;
   replaceUserTeams(
     userId: string,
     teamIds: ReadonlyArray<string>,

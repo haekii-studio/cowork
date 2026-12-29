@@ -204,8 +204,11 @@ export const storageApi = {
   test: (payload?: {
     driver?: StorageDriver;
     bucket?: string;
+    region?: string;
     endpoint?: string;
     accessKeyId?: string;
+    secretAccessKey?: string;
+    pathStyle?: boolean;
   }) =>
     apiRequest<TestStorageResultView>("/api/v1/admin/storage/test", {
       method: "POST",

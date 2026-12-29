@@ -4,6 +4,7 @@ import type { StorageDriver } from "./domain/storage-blob";
 export interface StoredBlob {
   sha256: string;
   sizeBytes: number;
+  storageDriver?: StorageDriver;
 }
 
 export interface MediaOwnerRef {

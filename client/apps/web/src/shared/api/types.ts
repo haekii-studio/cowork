@@ -174,6 +174,13 @@ export interface MemberDetailView extends UserView {
   emailMfaEnabledByOrg: boolean;
 }
 
+export interface TransferOwnershipResultView {
+  ownerRole: RoleView;
+  newOwnerUserId: string;
+  previousOwnerUserId: string;
+  previousOwnerNextRoleId: string;
+}
+
 export interface RoleView {
   id: string;
   slug: string;

@@ -86,6 +86,11 @@ export class TeamService {
         now: this.clock.now(),
       });
       await this.teamRepo.save(team);
+      if (team.leadUserId) {
+        const existingMemberships = await this.teamRepo.listMembershipsByUserId(team.leadUserId);
+        const hasPrimary = existingMemberships.some((m) => m.isPrimary);
+        await this.teamRepo.addMemberIfMissing(team.id, team.leadUserId, !hasPrimary);
+      }
       return team;
     });
 
@@ -118,6 +123,13 @@ export class TeamService {
       }
       target.update(input, this.clock.now());
       await this.teamRepo.save(target);
+      if (input.leadUserId) {
+        const existingMemberships = await this.teamRepo.listMembershipsByUserId(input.leadUserId);
+        if (!existingMemberships.some((m) => m.teamId === target.id)) {
+          const hasPrimary = existingMemberships.some((m) => m.isPrimary);
+          await this.teamRepo.addMemberIfMissing(target.id, input.leadUserId, !hasPrimary);
+        }
+      }
       return target;
     });
 
@@ -169,8 +181,9 @@ export class TeamService {
       if (!found) {
         throw new BusinessException(IdentityErrorCode.TEAM_NOT_FOUND);
       }
-      // 하위 팀이 고아가 되지 않도록 삭제 팀의 상위 팀으로 승격 연결합니다.
+      // 하위 팀이 고아가 되지 않도록 삭제 팀의 상위 팀으로 승격 연결하고, 소속 잔존 행을 함께 정리합니다.
       await this.teamRepo.reparentChildren(found.id, found.parentId, now);
+      await this.teamRepo.replaceMembers(found.id, []);
       found.softDelete(now);
       await this.teamRepo.save(found);
       return found;

@@ -130,6 +130,8 @@ function AdminRoleDetailPage() {
       users={usersQuery.data ?? []}
       activeTab={activeTab}
       canManage={hasPermission(me, "roles.manage")}
+      isMeOwner={me?.role === "owner"}
+      currentUserId={me?.id ?? ""}
     />
   );
 }
@@ -141,6 +143,8 @@ function RoleDetailEditor({
   users,
   activeTab,
   canManage,
+  isMeOwner,
+  currentUserId,
 }: {
   role: RoleView;
   allRoles: readonly RoleView[];
@@ -148,6 +152,8 @@ function RoleDetailEditor({
   users: readonly UserView[];
   activeTab: RoleDetailTab;
   canManage: boolean;
+  isMeOwner: boolean;
+  currentUserId: string;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -167,6 +173,9 @@ function RoleDetailEditor({
   const [assignSearch, setAssignSearch] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [fallbackRoleId, setFallbackRoleId] = useState("");
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferTargetId, setTransferTargetId] = useState("");
+  const [transferNextRoleId, setTransferNextRoleId] = useState("");
   const [infoSheetOpen, setInfoSheetOpen] = useState(false);
   const infoSheetRef = useRef<HTMLDialogElement>(null);
 
@@ -207,6 +216,25 @@ function RoleDetailEditor({
     (name !== role.name ||
       description !== role.description ||
       domains.some((d) => levels[d.id] !== initialLevels[d.id]));
+
+  const ownerRole = allRoles.find((r) => r.isSystem && r.slug === "owner");
+  const ownerMemberIdSet = new Set(ownerRole?.memberIds ?? []);
+  const activeOwnerIds = new Set(
+    users.filter((u) => u.isActive && ownerMemberIdSet.has(u.id)).map((u) => u.id),
+  );
+  const isSoleActiveOwner = (userId: string) =>
+    activeOwnerIds.size <= 1 && activeOwnerIds.has(userId);
+
+  const transferCandidates = users.filter(
+    (u) => u.isActive && u.id !== currentUserId && !ownerMemberIdSet.has(u.id),
+  );
+  const transferNextRoleOptions = allRoles.filter((r) => !(r.isSystem && r.slug === "owner"));
+  const resolvedTransferTargetId = transferTargetId || transferCandidates[0]?.id || "";
+  const resolvedTransferNextRoleId =
+    transferNextRoleId ||
+    transferNextRoleOptions.find((r) => r.isSystem && r.slug === "admin")?.id ||
+    transferNextRoleOptions[0]?.id ||
+    "";
 
   const fallbackOptions = allRoles.filter(
     (r) => r.id !== role.id && !(r.isSystem && r.slug === "owner"),
@@ -265,6 +293,27 @@ function RoleDetailEditor({
     onError: (err) => {
       toast.show({
         title: err instanceof ProblemDetailsError ? err.message : "역할 삭제에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const transferMutation = useMutation({
+    mutationFn: () =>
+      coworkApi.roles.transferOwnership({
+        targetUserId: resolvedTransferTargetId,
+        previousOwnerNextRoleId: resolvedTransferNextRoleId || undefined,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+      setTransferOpen(false);
+      toast.show({ title: "소유자 권한을 이전했어요.", color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "소유자 이전에 실패했어요.",
         color: "danger",
       });
     },
@@ -580,10 +629,18 @@ function RoleDetailEditor({
                     placement="bottom"
                   >
                     <div className="w-[260px] p-1">
-                      <p className="text-[12.5px] font-semibold text-normal">1인 1역할 정책</p>
+                      <p className="text-[12.5px] font-semibold text-normal">
+                        {isOwnerRole ? "소유자 보호 정책" : "1인 1역할 정책"}
+                      </p>
                       <p className="mt-1 text-[12px] leading-[1.5] text-quiet break-keep">
-                        한 멤버는 1개의 역할만 가져요. 여기서 해제하면 기본{" "}
-                        <span className="font-medium text-normal">멤버</span> 역할로 전환돼요.
+                        {isOwnerRole ? (
+                          "워크스페이스에는 최소 1명의 활성 소유자가 필요해요. 다른 활성 멤버에게 소유자 권한을 안전하게 이전할 수 있어요."
+                        ) : (
+                          <>
+                            한 멤버는 1개의 역할만 가져요. 여기서 해제하면 기본{" "}
+                            <span className="font-medium text-normal">멤버</span> 역할로 전환돼요.
+                          </>
+                        )}
                       </p>
                     </div>
                   </Popover>
@@ -591,7 +648,20 @@ function RoleDetailEditor({
               )}
             </div>
 
-            {canManage && !isOwnerRole ? (
+            {isOwnerRole && isMeOwner ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTransferTargetId("");
+                  setTransferNextRoleId("");
+                  setTransferOpen(true);
+                }}
+                className="cowork-btn-secondary h-9 px-2.5 md:px-3 shrink-0"
+              >
+                <Icon name="refresh" size={14} />
+                <span>소유자 이전</span>
+              </button>
+            ) : canManage && !isOwnerRole ? (
               <button
                 type="button"
                 onClick={() => {
@@ -810,7 +880,11 @@ function RoleDetailEditor({
               </p>
             ) : (
               <ul className="flex flex-col">
-                {assignableUsers.map((u) => (
+                {assignableUsers.map((u) => {
+                  const soleOwnerBlocked = isSoleActiveOwner(u.id);
+                  const ownerProtected = !isMeOwner && ownerMemberIdSet.has(u.id);
+                  const assignBlocked = soleOwnerBlocked || ownerProtected;
+                  return (
                   <li key={u.id} className="flex items-center justify-between gap-3 py-2.5 border-b border-surface/70 last:border-b-0">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <UserAvatar
@@ -827,11 +901,20 @@ function RoleDetailEditor({
                           {u.displayName}
                         </span>
                         <span className="text-[11.5px] text-quiet truncate">{u.email}</span>
+                        {soleOwnerBlocked ? (
+                          <span className="text-[11px] text-warning-on-quiet truncate">
+                            유일한 소유자 · 소유자 이전 후 변경 가능
+                          </span>
+                        ) : ownerProtected ? (
+                          <span className="text-[11px] text-quiet truncate">
+                            소유자 역할은 소유자만 변경 가능
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                     <button
                       type="button"
-                      disabled={membersMutation.isPending}
+                      disabled={membersMutation.isPending || assignBlocked}
                       onClick={() => {
                         const nextIds = Array.from(new Set([...role.memberIds, u.id]));
                         membersMutation.mutate(nextIds, {
@@ -843,12 +926,13 @@ function RoleDetailEditor({
                           },
                         });
                       }}
-                      className="cowork-btn-secondary h-8 px-3 shrink-0"
+                      className="cowork-btn-secondary h-8 px-3 shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      배정
+                      {assignBlocked ? "이동 불가" : "배정"}
                     </button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </div>
@@ -864,7 +948,9 @@ function RoleDetailEditor({
       >
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[16px] leading-5 font-semibold text-normal">1인 1역할 정책</h2>
+            <h2 className="text-[16px] leading-5 font-semibold text-normal">
+              {isOwnerRole ? "소유자 보호 정책" : "1인 1역할 정책"}
+            </h2>
             <button
               type="button"
               aria-label="닫기"
@@ -875,8 +961,14 @@ function RoleDetailEditor({
             </button>
           </div>
           <p className="text-[13.5px] leading-[1.55] text-quiet break-keep">
-            한 멤버는 1개의 역할만 가져요. 여기서 해제하면 기본{" "}
-            <span className="font-medium text-normal">멤버</span> 역할로 전환돼요.
+            {isOwnerRole ? (
+              "워크스페이스에는 최소 1명의 활성 소유자가 필요해요. 다른 활성 멤버에게 소유자 권한을 안전하게 이전할 수 있어요."
+            ) : (
+              <>
+                한 멤버는 1개의 역할만 가져요. 여기서 해제하면 기본{" "}
+                <span className="font-medium text-normal">멤버</span> 역할로 전환돼요.
+              </>
+            )}
           </p>
           <button
             type="button"
@@ -935,6 +1027,55 @@ function RoleDetailEditor({
         busy={deleteMutation.isPending}
         onConfirm={() => deleteMutation.mutate()}
         onClose={() => setDeleteOpen(false)}
+      />
+
+      <DestructiveConfirmDialog
+        open={transferOpen}
+        title="소유자 권한을 이전할까요?"
+        description={
+          transferCandidates.length === 0
+            ? "소유자를 이전할 다른 활성 멤버가 없어요. 먼저 멤버 메뉴에서 팀원을 초대해 활성화한 뒤 다시 시도해 주세요."
+            : "선택한 멤버에게 소유자 권한을 즉시 넘기고, 내 역할은 아래에서 고른 역할로 전환돼요. 이전 후에는 새 소유자만 소유자 권한을 다시 부여할 수 있어요."
+        }
+        extraField={
+          transferCandidates.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-normal">새 소유자</span>
+                <Select
+                  value={resolvedTransferTargetId}
+                  onChange={(e) => setTransferTargetId(e.target.value)}
+                >
+                  {transferCandidates.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.displayName} ({u.email})
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-normal">이전 후 내 역할</span>
+                <Select
+                  value={resolvedTransferNextRoleId}
+                  onChange={(e) => setTransferNextRoleId(e.target.value)}
+                >
+                  {transferNextRoleOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.name}
+                      {opt.isSystem ? " (기본)" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+          ) : null
+        }
+        confirmWord="이전"
+        confirmLabel="소유자 이전"
+        confirmDisabled={transferCandidates.length === 0 || !resolvedTransferTargetId}
+        busy={transferMutation.isPending}
+        onConfirm={() => transferMutation.mutate()}
+        onClose={() => setTransferOpen(false)}
       />
     </div>
   );

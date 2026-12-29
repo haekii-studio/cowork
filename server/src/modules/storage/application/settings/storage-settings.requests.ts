@@ -18,7 +18,10 @@ export class TestStorageConnectionRequest extends createZodDto(
   z.object({
     driver: z.enum(["local_cas", "s3", "r2", "custom"]).optional(),
     bucket: z.string().trim().max(120).optional(),
+    region: z.string().trim().max(80).optional(),
     endpoint: z.string().trim().max(512).optional(),
     accessKeyId: z.string().trim().max(200).optional(),
+    secretAccessKey: z.string().max(512).optional(),
+    pathStyle: z.boolean().optional(),
   }),
 ) {}
