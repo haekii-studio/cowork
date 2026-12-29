@@ -165,6 +165,7 @@ export class IdentityFacadeImpl implements IdentityFacade {
       .filter((u) => u.isActive)
       .map((u) => ({
         id: u.id,
+        publicId: u.publicId,
         email: u.email,
         displayName: u.displayName,
         title: u.title,
@@ -187,6 +188,7 @@ export class IdentityFacadeImpl implements IdentityFacade {
     const list = await this.projectService.listProjects(principal);
     return list.map((p) => ({
       id: p.id,
+      publicId: p.publicId,
       slug: p.slug,
       name: p.name,
       repoSlug: p.repoSlug,

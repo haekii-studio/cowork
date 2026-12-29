@@ -18,17 +18,20 @@ import {
 } from "@haekii-studio/ui-react";
 import {
   buildPluginDetailTabs,
+  formatBundleBreakdownLabel,
   formatContextTokens,
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_ITEM_TYPE_LABELS,
   PLUGIN_PERMISSION_OPTIONS,
   PLUGIN_RUNTIME_LABELS,
   PLUGIN_SOURCE_LABELS,
+  PluginBundleMembers,
   PluginIconTile,
   PluginSkillReaderDialog,
   resolveActivePluginTab,
   resolvePluginCapabilitiesFlags,
   type PluginDetailTab,
+  type PluginDetailWithBundle,
 } from "@/features/plugins";
 import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
@@ -56,6 +59,7 @@ const SKILL_ENTRY_PATH = "SKILL.md";
 const VALID_ITEM_TYPES = new Set<CatalogItemType>(["app", "skill", "mcp", "guide", "bundle"]);
 const VALID_DETAIL_TABS = new Set<PluginDetailTab>([
   "overview",
+  "components",
   "account",
   "skill",
   "mcp",
@@ -217,7 +221,7 @@ function PluginDetailContent({
     enabled: detailQuery.isSuccess,
   });
 
-  const plugin = detailQuery.data;
+  const plugin = detailQuery.data as PluginDetailWithBundle | undefined;
   const resolvedItemType = plugin?.itemType ?? itemType;
   const isGuide = resolvedItemType === "guide";
   const entryPath = isGuide ? `${slug}.md` : SKILL_ENTRY_PATH;
@@ -264,6 +268,11 @@ function PluginDetailContent({
 
   const pluginFiles = useMemo(() => plugin?.files ?? [], [plugin?.files]);
   const pluginRefs = useMemo(() => plugin?.refs ?? [], [plugin?.refs]);
+  const bundleMembers = useMemo(() => plugin?.bundleMembers ?? [], [plugin?.bundleMembers]);
+  const bundleBreakdownLabel = useMemo(
+    () => formatBundleBreakdownLabel(bundleMembers),
+    [bundleMembers],
+  );
   const groupedFiles = useMemo(() => groupFilesByFolder(pluginFiles), [pluginFiles]);
   const entryExcerpt = useMemo(
     () => extractMarkdownExcerpt(plugin?.contentBody),
@@ -955,10 +964,37 @@ function PluginDetailContent({
                 ) : null}
 
                 {/* 활성 구성 요소 바로가기 요약 */}
-                {(capabilityFlags?.hasSkill ||
+                {(capabilityFlags?.hasBundleMembers ||
+                  capabilityFlags?.hasSkill ||
                   capabilityFlags?.hasMcp ||
                   connectedAgentsList.length > 0) ? (
                   <section aria-label="구성 요소 요약" className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
+                    {capabilityFlags?.hasBundleMembers ? (
+                      <div className="py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-8 h-8 rounded-[9px] bg-surface-lowered text-normal inline-flex items-center justify-center shrink-0">
+                            <Icon name="layers" variant="duotone" size={16} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[13.5px] font-medium text-normal m-0 truncate tabular-nums">
+                              포함된 구성품 · {capabilityFlags.bundleMemberCount}개
+                            </p>
+                            <p className="text-[12px] text-quiet m-0 truncate">
+                              {bundleBreakdownLabel || "스킬 · 가이드 묶음"}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          variant="plain"
+                          size="s"
+                          className="shrink-0"
+                          onClick={() => switchTab("components")}
+                        >
+                          보기
+                        </Button>
+                      </div>
+                    ) : null}
+
                     {capabilityFlags?.hasSkill ? (
                       <div className="py-3 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
@@ -1142,41 +1178,12 @@ function PluginDetailContent({
                   </dl>
                 </section>
 
-                {/* 추천 팩 하위 구성 */}
-                {plugin.itemType === "bundle" && plugin.bundleMembers.length > 0 ? (
-                  <section className="flex flex-col gap-2">
-                    <h2 className="text-[13px] font-semibold text-normal m-0">
-                      포함된 플러그인 ({plugin.bundleMembers.length})
-                    </h2>
-                    <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
-                      {plugin.bundleMembers.map((member) => (
-                        <Link
-                          key={member.canonicalKey}
-                          to="/plugins/$slug"
-                          params={{ slug: member.slug }}
-                          search={{ itemType: member.itemType }}
-                          className="py-2.5 flex items-center gap-3 group"
-                        >
-                          <PluginIconTile
-                            slug={member.slug}
-                            title={member.title}
-                            itemType={member.itemType}
-                            iconUrl={member.iconUrl}
-                            tags={member.tags}
-                            size="sm"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[13.5px] font-medium text-normal truncate group-hover:underline m-0">
-                              {member.title}
-                            </p>
-                            <p className="text-[12px] text-quiet truncate m-0">
-                              {member.description}
-                            </p>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  </section>
+                {/* 추천 팩 하위 구성품 */}
+                {plugin.itemType === "bundle" && bundleMembers.length > 0 ? (
+                  <PluginBundleMembers
+                    members={bundleMembers}
+                    heading={`포함된 구성품 (${bundleMembers.length})`}
+                  />
                 ) : null}
 
                 {/* 온톨로지 참조 */}
@@ -1204,6 +1211,17 @@ function PluginDetailContent({
                   title="로컬 코딩 에이전트에서 설치"
                   description="Cowork MCP가 연결된 에이전트에 아래 문장을 붙여 넣어 주세요."
                   code={`Cowork 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                />
+              </div>
+            ) : null}
+
+            {/* 탭: 구성품 (번들 전용 — 포함 스킬·가이드 필터 및 열람 연결) */}
+            {activeTab === "components" ? (
+              <div className="flex flex-col gap-5 pt-1">
+                <PluginBundleMembers
+                  members={bundleMembers}
+                  heading={`구성품 (${bundleMembers.length})`}
+                  showFilter
                 />
               </div>
             ) : null}

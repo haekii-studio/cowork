@@ -255,7 +255,7 @@ export function TeamOrgChartView({
               <Link
                 key={team.id}
                 to="/admin/teams/$teamId"
-                params={{ teamId: team.id }}
+                params={{ teamId: team.publicId ?? team.id }}
                 className={`absolute rounded-[12px] bg-surface border border-surface hover:border-neutral-normal p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-all no-underline ${
                   dimmed ? "opacity-35" : ""
                 }`}

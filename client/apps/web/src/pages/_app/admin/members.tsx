@@ -21,6 +21,7 @@ type SortDir = "asc" | "desc" | "none";
 interface UnifiedMemberRow {
   kind: "member" | "invite";
   id: string;
+  publicId?: string;
   seed: string;
   displayName: string;
   email: string;
@@ -158,6 +159,7 @@ function AdminMembersPage() {
       return {
         kind: "member",
         id: u.id,
+        publicId: u.publicId,
         seed: u.id,
         displayName: u.displayName,
         email: u.email,
@@ -609,7 +611,7 @@ function AdminMembersPage() {
                       if (row.kind === "member") {
                         void navigate({
                           to: "/admin/members/$userId",
-                          params: { userId: row.id },
+                          params: { userId: row.publicId ?? row.id },
                         });
                       }
                     }}
@@ -631,7 +633,7 @@ function AdminMembersPage() {
                             ? () =>
                                 void navigate({
                                   to: "/admin/members/$userId",
-                                  params: { userId: row.id },
+                                  params: { userId: row.publicId ?? row.id },
                                 })
                             : undefined
                         }
@@ -730,7 +732,7 @@ function AdminMembersPage() {
                                   setOpenMenuId(null);
                                   void navigate({
                                     to: "/admin/members/$userId",
-                                    params: { userId: row.id },
+                                    params: { userId: row.publicId ?? row.id },
                                   });
                                 }}
                               >
@@ -918,7 +920,7 @@ function AdminMembersPage() {
                     if (row.kind === "member") {
                       void navigate({
                         to: "/admin/members/$userId",
-                        params: { userId: row.id },
+                        params: { userId: row.publicId ?? row.id },
                       });
                     }
                   }}
@@ -927,7 +929,7 @@ function AdminMembersPage() {
                       e.preventDefault();
                       void navigate({
                         to: "/admin/members/$userId",
-                        params: { userId: row.id },
+                        params: { userId: row.publicId ?? row.id },
                       });
                     }
                   }}
@@ -952,7 +954,7 @@ function AdminMembersPage() {
                         ? () =>
                             void navigate({
                               to: "/admin/members/$userId",
-                              params: { userId: row.id },
+                              params: { userId: row.publicId ?? row.id },
                             })
                         : undefined
                     }

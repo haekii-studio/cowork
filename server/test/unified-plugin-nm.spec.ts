@@ -208,6 +208,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
       },
       listItemIdsWithSkillFiles: async () =>
         [...skillFiles.entries()].filter(([, list]) => list.length > 0).map(([id]) => id),
+      listActiveBundleMemberships: async () => [],
     } as unknown as CatalogQuery;
 
     const identityFacade = {

@@ -25,8 +25,8 @@ export class RoomMemoriesService {
   ) {}
 
   async list(principal: AuthPrincipal, roomId: string): Promise<RoomMemorySummary[]> {
-    await this.assertGroupRoomMember(roomId, principal.userId);
-    return this.assistant.listRoomMemories(roomId, 100);
+    const room = await this.assertGroupRoomMember(roomId, principal.userId);
+    return this.assistant.listRoomMemories(room.id, 100);
   }
 
   async create(
@@ -46,8 +46,8 @@ export class RoomMemoriesService {
   }
 
   async remove(principal: AuthPrincipal, roomId: string, memoryId: string): Promise<void> {
-    await this.assertGroupRoomMember(roomId, principal.userId);
-    const deleted = await this.assistant.deleteRoomMemory(roomId, memoryId);
+    const room = await this.assertGroupRoomMember(roomId, principal.userId);
+    const deleted = await this.assistant.deleteRoomMemory(room.id, memoryId);
     if (!deleted) {
       throw new BusinessException(
         CommonErrorCode.NOT_FOUND,
@@ -57,12 +57,12 @@ export class RoomMemoriesService {
   }
 
   private async assertGroupRoomMember(roomId: string, userId: string) {
-    const [room, membership] = await this.tx.inReadTx(() =>
-      Promise.all([
-        this.roomRepo.findById(roomId),
-        this.roomRepo.findActiveUserMember(roomId, userId),
-      ]),
-    );
+    const [room, membership] = await this.tx.inReadTx(async () => {
+      const foundRoom = await this.roomRepo.findById(roomId);
+      if (!foundRoom) return [null, null] as const;
+      const foundMembership = await this.roomRepo.findActiveUserMember(foundRoom.id, userId);
+      return [foundRoom, foundMembership] as const;
+    });
     if (!room || !membership) {
       throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
     }

@@ -75,6 +75,7 @@ export interface AssistantEquipmentView {
 
 export interface AssistantProfileView {
   id: string;
+  publicId?: string;
   scope: AssistantScope;
   ownerUserId: string;
   name: string;

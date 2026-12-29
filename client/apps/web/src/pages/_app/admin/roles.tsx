@@ -378,7 +378,7 @@ function AdminRolesPage() {
                         onClick={() =>
                           void navigate({
                             to: "/admin/roles/$roleId",
-                            params: { roleId: role.id },
+                            params: { roleId: role.publicId ?? role.id },
                           })
                         }
                       >
@@ -454,7 +454,7 @@ function AdminRolesPage() {
                                       setOpenMenuId(null);
                                       void navigate({
                                         to: "/admin/roles/$roleId",
-                                        params: { roleId: role.id },
+                                        params: { roleId: role.publicId ?? role.id },
                                       });
                                     }}
                                   >
@@ -556,7 +556,7 @@ function AdminRolesPage() {
                     <li key={role.id}>
                       <Link
                         to="/admin/roles/$roleId"
-                        params={{ roleId: role.id }}
+                        params={{ roleId: role.publicId ?? role.id }}
                         className="flex items-center gap-3 px-5 py-3.5 active:bg-surface-raised transition-colors"
                       >
                         <RoleShieldBadge role={role} />
@@ -606,7 +606,7 @@ function AdminRolesPage() {
                       <th key={role.id} className="text-center px-1.5" title={role.name}>
                         <Link
                           to="/admin/roles/$roleId"
-                          params={{ roleId: role.id }}
+                          params={{ roleId: role.publicId ?? role.id }}
                           className="text-[12px] font-medium text-normal hover:underline whitespace-nowrap"
                         >
                           {shortRoleLabel(role)}
@@ -709,7 +709,10 @@ function AdminRolesPage() {
         isOwner={me?.role === "owner"}
         onClose={() => setCreateOpen(false)}
         onCreated={(created) => {
-          void navigate({ to: "/admin/roles/$roleId", params: { roleId: created.id } });
+          void navigate({
+            to: "/admin/roles/$roleId",
+            params: { roleId: created.publicId ?? created.id },
+          });
         }}
       />
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
+  Badge,
   Button,
   Callout,
   Popover,
@@ -16,6 +17,8 @@ import {
   PLUGIN_CATEGORY_ORDER,
   PLUGIN_SOURCE_LABELS,
   PluginIconTile,
+  resolveBundleMemberCount,
+  type PluginSummaryWithBundle,
 } from "@/features/plugins";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
@@ -353,6 +356,10 @@ function PluginsListPage() {
     const isPending =
       plugin.installStatus === "pending_install" ||
       plugin.installStatus === "pending_reapproval";
+    const memberCount =
+      plugin.itemType === "bundle"
+        ? resolveBundleMemberCount(plugin as PluginSummaryWithBundle)
+        : 0;
 
     return (
       <div
@@ -380,6 +387,16 @@ function PluginsListPage() {
               <p className="text-[13.5px] font-semibold leading-[18px] text-normal truncate group-hover:underline">
                 {plugin.title}
               </p>
+              {memberCount > 0 ? (
+                <Badge
+                  color="neutral"
+                  variant="filled"
+                  size="xs"
+                  className="shrink-0 tabular-nums"
+                >
+                  구성품 {memberCount}
+                </Badge>
+              ) : null}
               {isPending ? (
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"

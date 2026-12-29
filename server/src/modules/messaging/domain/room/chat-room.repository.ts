@@ -10,6 +10,11 @@ export interface ChatRoomRepository {
   deleteBotDmRoomsByBotId(
     botId: string,
   ): Promise<Array<{ roomId: string; memberUserIds: string[] }>>;
+  /** 그룹/채널에 남아 있는 삭제된 에이전트 멤버를 퇴장(left_at) 처리하고, 갱신 알림을 보낼 참여 사용자 ID 목록을 반환합니다. */
+  markBotLeftGroupRooms?(
+    botId: string,
+    now: Date,
+  ): Promise<Array<{ roomId: string; memberUserIds: string[] }>>;
 
   /** 방 단위 행 잠금(FOR UPDATE)으로 단조 seq를 원자적으로 발급합니다. */
   allocateNextSeq(roomId: string): Promise<number>;

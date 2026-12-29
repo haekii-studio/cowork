@@ -121,17 +121,45 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
 
   const rooms = useMemo(() => roomsQuery.data ?? [], [roomsQuery.data]);
 
+  const routeRoomSummary = useMemo(
+    () =>
+      routeRoomId
+        ? rooms.find((r) => r.publicId === routeRoomId) ??
+          rooms.find((r) => r.id === routeRoomId) ??
+          null
+        : null,
+    [routeRoomId, rooms],
+  );
+
+  // URL이 12자 publicId로 직접 열렸고 목록 캐시가 아직 비어 있을 때 한 번만 상세 조회로 내부 UUID를 복원합니다.
+  const routeRoomFallbackQuery = useQuery({
+    queryKey: coworkQueryKeys.messagingRoom(routeRoomId ?? "__none__"),
+    queryFn: () => coworkApi.messaging.getRoom(routeRoomId!),
+    enabled: Boolean(routeRoomId && !routeRoomSummary),
+    staleTime: 10_000,
+  });
+
   const activeRoomId = useMemo(() => {
-    if (routeRoomId) return routeRoomId;
+    if (routeRoomId) {
+      if (routeRoomSummary) return routeRoomSummary.id;
+      if (routeRoomFallbackQuery.data) return routeRoomFallbackQuery.data.id;
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        routeRoomId,
+      );
+      return isUuid ? routeRoomId : null;
+    }
     if (isDesktop && rooms.length > 0) {
       return rooms[0]!.id;
     }
     return null;
-  }, [routeRoomId, isDesktop, rooms]);
+  }, [routeRoomId, routeRoomSummary, routeRoomFallbackQuery.data, isDesktop, rooms]);
 
   const activeRoomSummary = useMemo(
-    () => (activeRoomId ? rooms.find((r) => r.id === activeRoomId) ?? null : null),
-    [activeRoomId, rooms],
+    () =>
+      activeRoomId
+        ? routeRoomSummary ?? rooms.find((r) => r.id === activeRoomId) ?? null
+        : null,
+    [activeRoomId, routeRoomSummary, rooms],
   );
 
   const isMobileHome = !isDesktop && !routeRoomId;
@@ -646,11 +674,11 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         loading={roomsQuery.isLoading}
         selectedRoomId={null}
         onSelectRoom={(roomId) => {
-          const summary = rooms.find((r) => r.id === roomId);
+          const summary = rooms.find((r) => r.id === roomId || r.publicId === roomId);
           if (summary) {
-            setEntryReadSeqByRoom((prev) => ({ ...prev, [roomId]: summary.lastReadSeq }));
+            setEntryReadSeqByRoom((prev) => ({ ...prev, [summary.id]: summary.lastReadSeq }));
           }
-          void navigate({ to: "/messages/$roomId", params: { roomId } });
+          void navigate({ to: "/messages/$roomId", params: { roomId: summary?.publicId ?? roomId } });
         }}
         onOpenNewRoom={(mode) => openNewRoom(mode ?? "dm")}
       />

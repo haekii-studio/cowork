@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
+import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
 import type {
   AgentCoreConnections,
   AgentEngine,
@@ -17,6 +18,7 @@ export class AssistantProfile {
   private static readonly MAX_ROUTINES = 12;
 
   readonly id!: string;
+  readonly publicId!: string;
   readonly scope!: AssistantScope;
   readonly ownerUserId!: string;
   readonly name!: string;
@@ -48,12 +50,14 @@ export class AssistantProfile {
 
   static createPersonal(params: {
     id: string;
+    publicId?: string;
     ownerUserId: string;
     displayName?: string;
     now: Date;
   }): AssistantProfile {
     return new AssistantProfile({
       id: params.id,
+      publicId: AssistantProfile.resolvePublicId(params.publicId),
       scope: "personal",
       ownerUserId: params.ownerUserId,
       name: "Cowork 에이전트",
@@ -83,6 +87,7 @@ export class AssistantProfile {
 
   static createBot(params: {
     id: string;
+    publicId?: string;
     scope: "personal" | "org";
     ownerUserId: string;
     name: string;
@@ -134,6 +139,7 @@ export class AssistantProfile {
 
     return new AssistantProfile({
       id: params.id,
+      publicId: AssistantProfile.resolvePublicId(params.publicId),
       scope: params.scope,
       ownerUserId: params.ownerUserId,
       name,
@@ -378,6 +384,14 @@ export class AssistantProfile {
   private static normalizeDisabledKeys(keys?: ReadonlyArray<string>): string[] {
     if (!keys || keys.length === 0) return [];
     return Array.from(new Set(keys.map((k) => k.trim()).filter(Boolean))).slice(0, 100);
+  }
+
+  private static resolvePublicId(candidate?: string): string {
+    const value = candidate ?? generatePublicId();
+    if (!isPublicId(value)) {
+      throw new DomainRuleViolation("공개 식별자(publicId)는 12자리 영숫자여야 합니다.");
+    }
+    return value;
   }
 
   private assign(patch: Partial<EntityData<AssistantProfile>>): void {

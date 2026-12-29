@@ -42,6 +42,7 @@ export interface ChatRoomMemberView {
 
 export interface ChatRoomSummaryView {
   id: string;
+  publicId?: string;
   kind: ChatRoomKind;
   roomType: ChatRoomType;
   title: string;

@@ -61,6 +61,7 @@ describe("메시지 수정 도메인 · 정책 · MessagesService.editMessage", 
 
     const room = ChatRoom.reconstitute({
       id: roomId,
+      publicId: "RmEdit123456",
       kind: "group",
       roomType: "channel_public",
       name: "일반",

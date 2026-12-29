@@ -98,6 +98,7 @@ export interface ProvisionedOAuthClient {
 
 export interface UserSummary {
   id: string;
+  publicId?: string;
   email: string;
   displayName: string;
   title?: string;
@@ -115,6 +116,7 @@ export interface UserSummary {
 
 export interface RoleSummary {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   description: string;
@@ -131,6 +133,7 @@ export interface GroupSummary {
 
 export interface TeamSummary {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
 }
@@ -150,6 +153,7 @@ export interface AiQuotaCheckResult {
 
 export interface ProjectSummary {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   repoSlug: string | null;

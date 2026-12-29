@@ -139,6 +139,7 @@ export type AvatarArtStyle = "3d" | "2d";
 
 export interface UserView {
   id: string;
+  publicId?: string;
   email: string;
   displayName: string;
   title?: string;
@@ -183,6 +184,7 @@ export interface TransferOwnershipResultView {
 
 export interface RoleView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   description: string;
@@ -224,6 +226,7 @@ export interface TeamMemberView {
 
 export interface TeamView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   description: string;
@@ -322,6 +325,7 @@ export interface PatView {
 
 export interface ProjectView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   repoSlug: string | null;
@@ -744,6 +748,7 @@ export interface AgentCoreConnections {
 
 export interface AssistantProfileView {
   id: string;
+  publicId?: string;
   scope: AssistantScope;
   ownerUserId: string;
   name: string;
@@ -1376,6 +1381,7 @@ export interface ChatRoomMemberView {
 
 export interface ChatRoomSummaryView {
   id: string;
+  publicId?: string;
   kind: ChatRoomKind;
   roomType?: ChatRoomType;
   title: string;

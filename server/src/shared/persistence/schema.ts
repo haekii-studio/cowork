@@ -14,6 +14,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { generatePublicId } from "../domain/public-id";
 
 // ============================================================================
 // 1. identity 컨텍스트 테이블
@@ -23,6 +24,7 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey(),
+    publicId: text("public_id").notNull().unique().$defaultFn(() => generatePublicId()),
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
     title: text("title").notNull().default(""),
@@ -109,6 +111,7 @@ export const projects = pgTable(
   "projects",
   {
     id: uuid("id").primaryKey(),
+    publicId: text("public_id").notNull().unique().$defaultFn(() => generatePublicId()),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     repoSlug: text("repo_slug"),
@@ -174,6 +177,7 @@ export const roles = pgTable(
   "roles",
   {
     id: uuid("id").primaryKey(),
+    publicId: text("public_id").notNull().unique().$defaultFn(() => generatePublicId()),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
@@ -212,6 +216,7 @@ export const teams = pgTable(
   "teams",
   {
     id: uuid("id").primaryKey(),
+    publicId: text("public_id").notNull().unique().$defaultFn(() => generatePublicId()),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
@@ -942,6 +947,7 @@ export const assistantProfiles = pgTable(
   "assistant_profiles",
   {
     id: uuid("id").primaryKey(),
+    publicId: text("public_id").notNull().unique().$defaultFn(() => generatePublicId()),
     scope: text("scope").notNull().default("personal").$type<"personal" | "team" | "org">(),
     ownerUserId: uuid("owner_user_id")
       .notNull()
@@ -1515,6 +1521,7 @@ export const chatRooms = pgTable(
   "chat_rooms",
   {
     id: uuid("id").primaryKey(),
+    publicId: text("public_id").notNull().unique().$defaultFn(() => generatePublicId()),
     kind: text("kind").notNull().$type<"dm" | "group" | "bot_dm">(),
     directKey: text("direct_key"),
     name: text("name").notNull().default(""),

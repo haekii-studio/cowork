@@ -1,9 +1,11 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
+import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
 import type { UserRole } from "../../identity.facade";
 
 export class User {
   readonly id!: string;
+  readonly publicId!: string;
   readonly email!: string;
   readonly displayName!: string;
   readonly title!: string;
@@ -32,6 +34,7 @@ export class User {
 
   static create(params: {
     id: string;
+    publicId?: string;
     email: string;
     displayName: string;
     title?: string;
@@ -61,12 +64,17 @@ export class User {
         { field: "displayName", message: "표시 이름을 입력하세요." },
       ]);
     }
+    const publicId = params.publicId ?? generatePublicId();
+    if (!isPublicId(publicId)) {
+      throw new DomainRuleViolation("공개 식별자(publicId)는 12자리 영숫자여야 합니다.");
+    }
     const normalizedLimit =
       params.monthlyTokenLimit !== undefined && params.monthlyTokenLimit !== null
         ? Math.max(0, Math.round(params.monthlyTokenLimit))
         : null;
     return new User({
       id: params.id,
+      publicId,
       email,
       displayName,
       title: (params.title ?? "").trim().slice(0, 80),

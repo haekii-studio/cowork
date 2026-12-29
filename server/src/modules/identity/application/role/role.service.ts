@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
@@ -63,24 +64,27 @@ export class RoleService {
     const normalized = normalizePermissions(input.permissions);
     RoleService.assertNoPrivilegeEscalation(actor, normalized);
 
-    const role = await this.tx.inWriteTx(async () => {
-      const existing = await this.roleRepo.findBySlug(input.slug);
-      if (existing) {
-        throw new BusinessException(IdentityErrorCode.ROLE_ALREADY_EXISTS);
-      }
-      const created = Role.create({
-        id: crypto.randomUUID(),
-        slug: input.slug,
-        name: input.name,
-        description: input.description,
-        position: input.position ?? 10,
-        isSystem: false,
-        permissions: normalized,
-        now: this.clock.now(),
-      });
-      await this.roleRepo.save(created);
-      return created;
-    });
+    const role = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.roleRepo.findBySlug(input.slug);
+        if (existing) {
+          throw new BusinessException(IdentityErrorCode.ROLE_ALREADY_EXISTS);
+        }
+        const created = Role.create({
+          id: crypto.randomUUID(),
+          publicId,
+          slug: input.slug,
+          name: input.name,
+          description: input.description,
+          position: input.position ?? 10,
+          isSystem: false,
+          permissions: normalized,
+          now: this.clock.now(),
+        });
+        await this.roleRepo.save(created);
+        return created;
+      }),
+    );
 
     await this.safeAudit({
       actorUserId: actor?.userId ?? null,
@@ -349,7 +353,7 @@ export class RoleService {
         throw new BusinessException(IdentityErrorCode.INVALID_FALLBACK_ROLE);
       }
       const fallbackRole = await this.roleRepo.findById(targetFallbackId);
-      if (!fallbackRole || fallbackRole.isOwnerSystemRole()) {
+      if (!fallbackRole || fallbackRole.id === role.id || fallbackRole.isOwnerSystemRole()) {
         throw new BusinessException(IdentityErrorCode.INVALID_FALLBACK_ROLE);
       }
 
@@ -440,6 +444,7 @@ export class RoleService {
   private static toView(role: Role, memberIds: string[]): RoleView {
     return {
       id: role.id,
+      publicId: role.publicId,
       slug: role.slug,
       name: role.name,
       description: role.description,

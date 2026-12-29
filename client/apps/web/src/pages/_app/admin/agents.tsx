@@ -639,7 +639,7 @@ function AdminAgentsPage() {
                           onClick={() =>
                             void navigate({
                               to: "/admin/agents/$botId",
-                              params: { botId: row.bot.id },
+                              params: { botId: row.bot.publicId ?? row.bot.id },
                             })
                           }
                         >
@@ -738,7 +738,7 @@ function AdminAgentsPage() {
                                     setOpenMenuId(null);
                                     void navigate({
                                       to: "/admin/agents/$botId",
-                                      params: { botId: row.bot.id },
+                                      params: { botId: row.bot.publicId ?? row.bot.id },
                                     });
                                   }}
                                 >
@@ -1132,7 +1132,7 @@ function AdminAgentsPage() {
                         onClick={() =>
                           void navigate({
                             to: "/admin/agents/$botId",
-                            params: { botId: row.bot.id },
+                            params: { botId: row.bot.publicId ?? row.bot.id },
                           })
                         }
                         onKeyDown={(e) => {
@@ -1140,7 +1140,7 @@ function AdminAgentsPage() {
                             e.preventDefault();
                             void navigate({
                               to: "/admin/agents/$botId",
-                              params: { botId: row.bot.id },
+                              params: { botId: row.bot.publicId ?? row.bot.id },
                             });
                           }
                         }}

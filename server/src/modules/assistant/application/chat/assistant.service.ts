@@ -2,10 +2,12 @@ import crypto from "node:crypto";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { decryptSecret } from "../../../../shared/security/secret-box";
+import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
 import {
   CATALOG_FACADE_TOKEN,
   type CatalogFacade,
@@ -105,6 +107,7 @@ export class AssistantService {
     @Optional()
     @Inject(BOT_LIFECYCLE_REGISTRY_TOKEN)
     private readonly botLifecycle?: BotLifecycleRegistry,
+    @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
@@ -216,35 +219,38 @@ export class AssistantService {
       }
     }
 
-    const bot = AssistantProfile.createBot({
-      id: crypto.randomUUID(),
-      scope: body.scope,
-      ownerUserId: principal.userId,
-      name: body.name,
-      description: body.description,
-      avatarShape: body.avatarShape,
-      avatarColor: body.avatarColor,
-      avatarStyle: body.avatarStyle,
-      avatarUrl: body.avatarUrl ?? null,
-      avatarDominantColor: body.avatarDominantColor ?? null,
-      handle: body.handle ?? null,
-      engine: body.engine,
-      acpEndpoint: body.acpEndpoint,
-      thinkingLevel: body.thinkingLevel,
-      invokeScope: body.invokeScope,
-      coreConnections: body.coreConnections,
-      disabledEquipmentKeys: body.disabledEquipmentKeys,
-      systemInstructions: body.systemInstructions,
-      preferredProviderId: body.preferredProviderId ?? null,
-      preferredModel: body.preferredModel ?? null,
-      routines: body.routines ?? [],
-      isDefault: false,
-      now: this.clock.now(),
-    });
-
-    await this.tx.inWriteTx(async () => {
-      await this.repo.saveProfile(bot);
-    });
+    const bot = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const created = AssistantProfile.createBot({
+          id: crypto.randomUUID(),
+          publicId,
+          scope: body.scope,
+          ownerUserId: principal.userId,
+          name: body.name,
+          description: body.description,
+          avatarShape: body.avatarShape,
+          avatarColor: body.avatarColor,
+          avatarStyle: body.avatarStyle,
+          avatarUrl: body.avatarUrl ?? null,
+          avatarDominantColor: body.avatarDominantColor ?? null,
+          handle: body.handle ?? null,
+          engine: body.engine,
+          acpEndpoint: body.acpEndpoint,
+          thinkingLevel: body.thinkingLevel,
+          invokeScope: body.invokeScope,
+          coreConnections: body.coreConnections,
+          disabledEquipmentKeys: body.disabledEquipmentKeys,
+          systemInstructions: body.systemInstructions,
+          preferredProviderId: body.preferredProviderId ?? null,
+          preferredModel: body.preferredModel ?? null,
+          routines: body.routines ?? [],
+          isDefault: false,
+          now: this.clock.now(),
+        });
+        await this.repo.saveProfile(created);
+        return created;
+      }),
+    );
 
     return this.getBot(principal, bot.id);
   }
@@ -299,6 +305,23 @@ export class AssistantService {
     await this.tx.inWriteTx(async () => {
       await this.repo.saveProfile(profile);
     });
+    if (this.audit) {
+      try {
+        await this.audit.record({
+          actorUserId: principal.userId,
+          action: "assistant.bot.deleted",
+          targetType: "assistant_profile",
+          targetId: profile.id,
+          metadata: {
+            name: profile.name,
+            handle: profile.handle,
+            scope: profile.scope,
+          },
+        });
+      } catch {
+        // 감사 로그 기록 실패가 이미 완료된 에이전트 삭제 흐름을 깨뜨리지 않도록 격리합니다.
+      }
+    }
     await this.botLifecycle?.notifyDeleted({
       botId: profile.id,
       deletedByUserId: principal.userId,
@@ -956,8 +979,11 @@ export class AssistantService {
       .map(AssistantService.toBotSummary);
   }
 
-  async findBotSummariesByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>> {
-    const profiles = await this.tx.inReadTx(() => this.repo.findProfilesByIds(ids));
+  async findBotSummariesByIds(
+    ids: ReadonlyArray<string>,
+    options?: { includeDeleted?: boolean },
+  ): Promise<Map<string, BotSummary>> {
+    const profiles = await this.tx.inReadTx(() => this.repo.findProfilesByIds(ids, options));
     const map = new Map<string, BotSummary>();
     for (const profile of profiles) {
       map.set(profile.id, AssistantService.toBotSummary(profile));
@@ -1400,6 +1426,7 @@ export class AssistantService {
 
     return {
       id: profile.id,
+      publicId: profile.publicId,
       scope: profile.scope,
       ownerUserId: profile.ownerUserId,
       name: profile.name,
@@ -1474,15 +1501,19 @@ export class AssistantService {
     );
     if (existing) return existing;
 
-    const created = AssistantProfile.createPersonal({
-      id: crypto.randomUUID(),
-      ownerUserId: principal.userId,
-      displayName: principal.displayName,
-      now: this.clock.now(),
-    });
-    await this.tx.inWriteTx(async () => {
-      await this.repo.saveProfile(created);
-    });
+    const created = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const nextProfile = AssistantProfile.createPersonal({
+          id: crypto.randomUUID(),
+          publicId,
+          ownerUserId: principal.userId,
+          displayName: principal.displayName,
+          now: this.clock.now(),
+        });
+        await this.repo.saveProfile(nextProfile);
+        return nextProfile;
+      }),
+    );
     return created;
   }
 
@@ -2044,6 +2075,7 @@ export class AssistantService {
   private static toBotSummary(profile: AssistantProfile): BotSummary {
     return {
       id: profile.id,
+      publicId: profile.publicId,
       scope: profile.scope,
       ownerUserId: profile.ownerUserId,
       name: profile.name,
@@ -2062,6 +2094,7 @@ export class AssistantService {
       disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
       isDefault: profile.isDefault,
       isSystemAgent: profile.isSystemAgent(),
+      deletedAt: profile.deletedAt?.toISOString() ?? null,
     };
   }
 

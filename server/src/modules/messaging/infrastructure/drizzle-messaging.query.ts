@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { escapeLikePattern } from "../../../shared/persistence/escape-like";
 import {
+  assistantProfiles,
   botSchedules,
   chatAttachments,
   chatMessageReactions,
@@ -47,18 +48,35 @@ export class DrizzleMessagingQuery implements MessagingQuery {
     if (memberships.length === 0) return [];
 
     const roomIds = memberships.map((m) => m.room.id);
+    // 컨텍스트 간 예외 JOIN: listActiveMembers와 동일하게 소프트 삭제·누락된 에이전트를 목록 집계에서도 제외합니다.
     const allMemberRows = await this.tx
       .current()
-      .select()
+      .select({ member: chatRoomMembers })
       .from(chatRoomMembers)
-      .where(and(inArray(chatRoomMembers.roomId, roomIds), isNull(chatRoomMembers.leftAt)))
+      .leftJoin(
+        assistantProfiles,
+        and(
+          eq(chatRoomMembers.memberType, "bot"),
+          eq(assistantProfiles.id, chatRoomMembers.botId),
+        ),
+      )
+      .where(
+        and(
+          inArray(chatRoomMembers.roomId, roomIds),
+          isNull(chatRoomMembers.leftAt),
+          or(
+            ne(chatRoomMembers.memberType, "bot"),
+            and(isNotNull(assistantProfiles.id), isNull(assistantProfiles.deletedAt)),
+          ),
+        ),
+      )
       .orderBy(asc(chatRoomMembers.joinedAt));
 
     const membersByRoomId = new Map<string, ChatRoomMember[]>();
     for (const row of allMemberRows) {
-      const list = membersByRoomId.get(row.roomId) ?? [];
-      list.push(ChatRoomMember.reconstitute(row));
-      membersByRoomId.set(row.roomId, list);
+      const list = membersByRoomId.get(row.member.roomId) ?? [];
+      list.push(ChatRoomMember.reconstitute(row.member));
+      membersByRoomId.set(row.member.roomId, list);
     }
 
     return memberships.map((item) => ({

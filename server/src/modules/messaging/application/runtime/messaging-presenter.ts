@@ -30,10 +30,13 @@ export class MessagingPresenter {
   async resolveActors(params: {
     userIds: ReadonlyArray<string>;
     botIds: ReadonlyArray<string>;
+    includeDeletedBots?: boolean;
   }): Promise<{ users: Map<string, UserSummary>; bots: Map<string, BotSummary> }> {
     const [users, bots] = await Promise.all([
       this.identity.findUsersByIds(params.userIds),
-      this.assistant.findBotsByIds(params.botIds),
+      params.includeDeletedBots
+        ? this.assistant.findBotsByIds(params.botIds, { includeDeleted: true })
+        : this.assistant.findBotsByIds(params.botIds),
     ]);
     return { users, bots };
   }
@@ -136,7 +139,7 @@ export class MessagingPresenter {
         userId: null,
         botId: m.botId,
         botHandle: bot?.handle ?? null,
-        displayName: bot?.name ?? "Cowork 에이전트",
+        displayName: MessagingPresenter.formatBotDisplayName(bot),
         email: null,
         botScope: bot?.scope ?? null,
         avatarShape: bot?.avatarShape ?? "asterisk",
@@ -173,7 +176,9 @@ export class MessagingPresenter {
     if (room.kind === "bot_dm") {
       const botId = room.primaryBotId ?? botMembers[0]?.botId ?? null;
       const bot = botId ? bots.get(botId) : undefined;
-      title = bot?.name ?? (room.name || "Cowork 에이전트");
+      title = bot
+        ? MessagingPresenter.formatBotDisplayName(bot)
+        : room.name || "삭제된 에이전트";
       avatarLabel = title.slice(0, 1);
       avatarShape = bot?.avatarShape ?? "asterisk";
       avatarColor = bot?.avatarColor ?? "#7C5CE7";
@@ -203,6 +208,7 @@ export class MessagingPresenter {
 
     return {
       id: room.id,
+      publicId: room.publicId,
       kind: room.kind,
       roomType: room.roomType,
       title,
@@ -321,6 +327,11 @@ export class MessagingPresenter {
     return MessagingPresenter.summarizeReactions(rows, viewerUserId);
   }
 
+  private static formatBotDisplayName(bot: BotSummary | undefined): string {
+    if (!bot) return "삭제된 에이전트";
+    return bot.deletedAt ? `${bot.name} (삭제됨)` : bot.name;
+  }
+
   private static resolveSenderMeta(
     msg: ChatMessage,
     users: Map<string, UserSummary>,
@@ -343,10 +354,11 @@ export class MessagingPresenter {
         avatarDominantColor: null,
       };
     }
-    if (msg.senderType === "bot" && msg.senderBotId) {
-      const bot = bots.get(msg.senderBotId);
+    // 하드 삭제로 senderBotId가 null이 된 경우에도 사용자 fallback으로 오표시하지 않습니다.
+    if (msg.senderType === "bot") {
+      const bot = msg.senderBotId ? bots.get(msg.senderBotId) : undefined;
       return {
-        name: bot?.name ?? "Cowork 에이전트",
+        name: MessagingPresenter.formatBotDisplayName(bot),
         avatarShape: bot?.avatarShape ?? "asterisk",
         avatarColor: bot?.avatarColor ?? "#7C5CE7",
         avatarStyle: bot?.avatarStyle ?? "3d",

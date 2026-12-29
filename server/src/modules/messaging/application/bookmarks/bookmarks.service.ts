@@ -3,7 +3,7 @@ import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
-import { ASSISTANT_FACADE_TOKEN, type AssistantFacade } from "../../../assistant";
+import { ASSISTANT_FACADE_TOKEN, type AssistantFacade, type BotSummary } from "../../../assistant";
 import {
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
@@ -53,22 +53,26 @@ export class BookmarksService {
 
     const [users, bots] = await Promise.all([
       this.identity.findUsersByIds([...userIds]),
-      this.assistant.findBotsByIds([...botIds]),
+      this.assistant.findBotsByIds([...botIds], { includeDeleted: true }),
     ]);
 
     return rows.map((row) => {
       const bot = row.primaryBotId ? bots.get(row.primaryBotId) : undefined;
       const roomTitle =
         row.roomKind === "bot_dm"
-          ? (bot?.name ?? (row.roomName || "Cowork 에이전트"))
+          ? bot
+            ? BookmarksService.formatBotDisplayName(bot)
+            : row.roomName || "삭제된 에이전트"
           : row.roomKind === "dm"
             ? (row.roomName || "1:1 대화")
             : (row.roomName || "채널");
       const senderName =
         row.senderType === "system"
           ? "시스템"
-          : row.senderType === "bot" && row.senderBotId
-            ? (bots.get(row.senderBotId)?.name ?? "Cowork 에이전트")
+          : row.senderType === "bot"
+            ? BookmarksService.formatBotDisplayName(
+                row.senderBotId ? bots.get(row.senderBotId) : undefined,
+              )
             : row.senderUserId
               ? (users.get(row.senderUserId)?.displayName ?? "멤버")
               : "멤버";
@@ -114,21 +118,25 @@ export class BookmarksService {
       this.identity.findUsersByIds(message.senderUserId ? [message.senderUserId] : []),
       this.assistant.findBotsByIds(
         [message.senderBotId, room.primaryBotId].filter((id): id is string => Boolean(id)),
+        { includeDeleted: true },
       ),
     ]);
 
     const roomTitle =
       room.kind === "bot_dm"
-        ? ((room.primaryBotId ? bots.get(room.primaryBotId)?.name : undefined) ??
-          (room.name || "Cowork 에이전트"))
+        ? room.primaryBotId && bots.has(room.primaryBotId)
+          ? BookmarksService.formatBotDisplayName(bots.get(room.primaryBotId))
+          : room.name || "삭제된 에이전트"
         : room.kind === "dm"
           ? (room.name || "1:1 대화")
           : (room.name || "채널");
     const senderName =
       message.senderType === "system"
         ? "시스템"
-        : message.senderType === "bot" && message.senderBotId
-          ? (bots.get(message.senderBotId)?.name ?? "Cowork 에이전트")
+        : message.senderType === "bot"
+          ? BookmarksService.formatBotDisplayName(
+              message.senderBotId ? bots.get(message.senderBotId) : undefined,
+            )
           : message.senderUserId
             ? (users.get(message.senderUserId)?.displayName ?? "멤버")
             : "멤버";
@@ -145,5 +153,10 @@ export class BookmarksService {
 
   async removeBookmark(principal: AuthPrincipal, messageId: string): Promise<void> {
     await this.tx.inWriteTx(() => this.bookmarkRepo.remove(principal.userId, messageId));
+  }
+
+  private static formatBotDisplayName(bot: BotSummary | undefined): string {
+    if (!bot) return "삭제된 에이전트";
+    return bot.deletedAt ? `${bot.name} (삭제됨)` : bot.name;
   }
 }

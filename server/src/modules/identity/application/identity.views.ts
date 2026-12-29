@@ -39,6 +39,7 @@ export interface AiUsageSummaryView {
 
 export interface UserView {
   id: string;
+  publicId?: string;
   email: string;
   displayName: string;
   title: string;
@@ -76,6 +77,7 @@ export interface MemberDetailView extends UserView {
 
 export interface RoleView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   description: string;
@@ -117,6 +119,7 @@ export interface TeamMemberView {
 
 export interface TeamView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   description: string;
@@ -141,6 +144,7 @@ export interface TeamsListView {
 
 export interface FoundationOrgMemberView {
   id: string;
+  publicId?: string;
   name: string;
   displayName: string;
   email: string;
@@ -155,6 +159,7 @@ export interface FoundationOrgMemberView {
 
 export interface FoundationOrgTeamView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   description: string;
@@ -394,6 +399,7 @@ export interface IssuedPatView {
 
 export interface ProjectView {
   id: string;
+  publicId?: string;
   slug: string;
   name: string;
   repoSlug: string | null;

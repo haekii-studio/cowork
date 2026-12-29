@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { SystemAgentsPolicy, type BotSummary } from "../../../assistant";
@@ -42,67 +43,70 @@ export class ProactiveBotDmDispatcher {
     const shouldPin = SystemAgentsPolicy.isSystemHelper(params.bot);
 
     try {
-      return await this.tx.inWriteTx(async () => {
-        const existing = await this.roomRepo.findByDirectKey(directKey);
-        if (existing) {
-          const userMember = await this.roomRepo.findActiveUserMember(existing.id, params.userId);
-          if (!userMember) {
-            await this.roomRepo.saveMember(
-              ChatRoomMember.createUser({
-                id: crypto.randomUUID(),
-                roomId: existing.id,
-                userId: params.userId,
-                role: "owner",
-                pinned: shouldPin,
-                now,
-              }),
-            );
-          } else if (userMember.hidden) {
-            userMember.updatePreferences({ hidden: false });
-            await this.roomRepo.saveMember(userMember);
+      return await withPublicIdRetry((publicId) =>
+        this.tx.inWriteTx(async () => {
+          const existing = await this.roomRepo.findByDirectKey(directKey);
+          if (existing) {
+            const userMember = await this.roomRepo.findActiveUserMember(existing.id, params.userId);
+            if (!userMember) {
+              await this.roomRepo.saveMember(
+                ChatRoomMember.createUser({
+                  id: crypto.randomUUID(),
+                  roomId: existing.id,
+                  userId: params.userId,
+                  role: "owner",
+                  pinned: shouldPin,
+                  now,
+                }),
+              );
+            } else if (userMember.hidden) {
+              userMember.updatePreferences({ hidden: false });
+              await this.roomRepo.saveMember(userMember);
+            }
+            const botMember = await this.roomRepo.findActiveBotMember(existing.id, params.bot.id);
+            if (!botMember) {
+              await this.roomRepo.saveMember(
+                ChatRoomMember.createBot({
+                  id: crypto.randomUUID(),
+                  roomId: existing.id,
+                  botId: params.bot.id,
+                  now,
+                }),
+              );
+            }
+            return existing.id;
           }
-          const botMember = await this.roomRepo.findActiveBotMember(existing.id, params.bot.id);
-          if (!botMember) {
-            await this.roomRepo.saveMember(
-              ChatRoomMember.createBot({
-                id: crypto.randomUUID(),
-                roomId: existing.id,
-                botId: params.bot.id,
-                now,
-              }),
-            );
-          }
-          return existing.id;
-        }
 
-        const room = ChatRoom.createBotDm({
-          id: crypto.randomUUID(),
-          userId: params.userId,
-          botId: params.bot.id,
-          botName: params.bot.name,
-          now,
-        });
-        await this.roomRepo.saveRoom(room);
-        await this.roomRepo.saveMember(
-          ChatRoomMember.createUser({
+          const room = ChatRoom.createBotDm({
             id: crypto.randomUUID(),
-            roomId: room.id,
+            publicId,
             userId: params.userId,
-            role: "owner",
-            pinned: shouldPin,
-            now,
-          }),
-        );
-        await this.roomRepo.saveMember(
-          ChatRoomMember.createBot({
-            id: crypto.randomUUID(),
-            roomId: room.id,
             botId: params.bot.id,
+            botName: params.bot.name,
             now,
-          }),
-        );
-        return room.id;
-      });
+          });
+          await this.roomRepo.saveRoom(room);
+          await this.roomRepo.saveMember(
+            ChatRoomMember.createUser({
+              id: crypto.randomUUID(),
+              roomId: room.id,
+              userId: params.userId,
+              role: "owner",
+              pinned: shouldPin,
+              now,
+            }),
+          );
+          await this.roomRepo.saveMember(
+            ChatRoomMember.createBot({
+              id: crypto.randomUUID(),
+              roomId: room.id,
+              botId: params.bot.id,
+              now,
+            }),
+          );
+          return room.id;
+        }),
+      );
     } catch (err) {
       // 동시 생성으로 unique(direct_key) 충돌이 발생하면 기존 방을 재조회해 멱등하게 반환합니다.
       const raced = await this.tx.inReadTx(() => this.roomRepo.findByDirectKey(directKey));

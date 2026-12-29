@@ -105,7 +105,7 @@ function AdminRoleDetailPage() {
   }
 
   const roles = rolesQuery.data ?? [];
-  const role = roles.find((r) => r.id === roleId) ?? null;
+  const role = roles.find((r) => r.publicId === roleId) ?? roles.find((r) => r.id === roleId) ?? null;
 
   if (!role) {
     return (
@@ -322,7 +322,7 @@ function RoleDetailEditor({
   const switchTab = (next: RoleDetailTab) => {
     void navigate({
       to: "/admin/roles/$roleId",
-      params: { roleId: role.id },
+      params: { roleId: role.publicId ?? role.id },
       search: next === "members" ? { tab: "members" } : {},
       replace: true,
     });

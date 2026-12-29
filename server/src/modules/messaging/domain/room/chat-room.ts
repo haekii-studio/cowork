@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
+import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
 import type {
   AgentApprovalPolicy,
   AgentThinkingOverride,
@@ -15,6 +16,7 @@ export class ChatRoom {
   private static readonly MAX_PREVIEW_LENGTH = 160;
 
   readonly id!: string;
+  readonly publicId!: string;
   readonly kind!: ChatRoomKind;
   readonly directKey!: string | null;
   readonly name!: string;
@@ -55,6 +57,7 @@ export class ChatRoom {
 
   static createDm(params: {
     id: string;
+    publicId?: string;
     userAId: string;
     userBId: string;
     createdByUserId: string;
@@ -62,6 +65,7 @@ export class ChatRoom {
   }): ChatRoom {
     return new ChatRoom({
       id: params.id,
+      publicId: ChatRoom.resolvePublicId(params.publicId),
       kind: "dm",
       directKey: ChatRoom.dmDirectKey(params.userAId, params.userBId),
       name: "",
@@ -88,6 +92,7 @@ export class ChatRoom {
 
   static createBotDm(params: {
     id: string;
+    publicId?: string;
     userId: string;
     botId: string;
     botName: string;
@@ -95,6 +100,7 @@ export class ChatRoom {
   }): ChatRoom {
     return new ChatRoom({
       id: params.id,
+      publicId: ChatRoom.resolvePublicId(params.publicId),
       kind: "bot_dm",
       directKey: ChatRoom.botDmDirectKey(params.userId, params.botId),
       name: params.botName.trim().slice(0, ChatRoom.MAX_NAME_LENGTH),
@@ -121,6 +127,7 @@ export class ChatRoom {
 
   static createGroup(params: {
     id: string;
+    publicId?: string;
     name: string;
     description?: string;
     roomType?: ChatRoomType;
@@ -139,6 +146,7 @@ export class ChatRoom {
     }
     return new ChatRoom({
       id: params.id,
+      publicId: ChatRoom.resolvePublicId(params.publicId),
       kind: "group",
       directKey: null,
       name,
@@ -165,11 +173,13 @@ export class ChatRoom {
 
   static createDefaultChannel(params: {
     id: string;
+    publicId?: string;
     createdByUserId: string;
     now: Date;
   }): ChatRoom {
     return new ChatRoom({
       id: params.id,
+      publicId: ChatRoom.resolvePublicId(params.publicId),
       kind: "group",
       directKey: ChatRoom.DEFAULT_CHANNEL_KEY,
       name: ChatRoom.DEFAULT_CHANNEL_NAME,
@@ -325,6 +335,14 @@ export class ChatRoom {
       archivedAt: null,
       updatedAt: now,
     });
+  }
+
+  private static resolvePublicId(candidate?: string): string {
+    const value = candidate ?? generatePublicId();
+    if (!isPublicId(value)) {
+      throw new DomainRuleViolation("공개 식별자(publicId)는 12자리 영숫자여야 합니다.");
+    }
+    return value;
   }
 
   private assign(patch: Partial<EntityData<ChatRoom>>): void {

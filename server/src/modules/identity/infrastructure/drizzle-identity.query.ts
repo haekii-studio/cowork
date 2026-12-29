@@ -36,6 +36,7 @@ export class DrizzleIdentityQuery implements IdentityQuery {
 
     return rows.map(({ user: row, presenceStatus, statusMessage, statusClearLabel }) => ({
       id: row.id,
+      publicId: row.publicId,
       email: row.email,
       displayName: row.displayName,
       title: row.title ?? "",
@@ -67,6 +68,7 @@ export class DrizzleIdentityQuery implements IdentityQuery {
       .current()
       .select({
         id: users.id,
+        publicId: users.publicId,
         email: users.email,
         displayName: users.displayName,
         title: users.title,
@@ -89,6 +91,7 @@ export class DrizzleIdentityQuery implements IdentityQuery {
     for (const row of rows) {
       map.set(row.id, {
         id: row.id,
+        publicId: row.publicId,
         email: row.email,
         displayName: row.displayName,
         title: row.title ?? "",
@@ -273,6 +276,7 @@ export class DrizzleIdentityQuery implements IdentityQuery {
   private toProjectView(row: typeof projects.$inferSelect): ProjectView {
     return {
       id: row.id,
+      publicId: row.publicId,
       slug: row.slug,
       name: row.name,
       repoSlug: row.repoSlug,

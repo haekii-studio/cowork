@@ -1,5 +1,6 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
+import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
 
 /**
  * 권한(Role)과 분리된 선택적 조직 소속 단위입니다.
@@ -10,6 +11,7 @@ export class Team {
   private static readonly HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
   readonly id!: string;
+  readonly publicId!: string;
   readonly slug!: string;
   readonly name!: string;
   readonly description!: string;
@@ -28,6 +30,7 @@ export class Team {
 
   static create(params: {
     id: string;
+    publicId?: string;
     slug: string;
     name: string;
     description?: string;
@@ -53,11 +56,16 @@ export class Team {
     if (params.parentId && params.parentId === params.id) {
       throw new DomainRuleViolation("팀의 상위 팀으로 자기 자신을 지정할 수 없습니다.");
     }
+    const publicId = params.publicId ?? generatePublicId();
+    if (!isPublicId(publicId)) {
+      throw new DomainRuleViolation("공개 식별자(publicId)는 12자리 영숫자여야 합니다.");
+    }
     const rawColor = (params.colorHex ?? "#2563EB").trim().toUpperCase();
     const colorHex = Team.HEX_COLOR_REGEX.test(rawColor) ? rawColor : "#2563EB";
     const icon = params.icon?.trim() || null;
     return new Team({
       id: params.id,
+      publicId,
       slug,
       name,
       description: (params.description ?? "").trim().slice(0, 300),
