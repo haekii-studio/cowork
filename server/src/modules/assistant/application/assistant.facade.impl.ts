@@ -37,8 +37,11 @@ export class AssistantFacadeImpl implements AssistantFacade {
     return this.assistantService.listAccessibleBotSummaries(userId);
   }
 
-  findBotsByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>> {
-    return this.assistantService.findBotSummariesByIds(ids);
+  findBotsByIds(
+    ids: ReadonlyArray<string>,
+    options?: { includeDeleted?: boolean },
+  ): Promise<Map<string, BotSummary>> {
+    return this.assistantService.findBotSummariesByIds(ids, options);
   }
 
   findReadableBot(botId: string, userId: string): Promise<BotSummary | null> {

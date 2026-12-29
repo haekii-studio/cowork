@@ -6,6 +6,7 @@ import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { decryptSecret } from "../../../../shared/security/secret-box";
+import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
 import {
   CATALOG_FACADE_TOKEN,
   type CatalogFacade,
@@ -105,6 +106,7 @@ export class AssistantService {
     @Optional()
     @Inject(BOT_LIFECYCLE_REGISTRY_TOKEN)
     private readonly botLifecycle?: BotLifecycleRegistry,
+    @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
@@ -299,6 +301,23 @@ export class AssistantService {
     await this.tx.inWriteTx(async () => {
       await this.repo.saveProfile(profile);
     });
+    if (this.audit) {
+      try {
+        await this.audit.record({
+          actorUserId: principal.userId,
+          action: "assistant.bot.deleted",
+          targetType: "assistant_profile",
+          targetId: profile.id,
+          metadata: {
+            name: profile.name,
+            handle: profile.handle,
+            scope: profile.scope,
+          },
+        });
+      } catch {
+        // 감사 로그 기록 실패가 이미 완료된 에이전트 삭제 흐름을 깨뜨리지 않도록 격리합니다.
+      }
+    }
     await this.botLifecycle?.notifyDeleted({
       botId: profile.id,
       deletedByUserId: principal.userId,
@@ -956,8 +975,11 @@ export class AssistantService {
       .map(AssistantService.toBotSummary);
   }
 
-  async findBotSummariesByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>> {
-    const profiles = await this.tx.inReadTx(() => this.repo.findProfilesByIds(ids));
+  async findBotSummariesByIds(
+    ids: ReadonlyArray<string>,
+    options?: { includeDeleted?: boolean },
+  ): Promise<Map<string, BotSummary>> {
+    const profiles = await this.tx.inReadTx(() => this.repo.findProfilesByIds(ids, options));
     const map = new Map<string, BotSummary>();
     for (const profile of profiles) {
       map.set(profile.id, AssistantService.toBotSummary(profile));
@@ -2062,6 +2084,7 @@ export class AssistantService {
       disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
       isDefault: profile.isDefault,
       isSystemAgent: profile.isSystemAgent(),
+      deletedAt: profile.deletedAt?.toISOString() ?? null,
     };
   }
 

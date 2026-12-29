@@ -53,6 +53,7 @@ export interface BotSummary {
   disabledEquipmentKeys: string[];
   isDefault: boolean;
   isSystemAgent?: boolean;
+  deletedAt?: string | null;
 }
 
 export interface SystemAgentsBundle {
@@ -123,7 +124,10 @@ export interface AssistantFacade {
   ensurePersonalBot(actor: { userId: string; displayName: string }): Promise<BotSummary>;
   ensureSystemAgents(preferredOwnerUserId?: string): Promise<SystemAgentsBundle | null>;
   listAccessibleBots(userId: string): Promise<BotSummary[]>;
-  findBotsByIds(ids: ReadonlyArray<string>): Promise<Map<string, BotSummary>>;
+  findBotsByIds(
+    ids: ReadonlyArray<string>,
+    options?: { includeDeleted?: boolean },
+  ): Promise<Map<string, BotSummary>>;
   findReadableBot(botId: string, userId: string): Promise<BotSummary | null>;
   listRoomMemories(roomId: string, limit?: number): Promise<RoomMemorySummary[]>;
   createRoomMemory(params: {

@@ -117,6 +117,7 @@ export class MessagesService {
     const { users, bots } = await this.presenter.resolveActors({
       userIds: [...userIds],
       botIds: [...botIds],
+      includeDeletedBots: true,
     });
 
     const items = this.presenter.toMessageViews({
@@ -611,7 +612,11 @@ export class MessagesService {
     const botIds = [
       ...(writeResult.replyTarget?.senderBotId ? [writeResult.replyTarget.senderBotId] : []),
     ];
-    const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+    const { users, bots } = await this.presenter.resolveActors({
+      userIds,
+      botIds,
+      includeDeletedBots: true,
+    });
 
     const attachmentsMap = new Map<string, ChatAttachment[]>();
     if (writeResult.attachments.length > 0) {

@@ -37,7 +37,10 @@ export interface StoredAssistantEquipment {
 export interface AssistantRepository {
   findPersonalProfileByOwner(ownerUserId: string): Promise<AssistantProfile | null>;
   findProfileById(profileId: string): Promise<AssistantProfile | null>;
-  findProfilesByIds(profileIds: ReadonlyArray<string>): Promise<AssistantProfile[]>;
+  findProfilesByIds(
+    profileIds: ReadonlyArray<string>,
+    options?: { includeDeleted?: boolean },
+  ): Promise<AssistantProfile[]>;
   listAccessibleProfiles(userId: string): Promise<AssistantProfile[]>;
   listOrgProfiles(): Promise<AssistantProfile[]>;
   saveProfile(profile: AssistantProfile): Promise<void>;

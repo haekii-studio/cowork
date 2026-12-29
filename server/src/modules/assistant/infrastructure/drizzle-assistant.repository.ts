@@ -68,16 +68,20 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       : null;
   }
 
-  async findProfilesByIds(profileIds: ReadonlyArray<string>): Promise<AssistantProfile[]> {
+  async findProfilesByIds(
+    profileIds: ReadonlyArray<string>,
+    options?: { includeDeleted?: boolean },
+  ): Promise<AssistantProfile[]> {
     const uniqueIds = [...new Set(profileIds.filter((id) => id.length > 0))];
     if (uniqueIds.length === 0) return [];
+    const whereClause = options?.includeDeleted
+      ? inArray(assistantProfiles.id, uniqueIds)
+      : and(inArray(assistantProfiles.id, uniqueIds), isNull(assistantProfiles.deletedAt));
     const rows = await this.tx
       .current()
       .select()
       .from(assistantProfiles)
-      .where(
-        and(inArray(assistantProfiles.id, uniqueIds), isNull(assistantProfiles.deletedAt)),
-      );
+      .where(whereClause);
     return rows.map((row) =>
       AssistantProfile.reconstitute({
         ...row,
