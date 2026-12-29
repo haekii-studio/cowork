@@ -39,6 +39,7 @@ describe("MessagesService.syncLocalRun 로컬 프로바이더 완료 턴 동기�
   function createHarness(roomKind: "bot_dm" | "group", isMember = true) {
     const room = ChatRoom.reconstitute({
       id: "00000000-0000-4000-8000-000000000100",
+      publicId: "RmLocl123456",
       kind: roomKind,
       roomType: "group",
       name: roomKind === "bot_dm" ? "개인 비서" : "개발 채널",

@@ -312,7 +312,7 @@ export const MessageItemRow = memo(function MessageItemRow({
       .createOrOpenRoom(payload)
       .then(async (room) => {
         await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
-        await navigate({ to: "/messages/$roomId", params: { roomId: room.id } });
+        await navigate({ to: "/messages/$roomId", params: { roomId: room.publicId ?? room.id } });
       })
       .catch((err) => {
         toast.show({

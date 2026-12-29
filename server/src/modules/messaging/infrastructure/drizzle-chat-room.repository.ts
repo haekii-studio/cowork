@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { isPublicId, isUuid } from "../../../shared/domain/public-id";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { assistantProfiles, chatRoomMembers, chatRooms } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -12,11 +13,20 @@ export class DrizzleChatRoomRepository implements ChatRoomRepository {
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
   async findById(roomId: string): Promise<ChatRoom | null> {
+    const trimmed = roomId.trim();
+    if (!trimmed) return null;
+    // 외부 12자 public_id를 우선 조회하고, 기존 36자 UUID는 하위호환 경로로 유지합니다.
+    const condition = isPublicId(trimmed)
+      ? eq(chatRooms.publicId, trimmed)
+      : isUuid(trimmed)
+        ? eq(chatRooms.id, trimmed)
+        : null;
+    if (!condition) return null;
     const rows = await this.tx
       .current()
       .select()
       .from(chatRooms)
-      .where(and(eq(chatRooms.id, roomId), isNull(chatRooms.archivedAt)))
+      .where(and(condition, isNull(chatRooms.archivedAt)))
       .limit(1);
     const row = rows[0];
     return row ? ChatRoom.reconstitute(row) : null;
@@ -39,6 +49,7 @@ export class DrizzleChatRoomRepository implements ChatRoomRepository {
       .insert(chatRooms)
       .values({
         id: room.id,
+        publicId: room.publicId,
         kind: room.kind,
         directKey: room.directKey,
         name: room.name,

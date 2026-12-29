@@ -163,7 +163,7 @@ export function ParticipantsPanel({
     onSuccess: async (targetRoom) => {
       await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
       if (isMobile) onClose();
-      await navigate({ to: "/messages/$roomId", params: { roomId: targetRoom.id } });
+      await navigate({ to: "/messages/$roomId", params: { roomId: targetRoom.publicId ?? targetRoom.id } });
     },
     onError: (err) => {
       toast.show({

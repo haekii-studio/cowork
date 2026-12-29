@@ -112,6 +112,7 @@ function AdminAgentStudioPage() {
   return (
     <AgentStudioEditor
       key={`${botQuery.data.id}-${botQuery.data.updatedAt}`}
+      routeBotId={botId}
       bot={botQuery.data}
       providers={providersQuery.data ?? []}
       activeTab={activeTab}
@@ -120,10 +121,12 @@ function AdminAgentStudioPage() {
 }
 
 function AgentStudioEditor({
+  routeBotId,
   bot,
   providers,
   activeTab,
 }: {
+  routeBotId: string;
   bot: AssistantProfileView;
   providers: LlmProviderView[];
   activeTab: StudioTab;
@@ -247,7 +250,7 @@ function AgentStudioEditor({
   const switchTab = (next: StudioTab) => {
     void navigate({
       to: "/admin/agents/$botId",
-      params: { botId: bot.id },
+      params: { botId: bot.publicId ?? bot.id },
       search: next === "basic" ? {} : { tab: next },
       replace: true,
     });
@@ -276,10 +279,16 @@ function AgentStudioEditor({
       });
     },
     onSuccess: () => {
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) }),
+      const invalidations = [
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
-      ]);
+      ];
+      if (routeBotId !== bot.id) {
+        invalidations.push(
+          queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) }),
+        );
+      }
+      void Promise.all(invalidations);
       toast.show({ title: "에이전트 설정을 저장했어요.", color: "success" });
     },
     onError: (err) => {
@@ -312,7 +321,10 @@ function AgentStudioEditor({
   const unequipMutation = useMutation({
     mutationFn: (canonicalKey: string) => coworkApi.assistant.unequipBot(bot.id, canonicalKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) });
+      if (routeBotId !== bot.id) {
+        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) });
+      }
       toast.show({ title: "연결을 해제했어요.", color: "success" });
     },
     onError: (err) => {

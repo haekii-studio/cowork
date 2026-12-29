@@ -35,6 +35,7 @@ export interface AssistantToolCallRecord {
 
 export interface BotSummary {
   id: string;
+  publicId?: string;
   scope: AssistantScope;
   ownerUserId: string;
   name: string;

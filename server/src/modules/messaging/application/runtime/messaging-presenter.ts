@@ -208,6 +208,7 @@ export class MessagingPresenter {
 
     return {
       id: room.id,
+      publicId: room.publicId,
       kind: room.kind,
       roomType: room.roomType,
       title,

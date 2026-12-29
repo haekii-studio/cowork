@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
@@ -129,12 +130,16 @@ export class RoomsService {
       async () => {
         const foundRoom = await this.roomRepo.findById(roomId);
         if (!foundRoom) return [null, null, [], [], 0] as const;
-        const foundMember = await this.roomRepo.findActiveUserMember(roomId, principal.userId);
+        const resolvedRoomId = foundRoom.id;
+        const foundMember = await this.roomRepo.findActiveUserMember(
+          resolvedRoomId,
+          principal.userId,
+        );
         if (!foundMember) return [foundRoom, null, [], [], 0] as const;
         // 단일 읽기 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 조회합니다.
-        const members = await this.roomRepo.listActiveMembers(roomId);
-        const roomApprovals = await this.approvalRepo.listByRoom(roomId, 30);
-        const activeSchedules = await this.query.countActiveSchedulesByRoom(roomId);
+        const members = await this.roomRepo.listActiveMembers(resolvedRoomId);
+        const roomApprovals = await this.approvalRepo.listByRoom(resolvedRoomId, 30);
+        const activeSchedules = await this.query.countActiveSchedulesByRoom(resolvedRoomId);
         return [foundRoom, foundMember, members, roomApprovals, activeSchedules] as const;
       },
     );
@@ -188,7 +193,7 @@ export class RoomsService {
     const { memberUserIds, room, membership, activeMembers } = await this.tx.inWriteTx(async () => {
       const foundRoom = await this.roomRepo.findById(roomId);
       const foundMembership = foundRoom
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(foundRoom.id, principal.userId)
         : null;
       if (!foundRoom || !foundMembership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
@@ -255,7 +260,7 @@ export class RoomsService {
         await this.roomRepo.saveRoom(foundRoom);
       }
 
-      const members = await this.roomRepo.listActiveMembers(roomId);
+      const members = await this.roomRepo.listActiveMembers(foundRoom.id);
       const userIds = members
         .filter((m) => m.memberType === "user" && m.userId)
         .map((m) => m.userId!);
@@ -268,7 +273,7 @@ export class RoomsService {
     });
 
     if (body.archived === true) {
-      this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId });
+      this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId: room.id });
       const userIds = activeMembers
         .map((m) => m.userId)
         .filter((id): id is string => typeof id === "string");
@@ -293,7 +298,7 @@ export class RoomsService {
       };
     }
 
-    const detail = await this.getRoomDetail(principal, roomId);
+    const detail = await this.getRoomDetail(principal, room.id);
     if (
       body.name !== undefined ||
       body.description !== undefined ||
@@ -307,17 +312,17 @@ export class RoomsService {
     ) {
       this.broker.publishToUsers(memberUserIds, {
         type: "room.updated",
-        roomId,
+        roomId: room.id,
       });
     }
     return detail;
   }
 
   async deleteRoom(principal: AuthPrincipal, roomId: string): Promise<void> {
-    const memberUserIds = await this.tx.inWriteTx(async () => {
+    const { resolvedRoomId, memberUserIds } = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
@@ -328,14 +333,14 @@ export class RoomsService {
           "에이전트 1:1 다이렉트 메시지만 완전 삭제할 수 있습니다.",
         );
       }
-      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
-      await this.roomRepo.deleteRoom(roomId);
-      return userIds;
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+      await this.roomRepo.deleteRoom(room.id);
+      return { resolvedRoomId: room.id, memberUserIds: userIds };
     });
 
     this.broker.publishToUsers(memberUserIds, {
       type: "room.updated",
-      roomId,
+      roomId: resolvedRoomId,
       deleted: true,
     });
   }
@@ -347,11 +352,12 @@ export class RoomsService {
   ): Promise<ChatRoomDetailView> {
     const room = await this.tx.inReadTx(() => this.roomRepo.findById(roomId));
     const membership = room
-      ? await this.tx.inReadTx(() => this.roomRepo.findActiveUserMember(roomId, principal.userId))
+      ? await this.tx.inReadTx(() => this.roomRepo.findActiveUserMember(room.id, principal.userId))
       : null;
     if (!room || !membership) {
       throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
     }
+    const resolvedRoomId = room.id;
     if (room.kind !== "group") {
       throw new BusinessException(
         MessagingErrorCode.ROOM_FORBIDDEN,
@@ -375,7 +381,7 @@ export class RoomsService {
 
     const now = this.clock.now();
     const { systemMsg, allUserIds } = await this.tx.inWriteTx(async () => {
-      const existingMembers = await this.roomRepo.listActiveMembers(roomId);
+      const existingMembers = await this.roomRepo.listActiveMembers(resolvedRoomId);
       const existingUserIds = new Set(
         existingMembers
           .filter((m) => m.memberType === "user" && m.userId)
@@ -394,7 +400,7 @@ export class RoomsService {
         newMembers.push(
           ChatRoomMember.createUser({
             id: crypto.randomUUID(),
-            roomId,
+            roomId: resolvedRoomId,
             userId: user.id,
             role: "member",
             now,
@@ -407,7 +413,7 @@ export class RoomsService {
         newMembers.push(
           ChatRoomMember.createBot({
             id: crypto.randomUUID(),
-            roomId,
+            roomId: resolvedRoomId,
             botId: bot.id,
             now,
           }),
@@ -418,10 +424,10 @@ export class RoomsService {
       let createdMsg: ChatMessage | null = null;
       if (newMembers.length > 0) {
         await this.roomRepo.saveMembers(newMembers);
-        const seq = await this.roomRepo.allocateNextSeq(roomId);
+        const seq = await this.roomRepo.allocateNextSeq(resolvedRoomId);
         createdMsg = ChatMessage.create({
           id: crypto.randomUUID(),
-          roomId,
+          roomId: resolvedRoomId,
           seq,
           senderType: "system",
           messageKind: "system",
@@ -429,87 +435,90 @@ export class RoomsService {
           now,
         });
         await this.messageRepo.saveMessage(createdMsg);
-        const latestRoom = await this.roomRepo.findById(roomId);
+        const latestRoom = await this.roomRepo.findById(resolvedRoomId);
         if (latestRoom) {
           latestRoom.recordMessage(seq, createdMsg.bodyText, now);
           await this.roomRepo.saveRoom(latestRoom);
         }
       }
 
-      const memberUids = await this.roomRepo.listActiveUserIdsInRoom(roomId);
+      const memberUids = await this.roomRepo.listActiveUserIdsInRoom(resolvedRoomId);
       return { systemMsg: createdMsg, allUserIds: memberUids };
     });
 
     if (systemMsg) {
-      this.broadcastSystemMessage(roomId, systemMsg, principal.userId, allUserIds);
+      this.broadcastSystemMessage(resolvedRoomId, systemMsg, principal.userId, allUserIds);
     }
-    this.broker.publishToUsers(allUserIds, { type: "room.updated", roomId });
-    return this.getRoomDetail(principal, roomId);
+    this.broker.publishToUsers(allUserIds, { type: "room.updated", roomId: resolvedRoomId });
+    return this.getRoomDetail(principal, resolvedRoomId);
   }
 
   async removeMember(principal: AuthPrincipal, roomId: string, memberId: string): Promise<void> {
     const now = this.clock.now();
-    const { allUserIds, removedUserId, systemMsg } = await this.tx.inWriteTx(async () => {
-      const room = await this.roomRepo.findById(roomId);
-      const actorMember = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
-        : null;
-      if (!room || !actorMember) {
-        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
-      }
-      if (room.kind !== "group") {
-        throw new BusinessException(
-          MessagingErrorCode.ROOM_FORBIDDEN,
-          "그룹 대화방에서만 참여자를 내보내거나 나갈 수 있습니다.",
-        );
-      }
+    const { resolvedRoomId, allUserIds, removedUserId, systemMsg } = await this.tx.inWriteTx(
+      async () => {
+        const room = await this.roomRepo.findById(roomId);
+        const actorMember = room
+          ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
+          : null;
+        if (!room || !actorMember) {
+          throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+        }
+        if (room.kind !== "group") {
+          throw new BusinessException(
+            MessagingErrorCode.ROOM_FORBIDDEN,
+            "그룹 대화방에서만 참여자를 내보내거나 나갈 수 있습니다.",
+          );
+        }
 
-      const target = await this.roomRepo.findMemberById(memberId);
-      if (!target || target.roomId !== roomId || !target.isActive()) {
-        throw new BusinessException(MessagingErrorCode.MEMBER_NOT_FOUND);
-      }
+        const target = await this.roomRepo.findMemberById(memberId);
+        if (!target || target.roomId !== room.id || !target.isActive()) {
+          throw new BusinessException(MessagingErrorCode.MEMBER_NOT_FOUND);
+        }
 
-      const isSelf = target.memberType === "user" && target.userId === principal.userId;
-      const isRoomOwner = actorMember.role === "owner";
-      if (!isSelf && !isRoomOwner && principal.role !== "owner" && principal.role !== "admin") {
-        throw new BusinessException(
-          MessagingErrorCode.ROOM_FORBIDDEN,
-          "방 소유자만 다른 참여자나 에이전트를 내보낼 수 있습니다.",
-        );
-      }
+        const isSelf = target.memberType === "user" && target.userId === principal.userId;
+        const isRoomOwner = actorMember.role === "owner";
+        if (!isSelf && !isRoomOwner && principal.role !== "owner" && principal.role !== "admin") {
+          throw new BusinessException(
+            MessagingErrorCode.ROOM_FORBIDDEN,
+            "방 소유자만 다른 참여자나 에이전트를 내보낼 수 있습니다.",
+          );
+        }
 
-      const beforeUserIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
-      target.leave(now);
-      await this.roomRepo.saveMember(target);
+        const beforeUserIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+        target.leave(now);
+        await this.roomRepo.saveMember(target);
 
-      const seq = await this.roomRepo.allocateNextSeq(roomId);
-      const text = isSelf
-        ? `${principal.displayName}님이 대화방을 나갔습니다.`
-        : `${principal.displayName}님이 참여자를 대화방에서 제외했습니다.`;
-      const createdMsg = ChatMessage.create({
-        id: crypto.randomUUID(),
-        roomId,
-        seq,
-        senderType: "system",
-        messageKind: "system",
-        bodyText: text,
-        now,
-      });
-      await this.messageRepo.saveMessage(createdMsg);
-      room.recordMessage(seq, text, now);
-      await this.roomRepo.saveRoom(room);
+        const seq = await this.roomRepo.allocateNextSeq(room.id);
+        const text = isSelf
+          ? `${principal.displayName}님이 대화방을 나갔습니다.`
+          : `${principal.displayName}님이 참여자를 대화방에서 제외했습니다.`;
+        const createdMsg = ChatMessage.create({
+          id: crypto.randomUUID(),
+          roomId: room.id,
+          seq,
+          senderType: "system",
+          messageKind: "system",
+          bodyText: text,
+          now,
+        });
+        await this.messageRepo.saveMessage(createdMsg);
+        room.recordMessage(seq, text, now);
+        await this.roomRepo.saveRoom(room);
 
-      return {
-        allUserIds: beforeUserIds,
-        removedUserId: target.userId,
-        systemMsg: createdMsg,
-      };
-    });
+        return {
+          resolvedRoomId: room.id,
+          allUserIds: beforeUserIds,
+          removedUserId: target.userId,
+          systemMsg: createdMsg,
+        };
+      },
+    );
 
-    this.broadcastSystemMessage(roomId, systemMsg, principal.userId, allUserIds);
+    this.broadcastSystemMessage(resolvedRoomId, systemMsg, principal.userId, allUserIds);
     this.broker.publishToUsers(allUserIds, {
       type: "room.updated",
-      roomId,
+      roomId: resolvedRoomId,
       removedUserId,
     });
   }
@@ -519,10 +528,10 @@ export class RoomsService {
     roomId: string,
     body: MarkRoomReadRequest,
   ): Promise<{ roomId: string; lastReadSeq: number }> {
-    const { lastReadSeq, memberUserIds } = await this.tx.inWriteTx(async () => {
+    const { resolvedRoomId, lastReadSeq, memberUserIds } = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
@@ -531,34 +540,34 @@ export class RoomsService {
         body.seq !== undefined ? Math.min(body.seq, room.lastSeq) : room.lastSeq;
       membership.markRead(targetSeq);
       await this.roomRepo.saveMember(membership);
-      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
-      return { lastReadSeq: membership.lastReadSeq, memberUserIds: userIds };
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+      return { resolvedRoomId: room.id, lastReadSeq: membership.lastReadSeq, memberUserIds: userIds };
     });
 
     this.broker.publishToUsers(memberUserIds, {
       type: "read.updated",
-      roomId,
+      roomId: resolvedRoomId,
       userId: principal.userId,
       lastReadSeq,
     });
-    return { roomId, lastReadSeq };
+    return { roomId: resolvedRoomId, lastReadSeq };
   }
 
   async resetContext(principal: AuthPrincipal, roomId: string): Promise<ChatMessageView> {
     const now = this.clock.now();
-    const { dividerMessage, memberUserIds } = await this.tx.inWriteTx(async () => {
+    const { resolvedRoomId, dividerMessage, memberUserIds } = await this.tx.inWriteTx(async () => {
       const room = await this.roomRepo.findById(roomId);
       const membership = room
-        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        ? await this.roomRepo.findActiveUserMember(room.id, principal.userId)
         : null;
       if (!room || !membership) {
         throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
       }
 
-      const seq = await this.roomRepo.allocateNextSeq(roomId);
+      const seq = await this.roomRepo.allocateNextSeq(room.id);
       const divider = ChatMessage.create({
         id: crypto.randomUUID(),
-        roomId,
+        roomId: room.id,
         seq,
         senderType: "system",
         messageKind: "context_reset",
@@ -571,17 +580,17 @@ export class RoomsService {
       membership.markRead(seq);
       await this.roomRepo.saveMember(membership);
 
-      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
-      return { dividerMessage: divider, memberUserIds: userIds };
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
+      return { resolvedRoomId: room.id, dividerMessage: divider, memberUserIds: userIds };
     });
 
     const view = this.broadcastSystemMessage(
-      roomId,
+      resolvedRoomId,
       dividerMessage,
       principal.userId,
       memberUserIds,
     );
-    this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId });
+    this.broker.publishToUsers(memberUserIds, { type: "room.updated", roomId: resolvedRoomId });
     return view;
   }
 
@@ -612,40 +621,46 @@ export class RoomsService {
     }
 
     try {
-      await this.tx.inWriteTx(async () => {
-        const doubleCheck = await this.roomRepo.findByDirectKey(ChatRoom.DEFAULT_CHANNEL_KEY);
-        if (doubleCheck) {
-          const member = await this.roomRepo.findActiveUserMember(doubleCheck.id, principal.userId);
-          if (!member) {
-            await this.roomRepo.saveMember(
-              ChatRoomMember.createUser({
-                id: crypto.randomUUID(),
-                roomId: doubleCheck.id,
-                userId: principal.userId,
-                role: "member",
-                now,
-              }),
+      await withPublicIdRetry((publicId) =>
+        this.tx.inWriteTx(async () => {
+          const doubleCheck = await this.roomRepo.findByDirectKey(ChatRoom.DEFAULT_CHANNEL_KEY);
+          if (doubleCheck) {
+            const member = await this.roomRepo.findActiveUserMember(
+              doubleCheck.id,
+              principal.userId,
             );
+            if (!member) {
+              await this.roomRepo.saveMember(
+                ChatRoomMember.createUser({
+                  id: crypto.randomUUID(),
+                  roomId: doubleCheck.id,
+                  userId: principal.userId,
+                  role: "member",
+                  now,
+                }),
+              );
+            }
+            return;
           }
-          return;
-        }
-        const room = ChatRoom.createDefaultChannel({
-          id: crypto.randomUUID(),
-          createdByUserId: principal.userId,
-          now,
-        });
-        await this.roomRepo.saveRoom(room);
-        await this.roomRepo.saveMember(
-          ChatRoomMember.createUser({
+          const room = ChatRoom.createDefaultChannel({
             id: crypto.randomUUID(),
-            roomId: room.id,
-            userId: principal.userId,
-            role: "owner",
-            pinned: true,
+            publicId,
+            createdByUserId: principal.userId,
             now,
-          }),
-        );
-      });
+          });
+          await this.roomRepo.saveRoom(room);
+          await this.roomRepo.saveMember(
+            ChatRoomMember.createUser({
+              id: crypto.randomUUID(),
+              roomId: room.id,
+              userId: principal.userId,
+              role: "owner",
+              pinned: true,
+              now,
+            }),
+          );
+        }),
+      );
     } catch {
       // 동시 최초 진입으로 unique(direct_key)가 충돌하면 재조회해 현재 사용자만 안전하게 합류시킵니다.
       const raced = await this.tx.inReadTx(() =>
@@ -684,58 +699,61 @@ export class RoomsService {
     const directKey = ChatRoom.dmDirectKey(principal.userId, targetUser.id);
     const now = this.clock.now();
 
-    const roomId = await this.tx.inWriteTx(async () => {
-      const existing = await this.roomRepo.findByDirectKey(directKey);
-      if (existing) {
-        const myMembership = await this.roomRepo.findActiveUserMember(
-          existing.id,
-          principal.userId,
-        );
-        if (!myMembership) {
-          await this.roomRepo.saveMember(
-            ChatRoomMember.createUser({
-              id: crypto.randomUUID(),
-              roomId: existing.id,
-              userId: principal.userId,
-              role: "member",
-              now,
-            }),
+    const roomId = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.roomRepo.findByDirectKey(directKey);
+        if (existing) {
+          const myMembership = await this.roomRepo.findActiveUserMember(
+            existing.id,
+            principal.userId,
           );
-        } else if (myMembership.hidden) {
-          myMembership.updatePreferences({ hidden: false });
-          await this.roomRepo.saveMember(myMembership);
+          if (!myMembership) {
+            await this.roomRepo.saveMember(
+              ChatRoomMember.createUser({
+                id: crypto.randomUUID(),
+                roomId: existing.id,
+                userId: principal.userId,
+                role: "member",
+                now,
+              }),
+            );
+          } else if (myMembership.hidden) {
+            myMembership.updatePreferences({ hidden: false });
+            await this.roomRepo.saveMember(myMembership);
+          }
+          return existing.id;
         }
-        return existing.id;
-      }
 
-      const room = ChatRoom.createDm({
-        id: crypto.randomUUID(),
-        userAId: principal.userId,
-        userBId: targetUser.id,
-        createdByUserId: principal.userId,
-        now,
-      });
-      await this.roomRepo.saveRoom(room);
-      await this.roomRepo.saveMember(
-        ChatRoomMember.createUser({
+        const room = ChatRoom.createDm({
           id: crypto.randomUUID(),
-          roomId: room.id,
-          userId: principal.userId,
-          role: "owner",
+          publicId,
+          userAId: principal.userId,
+          userBId: targetUser.id,
+          createdByUserId: principal.userId,
           now,
-        }),
-      );
-      await this.roomRepo.saveMember(
-        ChatRoomMember.createUser({
-          id: crypto.randomUUID(),
-          roomId: room.id,
-          userId: targetUser.id,
-          role: "member",
-          now,
-        }),
-      );
-      return room.id;
-    });
+        });
+        await this.roomRepo.saveRoom(room);
+        await this.roomRepo.saveMember(
+          ChatRoomMember.createUser({
+            id: crypto.randomUUID(),
+            roomId: room.id,
+            userId: principal.userId,
+            role: "owner",
+            now,
+          }),
+        );
+        await this.roomRepo.saveMember(
+          ChatRoomMember.createUser({
+            id: crypto.randomUUID(),
+            roomId: room.id,
+            userId: targetUser.id,
+            role: "member",
+            now,
+          }),
+        );
+        return room.id;
+      }),
+    );
 
     this.broker.publishToUsers([principal.userId, targetUser.id], {
       type: "room.updated",
@@ -759,48 +777,51 @@ export class RoomsService {
     const directKey = ChatRoom.botDmDirectKey(principal.userId, bot.id);
     const now = this.clock.now();
 
-    const roomId = await this.tx.inWriteTx(async () => {
-      const existing = await this.roomRepo.findByDirectKey(directKey);
-      if (existing) {
-        const myMembership = await this.roomRepo.findActiveUserMember(
-          existing.id,
-          principal.userId,
-        );
-        if (myMembership?.hidden) {
-          myMembership.updatePreferences({ hidden: false });
-          await this.roomRepo.saveMember(myMembership);
+    const roomId = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const existing = await this.roomRepo.findByDirectKey(directKey);
+        if (existing) {
+          const myMembership = await this.roomRepo.findActiveUserMember(
+            existing.id,
+            principal.userId,
+          );
+          if (myMembership?.hidden) {
+            myMembership.updatePreferences({ hidden: false });
+            await this.roomRepo.saveMember(myMembership);
+          }
+          return existing.id;
         }
-        return existing.id;
-      }
 
-      const room = ChatRoom.createBotDm({
-        id: crypto.randomUUID(),
-        userId: principal.userId,
-        botId: bot.id,
-        botName: bot.name,
-        now,
-      });
-      await this.roomRepo.saveRoom(room);
-      await this.roomRepo.saveMember(
-        ChatRoomMember.createUser({
+        const room = ChatRoom.createBotDm({
           id: crypto.randomUUID(),
-          roomId: room.id,
+          publicId,
           userId: principal.userId,
-          role: "owner",
-          pinned: bot.scope === "personal" && bot.isDefault,
-          now,
-        }),
-      );
-      await this.roomRepo.saveMember(
-        ChatRoomMember.createBot({
-          id: crypto.randomUUID(),
-          roomId: room.id,
           botId: bot.id,
+          botName: bot.name,
           now,
-        }),
-      );
-      return room.id;
-    });
+        });
+        await this.roomRepo.saveRoom(room);
+        await this.roomRepo.saveMember(
+          ChatRoomMember.createUser({
+            id: crypto.randomUUID(),
+            roomId: room.id,
+            userId: principal.userId,
+            role: "owner",
+            pinned: bot.scope === "personal" && bot.isDefault,
+            now,
+          }),
+        );
+        await this.roomRepo.saveMember(
+          ChatRoomMember.createBot({
+            id: crypto.randomUUID(),
+            roomId: room.id,
+            botId: bot.id,
+            now,
+          }),
+        );
+        return room.id;
+      }),
+    );
 
     this.broker.publishToUser(principal.userId, { type: "room.updated", roomId });
     return this.getRoomDetail(principal, roomId);
@@ -823,59 +844,62 @@ export class RoomsService {
     const invitedBotIds = requestedBotIds.filter((botId) => accessibleBotIdSet.has(botId));
 
     const now = this.clock.now();
-    const room = ChatRoom.createGroup({
-      id: crypto.randomUUID(),
-      name: body.name ?? "새 그룹 대화",
-      description: body.description,
-      roomType: body.roomType ?? "channel_public",
-      createdByUserId: principal.userId,
-      now,
-    });
-
-    await this.tx.inWriteTx(async () => {
-      await this.roomRepo.saveRoom(room);
-      const membersToCreate: ChatRoomMember[] = [
-        ChatRoomMember.createUser({
+    const room = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const created = ChatRoom.createGroup({
           id: crypto.randomUUID(),
-          roomId: room.id,
-          userId: principal.userId,
-          role: "owner",
+          publicId,
+          name: body.name ?? "새 그룹 대화",
+          description: body.description,
+          roomType: body.roomType ?? "channel_public",
+          createdByUserId: principal.userId,
           now,
-        }),
-        ...invitedUserIds.map((uid) =>
+        });
+        await this.roomRepo.saveRoom(created);
+        const membersToCreate: ChatRoomMember[] = [
           ChatRoomMember.createUser({
             id: crypto.randomUUID(),
-            roomId: room.id,
-            userId: uid,
-            role: "member",
+            roomId: created.id,
+            userId: principal.userId,
+            role: "owner",
             now,
           }),
-        ),
-        ...invitedBotIds.map((bid) =>
-          ChatRoomMember.createBot({
-            id: crypto.randomUUID(),
-            roomId: room.id,
-            botId: bid,
-            now,
-          }),
-        ),
-      ];
-      await this.roomRepo.saveMembers(membersToCreate);
+          ...invitedUserIds.map((uid) =>
+            ChatRoomMember.createUser({
+              id: crypto.randomUUID(),
+              roomId: created.id,
+              userId: uid,
+              role: "member",
+              now,
+            }),
+          ),
+          ...invitedBotIds.map((bid) =>
+            ChatRoomMember.createBot({
+              id: crypto.randomUUID(),
+              roomId: created.id,
+              botId: bid,
+              now,
+            }),
+          ),
+        ];
+        await this.roomRepo.saveMembers(membersToCreate);
 
-      const seq = await this.roomRepo.allocateNextSeq(room.id);
-      const intro = ChatMessage.create({
-        id: crypto.randomUUID(),
-        roomId: room.id,
-        seq,
-        senderType: "system",
-        messageKind: "system",
-        bodyText: `${principal.displayName}님이 '${room.name}' 그룹 대화를 시작했습니다.`,
-        now,
-      });
-      await this.messageRepo.saveMessage(intro);
-      room.recordMessage(seq, intro.bodyText, now);
-      await this.roomRepo.saveRoom(room);
-    });
+        const seq = await this.roomRepo.allocateNextSeq(created.id);
+        const intro = ChatMessage.create({
+          id: crypto.randomUUID(),
+          roomId: created.id,
+          seq,
+          senderType: "system",
+          messageKind: "system",
+          bodyText: `${principal.displayName}님이 '${created.name}' 그룹 대화를 시작했습니다.`,
+          now,
+        });
+        await this.messageRepo.saveMessage(intro);
+        created.recordMessage(seq, intro.bodyText, now);
+        await this.roomRepo.saveRoom(created);
+        return created;
+      }),
+    );
 
     const allUserIds = [principal.userId, ...invitedUserIds];
     this.broker.publishToUsers(allUserIds, { type: "room.updated", roomId: room.id });

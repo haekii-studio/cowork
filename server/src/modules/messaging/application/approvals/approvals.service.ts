@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
@@ -201,52 +202,55 @@ export class ApprovalsService {
             )
           : [];
       const now = this.clock.now();
-      const { createdRoom, notifyUserIds } = await this.tx.inWriteTx(async () => {
-        const room = ChatRoom.createGroup({
-          id: crypto.randomUUID(),
-          name,
-          description,
-          roomType,
-          createdByUserId: principal.userId,
-          now,
-        });
-        await this.roomRepo.saveRoom(room);
-        const members: ChatRoomMember[] = [
-          ChatRoomMember.createUser({
+      const { createdRoom, notifyUserIds } = await withPublicIdRetry((publicId) =>
+        this.tx.inWriteTx(async () => {
+          const room = ChatRoom.createGroup({
             id: crypto.randomUUID(),
-            roomId: room.id,
-            userId: principal.userId,
-            role: "owner",
+            publicId,
+            name,
+            description,
+            roomType,
+            createdByUserId: principal.userId,
             now,
-          }),
-        ];
-        const notify = new Set<string>([principal.userId]);
-        for (const u of validUsers) {
-          if (u.id === principal.userId) continue;
-          members.push(
+          });
+          await this.roomRepo.saveRoom(room);
+          const members: ChatRoomMember[] = [
             ChatRoomMember.createUser({
               id: crypto.randomUUID(),
               roomId: room.id,
-              userId: u.id,
-              role: "member",
+              userId: principal.userId,
+              role: "owner",
               now,
             }),
-          );
-          notify.add(u.id);
-        }
-        for (const b of validBots) {
-          members.push(
-            ChatRoomMember.createBot({
-              id: crypto.randomUUID(),
-              roomId: room.id,
-              botId: b.id,
-              now,
-            }),
-          );
-        }
-        await this.roomRepo.saveMembers(members);
-        return { createdRoom: room, notifyUserIds: Array.from(notify) };
-      });
+          ];
+          const notify = new Set<string>([principal.userId]);
+          for (const u of validUsers) {
+            if (u.id === principal.userId) continue;
+            members.push(
+              ChatRoomMember.createUser({
+                id: crypto.randomUUID(),
+                roomId: room.id,
+                userId: u.id,
+                role: "member",
+                now,
+              }),
+            );
+            notify.add(u.id);
+          }
+          for (const b of validBots) {
+            members.push(
+              ChatRoomMember.createBot({
+                id: crypto.randomUUID(),
+                roomId: room.id,
+                botId: b.id,
+                now,
+              }),
+            );
+          }
+          await this.roomRepo.saveMembers(members);
+          return { createdRoom: room, notifyUserIds: Array.from(notify) };
+        }),
+      );
       this.broker.publishToUsers(notifyUserIds, { type: "room.updated", roomId: createdRoom.id });
       return `채널 '#${createdRoom.name}' 생성 완료 (멤버 ${notifyUserIds.length}명 · 에이전트 ${validBots.length}개)`;
     }

@@ -85,18 +85,18 @@ export class MessagesService {
     roomId: string,
     query: ListMessagesQuery,
   ): Promise<ChatMessagesPageView> {
-    await this.assertRoomMember(roomId, principal.userId);
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
 
     const [page, roomApprovals] = await this.tx.inReadTx(() =>
       Promise.all([
         this.query.listRoomMessages({
-          roomId,
+          roomId: resolvedRoomId,
           beforeSeq: query.beforeSeq,
           afterSeq: query.afterSeq,
           q: query.q,
           limit: query.limit,
         }),
-        this.approvalRepo.listByRoom(roomId, 100),
+        this.approvalRepo.listByRoom(resolvedRoomId, 100),
       ]),
     );
 
@@ -132,7 +132,7 @@ export class MessagesService {
     });
 
     return {
-      roomId,
+      roomId: resolvedRoomId,
       items,
       hasMoreBefore: page.hasMoreBefore,
       oldestSeq: items[0]?.seq ?? null,
@@ -761,8 +761,10 @@ export class MessagesService {
     roomId: string,
     limit: number,
   ): Promise<ChatAttachmentView[]> {
-    await this.assertRoomMember(roomId, principal.userId);
-    const items = await this.tx.inReadTx(() => this.query.listRoomAttachments(roomId, limit));
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
+    const items = await this.tx.inReadTx(() =>
+      this.query.listRoomAttachments(resolvedRoomId, limit),
+    );
     return items.map((a) => this.presenter.toAttachmentView(a));
   }
 
@@ -771,7 +773,7 @@ export class MessagesService {
     roomId: string,
     body: UploadAttachmentRequest,
   ): Promise<ChatAttachmentView> {
-    await this.assertRoomMember(roomId, principal.userId);
+    const resolvedRoomId = await this.assertRoomMember(roomId, principal.userId);
 
     const policy = this.policyRepo
       ? await this.tx.inReadTx(() => this.policyRepo!.findSingleton())
@@ -808,7 +810,7 @@ export class MessagesService {
 
     const attachment = ChatAttachment.createStaged({
       id: attachmentId,
-      roomId,
+      roomId: resolvedRoomId,
       uploadedByUserId: principal.userId,
       fileName: body.fileName,
       mimeType: ingested.mimeType,
@@ -858,12 +860,16 @@ export class MessagesService {
     };
   }
 
-  private async assertRoomMember(roomId: string, userId: string): Promise<void> {
-    const membership = await this.tx.inReadTx(() =>
-      this.roomRepo.findActiveUserMember(roomId, userId),
-    );
-    if (!membership) {
+  private async assertRoomMember(roomId: string, userId: string): Promise<string> {
+    const resolvedRoomId = await this.tx.inReadTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      if (!room) return null;
+      const membership = await this.roomRepo.findActiveUserMember(room.id, userId);
+      return membership ? room.id : null;
+    });
+    if (!resolvedRoomId) {
       throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
     }
+    return resolvedRoomId;
   }
 }

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { isPublicId, isUuid } from "../../../shared/domain/public-id";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   assistantApprovals,
@@ -53,11 +54,20 @@ export class DrizzleAssistantRepository implements AssistantRepository {
   }
 
   async findProfileById(profileId: string): Promise<AssistantProfile | null> {
+    const trimmed = profileId.trim();
+    if (!trimmed) return null;
+    // 외부 12자 public_id를 우선 조회하고, 기존 36자 UUID는 하위호환 경로로 유지합니다.
+    const condition = isPublicId(trimmed)
+      ? eq(assistantProfiles.publicId, trimmed)
+      : isUuid(trimmed)
+        ? eq(assistantProfiles.id, trimmed)
+        : null;
+    if (!condition) return null;
     const rows = await this.tx
       .current()
       .select()
       .from(assistantProfiles)
-      .where(and(eq(assistantProfiles.id, profileId), isNull(assistantProfiles.deletedAt)))
+      .where(and(condition, isNull(assistantProfiles.deletedAt)))
       .limit(1);
     const row = rows[0];
     return row
@@ -141,6 +151,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .insert(assistantProfiles)
       .values({
         id: profile.id,
+        publicId: profile.publicId,
         scope: profile.scope,
         ownerUserId: profile.ownerUserId,
         name: profile.name,
@@ -231,6 +242,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .insert(assistantProfiles)
       .values({
         id: profile.id,
+        publicId: profile.publicId,
         scope: profile.scope,
         ownerUserId: profile.ownerUserId,
         name: profile.name,

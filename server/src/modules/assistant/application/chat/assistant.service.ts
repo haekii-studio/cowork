@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
@@ -218,35 +219,38 @@ export class AssistantService {
       }
     }
 
-    const bot = AssistantProfile.createBot({
-      id: crypto.randomUUID(),
-      scope: body.scope,
-      ownerUserId: principal.userId,
-      name: body.name,
-      description: body.description,
-      avatarShape: body.avatarShape,
-      avatarColor: body.avatarColor,
-      avatarStyle: body.avatarStyle,
-      avatarUrl: body.avatarUrl ?? null,
-      avatarDominantColor: body.avatarDominantColor ?? null,
-      handle: body.handle ?? null,
-      engine: body.engine,
-      acpEndpoint: body.acpEndpoint,
-      thinkingLevel: body.thinkingLevel,
-      invokeScope: body.invokeScope,
-      coreConnections: body.coreConnections,
-      disabledEquipmentKeys: body.disabledEquipmentKeys,
-      systemInstructions: body.systemInstructions,
-      preferredProviderId: body.preferredProviderId ?? null,
-      preferredModel: body.preferredModel ?? null,
-      routines: body.routines ?? [],
-      isDefault: false,
-      now: this.clock.now(),
-    });
-
-    await this.tx.inWriteTx(async () => {
-      await this.repo.saveProfile(bot);
-    });
+    const bot = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const created = AssistantProfile.createBot({
+          id: crypto.randomUUID(),
+          publicId,
+          scope: body.scope,
+          ownerUserId: principal.userId,
+          name: body.name,
+          description: body.description,
+          avatarShape: body.avatarShape,
+          avatarColor: body.avatarColor,
+          avatarStyle: body.avatarStyle,
+          avatarUrl: body.avatarUrl ?? null,
+          avatarDominantColor: body.avatarDominantColor ?? null,
+          handle: body.handle ?? null,
+          engine: body.engine,
+          acpEndpoint: body.acpEndpoint,
+          thinkingLevel: body.thinkingLevel,
+          invokeScope: body.invokeScope,
+          coreConnections: body.coreConnections,
+          disabledEquipmentKeys: body.disabledEquipmentKeys,
+          systemInstructions: body.systemInstructions,
+          preferredProviderId: body.preferredProviderId ?? null,
+          preferredModel: body.preferredModel ?? null,
+          routines: body.routines ?? [],
+          isDefault: false,
+          now: this.clock.now(),
+        });
+        await this.repo.saveProfile(created);
+        return created;
+      }),
+    );
 
     return this.getBot(principal, bot.id);
   }
@@ -1422,6 +1426,7 @@ export class AssistantService {
 
     return {
       id: profile.id,
+      publicId: profile.publicId,
       scope: profile.scope,
       ownerUserId: profile.ownerUserId,
       name: profile.name,
@@ -1496,15 +1501,19 @@ export class AssistantService {
     );
     if (existing) return existing;
 
-    const created = AssistantProfile.createPersonal({
-      id: crypto.randomUUID(),
-      ownerUserId: principal.userId,
-      displayName: principal.displayName,
-      now: this.clock.now(),
-    });
-    await this.tx.inWriteTx(async () => {
-      await this.repo.saveProfile(created);
-    });
+    const created = await withPublicIdRetry((publicId) =>
+      this.tx.inWriteTx(async () => {
+        const nextProfile = AssistantProfile.createPersonal({
+          id: crypto.randomUUID(),
+          publicId,
+          ownerUserId: principal.userId,
+          displayName: principal.displayName,
+          now: this.clock.now(),
+        });
+        await this.repo.saveProfile(nextProfile);
+        return nextProfile;
+      }),
+    );
     return created;
   }
 
@@ -2066,6 +2075,7 @@ export class AssistantService {
   private static toBotSummary(profile: AssistantProfile): BotSummary {
     return {
       id: profile.id,
+      publicId: profile.publicId,
       scope: profile.scope,
       ownerUserId: profile.ownerUserId,
       name: profile.name,

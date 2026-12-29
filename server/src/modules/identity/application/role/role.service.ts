@@ -353,7 +353,7 @@ export class RoleService {
         throw new BusinessException(IdentityErrorCode.INVALID_FALLBACK_ROLE);
       }
       const fallbackRole = await this.roleRepo.findById(targetFallbackId);
-      if (!fallbackRole || fallbackRole.isOwnerSystemRole()) {
+      if (!fallbackRole || fallbackRole.id === role.id || fallbackRole.isOwnerSystemRole()) {
         throw new BusinessException(IdentityErrorCode.INVALID_FALLBACK_ROLE);
       }
 

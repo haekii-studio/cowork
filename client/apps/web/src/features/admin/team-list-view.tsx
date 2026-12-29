@@ -148,7 +148,7 @@ export function TeamListView({
                     onClick={() => {
                       void navigate({
                         to: "/admin/teams/$teamId",
-                        params: { teamId: team.id },
+                        params: { teamId: team.publicId ?? team.id },
                       });
                     }}
                     className={`group cursor-pointer ${
@@ -330,7 +330,7 @@ export function TeamListView({
                         <div className="cowork-menu-popover absolute right-3.5 top-[48px] z-30">
                           <Link
                             to="/admin/teams/$teamId"
-                            params={{ teamId: team.id }}
+                            params={{ teamId: team.publicId ?? team.id }}
                             onClick={() => onToggleMenu(null)}
                             className="cowork-menu-item no-underline"
                           >
@@ -414,7 +414,7 @@ export function TeamListView({
                     onClick={() => {
                       void navigate({
                         to: "/admin/teams/$teamId",
-                        params: { teamId: team.id },
+                        params: { teamId: team.publicId ?? team.id },
                       });
                     }}
                     onKeyDown={(e) => {
@@ -422,7 +422,7 @@ export function TeamListView({
                         e.preventDefault();
                         void navigate({
                           to: "/admin/teams/$teamId",
-                          params: { teamId: team.id },
+                          params: { teamId: team.publicId ?? team.id },
                         });
                       }
                     }}
