@@ -26,6 +26,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
+import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { CommandSearchModal } from "@/shared/ui/layout/command-search-modal";
@@ -70,6 +71,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const toast = useToast();
   const branding = useWorkspaceBranding();
   const myPresence = useMyPresence();
+  const isWideDesktop = useIsWideDesktop();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
 
@@ -457,7 +459,7 @@ export function AppShell({ user, children }: AppShellProps) {
               {inboxOpen ? (
                 <InboxPanel
                   mode="panel"
-                  overlay={false}
+                  overlay={!isWideDesktop}
                   onClose={() => setInboxOpen(false)}
                 />
               ) : null}

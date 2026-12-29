@@ -583,8 +583,8 @@ function AdminAgentsPage() {
                 </div>
               </div>
 
-              <div className="-mx-3.5">
-                <table className="cowork-table" aria-label="에이전트 목록">
+              <div className="min-w-0">
+                <table className="cowork-table" data-layout="fixed" aria-label="에이전트 목록">
                   <thead>
                     <tr>
                       {(
@@ -707,7 +707,10 @@ function AdminAgentsPage() {
                               </span>
                             )}
                           </td>
-                          <td className="text-right relative" onClick={(e) => e.stopPropagation()}>
+                          <td
+                            className="text-right relative !overflow-visible"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               type="button"
                               aria-label={`${row.bot.name} 메뉴`}
@@ -825,8 +828,8 @@ function AdminAgentsPage() {
                 }
               />
             ) : (
-              <div className="-mx-3.5">
-                <table className="cowork-table" aria-label="연결된 AI 키 목록">
+              <div className="min-w-0">
+                <table className="cowork-table" data-layout="fixed" aria-label="연결된 AI 키 목록">
                   <thead>
                     <tr>
                       {(
@@ -900,7 +903,10 @@ function AdminAgentsPage() {
                         <td className="text-[12px] font-medium text-quiet whitespace-nowrap">
                           {PROVIDER_LABELS[prov.providerType]}
                         </td>
-                        <td className="text-[12px] leading-4 text-normal whitespace-nowrap">
+                        <td
+                          className="text-[12px] leading-4 text-normal whitespace-nowrap truncate"
+                          title={prov.defaultModel}
+                        >
                           {prov.defaultModel}
                         </td>
                         <td>
@@ -920,7 +926,7 @@ function AdminAgentsPage() {
                             </span>
                           )}
                         </td>
-                        <td className="text-right relative">
+                        <td className="text-right relative !overflow-visible">
                           <button
                             type="button"
                             aria-label={`${prov.name} 설정 동작`}

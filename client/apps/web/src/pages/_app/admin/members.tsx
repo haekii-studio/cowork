@@ -587,8 +587,8 @@ function AdminMembersPage() {
             <Spinner label="멤버 목록 불러오는 중" />
           </div>
         ) : (
-          <div className="-mx-3.5">
-            <table className="cowork-table" aria-label="멤버 목록">
+          <div className="min-w-0">
+            <table className="cowork-table" data-layout="fixed" aria-label="멤버 목록">
               <thead>
                 <tr>
                   {renderSortHeader("name", "w-[46%]")}
@@ -679,7 +679,10 @@ function AdminMembersPage() {
                         </span>
                       )}
                     </td>
-                    <td className="text-right relative" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="text-right relative !overflow-visible"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {row.kind === "invite" && row.invitation ? (
                         <div className="inline-flex items-center justify-end gap-1">
                           <button

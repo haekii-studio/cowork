@@ -462,7 +462,7 @@ function KnowledgeBasePage() {
                   aria-label="지식베이스 검색"
                   start={<Icon name="search" size={15} aria-hidden="true" />}
                 />
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <div className="cowork-pill-filter-rail pb-0.5">
                   {filterChips.map((chip) => {
                     const active = itemFilter === chip.id;
                     return (
@@ -482,6 +482,22 @@ function KnowledgeBasePage() {
                       </Button>
                     );
                   })}
+                  <span className="h-4 w-px bg-[var(--hkui-sys-color-surface-border)] shrink-0 mx-0.5" aria-hidden="true" />
+                  <Button
+                    type="button"
+                    variant="plain"
+                    color={pinnedOnly ? "brand" : "neutral"}
+                    size="s"
+                    className={`rounded-full whitespace-nowrap shrink-0 ${
+                      pinnedOnly
+                        ? "bg-brand-quiet text-normal"
+                        : "bg-surface-lowered text-quiet"
+                    }`}
+                    start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
+                    onClick={() => setPinnedOnly((prev) => !prev)}
+                  >
+                    핵심만
+                  </Button>
                 </div>
               </>
             ) : null}
@@ -621,7 +637,7 @@ function KnowledgeBasePage() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-surface">
-      <div className="max-w-[1040px] mx-auto px-10 pt-9 pb-16">
+      <div className="max-w-[1040px] mx-auto px-6 lg:px-10 pt-9 pb-16">
         <header className="flex items-start justify-between gap-4 mb-6">
           <div>
             <h1 className="text-[22px] leading-[28px] font-semibold tracking-[-0.025em] text-normal m-0">
@@ -732,8 +748,8 @@ function KnowledgeBasePage() {
           </div>
         ) : null}
 
-        {/* 메인 탭 */}
-        <div className="flex items-end justify-between gap-4 border-b border-surface mb-4">
+        {/* 메인 탭 — 검색 박스를 하단으로 분리해 탭 전환 시 세로 흔들림을 제거한다 */}
+        <div className="border-b border-surface mb-4">
           <Tabs
             value={tab}
             onValueChange={(value) => setTab(value as KnowledgeTab)}
@@ -765,95 +781,110 @@ function KnowledgeBasePage() {
               })}
             </TabsList>
           </Tabs>
-
-          {tab === "items" ? (
-            <div className="w-[240px] mb-2">
-              <TextField
-                type="search"
-                variant="filled"
-                size="s"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="제목, 식별자 검색"
-                aria-label="지식베이스 검색"
-                start={<Icon name="search" size={15} aria-hidden="true" />}
-              />
-            </div>
-          ) : null}
         </div>
 
         {tab === "items" ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {filterChips.map((chip) => {
-                  const active = itemFilter === chip.id;
-                  return (
-                    <Button
-                      key={chip.id}
-                      type="button"
-                      variant={active ? "filled" : "plain"}
-                      color={active ? "brand" : "neutral"}
-                      size="s"
-                      className={`rounded-full ${
-                        active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
-                      }`}
-                      onClick={() => setItemFilter(chip.id)}
-                    >
-                      <span>{chip.label}</span>
-                      {typeof chip.count === "number" ? (
-                        <span className="ml-1 tabular-nums opacity-80">{chip.count}</span>
-                      ) : null}
-                    </Button>
-                  );
-                })}
-
-                <Button
-                  type="button"
-                  variant="plain"
-                  color={pinnedOnly ? "brand" : "neutral"}
-                  size="s"
-                  className={`rounded-full ${
-                    pinnedOnly
-                      ? "bg-brand-quiet text-normal"
-                      : "bg-surface-lowered text-quiet hover:text-normal"
-                  }`}
-                  start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
-                  onClick={() => setPinnedOnly((prev) => !prev)}
-                >
-                  핵심만
-                </Button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="w-[132px]">
-                  <Select
-                    aria-label="유형 필터"
+            <div className="flex flex-col gap-2.5 mb-4">
+              {/* 1줄: 검색 + 유형 + 기준 날짜 (row-wrap 없음) */}
+              <div className="flex flex-nowrap items-center gap-2 min-w-0">
+                <div className="flex-1 min-w-0 max-w-[360px]">
+                  <TextField
+                    type="search"
                     variant="filled"
                     size="s"
-                    value={domainFilter}
-                    onChange={(e) => setDomainFilter(e.target.value as OntologyDomainGroup | "all")}
-                  >
-                    <option value="all">전체 유형</option>
-                    {KNOWLEDGE_DOMAIN_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="w-[156px]">
-                  <DatePicker
-                    variant="filled"
-                    size="s"
-                    label="기준 날짜"
-                    placeholder="기준 날짜"
-                    value={asOfDate || null}
-                    onValueChange={(value) => setAsOfDate(value)}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="제목, 식별자 검색"
+                    aria-label="지식베이스 검색"
+                    start={<Icon name="search" size={15} aria-hidden="true" />}
                   />
                 </div>
+
+                <div className="ml-auto shrink-0 flex flex-nowrap items-center gap-2">
+                  <div className="w-[116px] lg:w-[132px]">
+                    <Select
+                      aria-label="유형 필터"
+                      variant="filled"
+                      size="s"
+                      value={domainFilter}
+                      onChange={(e) => setDomainFilter(e.target.value as OntologyDomainGroup | "all")}
+                    >
+                      <option value="all">전체 유형</option>
+                      {KNOWLEDGE_DOMAIN_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="w-[136px] lg:w-[152px]">
+                    <DatePicker
+                      variant="filled"
+                      size="s"
+                      label="기준 날짜"
+                      placeholder="기준 날짜"
+                      value={asOfDate || null}
+                      onValueChange={(value) => setAsOfDate(value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 2줄: 상태 칩 1줄 레일 + 초기화 (row-wrap 없음) */}
+              <div className="flex flex-nowrap items-center justify-between gap-2 min-w-0">
+                <div className="cowork-pill-filter-rail flex-1">
+                  {filterChips.map((chip) => {
+                    const active = itemFilter === chip.id;
+                    return (
+                      <Button
+                        key={chip.id}
+                        type="button"
+                        variant={active ? "filled" : "plain"}
+                        color={active ? "brand" : "neutral"}
+                        size="s"
+                        className={`rounded-full shrink-0 whitespace-nowrap ${
+                          active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
+                        }`}
+                        onClick={() => setItemFilter(chip.id)}
+                      >
+                        <span>{chip.label}</span>
+                        {typeof chip.count === "number" ? (
+                          <span className="ml-1 tabular-nums opacity-80">{chip.count}</span>
+                        ) : null}
+                      </Button>
+                    );
+                  })}
+
+                  <span
+                    className="h-4 w-px bg-[var(--hkui-sys-color-surface-border)] shrink-0 mx-0.5"
+                    aria-hidden="true"
+                  />
+
+                  <Button
+                    type="button"
+                    variant="plain"
+                    color={pinnedOnly ? "brand" : "neutral"}
+                    size="s"
+                    className={`rounded-full shrink-0 whitespace-nowrap ${
+                      pinnedOnly
+                        ? "bg-brand-quiet text-normal"
+                        : "bg-surface-lowered text-quiet hover:text-normal"
+                    }`}
+                    start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
+                    onClick={() => setPinnedOnly((prev) => !prev)}
+                  >
+                    핵심만
+                  </Button>
+                </div>
+
                 {hasSearchFilter ? (
-                  <Button variant="plain" size="xs" onClick={handleResetFilters}>
+                  <Button
+                    variant="plain"
+                    size="xs"
+                    className="shrink-0 whitespace-nowrap"
+                    onClick={handleResetFilters}
+                  >
                     초기화
                   </Button>
                 ) : null}
@@ -916,8 +947,8 @@ function KnowledgeBasePage() {
                     <th>항목</th>
                     <th className="w-[74px]">유형</th>
                     <th className="w-[84px]">상태</th>
-                    <th className="w-[118px]">유효 기간</th>
-                    <th className="w-[76px]">수정</th>
+                    <th className="w-[118px] hidden xl:table-cell">유효 기간</th>
+                    <th className="w-[76px] hidden lg:table-cell">수정</th>
                     <th className="w-[112px] text-right">작업</th>
                   </tr>
                 </thead>
@@ -970,7 +1001,7 @@ function KnowledgeBasePage() {
                           </span>
                         </td>
                         <td className="whitespace-nowrap">{renderStatusBadge(item.status)}</td>
-                        <td className="whitespace-nowrap">
+                        <td className="whitespace-nowrap hidden xl:table-cell">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[12.5px] text-normal tabular-nums">
                               {validityRange ?? "상시 유효"}
@@ -982,7 +1013,7 @@ function KnowledgeBasePage() {
                             ) : null}
                           </div>
                         </td>
-                        <td className="whitespace-nowrap">
+                        <td className="whitespace-nowrap hidden lg:table-cell">
                           <span
                             className="text-[12px] text-quiet tabular-nums"
                             title={formatFullDateTime(item.updatedAt)}
@@ -1075,8 +1106,8 @@ function KnowledgeBasePage() {
                 <th className="w-[58px]">버전</th>
                 <th className="w-[82px]">작업</th>
                 <th className="w-[84px]">상태</th>
-                <th className="w-[26%]">변경 내용</th>
-                <th className="w-[74px]">시각</th>
+                <th className="w-[26%] hidden xl:table-cell">변경 내용</th>
+                <th className="w-[74px] hidden lg:table-cell">시각</th>
                 <th className="w-[68px] text-right">롤백</th>
               </tr>
             </thead>
@@ -1120,7 +1151,7 @@ function KnowledgeBasePage() {
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap">{renderStatusBadge(rev.statusSnapshot)}</td>
-                    <td className="min-w-0">
+                    <td className="min-w-0 hidden xl:table-cell">
                       <div
                         className="text-[12.5px] text-normal truncate"
                         title={rev.diffSummary ?? undefined}
@@ -1133,7 +1164,7 @@ function KnowledgeBasePage() {
                         </div>
                       ) : null}
                     </td>
-                    <td className="whitespace-nowrap">
+                    <td className="whitespace-nowrap hidden lg:table-cell">
                       <span
                         className="text-[12px] text-quiet tabular-nums"
                         title={formatFullDateTime(rev.createdAt)}

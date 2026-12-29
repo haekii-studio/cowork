@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { Spinner, Table, useToast } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin";
 import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin";
@@ -556,8 +556,8 @@ function OrgDirectoryPage() {
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-surface">
-      <div className="max-w-[960px] mx-auto px-10 pt-9 pb-16">
+    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-surface">
+      <div className="max-w-[960px] mx-auto px-6 lg:px-10 pt-9 pb-16">
         <header className="mb-6">
           <h1 className="text-[22px] leading-[28px] font-semibold tracking-[-0.025em] text-normal m-0">
             멤버
@@ -642,10 +642,10 @@ function OrgDirectoryPage() {
               }
             />
           ) : (
-            <table className="cowork-table" aria-label="멤버 목록">
+            <Table className="cowork-table" size="m" data-layout="fixed" aria-label="멤버 목록">
               <thead>
                 <tr>
-                  <th className="w-[34%]">
+                  <th>
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 hover:text-normal"
@@ -655,7 +655,7 @@ function OrgDirectoryPage() {
                       <SortIndicator active={sortKey === "name"} dir={sortDir} />
                     </button>
                   </th>
-                  <th className="w-[22%]">
+                  <th className="w-[180px]">
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 hover:text-normal"
@@ -665,7 +665,7 @@ function OrgDirectoryPage() {
                       <SortIndicator active={sortKey === "team"} dir={sortDir} />
                     </button>
                   </th>
-                  <th className="w-[14%]">
+                  <th className="w-[96px]">
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 hover:text-normal"
@@ -675,7 +675,7 @@ function OrgDirectoryPage() {
                       <SortIndicator active={sortKey === "role"} dir={sortDir} />
                     </button>
                   </th>
-                  <th className="w-[14%]">
+                  <th className="w-[84px]">
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 hover:text-normal"
@@ -685,7 +685,7 @@ function OrgDirectoryPage() {
                       <SortIndicator active={sortKey === "status"} dir={sortDir} />
                     </button>
                   </th>
-                  <th className="w-[16%] text-right">대화</th>
+                  <th className="w-[124px] text-right">대화</th>
                 </tr>
               </thead>
               <tbody>
@@ -746,10 +746,15 @@ function OrgDirectoryPage() {
                       </td>
                       <td>
                         {row.team && palette ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[13px] text-normal">{row.team.name}</span>
+                          <div className="flex items-center gap-1.5 min-w-0">
                             <span
-                              className="px-1.5 py-[1px] rounded-[5px] text-[11px]"
+                              className="text-[13px] text-normal truncate"
+                              title={row.team.name}
+                            >
+                              {row.team.name}
+                            </span>
+                            <span
+                              className="px-1.5 py-[1px] rounded-[5px] text-[11px] shrink-0 whitespace-nowrap"
                               style={{ backgroundColor: palette.bg, color: palette.fg }}
                             >
                               @{row.team.slug}
@@ -759,21 +764,21 @@ function OrgDirectoryPage() {
                           <span className="text-[12.5px] text-quiet/75">미배정</span>
                         )}
                       </td>
-                      <td>
-                        <span className="inline-flex px-2 py-0.5 rounded-[6px] bg-brand-quiet text-normal text-[11.5px] font-medium">
+                      <td className="whitespace-nowrap">
+                        <span className="inline-flex px-2 py-0.5 rounded-[6px] bg-brand-quiet text-normal text-[11.5px] font-medium whitespace-nowrap">
                           {row.roleLabel}
                         </span>
                       </td>
-                      <td>
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] text-normal">
+                      <td className="whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] text-normal whitespace-nowrap">
                           <span
-                            className="w-1.5 h-1.5 rounded-full"
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
                             style={{ backgroundColor: PRESENCE_META[row.status].color }}
                           />
                           {row.statusLabel}
                         </span>
                       </td>
-                      <td className="text-right">
+                      <td className="text-right whitespace-nowrap">
                         {row.id === me.id ? (
                           <span className="text-[12px] text-quiet">나</span>
                         ) : (
@@ -794,7 +799,7 @@ function OrgDirectoryPage() {
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           )
         ) : tab === "agents" ? (
           filteredAgents.length === 0 ? (
@@ -805,13 +810,13 @@ function OrgDirectoryPage() {
               description="워크스페이스 에이전트가 등록되면 이곳에서 바로 대화를 시작할 수 있어요."
             />
           ) : (
-            <table className="cowork-table" aria-label="에이전트 목록">
+            <Table className="cowork-table" size="m" data-layout="fixed" aria-label="에이전트 목록">
               <thead>
                 <tr>
-                  <th className="w-[34%]">에이전트</th>
-                  <th className="w-[24%]">실행 엔진</th>
-                  <th className="w-[14%]">상태</th>
-                  <th className="w-[28%] text-right">대화</th>
+                  <th>에이전트</th>
+                  <th className="w-[220px]">실행 엔진</th>
+                  <th className="w-[84px]">상태</th>
+                  <th className="w-[124px] text-right">대화</th>
                 </tr>
               </thead>
               <tbody>
@@ -870,23 +875,26 @@ function OrgDirectoryPage() {
                       </td>
                       <td>
                         <div className="flex flex-col min-w-0">
-                          <span className="text-[13px] text-normal truncate">
+                          <span className="text-[13px] text-normal truncate" title={engineLabel}>
                             {engineLabel}
                           </span>
                           {bot.description ? (
-                            <span className="text-[11.5px] text-quiet truncate">
+                            <span
+                              className="text-[11.5px] text-quiet truncate"
+                              title={bot.description}
+                            >
                               {bot.description}
                             </span>
                           ) : null}
                         </div>
                       </td>
-                      <td>
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] text-normal">
-                          <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                      <td className="whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] text-normal whitespace-nowrap">
+                          <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
                           활성
                         </span>
                       </td>
-                      <td className="text-right">
+                      <td className="text-right whitespace-nowrap">
                         <button
                           type="button"
                           className="cowork-btn-secondary h-8 px-3"
@@ -903,7 +911,7 @@ function OrgDirectoryPage() {
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           )
         ) : filteredTeams.length === 0 ? (
           <CoworkEmptyState
@@ -913,13 +921,13 @@ function OrgDirectoryPage() {
             description="관리자 설정에서 팀을 만들면 이곳에서 구성을 확인할 수 있어요."
           />
         ) : (
-          <table className="cowork-table" aria-label="팀 목록">
+          <Table className="cowork-table" size="m" data-layout="fixed" aria-label="팀 목록">
             <thead>
               <tr>
-                <th className="w-[34%]">팀</th>
-                <th className="w-[30%]">소개</th>
-                <th className="w-[18%]">구성</th>
-                <th className="w-[18%] text-right">채널</th>
+                <th className="w-[220px]">팀</th>
+                <th>소개</th>
+                <th className="w-[96px]">구성</th>
+                <th className="w-[148px] text-right">채널</th>
               </tr>
             </thead>
             <tbody>
@@ -937,7 +945,10 @@ function OrgDirectoryPage() {
                           <Icon name={extras.icon ?? "layers"} variant="duotone" size={18} />
                         </span>
                         <div className="flex flex-col min-w-0">
-                          <span className="text-[14px] font-medium text-normal truncate">
+                          <span
+                            className="text-[14px] font-medium text-normal truncate"
+                            title={team.name}
+                          >
                             {team.name}
                           </span>
                           <span
@@ -950,30 +961,33 @@ function OrgDirectoryPage() {
                       </div>
                     </td>
                     <td>
-                      <span className="text-[13px] text-quiet">
+                      <span
+                        className="block text-[13px] text-quiet truncate"
+                        title={team.description || undefined}
+                      >
                         {team.description || "설명이 아직 없어요."}
                       </span>
                     </td>
-                    <td>
-                      <span className="text-[12.5px] text-normal">
+                    <td className="whitespace-nowrap">
+                      <span className="text-[12.5px] text-normal whitespace-nowrap">
                         멤버 {team.memberCount}명
                       </span>
                     </td>
-                    <td className="text-right">
+                    <td className="text-right whitespace-nowrap">
                       <button
                         type="button"
-                        className="cowork-btn-secondary h-8 px-3"
+                        className="cowork-btn-secondary h-8 px-3 max-w-full"
                         onClick={() => openTeamRoom(team)}
                       >
-                        <Icon name="hashtag" size={13} className="text-quiet" />
-                        <span>{team.name}</span>
+                        <Icon name="hashtag" size={13} className="text-quiet shrink-0" />
+                        <span className="truncate">{team.name}</span>
                       </button>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         )}
       </div>
     </div>

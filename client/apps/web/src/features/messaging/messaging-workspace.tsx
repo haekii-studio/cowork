@@ -17,6 +17,7 @@ import type {
   ChatMessageView,
 } from "@/shared/api/types";
 import { generateUuid } from "@/shared/lib/random-uuid";
+import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -101,12 +102,13 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     getDesktopSnapshot,
     getDesktopServerSnapshot,
   );
+  const isWideDesktop = useIsWideDesktop();
 
   const effectiveSettingsRoomId = settingsRoomId ?? roomSettingsRequest?.roomId ?? null;
   const showParticipants =
     !inboxOpen &&
     (rightPanel.kind === "participants" ||
-      (rightPanel.kind === "none" && desktopParticipantsAuto && isDesktop));
+      (rightPanel.kind === "none" && desktopParticipantsAuto && isWideDesktop));
   const showSearch = !inboxOpen && rightPanel.kind === "search";
   const showThread = !inboxOpen && rightPanel.kind === "thread";
   const showArtifact = !inboxOpen && rightPanel.kind === "artifact";

@@ -1871,7 +1871,10 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
 
 @media (prefers-reduced-motion: reduce) {
   .cowork-phone-more-sheet,
-  .cowork-phone-more-backdrop {
+  .cowork-phone-more-backdrop,
+  .cowork-ws-aside-backdrop,
+  .cowork-ws-aside[data-overlay="true"],
+  .cowork-inbox-panel[data-overlay="true"] {
     animation: none;
   }
   .cowork-phone-pill,
@@ -1944,7 +1947,7 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
   }
 
   html[data-cowork-layout="inset"] .cowork-ws-split-primary,
-  html[data-cowork-layout="inset"] .cowork-ws-split-view > .cowork-ws-aside,
+  html[data-cowork-layout="inset"] .cowork-ws-split-view > .cowork-ws-aside:not([data-overlay="true"]),
   html[data-cowork-layout="inset"] .cowork-ws-body > .cowork-inbox-panel:not([data-overlay="true"]) {
     border-radius: 12px;
     border: 1px solid var(--hkui-sys-color-surface-border);
@@ -1952,8 +1955,9 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
     overflow: hidden;
   }
 
+  html[data-cowork-layout="inset"] .cowork-ws-aside[data-overlay="true"],
   html[data-cowork-layout="inset"] .cowork-inbox-panel[data-overlay="true"] {
-    inset: calc(var(--cowork-titlebar-h, 40px) + 4px) 12px 12px auto;
+    inset: calc(var(--cowork-titlebar-h, 40px) + 12px) 12px 12px auto;
     border-radius: 12px;
     border: 1px solid var(--hkui-sys-color-surface-border);
     overflow: hidden;
@@ -1987,9 +1991,45 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
   position: relative;
 }
 
+.cowork-ws-aside-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  border: 0;
+  padding: 0;
+  background: var(--hkui-sys-color-overlay-modal);
+  cursor: default;
+  animation: cowork-phone-fade-in 150ms ease-out both;
+}
+
+@keyframes cowork-aside-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (min-width: 768px) {
   .cowork-ws-aside {
     width: var(--cowork-aside-width, 560px);
+  }
+
+  .cowork-ws-aside[data-overlay="true"],
+  .cowork-inbox-panel[data-overlay="true"] {
+    position: fixed;
+    inset: var(--cowork-titlebar-h, 0px) 0 0 auto;
+    z-index: 45;
+    height: auto;
+    width: min(var(--cowork-aside-width, 420px), calc(100vw - 48px));
+    background-color: var(--hkui-sys-color-surface-default);
+    border-inline-start: 1px solid var(--hkui-sys-color-surface-border);
+    box-shadow:
+      -12px 0 36px -14px light-dark(rgba(20, 22, 27, 0.18), rgba(0, 0, 0, 0.56));
+    animation: cowork-aside-slide-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
@@ -2010,12 +2050,50 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
   border-inline-start: 1px solid var(--hkui-sys-color-surface-border);
 }
 
-.cowork-inbox-panel[data-overlay="true"] {
-  position: fixed;
-  inset: var(--cowork-titlebar-h, 0px) 0 0 auto;
-  z-index: 40;
-  box-shadow:
-    -12px 0 36px -14px light-dark(rgba(20, 22, 27, 0.16), rgba(0, 0, 0, 0.56));
+/* 모달 다이얼로그 · 얼럿 · 바텀시트 · 드로어 · 시트 픽커 · 오버레이 패널 배경 블러 통일 */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(
+    .hkui-modal-dialog,
+    .hkui-alert-dialog,
+    .hkui-bottom-sheet:not([data-backdrop="transparent"]),
+    .hkui-drawer
+  )::backdrop,
+  :is(
+    .hkui-dropdown-menu-positioner,
+    .hkui-date-picker-positioner,
+    .hkui-time-picker-positioner
+  )[data-sheet][data-open],
+  .cowork-phone-more-backdrop,
+  .cowork-ws-aside-backdrop {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+
+@media (max-width: 767px) {
+  .hkui-modal-dialog:not(.cowork-cmd-dialog)::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :is(
+    .hkui-modal-dialog,
+    .hkui-alert-dialog,
+    .hkui-bottom-sheet:not([data-backdrop="transparent"]),
+    .hkui-drawer
+  )::backdrop,
+  :is(
+    .hkui-dropdown-menu-positioner,
+    .hkui-date-picker-positioner,
+    .hkui-time-picker-positioner
+  )[data-sheet][data-open],
+  .cowork-phone-more-backdrop,
+  .cowork-ws-aside-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* 토스트가 데스크탑 하단 스레드 입력창이나 모바일 PhoneBar를 가리지 않도록 우상단에 배치 (unlayered/components 계층) */

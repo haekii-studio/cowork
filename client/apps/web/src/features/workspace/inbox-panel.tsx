@@ -19,6 +19,7 @@ import {
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
+import { WorkspaceAsideBackdrop } from "@/shared/ui/layout/workspace-aside-backdrop";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import {
   useRemoveMessageBookmark,
@@ -430,76 +431,81 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   }
 
   return (
-    <aside
-      ref={setPanelNode}
-      className="cowork-inbox-panel"
-      data-overlay={overlay ? "true" : undefined}
-      style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
-      aria-label="받은함"
-    >
-      <WorkspacePanelResizer
-        {...resizerProps}
-        label="받은함 패널 너비 조절"
-      />
-      <div className="h-14 px-4 border-b border-surface flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <Icon name="inbox-line" variant="duotone" size={17} className="text-normal" />
-          <span className="text-[13.5px] font-semibold text-normal">받은함</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="text-[11.5px] font-medium text-quiet hover:text-normal disabled:opacity-45"
-            disabled={unreadCount === 0 || markAllReadMutation.isPending}
-            onClick={() => markAllReadMutation.mutate()}
-          >
-            모두 읽음
-          </button>
-          {onClose ? (
-            <button
-              type="button"
-              className="w-6 h-6 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
-              aria-label="받은함 닫기"
-              onClick={onClose}
-            >
-              <Icon name="close" size={13} />
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      <div
-        className="px-4 h-10 border-b border-surface flex items-center gap-4 text-[12px] shrink-0"
-        role="tablist"
-        aria-label="받은함 분류"
+    <>
+      {overlay ? (
+        <WorkspaceAsideBackdrop open={overlay} label="받은함 닫기" onClose={() => onClose?.()} />
+      ) : null}
+      <aside
+        ref={setPanelNode}
+        className="cowork-inbox-panel"
+        data-overlay={overlay ? "true" : undefined}
+        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        aria-label="받은함"
       >
-        {tabs.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
+        <WorkspacePanelResizer
+          {...resizerProps}
+          label="받은함 패널 너비 조절"
+        />
+        <div className="h-14 px-4 border-b border-surface flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <Icon name="inbox-line" variant="duotone" size={17} className="text-normal" />
+            <span className="text-[13.5px] font-semibold text-normal">받은함</span>
+          </div>
+          <div className="flex items-center gap-2">
             <button
-              key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`h-full border-b-2 inline-flex items-center gap-1 transition-colors ${
-                selected
-                  ? "border-brand font-semibold text-normal"
-                  : "border-transparent text-quiet hover:text-normal"
-              }`}
-              onClick={() => setActiveTab(tab.id)}
+              className="text-[11.5px] font-medium text-quiet hover:text-normal disabled:opacity-45"
+              disabled={unreadCount === 0 || markAllReadMutation.isPending}
+              onClick={() => markAllReadMutation.mutate()}
             >
-              <span>{tab.label}</span>
-              {tab.count ? (
-                <span className="tabular-nums text-[11px]">{tab.count}</span>
-              ) : null}
+              모두 읽음
             </button>
-          );
-        })}
-      </div>
+            {onClose ? (
+              <button
+                type="button"
+                className="w-6 h-6 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
+                aria-label="받은함 닫기"
+                onClick={onClose}
+              >
+                <Icon name="close" size={13} />
+              </button>
+            ) : null}
+          </div>
+        </div>
 
-      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3">
-        {renderContent()}
-      </div>
-    </aside>
+        <div
+          className="px-4 h-10 border-b border-surface flex items-center gap-4 text-[12px] shrink-0"
+          role="tablist"
+          aria-label="받은함 분류"
+        >
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                className={`h-full border-b-2 inline-flex items-center gap-1 transition-colors ${
+                  selected
+                    ? "border-brand font-semibold text-normal"
+                    : "border-transparent text-quiet hover:text-normal"
+                }`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                <span>{tab.label}</span>
+                {tab.count ? (
+                  <span className="tabular-nums text-[11px]">{tab.count}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3">
+          {renderContent()}
+        </div>
+      </aside>
+    </>
   );
 }
