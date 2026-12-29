@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Button, Spinner } from "@haekii-studio/ui-react";
+import { Badge, Button, Spinner, Tabs, TabsList, TabsTab } from "@haekii-studio/ui-react";
 import { coworkApi } from "@/shared/api/cowork-api";
 import type { OntologyEntityDetail } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
@@ -113,40 +113,47 @@ export function KnowledgeDetailDialog({
               </div>
             ) : null}
           </div>
-          <button
+          <Button
             type="button"
+            variant="plain"
+            size="s"
             aria-label="닫기"
-            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            className="w-8 h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
             onClick={onClose}
           >
             <Icon name="close" size={16} />
-          </button>
+          </Button>
         </div>
 
-        <div className="px-6 border-b border-surface flex items-center gap-5 shrink-0">
-          {(
-            [
-              { id: "detail", label: "내용 · 관계", icon: "document" },
-              { id: "history", label: "변경 이력", icon: "clock" },
-            ] as const
-          ).map((item) => {
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`py-2.5 text-[13px] font-medium border-b-2 -mb-px inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  active
-                    ? "text-normal border-brand"
-                    : "text-quiet border-transparent hover:text-normal"
-                }`}
-                onClick={() => setSection(item.id)}
-              >
-                <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={14} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        <div className="px-6 border-b border-surface shrink-0">
+          <Tabs
+            value={section}
+            onValueChange={(value) => setSection(value as "detail" | "history")}
+            variant="plain"
+            size="s"
+            aria-label="지식 항목 상세 탭"
+          >
+            <TabsList className="gap-2">
+              {(
+                [
+                  { id: "detail", label: "내용 · 관계", icon: "document" },
+                  { id: "history", label: "변경 이력", icon: "clock" },
+                ] as const
+              ).map((item) => {
+                const active = section === item.id;
+                return (
+                  <TabsTab
+                    key={item.id}
+                    value={item.id}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={14} />
+                    <span>{item.label}</span>
+                  </TabsTab>
+                );
+              })}
+            </TabsList>
+          </Tabs>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
@@ -389,13 +396,15 @@ function renderAttributeValue(value: unknown, onOpenEntityKey: (key: string) => 
   if (typeof value === "string") {
     if (KEY_RE.test(value)) {
       return (
-        <button
+        <Button
           type="button"
-          className="px-2 py-0.5 rounded-[5px] bg-surface-lowered hover:bg-surface-hover cowork-mono text-[12px] text-normal cursor-pointer"
+          variant="plain"
+          size="xs"
+          className="bg-surface-lowered cowork-mono text-normal"
           onClick={() => onOpenEntityKey(value)}
         >
           {value}
-        </button>
+        </Button>
       );
     }
     return <span className="whitespace-pre-wrap">{value}</span>;
@@ -412,14 +421,16 @@ function renderAttributeValue(value: unknown, onOpenEntityKey: (key: string) => 
             const text = String(item);
             if (KEY_RE.test(text)) {
               return (
-                <button
+                <Button
                   key={`${text}-${idx}`}
                   type="button"
-                  className="px-2 py-0.5 rounded-[5px] bg-surface-lowered hover:bg-surface-hover cowork-mono text-[12px] text-normal cursor-pointer"
+                  variant="plain"
+                  size="xs"
+                  className="bg-surface-lowered cowork-mono text-normal"
                   onClick={() => onOpenEntityKey(text)}
                 >
                   {text}
-                </button>
+                </Button>
               );
             }
             return (

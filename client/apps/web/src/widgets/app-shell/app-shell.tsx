@@ -88,6 +88,14 @@ export function AppShell({ user, children }: AppShellProps) {
   const [asideResizing, setAsideResizing] = useState(false);
   const settingsNonceRef = useRef(0);
 
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      setHostStorageItem(SIDEBAR_OPEN_KEY, next ? "1" : "0");
+      return next;
+    });
+  }, []);
+
   const {
     setPanelNode: setSidebarNode,
     width: sidebarWidth,
@@ -101,6 +109,7 @@ export function AppShell({ user, children }: AppShellProps) {
     maxWidth: SIDEBAR_MAX_WIDTH,
     edge: "end",
     getMaxWidth: getSidebarMaxWidth,
+    onCollapse: toggleSidebar,
   });
 
   const isAdmin = isAdminRole(user.role);
@@ -149,14 +158,6 @@ export function AppShell({ user, children }: AppShellProps) {
   const apps = appsQuery.data ?? [];
   const rooms = roomsQuery.data ?? [];
   const unreadNotificationCount = notifSummaryQuery.data?.unreadCount ?? 0;
-
-  const toggleSidebar = useCallback(() => {
-    setSidebarOpen((prev) => {
-      const next = !prev;
-      setHostStorageItem(SIDEBAR_OPEN_KEY, next ? "1" : "0");
-      return next;
-    });
-  }, []);
 
   const openSearch = useCallback(() => {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
@@ -212,15 +213,45 @@ export function AppShell({ user, children }: AppShellProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      if (e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+        return;
       }
+      if (
+        space !== "workspace" ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.key !== "[" ||
+        searchOpen ||
+        newRoomState.open
+      ) {
+        return;
+      }
+      if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+        return;
+      }
+      if (typeof document !== "undefined" && document.querySelector("dialog[open]")) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          target.closest("[contenteditable='true'], [role='textbox']"))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      toggleSidebar();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [space, searchOpen, newRoomState.open, toggleSidebar]);
 
   const handleLogout = useCallback(async () => {
     try {
@@ -408,6 +439,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 <WorkspacePanelResizer
                   {...sidebarResizerProps}
                   label="사이드바 너비 조절"
+                  collapseShortcut="["
                 />
               </aside>
             ) : null}

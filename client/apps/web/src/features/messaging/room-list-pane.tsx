@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Spinner } from "@haekii-studio/ui-react";
+import { Button, Spinner } from "@haekii-studio/ui-react";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatRoomSummaryView, PublicBrandingView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
@@ -8,7 +8,7 @@ import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storag
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkBrandMark } from "@/shared/ui/shell-icons";
+import { CoworkBrandMark, SidebarDisclosureCaretIcon } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 import { resolveRoomPref } from "./room-prefs-adapter";
@@ -201,25 +201,30 @@ export function RoomListPane({
               <button
                 type="button"
                 aria-expanded={channelsOpen}
-                className="cowork-sb-acc-btn inline-flex items-center gap-1.5 min-w-0 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet"
+                className="cowork-sb-acc-btn flex-1 min-w-0 inline-flex items-center gap-1.5 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet text-left cursor-pointer"
                 onClick={toggleChannels}
               >
-                <Icon name="chevron-down" size={13} className="cowork-sb-chev shrink-0" />
                 <span>채널</span>
+                <SidebarDisclosureCaretIcon
+                  size={8}
+                  className="cowork-sb-chev opacity-75 shrink-0"
+                />
                 {!channelsOpen && channelUnreadSum > 0 ? (
                   <span className="ml-1 min-w-[18px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
                     {channelUnreadSum > 99 ? "99+" : channelUnreadSum}
                   </span>
                 ) : null}
               </button>
-              <button
+              <Button
                 type="button"
-                className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer shrink-0"
+                variant="plain"
+                size="xs"
+                className="w-7 h-7 !p-0 text-quiet hover:text-normal shrink-0"
                 aria-label="채널 또는 그룹 만들기"
                 onClick={() => onOpenNewRoom("channel")}
               >
-                <Icon name="add-circle" size={16} />
-              </button>
+                <Icon name="plus" size={15} />
+              </Button>
             </div>
 
             {channelsOpen ? (
@@ -301,25 +306,30 @@ export function RoomListPane({
               <button
                 type="button"
                 aria-expanded={dmsOpen}
-                className="cowork-sb-acc-btn inline-flex items-center gap-1.5 min-w-0 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet"
+                className="cowork-sb-acc-btn flex-1 min-w-0 inline-flex items-center gap-1.5 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet text-left cursor-pointer"
                 onClick={toggleDms}
               >
-                <Icon name="chevron-down" size={13} className="cowork-sb-chev shrink-0" />
-                <span>DM · 에이전트</span>
+                <span>다이렉트 메시지</span>
+                <SidebarDisclosureCaretIcon
+                  size={8}
+                  className="cowork-sb-chev opacity-75 shrink-0"
+                />
                 {!dmsOpen && dmUnreadSum > 0 ? (
                   <span className="ml-1 min-w-[18px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
                     {dmUnreadSum > 99 ? "99+" : dmUnreadSum}
                   </span>
                 ) : null}
               </button>
-              <button
+              <Button
                 type="button"
-                className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer shrink-0"
+                variant="plain"
+                size="xs"
+                className="w-7 h-7 !p-0 text-quiet hover:text-normal shrink-0"
                 aria-label="새 메시지 시작"
                 onClick={() => onOpenNewRoom("dm")}
               >
-                <Icon name="add-circle" size={16} />
-              </button>
+                <Icon name="plus" size={15} />
+              </Button>
             </div>
 
             {dmsOpen ? (

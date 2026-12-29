@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Divider } from "@haekii-studio/ui-react";
+import { Button, Divider } from "@haekii-studio/ui-react";
 import { resolveRoomPref } from "@/features/messaging";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, ChatRoomSummaryView } from "@/shared/api/types";
@@ -11,6 +11,7 @@ import { Icon } from "@/shared/ui/icon";
 import {
   CollapseChevronsIcon,
   PluginGridIcon,
+  SidebarDisclosureCaretIcon,
 } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
@@ -33,7 +34,7 @@ interface WorkspaceSidebarProps {
  * UI v2 단일 268px 워크스페이스 사이드바 (SH-1 Inset · SH-2 Flat).
  * - 기존 56px 좌측 제품 전환 레일을 폐기하고 상단 40px 통합 바와 1:1 결합했습니다.
  * - 플러그인(사각형3+`+`, 원형 `v/^` 접기, solid `⋮`, 화면 제공 플러그인 노출) → 빌더
- *   → 중앙 짧은 물결 구분선 → 멤버(`sticker-smile-square`) → 채널 → DM · 에이전트.
+ *   → 중앙 짧은 물결 구분선 → 멤버(`sticker-smile-square`) → 채널 → 다이렉트 메시지.
  */
 export function WorkspaceSidebar({
   pathname,
@@ -344,32 +345,35 @@ export function WorkspaceSidebar({
         </div>
 
         {/* 채널 아코디언 */}
-        <div className="flex items-center justify-between h-[26px] px-2 mb-0.5">
+        <div className="group flex items-center justify-between h-[28px] px-2 mb-0.5 rounded-[7px] hover:bg-surface-hover transition-colors">
           <button
             type="button"
             aria-expanded={channelsOpen}
-            className="cowork-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal cursor-pointer"
+            className="cowork-sb-acc-btn flex-1 min-w-0 h-full inline-flex items-center gap-1.5 text-[12px] font-medium text-quiet group-hover:text-normal cursor-pointer text-left"
             onClick={toggleChannels}
           >
-            <span className="w-5 h-5 rounded-full bg-neutral-quiet inline-flex items-center justify-center text-normal shrink-0">
-              <CollapseChevronsIcon size={12} collapsed={!channelsOpen} />
-            </span>
             <span>채널</span>
+            <SidebarDisclosureCaretIcon
+              size={8}
+              className="cowork-sb-chev opacity-75 shrink-0"
+            />
             {!channelsOpen && channelUnreadSum > 0 ? (
               <span className="ml-1 min-w-[16px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
                 {channelUnreadSum > 99 ? "99+" : channelUnreadSum}
               </span>
             ) : null}
           </button>
-          <button
+          <Button
             type="button"
-            className="w-5 h-5 rounded-[5px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal shrink-0 cursor-pointer"
+            variant="plain"
+            size="xs"
+            className="w-5 h-5 !p-0 text-quiet hover:text-normal shrink-0"
             aria-label="채널 만들기"
             title="채널 만들기"
             onClick={() => onOpenNewRoom("channel")}
           >
-            <Icon name="add-circle" size={13} />
-          </button>
+            <Icon name="plus" size={13} />
+          </Button>
         </div>
 
         {channelsOpen ? (
@@ -462,33 +466,36 @@ export function WorkspaceSidebar({
           <div className="mb-2" />
         )}
 
-        {/* DM · 에이전트 아코디언 */}
-        <div className="flex items-center justify-between h-[26px] px-2 mb-0.5">
+        {/* 다이렉트 메시지 아코디언 */}
+        <div className="group flex items-center justify-between h-[28px] px-2 mb-0.5 rounded-[7px] hover:bg-surface-hover transition-colors">
           <button
             type="button"
             aria-expanded={dmsOpen}
-            className="cowork-sb-acc-btn inline-flex items-center gap-2 min-w-0 py-0.5 px-0 rounded-[5px] text-[12px] font-medium text-quiet hover:text-normal cursor-pointer"
+            className="cowork-sb-acc-btn flex-1 min-w-0 h-full inline-flex items-center gap-1.5 text-[12px] font-medium text-quiet group-hover:text-normal cursor-pointer text-left"
             onClick={toggleDms}
           >
-            <span className="w-5 h-5 rounded-full bg-neutral-quiet inline-flex items-center justify-center text-normal shrink-0">
-              <CollapseChevronsIcon size={12} collapsed={!dmsOpen} />
-            </span>
-            <span>DM · 에이전트</span>
+            <span>다이렉트 메시지</span>
+            <SidebarDisclosureCaretIcon
+              size={8}
+              className="cowork-sb-chev opacity-75 shrink-0"
+            />
             {!dmsOpen && dmUnreadSum > 0 ? (
               <span className="ml-1 min-w-[16px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
                 {dmUnreadSum > 99 ? "99+" : dmUnreadSum}
               </span>
             ) : null}
           </button>
-          <button
+          <Button
             type="button"
-            className="w-5 h-5 rounded-[5px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal shrink-0 cursor-pointer"
+            variant="plain"
+            size="xs"
+            className="w-5 h-5 !p-0 text-quiet hover:text-normal shrink-0"
             aria-label="새 메시지 시작"
             title="새 메시지 시작"
             onClick={() => onOpenNewRoom("dm")}
           >
-            <Icon name="add-circle" size={13} />
-          </button>
+            <Icon name="plus" size={13} />
+          </Button>
         </div>
 
         {dmsOpen ? (

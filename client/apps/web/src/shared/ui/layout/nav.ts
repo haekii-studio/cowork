@@ -79,7 +79,7 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     matchPaths: ["/messages"],
     label: "홈",
     shortLabel: "홈",
-    description: "캘린더 · 멤버 · 채널 · DM · 에이전트",
+    description: "캘린더 · 멤버 · 채널 · 다이렉트 메시지",
     icon: "home",
   },
   {

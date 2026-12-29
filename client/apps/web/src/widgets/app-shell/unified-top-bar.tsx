@@ -317,7 +317,7 @@ export function UnifiedTopBar({
             data-active={sidebarOpen ? "true" : undefined}
             aria-label={sidebarOpen ? "좌측 사이드바 접기" : "좌측 사이드바 열기"}
             aria-pressed={sidebarOpen}
-            title={sidebarOpen ? "사이드바 접기" : "사이드바 열기"}
+            title={sidebarOpen ? "사이드바 접기 ([)" : "사이드바 열기 ([)"}
             onClick={onToggleSidebar}
           >
             <LeftSidebarIcon size={15} />

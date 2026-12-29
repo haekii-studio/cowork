@@ -175,15 +175,52 @@ export default tseslint.config(
   },
   // features 상위 레이어 금지 및 슬라이스 간 깊은 import 금지 (cross-feature는 @/features/<slice> 경유)
   ...featureBoundaryConfigs,
-  // 2·3단계 개편·신규 화면에서 원시 폼/탭/토글 컨트롤 사용 자동 차단 (Haekii UI 사용 강제)
+  // 웹 앱 전체에서 원시 폼/표/탭/토글 컨트롤 사용 자동 차단 (Haekii UI 사용 강제)
   {
-    files: [
-      "src/pages/_app/plugins/**/*.{ts,tsx}",
-      "src/pages/_app/builder/**/*.{ts,tsx}",
-      "src/pages/_app/calendar/**/*.{ts,tsx}",
-      "src/features/plugins/**/*.{ts,tsx}",
-      "src/features/builder/**/*.{ts,tsx}",
-      "src/features/calendar/**/*.{ts,tsx}",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      // 영구 허용 예외: 리치 텍스트 에디터 · 마크다운 렌더러 내부
+      "src/shared/ui/rich-editor/**",
+      "src/shared/ui/markdown/**",
+      // 임시 레거시 예외(38개): Haekii UI 전환 완료 시 한 줄씩 제거합니다.
+      "src/features/admin/admin-agent-create-modal.tsx",
+      "src/features/admin/admin-llm-connect-modal.tsx",
+      "src/features/admin/admin-member-invite-modal.tsx",
+      "src/features/admin/admin-role-create-modal.tsx",
+      "src/features/admin/admin-team-create-modal.tsx",
+      "src/features/admin/team-appearance-picker.tsx",
+      "src/features/admin/team-list-view.tsx",
+      "src/features/feed/feed-post-card.tsx",
+      "src/features/hosts/connect-host-view.tsx",
+      "src/features/local-providers/add-provider-wizard-modal.tsx",
+      "src/features/local-providers/composer-model-picker.tsx",
+      "src/features/messaging/message-item-row.tsx",
+      "src/features/messaging/new-room-dialog.tsx",
+      "src/features/messaging/room-conversation-pane.tsx",
+      "src/features/messaging/room-settings-modal.tsx",
+      "src/features/messaging/room-side-panels.tsx",
+      "src/features/workspace/inbox-panel.tsx",
+      "src/features/workspace/user-dock.tsx",
+      "src/pages/_app/account/notifications.tsx",
+      "src/pages/_app/admin/agents.tsx",
+      "src/pages/_app/admin/agents_.$botId.tsx",
+      "src/pages/_app/admin/branding.tsx",
+      "src/pages/_app/admin/members.tsx",
+      "src/pages/_app/admin/messaging.tsx",
+      "src/pages/_app/admin/roles.tsx",
+      "src/pages/_app/admin/roles_.$roleId.tsx",
+      "src/pages/_app/admin/storage.tsx",
+      "src/pages/_app/admin/teams_.$teamId.tsx",
+      "src/pages/_app/org.tsx",
+      "src/pages/_app/search.tsx",
+      "src/pages/invite/$token.tsx",
+      "src/pages/login.tsx",
+      "src/shared/ui/cowork-toggle.tsx",
+      "src/shared/ui/crew-avatar-picker.tsx",
+      "src/shared/ui/destructive-confirm-dialog.tsx",
+      "src/shared/ui/layout/page.tsx",
+      "src/shared/ui/table-controls.tsx",
+      "src/widgets/app-shell/unified-top-bar.tsx",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -202,6 +239,10 @@ export default tseslint.config(
             "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|color)$/]))",
           message:
             "원시 <input> 대신 @haekii-studio/ui-react <TextField>·<Checkbox>·<Switch>를 사용하세요.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='table']",
+          message: "원시 <table> 대신 @haekii-studio/ui-react <Table>을 사용하세요.",
         },
         {
           selector:

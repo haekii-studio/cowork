@@ -1,5 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Button, Callout, Field, Switch, Textarea, TextField } from "@haekii-studio/ui-react";
+import {
+  Button,
+  Callout,
+  DatePicker,
+  Field,
+  Switch,
+  Textarea,
+  TextField,
+} from "@haekii-studio/ui-react";
 import type { OntologyEntityDetail } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -134,14 +142,16 @@ function KnowledgeSupersedeFormInner({
             기존 <span className="cowork-mono">{source.entityKey}</span> 항목에 만료일을 찍고 새 항목을 연결해요.
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="plain"
+          size="s"
           aria-label="닫기"
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          className="w-8 h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           onClick={onClose}
         >
           <Icon name="close" size={16} />
-        </button>
+        </Button>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 flex flex-col gap-4">
@@ -171,21 +181,39 @@ function KnowledgeSupersedeFormInner({
             />
           </Field>
           <Field label="교체 적용일" description="기존 항목은 전날로 마감돼요.">
-            <input
-              type="date"
-              value={effectiveFrom}
-              onChange={(e) => setEffectiveFrom(e.target.value)}
-              className="cowork-input"
+            <DatePicker
+              variant="filled"
+              size="m"
+              placeholder="날짜 선택"
+              value={effectiveFrom || null}
+              onValueChange={setEffectiveFrom}
             />
           </Field>
-          <Field label="새 만료일 (선택)">
-            <input
-              type="date"
-              value={validTo}
-              onChange={(e) => setValidTo(e.target.value)}
-              className="cowork-input"
-            />
-          </Field>
+          <div className="flex flex-col gap-1">
+            <Field label="새 만료일 (선택)">
+              <DatePicker
+                variant="filled"
+                size="m"
+                placeholder="날짜 선택"
+                min={effectiveFrom || undefined}
+                value={validTo || null}
+                onValueChange={setValidTo}
+              />
+            </Field>
+            {validTo ? (
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  className="text-quiet hover:text-normal"
+                  onClick={() => setValidTo("")}
+                >
+                  지우기
+                </Button>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         <Field label="제목">

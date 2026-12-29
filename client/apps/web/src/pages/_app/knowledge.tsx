@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Badge, Button, Spinner, useToast } from "@haekii-studio/ui-react";
+import {
+  Badge,
+  Button,
+  DatePicker,
+  Select,
+  Spinner,
+  Table,
+  Tabs,
+  TabsList,
+  TabsTab,
+  TextField,
+  useToast,
+} from "@haekii-studio/ui-react";
 import {
   buildFilterQueryParams,
   formatValidityRange,
@@ -406,65 +418,65 @@ function KnowledgeBasePage() {
 
         <div className="flex-1 overflow-y-auto pt-[calc(62px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-            <div className="flex items-center gap-5 border-b border-surface" role="tablist" aria-label="지식베이스 탭">
-              {(
-                [
-                  { id: "items", label: "항목", icon: "database" },
-                  { id: "history", label: "변경 이력", icon: "clock" },
-                ] as const
-              ).map((item) => {
-                const active = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={`pb-2 text-[13.5px] font-medium border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer ${
-                      active ? "text-normal border-brand" : "text-quiet border-transparent"
-                    }`}
-                    onClick={() => setTab(item.id)}
-                  >
-                    <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={15} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <Tabs
+              value={tab}
+              onValueChange={(value) => setTab(value as KnowledgeTab)}
+              variant="plain"
+              size="s"
+              aria-label="지식베이스 탭"
+            >
+              <TabsList className="gap-4 border-b border-surface">
+                {(
+                  [
+                    { id: "items", label: "항목", icon: "database" },
+                    { id: "history", label: "변경 이력", icon: "clock" },
+                  ] as const
+                ).map((item) => {
+                  const active = tab === item.id;
+                  return (
+                    <TabsTab
+                      key={item.id}
+                      value={item.id}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                    >
+                      <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={15} />
+                      <span>{item.label}</span>
+                    </TabsTab>
+                  );
+                })}
+              </TabsList>
+            </Tabs>
 
             {tab === "items" ? (
               <>
-                <div className="relative">
-                  <Icon
-                    name="search"
-                    size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet pointer-events-none"
-                  />
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="제목, 식별자 검색"
-                    className="cowork-input pl-9"
-                  />
-                </div>
+                <TextField
+                  type="search"
+                  variant="filled"
+                  size="m"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="제목, 식별자 검색"
+                  aria-label="지식베이스 검색"
+                  start={<Icon name="search" size={15} aria-hidden="true" />}
+                />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                   {filterChips.map((chip) => {
                     const active = itemFilter === chip.id;
                     return (
-                      <button
+                      <Button
                         key={chip.id}
                         type="button"
-                        className={`h-8 px-3 rounded-full text-[12.5px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                          active
-                            ? "bg-brand text-brand-on-loud"
-                            : "bg-surface-lowered text-quiet"
+                        variant={active ? "filled" : "plain"}
+                        color={active ? "brand" : "neutral"}
+                        size="s"
+                        className={`rounded-full whitespace-nowrap shrink-0 ${
+                          active ? "" : "bg-surface-lowered text-quiet"
                         }`}
                         onClick={() => setItemFilter(chip.id)}
                       >
                         {chip.label}
                         {typeof chip.count === "number" ? ` ${chip.count}` : ""}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -648,13 +660,15 @@ function KnowledgeBasePage() {
               <span className="text-[12.5px] font-semibold text-normal">
                 에이전트 상시 주입 핵심 목차 ({pinnedSummary.items.length}건)
               </span>
-              <button
+              <Button
                 type="button"
-                className="text-[12px] text-quiet hover:text-normal cursor-pointer"
+                variant="plain"
+                size="xs"
+                className="text-quiet hover:text-normal"
                 onClick={() => setShowPinnedIndex(false)}
               >
                 접기
-              </button>
+              </Button>
             </div>
             <pre className="m-0 text-[12.5px] leading-[1.6] text-normal cowork-mono whitespace-pre-wrap">
               {pinnedSummary.markdown}
@@ -674,13 +688,15 @@ function KnowledgeBasePage() {
                   </span>
                 </span>
               </div>
-              <button
+              <Button
                 type="button"
-                className="text-[12px] text-quiet hover:text-normal cursor-pointer"
+                variant="plain"
+                size="xs"
+                className="text-quiet hover:text-normal"
                 onClick={() => setShowReviewBanner((prev) => !prev)}
               >
                 {showReviewBanner ? "숨기기" : "후보 보기"}
-              </button>
+              </Button>
             </div>
             {showReviewBanner ? (
               <div className="pt-2 border-t border-surface flex flex-col gap-1.5">
@@ -694,14 +710,16 @@ function KnowledgeBasePage() {
                       <span className="text-normal">{cand.summary}</span>
                       <div className="flex items-center gap-1.5">
                         {cand.entityKeys.map((k) => (
-                          <button
+                          <Button
                             key={k}
                             type="button"
-                            className="px-2 py-0.5 rounded-[5px] bg-surface text-normal cowork-mono text-[11.5px] cursor-pointer"
+                            variant="plain"
+                            size="xs"
+                            className="bg-surface text-normal cowork-mono"
                             onClick={() => setDetailKey(k)}
                           >
                             {k}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -713,50 +731,49 @@ function KnowledgeBasePage() {
 
         {/* 메인 탭 */}
         <div className="flex items-end justify-between gap-4 border-b border-surface mb-4">
-          <div className="flex items-center gap-6" role="tablist" aria-label="지식베이스 보기">
-            {(
-              [
-                { id: "items", label: "항목", icon: "database", count: stats?.byValidity?.active },
-                { id: "history", label: "변경 이력", icon: "clock" },
-              ] as const
-            ).map((item) => {
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`pb-2.5 text-[13.5px] font-medium border-b-2 -mb-px inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    active
-                      ? "text-normal border-brand"
-                      : "text-quiet border-transparent hover:text-normal"
-                  }`}
-                  onClick={() => setTab(item.id)}
-                >
-                  <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={15} />
-                  <span>{item.label}</span>
-                  {"count" in item && typeof item.count === "number" ? (
-                    <span className="text-[12px] text-quiet tabular-nums">{item.count}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => setTab(value as KnowledgeTab)}
+            variant="plain"
+            size="s"
+            aria-label="지식베이스 보기"
+          >
+            <TabsList className="gap-2">
+              {(
+                [
+                  { id: "items", label: "항목", icon: "database", count: stats?.byValidity?.active },
+                  { id: "history", label: "변경 이력", icon: "clock" },
+                ] as const
+              ).map((item) => {
+                const active = tab === item.id;
+                return (
+                  <TabsTab
+                    key={item.id}
+                    value={item.id}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={15} />
+                    <span>{item.label}</span>
+                    {"count" in item && typeof item.count === "number" ? (
+                      <span className="text-[12px] text-quiet tabular-nums">{item.count}</span>
+                    ) : null}
+                  </TabsTab>
+                );
+              })}
+            </TabsList>
+          </Tabs>
 
           {tab === "items" ? (
-            <div className="relative w-[240px] mb-2">
-              <Icon
-                name="search"
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet pointer-events-none"
-              />
-              <input
+            <div className="w-[240px] mb-2">
+              <TextField
                 type="search"
+                variant="filled"
+                size="s"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="제목, 식별자 검색"
-                className="w-full h-9 pl-9 pr-3 rounded-[8px] bg-surface-raised border border-surface text-[13px] text-normal placeholder:text-quiet/70 focus:bg-surface focus:border-brand focus:outline-none"
+                aria-label="지식베이스 검색"
+                start={<Icon name="search" size={15} aria-hidden="true" />}
               />
             </div>
           ) : null}
@@ -769,13 +786,14 @@ function KnowledgeBasePage() {
                 {filterChips.map((chip) => {
                   const active = itemFilter === chip.id;
                   return (
-                    <button
+                    <Button
                       key={chip.id}
                       type="button"
-                      className={`h-8 px-3 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
-                        active
-                          ? "bg-brand text-brand-on-loud"
-                          : "bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal"
+                      variant={active ? "filled" : "plain"}
+                      color={active ? "brand" : "neutral"}
+                      size="s"
+                      className={`rounded-full ${
+                        active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
                       }`}
                       onClick={() => setItemFilter(chip.id)}
                     >
@@ -783,46 +801,54 @@ function KnowledgeBasePage() {
                       {typeof chip.count === "number" ? (
                         <span className="ml-1 tabular-nums opacity-80">{chip.count}</span>
                       ) : null}
-                    </button>
+                    </Button>
                   );
                 })}
 
-                <button
+                <Button
                   type="button"
-                  className={`h-8 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  variant="plain"
+                  color={pinnedOnly ? "brand" : "neutral"}
+                  size="s"
+                  className={`rounded-full ${
                     pinnedOnly
                       ? "bg-brand-quiet text-normal"
-                      : "bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal"
+                      : "bg-surface-lowered text-quiet hover:text-normal"
                   }`}
+                  start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
                   onClick={() => setPinnedOnly((prev) => !prev)}
                 >
-                  <Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />
-                  <span>핵심만</span>
-                </button>
+                  핵심만
+                </Button>
               </div>
 
               <div className="flex items-center gap-2">
-                <select
-                  aria-label="유형 필터"
-                  value={domainFilter}
-                  onChange={(e) => setDomainFilter(e.target.value as OntologyDomainGroup | "all")}
-                  className="h-8 px-2.5 rounded-field bg-surface-raised border border-surface text-[12.5px] text-normal"
-                >
-                  <option value="all">전체 유형</option>
-                  {KNOWLEDGE_DOMAIN_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="date"
-                  aria-label="기준 날짜"
-                  title="특정 시점 기준 상태 조회"
-                  value={asOfDate}
-                  onChange={(e) => setAsOfDate(e.target.value)}
-                  className="h-8 px-2.5 rounded-field bg-surface-raised border border-surface text-[12.5px] text-normal"
-                />
+                <div className="w-[132px]">
+                  <Select
+                    aria-label="유형 필터"
+                    variant="filled"
+                    size="s"
+                    value={domainFilter}
+                    onChange={(e) => setDomainFilter(e.target.value as OntologyDomainGroup | "all")}
+                  >
+                    <option value="all">전체 유형</option>
+                    {KNOWLEDGE_DOMAIN_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="w-[156px]">
+                  <DatePicker
+                    variant="filled"
+                    size="s"
+                    label="기준 날짜"
+                    placeholder="기준 날짜"
+                    value={asOfDate || null}
+                    onValueChange={(value) => setAsOfDate(value)}
+                  />
+                </div>
                 {hasSearchFilter ? (
                   <Button variant="plain" size="xs" onClick={handleResetFilters}>
                     초기화
@@ -874,7 +900,7 @@ function KnowledgeBasePage() {
                 }
               />
             ) : (
-              <table className="cowork-table" aria-label="지식베이스 항목 목록">
+              <Table className="cowork-table" size="m" aria-label="지식베이스 항목 목록">
                 <thead>
                   <tr>
                     <th className="w-[38%]">항목</th>
@@ -963,9 +989,11 @@ function KnowledgeBasePage() {
                               </Button>
                             ) : null}
                             {canWrite ? (
-                              <button
+                              <Button
                                 type="button"
-                                className="w-7 h-7 rounded-[6px] hover:bg-surface-hover inline-flex items-center justify-center text-quiet hover:text-normal cursor-pointer"
+                                variant="plain"
+                                size="xs"
+                                className="w-7 h-7 !p-0 text-quiet hover:text-normal"
                                 aria-label={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
                                 title={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
                                 onClick={() =>
@@ -980,18 +1008,20 @@ function KnowledgeBasePage() {
                                   variant={item.pinned ? "duotone" : "linear"}
                                   size={14}
                                 />
-                              </button>
+                              </Button>
                             ) : null}
                             {canPropose || canWrite ? (
-                              <button
+                              <Button
                                 type="button"
-                                className="w-7 h-7 rounded-[6px] hover:bg-surface-hover inline-flex items-center justify-center text-quiet hover:text-normal cursor-pointer"
+                                variant="plain"
+                                size="xs"
+                                className="w-7 h-7 !p-0 text-quiet hover:text-normal"
                                 aria-label={`${item.title} 수정`}
                                 title="수정"
                                 onClick={() => void openEditFromRow(item)}
                               >
                                 <Icon name="edit" size={14} />
-                              </button>
+                              </Button>
                             ) : null}
                           </div>
                         </td>
@@ -999,7 +1029,7 @@ function KnowledgeBasePage() {
                     );
                   })}
                 </tbody>
-              </table>
+              </Table>
             )}
           </>
         ) : historyQuery.isLoading ? (
@@ -1014,7 +1044,7 @@ function KnowledgeBasePage() {
             description="항목을 추가하거나 수정·승인·롤백하면 이곳에 순서대로 기록돼요."
           />
         ) : (
-          <table className="cowork-table" aria-label="지식베이스 변경 이력">
+          <Table className="cowork-table" size="m" aria-label="지식베이스 변경 이력">
             <thead>
               <tr>
                 <th className="w-[26%]">항목</th>
@@ -1032,9 +1062,11 @@ function KnowledgeBasePage() {
                 return (
                   <tr key={rev.id}>
                     <td>
-                      <button
+                      <Button
                         type="button"
-                        className="text-left min-w-0 cursor-pointer hover:underline"
+                        variant="plain"
+                        size="xs"
+                        className="text-left min-w-0 !px-0 !h-auto hover:underline"
                         onClick={() => setDetailKey(rev.entityKey)}
                       >
                         <div className="text-[13.5px] font-medium text-normal truncate">
@@ -1043,7 +1075,7 @@ function KnowledgeBasePage() {
                         <div className="text-[11.5px] text-quiet cowork-mono truncate">
                           {rev.entityKey}
                         </div>
-                      </button>
+                      </Button>
                     </td>
                     <td>
                       <span className="cowork-mono text-[12.5px] text-normal tabular-nums">
@@ -1095,7 +1127,7 @@ function KnowledgeBasePage() {
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         )}
       </div>
 
