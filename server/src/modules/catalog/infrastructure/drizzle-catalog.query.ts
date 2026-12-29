@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { escapeLikePattern } from "../../../shared/persistence/escape-like";
@@ -326,6 +327,33 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       .selectDistinct({ catalogItemId: catalogSkillFiles.catalogItemId })
       .from(catalogSkillFiles);
     return rows.map((r) => r.catalogItemId);
+  }
+
+  async listActiveBundleMemberships(): Promise<
+    Array<{ bundleItemId: string; memberItemId: string }>
+  > {
+    // 소프트 삭제된 번들이 하위 스킬·가이드를 목록에서 영구히 숨기지 않도록 활성 번들·구성품만 집계합니다.
+    const bundleItem = alias(catalogItems, "bundle_item");
+    const memberItem = alias(catalogItems, "member_item");
+    return this.tx
+      .current()
+      .select({
+        bundleItemId: catalogBundleMembers.bundleItemId,
+        memberItemId: catalogBundleMembers.memberItemId,
+      })
+      .from(catalogBundleMembers)
+      .innerJoin(
+        bundleItem,
+        and(
+          eq(catalogBundleMembers.bundleItemId, bundleItem.id),
+          eq(bundleItem.itemType, "bundle"),
+          isNull(bundleItem.deletedAt),
+        ),
+      )
+      .innerJoin(
+        memberItem,
+        and(eq(catalogBundleMembers.memberItemId, memberItem.id), isNull(memberItem.deletedAt)),
+      );
   }
 
   async listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]> {

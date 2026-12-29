@@ -58,6 +58,7 @@ import type {
 import type {
   InstalledPluginResultView,
   PluginAccountSummaryView,
+  PluginBundleMemberView,
   PluginConnectionSummaryView,
   PluginDetailView,
   PluginListView,
@@ -105,16 +106,17 @@ export class PluginService {
     const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const canApprove = PluginService.canApproveApps(principal);
 
-    const [items, appRecords, orgInstalls, favorites, skillFileItemIds] = await this.tx.inReadTx(
-      () =>
+    const [items, appRecords, orgInstalls, favorites, skillFileItemIds, bundleMemberships] =
+      await this.tx.inReadTx(() =>
         Promise.all([
           this.itemRepo.listAllActive(),
           this.appRepo.listAllApps(),
           this.appRepo.listOrgInstallations(),
           this.appRepo.listFavoritesForUser(principal.userId),
           this.catalogQuery.listItemIdsWithSkillFiles(),
+          this.catalogQuery.listActiveBundleMemberships(),
         ]),
-    );
+      );
 
     const manifestByItemId = new Map<string, AppManifest>();
     for (const rec of appRecords) {
@@ -123,6 +125,15 @@ export class PluginService {
     const orgInstalledSet = new Set(orgInstalls.map((i) => i.catalogItemId));
     const favSet = new Set(favorites.map((f) => f.catalogItemId));
     const hasSkillFileSet = new Set(skillFileItemIds);
+    const bundledMemberIdSet = new Set<string>();
+    const memberCountByBundleId = new Map<string, number>();
+    for (const membership of bundleMemberships) {
+      bundledMemberIdSet.add(membership.memberItemId);
+      memberCountByBundleId.set(
+        membership.bundleItemId,
+        (memberCountByBundleId.get(membership.bundleItemId) ?? 0) + 1,
+      );
+    }
 
     let pendingApprovalCount = 0;
     if (canApprove) {
@@ -136,7 +147,7 @@ export class PluginService {
       }
     }
 
-    const accessibleSummaries: PluginSummaryView[] = [];
+    const accessibleEntries: Array<{ summary: PluginSummaryView; isBundledChild: boolean }> = [];
     for (const item of items) {
       const manifest = item.itemType === "app" ? (manifestByItemId.get(item.id) ?? null) : null;
       if (item.itemType === "app" && manifest) {
@@ -144,36 +155,49 @@ export class PluginService {
           continue;
         }
       }
-      accessibleSummaries.push(
-        PluginService.toSummaryView(
+      // 번들에 묶인 스킬·가이드는 최상위 목록에서 숨기되, app·mcp 독립 설치 단위는 항상 노출합니다.
+      const isBundledChild =
+        (item.itemType === "skill" || item.itemType === "guide") &&
+        bundledMemberIdSet.has(item.id);
+      const memberCount =
+        item.itemType === "bundle" ? (memberCountByBundleId.get(item.id) ?? 0) : 0;
+      accessibleEntries.push({
+        summary: PluginService.toSummaryView(
           item,
           manifest,
           orgInstalledSet.has(item.id),
           favSet.has(item.id),
           hasSkillFileSet.has(item.id),
+          memberCount,
         ),
-      );
+        isBundledChild,
+      });
     }
 
+    const topLevelEntries = accessibleEntries.filter((entry) => !entry.isBundledChild);
     const counts = {
-      all: accessibleSummaries.length,
-      installed: accessibleSummaries.filter((p) => p.installed).length,
+      all: topLevelEntries.length,
+      installed: topLevelEntries.filter((entry) => entry.summary.installed).length,
     };
 
     const keyword = query.q?.trim().toLowerCase() ?? "";
-    const filtered = accessibleSummaries.filter((p) => {
-      if (query.tab === "installed" && !p.installed) return false;
-      if (query.category !== "all" && p.category !== query.category) return false;
-      if (query.capability !== "all" && !p.capabilities.includes(query.capability)) return false;
-      if (query.source !== "all" && p.sourceOrigin !== query.source) return false;
-      if (keyword) {
-        const haystack = [p.title, p.description, p.slug, p.canonicalKey, ...p.tags]
-          .join(" ")
-          .toLowerCase();
-        if (!haystack.includes(keyword)) return false;
-      }
-      return true;
-    });
+    // 검색어를 직접 입력한 경우에는 하위 호환을 위해 번들 소속 스킬·가이드도 함께 검색합니다.
+    const candidateEntries = keyword ? accessibleEntries : topLevelEntries;
+    const filtered = candidateEntries
+      .map((entry) => entry.summary)
+      .filter((p) => {
+        if (query.tab === "installed" && !p.installed) return false;
+        if (query.category !== "all" && p.category !== query.category) return false;
+        if (query.capability !== "all" && !p.capabilities.includes(query.capability)) return false;
+        if (query.source !== "all" && p.sourceOrigin !== query.source) return false;
+        if (keyword) {
+          const haystack = [p.title, p.description, p.slug, p.canonicalKey, ...p.tags]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(keyword)) return false;
+        }
+        return true;
+      });
 
     const featured =
       filtered.length === 0
@@ -195,13 +219,13 @@ export class PluginService {
   ): Promise<PluginDetailView> {
     const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
 
-    const { item, manifest, orgInstalled, favorited, catalogDetail } = await this.tx.inReadTx(
-      async () => {
+    const { item, manifest, orgInstalled, favorited, catalogDetail, skillFileItemIds } =
+      await this.tx.inReadTx(async () => {
         const resolved = await this.resolveItemAndManifest(slug, itemType);
         if (!resolved) {
           throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
         }
-        const [install, favorites, detail] = await Promise.all([
+        const [install, favorites, detail, memberSkillFileIds] = await Promise.all([
           this.appRepo.findInstallation({
             catalogItemId: resolved.item.id,
             scope: "org",
@@ -209,6 +233,7 @@ export class PluginService {
           }),
           this.appRepo.listFavoritesForUser(principal.userId),
           this.catalogQuery.findDetailByCanonicalKey(resolved.item.canonicalKey),
+          this.fetchSkillFileItemIdSet(resolved.item.itemType),
         ]);
         return {
           item: resolved.item,
@@ -216,9 +241,9 @@ export class PluginService {
           orgInstalled: install !== null,
           favorited: favorites.some((f) => f.catalogItemId === resolved.item.id),
           catalogDetail: detail,
+          skillFileItemIds: memberSkillFileIds,
         };
-      },
-    );
+      });
 
     const canApprove = PluginService.canApproveApps(principal);
     if (
@@ -243,6 +268,7 @@ export class PluginService {
       catalogDetail,
       connectedAgents,
       creator,
+      skillFileItemIds,
     );
   }
 
@@ -403,7 +429,7 @@ export class PluginService {
         await this.itemRepo.replaceSkillFiles(item.id, storedFiles, now);
       }
 
-      const [install, favorites, detail] = await Promise.all([
+      const [install, favorites, detail, skillFileItemIds] = await Promise.all([
         this.appRepo.findInstallation({
           catalogItemId: item.id,
           scope: "org",
@@ -411,6 +437,7 @@ export class PluginService {
         }),
         this.appRepo.listFavoritesForUser(principal.userId),
         this.catalogQuery.findDetailByCanonicalKey(item.canonicalKey),
+        this.fetchSkillFileItemIdSet(item.itemType),
       ]);
 
       return {
@@ -419,6 +446,7 @@ export class PluginService {
         orgInstalled: install !== null,
         favorited: favorites.some((f) => f.catalogItemId === item.id),
         detail,
+        skillFileItemIds,
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -443,6 +471,7 @@ export class PluginService {
       writeResult.detail,
       connectedAgents,
       creator,
+      writeResult.skillFileItemIds,
     );
 
     await this.auditFacade.record({
@@ -829,9 +858,10 @@ export class PluginService {
         await this.appRepo.saveInstallation(created);
       }
 
-      const [favorites, detail] = await Promise.all([
+      const [favorites, detail, skillFileItemIds] = await Promise.all([
         this.appRepo.listFavoritesForUser(principal.userId),
         this.catalogQuery.findDetailByCanonicalKey(item.canonicalKey),
+        this.fetchSkillFileItemIdSet(item.itemType),
       ]);
 
       return {
@@ -839,6 +869,7 @@ export class PluginService {
         manifest,
         favorited: favorites.some((f) => f.catalogItemId === item.id),
         detail,
+        skillFileItemIds,
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -863,6 +894,7 @@ export class PluginService {
       result.detail,
       connectedAgents,
       creator,
+      result.skillFileItemIds,
     );
 
     await this.auditFacade.record({
@@ -994,6 +1026,11 @@ export class PluginService {
       return { item: appRec?.item ?? chosen, manifest: appRec?.manifest ?? null };
     }
     return { item: chosen, manifest: null };
+  }
+
+  private async fetchSkillFileItemIdSet(itemType: CatalogItemType): Promise<Set<string>> {
+    if (itemType !== "bundle") return new Set();
+    return new Set(await this.catalogQuery.listItemIdsWithSkillFiles());
   }
 
   private async resolveCreatorSummary(
@@ -1277,6 +1314,7 @@ export class PluginService {
     hasOrgInstall: boolean,
     favorited: boolean,
     hasSkillFiles = false,
+    memberCount = 0,
   ): PluginSummaryView {
     const capabilities = PluginService.resolveCapabilities(item, manifest);
     const { installed, installStatus } = PluginService.resolveInstallState(
@@ -1310,6 +1348,7 @@ export class PluginService {
       tags: [...item.tags],
       capabilities,
       contextTokenEstimate: PluginService.resolveTokenEstimate(item),
+      memberCount,
       installed,
       installStatus,
       hasUi: capabilities.includes("ui") || Boolean(launchUrl),
@@ -1334,18 +1373,27 @@ export class PluginService {
     detail: {
       refs: Array<{ targetEntityKey: string; refField: string }>;
       files: PluginDetailView["files"];
-      bundleMembers: PluginDetailView["bundleMembers"];
+      bundleMembers: Array<Omit<PluginBundleMemberView, "hasSkillFiles">>;
     } | null,
     connectedAgents: PluginConnectedAgentSummary[] = [],
     creator: PluginCreatorSummary | null = null,
+    skillFileItemIds: ReadonlySet<string> = new Set(),
   ): PluginDetailView {
     const files = detail?.files ?? [];
+    const bundleMembers: PluginBundleMemberView[] = (detail?.bundleMembers ?? []).map(
+      (member) => ({
+        ...member,
+        hasSkillFiles: skillFileItemIds.has(member.id),
+      }),
+    );
+    const memberCount = item.itemType === "bundle" ? bundleMembers.length : 0;
     const summary = PluginService.toSummaryView(
       item,
       manifest,
       hasOrgInstall,
       favorited,
       files.length > 0,
+      memberCount,
     );
     const connectionSummary = PluginService.buildConnectionSummary(
       item,
@@ -1380,7 +1428,7 @@ export class PluginService {
       hasPermissions,
       refs: detail?.refs ?? [],
       files,
-      bundleMembers: detail?.bundleMembers ?? [],
+      bundleMembers,
       connectedAgents,
       creator,
       accountSummary: PluginService.buildAccountSummary(manifest, connectionSummary),

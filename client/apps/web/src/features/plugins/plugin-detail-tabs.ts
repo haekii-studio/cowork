@@ -1,8 +1,12 @@
-import type { PluginDetailView } from "@/shared/api/types";
 import type { IconName } from "@/shared/ui/icon";
+import {
+  resolveBundleMemberCount,
+  type PluginDetailWithBundle,
+} from "./plugin-bundle-types";
 
 export type PluginDetailTab =
   | "overview"
+  | "components"
   | "account"
   | "skill"
   | "mcp"
@@ -16,18 +20,22 @@ export interface PluginDetailTabItem {
   readonly badgeCount?: number;
 }
 
-export function resolvePluginCapabilitiesFlags(plugin: PluginDetailView) {
+export function resolvePluginCapabilitiesFlags(plugin: PluginDetailWithBundle) {
+  const hasOwnSkillDoc = Boolean(plugin.contentBody?.trim() || plugin.files.length > 0);
   const hasUi = Boolean(
     plugin.hasUi || plugin.capabilities.includes("ui") || plugin.launchUrl?.trim(),
   );
-  const hasSkill = Boolean(
-    plugin.hasSkill ||
-      plugin.capabilities.includes("skill") ||
-      plugin.itemType === "skill" ||
-      plugin.itemType === "guide" ||
-      plugin.contentBody?.trim() ||
-      plugin.files.length > 0,
-  );
+  // 번들의 실제 스킬·가이드는 구성품 목록에 있으므로 자체 문서가 없을 때 빈 스킬 탭을 숨깁니다.
+  const hasSkill =
+    plugin.itemType === "bundle"
+      ? hasOwnSkillDoc
+      : Boolean(
+          plugin.hasSkill ||
+            plugin.capabilities.includes("skill") ||
+            plugin.itemType === "skill" ||
+            plugin.itemType === "guide" ||
+            hasOwnSkillDoc,
+        );
   const hasMcp = Boolean(
     plugin.hasMcp ||
       plugin.capabilities.includes("mcp") ||
@@ -49,6 +57,9 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailView) {
     (agent) => agent.enabled,
   ).length;
   const hasAgents = plugin.itemType !== "bundle" || (plugin.connectedAgents?.length ?? 0) > 0;
+  const bundleMemberCount =
+    plugin.itemType === "bundle" ? resolveBundleMemberCount(plugin) : 0;
+  const hasBundleMembers = bundleMemberCount > 0;
 
   return {
     hasUi,
@@ -57,6 +68,8 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailView) {
     hasAccount,
     hasPermissions,
     hasAgents,
+    hasBundleMembers,
+    bundleMemberCount,
     connectedEnabledCount,
   };
 }
@@ -66,7 +79,7 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailView) {
  * 지원하지 않는 탭은 목록에서 완전히 숨기고, 연결된 에이전트는 항상 독립 탭으로 유지합니다.
  */
 export function buildPluginDetailTabs(
-  plugin: PluginDetailView,
+  plugin: PluginDetailWithBundle,
   options?: { agentCountOverride?: number },
 ): PluginDetailTabItem[] {
   const flags = resolvePluginCapabilitiesFlags(plugin);
@@ -75,6 +88,14 @@ export function buildPluginDetailTabs(
     { value: "overview", label: "개요", icon: "info" },
   ];
 
+  if (flags.hasBundleMembers) {
+    tabs.push({
+      value: "components",
+      label: "구성품",
+      icon: "layers",
+      badgeCount: flags.bundleMemberCount,
+    });
+  }
   if (flags.hasAccount) {
     tabs.push({ value: "account", label: "계정", icon: "user-id" });
   }

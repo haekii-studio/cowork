@@ -30,6 +30,10 @@ export interface PluginAccountSummaryView {
   detail: string | null;
 }
 
+export interface PluginBundleMemberView extends CatalogItemSummary {
+  hasSkillFiles: boolean;
+}
+
 export interface PluginSummaryView {
   id: string;
   slug: string;
@@ -46,6 +50,7 @@ export interface PluginSummaryView {
   tags: string[];
   capabilities: PluginCapability[];
   contextTokenEstimate: number | null;
+  memberCount: number;
   installed: boolean;
   installStatus: PluginInstallStatus;
   hasUi: boolean;
@@ -87,7 +92,7 @@ export interface PluginDetailView extends PluginSummaryView {
   hasPermissions: boolean;
   refs: Array<{ targetEntityKey: string; refField: string }>;
   files: CatalogSkillFileSummary[];
-  bundleMembers: CatalogItemSummary[];
+  bundleMembers: PluginBundleMemberView[];
   connectedAgents: PluginConnectedAgentSummary[];
   creator: PluginCreatorSummary | null;
   accountSummary: PluginAccountSummaryView;

@@ -38,6 +38,7 @@ export interface CatalogQuery {
     options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<RawSkillFileResult | null>;
   listItemIdsWithSkillFiles(): Promise<string[]>;
+  listActiveBundleMemberships(): Promise<Array<{ bundleItemId: string; memberItemId: string }>>;
   listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]>;
   listBundles(options?: { publicOnly?: boolean }): Promise<CatalogItemSummary[]>;
   listSkillDescriptions(): Promise<Array<{ slug: string; description: string }>>;
