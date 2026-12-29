@@ -10,6 +10,8 @@ export const oauthScopeSchema = z.enum([
   "files:write",
   "ontology:read",
   "ontology:propose",
+  "ontology:write",
+  "projects:write",
   "catalog:read",
   "mcp:read",
 ]);

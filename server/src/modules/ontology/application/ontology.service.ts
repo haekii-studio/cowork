@@ -274,6 +274,8 @@ export class OntologyService {
     reason: string;
     actorId: string;
     directApply?: boolean;
+    title?: string;
+    summary?: string;
     pinned?: boolean;
     validFrom?: string | null;
     validTo?: string | null;
@@ -295,6 +297,8 @@ export class OntologyService {
         ...input.attributesPatch,
       };
       existing.update({
+        title: input.title,
+        summary: input.summary,
         status: targetStatus,
         attributes: mergedAttrs,
         validFrom: validFromPatch,
@@ -303,6 +307,16 @@ export class OntologyService {
         actorId: input.actorId,
         now,
       });
+
+      const changedFields = [
+        ...Object.keys(input.attributesPatch),
+        ...(input.title !== undefined ? ["title"] : []),
+        ...(input.summary !== undefined ? ["summary"] : []),
+        ...(input.pinned !== undefined ? ["pinned"] : []),
+        ...(input.validFrom !== undefined ? ["validFrom"] : []),
+        ...(input.validTo !== undefined ? ["validTo"] : []),
+      ];
+      const changeSummary = changedFields.join(", ") || "속성·메타데이터 갱신";
 
       await this.repo.save(existing);
       await this.syncRelationsStrict(existing, now);
@@ -314,8 +328,8 @@ export class OntologyService {
         statusSnapshot: targetStatus,
         attributesSnapshot: existing.attributes,
         diffSummary: input.directApply
-          ? `직접 지시 즉시 반영: ${Object.keys(input.attributesPatch).join(", ")}`
-          : `자동 감지 변경 제안 (검토 대기): ${Object.keys(input.attributesPatch).join(", ")}`,
+          ? `직접 지시 즉시 반영: ${changeSummary}`
+          : `자동 감지 변경 제안 (검토 대기): ${changeSummary}`,
         reason: input.reason,
         actorId: input.actorId,
         approvedBy: input.directApply ? input.actorId : null,

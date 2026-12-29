@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { createPortal } from "react-dom";
 
 export type ResizableEdge = "start" | "end";
 
@@ -21,6 +22,7 @@ export interface UseResizablePanelOptions {
   maxViewportRatio?: number;
   overlay?: boolean;
   onResizingChange?: (active: boolean) => void;
+  onCollapse?: () => void;
 }
 
 export interface PanelResizerProps {
@@ -36,6 +38,7 @@ export interface PanelResizerProps {
   onLostPointerCapture: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onDoubleClick: () => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onCollapse?: () => void;
 }
 
 export interface UseResizablePanelResult {
@@ -48,6 +51,7 @@ export interface UseResizablePanelResult {
 }
 
 const KEYBOARD_RESIZE_STEP = 16;
+const DRAG_THRESHOLD_PX = 4;
 const MIN_MAIN_WIDTH = 300;
 const OVERLAY_VIEWPORT_MARGIN = 72;
 
@@ -130,6 +134,7 @@ export function useResizablePanel({
   maxViewportRatio = 0.45,
   overlay = false,
   onResizingChange,
+  onCollapse,
 }: UseResizablePanelOptions): UseResizablePanelResult {
   const [panelEl, setPanelElState] = useState<HTMLElement | null>(null);
   const [preferredWidth, setPreferredWidth] = useState<number>(() =>
@@ -142,11 +147,13 @@ export function useResizablePanel({
 
   const getMaxWidthRef = useRef(getMaxWidth);
   const onResizingChangeRef = useRef(onResizingChange);
+  const onCollapseRef = useRef(onCollapse);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
     startWidth: number;
     maxAtDragStart: number;
+    moved: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -156,6 +163,10 @@ export function useResizablePanel({
   useEffect(() => {
     onResizingChangeRef.current = onResizingChange;
   }, [onResizingChange]);
+
+  useEffect(() => {
+    onCollapseRef.current = onCollapse;
+  }, [onCollapse]);
 
   const width = clampWidth(preferredWidth, minWidth, dynamicMax, defaultWidth);
   const widthRef = useRef(width);
@@ -167,17 +178,23 @@ export function useResizablePanel({
   const setPanelNode = useCallback((el: HTMLElement | null) => {
     setPanelElState(el);
     if (!el && dragRef.current !== null) {
+      const wasMoved = dragRef.current.moved;
       dragRef.current = null;
-      setIsResizing(false);
-      onResizingChangeRef.current?.(false);
+      if (wasMoved) {
+        setIsResizing(false);
+        onResizingChangeRef.current?.(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     return () => {
       if (dragRef.current !== null) {
+        const wasMoved = dragRef.current.moved;
         dragRef.current = null;
-        onResizingChangeRef.current?.(false);
+        if (wasMoved) {
+          onResizingChangeRef.current?.(false);
+        }
       }
     };
   }, [panelEl]);
@@ -228,10 +245,9 @@ export function useResizablePanel({
         startX: event.clientX,
         startWidth: widthRef.current,
         maxAtDragStart,
+        moved: false,
       };
       setDynamicMax(maxAtDragStart);
-      setIsResizing(true);
-      onResizingChangeRef.current?.(true);
     },
     [panelEl, minWidth, maxWidth, overlay, maxViewportRatio],
   );
@@ -240,6 +256,12 @@ export function useResizablePanel({
     (event: ReactPointerEvent<HTMLDivElement>) => {
       const drag = dragRef.current;
       if (!drag || drag.pointerId !== event.pointerId) return;
+      if (!drag.moved) {
+        if (Math.abs(event.clientX - drag.startX) < DRAG_THRESHOLD_PX) return;
+        drag.moved = true;
+        setIsResizing(true);
+        onResizingChangeRef.current?.(true);
+      }
       const delta = edge === "end" ? event.clientX - drag.startX : drag.startX - event.clientX;
       const next = clampWidth(drag.startWidth + delta, minWidth, drag.maxAtDragStart, defaultWidth);
       widthRef.current = next;
@@ -248,7 +270,7 @@ export function useResizablePanel({
     [edge, minWidth, defaultWidth],
   );
 
-  const finishResize = useCallback(
+  const handlePointerUp = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       const drag = dragRef.current;
       if (!drag || drag.pointerId !== event.pointerId) return;
@@ -256,9 +278,30 @@ export function useResizablePanel({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
       dragRef.current = null;
-      setIsResizing(false);
-      onResizingChangeRef.current?.(false);
-      persistWidth(storageKey, widthRef.current);
+      if (drag.moved) {
+        setIsResizing(false);
+        onResizingChangeRef.current?.(false);
+        persistWidth(storageKey, widthRef.current);
+      } else if (onCollapseRef.current) {
+        onCollapseRef.current();
+      }
+    },
+    [storageKey],
+  );
+
+  const cancelResize = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      dragRef.current = null;
+      if (drag.moved) {
+        setIsResizing(false);
+        onResizingChangeRef.current?.(false);
+        persistWidth(storageKey, widthRef.current);
+      }
     },
     [storageKey],
   );
@@ -283,11 +326,17 @@ export function useResizablePanel({
   );
 
   const handleDoubleClick = useCallback(() => {
+    if (onCollapseRef.current) return;
     applyAndPersist(defaultWidth);
   }, [applyAndPersist, defaultWidth]);
 
   const handleKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (onCollapseRef.current && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        onCollapseRef.current();
+        return;
+      }
       const stepSign = edge === "end" ? 1 : -1;
       let next: number | null = null;
       if (event.key === "ArrowLeft") {
@@ -313,11 +362,12 @@ export function useResizablePanel({
       valueMax: dynamicMax,
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,
-      onPointerUp: finishResize,
-      onPointerCancel: finishResize,
-      onLostPointerCapture: finishResize,
+      onPointerUp: handlePointerUp,
+      onPointerCancel: cancelResize,
+      onLostPointerCapture: cancelResize,
       onDoubleClick: handleDoubleClick,
       onKeyDown: handleKeyDown,
+      onCollapse,
     }),
     [
       edge,
@@ -327,9 +377,11 @@ export function useResizablePanel({
       dynamicMax,
       handlePointerDown,
       handlePointerMove,
-      finishResize,
+      handlePointerUp,
+      cancelResize,
       handleDoubleClick,
       handleKeyDown,
+      onCollapse,
     ],
   );
 
@@ -345,10 +397,13 @@ export function useResizablePanel({
 
 interface WorkspacePanelResizerProps extends PanelResizerProps {
   label: string;
+  collapseShortcut?: string;
 }
 
 /**
- * 좌측 사이드바 및 우측 패널 경계선에 부착하는 공용 수직 리사이즈 핸들.
+ * 좌측 사이드바 및 우측 패널 경계선에 부착하는 공용 수직 리사이즈 핸들 (Linear 스타일).
+ * - 호버·드래그 시 긴 세로 강조 선을 그리지 않고 조용한 경계선을 유지합니다.
+ * - 호버 시 포인터 높이 옆에 플로팅 툴팁을 띄워 드래그 조절 · 클릭 접기(또는 더블클릭 복원)를 안내합니다.
  */
 export function WorkspacePanelResizer({
   label,
@@ -364,27 +419,115 @@ export function WorkspacePanelResizer({
   onLostPointerCapture,
   onDoubleClick,
   onKeyDown,
+  onCollapse,
+  collapseShortcut,
 }: WorkspacePanelResizerProps) {
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+
+  const updateTooltipFromEvent = useCallback(
+    (target: HTMLElement, clientY: number) => {
+      const rect = target.getBoundingClientRect();
+      const clampedY = Math.min(rect.bottom - 28, Math.max(rect.top + 28, clientY));
+      const x = edge === "start" ? rect.left - 8 : rect.right + 8;
+      setTooltipPos({ x, y: clampedY });
+    },
+    [edge],
+  );
+
+  const handleEnter = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "touch") return;
+      updateTooltipFromEvent(event.currentTarget, event.clientY);
+    },
+    [updateTooltipFromEvent],
+  );
+
+  const handleMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType !== "touch" && !active) {
+        updateTooltipFromEvent(event.currentTarget, event.clientY);
+      }
+      onPointerMove(event);
+    },
+    [active, onPointerMove, updateTooltipFromEvent],
+  );
+
+  const handleLeave = useCallback(() => {
+    setTooltipPos(null);
+  }, []);
+
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      updateTooltipFromEvent(event.currentTarget, rect.top + rect.height / 2);
+    },
+    [updateTooltipFromEvent],
+  );
+
+  const handleBlur = useCallback(() => {
+    setTooltipPos(null);
+  }, []);
+
+  const showTooltip = !active && tooltipPos !== null && typeof document !== "undefined";
+
   return (
-    <div
-      className="cowork-ws-resizer"
-      data-edge={edge === "start" ? "start" : undefined}
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={label}
-      aria-valuemin={valueMin}
-      aria-valuemax={valueMax}
-      aria-valuenow={valueNow}
-      tabIndex={0}
-      data-active={active ? "" : undefined}
-      title="드래그하여 너비 조절 (더블클릭 시 기본값)"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onLostPointerCapture={onLostPointerCapture}
-      onDoubleClick={onDoubleClick}
-      onKeyDown={onKeyDown}
-    />
+    <>
+      <div
+        className="cowork-ws-resizer"
+        data-edge={edge === "start" ? "start" : undefined}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={label}
+        aria-valuemin={valueMin}
+        aria-valuemax={valueMax}
+        aria-valuenow={valueNow}
+        tabIndex={0}
+        data-active={active ? "" : undefined}
+        onPointerEnter={handleEnter}
+        onPointerDown={(event) => {
+          setTooltipPos(null);
+          onPointerDown(event);
+        }}
+        onPointerMove={handleMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onPointerLeave={handleLeave}
+        onLostPointerCapture={onLostPointerCapture}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onDoubleClick={onDoubleClick}
+        onKeyDown={onKeyDown}
+      />
+      {showTooltip
+        ? createPortal(
+            <div
+              className="cowork-ws-resizer-tooltip"
+              data-side={edge === "start" ? "left" : "right"}
+              style={{ left: `${tooltipPos.x}px`, top: `${tooltipPos.y}px` }}
+              role="tooltip"
+            >
+              <div>
+                <strong>드래그</strong>
+                <span>하여 너비 조절</span>
+              </div>
+              {onCollapse ? (
+                <div>
+                  <strong>클릭</strong>
+                  <span>하여 접기</span>
+                  {collapseShortcut ? (
+                    <kbd className="cowork-ws-resizer-kbd">{collapseShortcut}</kbd>
+                  ) : null}
+                </div>
+              ) : (
+                <div>
+                  <strong>더블클릭</strong>
+                  <span>으로 기본 너비</span>
+                </div>
+              )}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }

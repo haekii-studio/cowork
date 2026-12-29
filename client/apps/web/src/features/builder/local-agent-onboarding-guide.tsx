@@ -13,6 +13,7 @@ import {
 import { Icon } from "@/shared/ui/icon";
 import {
   buildOnboardingPrompt,
+  getLocalAgentPatSnippets,
   getLocalAgentSnippets,
   normalizeServerAlias,
   type LocalAgentToolId,
@@ -61,14 +62,14 @@ const STEP_NAV: ReadonlyArray<{
   id: string;
   label: string;
 }> = [
-  { num: "1", id: "step-prepare", label: "환경 준비" },
+  { num: "1", id: "step-prepare", label: "연결 준비" },
   { num: "2", id: "step-connect", label: "로컬 에이전트 연결" },
   { num: "3", id: "step-isolate", label: "폴더 단위 격리" },
   { num: "4", id: "step-verify", label: "연결 확인 · 배포" },
 ];
 
 /**
- * 디스코드식 4단계 시각 가이드로 빌더 0단계 로컬 에이전트 연결, 멀티 워크스페이스 격리,
+ * 디스코드식 4단계 시각 가이드로 빌더 0단계 로컬 에이전트 OAuth 2.1 연결, 멀티 워크스페이스 격리,
  * 가이드·스킬 단일 스냅샷 publish 흐름을 안내합니다.
  */
 export function LocalAgentOnboardingGuide({
@@ -78,12 +79,17 @@ export function LocalAgentOnboardingGuide({
 }: LocalAgentOnboardingGuideProps) {
   const toast = useToast();
   const [agentTool, setAgentTool] = useState<LocalAgentToolId>("antigravity");
+  const [showPatFallback, setShowPatFallback] = useState(false);
 
   const cleanOrigin = origin.replace(/\/+$/, "");
   const mcpUrl = `${cleanOrigin}/mcp`;
   const effectiveAlias = normalizeServerAlias(serverAlias);
   const snippets = useMemo(
     () => getLocalAgentSnippets(cleanOrigin, effectiveAlias),
+    [cleanOrigin, effectiveAlias],
+  );
+  const patSnippets = useMemo(
+    () => getLocalAgentPatSnippets(cleanOrigin, effectiveAlias),
     [cleanOrigin, effectiveAlias],
   );
   const onboardingPrompt = useMemo(
@@ -124,7 +130,7 @@ export function LocalAgentOnboardingGuide({
         ))}
       </nav>
 
-      {/* 1단계: 환경 준비 */}
+      {/* 1단계: 연결 준비 (OAuth 2.1 원클릭 브라우저 로그인) */}
       <section id="step-prepare" className="flex flex-col gap-4 scroll-mt-6">
         <div className="flex items-start gap-3">
           <span className="w-7 h-7 rounded-full bg-brand-loud text-brand-on-loud text-[13px] font-semibold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
@@ -132,25 +138,25 @@ export function LocalAgentOnboardingGuide({
           </span>
           <div className="flex flex-col gap-1 min-w-0">
             <h2 className="text-[17px] leading-6 font-semibold tracking-[-0.02em] text-normal m-0">
-              환경 준비하기
+              연결 준비하기
             </h2>
             <p className="text-[13px] text-quiet m-0 leading-[1.6]">
-              토큰을 발급하고 연결할 프로젝트 폴더를 먼저 열어 주세요. 토큰 원문은 코드 저장소에 커밋하지 않아요.
+              토큰을 발급하거나 환경 변수를 만질 필요가 없어요. 주소만 등록하면 첫 연결 때 브라우저 로그인으로 바로 인증돼요.
             </p>
           </div>
         </div>
 
-        {/* 시각 가이드 카드: 현재 워크스페이스 주소 + 토큰 권한 요약 */}
+        {/* 시각 가이드 카드: 현재 워크스페이스 주소 + OAuth 2.1 3단계 흐름 */}
         <div className="rounded-box bg-surface-raised border border-surface overflow-hidden">
           <div className="px-4 py-2.5 bg-surface-lowered border-b border-surface flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Icon name="key" variant="duotone" size={15} className="text-normal shrink-0" />
+              <Icon name="shield" variant="duotone" size={15} className="text-normal shrink-0" />
               <span className="text-[12px] font-medium text-normal truncate">
-                내 계정 &gt; 보안 · 연결 · 토큰 미리보기
+                원클릭 브라우저 로그인 (OAuth 2.1 · 권장)
               </span>
             </div>
-            <Badge size="xs" color="neutral" variant="filled">
-              필수 1회
+            <Badge size="xs" color="success" variant="filled">
+              토큰 불필요
             </Badge>
           </div>
 
@@ -171,22 +177,31 @@ export function LocalAgentOnboardingGuide({
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="rounded-field bg-surface-lowered/80 px-3.5 py-3 flex items-start gap-2.5">
                 <Icon name="plug" variant="duotone" size={16} className="text-normal shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="font-mono text-[12px] font-medium text-normal m-0">mcp:read</p>
+                  <p className="text-[12px] font-semibold text-normal m-0">1. 주소 등록</p>
                   <p className="text-[12px] text-quiet m-0 mt-0.5 leading-[1.5]">
-                    가이드·스킬·지식베이스를 조회하고 동기화할 때 꼭 필요해요.
+                    헤더나 비밀키 없이 URL만 프로젝트에 추가해요.
                   </p>
                 </div>
               </div>
               <div className="rounded-field bg-surface-lowered/80 px-3.5 py-3 flex items-start gap-2.5">
-                <Icon name="upload" variant="duotone" size={16} className="text-normal shrink-0 mt-0.5" />
+                <Icon name="globe" variant="duotone" size={16} className="text-normal shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="font-mono text-[12px] font-medium text-normal m-0">catalog:write</p>
+                  <p className="text-[12px] font-semibold text-normal m-0">2. 브라우저 로그인</p>
                   <p className="text-[12px] text-quiet m-0 mt-0.5 leading-[1.5]">
-                    로컬·Git에서 새 버전 스냅샷을 publish할 때 함께 켜 주세요.
+                    첫 호출 시 열리는 동의 화면에서 한 번만 승인해요.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-field bg-surface-lowered/80 px-3.5 py-3 flex items-start gap-2.5">
+                <Icon name="check-circle" variant="duotone" size={16} className="text-normal shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-normal m-0">3. 바로 사용</p>
+                  <p className="text-[12px] text-quiet m-0 mt-0.5 leading-[1.5]">
+                    내 권한 범위 안에서 지식베이스와 스킬을 바로 써요.
                   </p>
                 </div>
               </div>
@@ -194,15 +209,15 @@ export function LocalAgentOnboardingGuide({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
               <p className="text-[12px] text-quiet m-0">
-                발급된 값은 로컬 OS 키체인이나 환경 변수에 보관하고, 설정 파일에 원문을 커밋하지 마세요.
+                CI · 헤드리스 자동화처럼 브라우저 로그인을 못 쓰는 환경만 토큰(PAT)을 발급하세요.
               </p>
               <Button
-                variant="outlined"
-                size="s"
+                variant="plain"
+                size="xs"
                 render={<Link to="/account/developer" />}
                 className="shrink-0 self-start sm:self-center"
               >
-                토큰 발급하러 가기
+                자동화용 토큰(PAT) 관리
               </Button>
             </div>
           </div>
@@ -307,6 +322,45 @@ export function LocalAgentOnboardingGuide({
           <pre className="px-4 py-4 font-mono text-[12.5px] leading-[1.65] text-normal overflow-x-auto m-0">
             {snippets[agentTool]}
           </pre>
+
+          <div className="px-4 py-2.5 border-t border-surface bg-surface-lowered/50 flex items-center justify-between gap-2">
+            <span className="text-[12px] text-quiet">
+              브라우저 로그인을 못 쓰는 CI · 자동화 환경인가요?
+            </span>
+            <Button
+              variant="plain"
+              size="xs"
+              onClick={() => setShowPatFallback((prev) => !prev)}
+              aria-expanded={showPatFallback}
+              className="shrink-0"
+            >
+              {showPatFallback ? "PAT 설정 숨기기" : "CI · 자동화용 PAT 설정 보기"}
+            </Button>
+          </div>
+
+          {showPatFallback ? (
+            <div className="px-4 py-3 border-t border-surface bg-surface-lowered flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11.5px] text-quiet">
+                  환경 변수 참조 예시 (실물 토큰을 파일에 직접 적지 마세요)
+                </span>
+                <Button
+                  variant="plain"
+                  size="xs"
+                  start={<Icon name="copy" size={12} />}
+                  onClick={() =>
+                    void copyText(patSnippets[agentTool], "PAT 연결 설정을 복사했어요.")
+                  }
+                  className="shrink-0"
+                >
+                  PAT 예시 복사
+                </Button>
+              </div>
+              <pre className="font-mono text-[12px] leading-[1.6] text-normal overflow-x-auto m-0">
+                {patSnippets[agentTool]}
+              </pre>
+            </div>
+          ) : null}
         </div>
       </section>
 

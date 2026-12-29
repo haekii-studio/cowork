@@ -3,7 +3,9 @@ import {
   Badge,
   Button,
   Callout,
+  DatePicker,
   Field,
+  Select,
   Switch,
   Textarea,
   TextField,
@@ -173,14 +175,16 @@ function KnowledgeEntityFormInner({
             </Badge>
           )}
         </div>
-        <button
+        <Button
           type="button"
+          variant="plain"
+          size="s"
           aria-label="닫기"
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          className="w-8 h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           onClick={onClose}
         >
           <Icon name="close" size={16} />
-        </button>
+        </Button>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 flex flex-col gap-5">
@@ -200,18 +204,19 @@ function KnowledgeEntityFormInner({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label="유형">
-            <select
+            <Select
+              variant="filled"
+              size="m"
               value={domainGroup}
               disabled={Boolean(editing)}
               onChange={(e) => handleDomainChange(e.target.value as OntologyDomainGroup)}
-              className="cowork-input"
             >
               {KNOWLEDGE_DOMAIN_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
 
           <Field
@@ -260,23 +265,56 @@ function KnowledgeEntityFormInner({
         </Field>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-          <Field label="적용일 (선택)" description="비워 두면 즉시 적용돼요.">
-            <input
-              type="date"
-              value={validFrom}
-              onChange={(e) => setValidFrom(e.target.value)}
-              className="cowork-input"
-            />
-          </Field>
+          <div className="flex flex-col gap-1">
+            <Field label="적용일 (선택)" description="비워 두면 즉시 적용돼요.">
+              <DatePicker
+                variant="filled"
+                size="m"
+                placeholder="날짜 선택"
+                value={validFrom || null}
+                onValueChange={setValidFrom}
+              />
+            </Field>
+            {validFrom ? (
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  className="text-quiet hover:text-normal"
+                  onClick={() => setValidFrom("")}
+                >
+                  지우기
+                </Button>
+              </div>
+            ) : null}
+          </div>
 
-          <Field label="만료일 (선택)" description="지나면 과거 기록으로 숨겨져요.">
-            <input
-              type="date"
-              value={validTo}
-              onChange={(e) => setValidTo(e.target.value)}
-              className="cowork-input"
-            />
-          </Field>
+          <div className="flex flex-col gap-1">
+            <Field label="만료일 (선택)" description="지나면 과거 기록으로 숨겨져요.">
+              <DatePicker
+                variant="filled"
+                size="m"
+                placeholder="날짜 선택"
+                min={validFrom || undefined}
+                value={validTo || null}
+                onValueChange={setValidTo}
+              />
+            </Field>
+            {validTo ? (
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="xs"
+                  className="text-quiet hover:text-normal"
+                  onClick={() => setValidTo("")}
+                >
+                  지우기
+                </Button>
+              </div>
+            ) : null}
+          </div>
 
           <div className="h-10 px-3 rounded-field bg-surface-lowered flex items-center justify-between gap-2">
             <div className="min-w-0">

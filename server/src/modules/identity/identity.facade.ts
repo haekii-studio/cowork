@@ -21,6 +21,8 @@ export type OAuthScope =
   | "files:write"
   | "ontology:read"
   | "ontology:propose"
+  | "ontology:write"
+  | "projects:write"
   | "catalog:read"
   | "mcp:read";
 
@@ -33,6 +35,8 @@ export const ALL_OAUTH_SCOPES: readonly OAuthScope[] = [
   "files:write",
   "ontology:read",
   "ontology:propose",
+  "ontology:write",
+  "projects:write",
   "catalog:read",
   "mcp:read",
 ];
@@ -41,6 +45,8 @@ export const MCP_OAUTH_SCOPES: readonly OAuthScope[] = [
   "mcp:read",
   "ontology:read",
   "ontology:propose",
+  "ontology:write",
+  "projects:write",
   "catalog:read",
 ];
 

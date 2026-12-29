@@ -25,6 +25,7 @@ export {
   BUILDER_DOC_SECTIONS,
   buildDocMarkdown,
   buildOnboardingPrompt,
+  getLocalAgentPatSnippets,
   getLocalAgentSnippets,
   normalizeServerAlias,
   type BuilderDocSectionId,

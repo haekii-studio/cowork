@@ -23,6 +23,17 @@ export const projectContextArgSchema = z
   .optional()
   .describe("전역 MCP 연결 시 2차 격리 가드용 프로젝트 마커 정보");
 
+const ontologyDomainGroupSchema = z.enum([
+  "domains",
+  "accounts",
+  "secrets",
+  "products",
+  "policies",
+  "roles",
+  "glossary",
+  "hr",
+]);
+
 export const mcpToolSchemas = {
   coworkInitProject: {
     slug: z
@@ -110,10 +121,60 @@ export const mcpToolSchemas = {
     canonical_key: z.string().trim().min(2).describe("예: mcp.github 또는 github"),
     project_context: projectContextArgSchema,
   },
+  ontologyCreate: {
+    entity_key: z
+      .string()
+      .trim()
+      .min(3)
+      .max(120)
+      .describe("신규 레이어 1 식별자 (예: product.my-app, policy.korean-docs, infra.domain.example)"),
+    domain_group: ontologyDomainGroupSchema.describe("도메인 그룹"),
+    attributes: z
+      .record(z.string(), z.unknown())
+      .describe("도메인 스키마 속성 (시크릿 항목은 env·stored_in 이름표만 허용, 실물 값 금지)"),
+    title: z.string().trim().max(200).optional().describe("표시 제목 (생략 시 속성에서 자동 추출)"),
+    summary: z.string().trim().max(500).optional().describe("한 줄 요약 (생략 시 속성에서 자동 추출)"),
+    pinned: z.boolean().optional().describe("핵심 요약 목차(pinned) 고정 여부"),
+    valid_from: z.string().trim().max(40).nullable().optional().describe("적용 시작일 ISO 8601 (선택)"),
+    valid_to: z.string().trim().max(40).nullable().optional().describe("만료일 ISO 8601 (선택)"),
+    status: z
+      .enum(["verified", "inferred", "needs-review"])
+      .optional()
+      .describe("즉시 반영 시 지정할 상태 (기본 verified, 권한 없을 시 needs-review만 허용)"),
+    direct_apply: z
+      .boolean()
+      .optional()
+      .describe("ontology:write 스코프와 knowledge.write 권한 동시 보유 시 true로 즉시 반영 (기본 false)"),
+    reason: z.string().trim().min(2).max(500).describe("신규 등록 사유"),
+    project_context: projectContextArgSchema,
+  },
   ontologyProposeChange: {
-    entity_key: z.string().trim().min(3),
+    entity_key: z.string().trim().min(3).max(120),
     attributes_patch: z.record(z.string(), z.unknown()),
     reason: z.string().trim().min(3).max(500),
+    title: z.string().trim().max(200).optional().describe("표시 제목 수정 (선택)"),
+    summary: z.string().trim().max(500).optional().describe("한 줄 요약 수정 (선택)"),
+    pinned: z.boolean().optional().describe("핵심 요약 목차(pinned) 고정 여부 (선택)"),
+    valid_from: z.string().trim().max(40).nullable().optional().describe("적용 시작일 ISO 8601 (선택)"),
+    valid_to: z.string().trim().max(40).nullable().optional().describe("만료일 ISO 8601 (선택)"),
+    direct_apply: z
+      .boolean()
+      .optional()
+      .describe("ontology:write 스코프와 knowledge.write 권한 동시 보유 시 true로 즉시 반영 (기본 false)"),
+    project_context: projectContextArgSchema,
+  },
+  ontologySupersede: {
+    old_entity_key: z.string().trim().min(3).max(120).describe("만료 마감할 기존 항목 식별자"),
+    new_entity_key: z.string().trim().min(3).max(120).describe("새로 연결할 항목 식별자"),
+    domain_group: ontologyDomainGroupSchema.optional().describe("생략 시 기존 항목 도메인 그룹 상속"),
+    title: z.string().trim().max(200).optional(),
+    summary: z.string().trim().max(500).optional(),
+    attributes: z.record(z.string(), z.unknown()).describe("신규 항목 속성"),
+    effective_from: z.string().trim().max(40).optional().describe("교체 적용일 ISO 8601 (생략 시 현재)"),
+    valid_to: z.string().trim().max(40).nullable().optional().describe("신규 항목 만료일 ISO 8601 (선택)"),
+    pinned: z.boolean().optional().describe("신규 항목 핵심 고정 여부 (생략 시 기존 값 상속)"),
+    direct_apply: z.boolean().optional().describe("기본 true (즉시 교체 반영)"),
+    reason: z.string().trim().min(2).max(500).describe("교체 사유"),
     project_context: projectContextArgSchema,
   },
   coworkRecommendContext: {

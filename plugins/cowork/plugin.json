@@ -1,0 +1,19 @@
+{
+  "name": "cowork",
+  "displayName": "Cowork",
+  "version": "0.5.0",
+  "description": "모든 프로젝트 기본 플러그인: Remote MCP(/mcp) 연결 · 프로젝트 격리 온보딩 · 지식베이스 조회/초안 제안 · .agents/context.lock.json 동기화 · 카탈로그 탐색",
+  "author": {
+    "name": "haekii-studio"
+  },
+  "homepage": "https://github.com/haekii-studio/cowork",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/haekii-studio/cowork"
+  },
+  "suggestedPrompts": [
+    "이 프로젝트 폴더를 Cowork 워크스페이스에 격리 연결하고 온보딩해 줘",
+    "Cowork 지식베이스에서 핵심 항목과 관련 정책을 찾아 요약해 줘",
+    "이 저장소의 README와 설정을 스캔해 바뀐 지식 항목을 검토 대기로 제안해 줘"
+  ]
+}

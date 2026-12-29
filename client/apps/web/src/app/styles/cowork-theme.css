@@ -1259,29 +1259,68 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
 .cowork-ws-resizer::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 12px;
+  bottom: 12px;
   left: 50%;
-  width: 2px;
+  width: 1px;
   transform: translateX(-50%);
-  background-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 55%, transparent);
+  background-color: var(--hkui-sys-color-focus-ring, var(--hkui-sys-color-brand-fill-loud));
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms ease-out, background-color 140ms ease-out;
-}
-
-.cowork-ws-resizer:hover::after,
-.cowork-ws-resizer:focus-visible::after {
-  opacity: 1;
+  transition: opacity 140ms ease-out;
 }
 
 .cowork-ws-resizer:focus-visible {
   outline: none;
 }
 
-.cowork-ws-resizer[data-active]::after {
-  opacity: 1;
-  background-color: var(--hkui-sys-color-brand-fill-loud);
+.cowork-ws-resizer:focus-visible::after {
+  opacity: 0.85;
+}
+
+.cowork-ws-resizer-tooltip {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: var(--hkui-sys-radius-field);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  box-shadow: var(--hkui-sys-shadow-m);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--hkui-sys-color-text-quiet);
+  transform: translateY(-50%);
+}
+
+.cowork-ws-resizer-tooltip[data-side="left"] {
+  transform: translate(-100%, -50%);
+}
+
+.cowork-ws-resizer-tooltip strong {
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.cowork-ws-resizer-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  min-width: 18px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-family: var(--hkui-sys-font-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--hkui-sys-color-text-normal);
 }
 
 .cowork-ws-sidebar {

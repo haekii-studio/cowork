@@ -1,0 +1,32 @@
+{
+  "name": "cowork",
+  "interface": {
+    "displayName": "Cowork"
+  },
+  "plugins": [
+    {
+      "name": "cowork",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cowork"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "cowork-builder",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cowork-builder"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    }
+  ]
+}

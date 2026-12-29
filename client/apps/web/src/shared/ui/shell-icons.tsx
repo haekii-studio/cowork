@@ -156,3 +156,24 @@ export function CollapseChevronsIcon({
     </svg>
   );
 }
+
+/**
+ * 사이드바 접이식 섹션 라벨 뒤 작은 삼각형 캐럿 (Linear 스타일: 펼침 `▾` / 접힘 `▸` 회전).
+ */
+export function SidebarDisclosureCaretIcon({
+  size = 8,
+  className,
+}: ShellIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 8 8"
+      fill="currentColor"
+      className={className ? `shrink-0 ${className}` : "shrink-0"}
+      aria-hidden="true"
+    >
+      <path d="M1.45 2.4h5.1a.45.45 0 0 1 .35.73L4.35 6.23a.45.45 0 0 1-.7 0L1.1 3.13a.45.45 0 0 1 .35-.73Z" />
+    </svg>
+  );
+}
