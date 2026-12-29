@@ -1,4 +1,4 @@
-import type { OntologyStatus } from "../ontology.facade";
+import type { OntologyDomainGroup, OntologyStatus } from "../ontology.facade";
 
 export interface RevisionView {
   id: string;
@@ -14,9 +14,22 @@ export interface RevisionView {
   createdAt: string;
 }
 
+export interface GlobalRevisionView extends RevisionView {
+  entityKey: string;
+  entityTitle: string;
+  domainGroup: OntologyDomainGroup;
+  currentRevisionNo: number;
+}
+
 export interface OntologyStatsView {
   total: number;
+  pinned: number;
   byStatus: Record<OntologyStatus, number>;
+  byValidity: {
+    active: number;
+    scheduled: number;
+    expired: number;
+  };
   byNamespace: Record<string, number>;
 }
 

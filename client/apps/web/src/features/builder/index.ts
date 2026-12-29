@@ -24,8 +24,14 @@ export { CreatePluginDialog, type BuilderCreateKind } from "./create-plugin-dial
 export {
   BUILDER_DOC_SECTIONS,
   buildDocMarkdown,
+  buildOnboardingPrompt,
   getLocalAgentSnippets,
+  normalizeServerAlias,
   type BuilderDocSectionId,
   type BuilderDocSectionMeta,
   type LocalAgentToolId,
 } from "./docs-content";
+export {
+  LocalAgentOnboardingGuide,
+  type LocalAgentOnboardingGuideProps,
+} from "./local-agent-onboarding-guide";

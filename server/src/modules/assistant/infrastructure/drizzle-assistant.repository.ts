@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   assistantApprovals,
@@ -188,6 +188,88 @@ export class DrizzleAssistantRepository implements AssistantRepository {
           deletedAt: profile.deletedAt,
         },
       });
+  }
+
+  async ensureSystemProfileIfMissing(
+    profile: AssistantProfile,
+  ): Promise<{ profile: AssistantProfile; created: boolean }> {
+    const existingById = await this.findProfileById(profile.id);
+    if (existingById) {
+      return { profile: existingById, created: false };
+    }
+    if (profile.handle) {
+      const byHandleRows = await this.tx
+        .current()
+        .select()
+        .from(assistantProfiles)
+        .where(
+          and(
+            eq(assistantProfiles.scope, "org"),
+            eq(assistantProfiles.handle, profile.handle),
+            isNull(assistantProfiles.deletedAt),
+          ),
+        )
+        .limit(1);
+      const byHandle = byHandleRows[0];
+      if (byHandle) {
+        return {
+          profile: AssistantProfile.reconstitute({
+            ...byHandle,
+            coreConnections: byHandle.coreConnectionsJson,
+          }),
+          created: false,
+        };
+      }
+    }
+
+    const inserted = await this.tx
+      .current()
+      .insert(assistantProfiles)
+      .values({
+        id: profile.id,
+        scope: profile.scope,
+        ownerUserId: profile.ownerUserId,
+        name: profile.name,
+        description: profile.description,
+        avatarShape: profile.avatarShape,
+        avatarColor: profile.avatarColor,
+        avatarStyle: profile.avatarStyle,
+        avatarUrl: profile.avatarUrl,
+        avatarDominantColor: profile.avatarDominantColor,
+        handle: profile.handle,
+        engine: profile.engine,
+        acpEndpoint: profile.acpEndpoint,
+        thinkingLevel: profile.thinkingLevel,
+        invokeScope: profile.invokeScope,
+        coreConnectionsJson: { ...profile.coreConnections },
+        disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
+        routines: structuredClone([...profile.routines]),
+        isDefault: true,
+        systemInstructions: profile.systemInstructions,
+        preferredProviderId: profile.preferredProviderId,
+        preferredModel: profile.preferredModel,
+        createdAt: profile.createdAt,
+        updatedAt: profile.updatedAt,
+        deletedAt: null,
+      })
+      .onConflictDoNothing({ target: assistantProfiles.id })
+      .returning({ id: assistantProfiles.id });
+
+    if (inserted.length > 0) {
+      return { profile, created: true };
+    }
+
+    // 고정 ID가 과거에 소프트 삭제된 상태로 남아 있다면 복구해 기본 에이전트 2종 보장을 유지합니다.
+    await this.tx
+      .current()
+      .update(assistantProfiles)
+      .set({ deletedAt: null, isDefault: true, updatedAt: profile.updatedAt })
+      .where(
+        and(eq(assistantProfiles.id, profile.id), isNotNull(assistantProfiles.deletedAt)),
+      );
+
+    const reloaded = await this.findProfileById(profile.id);
+    return { profile: reloaded ?? profile, created: false };
   }
 
   async listEquipments(profileId: string): Promise<StoredAssistantEquipment[]> {

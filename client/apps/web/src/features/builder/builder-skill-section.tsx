@@ -399,7 +399,7 @@ export function BuilderSkillSection({
               </span>
             </p>
             <p className="text-[11.5px] text-quiet m-0 mt-0.5">
-              참고 파일은 추가 · 수정 · 삭제 시 바로 반영됩니다.
+              기본 수정은 로컬·Git 원본에서 진행한 뒤 MCP·CLI로 publish하세요. 웹 편집은 가벼운 확인·예외 수정용이에요.
             </p>
           </div>
 

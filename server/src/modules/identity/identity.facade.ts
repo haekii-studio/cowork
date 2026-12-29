@@ -227,3 +227,4 @@ export interface IdentityFacade {
 }
 
 export const IDENTITY_FACADE_TOKEN = Symbol("IDENTITY_FACADE");
+export const USER_ONBOARDING_REGISTRY_TOKEN = Symbol("USER_ONBOARDING_REGISTRY");

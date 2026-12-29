@@ -12,6 +12,7 @@ import {
   validateOntologyAttributes,
   type ExtractedRelation,
 } from "./ontology-schema.policy";
+import { assertValidDateRange, isEntityValidAt } from "./ontology-temporal.policy";
 
 export class OntologyNode {
   readonly id!: string;
@@ -24,6 +25,9 @@ export class OntologyNode {
   readonly attributes!: Readonly<Record<string, unknown>>;
   readonly searchText!: string;
   readonly currentRevisionNo!: number;
+  readonly validFrom!: Date | null;
+  readonly validTo!: Date | null;
+  readonly pinned!: boolean;
   readonly createdBy!: string | null;
   readonly updatedBy!: string | null;
   readonly createdAt!: Date;
@@ -45,6 +49,9 @@ export class OntologyNode {
     summary?: string;
     status?: OntologyStatus;
     attributes: Record<string, unknown>;
+    validFrom?: Date | null;
+    validTo?: Date | null;
+    pinned?: boolean;
     actorId: string | null;
     now: Date;
   }): OntologyNode {
@@ -54,6 +61,10 @@ export class OntologyNode {
       domainGroup: params.domainGroup,
       attributes: params.attributes,
     });
+    const validFrom = params.validFrom ?? null;
+    const validTo = params.validTo ?? null;
+    assertValidDateRange(validFrom, validTo);
+
     const namespace = inferNamespaceFromKey(entityKey);
     const { title, summary } = deriveTitleAndSummary(
       entityKey,
@@ -74,6 +85,9 @@ export class OntologyNode {
       attributes: params.attributes,
       searchText,
       currentRevisionNo: 1,
+      validFrom,
+      validTo,
+      pinned: params.pinned ?? false,
       createdBy: params.actorId,
       updatedBy: params.actorId,
       createdAt: params.now,
@@ -86,6 +100,11 @@ export class OntologyNode {
     return new OntologyNode(row);
   }
 
+  isValidAt(asOf: Date): boolean {
+    if (this.deletedAt !== null) return false;
+    return isEntityValidAt(this.validFrom, this.validTo, asOf);
+  }
+
   extractRelations(): ExtractedRelation[] {
     return extractRelationsFromAttributes(this.domainGroup, this.attributes as Record<string, unknown>);
   }
@@ -95,6 +114,9 @@ export class OntologyNode {
     summary?: string;
     status?: OntologyStatus;
     attributes?: Record<string, unknown>;
+    validFrom?: Date | null;
+    validTo?: Date | null;
+    pinned?: boolean;
     actorId: string | null;
     now: Date;
   }): void {
@@ -105,6 +127,10 @@ export class OntologyNode {
       domainGroup: this.domainGroup,
       attributes: nextAttributes,
     });
+    const nextValidFrom = params.validFrom === undefined ? this.validFrom : params.validFrom;
+    const nextValidTo = params.validTo === undefined ? this.validTo : params.validTo;
+    assertValidDateRange(nextValidFrom, nextValidTo);
+
     const { title, summary } = deriveTitleAndSummary(
       this.entityKey,
       this.domainGroup,
@@ -118,6 +144,9 @@ export class OntologyNode {
       status: params.status ?? this.status,
       attributes: Object.freeze(structuredClone(nextAttributes)),
       searchText: buildSearchText(this.entityKey, title, summary, nextAttributes),
+      validFrom: nextValidFrom,
+      validTo: nextValidTo,
+      pinned: params.pinned ?? this.pinned,
       currentRevisionNo: this.currentRevisionNo + 1,
       updatedBy: params.actorId,
       updatedAt: params.now,
@@ -126,6 +155,7 @@ export class OntologyNode {
 
   softDelete(actorId: string | null, now: Date): void {
     this.assign({
+      pinned: false,
       currentRevisionNo: this.currentRevisionNo + 1,
       updatedBy: actorId,
       updatedAt: now,

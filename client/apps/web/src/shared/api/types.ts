@@ -335,9 +335,17 @@ export interface ProjectSnippets {
   };
 }
 
+export type OntologyValidityFilter = "active" | "scheduled" | "expired" | "all";
+
 export interface OntologyStatsView {
   total: number;
+  pinned?: number;
   byStatus: Record<OntologyStatus, number>;
+  byValidity?: {
+    active: number;
+    scheduled: number;
+    expired: number;
+  };
   byNamespace: Record<string, number>;
 }
 
@@ -349,6 +357,9 @@ export interface OntologyEntitySummary {
   title: string;
   summary: string;
   status: OntologyStatus;
+  pinned?: boolean;
+  validFrom?: string | null;
+  validTo?: string | null;
   currentRevisionNo: number;
   updatedAt: string;
 }
@@ -381,6 +392,56 @@ export interface RevisionView {
   approvedBy: string | null;
   approvedAt: string | null;
   createdAt: string;
+}
+
+export interface GlobalRevisionView extends RevisionView {
+  entityKey: string;
+  entityTitle: string;
+  domainGroup: OntologyDomainGroup;
+  currentRevisionNo: number;
+}
+
+export interface PinnedKnowledgeIndexItem {
+  entityKey: string;
+  title: string;
+  domainGroup: OntologyDomainGroup;
+  namespace: OntologyNamespace;
+  status: OntologyStatus;
+  validFrom: string | null;
+  validTo: string | null;
+  keyRelations: string[];
+}
+
+export interface PinnedKnowledgeSummary {
+  asOf: string;
+  markdown: string;
+  items: PinnedKnowledgeIndexItem[];
+  totalPinnedCount: number;
+  truncated: boolean;
+}
+
+export interface KnowledgeReviewCandidate {
+  kind: "duplicate" | "conflict" | "expiring_soon";
+  severity: "info" | "warning";
+  entityKeys: string[];
+  title: string;
+  summary: string;
+  validTo?: string | null;
+}
+
+export interface KnowledgeReviewReport {
+  asOf: string;
+  expiringWithinDays: number;
+  duplicates: KnowledgeReviewCandidate[];
+  conflicts: KnowledgeReviewCandidate[];
+  expiringSoon: KnowledgeReviewCandidate[];
+  totalCount: number;
+}
+
+export interface SupersedeEntityResult {
+  supersededEntityKey: string;
+  supersededValidTo: string;
+  createdEntity: OntologyEntityDetail;
 }
 
 export interface ImpactReport {

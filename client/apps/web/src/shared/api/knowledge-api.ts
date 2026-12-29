@@ -19,33 +19,62 @@ import type {
   FeedReactionSummaryView,
   FeedSourceView,
   FeedVisibility,
+  GlobalRevisionView,
   ImpactReport,
   IncomingSkillFileInput,
+  KnowledgeReviewReport,
   OntologyDomainGroup,
   OntologyEntityDetail,
   OntologyEntitySummary,
   OntologyNamespace,
   OntologyStatsView,
   OntologyStatus,
+  OntologyValidityFilter,
+  PinnedKnowledgeSummary,
   ProjectContextBindingView,
   RevisionView,
+  SupersedeEntityResult,
   SyncFeedResult,
   UploadedMediaView,
   YamlImportResult,
 } from "./types";
 
-/** 온톨로지 · 카탈로그 · 피드 API 묶음입니다. */
+/** 지식베이스 · 카탈로그 · 피드 API 묶음입니다. */
 export const ontologyApi = {
-  stats: () => apiRequest<OntologyStatsView>("/api/v1/ontology/stats"),
+  stats: (asOf?: string) =>
+    apiRequest<OntologyStatsView>(`/api/v1/ontology/stats${buildQueryString({ asOf })}`),
+  pinnedSummary: (params?: { asOf?: string; limit?: number }) =>
+    apiRequest<PinnedKnowledgeSummary>(
+      `/api/v1/ontology/pinned-summary${buildQueryString(params ?? {})}`,
+    ),
+  reviewCandidates: (params?: { asOf?: string; expiringWithinDays?: number }) =>
+    apiRequest<KnowledgeReviewReport>(
+      `/api/v1/ontology/review-candidates${buildQueryString(params ?? {})}`,
+    ),
+  globalRevisions: (limit = 50) =>
+    apiRequest<GlobalRevisionView[]>(`/api/v1/ontology/revisions${buildQueryString({ limit })}`),
   list: (params: {
     q?: string;
     namespace?: OntologyNamespace;
+    domainGroup?: OntologyDomainGroup;
     status?: OntologyStatus;
+    pinned?: boolean;
+    asOf?: string;
+    includeExpired?: boolean;
+    includeScheduled?: boolean;
+    validity?: OntologyValidityFilter;
     cursor?: string;
     size?: number;
   }) =>
     apiRequest<CursorSlice<OntologyEntitySummary>>(
-      `/api/v1/ontology/entities${buildQueryString(params)}`,
+      `/api/v1/ontology/entities${buildQueryString({
+        ...params,
+        pinned: params.pinned === undefined ? undefined : String(params.pinned),
+        includeExpired:
+          params.includeExpired === undefined ? undefined : String(params.includeExpired),
+        includeScheduled:
+          params.includeScheduled === undefined ? undefined : String(params.includeScheduled),
+      })}`,
     ),
   get: (entityKey: string) =>
     apiRequest<OntologyEntityDetail>(`/api/v1/ontology/entities/${encodeURIComponent(entityKey)}`),
@@ -55,6 +84,9 @@ export const ontologyApi = {
     title?: string;
     summary?: string;
     status?: OntologyStatus;
+    pinned?: boolean;
+    validFrom?: string | null;
+    validTo?: string | null;
     attributes: Record<string, unknown>;
     reason?: string;
   }) =>
@@ -68,6 +100,9 @@ export const ontologyApi = {
       title?: string;
       summary?: string;
       status?: OntologyStatus;
+      pinned?: boolean;
+      validFrom?: string | null;
+      validTo?: string | null;
       attributes?: Record<string, unknown>;
       reason?: string;
     },
@@ -83,6 +118,27 @@ export const ontologyApi = {
     apiRequest<OntologyEntityDetail>(
       `/api/v1/ontology/entities/${encodeURIComponent(entityKey)}/approve`,
       { method: "POST" },
+    ),
+  supersede: (
+    entityKey: string,
+    payload: {
+      newEntityKey: string;
+      domainGroup?: OntologyDomainGroup;
+      title?: string;
+      summary?: string;
+      attributes: Record<string, unknown>;
+      effectiveFrom?: string;
+      validTo?: string | null;
+      pinned?: boolean;
+      reason?: string;
+    },
+  ) =>
+    apiRequest<SupersedeEntityResult>(
+      `/api/v1/ontology/entities/${encodeURIComponent(entityKey)}/supersede`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
     ),
   revisions: (entityKey: string) =>
     apiRequest<RevisionView[]>(

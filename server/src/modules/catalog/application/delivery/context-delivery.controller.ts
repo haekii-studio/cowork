@@ -54,7 +54,8 @@ export class ContextDeliveryController {
   @Post("items/:itemType/:slug/revisions")
   @HttpCode(201)
   @RequirePermissions("knowledge.write")
-  @ApiOperation({ summary: "카탈로그 항목 새 버전 발행 및 스냅샷 저장 (운영자 전용)" })
+  @RequireScope("catalog:write")
+  @ApiOperation({ summary: "카탈로그 항목(가이드·스킬·플러그인) 새 버전 스냅샷 publish" })
   publishRevision(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedParam("itemType", catalogItemTypeSchema) itemType: CatalogItemType,

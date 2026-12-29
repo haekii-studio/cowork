@@ -14,7 +14,12 @@ import {
 } from "../../domain/invitation/user-invitation.repository";
 import { generateOpaqueToken, sha256Hex } from "../../domain/oauth/pkce.policy";
 import { PASSWORD_HASHER_TOKEN, type PasswordHasher } from "../../domain/password-hasher";
-import { derivePrimarySystemRole, SYSTEM_ROLE_IDS } from "../../domain/role/permission-key";
+import {
+  ALL_PERMISSION_KEYS,
+  derivePrimarySystemRole,
+  SYSTEM_ROLE_IDS,
+  type PermissionKey,
+} from "../../domain/role/permission-key";
 import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
 import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
 import {
@@ -28,7 +33,11 @@ import {
 } from "../../domain/session/user-session.repository";
 import { User } from "../../domain/user/user";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
-import type { AuthPrincipal } from "../../identity.facade";
+import {
+  USER_ONBOARDING_REGISTRY_TOKEN,
+  type AuthPrincipal,
+} from "../../identity.facade";
+import type { UserOnboardingRegistry } from "../../user-onboarding.registry";
 import { HmacSessionSigner } from "../../infrastructure/hmac-session-signer";
 import { IdentityErrorCode } from "../identity.error-code";
 import type {
@@ -54,6 +63,9 @@ export class InvitationService {
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
     @Inject(HmacSessionSigner) private readonly sessionSigner: HmacSessionSigner,
     @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
+    @Optional()
+    @Inject(USER_ONBOARDING_REGISTRY_TOKEN)
+    private readonly onboardingRegistry?: UserOnboardingRegistry,
   ) {}
 
   async listInvitations(): Promise<InvitationView[]> {
@@ -228,7 +240,8 @@ export class InvitationService {
     const parsed = parseDeviceAgent(device.userAgent);
     const expiresAt = new Date(now.getTime() + getEnv().SESSION_TTL_HOURS * 3600 * 1000);
 
-    const { user, session, assignedRoleIds } = await this.tx.inWriteTx(async () => {
+    const { user, session, assignedRoleIds, assignedRoleNames, assignedPermissions } =
+      await this.tx.inWriteTx(async () => {
       const invitation = await this.invitationRepo.findByTokenHash(sha256Hex(rawToken));
       if (!invitation || !invitation.isPending(now)) {
         throw new BusinessException(IdentityErrorCode.INVITATION_NOT_FOUND);
@@ -290,7 +303,21 @@ export class InvitationService {
         now,
       });
       await this.sessionRepo.save(createdSession);
-      return { user: createdUser, session: createdSession, assignedRoleIds: effectiveRoleIds };
+      const permSet = new Set<PermissionKey>();
+      if (derivedPrimaryRole === "owner") {
+        for (const key of ALL_PERMISSION_KEYS) permSet.add(key);
+      } else {
+        for (const role of validRoles) {
+          for (const key of role.permissions) permSet.add(key);
+        }
+      }
+      return {
+        user: createdUser,
+        session: createdSession,
+        assignedRoleIds: effectiveRoleIds,
+        assignedRoleNames: validRoles.map((r) => r.name),
+        assignedPermissions: Array.from(permSet),
+      };
     });
 
     await this.safeAudit({
@@ -306,6 +333,22 @@ export class InvitationService {
         deviceName: session.deviceName,
       },
     });
+
+    if (this.onboardingRegistry) {
+      try {
+        await this.onboardingRegistry.notify({
+          userId: user.id,
+          email: user.email,
+          displayName: user.displayName,
+          role: user.role,
+          roleNames: assignedRoleNames,
+          permissions: assignedPermissions,
+          trigger: "invitation_accepted",
+        });
+      } catch {
+        // 온보딩 DM 알림 실패가 초대 수락 본 흐름을 중단시키지 않도록 격리합니다.
+      }
+    }
 
     const sessionToken = this.sessionSigner.sign(user.id, session.id, now);
     return {

@@ -64,7 +64,20 @@ export const mcpToolSchemas = {
       .optional()
       .describe("네임스페이스 필터"),
     status: z.enum(["verified", "inferred", "needs-review"]).optional(),
+    pinned: z.boolean().optional().describe("핵심(pinned) 항목만 필터링"),
+    as_of: z.string().trim().max(40).optional().describe("기준 시점(ISO 8601, 생략 시 현재)"),
+    include_expired: z.boolean().optional().describe("만료된 과거 기록 포함 여부 (기본 false)"),
+    include_scheduled: z.boolean().optional().describe("미래 예약 항목 포함 여부 (기본 false)"),
+    validity: z
+      .enum(["active", "scheduled", "expired", "all"])
+      .optional()
+      .describe("유효 기간 구분 필터 (기본 현재 유효 항목만)"),
     limit: z.number().int().min(1).max(50).default(20),
+    project_context: projectContextArgSchema,
+  },
+  ontologyPinnedSummary: {
+    as_of: z.string().trim().max(40).optional().describe("기준 시점(ISO 8601, 생략 시 현재)"),
+    limit: z.number().int().min(1).max(20).default(20),
     project_context: projectContextArgSchema,
   },
   ontologyGet: {

@@ -17,6 +17,7 @@ import { Route as SetupRouteImport } from './../../pages/setup'
 import { Route as AppIndexRouteImport } from './../../pages/_app/index'
 import { Route as AppAdminRouteImport } from './../../pages/_app/admin'
 import { Route as AppInboxRouteImport } from './../../pages/_app/inbox'
+import { Route as AppKnowledgeRouteImport } from './../../pages/_app/knowledge'
 import { Route as AppOrgRouteImport } from './../../pages/_app/org'
 import { Route as AppSearchRouteImport } from './../../pages/_app/search'
 import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
@@ -103,6 +104,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
 const AppInboxRoute = AppInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKnowledgeRoute = AppKnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrgRoute = AppOrgRouteImport.update({
@@ -356,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/inbox': typeof AppInboxRoute
+  '/knowledge': typeof AppKnowledgeRoute
   '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/inbox': typeof AppInboxRoute
+  '/knowledge': typeof AppKnowledgeRoute
   '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -470,6 +478,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/inbox': typeof AppInboxRoute
+  '/_app/knowledge': typeof AppKnowledgeRoute
   '/_app/org': typeof AppOrgRoute
   '/_app/search': typeof AppSearchRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/admin'
     | '/inbox'
+    | '/knowledge'
     | '/org'
     | '/search'
     | '/invite/$token'
@@ -585,6 +595,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/inbox'
+    | '/knowledge'
     | '/org'
     | '/search'
     | '/invite/$token'
@@ -643,6 +654,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_app/admin'
     | '/_app/inbox'
+    | '/_app/knowledge'
     | '/_app/org'
     | '/_app/search'
     | '/invite/$token'
@@ -760,6 +772,13 @@ declare module '@tanstack/react-router' {
       path: '/inbox'
       fullPath: '/inbox'
       preLoaderRoute: typeof AppInboxRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/knowledge': {
+      id: '/_app/knowledge'
+      path: '/knowledge'
+      fullPath: '/knowledge'
+      preLoaderRoute: typeof AppKnowledgeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/org': {
@@ -1156,6 +1175,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppInboxRoute: typeof AppInboxRoute
+  AppKnowledgeRoute: typeof AppKnowledgeRoute
   AppOrgRoute: typeof AppOrgRoute
   AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -1187,6 +1207,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppInboxRoute: AppInboxRoute,
+  AppKnowledgeRoute: AppKnowledgeRoute,
   AppOrgRoute: AppOrgRoute,
   AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,

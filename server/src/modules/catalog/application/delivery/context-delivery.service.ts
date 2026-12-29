@@ -22,6 +22,7 @@ import { CatalogItemRevision } from "../../domain/delivery/catalog-item-revision
 import { CatalogProposal } from "../../domain/delivery/catalog-proposal";
 import {
   computeAggregateContentHash,
+  inferDefaultRuntime,
   isRuntimeCompatibleWith,
   MAX_MCP_INLINE_BINARY_BYTES,
   renderAgentsManagedBlock,
@@ -38,7 +39,7 @@ import {
   CATALOG_ITEM_REPOSITORY_TOKEN,
   type CatalogItemRepository,
 } from "../../domain/item/catalog-item.repository";
-import { sha256Hex } from "../../domain/item/skill-governance.policy";
+import { sha256Hex, validateMcpSpec } from "../../domain/item/skill-governance.policy";
 import {
   ARTIFACT_BLOB_STORAGE_TOKEN,
   type ArtifactBlobStoragePort,
@@ -94,9 +95,13 @@ export class ContextDeliveryService {
     input: PublishRevisionRequest,
     actorId: string | null,
   ): Promise<CatalogRevisionView> {
-    const canonicalKey = CatalogItem.buildCanonicalKey(itemType, slug.trim().toLowerCase());
+    const normalizedSlug = slug.trim().toLowerCase();
+    const canonicalKey = CatalogItem.buildCanonicalKey(itemType, normalizedSlug);
     if (input.contentBody) {
       ContextDeliveryService.assertNoSecrets(input.contentBody, `${canonicalKey}.contentBody`);
+    }
+    if (itemType === "mcp" && input.spec !== undefined) {
+      validateMcpSpec(input.spec);
     }
 
     const storedFiles = input.files
@@ -105,28 +110,77 @@ export class ContextDeliveryService {
 
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
-      const item = await this.itemRepo.findByCanonicalKey(canonicalKey);
+      let item = await this.itemRepo.findByCanonicalKey(canonicalKey);
       if (!item) {
-        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+        // 로컬 에이전트(MCP)나 CI(CLI)가 처음 publish할 때 메타데이터가 있으면 항목 생성과 스냅샷 저장을 한 번에 처리한다.
+        if (!input.title || !input.description) {
+          throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+        }
+        const initialBody = input.contentBody ?? null;
+        item = CatalogItem.create({
+          id: crypto.randomUUID(),
+          itemType,
+          slug: normalizedSlug,
+          title: input.title,
+          description: input.description,
+          visibility: input.visibility ?? "org_private",
+          origin: "local",
+          feedSourceId: null,
+          sourceOrigin: "org",
+          audience: input.audience ?? "all",
+          runtime: input.runtime ?? inferDefaultRuntime(itemType),
+          autonomy: null,
+          tier: null,
+          status: input.status ?? "verified",
+          version: input.version,
+          iconUrl: input.iconUrl ?? null,
+          homepageUrl: input.homepageUrl ?? null,
+          screenshots: [],
+          activation: {},
+          tags: input.tags ?? [],
+          spec: input.spec ?? {},
+          contentBody: initialBody,
+          contextTokenEstimate: initialBody?.trim()
+            ? Math.max(1, Math.ceil(initialBody.length / 4))
+            : null,
+          actorId,
+          now,
+        });
+      } else {
+        const nextBody =
+          input.contentBody !== undefined ? input.contentBody : item.contentBody;
+        const nextTokenEstimate =
+          input.contentBody !== undefined
+            ? nextBody?.trim()
+              ? Math.max(1, Math.ceil(nextBody.length / 4))
+              : null
+            : undefined;
+
+        item.update(
+          {
+            title: input.title,
+            description: input.description,
+            visibility: input.visibility,
+            audience: input.audience,
+            runtime: input.runtime,
+            tags: input.tags,
+            iconUrl: input.iconUrl,
+            homepageUrl: input.homepageUrl,
+            spec: input.spec,
+            version: input.version,
+            status: input.status,
+            contentBody: nextBody,
+            contextTokenEstimate: nextTokenEstimate,
+          },
+          actorId,
+          now,
+        );
       }
 
-      const nextBody =
-        input.contentBody !== undefined ? input.contentBody : item.contentBody;
+      const nextBody = item.contentBody;
       const nextFiles =
         storedFiles ?? (await this.query.listSkillFilesByItemId(item.id));
 
-      item.update(
-        {
-          title: input.title,
-          description: input.description,
-          runtime: input.runtime,
-          version: input.version,
-          status: input.status,
-          contentBody: nextBody,
-        },
-        actorId,
-        now,
-      );
       await this.itemRepo.save(item);
 
       if (storedFiles) {

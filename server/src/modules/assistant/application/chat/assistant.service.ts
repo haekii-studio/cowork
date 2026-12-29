@@ -32,6 +32,7 @@ import type {
   BotTurnResult,
   LlmProviderType,
   RoomMemorySummary,
+  SystemAgentsBundle,
 } from "../../assistant.facade";
 import {
   AGENT_RUNTIME_PORT,
@@ -49,6 +50,7 @@ import {
 } from "../../domain/external-mcp-client.port";
 import { AssistantMemory } from "../../domain/memory/assistant-memory";
 import { AssistantProfile } from "../../domain/profile/assistant-profile";
+import { SystemAgentsPolicy } from "../../domain/profile/system-agents.policy";
 import {
   LLM_PROVIDER_REPOSITORY,
   type LlmProviderRepository,
@@ -127,13 +129,43 @@ export class AssistantService {
         };
       });
 
+    const hasBothSystemAgents =
+      profiles.some((p) => SystemAgentsPolicy.isSystemHelper(p)) &&
+      profiles.some((p) => SystemAgentsPolicy.isBuilderHelper(p));
+    let resolvedProfiles = profiles;
+    let resolvedEquipments = equipmentsByProfile;
+    let resolvedMemoryCounts = memoryCounts;
+    if (!hasBothSystemAgents && this.repo.ensureSystemProfileIfMissing) {
+      const ensured = await this.ensureSystemAgents(principal.userId);
+      if (ensured) {
+        const reloaded = await this.tx.inReadTx(async () => {
+          const accessible = (await this.repo.listAccessibleProfiles(principal.userId)).filter(
+            (p) => p.scope !== "personal",
+          );
+          const eqMap = await this.repo.listEquipmentsByProfileIds(accessible.map((p) => p.id));
+          const memCounts = await this.repo.countMemoriesByProfiles({
+            profiles: accessible.map((p) => ({
+              id: p.id,
+              scope: p.scope,
+              includeLegacyUnscoped: false,
+            })),
+            ownerUserId: principal.userId,
+          });
+          return { accessible, eqMap, memCounts };
+        });
+        resolvedProfiles = reloaded.accessible;
+        resolvedEquipments = reloaded.eqMap;
+        resolvedMemoryCounts = reloaded.memCounts;
+      }
+    }
+
     const catalogCache = new Map<string, Promise<CatalogItemDetail | null>>();
     const views: AssistantProfileView[] = [];
-    for (const profile of profiles) {
+    for (const profile of resolvedProfiles) {
       views.push(
         await this.buildProfileView(profile, principal, providers, pendingCount, {
-          equipments: equipmentsByProfile.get(profile.id) ?? [],
-          memoryCount: memoryCounts.get(profile.id) ?? 0,
+          equipments: resolvedEquipments.get(profile.id) ?? [],
+          memoryCount: resolvedMemoryCounts.get(profile.id) ?? 0,
           catalogCache,
         }),
       );
@@ -446,10 +478,13 @@ export class AssistantService {
     }
 
     const { llm, externalWorker } = await this.resolveRuntimeConfigOrThrow(profile);
-    const [equipments, memories, ontologyMatches] = await Promise.all([
+    const [equipments, memories, ontologyMatches, pinnedKnowledgeMarkdown] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
       this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, routine.prompt)),
       this.loadRelevantOntology(routine.prompt),
+      profile.coreConnections.knowledge !== false
+        ? this.loadPinnedKnowledgeMarkdown()
+        : Promise.resolve(""),
     ]);
 
     const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
@@ -477,6 +512,7 @@ export class AssistantService {
         userDisplayName: principal.displayName,
         userRole: principal.role,
         customInstructions: profile.systemInstructions,
+        pinnedKnowledgeMarkdown,
         equippedSkills,
         equippedApps,
         equippedMcpSummaries: mcpSummaries,
@@ -665,12 +701,16 @@ export class AssistantService {
 
     options.onEvent("user-message", AssistantService.toMessageView(userMessage));
 
-    const [allMessages, equipments, memories, ontologyMatches] = await Promise.all([
-      this.tx.inReadTx(() => this.repo.listThreadMessages(thread.id)),
-      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
-      this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, userContent)),
-      this.loadRelevantOntology(userContent),
-    ]);
+    const [allMessages, equipments, memories, ontologyMatches, pinnedKnowledgeMarkdown] =
+      await Promise.all([
+        this.tx.inReadTx(() => this.repo.listThreadMessages(thread.id)),
+        this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
+        this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, userContent)),
+        this.loadRelevantOntology(userContent),
+        profile.coreConnections.knowledge !== false
+          ? this.loadPinnedKnowledgeMarkdown()
+          : Promise.resolve(""),
+      ]);
 
     const window = ContextBudgetPolicy.selectHistoryWindow(
       allMessages,
@@ -713,6 +753,7 @@ export class AssistantService {
         userDisplayName: principal.displayName,
         userRole: principal.role,
         customInstructions: profile.systemInstructions,
+        pinnedKnowledgeMarkdown,
         equippedSkills,
         equippedApps,
         equippedMcpSummaries: finalMcpSummaries,
@@ -853,8 +894,54 @@ export class AssistantService {
     return AssistantService.toBotSummary(profile);
   }
 
+  async ensureSystemAgents(preferredOwnerUserId?: string): Promise<SystemAgentsBundle | null> {
+    if (!this.repo.ensureSystemProfileIfMissing) {
+      return null;
+    }
+    let ownerUserId = preferredOwnerUserId?.trim() || "";
+    if (!ownerUserId && this.identity) {
+      const users =
+        typeof this.identity.listActiveUsers === "function"
+          ? await this.identity.listActiveUsers()
+          : [];
+      ownerUserId = users.find((u) => u.role === "owner")?.id ?? "";
+      if (!ownerUserId) {
+        const adminIds = await this.identity.listAdminUserIds();
+        ownerUserId = adminIds[0] ?? users[0]?.id ?? "";
+      }
+    }
+    if (!ownerUserId) {
+      return null;
+    }
+
+    const now = this.clock.now();
+    const systemSpec = SystemAgentsPolicy.createDefaultProfile("systemHelper", ownerUserId, now);
+    const builderSpec = SystemAgentsPolicy.createDefaultProfile("builderHelper", ownerUserId, now);
+
+    // 단일 DB 트랜잭션 안에서 pg.Client 동시 쿼리를 피하려고 순차 보장합니다.
+    const [systemRes, builderRes] = await this.tx.inWriteTx(async () => {
+      const sys = await this.repo.ensureSystemProfileIfMissing!(systemSpec);
+      const bld = await this.repo.ensureSystemProfileIfMissing!(builderSpec);
+      return [sys, bld] as const;
+    });
+
+    return {
+      systemHelper: AssistantService.toBotSummary(systemRes.profile),
+      builderHelper: AssistantService.toBotSummary(builderRes.profile),
+    };
+  }
+
   async listAccessibleBotSummaries(userId: string): Promise<BotSummary[]> {
-    const profiles = await this.tx.inReadTx(() => this.repo.listAccessibleProfiles(userId));
+    let profiles = await this.tx.inReadTx(() => this.repo.listAccessibleProfiles(userId));
+    const hasBothSystemAgents =
+      profiles.some((p) => SystemAgentsPolicy.isSystemHelper(p)) &&
+      profiles.some((p) => SystemAgentsPolicy.isBuilderHelper(p));
+    if (!hasBothSystemAgents && this.repo.ensureSystemProfileIfMissing) {
+      const ensured = await this.ensureSystemAgents(userId);
+      if (ensured) {
+        profiles = await this.tx.inReadTx(() => this.repo.listAccessibleProfiles(userId));
+      }
+    }
     return profiles
       .filter((p) => p.scope !== "personal")
       .map(AssistantService.toBotSummary);
@@ -1017,7 +1104,7 @@ export class AssistantService {
         ? "org"
         : "personal";
 
-    const [equipments, memories, ontologyMatches] = await Promise.all([
+    const [equipments, memories, ontologyMatches, pinnedKnowledgeMarkdown] = await Promise.all([
       this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
       memoryEnabled
         ? this.tx.inReadTx(() =>
@@ -1027,6 +1114,9 @@ export class AssistantService {
           )
         : Promise.resolve([]),
       this.loadRelevantOntology(lastUserMessage),
+      profile.coreConnections.knowledge !== false
+        ? this.loadPinnedKnowledgeMarkdown()
+        : Promise.resolve(""),
     ]);
 
     const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
@@ -1075,6 +1165,7 @@ export class AssistantService {
         userDisplayName: principal.displayName,
         userRole: principal.role,
         customInstructions,
+        pinnedKnowledgeMarkdown,
         equippedSkills,
         equippedApps,
         equippedMcpSummaries: finalMcpSummaries,
@@ -1319,7 +1410,10 @@ export class AssistantService {
       routines: [...profile.routines],
       isDefault: profile.isDefault,
       canEdit: canManage,
-      canDelete: canManage && !(profile.scope === "personal" && profile.isDefault),
+      canDelete:
+        canManage &&
+        !(profile.scope === "personal" && profile.isDefault) &&
+        !profile.isSystemAgent(),
       systemInstructions: profile.systemInstructions,
       preferredProviderId: profile.preferredProviderId,
       preferredModel: profile.preferredModel,
@@ -1843,6 +1937,18 @@ export class AssistantService {
     return merged;
   }
 
+  private async loadPinnedKnowledgeMarkdown(): Promise<string> {
+    if (typeof this.ontology.getPinnedSummary !== "function") {
+      return "";
+    }
+    try {
+      const pinned = await this.ontology.getPinnedSummary({ limit: 20 });
+      return pinned.markdown.trim();
+    } catch {
+      return "";
+    }
+  }
+
   private async loadRelevantOntology(
     queryText: string,
   ): Promise<Array<{ entityKey: string; title: string; summary: string; status: string }>> {
@@ -1946,6 +2052,7 @@ export class AssistantService {
       coreConnections: { ...profile.coreConnections },
       disabledEquipmentKeys: [...profile.disabledEquipmentKeys],
       isDefault: profile.isDefault,
+      isSystemAgent: profile.isSystemAgent(),
     };
   }
 

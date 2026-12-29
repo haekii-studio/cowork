@@ -93,6 +93,7 @@ export function WorkspaceSidebar({
     (pathname === "/plugins" || pathname.startsWith("/plugins/"));
   const isCalendarActive = pathname === "/calendar" || pathname.startsWith("/calendar/");
   const isMembersActive = pathname === "/org" || pathname.startsWith("/org/");
+  const isKnowledgeActive = pathname === "/knowledge" || pathname.startsWith("/knowledge/");
 
   const exposedPlugins = useMemo(
     () => apps.filter((app) => app.approvalStatus !== "pending_install"),
@@ -321,6 +322,24 @@ export function WorkspaceSidebar({
               />
             </span>
             <span className="truncate">멤버</span>
+          </Link>
+          <Link
+            to="/knowledge"
+            className={`cowork-sb-nav-item h-[32px] px-2 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+              isKnowledgeActive
+                ? "bg-surface-selected text-normal font-semibold"
+                : "text-quiet font-medium"
+            }`}
+            aria-current={isKnowledgeActive ? "page" : undefined}
+          >
+            <span className="w-5 h-5 inline-flex items-center justify-center shrink-0">
+              <Icon
+                name="database"
+                variant={isKnowledgeActive ? "duotone" : "linear"}
+                size={16}
+              />
+            </span>
+            <span className="truncate">지식베이스</span>
           </Link>
         </div>
 

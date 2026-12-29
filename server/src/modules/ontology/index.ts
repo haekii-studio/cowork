@@ -6,6 +6,8 @@ export {
   type ExternalImpactContributor,
   type ImpactNode,
   type ImpactReport,
+  type KnowledgeReviewCandidate,
+  type KnowledgeReviewReport,
   type OntologyDomainGroup,
   type OntologyEntityDetail,
   type OntologyEntitySummary,
@@ -14,6 +16,11 @@ export {
   type OntologyRelationEdge,
   type OntologySearchParams,
   type OntologyStatus,
+  type OntologyValidityFilter,
+  type PinnedKnowledgeIndexItem,
+  type PinnedKnowledgeSummary,
   type ProjectOntologyBundle,
+  type SupersedeEntityInput,
+  type SupersedeEntityResult,
 } from "./ontology.facade";
 export { OntologyModule } from "./ontology.module";

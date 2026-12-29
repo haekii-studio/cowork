@@ -33,6 +33,7 @@ import { DrizzleLlmProviderRepository } from "./infrastructure/drizzle-llm-provi
 import { ExternalAcpAgentRuntime } from "./infrastructure/external-acp-agent.runtime";
 import { LlmModelDiscoveryClient } from "./infrastructure/llm-model-discovery.client";
 import { RoutingAgentRuntime } from "./infrastructure/routing-agent.runtime";
+import { SystemAgentsBootstrapRunner } from "./infrastructure/system-agents-bootstrap.runner";
 import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
 
 @Module({
@@ -65,6 +66,7 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     PluginAgentContributorImpl,
     PluginBindingService,
     BuilderTesterService,
+    SystemAgentsBootstrapRunner,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },
   ],
   exports: [ASSISTANT_FACADE_TOKEN],

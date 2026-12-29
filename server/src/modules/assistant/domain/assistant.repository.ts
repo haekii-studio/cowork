@@ -41,6 +41,9 @@ export interface AssistantRepository {
   listAccessibleProfiles(userId: string): Promise<AssistantProfile[]>;
   listOrgProfiles(): Promise<AssistantProfile[]>;
   saveProfile(profile: AssistantProfile): Promise<void>;
+  ensureSystemProfileIfMissing?(
+    profile: AssistantProfile,
+  ): Promise<{ profile: AssistantProfile; created: boolean }>;
 
   listEquipments(profileId: string): Promise<StoredAssistantEquipment[]>;
   listEquipmentsByCanonicalKey(canonicalKey: string): Promise<StoredAssistantEquipment[]>;

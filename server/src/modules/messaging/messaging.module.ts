@@ -1,8 +1,12 @@
-import { Module } from "@nestjs/common";
+import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { AssistantModule } from "../assistant";
 import { BrandingModule } from "../branding";
 import { FeedModule } from "../feed";
-import { IdentityModule } from "../identity";
+import {
+  IdentityModule,
+  USER_ONBOARDING_REGISTRY_TOKEN,
+  type UserOnboardingRegistry,
+} from "../identity";
 import { NotificationsModule } from "../notifications";
 import { OntologyModule } from "../ontology";
 import { StorageModule } from "../storage";
@@ -16,6 +20,7 @@ import { MessagingFacadeImpl } from "./application/messaging.facade.impl";
 import { MESSAGING_QUERY } from "./application/messaging.query";
 import { MessagingPolicyController } from "./application/policy/messaging-policy.controller";
 import { MessagingPolicyService } from "./application/policy/messaging-policy.service";
+import { OnboardingDmHook } from "./application/onboarding/onboarding-dm.hook";
 import { MessagingWsGateway } from "./application/realtime/messaging-ws.gateway";
 import { RoomMemoriesController } from "./application/rooms/room-memories.controller";
 import { RoomMemoriesService } from "./application/rooms/room-memories.service";
@@ -23,6 +28,7 @@ import { RoomsController } from "./application/rooms/rooms.controller";
 import { RoomsService } from "./application/rooms/rooms.service";
 import { BotTurnOrchestrator } from "./application/runtime/bot-turn.orchestrator";
 import { MessagingPresenter } from "./application/runtime/messaging-presenter";
+import { ProactiveBotDmDispatcher } from "./application/runtime/proactive-bot-dm.dispatcher";
 import { SchedulesController } from "./application/schedules/schedules.controller";
 import { SchedulesService } from "./application/schedules/schedules.service";
 import { CHAT_APPROVAL_REPOSITORY } from "./domain/approval/chat-approval.repository";
@@ -78,6 +84,8 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
     { provide: MESSAGING_QUERY, useClass: DrizzleMessagingQuery },
     { provide: REALTIME_BROKER_PORT, useClass: InMemoryRealtimeBroker },
     MessagingPresenter,
+    ProactiveBotDmDispatcher,
+    OnboardingDmHook,
     BotTurnOrchestrator,
     RoomsService,
     RoomMemoriesService,
@@ -92,4 +100,15 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
   ],
   exports: [MESSAGING_FACADE_TOKEN, MessagingWsGateway],
 })
-export class MessagingModule {}
+export class MessagingModule implements OnModuleInit {
+  constructor(
+    @Inject(USER_ONBOARDING_REGISTRY_TOKEN)
+    private readonly onboardingRegistry: UserOnboardingRegistry,
+    @Inject(OnboardingDmHook)
+    private readonly onboardingDmHook: OnboardingDmHook,
+  ) {}
+
+  onModuleInit(): void {
+    this.onboardingRegistry.register(this.onboardingDmHook);
+  }
+}

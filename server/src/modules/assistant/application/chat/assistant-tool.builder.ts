@@ -368,11 +368,14 @@ export class AssistantToolBuilder {
       return readTools;
     }
 
+    const canDirectKnowledgeWrite =
+      principal.role === "owner" || Boolean(principal.permissions?.includes("knowledge.write"));
     const writeTools: AgentRuntimeTool[] = [
       {
         name: "ontology_propose_change",
-        description:
-          "레이어 1 온톨로지 엔티티의 변경 초안(needs-review)을 제안합니다. 즉시 반영되지 않고 사용자 승인 카드가 생성됩니다.",
+        description: canDirectKnowledgeWrite
+          ? "지식베이스 항목의 변경을 제안합니다. 자동 감지한 내용은 directApply=false(검토 대기 needs-review)로 제출하고, knowledge.write 권한자가 직접 저장·수정을 지시한 경우에만 directApply=true로 즉시 반영할 수 있습니다(이력·롤백 동일 기록)."
+          : "지식베이스 항목의 변경 초안(needs-review)을 제안합니다. 즉시 반영되지 않고 사용자 승인 카드가 생성됩니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -380,6 +383,14 @@ export class AssistantToolBuilder {
             entityKey: { type: "string", description: "수정 제안할 엔티티 키" },
             attributesPatch: { type: "object", description: "변경할 속성 키-값 패치" },
             reason: { type: "string", description: "변경 사유" },
+            directApply: {
+              type: "boolean",
+              description:
+                "knowledge.write 권한자가 직접 저장·수정을 명시적으로 지시했을 때만 true (기본 false)",
+            },
+            pinned: { type: "boolean", description: "핵심 요약 지도 고정 여부 (선택)" },
+            validFrom: { type: "string", description: "적용 시작일 ISO 문자열 (선택)" },
+            validTo: { type: "string", description: "만료일 ISO 문자열 (선택)" },
           },
           required: ["entityKey", "attributesPatch", "reason"],
         },
@@ -390,11 +401,41 @@ export class AssistantToolBuilder {
             typeof args.attributesPatch === "object" && args.attributesPatch !== null
               ? (args.attributesPatch as Record<string, unknown>)
               : {};
+          const pinned = typeof args.pinned === "boolean" ? args.pinned : undefined;
+          const validFrom =
+            typeof args.validFrom === "string" || args.validFrom === null
+              ? args.validFrom
+              : undefined;
+          const validTo =
+            typeof args.validTo === "string" || args.validTo === null
+              ? args.validTo
+              : undefined;
+
+          if (args.directApply === true && canDirectKnowledgeWrite) {
+            const applied = await this.ontology.proposeChange({
+              entityKey,
+              attributesPatch,
+              reason: reason || "직접 지시 즉시 반영",
+              actorId: principal.userId,
+              directApply: true,
+              pinned,
+              validFrom,
+              validTo,
+            });
+            return {
+              applied: true,
+              entityKey: applied.entityKey,
+              revisionNo: applied.revisionNo,
+              status: applied.status,
+              message: `${applied.entityKey} 항목을 즉시 반영했습니다 (리비전 #${applied.revisionNo}, 롤백 가능).`,
+            };
+          }
+
           const proposal = {
             toolName: "ontology_propose_change",
-            title: `온톨로지 초안 제안: ${entityKey}`,
+            title: `지식베이스 초안 제안: ${entityKey}`,
             summary: reason || `${entityKey} 속성을 검토 대기(needs-review) 초안으로 제안합니다.`,
-            toolArgs: { entityKey, attributesPatch, reason },
+            toolArgs: { entityKey, attributesPatch, reason, pinned, validFrom, validTo },
           };
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
@@ -645,6 +686,15 @@ export class AssistantToolBuilder {
         attributesPatch,
         reason,
         actorId: principal.userId,
+        pinned: typeof args.pinned === "boolean" ? args.pinned : undefined,
+        validFrom:
+          typeof args.validFrom === "string" || args.validFrom === null
+            ? args.validFrom
+            : undefined,
+        validTo:
+          typeof args.validTo === "string" || args.validTo === null
+            ? args.validTo
+            : undefined,
       });
       return `${res.entityKey} 리비전 #${res.revisionNo} (${res.status}) 초안 등록 완료`;
     }

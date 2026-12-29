@@ -7,6 +7,12 @@ import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import { OntologyNode } from "../domain/ontology-node";
 import {
+  buildPinnedSummaryMarkdown,
+  computeSupersedeWindow,
+  detectKnowledgeReviewCandidates,
+  parseIsoDateOrNull,
+} from "../domain/ontology-temporal.policy";
+import {
   ONTOLOGY_REPOSITORY_TOKEN,
   type OntologyRepository,
 } from "../domain/ontology.repository";
@@ -15,11 +21,15 @@ import type { ExternalImpactRegistry } from "../external-impact.registry";
 import {
   EXTERNAL_IMPACT_REGISTRY_TOKEN,
   type ImpactReport,
+  type KnowledgeReviewReport,
   type OntologyEntityDetail,
   type OntologyEntitySummary,
   type OntologySearchParams,
   type OntologyStatus,
+  type PinnedKnowledgeSummary,
   type ProjectOntologyBundle,
+  type SupersedeEntityInput,
+  type SupersedeEntityResult,
 } from "../ontology.facade";
 import { OntologyErrorCode } from "./ontology.error-code";
 import { ONTOLOGY_QUERY_TOKEN, type OntologyQuery } from "./ontology.query";
@@ -29,7 +39,12 @@ import type {
   RollbackOntologyRequest,
   UpdateOntologyRequest,
 } from "./ontology.requests";
-import type { OntologyStatsView, RevisionView, YamlImportView } from "./ontology.views";
+import type {
+  GlobalRevisionView,
+  OntologyStatsView,
+  RevisionView,
+  YamlImportView,
+} from "./ontology.views";
 
 @Injectable()
 export class OntologyService {
@@ -43,11 +58,59 @@ export class OntologyService {
   ) {}
 
   search(params: OntologySearchParams): Promise<CursorSlice<OntologyEntitySummary>> {
-    return this.tx.inReadTx(() => this.query.search(params));
+    const resolvedAsOf = params.asOf?.trim() || this.clock.now().toISOString();
+    // 문자열 형식 오류를 트랜잭션 진입 전에 검증합니다.
+    parseIsoDateOrNull(resolvedAsOf);
+    return this.tx.inReadTx(() => this.query.search({ ...params, asOf: resolvedAsOf }));
   }
 
-  getStats(): Promise<OntologyStatsView> {
-    return this.tx.inReadTx(() => this.query.getStats());
+  getStats(asOf?: string): Promise<OntologyStatsView> {
+    const asOfDate = parseIsoDateOrNull(asOf) ?? this.clock.now();
+    return this.tx.inReadTx(() => this.query.getStats(asOfDate));
+  }
+
+  async getPinnedSummary(params?: {
+    asOf?: string;
+    limit?: number;
+  }): Promise<PinnedKnowledgeSummary> {
+    const asOfDate = parseIsoDateOrNull(params?.asOf) ?? this.clock.now();
+    const limit = Math.min(Math.max(1, params?.limit ?? 20), 20);
+    const { items, totalPinnedCount } = await this.tx.inReadTx(() =>
+      this.query.listPinnedValid(asOfDate, limit),
+    );
+    return {
+      asOf: asOfDate.toISOString(),
+      markdown: buildPinnedSummaryMarkdown(items, asOfDate, totalPinnedCount),
+      items,
+      totalPinnedCount,
+      truncated: totalPinnedCount > items.length,
+    };
+  }
+
+  async getReviewCandidates(params?: {
+    asOf?: string;
+    expiringWithinDays?: number;
+  }): Promise<KnowledgeReviewReport> {
+    const asOfDate = parseIsoDateOrNull(params?.asOf) ?? this.clock.now();
+    const expiringWithinDays = Math.min(Math.max(1, params?.expiringWithinDays ?? 14), 90);
+    const entries = await this.tx.inReadTx(() => this.query.listAllActiveForReview());
+    const { duplicates, conflicts, expiringSoon } = detectKnowledgeReviewCandidates(
+      entries,
+      asOfDate,
+      expiringWithinDays,
+    );
+    return {
+      asOf: asOfDate.toISOString(),
+      expiringWithinDays,
+      duplicates,
+      conflicts,
+      expiringSoon,
+      totalCount: duplicates.length + conflicts.length + expiringSoon.length,
+    };
+  }
+
+  listGlobalRevisions(limit = 50): Promise<GlobalRevisionView[]> {
+    return this.tx.inReadTx(() => this.query.listGlobalRevisions(limit));
   }
 
   async getDetailByKey(entityKey: string): Promise<OntologyEntityDetail> {
@@ -86,6 +149,9 @@ export class OntologyService {
     actorId: string | null,
   ): Promise<OntologyEntityDetail> {
     const entityKey = input.entityKey.trim();
+    const validFrom = parseIsoDateOrNull(input.validFrom);
+    const validTo = parseIsoDateOrNull(input.validTo);
+
     await this.tx.inWriteTx(async () => {
       const existing = await this.repo.findByKey(entityKey);
       if (existing) {
@@ -98,8 +164,11 @@ export class OntologyService {
         domainGroup: input.domainGroup,
         title: input.title,
         summary: input.summary,
-        status: input.status,
+        status: input.status ?? "needs-review",
         attributes: input.attributes,
+        validFrom,
+        validTo,
+        pinned: input.pinned ?? false,
         actorId,
         now,
       });
@@ -113,7 +182,7 @@ export class OntologyService {
         changeType: "created",
         statusSnapshot: node.status,
         attributesSnapshot: node.attributes,
-        diffSummary: "초기 엔티티 생성",
+        diffSummary: node.status === "verified" ? "초기 항목 생성 및 즉시 반영" : "초기 항목 생성 (검토 대기)",
         reason: input.reason ?? null,
         actorId,
         approvedBy: node.status === "verified" ? actorId : null,
@@ -130,6 +199,11 @@ export class OntologyService {
     input: UpdateOntologyRequest,
     actorId: string | null,
   ): Promise<OntologyEntityDetail> {
+    const validFromPatch =
+      input.validFrom === undefined ? undefined : parseIsoDateOrNull(input.validFrom);
+    const validToPatch =
+      input.validTo === undefined ? undefined : parseIsoDateOrNull(input.validTo);
+
     await this.tx.inWriteTx(async () => {
       const existing = await this.repo.findByKey(entityKey);
       if (!existing) {
@@ -137,11 +211,15 @@ export class OntologyService {
       }
       const now = this.clock.now();
       const previousStatus = existing.status;
+      const previousPinned = existing.pinned;
       existing.update({
         title: input.title,
         summary: input.summary,
         status: input.status,
         attributes: input.attributes,
+        validFrom: validFromPatch,
+        validTo: validToPatch,
+        pinned: input.pinned,
         actorId,
         now,
       });
@@ -149,10 +227,27 @@ export class OntologyService {
       await this.repo.save(existing);
       await this.syncRelationsStrict(existing, now);
 
-      const changeType =
-        input.attributes === undefined && input.status && input.status !== previousStatus
-          ? "status_changed"
-          : "updated";
+      const onlyStatusChanged =
+        input.attributes === undefined &&
+        input.validFrom === undefined &&
+        input.validTo === undefined &&
+        input.pinned === undefined &&
+        input.status !== undefined &&
+        input.status !== previousStatus;
+
+      const changeType = onlyStatusChanged ? "status_changed" : "updated";
+      const summaryParts: string[] = [];
+      if (input.attributes !== undefined) summaryParts.push("속성 수정");
+      if (input.title !== undefined || input.summary !== undefined) summaryParts.push("제목·요약 수정");
+      if (input.pinned !== undefined && input.pinned !== previousPinned) {
+        summaryParts.push(input.pinned ? "핵심 지정" : "핵심 해제");
+      }
+      if (input.validFrom !== undefined || input.validTo !== undefined) {
+        summaryParts.push("유효 기간 수정");
+      }
+      if (input.status !== undefined && input.status !== previousStatus) {
+        summaryParts.push(`상태 변경: ${previousStatus} -> ${existing.status}`);
+      }
 
       await this.repo.appendRevision({
         id: crypto.randomUUID(),
@@ -161,10 +256,7 @@ export class OntologyService {
         changeType,
         statusSnapshot: existing.status,
         attributesSnapshot: existing.attributes,
-        diffSummary:
-          changeType === "status_changed"
-            ? `상태 변경: ${previousStatus} -> ${existing.status}`
-            : "속성 수정",
+        diffSummary: summaryParts.join(" · ") || "항목 수정",
         reason: input.reason ?? null,
         actorId,
         approvedBy: existing.status === "verified" ? actorId : null,
@@ -181,7 +273,17 @@ export class OntologyService {
     attributesPatch: Record<string, unknown>;
     reason: string;
     actorId: string;
+    directApply?: boolean;
+    pinned?: boolean;
+    validFrom?: string | null;
+    validTo?: string | null;
   }): Promise<{ entityKey: string; revisionNo: number; status: OntologyStatus }> {
+    const validFromPatch =
+      input.validFrom === undefined ? undefined : parseIsoDateOrNull(input.validFrom);
+    const validToPatch =
+      input.validTo === undefined ? undefined : parseIsoDateOrNull(input.validTo);
+    const targetStatus: OntologyStatus = input.directApply ? "verified" : "needs-review";
+
     return this.tx.inWriteTx(async () => {
       const existing = await this.repo.findByKey(input.entityKey);
       if (!existing) {
@@ -193,8 +295,11 @@ export class OntologyService {
         ...input.attributesPatch,
       };
       existing.update({
-        status: "needs-review",
+        status: targetStatus,
         attributes: mergedAttrs,
+        validFrom: validFromPatch,
+        validTo: validToPatch,
+        pinned: input.pinned,
         actorId: input.actorId,
         now,
       });
@@ -205,14 +310,16 @@ export class OntologyService {
         id: crypto.randomUUID(),
         entityId: existing.id,
         revisionNo: existing.currentRevisionNo,
-        changeType: "proposed",
-        statusSnapshot: "needs-review",
+        changeType: input.directApply ? "updated" : "proposed",
+        statusSnapshot: targetStatus,
         attributesSnapshot: existing.attributes,
-        diffSummary: `에이전트 변경 제안 (검토 대기): ${Object.keys(input.attributesPatch).join(", ")}`,
+        diffSummary: input.directApply
+          ? `직접 지시 즉시 반영: ${Object.keys(input.attributesPatch).join(", ")}`
+          : `자동 감지 변경 제안 (검토 대기): ${Object.keys(input.attributesPatch).join(", ")}`,
         reason: input.reason,
         actorId: input.actorId,
-        approvedBy: null,
-        approvedAt: null,
+        approvedBy: input.directApply ? input.actorId : null,
+        approvedAt: input.directApply ? now : null,
         createdAt: now,
       });
 
@@ -224,10 +331,102 @@ export class OntologyService {
     });
   }
 
+  /**
+   * 기존 항목을 덮어쓰지 않고 valid_to로 마감한 뒤 신규 항목에 valid_from을 연결해 과거 이력을 보존합니다.
+   */
+  async supersedeEntity(input: SupersedeEntityInput): Promise<SupersedeEntityResult> {
+    const oldKey = input.oldEntityKey.trim();
+    const newKey = input.newEntityKey.trim();
+    const explicitEffective = parseIsoDateOrNull(input.effectiveFrom);
+    const newValidTo = parseIsoDateOrNull(input.validTo);
+
+    const supersededValidTo = await this.tx.inWriteTx(async () => {
+      const oldNode = await this.repo.findByKey(oldKey);
+      if (!oldNode) {
+        throw new BusinessException(OntologyErrorCode.ENTITY_NOT_FOUND);
+      }
+      const duplicate = await this.repo.findByKey(newKey);
+      if (duplicate) {
+        throw new BusinessException(OntologyErrorCode.ENTITY_ALREADY_EXISTS);
+      }
+
+      const now = this.clock.now();
+      const effectiveAt = explicitEffective ?? now;
+      const { oldValidTo, newValidFrom } = computeSupersedeWindow(oldNode.validFrom, effectiveAt);
+
+      const newStatus: OntologyStatus = input.directApply === false ? "needs-review" : "verified";
+      const newNode = OntologyNode.create({
+        id: crypto.randomUUID(),
+        entityKey: newKey,
+        domainGroup: input.domainGroup ?? oldNode.domainGroup,
+        title: input.title ?? oldNode.title,
+        summary: input.summary ?? oldNode.summary,
+        status: newStatus,
+        attributes: input.attributes,
+        validFrom: newValidFrom,
+        validTo: newValidTo,
+        pinned: input.pinned ?? oldNode.pinned,
+        actorId: input.actorId,
+        now,
+      });
+
+      oldNode.update({
+        validTo: oldValidTo,
+        pinned: false,
+        actorId: input.actorId,
+        now,
+      });
+
+      await this.repo.save(oldNode);
+      await this.repo.save(newNode);
+      await this.syncRelationsStrict(newNode, now);
+
+      const reasonText = input.reason?.trim() || `${oldKey} -> ${newKey} 교체`;
+      await this.repo.appendRevision({
+        id: crypto.randomUUID(),
+        entityId: oldNode.id,
+        revisionNo: oldNode.currentRevisionNo,
+        changeType: "updated",
+        statusSnapshot: oldNode.status,
+        attributesSnapshot: oldNode.attributes,
+        diffSummary: `교체 마감(-> ${newKey}, valid_to=${oldValidTo.toISOString().slice(0, 10)})`,
+        reason: reasonText,
+        actorId: input.actorId,
+        approvedBy: newStatus === "verified" ? input.actorId : null,
+        approvedAt: newStatus === "verified" ? now : null,
+        createdAt: now,
+      });
+
+      await this.repo.appendRevision({
+        id: crypto.randomUUID(),
+        entityId: newNode.id,
+        revisionNo: newNode.currentRevisionNo,
+        changeType: "created",
+        statusSnapshot: newNode.status,
+        attributesSnapshot: newNode.attributes,
+        diffSummary: `기존 항목(${oldKey}) 교체 생성(valid_from=${newValidFrom.toISOString().slice(0, 10)})`,
+        reason: reasonText,
+        actorId: input.actorId,
+        approvedBy: newNode.status === "verified" ? input.actorId : null,
+        approvedAt: newNode.status === "verified" ? now : null,
+        createdAt: now,
+      });
+
+      return oldValidTo.toISOString();
+    });
+
+    const createdEntity = await this.getDetailByKey(newKey);
+    return {
+      supersededEntityKey: oldKey,
+      supersededValidTo,
+      createdEntity,
+    };
+  }
+
   approveEntity(entityKey: string, actorId: string): Promise<OntologyEntityDetail> {
     return this.updateEntity(
       entityKey,
-      { status: "verified", reason: "오너/관리자 승인" },
+      { status: "verified", reason: "관리 권한자 승인" },
       actorId,
     );
   }
@@ -328,15 +527,16 @@ export class OntologyService {
   }
 
   getProjectContext(productEntityKey: string | null): Promise<ProjectOntologyBundle> {
+    const asOf = this.clock.now();
     return this.tx.inReadTx(async () => {
       const product = productEntityKey
         ? await this.query.findDetailByKey(productEntityKey)
         : null;
 
       const [allPolicies, allSecrets, allInfra] = await Promise.all([
-        this.query.listAllByNamespace("policy"),
-        this.query.listAllByNamespace("secret"),
-        this.query.listAllByNamespace("infra"),
+        this.query.listAllByNamespace("policy", asOf),
+        this.query.listAllByNamespace("secret", asOf),
+        this.query.listAllByNamespace("infra", asOf),
       ]);
 
       const relatedPolicyKeys = new Set(

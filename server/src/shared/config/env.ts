@@ -46,6 +46,8 @@ const envSchema = z.object({
   COWORK_SYNC_WORKDIR: z.string().default("./.cowork-sync-cache"),
   COWORK_UPLOAD_DIR: z.string().default("./.cowork-uploads"),
   COWORK_BLOB_DIR: z.string().default("./.cowork-blobs"),
+  // 미설정 또는 잘못된 값이어도 서버 부팅을 막지 않도록 문자열 그대로 받고 구독 단계에서 검증합니다.
+  COWORK_OFFICIAL_CATALOG_URL: z.string().optional(),
   COWORK_SECRET_KEY: z.string().min(16).optional(),
   COWORK_LLM_PROVIDER: z
     .enum(["openai", "anthropic", "google", "openai_compatible"])

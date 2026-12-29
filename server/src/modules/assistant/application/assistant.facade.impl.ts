@@ -8,6 +8,7 @@ import type {
   BotTurnInput,
   BotTurnResult,
   RoomMemorySummary,
+  SystemAgentsBundle,
 } from "../assistant.facade";
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from "../domain/assistant.repository";
 import { AssistantService } from "./chat/assistant.service";
@@ -26,6 +27,10 @@ export class AssistantFacadeImpl implements AssistantFacade {
 
   ensurePersonalBot(actor: { userId: string; displayName: string }): Promise<BotSummary> {
     return this.assistantService.ensurePersonalBotSummary(actor);
+  }
+
+  ensureSystemAgents(preferredOwnerUserId?: string): Promise<SystemAgentsBundle | null> {
+    return this.assistantService.ensureSystemAgents(preferredOwnerUserId);
   }
 
   listAccessibleBots(userId: string): Promise<BotSummary[]> {

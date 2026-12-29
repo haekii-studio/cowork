@@ -38,13 +38,16 @@ export class McpServerFactory {
   }
 
   private async buildInstructions(ctx: McpRequestContext): Promise<string> {
+    const pinnedSummary = await this.ontology.getPinnedSummary({ limit: 20 });
+    const pinnedBlock = pinnedSummary.markdown ? `\n\n${pinnedSummary.markdown}` : "";
+
     if (!ctx.boundProject) {
       return [
         "Cowork Remote MCP 서버에 전역 모드로 연결되었습니다.",
-        "1. 회사 공통 온톨로지·마켓스토어 조회 및 초안 제안(`ontology_search`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT 또는 OAuth 2.1 토큰으로 즉시 호출할 수 있습니다.",
-        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`(하위 호환 `.den-project.json`)의 `project_context: { project, markerToken }`가 필요합니다.",
-        "3. 사용자가 명시적으로 'Cowork로 온보딩해 줘'(또는 'Co-op/Den으로 온보딩해 줘')라고 요청한 경우 현재 저장소를 파악한 뒤 `cowork_init_project`를 호출하세요.",
-      ].join("\n");
+        "1. 회사 공통 지식베이스·플러그인 조회 및 초안 제안(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT 또는 OAuth 2.1 토큰으로 즉시 호출할 수 있습니다.",
+        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
+        "3. 사용자가 명시적으로 'Cowork로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `cowork_init_project`를 호출하세요.",
+      ].join("\n") + pinnedBlock;
     }
 
     const project = ctx.boundProject.project;
@@ -56,8 +59,9 @@ export class McpServerFactory {
 
     return [
       `Cowork Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
-      project.ontologyProductKey ? `연결 제품 온톨로지: ${project.ontologyProductKey}` : "",
+      project.ontologyProductKey ? `연결 제품 지식베이스: ${project.ontologyProductKey}` : "",
       policyLines ? `적용 정책 요약:\n${policyLines}` : "",
+      pinnedSummary.markdown || "",
       "규칙: `.agents/context.lock.json`으로 프로젝트에 채택된 규칙(`docs/guides/*`)과 스킬(`.agents/skills/*`)을 관리합니다. 온보딩·버전 검진·업데이트·프리징·역기여가 필요하면 `cowork_*_context` / `cowork_propose_upstream` 도구를 호출하세요.",
     ]
       .filter(Boolean)
@@ -237,13 +241,49 @@ export class McpServerFactory {
     server.registerTool(
       "ontology_search",
       {
-        title: "레이어 1 온톨로지 검색",
-        description: "회사 인프라, 시크릿 위치표, 제품, 정책, 역할, 용어집 엔티티를 검색합니다.",
+        title: "지식베이스 검색 (기본 현재 유효 항목만)",
+        description:
+          "회사 인프라, 시크릿 위치표, 제품, 정책, 역할, 용어집 항목을 검색합니다. 기본값은 현재 유효한 항목만 반환하며 as_of/include_expired/include_scheduled/validity로 시간축 필터가 가능합니다.",
         inputSchema: mcpToolSchemas.ontologySearch,
       },
-      async ({ q, namespace, status, limit, project_context }) =>
+      async ({
+        q,
+        namespace,
+        status,
+        pinned,
+        as_of,
+        include_expired,
+        include_scheduled,
+        validity,
+        limit,
+        project_context,
+      }) =>
         this.runOrgTool(ctx, "ontology_search", project_context, () =>
-          this.ontology.searchEntities({ q, namespace, status, size: limit }),
+          this.ontology.searchEntities({
+            q,
+            namespace,
+            status,
+            pinned,
+            asOf: as_of,
+            includeExpired: include_expired,
+            includeScheduled: include_scheduled,
+            validity,
+            size: limit,
+          }),
+        ),
+    );
+
+    server.registerTool(
+      "ontology_pinned_summary",
+      {
+        title: "핵심(pinned) 지식베이스 요약 지도 조회",
+        description:
+          "유효한 핵심(pinned=true) 항목 10~20줄 목차(키·이름·유형·핵심 관계)를 반환합니다.",
+        inputSchema: mcpToolSchemas.ontologyPinnedSummary,
+      },
+      async ({ as_of, limit, project_context }) =>
+        this.runOrgTool(ctx, "ontology_pinned_summary", project_context, () =>
+          this.ontology.getPinnedSummary({ asOf: as_of, limit }),
         ),
     );
 
