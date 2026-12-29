@@ -160,9 +160,6 @@ export class ProjectService {
           cowork: {
             type: "http",
             url: `${publicUrl}/mcp?project=${project.slug}`,
-            headers: {
-              Authorization: "Bearer ${COWORK_PAT}",
-            },
           },
         },
       },
@@ -219,9 +216,6 @@ export class ProjectService {
           cowork: {
             type: "http",
             url: `${publicUrl}/mcp?project=${project.slug}`,
-            headers: {
-              Authorization: "Bearer ${COWORK_PAT}",
-            },
           },
         },
       },

@@ -47,15 +47,27 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   },
   {
     scope: "ontology:read",
-    label: "워크스페이스 지식 허브 읽기",
-    description: "회사 제품, 정책, 용어 등 온톨로지 정보를 조회합니다.",
+    label: "워크스페이스 지식베이스 읽기",
+    description: "회사 제품, 정책, 용어 등 지식베이스 정보를 조회합니다.",
     icon: "layers",
   },
   {
     scope: "ontology:propose",
-    label: "온톨로지 변경 초안 제안",
-    description: "검토 대기(needs-review) 초안 리비전을 제안합니다.",
+    label: "지식베이스 변경 초안 제안",
+    description: "검토 대기(needs-review) 신규·수정 초안을 제안합니다.",
     icon: "edit",
+  },
+  {
+    scope: "ontology:write",
+    label: "지식베이스 항목 생성 · 즉시 반영",
+    description: "관리 권한이 있는 경우 항목을 즉시 생성·수정·교체합니다.",
+    icon: "edit",
+  },
+  {
+    scope: "projects:write",
+    label: "프로젝트 온보딩 · 등록",
+    description: "새 저장소를 워크스페이스 프로젝트로 자동 등록합니다.",
+    icon: "folder",
   },
   {
     scope: "catalog:read",

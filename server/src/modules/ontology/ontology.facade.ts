@@ -146,6 +146,22 @@ export interface KnowledgeReviewReport {
   totalCount: number;
 }
 
+export interface CreateOntologyEntityInput {
+  entityKey: string;
+  domainGroup: OntologyDomainGroup;
+  title?: string;
+  summary?: string;
+  attributes: Record<string, unknown>;
+  pinned?: boolean;
+  validFrom?: string | null;
+  validTo?: string | null;
+  reason?: string;
+  actorId: string | null;
+  /** true면 status(기본 verified)로 즉시 반영, false면 needs-review 초안으로 생성 */
+  directApply?: boolean;
+  status?: OntologyStatus;
+}
+
 export interface SupersedeEntityInput {
   oldEntityKey: string;
   newEntityKey: string;
@@ -188,6 +204,7 @@ export interface OntologyFacade {
     asOf?: string;
     expiringWithinDays?: number;
   }): Promise<KnowledgeReviewReport>;
+  createEntity(input: CreateOntologyEntityInput): Promise<OntologyEntityDetail>;
   proposeChange(input: {
     entityKey: string;
     attributesPatch: Record<string, unknown>;
@@ -195,6 +212,8 @@ export interface OntologyFacade {
     actorId: string;
     /** knowledge.write 권한자의 직접 지시 시 true → 즉시 verified 반영(이력·롤백 동일 기록) */
     directApply?: boolean;
+    title?: string;
+    summary?: string;
     pinned?: boolean;
     validFrom?: string | null;
     validTo?: string | null;

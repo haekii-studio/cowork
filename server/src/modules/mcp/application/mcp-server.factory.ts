@@ -3,6 +3,7 @@ import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mc
 import { CATALOG_FACADE_TOKEN, type CatalogFacade } from "../../catalog";
 import {
   IDENTITY_FACADE_TOKEN,
+  type AuthPrincipal,
   type IdentityFacade,
   type ProjectAccessContext,
 } from "../../identity";
@@ -44,7 +45,7 @@ export class McpServerFactory {
     if (!ctx.boundProject) {
       return [
         "Cowork Remote MCP 서버에 전역 모드로 연결되었습니다.",
-        "1. 회사 공통 지식베이스·플러그인 조회 및 초안 제안(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_propose_change`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 유효한 PAT 또는 OAuth 2.1 토큰으로 즉시 호출할 수 있습니다.",
+        "1. 회사 공통 지식베이스·플러그인 조회 및 제안·생성(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_create`, `ontology_propose_change`, `ontology_supersede`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 OAuth 2.1 브라우저 로그인 또는 PAT 토큰으로 즉시 호출할 수 있습니다.",
         "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
         "3. 사용자가 명시적으로 'Cowork로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `cowork_init_project`를 호출하세요.",
       ].join("\n") + pinnedBlock;
@@ -192,7 +193,7 @@ export class McpServerFactory {
             recommendations: recommended.recommendations,
             nextSteps: [
               "1. 위 recommendations 목록을 사용자에게 보여주고 채택할 번들·가이드·스킬을 확인받으세요.",
-              "2. 저장소 루트에 mcpJson 내용으로 .mcp.json을 생성하고 .gitignore에 .mcp.json 및 도구별 스킬 링크 경로(.claude/skills/, .cursor/skills/, .codex/skills/)를 추가하세요.",
+              "2. 저장소 루트에 mcpJson 내용(토큰 없는 OAuth 2.1 URL)으로 .mcp.json을 생성하고 .gitignore에 .mcp.json 및 도구별 스킬 링크 경로(.claude/skills/, .cursor/skills/, .codex/skills/)를 추가하세요.",
               "3. 사용자가 선택한 canonicalKey로 cowork_pull_context를 호출하세요(전역 연결이면 위 projectContext를 project_context 인자로 함께 전달).",
               "4. 반환된 파일(docs/guides/*, .agents/skills/*)과 .agents/context.lock.json을 기록하고, AGENTS.md 관리 블록에는 가이드(docs/guides/*)만 반영하세요(스킬 목록·경로는 온디맨드 자동 탐색을 위해 AGENTS.md에 중복 기재하지 않습니다).",
               "5. Claude Code 등 별도 스킬 경로를 쓰는 도구를 위해 로컬에서 .claude/skills/<slug> → .agents/skills/<slug> 심링크/정션을 연결(Git 제외)한 뒤 cowork_check_drift로 동기화 상태를 검증하세요.",
@@ -378,23 +379,140 @@ export class McpServerFactory {
     );
 
     server.registerTool(
+      "ontology_create",
+      {
+        title: "레이어 1 지식베이스 신규 항목 생성·제안",
+        description:
+          "새 제품·도메인·계정·보안 키 이름표·정책·역할·용어 항목을 등록합니다. 기본값은 검토 대기(needs-review) 초안으로 저장되며, ontology:write 스코프와 knowledge.write 권한을 모두 가진 경우에만 direct_apply=true로 즉시 반영(verified/inferred)할 수 있습니다.",
+        inputSchema: mcpToolSchemas.ontologyCreate,
+      },
+      async ({
+        entity_key,
+        domain_group,
+        attributes,
+        title,
+        summary,
+        pinned,
+        valid_from,
+        valid_to,
+        status,
+        direct_apply,
+        reason,
+        project_context,
+      }) =>
+        this.runOrgTool(ctx, "ontology_create", project_context, async () => {
+          if (!McpServerFactory.hasOntologyProposeScope(ctx.principal)) {
+            throw new Error("'ontology:propose' 또는 'ontology:write' 스코프가 필요합니다.");
+          }
+          const wantsDirect =
+            direct_apply === true || status === "verified" || status === "inferred";
+          if (wantsDirect && !McpServerFactory.canDirectOntologyWrite(ctx.principal)) {
+            throw new Error(
+              "지식베이스 즉시 반영(direct_apply/verified/inferred)에는 'ontology:write' 스코프와 'knowledge.write' 권한이 필요합니다. direct_apply 없이 검토 대기(needs-review) 초안으로 제안하세요.",
+            );
+          }
+          return this.ontology.createEntity({
+            entityKey: entity_key,
+            domainGroup: domain_group,
+            title,
+            summary,
+            attributes,
+            pinned,
+            validFrom: valid_from,
+            validTo: valid_to,
+            reason,
+            actorId: ctx.principal.userId,
+            directApply: Boolean(direct_apply),
+            status,
+          });
+        }),
+    );
+
+    server.registerTool(
       "ontology_propose_change",
       {
-        title: "레이어 1 온톨로지 변경 초안 제안 (needs-review 전용)",
+        title: "레이어 1 지식베이스 변경 제안 · 수정",
         description:
-          "기존 레이어 1 엔티티의 속성 변경 초안을 제안합니다. 즉시 verified 반영되지 않으며 시크릿 스캔 통과 후 needs-review 리비전으로만 기록됩니다.",
+          "기존 지식베이스 항목의 속성·제목·요약·핵심 고정(pinned)·유효 기간 변경을 제안합니다. 기본값은 needs-review 초안이며, ontology:write 스코프와 knowledge.write 권한을 모두 가진 경우에만 direct_apply=true로 즉시 반영할 수 있습니다.",
         inputSchema: mcpToolSchemas.ontologyProposeChange,
       },
-      async ({ entity_key, attributes_patch, reason, project_context }) =>
+      async ({
+        entity_key,
+        attributes_patch,
+        reason,
+        title,
+        summary,
+        pinned,
+        valid_from,
+        valid_to,
+        direct_apply,
+        project_context,
+      }) =>
         this.runOrgTool(ctx, "ontology_propose_change", project_context, async () => {
-          if (!ctx.principal.scopes.includes("ontology:propose")) {
-            throw new Error("PAT에 'ontology:propose' 스코프가 필요합니다.");
+          if (!McpServerFactory.hasOntologyProposeScope(ctx.principal)) {
+            throw new Error("'ontology:propose' 또는 'ontology:write' 스코프가 필요합니다.");
+          }
+          if (direct_apply === true && !McpServerFactory.canDirectOntologyWrite(ctx.principal)) {
+            throw new Error(
+              "지식베이스 즉시 반영(direct_apply)에는 'ontology:write' 스코프와 'knowledge.write' 권한이 필요합니다. direct_apply 없이 검토 대기(needs-review) 초안으로 제안하세요.",
+            );
           }
           return this.ontology.proposeChange({
             entityKey: entity_key,
             attributesPatch: attributes_patch,
             reason,
             actorId: ctx.principal.userId,
+            directApply: Boolean(direct_apply),
+            title,
+            summary,
+            pinned,
+            validFrom: valid_from,
+            validTo: valid_to,
+          });
+        }),
+    );
+
+    server.registerTool(
+      "ontology_supersede",
+      {
+        title: "레이어 1 지식베이스 항목 교체 (기존 기간 마감 + 신규 연결)",
+        description:
+          "기존 항목을 덮어쓰지 않고 만료일(valid_to)로 마감한 뒤 신규 항목(valid_from)을 연결 생성합니다. ontology:write 스코프와 knowledge.write 권한이 모두 필요합니다.",
+        inputSchema: mcpToolSchemas.ontologySupersede,
+      },
+      async ({
+        old_entity_key,
+        new_entity_key,
+        domain_group,
+        title,
+        summary,
+        attributes,
+        effective_from,
+        valid_to,
+        pinned,
+        direct_apply,
+        reason,
+        project_context,
+      }) =>
+        this.runOrgTool(ctx, "ontology_supersede", project_context, async () => {
+          if (!McpServerFactory.canDirectOntologyWrite(ctx.principal)) {
+            throw new Error(
+              "지식베이스 교체(ontology_supersede)에는 'ontology:write' 스코프와 'knowledge.write' 권한이 필요합니다.",
+            );
+          }
+          return this.ontology.supersedeEntity({
+            oldEntityKey: old_entity_key,
+            newEntityKey: new_entity_key,
+            domainGroup: domain_group,
+            title,
+            summary,
+            attributes,
+            effectiveFrom: effective_from,
+            validTo: valid_to,
+            pinned,
+            reason,
+            actorId: ctx.principal.userId,
+            directApply: direct_apply ?? true,
           });
         }),
     );
@@ -707,7 +825,7 @@ export class McpServerFactory {
                 "현재 저장소를 Cowork 조직에 온보딩해 주세요.",
                 "1. 현재 폴더명, git remote, package.json / 주요 설정 파일을 조사해 프로젝트 슬러그·이름·스택·파일 신호를 파악하세요.",
                 "2. `cowork_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
-                "3. 승인받으면 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` 포함) → `cowork_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` 배치 → `AGENTS.md` 관리 블록에는 가이드만 반영(스킬 목록·경로 중복 기재 금지) → `.claude/skills/<slug>` → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `cowork_check_drift`로 검증까지 완료해 주세요.",
+                "3. 승인받으면 토큰 없는 OAuth 2.1 URL 기반 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` 포함) → `cowork_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` 배치 → `AGENTS.md` 관리 블록에는 가이드만 반영(스킬 목록·경로 중복 기재 금지) → `.claude/skills/<slug>` → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `cowork_check_drift`로 검증까지 완료해 주세요.",
               ].join("\n"),
             },
           },
@@ -737,6 +855,21 @@ export class McpServerFactory {
           },
         ],
       }),
+    );
+  }
+
+  // OAuth 토큰 스코프와 사용자 RBAC 권한을 동시에 확인해 과도한 위임 쓰기를 차단합니다.
+  private static hasOntologyProposeScope(principal: AuthPrincipal): boolean {
+    return (
+      principal.scopes.includes("ontology:propose") ||
+      principal.scopes.includes("ontology:write")
+    );
+  }
+
+  private static canDirectOntologyWrite(principal: AuthPrincipal): boolean {
+    return (
+      principal.scopes.includes("ontology:write") &&
+      (principal.role === "owner" || Boolean(principal.permissions?.includes("knowledge.write")))
     );
   }
 

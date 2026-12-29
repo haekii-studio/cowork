@@ -130,7 +130,6 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
             cowork: {
               type: "http",
               url: `http://localhost:3000/mcp?project=${slug}`,
-              headers: { Authorization: "Bearer ${COWORK_PAT}" },
             },
           },
         },
@@ -225,10 +224,28 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         expiringSoon: [],
         totalCount: 0,
       }),
-      proposeChange: async ({ entityKey }) => ({
+      createEntity: async (input) => ({
+        id: "00000000-0000-4000-8000-000000000399",
+        entityKey: input.entityKey,
+        namespace: input.entityKey.split(".")[0] as "product",
+        domainGroup: input.domainGroup,
+        title: input.title ?? input.entityKey,
+        summary: input.summary ?? "",
+        status: input.directApply ? (input.status ?? "verified") : "needs-review",
+        pinned: Boolean(input.pinned),
+        validFrom: input.validFrom ?? null,
+        validTo: input.validTo ?? null,
+        currentRevisionNo: 1,
+        attributes: input.attributes,
+        outgoingRelations: [],
+        incomingRelations: [],
+        createdAt: "2026-12-29T00:00:00.000Z",
+        updatedAt: "2026-12-29T00:00:00.000Z",
+      }),
+      proposeChange: async ({ entityKey, directApply }) => ({
         entityKey,
         revisionNo: 2,
-        status: "needs-review",
+        status: directApply ? "verified" : "needs-review",
       }),
       supersedeEntity: async ({ oldEntityKey, newEntityKey }) => {
         throw new Error(`stub ${oldEntityKey} -> ${newEntityKey}`);
@@ -510,6 +527,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(payload.project.slug).toBe("new-app");
     expect(payload.projectContext.markerToken).toBe(TEST_MARKER);
     expect(payload.mcpJson.mcpServers.cowork.url).toContain("?project=new-app");
+    expect((payload.mcpJson.mcpServers.cowork as { headers?: unknown }).headers).toBeUndefined();
 
     const promptsRes = await app.inject({
       method: "POST",
@@ -530,5 +548,142 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     const promptNames = (promptsJson.result.prompts as Array<{ name: string }>).map((p) => p.name);
     expect(promptNames).toContain("cowork_onboard");
     expect(promptNames).toContain("cowork_doctor");
+  });
+
+  it("ontology_create·ontology_propose_change·ontology_supersede는 기본 needs-review이고 ontology:write 없는 즉시 반영을 차단한다", async () => {
+    const createDraftRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 20,
+        method: "tools/call",
+        params: {
+          name: "ontology_create",
+          arguments: {
+            entity_key: "product.sample-app",
+            domain_group: "products",
+            attributes: { name: "Sample App", repo: "example/sample", visibility: "private" },
+            reason: "신규 저장소 스캔 초안",
+          },
+        },
+      },
+    });
+    expect(createDraftRes.statusCode).toBe(200);
+    const createDraftJson = createDraftRes.json();
+    expect(createDraftJson.result.isError).toBeFalsy();
+    expect(JSON.parse(createDraftJson.result.content[0].text).status).toBe("needs-review");
+
+    const createDirectDenied = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 21,
+        method: "tools/call",
+        params: {
+          name: "ontology_create",
+          arguments: {
+            entity_key: "product.sample-direct",
+            domain_group: "products",
+            attributes: { name: "Sample", repo: "example/sample", visibility: "private" },
+            direct_apply: true,
+            reason: "즉시 반영 시도",
+          },
+        },
+      },
+    });
+    expect(createDirectDenied.statusCode).toBe(200);
+    expect(createDirectDenied.json().result.isError).toBe(true);
+    expect(createDirectDenied.json().result.content[0].text).toContain("ontology:write");
+
+    const proposeDraftRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 22,
+        method: "tools/call",
+        params: {
+          name: "ontology_propose_change",
+          arguments: {
+            entity_key: "product.den",
+            attributes_patch: { site: "https://example.org" },
+            title: "Den Updated",
+            summary: "요약 갱신",
+            pinned: true,
+            valid_from: "2026-12-29",
+            valid_to: null,
+            reason: "메타데이터 변경 제안",
+          },
+        },
+      },
+    });
+    expect(proposeDraftRes.statusCode).toBe(200);
+    expect(proposeDraftRes.json().result.isError).toBeFalsy();
+
+    const proposeDirectDenied = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 23,
+        method: "tools/call",
+        params: {
+          name: "ontology_propose_change",
+          arguments: {
+            entity_key: "product.den",
+            attributes_patch: { site: "https://example.org" },
+            direct_apply: true,
+            reason: "권한 없는 즉시 수정",
+          },
+        },
+      },
+    });
+    expect(proposeDirectDenied.statusCode).toBe(200);
+    expect(proposeDirectDenied.json().result.isError).toBe(true);
+    expect(proposeDirectDenied.json().result.content[0].text).toContain("ontology:write");
+
+    const supersedeDenied = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 24,
+        method: "tools/call",
+        params: {
+          name: "ontology_supersede",
+          arguments: {
+            old_entity_key: "product.den",
+            new_entity_key: "product.cowork",
+            attributes: { name: "Cowork", repo: "example/cowork", visibility: "public" },
+            reason: "권한 없는 교체 시도",
+          },
+        },
+      },
+    });
+    expect(supersedeDenied.statusCode).toBe(200);
+    expect(supersedeDenied.json().result.isError).toBe(true);
+    expect(supersedeDenied.json().result.content[0].text).toContain("ontology:write");
   });
 });

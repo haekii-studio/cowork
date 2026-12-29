@@ -36,6 +36,7 @@ import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../src/modules/ontol
 
 const NOW = new Date("2026-12-26T05:00:00.000Z");
 const USER_ID = "00000000-0000-4000-8000-000000000100";
+const MEMBER_ID = "00000000-0000-4000-8000-000000000102";
 
 describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 DCR)", () => {
   let app: NestFastifyApplication;
@@ -49,11 +50,28 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     role: "owner",
     now: NOW,
   });
+  const memberUser = User.create({
+    id: MEMBER_ID,
+    email: "member@example.com",
+    displayName: "Member User",
+    passwordHash: "hash",
+    role: "member",
+    now: NOW,
+  });
   const principal: AuthPrincipal = {
     userId: USER_ID,
     email: "dev@example.com",
     displayName: "Dev User",
     role: "owner",
+    authType: "session",
+    scopes: ["mcp:read", "ontology:read"],
+    allowedProjectIds: null,
+  };
+  const memberPrincipal: AuthPrincipal = {
+    userId: MEMBER_ID,
+    email: "member@example.com",
+    displayName: "Member User",
+    role: "member",
     authType: "session",
     scopes: ["mcp:read", "ontology:read"],
     allowedProjectIds: null,
@@ -100,7 +118,11 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     };
 
     const userRepo = {
-      findById: async (id: string) => (id === USER_ID ? testUser : null),
+      findById: async (id: string) => {
+        if (id === USER_ID) return testUser;
+        if (id === MEMBER_ID) return memberUser;
+        return null;
+      },
     } as unknown as UserRepository;
     const roleRepo = { listRolesByUserId: async () => [] } as unknown as RoleRepository;
     const teamRepo = {
@@ -167,9 +189,67 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
         expiringSoon: [],
         totalCount: 0,
       }),
-      supersedeEntity: async ({ oldEntityKey, newEntityKey }: { oldEntityKey: string; newEntityKey: string }) => {
-        throw new Error(`stub ${oldEntityKey} -> ${newEntityKey}`);
-      },
+      createEntity: async (input: {
+        entityKey: string;
+        domainGroup: string;
+        title?: string;
+        summary?: string;
+        attributes: Record<string, unknown>;
+        pinned?: boolean;
+        validFrom?: string | null;
+        validTo?: string | null;
+        directApply?: boolean;
+        status?: string;
+      }) => ({
+        id: "00000000-0000-4000-8000-000000000301",
+        entityKey: input.entityKey,
+        namespace: input.entityKey.split(".")[0],
+        domainGroup: input.domainGroup,
+        title: input.title ?? input.entityKey,
+        summary: input.summary ?? "",
+        status: input.directApply ? (input.status ?? "verified") : "needs-review",
+        pinned: Boolean(input.pinned),
+        validFrom: input.validFrom ?? null,
+        validTo: input.validTo ?? null,
+        attributes: input.attributes,
+        currentRevisionNo: 1,
+        outgoingRelations: [],
+        incomingRelations: [],
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+      }),
+      supersedeEntity: async ({
+        oldEntityKey,
+        newEntityKey,
+        domainGroup,
+        attributes,
+      }: {
+        oldEntityKey: string;
+        newEntityKey: string;
+        domainGroup?: string;
+        attributes: Record<string, unknown>;
+      }) => ({
+        supersededEntityKey: oldEntityKey,
+        supersededValidTo: "2026-12-26T04:59:59.999Z",
+        createdEntity: {
+          id: "00000000-0000-4000-8000-000000000302",
+          entityKey: newEntityKey,
+          namespace: newEntityKey.split(".")[0],
+          domainGroup: domainGroup ?? "products",
+          title: newEntityKey,
+          summary: "",
+          status: "verified",
+          pinned: false,
+          validFrom: NOW.toISOString(),
+          validTo: null,
+          attributes,
+          currentRevisionNo: 1,
+          outgoingRelations: [],
+          incomingRelations: [],
+          createdAt: NOW.toISOString(),
+          updatedAt: NOW.toISOString(),
+        },
+      }),
     } as unknown as OntologyFacade;
 
     const catalogFacade = {} as CatalogFacade;
@@ -218,6 +298,8 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     expect(asMeta.statusCode).toBe(200);
     expect(asMeta.json().code_challenge_methods_supported).toEqual(["S256"]);
     expect(asMeta.json().registration_endpoint).toContain("/oauth/register");
+    expect(asMeta.json().scopes_supported).toContain("ontology:write");
+    expect(asMeta.json().scopes_supported).toContain("projects:write");
 
     const prMeta = await app.inject({
       method: "GET",
@@ -225,6 +307,8 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     });
     expect(prMeta.statusCode).toBe(200);
     expect(prMeta.json().resource).toContain("/mcp");
+    expect(prMeta.json().scopes_supported).toContain("ontology:write");
+    expect(prMeta.json().scopes_supported).toContain("projects:write");
 
     const prAlias = await app.inject({
       method: "GET",
@@ -389,5 +473,158 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
       payload: { jsonrpc: "2.0", id: 2, method: "initialize", params: {} },
     });
     expect(afterRevoke.statusCode).toBe(401);
+  });
+
+  it("PAT 없는 OAuth 2.1 토큰은 스코프∩RBAC 2중 가드로 ontology_create·ontology_supersede를 제어한다", async () => {
+    const dcrRes = await app.inject({
+      method: "POST",
+      url: "/oauth/register",
+      payload: {
+        client_name: "Zero-PAT IDE",
+        redirect_uris: ["http://127.0.0.1:8766/cb"],
+        token_endpoint_auth_method: "none",
+      },
+    });
+    expect(dcrRes.statusCode).toBe(201);
+    const client = dcrRes.json() as { client_id: string };
+
+    const issueOAuthToken = async (target: AuthPrincipal) => {
+      const verifier = "z".repeat(64);
+      const auth = await oauthService.authorizeDecide(target, {
+        clientId: client.client_id,
+        scopes: ["mcp:read", "ontology:read", "ontology:propose", "ontology:write"],
+        codeChallenge: computeS256Challenge(verifier),
+        codeChallengeMethod: "S256",
+        redirectUri: "http://127.0.0.1:8766/cb",
+        approve: true,
+      });
+      const tokenRes = await app.inject({
+        method: "POST",
+        url: "/oauth/token",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        payload: new URLSearchParams({
+          grant_type: "authorization_code",
+          client_id: client.client_id,
+          code: auth.code!,
+          code_verifier: verifier,
+          redirect_uri: "http://127.0.0.1:8766/cb",
+        }).toString(),
+      });
+      return (tokenRes.json() as { access_token: string }).access_token;
+    };
+
+    const ownerToken = await issueOAuthToken(principal);
+    const createOk = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${ownerToken}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 101,
+        method: "tools/call",
+        params: {
+          name: "ontology_create",
+          arguments: {
+            entity_key: "product.oauth-created",
+            domain_group: "products",
+            attributes: { name: "OAuth Product", repo: "example/oauth", visibility: "private" },
+            direct_apply: true,
+            pinned: true,
+            reason: "OAuth 원클릭 생성 테스트",
+          },
+        },
+      },
+    });
+    expect(createOk.statusCode).toBe(200);
+    expect(createOk.json().result.isError).toBeFalsy();
+    const createdBody = JSON.parse(createOk.json().result.content[0].text);
+    expect(createdBody.status).toBe("verified");
+    expect(createdBody.pinned).toBe(true);
+
+    const supersedeOk = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${ownerToken}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 102,
+        method: "tools/call",
+        params: {
+          name: "ontology_supersede",
+          arguments: {
+            old_entity_key: "product.coop",
+            new_entity_key: "product.cowork",
+            attributes: { name: "Cowork", repo: "example/cowork", visibility: "public" },
+            reason: "리브랜드 교체",
+          },
+        },
+      },
+    });
+    expect(supersedeOk.statusCode).toBe(200);
+    expect(supersedeOk.json().result.isError).toBeFalsy();
+    expect(JSON.parse(supersedeOk.json().result.content[0].text).supersededEntityKey).toBe(
+      "product.coop",
+    );
+
+    // member(knowledge.write 없음)는 ontology:write 스코프를 가져도 direct_apply=true 차단
+    const memberToken = await issueOAuthToken(memberPrincipal);
+    const memberDirectDenied = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${memberToken}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 103,
+        method: "tools/call",
+        params: {
+          name: "ontology_create",
+          arguments: {
+            entity_key: "product.member-direct",
+            domain_group: "products",
+            attributes: { name: "Blocked", repo: "example/blocked", visibility: "private" },
+            direct_apply: true,
+            reason: "권한 없는 즉시 생성",
+          },
+        },
+      },
+    });
+    expect(memberDirectDenied.statusCode).toBe(200);
+    expect(memberDirectDenied.json().result.isError).toBe(true);
+    expect(memberDirectDenied.json().result.content[0].text).toContain("knowledge.write");
+
+    const memberDraftOk = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${memberToken}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 104,
+        method: "tools/call",
+        params: {
+          name: "ontology_create",
+          arguments: {
+            entity_key: "product.member-draft",
+            domain_group: "products",
+            attributes: { name: "Draft", repo: "example/draft", visibility: "private" },
+            reason: "검토 대기 초안 등록",
+          },
+        },
+      },
+    });
+    expect(memberDraftOk.statusCode).toBe(200);
+    expect(memberDraftOk.json().result.isError).toBeFalsy();
+    expect(JSON.parse(memberDraftOk.json().result.content[0].text).status).toBe("needs-review");
   });
 });

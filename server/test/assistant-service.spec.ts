@@ -385,6 +385,9 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         expiringSoon: [],
         totalCount: 0,
       }),
+      createEntity: async () => {
+        throw new Error("not used in test");
+      },
       proposeChange: proposeChangeSpy,
       supersedeEntity: async () => {
         throw new Error("not used in test");

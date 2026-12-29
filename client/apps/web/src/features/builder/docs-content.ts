@@ -72,6 +72,34 @@ export function getLocalAgentSnippets(
 ): Record<LocalAgentToolId, string> {
   const mcpUrl = `${normalizeOrigin(origin)}/mcp`;
   const alias = normalizeServerAlias(serverAlias);
+
+  return {
+    antigravity: JSON.stringify(
+      {
+        mcpServers: {
+          [alias]: {
+            type: "http",
+            url: mcpUrl,
+          },
+        },
+      },
+      null,
+      2,
+    ),
+    claude: `claude mcp add --transport http ${alias} ${mcpUrl}`,
+    codex: `codex mcp add ${alias} ${mcpUrl}`,
+  };
+}
+
+/**
+ * CI · 헤드리스 자동화처럼 브라우저 로그인을 사용할 수 없는 환경용 PAT 연결 스니펫을 반환합니다.
+ */
+export function getLocalAgentPatSnippets(
+  origin: string,
+  serverAlias = "cowork",
+): Record<LocalAgentToolId, string> {
+  const mcpUrl = `${normalizeOrigin(origin)}/mcp`;
+  const alias = normalizeServerAlias(serverAlias);
   const tokenEnv =
     alias === "cowork"
       ? "COWORK_TOKEN"
@@ -82,9 +110,10 @@ export function getLocalAgentSnippets(
       {
         mcpServers: {
           [alias]: {
+            type: "http",
             url: mcpUrl,
             headers: {
-              Authorization: `Bearer <${tokenEnv}>`,
+              Authorization: `Bearer \${${tokenEnv}}`,
             },
           },
         },
@@ -92,7 +121,7 @@ export function getLocalAgentSnippets(
       null,
       2,
     ),
-    claude: `claude mcp add --transport http ${alias} ${mcpUrl} \\\n  --header "Authorization: Bearer <${tokenEnv}>"`,
+    claude: `claude mcp add --transport http ${alias} ${mcpUrl} \\\n  --header "Authorization: Bearer \${${tokenEnv}}"`,
     codex: `codex mcp add ${alias} ${mcpUrl} \\\n  --bearer-token-env-var ${tokenEnv}`,
   };
 }
@@ -107,16 +136,12 @@ export function buildOnboardingPrompt(params: {
   const cleanOrigin = normalizeOrigin(params.origin);
   const mcpUrl = `${cleanOrigin}/mcp`;
   const alias = normalizeServerAlias(params.serverAlias ?? "cowork");
-  const tokenEnv =
-    alias === "cowork"
-      ? "COWORK_TOKEN"
-      : `COWORK_TOKEN_${alias.replace(/[^a-z0-9]+/gi, "_").toUpperCase()}`;
 
   return [
     `이 프로젝트 폴더를 Cowork 워크스페이스(${cleanOrigin})에 연결해 줘.`,
     "",
     "아래 원칙을 지켜서 진행해:",
-    `1. MCP 서버 주소는 \`${mcpUrl}\`, 서버 이름은 \`${alias}\`로 설정해. (인증 헤더: \`Authorization: Bearer <${tokenEnv}>\`)`,
+    `1. MCP 서버 주소는 \`${mcpUrl}\`, 서버 이름은 \`${alias}\`로 설정해. 인증 헤더나 토큰 없이 URL만 등록하면 첫 연결 시 브라우저 로그인(OAuth 2.1)으로 자동 인증돼.`,
     "2. 다른 워크스페이스와 문맥이 섞이지 않게 **현재 프로젝트 폴더 안에만** 설정 파일(`.mcp.json`, `AGENTS.md`, `.agents/`)을 격리해서 만들어.",
     "3. 전역 MCP 설정만 지원하는 도구라면 서버 이름을 워크스페이스별로 구분하고, 루트 `AGENTS.md`에 현재 워크스페이스 연결 정보를 적어 줘.",
     "4. `.gitignore`에 `.mcp.json`과 도구별 임시 스킬 링크 경로(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`)를 추가하고 토큰 원문은 파일이나 답변에 남기지 마.",
@@ -159,9 +184,10 @@ export function buildDocMarkdown(
         "",
         `현재 워크스페이스 MCP 주소: \`${mcpUrl}\``,
         "",
-        "## 1단계. 환경 준비",
-        "- 내 계정 > 보안 · 연결 · 토큰에서 `mcp:read` 권한이 포함된 토큰을 발급합니다.",
-        "- 팀 가이드·스킬·플러그인을 배포(publish)할 토큰은 `catalog:write` 권한을 함께 선택합니다.",
+        "## 1단계. 연결 준비 (원클릭 브라우저 로그인 · OAuth 2.1)",
+        "- 별도 토큰(PAT)이나 환경 변수를 만들 필요가 없어요.",
+        "- 아래 MCP 주소만 등록하고 처음 연결할 때 열리는 브라우저 로그인 창에서 승인하면 바로 연결됩니다.",
+        "- CI · 헤드리스 자동화처럼 브라우저 로그인을 못 쓰는 환경만 내 계정 > 보안 · 연결 · 토큰에서 PAT를 발급해 사용하세요.",
         "- 연결할 프로젝트 폴더를 열고 `.gitignore`에 `.mcp.json`이 포함될 수 있게 준비합니다.",
         "",
         "## 2단계. 로컬 에이전트 연결",
@@ -225,7 +251,8 @@ export function buildDocMarkdown(
         "## Remote MCP 엔드포인트",
         `- URL: \`${mcpUrl}\``,
         "- 프로토콜: Streamable HTTP",
-        "- 인증 헤더: `Authorization: Bearer <COWORK_TOKEN>`",
+        "- 기본 인증: OAuth 2.1 브라우저 로그인 (PKCE S256 · DCR · 토큰 복사 불필요)",
+        "- CI/자동화 보조 인증: `Authorization: Bearer <COWORK_TOKEN>`",
         "",
         "## 스냅샷 배포 · 공식 카탈로그 구독",
         "- `POST /api/v1/catalog/items/:itemType/:slug/revisions`: 가이드·스킬·플러그인 새 버전 스냅샷 publish (`catalog:write` · `knowledge.write`)",
@@ -234,11 +261,12 @@ export function buildDocMarkdown(
         "- `POST /api/v1/catalog/official/sync`: 공식 카탈로그(토큰 없음) 수동 동기화",
         "- 환경 변수: `COWORK_OFFICIAL_CATALOG_URL` (비워 두면 비활성, 네트워크 실패 시 부팅에 영향 없음)",
         "",
-        "## 주요 OAuth 2.0 스코프",
+        "## 주요 OAuth 2.1 스코프",
         "- `identity:read`: 내 프로필 및 역할 조회",
         "- `org:read`: 멤버 목록 및 팀 구조 조회",
         "- `notifications:write`: 워크스페이스 알림 발송",
-        "- `ontology:read` / `ontology:propose`: 지식베이스 조회 및 초안 제안",
+        "- `ontology:read` / `ontology:propose` / `ontology:write`: 지식베이스 조회 · 초안 제안 · 즉시 생성/수정/교체",
+        "- `projects:write`: 새 저장소 프로젝트 온보딩 · 등록",
         "- `catalog:read` / `catalog:write`: 플러그인 · 스킬 카탈로그 조회 및 스냅샷 배포",
         "- `mcp:read`: Remote MCP 연결",
         "",

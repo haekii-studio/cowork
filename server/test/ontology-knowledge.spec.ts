@@ -344,12 +344,16 @@ describe("지식베이스 서비스 2트랙 저장 · 교체 · 요약 지도 ·
     const direct = await service.proposeChange({
       entityKey: "policy.branch",
       attributesPatch: { rule: "PR 1인 승인 후 머지" },
+      title: "브랜치 운영 규칙",
+      summary: "PR 1인 승인 기준",
       reason: "편집 권한자 직접 지시",
       actorId: "writer-1",
       directApply: true,
     });
     expect(direct.status).toBe("verified");
     expect(revisions[revisions.length - 1]?.approvedBy).toBe("writer-1");
+    expect((await service.getDetailByKey("policy.branch")).title).toBe("브랜치 운영 규칙");
+    expect((await service.getDetailByKey("policy.branch")).summary).toBe("PR 1인 승인 기준");
 
     const rolledBack = await service.rollbackEntity(
       "policy.branch",

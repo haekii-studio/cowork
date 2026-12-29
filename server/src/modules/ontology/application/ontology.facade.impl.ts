@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { CursorSlice } from "../../../shared/persistence/cursor";
 import type {
+  CreateOntologyEntityInput,
   ImpactReport,
   KnowledgeReviewReport,
   OntologyEntityDetail,
@@ -57,12 +58,35 @@ export class OntologyFacadeImpl implements OntologyFacade {
     return this.service.getReviewCandidates(params);
   }
 
+  createEntity(input: CreateOntologyEntityInput): Promise<OntologyEntityDetail> {
+    const status: OntologyStatus = input.directApply
+      ? (input.status ?? "verified")
+      : "needs-review";
+    return this.service.createEntity(
+      {
+        entityKey: input.entityKey,
+        domainGroup: input.domainGroup,
+        title: input.title,
+        summary: input.summary,
+        status,
+        pinned: input.pinned,
+        validFrom: input.validFrom,
+        validTo: input.validTo,
+        attributes: input.attributes,
+        reason: input.reason,
+      },
+      input.actorId,
+    );
+  }
+
   proposeChange(input: {
     entityKey: string;
     attributesPatch: Record<string, unknown>;
     reason: string;
     actorId: string;
     directApply?: boolean;
+    title?: string;
+    summary?: string;
     pinned?: boolean;
     validFrom?: string | null;
     validTo?: string | null;
