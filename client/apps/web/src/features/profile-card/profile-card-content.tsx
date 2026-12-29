@@ -185,7 +185,6 @@ export function ProfileCardContent({
               size={compactHeader ? "xl" : "l"}
               shape={isAgent ? "rounded" : "circle"}
               art={avatarArt}
-              className="[&>.hkui-avatar-fallback]:flex [&>.hkui-avatar-fallback]:h-full [&>.hkui-avatar-fallback]:w-full [&>.hkui-avatar-fallback]:items-center [&>.hkui-avatar-fallback]:justify-center [&>.hkui-avatar-fallback]:leading-none"
               style={{
                 backgroundColor: resolveAvatarBgTint(crewSpec.bgColor),
                 border: `1px solid ${resolveAvatarBorderTint(crewSpec.bgColor)}`,
