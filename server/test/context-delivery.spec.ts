@@ -150,6 +150,33 @@ class InMemoryCatalogItemRepository implements CatalogItemRepository {
       })),
     );
   }
+  async upsertSkillFile(
+    catalogItemId: string,
+    file: SkillFileInput,
+    _now: Date,
+  ): Promise<void> {
+    const existing = [...(this.files.get(catalogItemId) ?? [])];
+    const mapped = {
+      relPath: file.relPath,
+      contentHash: file.contentHash,
+      blobSha256: file.blobSha256 ?? undefined,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      isBinary: file.isBinary,
+      executable: file.executable,
+      content: file.blobSha256 ? undefined : file.content,
+    };
+    const idx = existing.findIndex((f) => f.relPath === file.relPath);
+    if (idx >= 0) existing[idx] = mapped;
+    else existing.push(mapped);
+    this.files.set(catalogItemId, existing);
+  }
+  async deleteSkillFile(catalogItemId: string, relPath: string): Promise<boolean> {
+    const existing = this.files.get(catalogItemId) ?? [];
+    const next = existing.filter((f) => f.relPath !== relPath);
+    this.files.set(catalogItemId, next);
+    return next.length !== existing.length;
+  }
   async replaceEntityRefs(
     _catalogItemId: string,
     _refs: readonly EntityRefInput[],

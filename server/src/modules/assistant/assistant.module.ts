@@ -1,6 +1,10 @@
-import { Module } from "@nestjs/common";
+import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { BrandingModule } from "../branding";
-import { CatalogModule } from "../catalog";
+import {
+  CatalogModule,
+  PLUGIN_AGENT_REGISTRY_TOKEN,
+  type PluginAgentRegistry,
+} from "../catalog";
 import { FeedModule } from "../feed";
 import { IdentityModule } from "../identity";
 import { NotificationsModule } from "../notifications";
@@ -12,6 +16,7 @@ import { BuilderTesterService } from "./application/builder-tester/builder-teste
 import { AssistantToolBuilder } from "./application/chat/assistant-tool.builder";
 import { AssistantController } from "./application/chat/assistant.controller";
 import { AssistantService } from "./application/chat/assistant.service";
+import { PluginAgentContributorImpl } from "./application/plugin-binding/plugin-agent.contributor";
 import { PluginBindingController } from "./application/plugin-binding/plugin-binding.controller";
 import { PluginBindingService } from "./application/plugin-binding/plugin-binding.service";
 import { LlmProviderController } from "./application/provider/llm-provider.controller";
@@ -57,10 +62,22 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     LlmModelDiscoveryClient,
     LlmProviderService,
     AssistantService,
+    PluginAgentContributorImpl,
     PluginBindingService,
     BuilderTesterService,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },
   ],
   exports: [ASSISTANT_FACADE_TOKEN],
 })
-export class AssistantModule {}
+export class AssistantModule implements OnModuleInit {
+  constructor(
+    @Inject(PLUGIN_AGENT_REGISTRY_TOKEN)
+    private readonly pluginAgentRegistry: PluginAgentRegistry,
+    @Inject(PluginAgentContributorImpl)
+    private readonly pluginAgentContributor: PluginAgentContributorImpl,
+  ) {}
+
+  onModuleInit(): void {
+    this.pluginAgentRegistry.register(this.pluginAgentContributor);
+  }
+}

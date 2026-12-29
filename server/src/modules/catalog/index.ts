@@ -1,5 +1,6 @@
 export {
   CATALOG_FACADE_TOKEN,
+  PLUGIN_AGENT_REGISTRY_TOKEN,
   type CatalogAudience,
   type CatalogFacade,
   type CatalogItemDetail,
@@ -20,6 +21,8 @@ export {
   type FreezeContextResult,
   type PluginCapability,
   type PluginCategory,
+  type PluginConnectedAgentSummary,
+  type PluginCreatorSummary,
   type PluginInstallStatus,
   type PullContextResult,
   type PulledContextItem,
@@ -27,4 +30,8 @@ export {
   type SkillAutonomy,
   type SkillTier,
 } from "./catalog.facade";
+export {
+  PluginAgentRegistry,
+  type PluginAgentContributor,
+} from "./plugin-agent.registry";
 export { CatalogModule } from "./catalog.module";

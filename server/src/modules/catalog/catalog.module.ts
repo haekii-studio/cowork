@@ -24,7 +24,8 @@ import { CatalogMediaController } from "./application/media/catalog-media.contro
 import { CatalogMediaService } from "./application/media/catalog-media.service";
 import { PluginController } from "./application/plugin/plugin.controller";
 import { PluginService } from "./application/plugin/plugin.service";
-import { CATALOG_FACADE_TOKEN } from "./catalog.facade";
+import { CATALOG_FACADE_TOKEN, PLUGIN_AGENT_REGISTRY_TOKEN } from "./catalog.facade";
+import { PluginAgentRegistry } from "./plugin-agent.registry";
 import { APP_REPOSITORY_TOKEN } from "./domain/app/app.repository";
 import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-delivery.repository";
 import { FEED_SOURCE_REPOSITORY_TOKEN } from "./domain/feed-source/feed-source.repository";
@@ -81,9 +82,10 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
     GitPollRunner,
     PluginService,
     CatalogImpactContributor,
+    { provide: PLUGIN_AGENT_REGISTRY_TOKEN, useClass: PluginAgentRegistry },
     { provide: CATALOG_FACADE_TOKEN, useClass: CatalogFacadeImpl },
   ],
-  exports: [CATALOG_FACADE_TOKEN],
+  exports: [CATALOG_FACADE_TOKEN, PLUGIN_AGENT_REGISTRY_TOKEN],
 })
 export class CatalogModule implements OnModuleInit {
   constructor(

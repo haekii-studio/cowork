@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BottomSheet,
@@ -9,6 +10,7 @@ import {
   TimePicker,
   useToast,
 } from "@haekii-studio/ui-react";
+import { ProfileCard } from "@/features/profile-card";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import {
   useRemoveMessageBookmark,
@@ -111,6 +113,7 @@ export function ParticipantsPanel({
   onClose,
 }: ParticipantsPanelProps) {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
@@ -149,10 +152,29 @@ export function ParticipantsPanel({
     },
   });
 
+  const startDmMutation = useMutation({
+    mutationFn: (payload: { kind: "dm" | "bot_dm"; targetUserId?: string; targetBotId?: string }) =>
+      coworkApi.messaging.createOrOpenRoom(payload),
+    onSuccess: async (targetRoom) => {
+      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      if (isMobile) onClose();
+      await navigate({ to: "/messages/$roomId", params: { roomId: targetRoom.id } });
+    },
+    onError: (err) => {
+      toast.show({
+        title: "대화를 열지 못했어요",
+        description: err instanceof Error ? err.message : undefined,
+        color: "danger",
+      });
+    },
+  });
+
   if (!open) return null;
 
   const agents = room.members.filter((m) => m.memberType === "bot");
   const humans = room.members.filter((m) => m.memberType === "user");
+  const directoryUserMap = new Map(directoryUsers.map((u) => [u.id, u]));
+  const directoryBotMap = new Map(directoryBots.map((b) => [b.id, b]));
   const existingUserIds = new Set(humans.map((m) => m.userId).filter(Boolean));
   const existingBotIds = new Set(agents.map((m) => m.botId).filter(Boolean));
   const invitableUsers = directoryUsers.filter((u) => !existingUserIds.has(u.id));
@@ -251,33 +273,68 @@ export function ParticipantsPanel({
               에이전트 ({agents.length})
             </h3>
             <div className="flex flex-col gap-0.5">
-              {agents.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center gap-2.5 py-1.5 pl-1 pr-0 rounded-[7px]"
-                >
-                  <BotAvatar
-                    shape={m.avatarShape}
-                    color={m.avatarColor}
-                    avatarStyle={m.avatarStyle}
-                    avatarUrl={m.avatarUrl}
-                    dominantColor={m.avatarDominantColor}
-                    size="xs"
-                    className="!w-7 !h-7 !rounded-[8px]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-medium text-normal truncate">
-                      {m.displayName}
-                    </div>
-                    <div className="text-[11px] text-quiet truncate">
-                      {room.kind === "group" ? "@멘션 시 응답" : "상시 대화"}
-                    </div>
+              {agents.map((m) => {
+                const botDetail = m.botId ? directoryBotMap.get(m.botId) : undefined;
+                const responseRule = room.kind === "group" ? "@멘션 시 응답" : "상시 대화";
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center gap-2.5 py-1.5 pl-1 pr-0 rounded-[7px] hover:bg-surface-hover transition-colors"
+                  >
+                    <ProfileCard
+                      placement="start"
+                      triggerClassName="flex-1 min-w-0 gap-2.5"
+                      profile={{
+                        kind: "agent",
+                        id: m.botId ?? m.id,
+                        name: m.displayName,
+                        handle: botDetail?.handle ?? m.botHandle ?? undefined,
+                        roleLabel: "에이전트",
+                        description: botDetail?.description || undefined,
+                        teamLabel: responseRule,
+                        status: "active",
+                        avatarShape: m.avatarShape ?? botDetail?.avatarShape,
+                        avatarColor: m.avatarColor ?? botDetail?.avatarColor,
+                        avatarStyle: m.avatarStyle ?? botDetail?.avatarStyle,
+                        avatarUrl: m.avatarUrl ?? botDetail?.avatarUrl,
+                        avatarDominantColor:
+                          m.avatarDominantColor ?? botDetail?.avatarDominantColor,
+                      }}
+                      onMessage={
+                        m.botId
+                          ? () =>
+                              startDmMutation.mutate({
+                                kind: "bot_dm",
+                                targetBotId: m.botId!,
+                              })
+                          : undefined
+                      }
+                      messageLoading={startDmMutation.isPending}
+                    >
+                      <BotAvatar
+                        shape={m.avatarShape}
+                        color={m.avatarColor}
+                        avatarStyle={m.avatarStyle}
+                        avatarUrl={m.avatarUrl}
+                        dominantColor={m.avatarDominantColor}
+                        size="xs"
+                        className="!w-7 !h-7 !rounded-[8px]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-medium text-normal truncate">
+                          {m.displayName}
+                        </div>
+                        <div className="text-[11px] text-quiet truncate">
+                          {responseRule}
+                        </div>
+                      </div>
+                    </ProfileCard>
+                    <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-success" aria-label="활성" />
+                    </span>
                   </div>
-                  <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
-                    <span className="w-2 h-2 rounded-full bg-success" aria-label="활성" />
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         ) : null}
@@ -287,34 +344,72 @@ export function ParticipantsPanel({
             멤버 ({humans.length})
           </h3>
           <div className="flex flex-col gap-0.5">
-            {humans.map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center gap-2.5 py-1.5 pl-1 pr-0 rounded-[7px]"
-              >
-                <UserAvatar
-                  seed={m.userId ?? m.displayName}
-                  member={m.avatarShape}
-                  avatarStyle={m.avatarStyle}
-                  bgColor={m.avatarColor}
-                  avatarUrl={m.avatarUrl}
-                  dominantColor={m.avatarDominantColor}
-                  size={28}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-medium text-normal truncate">
-                    {m.displayName}
-                    {m.userId === currentUserId ? " (나)" : ""}
-                  </div>
-                  <div className="text-[11px] text-quiet truncate">
-                    {m.role === "owner" ? "소유자" : "멤버"}
-                  </div>
+            {humans.map((m) => {
+              const userDetail = m.userId ? directoryUserMap.get(m.userId) : undefined;
+              const isSelf = m.userId === currentUserId;
+              const roleLabel = m.role === "owner" ? "소유자" : "멤버";
+              return (
+                <div
+                  key={m.id}
+                  className="flex items-center gap-2.5 py-1.5 pl-1 pr-0 rounded-[7px] hover:bg-surface-hover transition-colors"
+                >
+                  <ProfileCard
+                    placement="start"
+                    triggerClassName="flex-1 min-w-0 gap-2.5"
+                    profile={{
+                      kind: "member",
+                      id: m.userId ?? m.id,
+                      name: m.displayName,
+                      email: m.email ?? userDetail?.email ?? undefined,
+                      title: userDetail?.title || undefined,
+                      roleLabel,
+                      roleColor: m.role === "owner" ? "brand" : "neutral",
+                      status: userDetail?.presenceStatus ?? "online",
+                      statusMessage: userDetail?.statusMessage || undefined,
+                      isSelf,
+                      avatarShape: m.avatarShape ?? userDetail?.avatarMember,
+                      avatarColor: m.avatarColor ?? userDetail?.avatarBgColor,
+                      avatarStyle: m.avatarStyle ?? userDetail?.avatarStyle,
+                      avatarUrl: m.avatarUrl ?? userDetail?.avatarUrl,
+                      avatarDominantColor:
+                        m.avatarDominantColor ?? userDetail?.avatarDominantColor,
+                    }}
+                    onMessage={
+                      !isSelf && m.userId
+                        ? () =>
+                            startDmMutation.mutate({
+                              kind: "dm",
+                              targetUserId: m.userId!,
+                            })
+                        : undefined
+                    }
+                    messageLoading={startDmMutation.isPending}
+                  >
+                    <UserAvatar
+                      seed={m.userId ?? m.displayName}
+                      member={m.avatarShape}
+                      avatarStyle={m.avatarStyle}
+                      bgColor={m.avatarColor}
+                      avatarUrl={m.avatarUrl}
+                      dominantColor={m.avatarDominantColor}
+                      size={28}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-medium text-normal truncate">
+                        {m.displayName}
+                        {isSelf ? " (나)" : ""}
+                      </div>
+                      <div className="text-[11px] text-quiet truncate">
+                        {roleLabel}
+                      </div>
+                    </div>
+                  </ProfileCard>
+                  <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-success" aria-label="온라인" />
+                  </span>
                 </div>
-                <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-success" aria-label="온라인" />
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

@@ -44,9 +44,10 @@ export class ContextBudgetPolicy {
     }
 
     if (input.equippedSkills.length > 0) {
-      const skillLines = input.equippedSkills.map(
-        (s) => `- ${s.canonicalKey} (slug: ${s.slug}): ${s.title} — ${s.description}`,
-      );
+      const skillLines = input.equippedSkills.map((s) => {
+        const urlNote = s.launchUrl ? ` · UI 주소: ${s.launchUrl}` : "";
+        return `- ${s.canonicalKey} (slug: ${s.slug}): ${s.title} — ${s.description}${urlNote}`;
+      });
       sections.push(
         `## 장착된 스킬 목록 (필요 시 catalog_get_skill(slug)로 전문 로드)\n${skillLines.join("\n")}`,
       );
@@ -167,6 +168,7 @@ export interface ContextInstructionsInput {
     slug: string;
     title: string;
     description: string;
+    launchUrl?: string | null;
   }>;
   equippedMcpSummaries: ReadonlyArray<{
     canonicalKey: string;

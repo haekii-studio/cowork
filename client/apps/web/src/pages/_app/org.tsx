@@ -5,6 +5,7 @@ import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin";
 import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin";
+import { ProfileCard } from "@/features/profile-card";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -354,25 +355,53 @@ function OrgDirectoryPage() {
                   <div key={row.id}>
                     {idx > 0 ? <div className="h-px bg-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_80%,transparent)] ml-[72px] mr-5" /> : null}
                     <div className="px-5 py-3 flex items-center gap-3.5">
-                      <UserAvatar
-                        seed={row.id}
-                        member={row.avatarMember}
-                        avatarStyle={row.avatarStyle}
-                        bgColor={row.avatarBgColor}
-                        avatarUrl={row.avatarUrl}
-                        dominantColor={row.avatarDominantColor}
-                        size={38}
-                        presenceColor={PRESENCE_META[row.status].color}
-                        presenceBorderColor="var(--hkui-sys-color-surface-default)"
-                      />
-                      <div className="flex flex-col min-w-0 flex-1">
-                        <span className="text-[14.5px] font-medium text-normal truncate">
-                          {row.displayName}
-                        </span>
-                        <span className="text-[12.5px] text-quiet truncate">
-                          {row.team ? `${row.team.name} · ${row.roleLabel}` : row.roleLabel}
-                        </span>
-                      </div>
+                      <ProfileCard
+                        triggerClassName="flex-1 min-w-0 gap-3.5"
+                        profile={{
+                          kind: "member",
+                          id: row.id,
+                          name: row.displayName,
+                          email: row.email,
+                          roleLabel: row.roleLabel,
+                          teamLabel: row.team?.name,
+                          teamSlug: row.team?.slug,
+                          status: row.status,
+                          statusLabel: row.statusLabel,
+                          isSelf: row.id === me.id,
+                          avatarShape: row.avatarMember,
+                          avatarColor: row.avatarBgColor,
+                          avatarStyle: row.avatarStyle,
+                          avatarUrl: row.avatarUrl,
+                          avatarDominantColor: row.avatarDominantColor,
+                        }}
+                        onMessage={
+                          row.id !== me.id
+                            ? () =>
+                                startChatMutation.mutate({ kind: "dm", targetUserId: row.id })
+                            : undefined
+                        }
+                        messageLoading={startChatMutation.isPending}
+                      >
+                        <UserAvatar
+                          seed={row.id}
+                          member={row.avatarMember}
+                          avatarStyle={row.avatarStyle}
+                          bgColor={row.avatarBgColor}
+                          avatarUrl={row.avatarUrl}
+                          dominantColor={row.avatarDominantColor}
+                          size={38}
+                          presenceColor={PRESENCE_META[row.status].color}
+                          presenceBorderColor="var(--hkui-sys-color-surface-default)"
+                        />
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="text-[14.5px] font-medium text-normal truncate">
+                            {row.displayName}
+                          </span>
+                          <span className="text-[12.5px] text-quiet truncate">
+                            {row.team ? `${row.team.name} · ${row.roleLabel}` : row.roleLabel}
+                          </span>
+                        </div>
+                      </ProfileCard>
                       {row.id !== me.id ? (
                         <button
                           type="button"
@@ -409,28 +438,51 @@ function OrgDirectoryPage() {
                     <div key={bot.id}>
                       {idx > 0 ? <div className="h-px bg-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_80%,transparent)] ml-[72px] mr-5" /> : null}
                       <div className="px-5 py-3 flex items-center gap-3.5">
-                        <span className="w-[38px] h-[38px] rounded-[9px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
-                          <BotAvatar
-                            shape={bot.avatarShape}
-                            color={bot.avatarColor}
-                            avatarUrl={bot.avatarUrl}
-                            size="s"
-                            className="!w-[30px] !h-[30px]"
-                          />
-                        </span>
-                        <div className="flex flex-col min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[14.5px] font-medium text-normal truncate">
-                              {bot.name}
-                            </span>
-                            <span className="cowork-ai-tag" aria-label="에이전트">
-                              AI
+                        <ProfileCard
+                          triggerClassName="flex-1 min-w-0 gap-3.5"
+                          profile={{
+                            kind: "agent",
+                            id: bot.id,
+                            name: bot.name,
+                            handle: extras.handle,
+                            roleLabel: "에이전트",
+                            teamLabel: engineLabel,
+                            description: bot.description || undefined,
+                            status: "active",
+                            avatarShape: bot.avatarShape,
+                            avatarColor: bot.avatarColor,
+                            avatarStyle: bot.avatarStyle,
+                            avatarUrl: bot.avatarUrl,
+                            avatarDominantColor: bot.avatarDominantColor,
+                          }}
+                          onMessage={() =>
+                            startChatMutation.mutate({ kind: "bot_dm", targetBotId: bot.id })
+                          }
+                          messageLoading={startChatMutation.isPending}
+                        >
+                          <span className="w-[38px] h-[38px] rounded-[9px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
+                            <BotAvatar
+                              shape={bot.avatarShape}
+                              color={bot.avatarColor}
+                              avatarUrl={bot.avatarUrl}
+                              size="s"
+                              className="!w-[30px] !h-[30px]"
+                            />
+                          </span>
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[14.5px] font-medium text-normal truncate">
+                                {bot.name}
+                              </span>
+                              <span className="cowork-ai-tag" aria-label="에이전트">
+                                AI
+                              </span>
+                            </div>
+                            <span className="text-[12px] text-quiet truncate">
+                              {extras.handle} · {engineLabel}
                             </span>
                           </div>
-                          <span className="text-[12px] text-quiet truncate">
-                            {extras.handle} · {engineLabel}
-                          </span>
-                        </div>
+                        </ProfileCard>
                         <button
                           type="button"
                           className="w-9 h-9 rounded-full bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-normal inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
@@ -643,7 +695,34 @@ function OrgDirectoryPage() {
                   return (
                     <tr key={row.id}>
                       <td>
-                        <div className="flex items-center gap-3 min-w-0">
+                        <ProfileCard
+                          placement="bottom"
+                          triggerClassName="max-w-full gap-3 min-w-0 hover:opacity-85 transition-opacity"
+                          profile={{
+                            kind: "member",
+                            id: row.id,
+                            name: row.displayName,
+                            email: row.email,
+                            roleLabel: row.roleLabel,
+                            teamLabel: row.team?.name,
+                            teamSlug: row.team?.slug,
+                            status: row.status,
+                            statusLabel: row.statusLabel,
+                            isSelf: row.id === me.id,
+                            avatarShape: row.avatarMember,
+                            avatarColor: row.avatarBgColor,
+                            avatarStyle: row.avatarStyle,
+                            avatarUrl: row.avatarUrl,
+                            avatarDominantColor: row.avatarDominantColor,
+                          }}
+                          onMessage={
+                            row.id !== me.id
+                              ? () =>
+                                  startChatMutation.mutate({ kind: "dm", targetUserId: row.id })
+                              : undefined
+                          }
+                          messageLoading={startChatMutation.isPending}
+                        >
                           <UserAvatar
                             seed={row.id}
                             member={row.avatarMember}
@@ -663,7 +742,7 @@ function OrgDirectoryPage() {
                               {row.email}
                             </span>
                           </div>
-                        </div>
+                        </ProfileCard>
                       </td>
                       <td>
                         {row.team && palette ? (
@@ -742,7 +821,29 @@ function OrgDirectoryPage() {
                   return (
                     <tr key={bot.id}>
                       <td>
-                        <div className="flex items-center gap-3 min-w-0">
+                        <ProfileCard
+                          placement="bottom"
+                          triggerClassName="max-w-full gap-3 min-w-0 hover:opacity-85 transition-opacity"
+                          profile={{
+                            kind: "agent",
+                            id: bot.id,
+                            name: bot.name,
+                            handle: extras.handle,
+                            roleLabel: "에이전트",
+                            teamLabel: engineLabel,
+                            description: bot.description || undefined,
+                            status: "active",
+                            avatarShape: bot.avatarShape,
+                            avatarColor: bot.avatarColor,
+                            avatarStyle: bot.avatarStyle,
+                            avatarUrl: bot.avatarUrl,
+                            avatarDominantColor: bot.avatarDominantColor,
+                          }}
+                          onMessage={() =>
+                            startChatMutation.mutate({ kind: "bot_dm", targetBotId: bot.id })
+                          }
+                          messageLoading={startChatMutation.isPending}
+                        >
                           <span className="w-[34px] h-[34px] rounded-[8px] bg-surface-lowered border border-surface/80 inline-flex items-center justify-center shrink-0">
                             <BotAvatar
                               shape={bot.avatarShape}
@@ -765,7 +866,7 @@ function OrgDirectoryPage() {
                               {extras.handle}
                             </span>
                           </div>
-                        </div>
+                        </ProfileCard>
                       </td>
                       <td>
                         <div className="flex flex-col min-w-0">

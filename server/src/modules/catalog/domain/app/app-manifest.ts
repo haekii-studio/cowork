@@ -3,7 +3,12 @@ import type { EntityData } from "../../../../shared/domain/entity-data";
 import { ALL_OAUTH_SCOPES, type OAuthScope, type UserRole } from "../../../identity";
 
 export class AppManifest {
-  private static readonly VALID_CAPABILITIES = new Set<AppCapability>(["ui", "mcp", "a2ui"]);
+  private static readonly VALID_CAPABILITIES = new Set<AppCapability>([
+    "ui",
+    "mcp",
+    "a2ui",
+    "skill",
+  ]);
 
   readonly catalogItemId!: string;
   readonly launchUrl!: string;
@@ -335,7 +340,7 @@ export class AppManifest {
 }
 
 export type AppAuthMode = "none" | "oauth";
-export type AppCapability = "ui" | "mcp" | "a2ui";
+export type AppCapability = "ui" | "mcp" | "a2ui" | "skill";
 export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
 
 export interface PendingAppManifestUpdate {

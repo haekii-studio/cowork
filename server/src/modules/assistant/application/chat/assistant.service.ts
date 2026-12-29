@@ -1623,6 +1623,7 @@ export class AssistantService {
       slug: string;
       title: string;
       description: string;
+      launchUrl?: string | null;
     }> = [];
     const equippedApps: Array<{
       canonicalKey: string;
@@ -1674,7 +1675,30 @@ export class AssistantService {
         const plugin = await this.catalog.resolvePluginBySlug(slug, "app");
         // 워크스페이스에 승인·설치된 앱만 컨텍스트·런타임 도구로 노출해 미승인 앱 노출을 차단합니다.
         if (!plugin || !plugin.installed) continue;
-        if (!plugin.mcpUrl) {
+        if (plugin.hasSkill) {
+          equippedSkills.push({
+            canonicalKey: plugin.canonicalKey,
+            slug: plugin.slug,
+            title: plugin.title,
+            description: `${plugin.description ?? ""} [권한: ${modeLabel}]`.trim(),
+            launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
+          });
+        }
+        if (plugin.mcpUrl) {
+          remoteMcpTargets.push({
+            canonicalKey: plugin.canonicalKey,
+            title: plugin.title,
+            transport: plugin.mcpTransport ?? "http",
+            url: plugin.mcpUrl,
+            headers: plugin.mcpHeaders,
+            permissionMode: item.permissionMode,
+          });
+          mcpSummaries.push({
+            canonicalKey: plugin.canonicalKey,
+            title: plugin.title,
+            status: `연결됨 (${plugin.mcpTransport ?? "http"} · ${modeLabel})`,
+          });
+        } else if (!plugin.hasSkill) {
           equippedApps.push({
             canonicalKey: plugin.canonicalKey,
             slug: plugin.slug,
@@ -1682,20 +1706,7 @@ export class AssistantService {
             description: plugin.description ?? "",
             launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
           });
-          continue;
         }
-        remoteMcpTargets.push({
-          canonicalKey: plugin.canonicalKey,
-          title: plugin.title,
-          transport: "http",
-          url: plugin.mcpUrl,
-          permissionMode: item.permissionMode,
-        });
-        mcpSummaries.push({
-          canonicalKey: plugin.canonicalKey,
-          title: plugin.title,
-          status: `연결됨 (http · ${modeLabel})`,
-        });
       } else {
         const plugin = await this.catalog.resolvePluginBySlug(slug, item.itemType);
         if (plugin) {

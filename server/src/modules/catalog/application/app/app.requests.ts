@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
+import { incomingSkillFileSchema } from "../item/catalog-item.requests";
 
 const appAuthModeSchema = z.enum(["none", "oauth"]);
-const appCapabilitySchema = z.enum(["ui", "mcp", "a2ui"]);
+const appCapabilitySchema = z.enum(["ui", "mcp", "a2ui", "skill"]);
 const oauthScopeSchema = z.enum([
   "identity:read",
   "org:read",
@@ -43,11 +44,13 @@ const registerAppSchema = z.object({
   allowedOrigins: z.array(z.string().trim().url().max(500)).max(20).optional(),
   redirectUris: z.array(z.string().trim().url().max(2048)).max(20).optional(),
   authMode: appAuthModeSchema.default("none"),
-  capabilities: z.array(appCapabilitySchema).max(3).optional(),
+  capabilities: z.array(appCapabilitySchema).max(4).optional(),
   requestedScopes: z.array(oauthScopeSchema).max(20).optional(),
   allowedRoleIds: z.array(z.string().uuid()).max(50).optional(),
   /** @deprecated allowedRoleIds 별칭입니다. */
   allowedGroupIds: z.array(z.string().uuid()).max(50).optional(),
+  contentBody: z.string().nullable().optional(),
+  files: z.array(incomingSkillFileSchema).max(200).optional(),
   installForOrg: z.boolean().default(true),
   pinned: z.boolean().default(false),
 });

@@ -9,11 +9,22 @@ import type {
   CatalogVisibility,
   PluginCapability,
   PluginCategory,
+  PluginConnectedAgentSummary,
+  PluginCreatorSummary,
   PluginInstallStatus,
 } from "../../catalog.facade";
 import type { AppAuthMode, PendingAppManifestUpdate } from "../../domain/app/app-manifest";
 
 export interface PluginConnectionSummaryView {
+  connected: boolean;
+  label: string;
+  detail: string | null;
+}
+
+export interface PluginAccountSummaryView {
+  authMode: AppAuthMode | null;
+  oauthClientId: string | null;
+  requestedScopes: OAuthScope[];
   connected: boolean;
   label: string;
   detail: string | null;
@@ -38,6 +49,8 @@ export interface PluginSummaryView {
   installed: boolean;
   installStatus: PluginInstallStatus;
   hasUi: boolean;
+  hasSkill: boolean;
+  hasMcp: boolean;
   launchUrl: string | null;
   adminUrl: string | null;
   mcpUrl: string | null;
@@ -70,9 +83,14 @@ export interface PluginDetailView extends PluginSummaryView {
   requestedScopes: OAuthScope[];
   allowedRoleIds: string[];
   pendingManifest: PendingAppManifestUpdate | null;
+  hasAccount: boolean;
+  hasPermissions: boolean;
   refs: Array<{ targetEntityKey: string; refField: string }>;
   files: CatalogSkillFileSummary[];
   bundleMembers: CatalogItemSummary[];
+  connectedAgents: PluginConnectedAgentSummary[];
+  creator: PluginCreatorSummary | null;
+  accountSummary: PluginAccountSummaryView;
   connectionSummary: PluginConnectionSummaryView;
   createdAt: string;
 }
@@ -83,4 +101,11 @@ export interface InstalledPluginResultView {
     clientId: string;
     clientSecret: string;
   } | null;
+}
+
+export interface PluginSkillFilesView {
+  slug: string;
+  itemType: CatalogItemType;
+  contentBody: string | null;
+  files: CatalogSkillFileSummary[];
 }

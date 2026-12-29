@@ -603,6 +603,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       (activeRoomType === "channel_public" || activeRoomType === "channel_private" || !activeRoomType);
     const roomLabel = isChannel ? `# ${activeRoomTitle}` : activeRoomTitle;
     setTopbarMeta({
+      activeRoomId,
       crumbs: [{ label: branding.name || "Cowork", to: "/" }, { label: roomLabel }],
       rightPanelOpen: showParticipants,
       rightPanelLabel: showParticipants ? "참여자 패널 닫기" : "참여자 패널 열기",

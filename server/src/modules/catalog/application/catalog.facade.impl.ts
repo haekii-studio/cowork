@@ -44,17 +44,39 @@ export class CatalogFacadeImpl implements CatalogFacade {
     return this.itemService.search(params);
   }
 
-  getSkillDetail(slug: string, _principal: AuthPrincipal): Promise<CatalogItemDetail | null> {
-    const key = slug.startsWith("skill.") ? slug : CatalogItem.buildCanonicalKey("skill", slug);
-    return this.itemService.findDetailByCanonicalKey(key);
+  async getSkillDetail(slug: string, _principal: AuthPrincipal): Promise<CatalogItemDetail | null> {
+    const trimmed = slug.trim().toLowerCase();
+    if (trimmed.startsWith("skill.") || trimmed.startsWith("app.")) {
+      return this.itemService.findDetailByCanonicalKey(trimmed);
+    }
+
+    // 통합 app 플러그인이 skill 역량이나 SKILL.md/첨부 파일을 보유하면 우선 반환하고, 아니면 레거시 skill 항목으로 폴백한다.
+    const appDetail = await this.itemService.findDetailByCanonicalKey(
+      CatalogItem.buildCanonicalKey("app", trimmed),
+    );
+    if (appDetail) {
+      const caps = Array.isArray(appDetail.spec.capabilities) ? appDetail.spec.capabilities : [];
+      const hasSkill =
+        caps.includes("skill") ||
+        Boolean(appDetail.contentBody?.trim()) ||
+        appDetail.files.length > 0;
+      if (hasSkill) {
+        return appDetail;
+      }
+    }
+
+    return this.itemService.findDetailByCanonicalKey(
+      CatalogItem.buildCanonicalKey("skill", trimmed),
+    );
   }
 
   getSkillFile(
     slug: string,
     relPath: string,
     _principal: AuthPrincipal,
+    itemType?: CatalogItemType,
   ): Promise<CatalogSkillFileDetail | null> {
-    return this.itemService.findSkillFileOrNull(slug, relPath);
+    return this.itemService.findSkillFileOrNull(slug, relPath, { itemType });
   }
 
   getMcpByKey(canonicalKey: string, _principal: AuthPrincipal): Promise<CatalogItemDetail | null> {

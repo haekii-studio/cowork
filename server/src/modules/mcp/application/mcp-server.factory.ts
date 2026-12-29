@@ -297,9 +297,9 @@ export class McpServerFactory {
     server.registerTool(
       "catalog_get_skill",
       {
-        title: "스킬 본문 또는 참조 문서 로드",
+        title: "스킬·통합 플러그인 SKILL.md 또는 참조 문서 로드",
         description:
-          "점진적 공개 원칙에 따라 지정한 스킬의 SKILL.md 본문 또는 하위 references/* 파일 1건을 불러옵니다.",
+          "점진적 공개 원칙에 따라 지정한 스킬(또는 스킬 역량을 가진 통합 앱 플러그인)의 SKILL.md 본문 또는 하위 references/* 파일 1건을 불러옵니다.",
         inputSchema: mcpToolSchemas.catalogGetSkill,
       },
       async ({ slug, file_path, project_context }) =>

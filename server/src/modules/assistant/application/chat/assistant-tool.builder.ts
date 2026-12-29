@@ -226,7 +226,8 @@ export class AssistantToolBuilder {
       },
       {
         name: "catalog_get_skill",
-        description: "스킬의 본문(SKILL.md) 또는 보조 레퍼런스 파일을 읽습니다(점진적 공개).",
+        description:
+          "스킬(또는 스킬 역량을 가진 통합 앱 플러그인)의 본문(SKILL.md) 또는 보조 레퍼런스 파일을 읽습니다(점진적 공개).",
         source: "core",
         inputJsonSchema: {
           type: "object",

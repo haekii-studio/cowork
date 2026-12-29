@@ -79,6 +79,7 @@ export class SearchCatalogQuery extends createZodDto(
 export class SkillFileQuery extends createZodDto(
   z.object({
     path: z.string().trim().min(1).max(240),
+    itemType: catalogItemTypeSchema.optional(),
   }),
 ) {}
 

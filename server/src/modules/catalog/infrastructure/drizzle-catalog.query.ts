@@ -15,6 +15,7 @@ import type { ExternalImpactAsset } from "../../ontology";
 import type {
   CatalogItemDetail,
   CatalogItemSummary,
+  CatalogItemType,
   CatalogSearchParams,
   CatalogSkillFileDetail,
 } from "../catalog.facade";
@@ -182,7 +183,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
         isBinary: f.isBinary,
         executable: f.executable,
         lineCount: f.lineCount,
-        downloadUrl: DrizzleCatalogQuery.buildRawDownloadUrl(row.slug, f.relPath),
+        downloadUrl: DrizzleCatalogQuery.buildRawDownloadUrl(row.slug, f.relPath, row.itemType),
         updatedAt: f.updatedAt.toISOString(),
       })),
       bundleMembers: memberRows.map((m) => this.toSummary(m.item)),
@@ -193,13 +194,13 @@ export class DrizzleCatalogQuery implements CatalogQuery {
   async findSkillFile(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<CatalogSkillFileDetail | null> {
-    const canonicalKey = CatalogItem.buildCanonicalKey("skill", slug.trim().toLowerCase());
     const normalizedPath = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+    const keyCondition = DrizzleCatalogQuery.buildSkillOwnerCondition(slug, options?.itemType);
 
     const conditions = [
-      eq(catalogItems.canonicalKey, canonicalKey),
+      keyCondition,
       isNull(catalogItems.deletedAt),
       eq(catalogSkillFiles.relPath, normalizedPath),
     ];
@@ -211,6 +212,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       .current()
       .select({
         slug: catalogItems.slug,
+        itemType: catalogItems.itemType,
         relPath: catalogSkillFiles.relPath,
         content: catalogSkillFiles.content,
         contentHash: catalogSkillFiles.contentHash,
@@ -225,6 +227,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       .from(catalogSkillFiles)
       .innerJoin(catalogItems, eq(catalogSkillFiles.catalogItemId, catalogItems.id))
       .where(and(...conditions))
+      .orderBy(sql`CASE WHEN ${catalogItems.itemType} = 'app' THEN 0 ELSE 1 END`)
       .limit(1);
 
     const row = rows[0];
@@ -251,7 +254,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       isBinary: row.isBinary,
       executable: row.executable,
       lineCount: row.lineCount,
-      downloadUrl: DrizzleCatalogQuery.buildRawDownloadUrl(row.slug, row.relPath),
+      downloadUrl: DrizzleCatalogQuery.buildRawDownloadUrl(row.slug, row.relPath, row.itemType),
       updatedAt: row.updatedAt.toISOString(),
     };
   }
@@ -259,13 +262,13 @@ export class DrizzleCatalogQuery implements CatalogQuery {
   async findSkillFileRaw(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<RawSkillFileResult | null> {
-    const canonicalKey = CatalogItem.buildCanonicalKey("skill", slug.trim().toLowerCase());
     const normalizedPath = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+    const keyCondition = DrizzleCatalogQuery.buildSkillOwnerCondition(slug, options?.itemType);
 
     const conditions = [
-      eq(catalogItems.canonicalKey, canonicalKey),
+      keyCondition,
       isNull(catalogItems.deletedAt),
       eq(catalogSkillFiles.relPath, normalizedPath),
     ];
@@ -287,6 +290,7 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       .from(catalogSkillFiles)
       .innerJoin(catalogItems, eq(catalogSkillFiles.catalogItemId, catalogItems.id))
       .where(and(...conditions))
+      .orderBy(sql`CASE WHEN ${catalogItems.itemType} = 'app' THEN 0 ELSE 1 END`)
       .limit(1);
 
     const row = rows[0];
@@ -314,6 +318,14 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       contentHash: row.contentHash,
       buffer,
     };
+  }
+
+  async listItemIdsWithSkillFiles(): Promise<string[]> {
+    const rows = await this.tx
+      .current()
+      .selectDistinct({ catalogItemId: catalogSkillFiles.catalogItemId })
+      .from(catalogSkillFiles);
+    return rows.map((r) => r.catalogItemId);
   }
 
   async listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]> {
@@ -588,7 +600,27 @@ export class DrizzleCatalogQuery implements CatalogQuery {
     };
   }
 
-  private static buildRawDownloadUrl(slug: string, relPath: string): string {
-    return `/api/v1/catalog/skills/${encodeURIComponent(slug)}/file/raw?path=${encodeURIComponent(relPath)}`;
+  private static buildSkillOwnerCondition(rawSlug: string, itemType?: CatalogItemType) {
+    const trimmed = rawSlug.trim().toLowerCase();
+    if (itemType) {
+      const cleanSlug = trimmed.replace(/^(app|skill|guide)\./, "");
+      return eq(catalogItems.canonicalKey, CatalogItem.buildCanonicalKey(itemType, cleanSlug));
+    }
+    if (trimmed.startsWith("app.") || trimmed.startsWith("skill.") || trimmed.startsWith("guide.")) {
+      return eq(catalogItems.canonicalKey, trimmed);
+    }
+    return inArray(catalogItems.canonicalKey, [
+      CatalogItem.buildCanonicalKey("app", trimmed),
+      CatalogItem.buildCanonicalKey("skill", trimmed),
+    ]);
+  }
+
+  private static buildRawDownloadUrl(
+    slug: string,
+    relPath: string,
+    itemType?: CatalogItemType,
+  ): string {
+    const base = `/api/v1/catalog/skills/${encodeURIComponent(slug)}/file/raw?path=${encodeURIComponent(relPath)}`;
+    return itemType === "app" ? `${base}&itemType=app` : base;
   }
 }

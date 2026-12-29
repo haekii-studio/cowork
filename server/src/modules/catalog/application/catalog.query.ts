@@ -3,6 +3,7 @@ import type { ExternalImpactAsset } from "../../ontology";
 import type {
   CatalogItemDetail,
   CatalogItemSummary,
+  CatalogItemType,
   CatalogSearchParams,
   CatalogSkillFileDetail,
 } from "../catalog.facade";
@@ -29,13 +30,14 @@ export interface CatalogQuery {
   findSkillFile(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<CatalogSkillFileDetail | null>;
   findSkillFileRaw(
     slug: string,
     relPath: string,
-    options?: { publicOnly?: boolean },
+    options?: { publicOnly?: boolean; itemType?: CatalogItemType },
   ): Promise<RawSkillFileResult | null>;
+  listItemIdsWithSkillFiles(): Promise<string[]>;
   listApprovedMcps(options?: { publicOnly?: boolean }): Promise<CatalogItemDetail[]>;
   listBundles(options?: { publicOnly?: boolean }): Promise<CatalogItemSummary[]>;
   listSkillDescriptions(): Promise<Array<{ slug: string; description: string }>>;
