@@ -1,0 +1,74 @@
+# Cowork Remote MCP 연결 · 멀티 워크스페이스 격리 가이드
+
+## 1. OAuth 2.1 원클릭 브라우저 로그인 (권장 · 토큰/환경변수 불필요)
+
+`https://cowork.example.com`을 실제 워크스페이스 주소로, `cowork`를 워크스페이스별 서버 별칭(예: `cowork-acme`, `cowork-studio`)으로 바꿔 사용합니다.
+헤더나 토큰 없이 URL만 등록하면 첫 호출 시 브라우저 로그인·권한 승인 창이 자동으로 열립니다(PKCE S256 · DCR).
+
+### Antigravity / 프로젝트 로컬 `.mcp.json`
+
+```json
+{
+  "mcpServers": {
+    "cowork": {
+      "type": "http",
+      "url": "https://cowork.example.com/mcp"
+    }
+  }
+}
+```
+
+### Claude Code
+
+```bash
+claude mcp add --transport http cowork https://cowork.example.com/mcp
+```
+
+### Codex
+
+```bash
+codex mcp add cowork https://cowork.example.com/mcp
+```
+
+## 2. CI · 헤드리스 · OAuth 미지원 환경용 PAT 연결 (선택)
+
+브라우저 로그인을 사용할 수 없는 자동화 환경에서만 PAT를 발급해 환경 변수 참조로 연결합니다. 파일·커밋·채팅에 토큰 원문을 적지 않습니다.
+
+```bash
+codex mcp add cowork https://cowork.example.com/mcp \
+  --bearer-token-env-var COWORK_TOKEN
+```
+
+| 스코프 | 허용 범위 |
+| --- | --- |
+| `mcp:read` | Remote MCP(`/mcp`) 연결 |
+| `ontology:read` | 지식베이스 조회 · 영향도 분석 |
+| `ontology:propose` | 지식베이스 신규·수정 초안 제안(`needs-review`) |
+| `ontology:write` | 지식베이스 즉시 생성·수정·교체 (`knowledge.write` 권한 동시 필요) |
+| `projects:write` | `cowork_init_project` 신규 프로젝트 자동 등록 |
+| `catalog:read` / `catalog:write` | 플러그인·스킬 조회 및 스냅샷 배포(`publish`) |
+
+## 3. 멀티 워크스페이스 격리 규칙
+
+여러 워크스페이스(회사 A · 회사 B · 개인)를 함께 쓸 때는 문맥이 섞이지 않게 서버 별칭을 나눕니다. OAuth 2.1 기본 연결에서는 별도 토큰 환경 변수가 필요하지 않습니다.
+
+| 폴더 예시 | 서버 별칭 |
+| --- | --- |
+| `company-a/` | `cowork-acme` |
+| `company-b/` | `cowork-studio` |
+| `personal-app/` | `cowork-personal` |
+
+## 4. 전역 MCP 연결 2차 가드 (`project_context`)
+
+프로젝트 로컬 `.mcp.json`을 지원하지 않는 도구에서 전역 MCP로 연결했다면, 프로젝트 파일 동기화 도구(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`) 호출 시 저장소 루트의 `.cowork-project.json`에서 읽은 `project_context`를 함께 전달합니다.
+
+```json
+{
+  "project_context": {
+    "project": "my-app",
+    "markerToken": "<MARKER_TOKEN_FROM_PROJECT_FILE>"
+  }
+}
+```
+
+- 마커 파일이 없는 개인·외부 프로젝트에서는 Cowork 동기화 도구를 호출하지 않습니다.
