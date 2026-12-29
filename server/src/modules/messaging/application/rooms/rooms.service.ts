@@ -70,12 +70,12 @@ export class RoomsService {
 
   async listRooms(principal: AuthPrincipal): Promise<ChatRoomSummaryView[]> {
     await this.ensureDefaultGeneralChannel(principal);
-    const records = await this.tx.inReadTx(() => this.query.listRoomsForUser(principal.userId));
-    if (records.length === 0) return [];
+    const allRecords = await this.tx.inReadTx(() => this.query.listRoomsForUser(principal.userId));
+    if (allRecords.length === 0) return [];
 
     const userIds = new Set<string>();
     const botIds = new Set<string>();
-    for (const rec of records) {
+    for (const rec of allRecords) {
       if (rec.room.primaryBotId) botIds.add(rec.room.primaryBotId);
       for (const m of rec.activeMembers) {
         if (m.userId) userIds.add(m.userId);
@@ -87,6 +87,17 @@ export class RoomsService {
       userIds: [...userIds],
       botIds: [...botIds],
     });
+
+    // 소프트 삭제된 에이전트의 고아 1:1 DM 방은 목록에서 즉시 제외합니다.
+    const records = allRecords.filter((rec) => {
+      if (rec.room.kind !== "bot_dm") return true;
+      const botId =
+        rec.room.primaryBotId ??
+        rec.activeMembers.find((m) => m.memberType === "bot")?.botId ??
+        null;
+      return Boolean(botId && bots.has(botId));
+    });
+    if (records.length === 0) return [];
 
     return records.map((rec) =>
       this.presenter.toRoomSummaryView({
@@ -140,6 +151,14 @@ export class RoomsService {
       ...activeMembers.map((m) => m.botId).filter((id): id is string => typeof id === "string"),
     ];
     const { users, bots } = await this.presenter.resolveActors({ userIds, botIds });
+
+    if (room.kind === "bot_dm") {
+      const botId =
+        room.primaryBotId ?? activeMembers.find((m) => m.memberType === "bot")?.botId ?? null;
+      if (!botId || !bots.has(botId)) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+    }
 
     const summary = this.presenter.toRoomSummaryView({
       room,
@@ -292,6 +311,33 @@ export class RoomsService {
       });
     }
     return detail;
+  }
+
+  async deleteRoom(principal: AuthPrincipal, roomId: string): Promise<void> {
+    const memberUserIds = await this.tx.inWriteTx(async () => {
+      const room = await this.roomRepo.findById(roomId);
+      const membership = room
+        ? await this.roomRepo.findActiveUserMember(roomId, principal.userId)
+        : null;
+      if (!room || !membership) {
+        throw new BusinessException(MessagingErrorCode.ROOM_NOT_FOUND);
+      }
+      if (room.kind !== "bot_dm") {
+        throw new BusinessException(
+          MessagingErrorCode.ROOM_FORBIDDEN,
+          "에이전트 1:1 다이렉트 메시지만 완전 삭제할 수 있습니다.",
+        );
+      }
+      const userIds = await this.roomRepo.listActiveUserIdsInRoom(roomId);
+      await this.roomRepo.deleteRoom(roomId);
+      return userIds;
+    });
+
+    this.broker.publishToUsers(memberUserIds, {
+      type: "room.updated",
+      roomId,
+      deleted: true,
+    });
   }
 
   async addMembers(

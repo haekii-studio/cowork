@@ -155,3 +155,4 @@ export interface AssistantFacade {
 }
 
 export const ASSISTANT_FACADE_TOKEN = Symbol("ASSISTANT_FACADE");
+export const BOT_LIFECYCLE_REGISTRY_TOKEN = Symbol("BOT_LIFECYCLE_REGISTRY");

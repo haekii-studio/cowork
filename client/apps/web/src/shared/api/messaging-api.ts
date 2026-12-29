@@ -65,6 +65,10 @@ export const messagingApi = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+  deleteRoom: (roomId: string) =>
+    apiRequest<void>(`/api/v1/messages/rooms/${encodeURIComponent(roomId)}`, {
+      method: "DELETE",
+    }),
   addMembers: (roomId: string, payload: { userIds?: string[]; botIds?: string[] }) =>
     apiRequest<ChatRoomDetailView>(
       `/api/v1/messages/rooms/${encodeURIComponent(roomId)}/members`,

@@ -73,6 +73,16 @@ export class RoomsController {
     return this.roomsService.updateRoom(principal, roomId, body);
   }
 
+  @Delete("rooms/:roomId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "에이전트 1:1 대화방 완전 삭제" })
+  deleteRoom(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("roomId") roomId: string,
+  ): Promise<void> {
+    return this.roomsService.deleteRoom(principal, roomId);
+  }
+
   @Post("rooms/:roomId/members")
   @HttpCode(200)
   @ApiOperation({ summary: "그룹 대화방에 멤버 또는 에이전트 초대" })

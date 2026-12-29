@@ -5,6 +5,11 @@ export interface ChatRoomRepository {
   findById(roomId: string): Promise<ChatRoom | null>;
   findByDirectKey(directKey: string): Promise<ChatRoom | null>;
   saveRoom(room: ChatRoom): Promise<void>;
+  deleteRoom(roomId: string): Promise<void>;
+  /** 특정 에이전트의 1:1 DM 방을 모두 영구 삭제하고, 알림을 보낼 참여 사용자 ID 목록을 반환합니다. */
+  deleteBotDmRoomsByBotId(
+    botId: string,
+  ): Promise<Array<{ roomId: string; memberUserIds: string[] }>>;
 
   /** 방 단위 행 잠금(FOR UPDATE)으로 단조 seq를 원자적으로 발급합니다. */
   allocateNextSeq(roomId: string): Promise<number>;

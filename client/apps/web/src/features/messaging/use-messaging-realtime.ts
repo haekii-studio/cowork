@@ -137,6 +137,15 @@ export function useMessagingRealtime({
           break;
         }
         case "room.updated": {
+          if (ev.deleted) {
+            queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingRoom(ev.roomId) });
+            queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingMessages(ev.roomId) });
+            void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+            if (activeRoomIdRef.current === ev.roomId) {
+              void navigate({ to: "/" });
+            }
+            break;
+          }
           void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId) {
             void queryClient.invalidateQueries({
@@ -269,6 +278,7 @@ export function useMessagingRealtime({
     [
       activeRoomIdRef,
       currentUserId,
+      navigate,
       queryClient,
       setBotStreamsByRoom,
       setExtraMessagesByRoom,

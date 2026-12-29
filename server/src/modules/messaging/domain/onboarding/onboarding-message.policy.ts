@@ -47,7 +47,7 @@ export class OnboardingMessagePolicy {
         "",
         "채널이나 DM에서 `@시스템 도우미`로 언제든 불러 주시고, 필요한 업무 도구는 **플러그인**으로 연결해 바로 쓸 수 있어요.",
         "",
-        "혹시 **플러그인 제작**이나 **로컬 에이전트**(Antigravity · Claude Code · Codex) 연결에도 관심이 있으신가요? 원하시면 **빌더 도우미**와 연결해 0단계 온보딩을 바로 안내해 드릴게요.",
+        "혹시 **플러그인 제작**이나 **로컬 에이전트**(Claude Code · Codex · Antigravity) 연결에도 관심이 있으신가요? 원하시면 **빌더 도우미**와 연결해 0단계 온보딩을 바로 안내해 드릴게요.",
       ].join("\n");
     }
 
@@ -61,15 +61,17 @@ export class OnboardingMessagePolicy {
     return [
       `환영해요, ${params.displayName}님! 워크스페이스 안내를 맡은 **시스템 도우미**예요.`,
       "",
-      "기본 사용법부터 짧게 알려 드릴게요.",
-      "- 채널이나 대화방에서 `@시스템 도우미`로 멘션하면 요약·질문·일정 등록을 바로 도울 수 있어요.",
-      "- 워크스페이스에 설치된 **플러그인**을 통해 사내 앱과 업무 도구를 한곳에서 쓸 수 있어요.",
+      "**첫 3분 시작하기**",
+      "1. 채널이나 이 대화방에서 `@시스템 도우미`로 질문해 보세요. (예: \"우리 팀 지식베이스 핵심 항목 요약해 줘\")",
+      "2. **로컬 에이전트 연결**(Claude Code · Codex · Antigravity): `/builder/docs/local-agents`에서 온보딩 프롬프트 1번만 복사해 붙여 넣고, 브라우저 로그인을 1회 승인하면 끝나요.",
+      "3. 워크스페이스에 설치된 **플러그인**으로 사내 앱과 업무 도구를 한곳에서 바로 쓸 수 있어요.",
+      "",
       `- 현재 역할: **${roleTitle}**`,
       scopeLine,
       "",
-      "궁금한 점이나 지식베이스(`/knowledge`)에 남기고 싶은 팀 정보가 있으면 편하게 말씀해 주세요.",
+      "지식베이스(`/knowledge`)에 남기고 싶은 팀 정보나 궁금한 점이 있으면 편하게 말씀해 주세요.",
       "",
-      "혹시 **플러그인 제작**이나 **로컬 에이전트**(Antigravity · Claude Code · Codex) 연결에도 관심이 있으신가요? 원하시면 **빌더 도우미**와 연결해 0단계 온보딩을 바로 안내해 드릴게요.",
+      "플러그인 제작이나 로컬 에이전트 연결 중 막히면 **빌더 도우미**와 연결해 0단계 온보딩을 바로 안내해 드릴게요.",
     ].join("\n");
   }
 
@@ -80,6 +82,7 @@ export class OnboardingMessagePolicy {
     publicUrl: string;
   }): string {
     const cleanUrl = params.publicUrl.trim().replace(/\/+$/, "") || "http://localhost:3000";
+    const mcpUrl = `${cleanUrl}/mcp`;
     const toolNote = params.preferredTool?.trim()
       ? `선택하신 도구: **${params.preferredTool.trim()}**\n`
       : "";
@@ -93,12 +96,12 @@ export class OnboardingMessagePolicy {
       contextLine + toolNote,
       "아래 **0단계 온보딩 가이드**(`/builder/docs/local-agents`)에서 환경 준비부터 연결 확인까지 순서대로 따라오실 수 있어요.",
       "",
-      "로컬 에이전트에 바로 붙여 넣을 수 있는 **복사형 온보딩 프롬프트**:",
+      "로컬 에이전트(Claude Code · Codex · Antigravity)에 바로 붙여 넣을 수 있는 **복사형 온보딩 프롬프트**:",
       "```text",
-      `Cowork 워크스페이스(${cleanUrl})를 이 프로젝트 폴더에 연결해 줘.`,
+      `공식 Cowork 플러그인(https://github.com/haekii-studio/cowork)을 설치·갱신하고, ${mcpUrl} 를 이 프로젝트 폴더의 Cowork MCP로 연결해 줘.`,
       "다른 워크스페이스와 섞이지 않도록 현재 폴더 안의 .mcp.json, AGENTS.md, .agents/ 경로에만 격리해서 설정하고,",
-      "비밀키 원문은 채팅이나 파일에 직접 적지 말고 OS 키체인 로그인 기준으로 준비해 줘.",
-      "연결이 끝나면 지식베이스와 플러그인 스냅샷 publish 도구가 정상 응답하는지 확인해 줘.",
+      "토큰이나 헤더 없이 OAuth 2.1 브라우저 로그인 기준으로 연결해 줘. (Antigravity mcp_config.json은 serverUrl 키 사용)",
+      "브라우저 승인이 끝나면 ontology_pinned_summary로 연결 응답을 확인해 줘.",
       "```",
       "",
       "진행하다 막히는 단계가 있으면 오류 메시지(비밀값 제외)만 그대로 붙여 넣어 주세요!",

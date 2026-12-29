@@ -62,6 +62,31 @@ function createMessagingMemoryStore() {
     saveRoom: async (room) => {
       rooms.set(room.id, room);
     },
+    deleteRoom: async (roomId) => {
+      rooms.delete(roomId);
+      for (const [id, m] of members) if (m.roomId === roomId) members.delete(id);
+      for (const [id, msg] of messages) if (msg.roomId === roomId) messages.delete(id);
+      for (const [id, s] of schedules) if (s.roomId === roomId) schedules.delete(id);
+    },
+    deleteBotDmRoomsByBotId: async (botId) => {
+      const removed: Array<{ roomId: string; memberUserIds: string[] }> = [];
+      for (const [roomId, room] of rooms) {
+        if (room.kind !== "bot_dm") continue;
+        const hasBotMember = Array.from(members.values()).some(
+          (m) => m.roomId === roomId && m.memberType === "bot" && m.botId === botId,
+        );
+        if (room.primaryBotId !== botId && !hasBotMember) continue;
+        const userIds = Array.from(members.values())
+          .filter((m) => m.roomId === roomId && m.memberType === "user" && m.isActive() && m.userId)
+          .map((m) => m.userId!);
+        rooms.delete(roomId);
+        for (const [id, m] of members) if (m.roomId === roomId) members.delete(id);
+        for (const [id, msg] of messages) if (msg.roomId === roomId) messages.delete(id);
+        for (const [id, s] of schedules) if (s.roomId === roomId) schedules.delete(id);
+        removed.push({ roomId, memberUserIds: userIds });
+      }
+      return removed;
+    },
     allocateNextSeq: async (roomId) => {
       const next = (seqByRoom.get(roomId) ?? 0) + 1;
       seqByRoom.set(roomId, next);

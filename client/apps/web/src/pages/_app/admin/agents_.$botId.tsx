@@ -293,7 +293,10 @@ function AgentStudioEditor({
   const deleteMutation = useMutation({
     mutationFn: () => coworkApi.assistant.deleteBot(bot.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
+      ]);
       setDeleteOpen(false);
       toast.show({ title: "에이전트를 삭제했어요.", color: "success" });
       void navigate({ to: "/admin/agents" });
@@ -1094,7 +1097,7 @@ function AgentStudioEditor({
             </div>
           </div>
         }
-        description="삭제하면 에이전트 설정과 연결된 구성이 함께 제거되며 되돌릴 수 없어요."
+        description="삭제하면 에이전트 설정과 연결된 구성뿐 아니라 모든 멤버와의 1:1 다이렉트 메시지(대화 기록·첨부·방 기억·예약 작업)도 함께 영구 삭제되며 되돌릴 수 없어요."
         confirmWord="삭제"
         confirmLabel="삭제"
         busy={deleteMutation.isPending}

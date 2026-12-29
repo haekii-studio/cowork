@@ -5309,13 +5309,21 @@
   height: 0;
 }
 
+.cowork-composer-prosemirror p.is-editor-empty:first-child {
+  position: relative;
+}
+
 .cowork-composer-prosemirror p.is-editor-empty:first-child::before {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  float: none;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   height: auto;
-  margin-bottom: -1.58em;
+  margin-bottom: 0;
 }
 
 .cowork-composer-prosemirror {
