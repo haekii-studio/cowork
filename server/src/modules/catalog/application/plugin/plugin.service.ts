@@ -48,6 +48,7 @@ import {
   REMOTE_MCP_INSPECTOR_TOKEN,
   type RemoteMcpInspectorPort,
 } from "../../domain/item/remote-mcp-inspector.port";
+import { SkillEligibilityPolicy } from "../../domain/item/skill-eligibility.policy";
 import { sha256Hex } from "../../domain/item/skill-governance.policy";
 import { TokenEstimatePolicy } from "../../domain/item/token-estimate.policy";
 import {
@@ -1106,7 +1107,7 @@ export class PluginService {
         manifest: resolved.manifest,
         storedServers: packageData.mcpServersByItemId.get(resolved.item.id) ?? [],
       });
-      const stats = PluginService.computePackageStats(skills, mcpServers);
+      const stats = PluginService.computePackageStats(skills, mcpServers, resolved.item.slug);
       const hasSkill =
         resolved.item.itemType === "skill" ||
         resolved.item.itemType === "guide" ||
@@ -1178,6 +1179,7 @@ export class PluginService {
             title: storedSkill.title,
             description: storedSkill.description,
             runtime: storedSkill.runtime,
+            requires: SkillEligibilityPolicy.normalizeRequires(storedSkill.requires),
             deliveryHint: storedSkill.deliveryHint,
             descriptionTokenEstimate: storedSkill.descriptionTokenEstimate,
             bodyTokenEstimate: storedSkill.bodyTokenEstimate,
@@ -1232,6 +1234,11 @@ export class PluginService {
             title: memberDetail.title,
             description: memberDetail.description,
             runtime: memberDetail.runtime,
+            requires: SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+              body,
+              memberDetail.runtime,
+              memberDetail.slug,
+            ),
             deliveryHint: memberDetail.itemType === "guide" ? "agents_routed" : "skill",
             descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
               slug: memberDetail.slug,
@@ -1277,6 +1284,11 @@ export class PluginService {
           title: resolved.item.title,
           description: resolved.item.description,
           runtime: resolved.item.runtime,
+          requires: SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+            body,
+            resolved.item.runtime,
+            resolved.item.slug,
+          ),
           deliveryHint: resolved.item.itemType === "guide" ? "agents_routed" : "skill",
           descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
             slug: resolved.item.slug,
@@ -2337,6 +2349,7 @@ export class PluginService {
       title: skill.title,
       description: skill.description,
       runtime: skill.runtime,
+      requires: SkillEligibilityPolicy.normalizeRequires(skill.requires),
       deliveryHint: skill.deliveryHint,
       descriptionTokenEstimate: skill.descriptionTokenEstimate,
       bodyTokenEstimate: skill.bodyTokenEstimate,
@@ -2424,6 +2437,11 @@ export class PluginService {
           title: m.title,
           description: m.description,
           runtime: m.runtime,
+          requires: SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+            m.contentBody,
+            m.runtime,
+            m.slug,
+          ),
           deliveryHint: m.itemType === "guide" ? "agents_routed" : "skill",
           descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
             slug: m.slug,
@@ -2450,6 +2468,11 @@ export class PluginService {
         title: params.item.title,
         description: params.item.description,
         runtime: params.item.runtime,
+        requires: SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+          params.item.contentBody,
+          params.item.runtime,
+          params.item.slug,
+        ),
         deliveryHint: params.item.itemType === "guide" ? "agents_routed" : "skill",
         descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
           slug: params.item.slug,
@@ -2497,17 +2520,31 @@ export class PluginService {
   private static computePackageStats(
     skills: ReadonlyArray<PluginSkillSummary>,
     mcpServers: ReadonlyArray<PluginMcpServerSummary>,
+    pluginSlug?: string,
   ): {
     agentConnectable: boolean;
     preloadTokenEstimate: number;
     skillCount: number;
     mcpToolCount: number;
   } {
-    const agentCompatibleSkills = skills.filter((s) => s.runtime !== "workspace");
+    const targetPluginMcpRefs: string[] = [];
+    if (mcpServers.length > 0) {
+      if (pluginSlug) targetPluginMcpRefs.push(pluginSlug);
+      for (const server of mcpServers) {
+        if (server.serverKey) targetPluginMcpRefs.push(server.serverKey);
+      }
+    }
+    const defaultAgentCaps = SkillEligibilityPolicy.buildAgentCapabilities({
+      targetPluginMcpRefs,
+    });
+    const eligibleSkills = skills.filter(
+      (s) => SkillEligibilityPolicy.evaluateSkillEligibility(s.requires, defaultAgentCaps).eligible,
+    );
     return {
-      agentConnectable: agentCompatibleSkills.length > 0 || mcpServers.length > 0,
+      // ADR-0020: 플러그인 연결은 스킬/MCP 존재 여부만 확인하고, 실행 자격은 역량 정책으로 분리 판정합니다.
+      agentConnectable: skills.length > 0 || mcpServers.length > 0,
       preloadTokenEstimate:
-        agentCompatibleSkills.reduce((sum, s) => sum + s.descriptionTokenEstimate, 0) +
+        eligibleSkills.reduce((sum, s) => sum + s.descriptionTokenEstimate, 0) +
         mcpServers.reduce((sum, m) => sum + m.cachedToolsTokenEstimate, 0),
       skillCount: skills.length,
       mcpToolCount: mcpServers.reduce((sum, m) => sum + m.cachedToolCount, 0),
@@ -2540,7 +2577,7 @@ export class PluginService {
       hasSkillFiles ||
       skills.length > 0;
     const hasMcp = capabilities.includes("mcp") || Boolean(mcpUrl) || mcpServers.length > 0;
-    const stats = PluginService.computePackageStats(skills, mcpServers);
+    const stats = PluginService.computePackageStats(skills, mcpServers, item.slug);
 
     return {
       id: item.id,

@@ -34,6 +34,7 @@ export interface PluginSkillSummary {
   title: string;
   description: string;
   runtime: CatalogRuntime;
+  requires: string[];
   deliveryHint: PluginSkillDeliveryHint;
   descriptionTokenEstimate: number;
   bodyTokenEstimate: number;

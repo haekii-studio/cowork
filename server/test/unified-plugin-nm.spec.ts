@@ -541,12 +541,19 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
 
     const initialMemberView = await bindingService.listPluginAgents(memberPrincipal, "leave-app");
     expect(initialMemberView.canManage).toBe(false);
+    expect(initialMemberView.agentConnectable).toBe(true);
+    expect(initialMemberView.hasSkill).toBe(false);
+    expect(initialMemberView.hasMcp).toBe(true);
     expect(initialMemberView.agents).toHaveLength(2);
     expect(initialMemberView.agents[0]).toMatchObject({
       agentId: orgAgentA.id,
       enabled: false,
       permissionMode: "ask_write",
       updatedAt: null,
+      agentCapabilities: ["cowork-core", "mcp:leave-app"],
+      eligibleSkillCount: 0,
+      totalSkillCount: 0,
+      ineligibleSkills: [],
     });
 
     const updated = await bindingService.updatePluginAgentBinding("leave-app", orgAgentA.id, {
@@ -896,7 +903,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
     expect(fallback?.canonicalKey).toBe("skill.legacy-only");
   });
 
-  it("resolveEquipmentsForRun은 hasSkill=true인 통합 app 플러그인을 equippedSkills로 주입하고 화면 전용 경고를 붙이지 않는다", async () => {
+  it("resolveEquipmentsForRun은 hasSkill=true인 통합 app 플러그인을 equippedSkills로 주입하고 인앱 안내 경고를 붙이지 않는다", async () => {
     const { AssistantService } = await import(
       "../src/modules/assistant/application/chat/assistant.service"
     );

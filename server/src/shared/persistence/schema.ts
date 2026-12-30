@@ -700,6 +700,7 @@ export const pluginSkills = pgTable(
       .notNull()
       .default("universal")
       .$type<"workspace" | "assistant" | "universal">(),
+    requiresJson: jsonb("requires_json").$type<string[]>().notNull().default([]),
     deliveryHint: text("delivery_hint")
       .notNull()
       .default("skill")

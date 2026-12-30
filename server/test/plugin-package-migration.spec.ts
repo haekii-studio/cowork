@@ -574,9 +574,20 @@ describe("ADR-0018 Slice 1: 단일 패키지 플러그인 스키마·도메인·
     expect(sqlText).toContain("'agents_routed'");
     expect(sqlText).toContain("deleted_at IS NULL");
     expect(sqlText).toContain("IN ('http', 'sse')");
+
+    const sql0029 = fs.readFileSync(
+      path.join(drizzleDir, "0029_skill_requires_capabilities.sql"),
+      "utf8",
+    );
+    expect(sql0029).toContain("ADD COLUMN IF NOT EXISTS requires_json jsonb NOT NULL DEFAULT '[]'::jsonb");
+    expect(sql0029).toContain("WHERE requires_json = '[]'::jsonb");
+    expect(sql0029).toContain("'[\"git\", \"bin:gh\"]'::jsonb");
+    expect(sql0029).toContain("'[\"mcp:cloudflare\"]'::jsonb");
+    expect(sql0029).toContain("'[\"filesystem\", \"shell\", \"git\"]'::jsonb");
+    expect(sql0029).toContain("'[\"filesystem\", \"shell\"]'::jsonb");
   });
 
-  it("멀티 스킬 패키지 조회·개별 스킬/하위 파일 열람·화면 전용 차단 플래그가 정확히 계산된다", async () => {
+  it("멀티 스킬 패키지 조회·개별 스킬/하위 파일 열람·연결 가능/선로드 토큰 플래그가 정확히 계산된다", async () => {
     const h = createHarness();
     const pkg = h.seedItem({
       id: "bundle-dev",
@@ -679,9 +690,12 @@ describe("ADR-0018 Slice 1: 단일 패키지 플러그인 스키마·도메인·
     expect(screenSummary.skillCount).toBe(0);
 
     const wsSummary = list.items.find((i) => i.slug === "ws-only")!;
-    expect(wsSummary.agentConnectable).toBe(false);
+    // ADR-0020: runtime='workspace'라도 스킬이 존재하면 연결 가능(agentConnectable=true),
+    // 코어 에이전트 역량 미충족으로 기본 선로드 토큰 추정치는 0이다.
+    expect(wsSummary.agentConnectable).toBe(true);
     expect(wsSummary.preloadTokenEstimate).toBe(0);
     expect(wsSummary.skillCount).toBe(1);
+    expect(wsSummary.skills[0]?.requires).toEqual(["filesystem", "shell"]);
 
     const resolved = await h.facade.resolvePluginBySlug("dev-pack", "bundle");
     expect(resolved?.agentConnectable).toBe(true);

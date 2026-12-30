@@ -29,7 +29,7 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
       .from(pluginSkills)
       .where(eq(pluginSkills.pluginItemId, pluginItemId))
       .orderBy(asc(pluginSkills.sortOrder), asc(pluginSkills.slug));
-    return rows.map((row) => PluginSkill.reconstitute(row));
+    return rows.map((row) => DrizzlePluginPackageRepository.toSkill(row));
   }
 
   async listSkillsByPluginItemIds(
@@ -48,7 +48,7 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
 
     for (const row of rows) {
       const list = map.get(row.pluginItemId) ?? [];
-      list.push(PluginSkill.reconstitute(row));
+      list.push(DrizzlePluginPackageRepository.toSkill(row));
       map.set(row.pluginItemId, list);
     }
     return map;
@@ -63,7 +63,7 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
       .where(and(eq(pluginSkills.pluginItemId, pluginItemId), eq(pluginSkills.slug, normalizedSlug)))
       .limit(1);
     const row = rows[0];
-    return row ? PluginSkill.reconstitute(row) : null;
+    return row ? DrizzlePluginPackageRepository.toSkill(row) : null;
   }
 
   async findSkillBySlug(slug: string): Promise<PluginSkill | null> {
@@ -82,7 +82,7 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
       )
       .limit(1);
     const row = rows[0]?.skill;
-    return row ? PluginSkill.reconstitute(row) : null;
+    return row ? DrizzlePluginPackageRepository.toSkill(row) : null;
   }
 
   async saveSkill(skill: PluginSkill): Promise<void> {
@@ -96,6 +96,7 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
         title: skill.title,
         description: skill.description,
         runtime: skill.runtime,
+        requiresJson: [...skill.requires],
         deliveryHint: skill.deliveryHint,
         contentBody: skill.contentBody,
         contentHash: skill.contentHash,
@@ -111,6 +112,7 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
           title: skill.title,
           description: skill.description,
           runtime: skill.runtime,
+          requiresJson: [...skill.requires],
           deliveryHint: skill.deliveryHint,
           contentBody: skill.contentBody,
           contentHash: skill.contentHash,
@@ -361,6 +363,26 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
       )
       .returning({ id: pluginMcpServers.id });
     return deleted.length > 0;
+  }
+
+  private static toSkill(row: typeof pluginSkills.$inferSelect): PluginSkill {
+    return PluginSkill.reconstitute({
+      id: row.id,
+      pluginItemId: row.pluginItemId,
+      slug: row.slug,
+      title: row.title,
+      description: row.description,
+      runtime: row.runtime,
+      requires: Array.isArray(row.requiresJson) ? row.requiresJson : [],
+      deliveryHint: row.deliveryHint,
+      contentBody: row.contentBody,
+      contentHash: row.contentHash,
+      descriptionTokenEstimate: row.descriptionTokenEstimate,
+      bodyTokenEstimate: row.bodyTokenEstimate,
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    });
   }
 
   private static toMcpServer(row: typeof pluginMcpServers.$inferSelect): PluginMcpServer {

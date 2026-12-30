@@ -128,7 +128,8 @@ describe("assistant 도메인 정책 및 4층 컨텍스트 예산", () => {
     expect(instructions).toContain("skill.sample-repo-check");
     expect(instructions).toContain("app.haekiiui");
     expect(instructions).toContain("https://ui.haekii.org/");
-    expect(instructions).toContain("화면 전용 앱");
+    expect(instructions).toContain("인앱 화면 플러그인");
+    expect(instructions).not.toContain("화면 전용");
     expect(instructions).toContain("NestJS 백엔드를 담당한다.");
     expect(instructions).toContain("product.sample-app");
     expect(instructions).toContain("이전 배포 이력 확인");

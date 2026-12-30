@@ -41,7 +41,7 @@ export const AssistantErrorCode = {
     code: "ASSISTANT_EQUIPMENT_UNSUPPORTED",
     httpStatus: 422,
     defaultMessage:
-      "스킬이나 승인된 원격 MCP가 없는 플러그인은 에이전트에 연결할 수 없습니다.",
+      "등록된 스킬이나 원격 MCP가 없어 에이전트에 연결할 수 없습니다. 구성 요소에서 스킬이나 MCP를 추가해 보세요.",
   },
   RUNTIME_FAILED: {
     code: "ASSISTANT_RUNTIME_FAILED",

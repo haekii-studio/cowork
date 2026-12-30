@@ -687,8 +687,13 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
     await expect(
       service.equipItem(userA, { itemType: "mcp", slug: "stdio-local" }),
     ).rejects.toThrow(BusinessException);
-    await expect(
-      service.equipItem(userA, { itemType: "skill", slug: "coding-only" }),
-    ).rejects.toThrow(BusinessException);
+    // ADR-0020: runtime='workspace' 스킬도 연결 자체는 허용하고, 런타임·예산 단계에서 역량 자격으로 필터링한다.
+    const equippedWorkspaceSkill = await service.equipItem(userA, {
+      itemType: "skill",
+      slug: "coding-only",
+    });
+    expect(equippedWorkspaceSkill.equipments.some((e) => e.canonicalKey === "skill.coding-only")).toBe(
+      true,
+    );
   });
 });

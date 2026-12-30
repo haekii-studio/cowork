@@ -1,6 +1,7 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
 import type { CatalogRuntime } from "../../catalog.facade";
+import { SkillEligibilityPolicy } from "./skill-eligibility.policy";
 import { sha256Hex } from "./skill-governance.policy";
 import { TokenEstimatePolicy } from "./token-estimate.policy";
 
@@ -16,6 +17,7 @@ export class PluginSkill {
   readonly title!: string;
   readonly description!: string;
   readonly runtime!: CatalogRuntime;
+  readonly requires!: string[];
   readonly deliveryHint!: DeliveryHint;
   readonly contentBody!: string;
   readonly contentHash!: string;
@@ -36,6 +38,7 @@ export class PluginSkill {
     title: string;
     description?: string;
     runtime?: CatalogRuntime;
+    requires?: ReadonlyArray<string>;
     deliveryHint?: DeliveryHint;
     contentBody?: string;
     sortOrder?: number;
@@ -45,6 +48,11 @@ export class PluginSkill {
     const title = params.title.trim();
     const description = (params.description ?? "").trim();
     const contentBody = (params.contentBody ?? "").replace(/\r\n/g, "\n");
+    const runtime = params.runtime ?? "universal";
+    const requires =
+      params.requires !== undefined
+        ? SkillEligibilityPolicy.normalizeRequires(params.requires)
+        : SkillEligibilityPolicy.parseRequiresFromFrontmatter(contentBody, runtime, slug);
 
     PluginSkill.assertValidSlugAndTitle(slug, title);
 
@@ -54,7 +62,8 @@ export class PluginSkill {
       slug,
       title,
       description,
-      runtime: params.runtime ?? "universal",
+      runtime,
+      requires,
       deliveryHint: params.deliveryHint ?? "skill",
       contentBody,
       contentHash: sha256Hex(contentBody),
@@ -71,7 +80,18 @@ export class PluginSkill {
   }
 
   static reconstitute(data: EntityData<PluginSkill>): PluginSkill {
-    return new PluginSkill(data);
+    const requires =
+      data.requires && data.requires.length > 0
+        ? SkillEligibilityPolicy.normalizeRequires(data.requires)
+        : SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+            data.contentBody,
+            data.runtime,
+            data.slug,
+          );
+    return new PluginSkill({
+      ...data,
+      requires,
+    });
   }
 
   update(
@@ -79,6 +99,7 @@ export class PluginSkill {
       title?: string;
       description?: string;
       runtime?: CatalogRuntime;
+      requires?: ReadonlyArray<string>;
       deliveryHint?: DeliveryHint;
       contentBody?: string;
       sortOrder?: number;
@@ -87,15 +108,27 @@ export class PluginSkill {
   ): void {
     const nextTitle = (patch.title ?? this.title).trim();
     const nextDescription = (patch.description ?? this.description).trim();
+    const nextRuntime = patch.runtime ?? this.runtime;
     const nextContentBody =
       patch.contentBody !== undefined ? patch.contentBody.replace(/\r\n/g, "\n") : this.contentBody;
+    const nextRequires =
+      patch.requires !== undefined
+        ? SkillEligibilityPolicy.normalizeRequires(patch.requires)
+        : patch.contentBody !== undefined || patch.runtime !== undefined
+          ? SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+              nextContentBody,
+              nextRuntime,
+              this.slug,
+            )
+          : SkillEligibilityPolicy.normalizeRequires(this.requires);
 
     PluginSkill.assertValidSlugAndTitle(this.slug, nextTitle);
 
     this.assign({
       title: nextTitle,
       description: nextDescription,
-      runtime: patch.runtime ?? this.runtime,
+      runtime: nextRuntime,
+      requires: nextRequires,
       deliveryHint: patch.deliveryHint ?? this.deliveryHint,
       contentBody: nextContentBody,
       contentHash: sha256Hex(nextContentBody),
