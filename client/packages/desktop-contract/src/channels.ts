@@ -19,6 +19,7 @@ export const DESKTOP_IPC_CHANNELS = {
   hostsNotificationActivated: "hosts:notificationActivated",
   notificationsShow: "notifications:show",
   notificationsSetBadgeCount: "notifications:setBadgeCount",
+  notificationsClearRoom: "cowork:notifications:clear-room",
   notificationsActivated: "notifications:activated",
   providersList: "providers:list",
   providersRefresh: "providers:refresh",

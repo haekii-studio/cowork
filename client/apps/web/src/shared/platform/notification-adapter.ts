@@ -51,6 +51,39 @@ export function getDesktopNotificationsBridge(): NonNullable<DesktopBridge["noti
   return getDesktopBridge()?.notifications ?? null;
 }
 
+/** 방 진입·읽음 처리 시 해당 방의 로컬 OS 알림 카드(Electron 및 SW 알림센터)를 닫습니다. */
+export async function closeRoomNotifications(
+  roomId: string,
+  roomPublicId?: string | null,
+): Promise<void> {
+  if (typeof window === "undefined" || !roomId) return;
+
+  if (isDesktopRuntime()) {
+    const notifications = getDesktopNotificationsBridge();
+    try {
+      await notifications?.clearRoom?.({ roomId });
+      if (roomPublicId && roomPublicId !== roomId) {
+        await notifications?.clearRoom?.({ roomId: roomPublicId });
+      }
+    } catch {
+      // 데스크톱 알림 정리 실패는 흐름을 막지 않습니다.
+    }
+    return;
+  }
+
+  if ("serviceWorker" in navigator) {
+    try {
+      navigator.serviceWorker.controller?.postMessage({
+        type: "cowork:close-room-notifications",
+        roomId,
+        roomPublicId: roomPublicId ?? null,
+      });
+    } catch {
+      // SW 메시지 전달 실패는 무시합니다.
+    }
+  }
+}
+
 /** 앱 아이콘 배지(Electron Dock/Taskbar 및 웹/PWA Badging API)를 안전하게 동기화합니다. */
 export function syncAppBadge(count: number): void {
   if (typeof window === "undefined") return;

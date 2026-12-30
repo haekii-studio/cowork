@@ -3,6 +3,7 @@ import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { isUserActivelyViewingRoom } from "../../../../shared/security/presence-tracker";
 import { decryptSecret, encryptSecret } from "../../../../shared/security/secret-box";
 import { IDENTITY_FACADE_TOKEN, type IdentityFacade } from "../../../identity";
 import {
@@ -30,6 +31,11 @@ import type {
   DispatchChatPushResult,
   NotificationPriority,
 } from "../../notifications.facade";
+import {
+  ChatPushCoalescer,
+  type CoalescedChatPushDeliverRequest,
+  type PushDeliveryTarget,
+} from "./chat-push-coalescer";
 
 /**
  * VAPID 자격 증명 해석, 수신 정책 평가, 외부 Web Push HTTP 발송 및 구독 상태 갱신을 담당합니다.
@@ -39,11 +45,8 @@ import type {
 export class PushDispatcher {
   private static readonly DEFAULT_CONFIG_ID = "default";
   private static readonly DEFAULT_SUBJECT = "mailto:noreply@cowork.local";
-  private static readonly ROOM_PUSH_COOLDOWN_MS = 10_000;
-  private static readonly MAX_COOLDOWN_ENTRIES = 10_000;
 
   private readonly logger = new Logger(PushDispatcher.name);
-  private readonly lastRoomPushAt = new Map<string, number>();
   private cachedStoredCredentials: VapidCredentials | null = null;
 
   constructor(
@@ -59,7 +62,11 @@ export class PushDispatcher {
     private readonly identityFacade: IdentityFacade,
     @Inject(WEB_PUSH_GATEWAY_TOKEN)
     private readonly gateway: WebPushGatewayPort,
-  ) {}
+    @Inject(ChatPushCoalescer)
+    private readonly coalescer: ChatPushCoalescer,
+  ) {
+    this.coalescer.setDeliveryHandler((request) => this.deliverCoalescedChatPush(request));
+  }
 
   async resolvePublicConfig(): Promise<{ enabled: boolean; vapidPublicKey: string | null }> {
     const credentials = await this.resolveVapidCredentials();
@@ -156,15 +163,25 @@ export class PushDispatcher {
     const userIds = Array.from(new Set(params.items.map((item) => item.userId)));
     const prefsByUser = await this.identityFacade.findUserNotificationPrefsByIds(userIds);
     const now = this.clock.now();
+    const nowMs = now.getTime();
+    const priority = params.priority ?? "normal";
 
     const eligibleItems = params.items.filter((item) => {
       const prefSnapshot = prefsByUser.get(item.userId);
       if (!prefSnapshot) return false;
+      // 승인 요청은 열람 중 여부와 무관하게 즉시 발송해 처리 누락을 막습니다.
+      if (
+        priority !== "approval" &&
+        params.roomId &&
+        isUserActivelyViewingRoom(item.userId, params.roomId, nowMs)
+      ) {
+        return false;
+      }
       return NotificationDeliveryPolicy.shouldSendNotificationPush({
         now,
         timezone: prefSnapshot.timezone,
         prefs: prefSnapshot.notificationPrefs,
-        priority: params.priority ?? "normal",
+        priority,
       });
     });
 
@@ -218,11 +235,14 @@ export class PushDispatcher {
     const userIds = Array.from(new Set(input.recipients.map((r) => r.userId)));
     const prefsByUser = await this.identityFacade.findUserNotificationPrefsByIds(userIds);
     const now = this.clock.now();
+    const nowMs = now.getTime();
 
-    const eligibleUserIds = new Set<string>();
     for (const recipient of input.recipients) {
       const prefSnapshot = prefsByUser.get(recipient.userId);
       if (!prefSnapshot) continue;
+      if (isUserActivelyViewingRoom(recipient.userId, input.roomId, nowMs)) {
+        continue;
+      }
       const shouldSend = NotificationDeliveryPolicy.shouldSendChatPush({
         now,
         timezone: prefSnapshot.timezone,
@@ -231,51 +251,49 @@ export class PushDispatcher {
         roomNotifyMode: recipient.notifyMode,
         bodyText: input.bodyText,
       });
-      if (shouldSend) {
-        eligibleUserIds.add(recipient.userId);
-      }
-    }
+      if (!shouldSend) continue;
 
-    if (eligibleUserIds.size === 0) {
-      return { attempted: 0, delivered: 0, expired: 0, failed: 0 };
-    }
-
-    const subscriptions = await this.tx.inReadTx(() =>
-      this.subscriptionRepo.listActiveByUserIds([...eligibleUserIds]),
-    );
-    const subsByUser = PushDispatcher.groupDeliverableByUser(subscriptions);
-    const deliveries: Array<{ subscription: PushSubscription; payload: WebPushPayload }> = [];
-    const nowMs = now.getTime();
-    this.pruneExpiredCooldowns(nowMs);
-
-    for (const userId of eligibleUserIds) {
-      const userSubs = subsByUser.get(userId);
-      if (!userSubs || userSubs.length === 0) continue;
-      const cooldownKey = `${userId}:${input.roomId}`;
-      const prevMs = this.lastRoomPushAt.get(cooldownKey);
-      const inCooldown =
-        prevMs !== undefined && nowMs - prevMs < PushDispatcher.ROOM_PUSH_COOLDOWN_MS;
-      this.lastRoomPushAt.set(cooldownKey, nowMs);
-
-      const payload: WebPushPayload = {
-        title: input.title,
-        body: input.body,
-        tag: input.tag,
-        deepLinkPath: input.deepLinkPath,
+      this.coalescer.enqueue({
+        userId: recipient.userId,
         roomId: input.roomId,
         roomPublicId: input.roomPublicId ?? null,
-        unreadCount: input.unreadCountByUser?.get(userId),
-        kind: "chat_message",
-        icon: null,
-        silent: inCooldown,
-        renotify: !inCooldown,
-      };
-      for (const subscription of userSubs) {
-        deliveries.push({ subscription, payload });
-      }
+        title: input.title,
+        body: input.body,
+        deepLinkPath: input.deepLinkPath,
+        tag: input.tag,
+        unreadCount: input.unreadCountByUser?.get(recipient.userId),
+        mobilePushDelaySeconds: prefSnapshot.notificationPrefs.mobilePushDelaySeconds,
+      });
     }
 
-    return this.deliverBatch(deliveries);
+    // 실제 HTTP 발송은 ChatPushCoalescer의 버스트·쿨다운·모바일 지연 타이머가 만료될 때 비동기로 수행됩니다.
+    return { attempted: 0, delivered: 0, expired: 0, failed: 0 };
+  }
+
+  private async deliverCoalescedChatPush(
+    request: CoalescedChatPushDeliverRequest,
+  ): Promise<void> {
+    const subscriptions = await this.tx.inReadTx(() =>
+      this.subscriptionRepo.listActiveByUserIds([request.context.userId]),
+    );
+    const deliverable = PushDispatcher.filterByTarget(subscriptions, request.target);
+    if (deliverable.length === 0) return;
+
+    const payload: WebPushPayload = {
+      title: request.payload.title,
+      body: request.payload.body,
+      tag: request.context.tag,
+      deepLinkPath: request.context.deepLinkPath,
+      roomId: request.context.roomId,
+      roomPublicId: request.context.roomPublicId ?? null,
+      unreadCount: request.context.unreadCount,
+      kind: "chat_message",
+      icon: null,
+      silent: false,
+      renotify: true,
+    };
+
+    await this.deliverBatch(deliverable.map((subscription) => ({ subscription, payload })));
   }
 
   async deliverBatch(
@@ -342,16 +360,16 @@ export class PushDispatcher {
     };
   }
 
-  private pruneExpiredCooldowns(nowMs: number): void {
-    if (this.lastRoomPushAt.size < PushDispatcher.MAX_COOLDOWN_ENTRIES) {
-      return;
-    }
-    const cutoff = nowMs - PushDispatcher.ROOM_PUSH_COOLDOWN_MS;
-    for (const [key, timestamp] of this.lastRoomPushAt.entries()) {
-      if (timestamp < cutoff) {
-        this.lastRoomPushAt.delete(key);
-      }
-    }
+  private static filterByTarget(
+    subscriptions: ReadonlyArray<PushSubscription>,
+    target: PushDeliveryTarget,
+  ): PushSubscription[] {
+    return subscriptions.filter((sub) => {
+      if (!sub.isDeliverableWebPush()) return false;
+      if (target === "desktop") return !sub.isMobileDevice();
+      if (target === "mobile") return sub.isMobileDevice();
+      return true;
+    });
   }
 
   private static groupDeliverableByUser(

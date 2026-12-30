@@ -1,4 +1,5 @@
 export type TrackedPresenceStatus = "online" | "away" | "dnd" | "offline";
+export type ClientDeviceKind = "desktop" | "mobile";
 
 export interface PresenceConnectivityEvent {
   readonly userId: string;
@@ -10,16 +11,35 @@ export interface PresencePreferenceEvent {
   readonly preferredStatus: TrackedPresenceStatus;
 }
 
+export interface ConnectionActivityState {
+  readonly userId: string;
+  readonly connectionId: string;
+  readonly deviceKind: ClientDeviceKind;
+  readonly viewingRoomId: string | null;
+  readonly active: boolean;
+  readonly lastActiveAtMs: number;
+}
+
+export interface UserRoomAcknowledgedEvent {
+  readonly userId: string;
+  readonly roomId: string;
+}
+
 type ConnectivityListener = (event: PresenceConnectivityEvent) => void;
 type PreferenceListener = (event: PresencePreferenceEvent) => void;
+type RoomAcknowledgedListener = (event: UserRoomAcknowledgedEvent) => void;
 
 const DEFAULT_OFFLINE_GRACE_MS = 6_000;
+/** 클라이언트 60초 유휴 판정 + 20초 heartbeat 지연을 흡수하는 서버 안전 만료 TTL입니다. */
+export const ACTIVITY_TTL_MS = 75_000;
 
 const connectionCounts = new Map<string, number>();
 const connectedUsers = new Set<string>();
 const offlineGraceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const activityByConnection = new Map<string, ConnectionActivityState>();
 const connectivityListeners = new Set<ConnectivityListener>();
 const preferenceListeners = new Set<PreferenceListener>();
+const roomAcknowledgedListeners = new Set<RoomAcknowledgedListener>();
 
 function emitConnectivity(event: PresenceConnectivityEvent): void {
   for (const listener of connectivityListeners) {
@@ -137,6 +157,86 @@ export function subscribePresencePreferenceChanged(listener: PreferenceListener)
   };
 }
 
+/**
+ * 연결 단위 활성/유휴 상태와 현재 열람 중인 대화방을 기록합니다.
+ * 활성 열람이 보고되면 같은 방의 대기 중인 알림 묶음·모바일 지연 타이머를 즉시 취소할 수 있도록 확인 이벤트를 발행합니다.
+ */
+export function updateConnectionActivity(params: {
+  connectionId: string;
+  userId: string;
+  deviceKind: ClientDeviceKind;
+  viewingRoomId: string | null;
+  active: boolean;
+  nowMs: number;
+}): void {
+  const normalizedRoomId = params.active ? params.viewingRoomId : null;
+  activityByConnection.set(params.connectionId, {
+    connectionId: params.connectionId,
+    userId: params.userId,
+    deviceKind: params.deviceKind,
+    viewingRoomId: normalizedRoomId,
+    active: params.active,
+    lastActiveAtMs: params.nowMs,
+  });
+  if (params.active && normalizedRoomId) {
+    emitUserRoomAcknowledged(params.userId, normalizedRoomId);
+  }
+}
+
+export function clearConnectionActivity(connectionId: string): void {
+  activityByConnection.delete(connectionId);
+}
+
+export function isUserActivelyViewingRoom(
+  userId: string,
+  roomId: string,
+  nowMs: number,
+): boolean {
+  for (const state of activityByConnection.values()) {
+    if (
+      state.userId === userId &&
+      state.active &&
+      state.viewingRoomId === roomId &&
+      nowMs - state.lastActiveAtMs <= ACTIVITY_TTL_MS
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function hasActiveDesktopClient(userId: string, nowMs: number): boolean {
+  for (const state of activityByConnection.values()) {
+    if (
+      state.userId === userId &&
+      state.deviceKind === "desktop" &&
+      state.active &&
+      nowMs - state.lastActiveAtMs <= ACTIVITY_TTL_MS
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function emitUserRoomAcknowledged(userId: string, roomId: string): void {
+  const event: UserRoomAcknowledgedEvent = { userId, roomId };
+  for (const listener of roomAcknowledgedListeners) {
+    try {
+      listener(event);
+    } catch {
+      // 개별 리스너 예외가 읽음/진입 처리 흐름을 막지 않도록 격리합니다.
+    }
+  }
+}
+
+export function subscribeUserRoomAcknowledged(listener: RoomAcknowledgedListener): () => void {
+  roomAcknowledgedListeners.add(listener);
+  return () => {
+    roomAcknowledgedListeners.delete(listener);
+  };
+}
+
 export function disposePresenceTracker(): void {
   for (const timer of offlineGraceTimers.values()) {
     clearTimeout(timer);
@@ -144,10 +244,12 @@ export function disposePresenceTracker(): void {
   offlineGraceTimers.clear();
   connectionCounts.clear();
   connectedUsers.clear();
+  activityByConnection.clear();
 }
 
 export function resetPresenceTrackerForTest(): void {
   disposePresenceTracker();
   connectivityListeners.clear();
   preferenceListeners.clear();
+  roomAcknowledgedListeners.clear();
 }

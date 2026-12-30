@@ -161,6 +161,22 @@ export class PushSubscription {
     );
   }
 
+  /**
+   * 별도 스키마 컬럼 없이 푸시 프로바이더와 기기 라벨로 모바일(워치 미러링 포함) 구독을 판별합니다.
+   */
+  isMobileDevice(): boolean {
+    if (this.provider === "fcm" || this.provider === "apns") {
+      return true;
+    }
+    const label = this.deviceLabel.toLowerCase();
+    return (
+      label.includes("android") ||
+      label.includes("ios") ||
+      label.includes("iphone") ||
+      label.includes("ipad")
+    );
+  }
+
   private assign(patch: Partial<EntityData<PushSubscription>>): void {
     Object.assign(this, patch);
   }

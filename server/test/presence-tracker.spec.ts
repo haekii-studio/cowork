@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ACTIVITY_TTL_MS,
+  clearConnectionActivity,
   emitPresencePreferenceChanged,
+  emitUserRoomAcknowledged,
+  hasActiveDesktopClient,
+  isUserActivelyViewingRoom,
   isUserConnected,
   markUserConnectionAdded,
   markUserConnectionRemoved,
@@ -8,6 +13,8 @@ import {
   resolveEffectivePresence,
   subscribePresenceConnectivity,
   subscribePresencePreferenceChanged,
+  subscribeUserRoomAcknowledged,
+  updateConnectionActivity,
 } from "../src/shared/security/presence-tracker";
 
 describe("presence-tracker", () => {
@@ -86,6 +93,69 @@ describe("presence-tracker", () => {
     expect(received).toEqual([
       { userId: "user-3", preferredStatus: "dnd" },
       { userId: "user-3", preferredStatus: "online" },
+    ]);
+  });
+
+  it("연결별 활성 열람 방과 75초 TTL, 데스크톱/모바일 구분, 방 확인 이벤트를 추적한다", () => {
+    const acked: Array<{ userId: string; roomId: string }> = [];
+    const unsubscribe = subscribeUserRoomAcknowledged((ev) => acked.push(ev));
+
+    const baseMs = 1_000_000;
+    updateConnectionActivity({
+      connectionId: "conn-desktop",
+      userId: "user-1",
+      deviceKind: "desktop",
+      viewingRoomId: "room-a",
+      active: true,
+      nowMs: baseMs,
+    });
+    updateConnectionActivity({
+      connectionId: "conn-mobile",
+      userId: "user-1",
+      deviceKind: "mobile",
+      viewingRoomId: "room-b",
+      active: true,
+      nowMs: baseMs,
+    });
+
+    expect(acked).toEqual([
+      { userId: "user-1", roomId: "room-a" },
+      { userId: "user-1", roomId: "room-b" },
+    ]);
+    expect(isUserActivelyViewingRoom("user-1", "room-a", baseMs)).toBe(true);
+    expect(isUserActivelyViewingRoom("user-1", "room-b", baseMs)).toBe(true);
+    expect(isUserActivelyViewingRoom("user-1", "room-c", baseMs)).toBe(false);
+    expect(hasActiveDesktopClient("user-1", baseMs)).toBe(true);
+
+    // 정확히 75초 TTL 경계까지는 활성, 1ms 초과 시 자동 유휴 처리
+    expect(isUserActivelyViewingRoom("user-1", "room-a", baseMs + ACTIVITY_TTL_MS)).toBe(true);
+    expect(isUserActivelyViewingRoom("user-1", "room-a", baseMs + ACTIVITY_TTL_MS + 1)).toBe(false);
+    expect(hasActiveDesktopClient("user-1", baseMs + ACTIVITY_TTL_MS + 1)).toBe(false);
+
+    // 데스크톱만 비활성 전환하면 모바일 열람은 유지되고 hasActiveDesktopClient만 false
+    updateConnectionActivity({
+      connectionId: "conn-desktop",
+      userId: "user-1",
+      deviceKind: "desktop",
+      viewingRoomId: "room-a",
+      active: false,
+      nowMs: baseMs + 1_000,
+    });
+    expect(isUserActivelyViewingRoom("user-1", "room-a", baseMs + 1_000)).toBe(false);
+    expect(isUserActivelyViewingRoom("user-1", "room-b", baseMs + 1_000)).toBe(true);
+    expect(hasActiveDesktopClient("user-1", baseMs + 1_000)).toBe(false);
+
+    // 연결 해제 시 즉시 추적에서 제거
+    clearConnectionActivity("conn-mobile");
+    expect(isUserActivelyViewingRoom("user-1", "room-b", baseMs + 1_000)).toBe(false);
+
+    emitUserRoomAcknowledged("user-1", "room-c");
+    unsubscribe();
+    emitUserRoomAcknowledged("user-1", "room-d");
+    expect(acked).toEqual([
+      { userId: "user-1", roomId: "room-a" },
+      { userId: "user-1", roomId: "room-b" },
+      { userId: "user-1", roomId: "room-c" },
     ]);
   });
 });

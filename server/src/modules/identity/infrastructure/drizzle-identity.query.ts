@@ -144,6 +144,9 @@ export class DrizzleIdentityQuery implements IdentityQuery {
         notificationPrefs: {
           ...defaults,
           ...(row?.notificationPrefsJson ?? {}),
+          mobilePushDelaySeconds: UserPreferences.normalizeMobilePushDelay(
+            row?.notificationPrefsJson?.mobilePushDelaySeconds,
+          ),
           keywords: Array.isArray(row?.notificationPrefsJson?.keywords)
             ? [...row.notificationPrefsJson.keywords]
             : [...defaults.keywords],

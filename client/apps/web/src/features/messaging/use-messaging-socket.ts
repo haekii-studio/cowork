@@ -201,5 +201,21 @@ export function useMessagingSocket({
     [sendFrame],
   );
 
-  return { status, sendTyping, sendRead };
+  const sendActivity = useCallback(
+    (payload: {
+      activeRoomId: string | null;
+      active: boolean;
+      deviceKind: "desktop" | "mobile";
+    }) => {
+      sendFrame({
+        type: "presence.activity",
+        activeRoomId: payload.activeRoomId,
+        active: payload.active,
+        deviceKind: payload.deviceKind,
+      });
+    },
+    [sendFrame],
+  );
+
+  return { status, sendTyping, sendRead, sendActivity };
 }

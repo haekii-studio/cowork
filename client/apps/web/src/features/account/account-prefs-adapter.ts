@@ -6,11 +6,18 @@ import type {
   ClockFormat,
   ComposerSendKey,
   GlobalNotifyLevel,
+  MobilePushDelaySeconds,
   TimelineDensity,
   UserPreferencesView,
 } from "@/shared/api/types";
 
-export type { GlobalNotifyLevel, ComposerSendKey, TimelineDensity, ClockFormat };
+export type {
+  GlobalNotifyLevel,
+  MobilePushDelaySeconds,
+  ComposerSendKey,
+  TimelineDensity,
+  ClockFormat,
+};
 export type AdminMessagingPolicy = Omit<AdminMessagingPolicyView, "updatedAt">;
 
 export interface StatusPresetItem {
@@ -43,6 +50,7 @@ export interface AccountNotificationPrefs {
   approvalPriorityEnabled: boolean;
   soundEnabled: boolean;
   keywords: string[];
+  mobilePushDelaySeconds: MobilePushDelaySeconds;
 }
 
 export interface AccountChatPrefs {
@@ -79,6 +87,7 @@ const DEFAULT_NOTIFY_PREFS: AccountNotificationPrefs = {
   approvalPriorityEnabled: true,
   soundEnabled: false,
   keywords: ["장애", "배포", "긴급"],
+  mobilePushDelaySeconds: 15,
 };
 
 const DEFAULT_CHAT_PREFS: AccountChatPrefs = {
@@ -112,7 +121,14 @@ export function extractProfilePrefs(data?: UserPreferencesView): AccountProfileP
 
 export function extractNotifyPrefs(data?: UserPreferencesView): AccountNotificationPrefs {
   if (!data) return DEFAULT_NOTIFY_PREFS;
-  return data.notificationPrefs;
+  const delay = data.notificationPrefs.mobilePushDelaySeconds;
+  const normalizedDelay: MobilePushDelaySeconds =
+    delay === 0 || delay === 15 || delay === 30 || delay === 60 ? delay : 15;
+  return {
+    ...DEFAULT_NOTIFY_PREFS,
+    ...data.notificationPrefs,
+    mobilePushDelaySeconds: normalizedDelay,
+  };
 }
 
 export function extractChatPrefs(data?: UserPreferencesView): AccountChatPrefs {

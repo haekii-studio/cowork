@@ -5,8 +5,13 @@ import type { TxManager } from "../src/shared/persistence/tx-manager";
 import { BusinessException } from "../src/shared/error/business-exception";
 import { DomainRuleViolation } from "../src/shared/domain/domain-rule-violation";
 import { decryptSecret, encryptSecret } from "../src/shared/security/secret-box";
+import {
+  resetPresenceTrackerForTest,
+  updateConnectionActivity,
+} from "../src/shared/security/presence-tracker";
 import type { AuthPrincipal, IdentityFacade, UserNotificationPrefsSnapshot } from "../src/modules/identity";
 import type { NotificationRepository } from "../src/modules/notifications/domain/notification/notification.repository";
+import { ChatPushCoalescer } from "../src/modules/notifications/application/push/chat-push-coalescer";
 import { PushDispatcher } from "../src/modules/notifications/application/push/push-dispatcher";
 import { PushService } from "../src/modules/notifications/application/push/push.service";
 import type {
@@ -139,6 +144,8 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
   const originalEnv = { ...process.env };
 
   afterEach(() => {
+    vi.useRealTimers();
+    resetPresenceTrackerForTest();
     process.env = { ...originalEnv };
     resetEnvCacheForTest();
   });
@@ -202,14 +209,17 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       })),
       send: vi.fn(async () => ({ ok: true as const })),
     };
+    const clock = createFakeClock();
+    const coalescer = new ChatPushCoalescer(clock);
     const dispatcher = new PushDispatcher(
       createFakeTx(),
-      createFakeClock(),
+      clock,
       configRepo,
       subRepo,
       { countUnreadForUser: async () => 0 } as unknown as NotificationRepository,
       { findUserNotificationPrefsByIds: async () => new Map() } as unknown as IdentityFacade,
       gateway,
+      coalescer,
     );
 
     const first = await dispatcher.resolveVapidCredentials();
@@ -239,14 +249,16 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       createdAt: FIXED_NOW,
       updatedAt: FIXED_NOW,
     };
+    const freshClock = createFakeClock();
     const freshDispatcher = new PushDispatcher(
       createFakeTx(),
-      createFakeClock(),
+      freshClock,
       existingConfigRepo,
       subRepo,
       { countUnreadForUser: async () => 0 } as unknown as NotificationRepository,
       { findUserNotificationPrefsByIds: async () => new Map() } as unknown as IdentityFacade,
       gateway,
+      new ChatPushCoalescer(freshClock),
     );
     const loaded = await freshDispatcher.resolveVapidCredentials();
     expect(loaded).toEqual({
@@ -258,6 +270,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
   });
 
   it("404/410 응답 시 즉시 만료, 일반 오류 시 실패 누적, 성공 시 초기화한다", async () => {
+    vi.useFakeTimers();
     process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
     process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
     process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
@@ -300,22 +313,26 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
             approvalPriorityEnabled: true,
             soundEnabled: false,
             keywords: ["장애"],
+            mobilePushDelaySeconds: 15,
           },
         },
       ],
     ]);
 
+    const clock = createFakeClock();
+    const coalescer = new ChatPushCoalescer(clock);
     const dispatcher = new PushDispatcher(
       createFakeTx(),
-      createFakeClock(),
+      clock,
       new InMemoryPushConfigRepo(),
       subRepo,
       { countUnreadForUser: async () => 3 } as unknown as NotificationRepository,
       { findUserNotificationPrefsByIds: async () => prefsMap } as unknown as IdentityFacade,
       gateway,
+      coalescer,
     );
 
-    const summary = await dispatcher.dispatchChatPush({
+    await dispatcher.dispatchChatPush({
       recipients: [{ userId: "user-1", notifyMode: "mentions" }],
       roomKind: "user_dm",
       bodyText: "안녕하세요",
@@ -324,16 +341,12 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       deepLinkPath: "/messages/abc123def456",
       roomId: "room-1",
       roomPublicId: "abc123def456",
-      tag: "cowork:msg:msg-1",
+      tag: "cowork:room:room-1",
       unreadCountByUser: new Map([["user-1", 2]]),
     });
+    await vi.advanceTimersByTimeAsync(ChatPushCoalescer.BURST_DEBOUNCE_MS);
 
-    expect(summary).toEqual({
-      attempted: 3,
-      delivered: 1,
-      expired: 1,
-      failed: 1,
-    });
+    expect(gateway.send).toHaveBeenCalledTimes(3);
     expect(subOk.status).toBe("active");
     expect(subOk.failureCount).toBe(0);
     expect(subOk.lastPushedAt).toEqual(FIXED_NOW);
@@ -348,6 +361,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
     expect(subOk.status).toBe("revoked");
     expect(subFail.status).toBe("revoked");
     expect(subGone.status).toBe("expired");
+    coalescer.onModuleDestroy();
   });
 
   it("Web Push 엔드포인트는 https 전용 · userinfo 금지 · SSRF 차단 및 동시 upsert 안전성을 보장한다", async () => {
@@ -373,14 +387,16 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
         return { ok: true as const };
       }),
     };
+    const svcClock = createFakeClock();
     const dispatcher = new PushDispatcher(
       createFakeTx(),
-      createFakeClock(),
+      svcClock,
       new InMemoryPushConfigRepo(),
       subRepo,
       { countUnreadForUser: async () => 0 } as unknown as NotificationRepository,
       { findUserNotificationPrefsByIds: async () => new Map() } as unknown as IdentityFacade,
       gateway,
+      new ChatPushCoalescer(svcClock),
     );
     const service = new PushService(createFakeTx(), createFakeClock(), subRepo, dispatcher);
     const principal: AuthPrincipal = {
@@ -453,7 +469,8 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
     }
   });
 
-  it("같은 방 연속 채팅 푸시는 10초 내 무음(silent:true, renotify:false)으로 묶고 다른 방은 즉시 울린다", async () => {
+  it("같은 방 연타는 2초 묶음·10초 쿨다운 후 Trailing 1회만 보내고 다른 방은 즉시 버스트 발송한다", async () => {
+    vi.useFakeTimers();
     process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
     process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
     process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
@@ -487,11 +504,13 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
             approvalPriorityEnabled: true,
             soundEnabled: true,
             keywords: [],
+            mobilePushDelaySeconds: 15,
           },
         },
       ],
     ]);
 
+    const coalescer = new ChatPushCoalescer(clock);
     const dispatcher = new PushDispatcher(
       createFakeTx(),
       clock,
@@ -500,6 +519,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       { countUnreadForUser: async () => 1 } as unknown as NotificationRepository,
       { findUserNotificationPrefsByIds: async () => prefsMap } as unknown as IdentityFacade,
       gateway,
+      coalescer,
     );
 
     const sendToRoom = (roomId: string, body: string) =>
@@ -515,20 +535,141 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       });
 
     await sendToRoom("room-a", "첫 메시지");
-    currentMs += 3_000;
-    await sendToRoom("room-a", "연속 메시지");
     await sendToRoom("room-b", "다른 방 메시지");
-    currentMs += 8_000; // room-a 직전 발송(3초 시점)으로부터 8초 경과 -> 아직 쿨다운
-    await sendToRoom("room-a", "아직 쿨다운");
-    currentMs += 10_000; // 10초 초과 -> 다시 울림
-    await sendToRoom("room-a", "쿨다운 해제");
+    currentMs += 2_000;
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(sentPayloads).toHaveLength(2);
 
-    expect(sentPayloads.map((p) => ({ tag: p.tag, silent: p.silent, renotify: p.renotify }))).toEqual([
-      { tag: "cowork:room:room-a", silent: false, renotify: true },
-      { tag: "cowork:room:room-a", silent: true, renotify: false },
-      { tag: "cowork:room:room-b", silent: false, renotify: true },
-      { tag: "cowork:room:room-a", silent: true, renotify: false },
-      { tag: "cowork:room:room-a", silent: false, renotify: true },
+    // 쿨다운 중 room-a 연속 메시지는 즉시 전송되지 않고 만료 시 Trailing 1회로 묶인다.
+    currentMs += 3_000;
+    await sendToRoom("room-a", "쿨다운 중 1");
+    currentMs += 2_000;
+    await sendToRoom("room-a", "쿨다운 중 2");
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(sentPayloads).toHaveLength(2);
+
+    currentMs += 5_000;
+    await vi.advanceTimersByTimeAsync(5_001);
+    expect(sentPayloads).toHaveLength(3);
+    expect(sentPayloads.map((p) => ({ tag: p.tag, silent: p.silent, renotify: p.renotify, title: p.title }))).toEqual([
+      { tag: "cowork:room:room-a", silent: false, renotify: true, title: "테스트 사용자" },
+      { tag: "cowork:room:room-b", silent: false, renotify: true, title: "테스트 사용자" },
+      { tag: "cowork:room:room-a", silent: false, renotify: true, title: "테스트 사용자 (2)" },
     ]);
+    expect(sentPayloads[2]!.body).toBe("쿨다운 중 1 / 쿨다운 중 2");
+    coalescer.onModuleDestroy();
+  });
+
+  it("PushSubscription.isMobileDevice()를 판별하고 활성 열람 시 일반 멘션은 억제·승인 요청은 즉시 발송한다", async () => {
+    process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
+    process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
+    process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
+    resetEnvCacheForTest();
+
+    const makeLabeled = (id: string, provider: "web_push" | "fcm" | "apns", deviceLabel: string) =>
+      PushSubscription.create({
+        id,
+        userId: "user-1",
+        sessionId: "sess-1",
+        provider,
+        endpoint: provider === "web_push" ? `https://push.example.test/${id}` : `${provider}-${id}`,
+        p256dh: provider === "web_push" ? "fake-p256dh" : null,
+        auth: provider === "web_push" ? "fake-auth" : null,
+        deviceLabel,
+        now: FIXED_NOW,
+      });
+
+    expect(makeLabeled("d1", "web_push", "Chrome · Windows").isMobileDevice()).toBe(false);
+    expect(makeLabeled("d2", "web_push", "Safari · macOS").isMobileDevice()).toBe(false);
+    expect(makeLabeled("m1", "web_push", "Chrome · Android").isMobileDevice()).toBe(true);
+    expect(makeLabeled("m2", "web_push", "Safari · iOS").isMobileDevice()).toBe(true);
+    expect(makeLabeled("m3", "web_push", "iPhone PWA").isMobileDevice()).toBe(true);
+    expect(makeLabeled("m4", "web_push", "iPad").isMobileDevice()).toBe(true);
+    expect(makeLabeled("m5", "fcm", "Desktop Label").isMobileDevice()).toBe(true);
+    expect(makeLabeled("m6", "apns", "Desktop Label").isMobileDevice()).toBe(true);
+
+    const subRepo = new InMemoryPushSubscriptionRepo();
+    await subRepo.save(makeLabeled("sub-pc", "web_push", "Chrome · Windows"));
+    const sentPayloads: WebPushPayload[] = [];
+    const gateway: WebPushGatewayPort = {
+      generateVapidKeys: () => ({ publicKey: "unused", privateKey: "unused" }),
+      send: vi.fn(async ({ payload }) => {
+        sentPayloads.push(payload);
+        return { ok: true as const };
+      }),
+    };
+    const prefsMap = new Map<string, UserNotificationPrefsSnapshot>([
+      [
+        "user-1",
+        {
+          timezone: "Asia/Seoul (UTC+9)",
+          notificationPrefs: {
+            globalLevel: "mentions",
+            dndEnabled: false,
+            dndStart: "19:00",
+            dndEnd: "09:00",
+            dndWeekends: false,
+            pushEnabled: true,
+            emailDigestEnabled: false,
+            approvalPriorityEnabled: true,
+            soundEnabled: false,
+            keywords: [],
+            mobilePushDelaySeconds: 15,
+          },
+        },
+      ],
+    ]);
+    const clock = createFakeClock();
+    const dispatcher = new PushDispatcher(
+      createFakeTx(),
+      clock,
+      new InMemoryPushConfigRepo(),
+      subRepo,
+      { countUnreadForUser: async () => 1 } as unknown as NotificationRepository,
+      { findUserNotificationPrefsByIds: async () => prefsMap } as unknown as IdentityFacade,
+      gateway,
+      new ChatPushCoalescer(clock),
+    );
+
+    updateConnectionActivity({
+      connectionId: "conn-1",
+      userId: "user-1",
+      deviceKind: "desktop",
+      viewingRoomId: "room-active",
+      active: true,
+      nowMs: FIXED_NOW.getTime(),
+    });
+
+    const normalMention = await dispatcher.dispatchNotificationPush({
+      items: [
+        {
+          userId: "user-1",
+          notificationId: "notif-1",
+          title: "멘션",
+          body: "확인 부탁",
+          deepLinkPath: "/messages/room-active",
+        },
+      ],
+      priority: "normal",
+      roomId: "room-active",
+    });
+    expect(normalMention.attempted).toBe(0);
+
+    const approval = await dispatcher.dispatchNotificationPush({
+      items: [
+        {
+          userId: "user-1",
+          notificationId: "notif-2",
+          title: "에이전트 쓰기 승인 요청",
+          body: "승인이 필요합니다",
+          deepLinkPath: "/messages/room-active",
+        },
+      ],
+      priority: "approval",
+      roomId: "room-active",
+    });
+    expect(approval.delivered).toBe(1);
+    expect(sentPayloads).toHaveLength(1);
+    expect(sentPayloads[0]!.title).toBe("에이전트 쓰기 승인 요청");
   });
 });

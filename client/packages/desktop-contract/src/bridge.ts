@@ -1,6 +1,7 @@
 import type {
   ConnectionCatalogDocument,
   DesktopCapabilities,
+  DesktopClearRoomNotificationsRequest,
   DesktopNotificationActivated,
   DesktopPlatformInfo,
   DesktopSetBadgeCountRequest,
@@ -57,6 +58,7 @@ export interface DesktopBridge {
   readonly notifications?: {
     show(input: DesktopShowNotificationRequest): Promise<void>;
     setBadgeCount(input: DesktopSetBadgeCountRequest): Promise<void>;
+    clearRoom?(input: DesktopClearRoomNotificationsRequest): Promise<void>;
     onActivated(listener: (payload: DesktopNotificationActivated) => void): () => void;
   };
   readonly providers: {

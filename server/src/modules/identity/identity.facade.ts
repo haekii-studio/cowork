@@ -1,8 +1,12 @@
 import type { BillingSource, PermissionKey } from "./domain/role/permission-key";
-import type { GlobalNotifyLevel, NotificationPrefs } from "./domain/preferences/user-preferences";
+import type {
+  GlobalNotifyLevel,
+  MobilePushDelaySeconds,
+  NotificationPrefs,
+} from "./domain/preferences/user-preferences";
 import type { AiQuotaStatus } from "./domain/user/ai-quota.policy";
 
-export type { GlobalNotifyLevel, NotificationPrefs };
+export type { GlobalNotifyLevel, MobilePushDelaySeconds, NotificationPrefs };
 
 export type UserRole = "owner" | "admin" | "member";
 export type ProjectVisibility = "public" | "private" | "internal";

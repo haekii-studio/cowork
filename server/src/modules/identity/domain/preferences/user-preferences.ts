@@ -19,6 +19,7 @@ export class UserPreferences {
     approvalPriorityEnabled: true,
     soundEnabled: false,
     keywords: ["장애", "배포", "긴급"],
+    mobilePushDelaySeconds: 15,
   };
   static readonly DEFAULT_CHAT_PREFS: ChatPrefs = {
     sendKey: "enter",
@@ -81,6 +82,9 @@ export class UserPreferences {
       notificationPrefs: {
         ...UserPreferences.DEFAULT_NOTIFICATION_PREFS,
         ...(row.notificationPrefs ?? {}),
+        mobilePushDelaySeconds: UserPreferences.normalizeMobilePushDelay(
+          row.notificationPrefs?.mobilePushDelaySeconds,
+        ),
         keywords: Array.isArray(row.notificationPrefs?.keywords)
           ? [...row.notificationPrefs.keywords]
           : [...UserPreferences.DEFAULT_NOTIFICATION_PREFS.keywords],
@@ -124,6 +128,12 @@ export class UserPreferences {
           ? {
               ...this.notificationPrefs,
               ...patch.notificationPrefs,
+              mobilePushDelaySeconds:
+                patch.notificationPrefs.mobilePushDelaySeconds !== undefined
+                  ? UserPreferences.normalizeMobilePushDelay(
+                      patch.notificationPrefs.mobilePushDelaySeconds,
+                    )
+                  : this.notificationPrefs.mobilePushDelaySeconds,
               keywords:
                 patch.notificationPrefs.keywords !== undefined
                   ? Array.from(
@@ -166,6 +176,13 @@ export class UserPreferences {
     });
   }
 
+  static normalizeMobilePushDelay(value: unknown): MobilePushDelaySeconds {
+    if (value === 0 || value === 15 || value === 30 || value === 60) {
+      return value;
+    }
+    return UserPreferences.DEFAULT_NOTIFICATION_PREFS.mobilePushDelaySeconds;
+  }
+
   private assign(patch: Partial<EntityData<UserPreferences>>): void {
     Object.assign(this, patch);
   }
@@ -173,6 +190,7 @@ export class UserPreferences {
 
 export type PresenceStatus = "online" | "away" | "dnd" | "offline";
 export type GlobalNotifyLevel = "all" | "mentions" | "off";
+export type MobilePushDelaySeconds = 0 | 15 | 30 | 60;
 export type ComposerSendKey = "enter" | "ctrl_enter";
 export type TimelineDensity = "comfortable" | "compact";
 export type ClockFormat = "24h" | "12h";
@@ -201,6 +219,7 @@ export interface NotificationPrefs {
   approvalPriorityEnabled: boolean;
   soundEnabled: boolean;
   keywords: string[];
+  mobilePushDelaySeconds: MobilePushDelaySeconds;
 }
 
 export interface ChatPrefs {

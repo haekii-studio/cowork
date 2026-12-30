@@ -5,6 +5,7 @@ import { withPublicIdRetry } from "../../../../shared/domain/public-id";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { emitUserRoomAcknowledged } from "../../../../shared/security/presence-tracker";
 import { ASSISTANT_FACADE_TOKEN, type AssistantFacade } from "../../../assistant";
 import {
   IDENTITY_FACADE_TOKEN,
@@ -543,6 +544,8 @@ export class RoomsService {
       const userIds = await this.roomRepo.listActiveUserIdsInRoom(room.id);
       return { resolvedRoomId: room.id, lastReadSeq: membership.lastReadSeq, memberUserIds: userIds };
     });
+
+    emitUserRoomAcknowledged(principal.userId, resolvedRoomId);
 
     this.broker.publishToUsers(memberUserIds, {
       type: "read.updated",
