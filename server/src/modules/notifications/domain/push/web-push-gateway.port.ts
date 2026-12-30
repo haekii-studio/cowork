@@ -8,6 +8,8 @@ export interface WebPushPayload {
   readonly unreadCount?: number;
   readonly kind: "chat_message" | "notification" | "test";
   readonly icon?: string | null;
+  readonly silent?: boolean;
+  readonly renotify?: boolean;
 }
 
 export interface VapidKeyPair {

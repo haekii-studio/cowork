@@ -459,7 +459,7 @@ export class BotTurnOrchestrator {
               deepLinkPath: `/messages/${roomLinkId}`,
               roomId: room.id,
               roomPublicId: room.publicId,
-              tag: `cowork:msg:${savedMessage.id}`,
+              tag: `cowork:room:${room.id}`,
             }),
           ).catch((err: unknown) => {
             this.logger.warn(

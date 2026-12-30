@@ -7,6 +7,7 @@ import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { MAIL_SENDER_TOKEN, type MailSenderPort } from "../../../../shared/mail/mail-sender.port";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import { resolveEffectivePresence } from "../../../../shared/security/presence-tracker";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { emitSessionRevoked } from "../../../../shared/security/session-revocation.bus";
 import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
@@ -835,6 +836,7 @@ export class AuthService {
         this.prefsRepo.findPresenceByUserIds([user.id]),
       ]);
       const aiUsage = AuthService.buildAiUsageView(user, usageMap.get(user.id), monthKey);
+      const rawPresence = presenceMap.get(user.id);
       const baseView = AuthService.buildEnrichedUserView({
         user,
         roles,
@@ -842,7 +844,11 @@ export class AuthService {
         activeTeams,
         activeSessionCount: sessions.length,
         aiUsage,
-        presence: presenceMap.get(user.id),
+        presence: {
+          presenceStatus: resolveEffectivePresence(user.id, rawPresence?.presenceStatus),
+          statusMessage: rawPresence?.statusMessage ?? "",
+          statusClearLabel: rawPresence?.statusClearLabel ?? "지우지 않음",
+        },
       });
 
       return {

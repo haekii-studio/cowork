@@ -28,6 +28,8 @@ interface NotificationRuntimeSyncProps {
   activeRoomId: string | null;
 }
 
+const ROOM_ALERT_COOLDOWN_MS = 10_000;
+
 function isPathnameViewingRoom(
   pathname: string,
   roomId?: string | null,
@@ -70,6 +72,7 @@ export function NotificationRuntimeSync({
   const notifyPrefsRef = useRef(notifyPrefs);
   const timezoneRef = useRef(profilePrefs.timezone);
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
+  const lastRoomAlertAtRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     roomsRef.current = rooms;
@@ -153,6 +156,13 @@ export function NotificationRuntimeSync({
             isPathnameViewingRoom(pathnameRef.current, ev.roomId, room?.publicId));
 
         if (!viewingThisRoom) {
+          const nowMs = Date.now();
+          const prevMs = lastRoomAlertAtRef.current.get(ev.roomId) ?? 0;
+          const inCooldown = nowMs - prevMs < ROOM_ALERT_COOLDOWN_MS;
+          if (evaluation.shouldNotify || evaluation.shouldPlaySound) {
+            lastRoomAlertAtRef.current.set(ev.roomId, nowMs);
+          }
+
           if (evaluation.shouldNotify && !swOwnsOsPush) {
             const title = room?.title
               ? isDirectMessage
@@ -165,16 +175,18 @@ export function NotificationRuntimeSync({
               {
                 title,
                 body,
-                tag: `cowork:msg:${ev.message.id}`,
+                tag: `cowork:room:${ev.roomId}`,
                 deepLinkPath: `/messages/${targetRoomKey}`,
-                silent: !evaluation.shouldPlaySound,
+                silent: inCooldown || !evaluation.shouldPlaySound,
+                renotify: !inCooldown,
+                bounce: !inCooldown,
               },
               (path) => {
                 void navigate({ href: sanitizeDeepLinkPath(path) });
               },
             );
           }
-          if (evaluation.shouldPlaySound) {
+          if (evaluation.shouldPlaySound && !inCooldown) {
             playNotificationChime();
           }
         }
@@ -214,6 +226,8 @@ export function NotificationRuntimeSync({
                 tag: `cowork:notif:${notice.id}`,
                 deepLinkPath: safePath,
                 silent: !evaluation.shouldPlaySound,
+                renotify: true,
+                bounce: true,
               },
               (path) => {
                 void navigate({ href: sanitizeDeepLinkPath(path) });

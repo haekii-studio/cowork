@@ -11,7 +11,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { clearActiveHostCredential } from "@/features/hosts";
 import { coworkQueryKeys } from "@/shared/api/cowork-api";
-import type { MessagingWsEvent } from "@/shared/api/types";
+import type {
+  ChatRoomDetailView,
+  ChatRoomSummaryView,
+  MessagingDirectoryView,
+  MessagingWsEvent,
+  UserView,
+} from "@/shared/api/types";
 import { useMessagingSocket, type MessagingSocketStatus } from "./use-messaging-socket";
 
 export type MessagingEventListener = (event: MessagingWsEvent) => void;
@@ -66,6 +72,51 @@ export function MessagingRealtimeProvider({
         }
         case "notification.created": {
           void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+          break;
+        }
+        case "presence.changed": {
+          queryClient.setQueryData<ChatRoomSummaryView[]>(
+            coworkQueryKeys.messagingRooms,
+            (prev) =>
+              prev?.map((room) =>
+                room.peerUserId === ev.userId
+                  ? { ...room, peerPresenceStatus: ev.presenceStatus }
+                  : room,
+              ),
+          );
+          queryClient.setQueryData<MessagingDirectoryView>(
+            coworkQueryKeys.messagingDirectory,
+            (prev) =>
+              prev
+                ? {
+                    ...prev,
+                    users: prev.users.map((u) =>
+                      u.id === ev.userId ? { ...u, presenceStatus: ev.presenceStatus } : u,
+                    ),
+                  }
+                : prev,
+          );
+          queryClient.setQueryData<UserView[]>(coworkQueryKeys.users, (prev) =>
+            prev?.map((u) =>
+              u.id === ev.userId ? { ...u, presenceStatus: ev.presenceStatus } : u,
+            ),
+          );
+          queryClient.setQueriesData<ChatRoomDetailView>(
+            { queryKey: ["messaging", "room"] },
+            (prev) => {
+              if (!prev) return prev;
+              const matchesPeer = prev.peerUserId === ev.userId;
+              const matchesMember = prev.members.some((m) => m.userId === ev.userId);
+              if (!matchesPeer && !matchesMember) return prev;
+              return {
+                ...prev,
+                ...(matchesPeer ? { peerPresenceStatus: ev.presenceStatus } : {}),
+                members: prev.members.map((m) =>
+                  m.userId === ev.userId ? { ...m, presenceStatus: ev.presenceStatus } : m,
+                ),
+              };
+            },
+          );
           break;
         }
       }

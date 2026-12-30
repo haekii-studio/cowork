@@ -19,6 +19,7 @@ import {
   registerPrivilegedSchemes,
 } from "./protocol.js";
 import { SecureCatalogStore, configureLinuxSecretStore } from "./secure-catalog.js";
+import { DesktopTrayController } from "./tray-controller.js";
 import { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
 import { attachWindowStatePersistence, loadWindowBounds } from "./window-state.js";
 import {
@@ -45,6 +46,9 @@ const MAC_TITLEBAR_HEIGHT = 36;
 // app.whenReady() 전에 반드시 동기 실행
 registerPrivilegedSchemes();
 configureLinuxSecretStore();
+if (process.platform === "win32") {
+  app.setAppUserModelId("org.haekii.cowork.desktop");
+}
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
@@ -53,6 +57,8 @@ if (!gotSingleInstanceLock) {
 
 let mainWindow: BrowserWindow | null = null;
 let notificationController: DesktopNotificationController | null = null;
+let trayController: DesktopTrayController | null = null;
+let isQuitting = false;
 
 function resolveStaticRootDir(): string {
   if (app.isPackaged) {
@@ -136,8 +142,16 @@ function createMainWindow(): BrowserWindow {
 
   win.once("ready-to-show", () => {
     win.show();
-    win.webContents.setBackgroundThrottling(true);
+    // 트레이로 숨긴 상태에서도 렌더러 WebSocket ping과 실시간 알림이 끊기지 않도록 절전 스로틀링을 끕니다.
+    win.webContents.setBackgroundThrottling(false);
     updateMacTrafficLights(win);
+  });
+
+  win.on("close", (event) => {
+    if (!isQuitting && trayController?.isActive()) {
+      event.preventDefault();
+      win.hide();
+    }
   });
 
   win.on("maximize", () => pushWindowState(win));
@@ -249,29 +263,48 @@ if (gotSingleInstanceLock) {
     if (mainWindow.isMinimized()) {
       mainWindow.restore();
     }
+    if (!mainWindow.isVisible()) {
+      mainWindow.show();
+    }
     mainWindow.focus();
   });
 
   app.whenReady().then(async () => {
     const userDataDir = app.getPath("userData");
-    if (process.platform === "darwin" && !app.isPackaged) {
-      const dockIconPath = resolveAppIconPath();
-      if (dockIconPath) {
-        app.dock?.setIcon(dockIconPath);
-      }
+    const appIconPath = resolveAppIconPath();
+    if (process.platform === "darwin" && !app.isPackaged && appIconPath) {
+      app.dock?.setIcon(appIconPath);
     }
     const catalogStore = new SecureCatalogStore(userDataDir);
     const providerStore = new ProviderStore(userDataDir);
     const processTracker = new ProcessTreeTracker();
     const hostGuard = new HostIdentityGuard();
+    trayController = new DesktopTrayController({
+      iconPath: appIconPath,
+      getMainWindow: () => mainWindow,
+      createMainWindow: () => {
+        mainWindow = createMainWindow();
+        return mainWindow;
+      },
+      onRequestQuit: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    });
+    trayController.start();
     notificationController = new DesktopNotificationController({
       getMainWindow: () => mainWindow,
+      defaultIconPath: appIconPath,
+      onBadgeCountChanged: (total) => {
+        trayController?.setUnreadCount(total);
+      },
     });
     const activeNotificationController = notificationController;
     const backgroundMonitor = new BackgroundHostMonitor({
       hostGuard,
       getMainWindow: () => mainWindow,
       appVersion: app.getVersion(),
+      iconPath: appIconPath,
       onUnreadTotalChanged: (total) => {
         activeNotificationController.setInactiveBadgeCount(total);
       },
@@ -305,6 +338,8 @@ if (gotSingleInstanceLock) {
         sendToMainWindow(DESKTOP_IPC_CHANNELS.updaterStateChanged, snapshot);
       },
       beforeQuitAndInstall: async () => {
+        isQuitting = true;
+        trayController?.dispose();
         backgroundMonitor.dispose();
         await providerRegistry.dispose();
         await processTracker.dispose();
@@ -383,6 +418,8 @@ if (gotSingleInstanceLock) {
     updater.startScheduler();
 
     app.on("before-quit", () => {
+      isQuitting = true;
+      trayController?.dispose();
       updater.dispose();
       backgroundMonitor.dispose();
       void providerRegistry.dispose().finally(() => {
@@ -393,12 +430,14 @@ if (gotSingleInstanceLock) {
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         mainWindow = createMainWindow();
+      } else if (mainWindow && !mainWindow.isVisible()) {
+        mainWindow.show();
       }
     });
   });
 
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
+    if (process.platform !== "darwin" && !trayController?.isActive()) {
       app.quit();
     }
   });

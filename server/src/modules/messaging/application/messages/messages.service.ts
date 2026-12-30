@@ -418,7 +418,7 @@ export class MessagesService {
           deepLinkPath: `/messages/${roomLinkId}`,
           roomId: resolvedRoomId,
           roomPublicId: writeResult.room.publicId,
-          tag: messageTag,
+          tag: `cowork:room:${resolvedRoomId}`,
         }),
       ).catch((err: unknown) => {
         this.logger.warn(

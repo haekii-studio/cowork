@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
+import { resolveEffectivePresence } from "../../../shared/security/presence-tracker";
 import {
   assistantMessages,
   assistantThreads,
@@ -53,7 +54,7 @@ export class DrizzleIdentityQuery implements IdentityQuery {
       avatarBgColor: row.avatarBgColor ?? null,
       avatarUrl: row.avatarUrl ?? null,
       avatarDominantColor: row.avatarDominantColor ?? null,
-      presenceStatus: presenceStatus ?? "online",
+      presenceStatus: resolveEffectivePresence(row.id, presenceStatus),
       statusMessage: statusMessage ?? "",
       statusClearLabel: statusClearLabel ?? "지우지 않음",
       role: row.role,
@@ -107,7 +108,7 @@ export class DrizzleIdentityQuery implements IdentityQuery {
         avatarBgColor: row.avatarBgColor ?? null,
         avatarUrl: row.avatarUrl ?? null,
         avatarDominantColor: row.avatarDominantColor ?? null,
-        presenceStatus: row.presenceStatus ?? "online",
+        presenceStatus: resolveEffectivePresence(row.id, row.presenceStatus),
         statusMessage: row.statusMessage ?? "",
         statusClearLabel: row.statusClearLabel ?? "지우지 않음",
       });

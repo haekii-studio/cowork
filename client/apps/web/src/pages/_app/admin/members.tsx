@@ -367,7 +367,7 @@ function AdminMembersPage() {
           ? "invited"
           : row.status === "inactive"
             ? "inactive"
-            : (row.user?.presenceStatus ?? "active"),
+            : (row.user?.presenceStatus ?? "offline"),
       statusMessage: row.user?.statusMessage || undefined,
       isSelf,
       avatarShape: row.user?.avatarMember,

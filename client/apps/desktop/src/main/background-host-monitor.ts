@@ -40,6 +40,7 @@ export class BackgroundHostMonitor {
   private readonly appVersion: string;
   private readonly onUnreadTotalChanged?: (total: number) => void;
   private readonly onNotificationShown?: () => void;
+  private readonly iconPath?: string;
   private lastUnreadTotal = 0;
   private disposed = false;
 
@@ -47,12 +48,14 @@ export class BackgroundHostMonitor {
     hostGuard: HostIdentityGuard;
     getMainWindow: () => BrowserWindow | null;
     appVersion: string;
+    iconPath?: string;
     onUnreadTotalChanged?: (total: number) => void;
     onNotificationShown?: () => void;
   }) {
     this.hostGuard = options.hostGuard;
     this.getMainWindow = options.getMainWindow;
     this.appVersion = options.appVersion;
+    this.iconPath = options.iconPath;
     this.onUnreadTotalChanged = options.onUnreadTotalChanged;
     this.onNotificationShown = options.onNotificationShown;
   }
@@ -371,6 +374,7 @@ export class BackgroundHostMonitor {
       const osNotif = new Notification({
         title: `[${profile.label}] ${title}`,
         body,
+        ...(this.iconPath ? { icon: this.iconPath } : {}),
       });
       osNotif.on("click", () => {
         const win = this.getMainWindow();

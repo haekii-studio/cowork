@@ -4,6 +4,7 @@ import { Button, Spinner } from "@haekii-studio/ui-react";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatRoomSummaryView, PublicBrandingView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
+import { PRESENCE_META } from "@/features/workspace";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
@@ -381,7 +382,11 @@ export function RoomListPane({
                             avatarUrl={room.avatarUrl}
                             dominantColor={room.avatarDominantColor}
                             size={38}
-                            presenceColor="var(--hkui-sys-color-success-fill-loud)"
+                            presenceColor={
+                              room.peerPresenceStatus && room.peerPresenceStatus !== "offline"
+                                ? PRESENCE_META[room.peerPresenceStatus].color
+                                : undefined
+                            }
                             presenceBorderColor="var(--hkui-sys-color-surface-default)"
                           />
                         )}

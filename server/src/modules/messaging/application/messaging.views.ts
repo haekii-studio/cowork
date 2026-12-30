@@ -36,6 +36,7 @@ export interface ChatRoomMemberView {
   avatarStyle?: "3d" | "2d" | "pixel" | null;
   avatarUrl: string | null;
   avatarDominantColor?: string | null;
+  presenceStatus?: "online" | "away" | "dnd" | "offline" | null;
   lastReadSeq: number;
   joinedAt: string;
 }
@@ -75,6 +76,7 @@ export interface ChatRoomSummaryView {
   lastMessagePreview: string;
   lastMessageAt: string;
   peerUserId: string | null;
+  peerPresenceStatus?: "online" | "away" | "dnd" | "offline" | null;
 }
 
 export interface ChatRoomDetailView extends ChatRoomSummaryView {
@@ -129,6 +131,7 @@ export interface ChatMessageView {
   senderAvatarStyle?: "3d" | "2d" | "pixel" | null;
   senderAvatarUrl: string | null;
   senderAvatarDominantColor?: string | null;
+  senderPresenceStatus?: "online" | "away" | "dnd" | "offline" | null;
   messageKind: ChatMessageKind;
   bodyText: string;
   bodyDoc: Record<string, unknown> | null;

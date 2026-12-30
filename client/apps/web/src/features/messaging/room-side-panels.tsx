@@ -369,7 +369,7 @@ export function ParticipantsPanel({
                       title: userDetail?.title || undefined,
                       roleLabel,
                       roleColor: m.role === "owner" ? "brand" : "neutral",
-                      status: userDetail?.presenceStatus ?? "online",
+                      status: m.presenceStatus ?? userDetail?.presenceStatus ?? "offline",
                       statusMessage: userDetail?.statusMessage || undefined,
                       isSelf,
                       avatarShape: m.avatarShape ?? userDetail?.avatarMember,

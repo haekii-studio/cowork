@@ -350,6 +350,9 @@ describe("messaging·assistant public_id 듀얼 리드 및 삭제 봇 목록 정
       publishToUsers: (_u, event) => {
         publishedEvents.push(event);
       },
+      publishToAll: (event) => {
+        publishedEvents.push(event);
+      },
       getConnectedUserCount: () => 0,
     };
     const presenter = new MessagingPresenter(identity, assistant);
@@ -645,6 +648,9 @@ describe("messaging·assistant public_id 듀얼 리드 및 삭제 봇 목록 정
         if (typeof event.roomId === "string") publishedRoomIds.push(event.roomId);
       },
       publishToUsers: (_u, event) => {
+        if (typeof event.roomId === "string") publishedRoomIds.push(event.roomId);
+      },
+      publishToAll: (event) => {
         if (typeof event.roomId === "string") publishedRoomIds.push(event.roomId);
       },
       getConnectedUserCount: () => 0,

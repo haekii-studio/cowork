@@ -113,8 +113,14 @@ function AccountNotificationsEditor({
         <DirtyActionBar dirty={isDirty} onReset={handleReset} onSave={handleSave} />
       }
     >
-      {/* 1. 전역 기본 알림 */}
-      <section aria-label="전역 기본 알림" className="flex flex-col gap-2.5">
+      {/* 1. 이 기기 푸시 · 브라우저 알림 */}
+      <PushDevicesSection pushEnabled={draft.pushEnabled} />
+
+      {/* 2. 전역 기본 알림 */}
+      <section
+        aria-label="전역 기본 알림"
+        className="border-t border-surface pt-6 flex flex-col gap-2.5"
+      >
         <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
           전역 기본 알림
         </h2>
@@ -272,9 +278,6 @@ function AccountNotificationsEditor({
           />
         </div>
       </section>
-
-      {/* 4. 이 기기 푸시 · 브라우저 알림 */}
-      <PushDevicesSection pushEnabled={draft.pushEnabled} />
 
       {/* 5. 키워드 알림 */}
       <section aria-label="키워드 알림" className="border-t border-surface pt-6 flex flex-col gap-3">

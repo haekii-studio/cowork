@@ -1492,6 +1492,7 @@ export interface ChatRoomMemberView {
   avatarStyle?: AvatarArtStyle | null;
   avatarUrl: string | null;
   avatarDominantColor?: string | null;
+  presenceStatus?: PresenceStatus | null;
   lastReadSeq: number;
   joinedAt: string;
 }
@@ -1531,6 +1532,7 @@ export interface ChatRoomSummaryView {
   lastMessagePreview: string;
   lastMessageAt: string;
   peerUserId: string | null;
+  peerPresenceStatus?: PresenceStatus | null;
 }
 
 export interface ChatMessageBookmarkView {
@@ -1617,6 +1619,7 @@ export interface ChatMessageView {
   senderAvatarStyle?: AvatarArtStyle | null;
   senderAvatarUrl: string | null;
   senderAvatarDominantColor?: string | null;
+  senderPresenceStatus?: PresenceStatus | null;
   messageKind: ChatMessageKind;
   bodyText: string;
   bodyDoc: Record<string, unknown> | null;
@@ -1720,7 +1723,8 @@ export type MessagingWsEvent =
   | { type: "approval.updated"; roomId: string; approval: ChatApprovalView }
   | { type: "schedule.updated"; roomId: string; schedule: BotScheduleView }
   | { type: "schedule.deleted"; roomId: string; scheduleId: string }
-  | { type: "notification.created"; notification: NotificationView };
+  | { type: "notification.created"; notification: NotificationView }
+  | { type: "presence.changed"; userId: string; presenceStatus: PresenceStatus };
 
 // ============================================================================
 // Cowork 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)

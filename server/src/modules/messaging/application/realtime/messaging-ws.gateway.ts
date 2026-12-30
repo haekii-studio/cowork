@@ -7,6 +7,14 @@ import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { subscribeNotificationCreated } from "../../../../shared/security/notification-event.bus";
+import {
+  disposePresenceTracker,
+  markUserConnectionAdded,
+  markUserConnectionRemoved,
+  resolveEffectivePresence,
+  subscribePresenceConnectivity,
+  subscribePresencePreferenceChanged,
+} from "../../../../shared/security/presence-tracker";
 import { subscribeSessionRevoked } from "../../../../shared/security/session-revocation.bus";
 import {
   HmacSessionSigner,
@@ -33,6 +41,8 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   private static readonly TYPING_THROTTLE_MS = 1_000;
   private static readonly TYPING_STOP_THROTTLE_MS = 250;
+  private static readonly WATCHDOG_INTERVAL_MS = 30_000;
+  private static readonly SOCKET_IDLE_TIMEOUT_MS = 75_000;
   private static readonly DESKTOP_ORIGINS = [
     "cowork://app",
     "cowork-dev://app",
@@ -41,8 +51,15 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
   ] as const;
 
   private readonly logger = new Logger(MessagingWsGateway.name);
+  private readonly activeConnections = new Map<
+    string,
+    { socket: WebSocket; lastActivityMs: number; cleanup: () => void }
+  >();
+  private watchdogTimer: ReturnType<typeof setInterval> | null = null;
   private unsubscribeSessionRevoked: (() => void) | null = null;
   private unsubscribeNotificationCreated: (() => void) | null = null;
+  private unsubscribePresenceConnectivity: (() => void) | null = null;
+  private unsubscribePresencePreference: (() => void) | null = null;
 
   constructor(
     @Inject(IDENTITY_FACADE_TOKEN) private readonly identity: IdentityFacade,
@@ -62,13 +79,70 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
         notification: event.notification,
       });
     });
+    this.unsubscribePresenceConnectivity = subscribePresenceConnectivity(
+      ({ userId, connected }) => {
+        if (!connected) {
+          this.broker.publishToAll({
+            type: "presence.changed",
+            userId,
+            presenceStatus: "offline",
+          });
+          return;
+        }
+        void this.identity
+          .findUsersByIds([userId])
+          .then((users) => {
+            const status = users.get(userId)?.presenceStatus ?? "online";
+            this.broker.publishToAll({
+              type: "presence.changed",
+              userId,
+              presenceStatus: status,
+            });
+          })
+          .catch(() => undefined);
+      },
+    );
+    this.unsubscribePresencePreference = subscribePresencePreferenceChanged(
+      ({ userId, preferredStatus }) => {
+        const effective = resolveEffectivePresence(userId, preferredStatus);
+        this.broker.publishToAll({
+          type: "presence.changed",
+          userId,
+          presenceStatus: effective,
+        });
+      },
+    );
+    this.watchdogTimer = setInterval(() => {
+      const nowMs = Date.now();
+      for (const entry of Array.from(this.activeConnections.values())) {
+        if (nowMs - entry.lastActivityMs > MessagingWsGateway.SOCKET_IDLE_TIMEOUT_MS) {
+          try {
+            entry.socket.terminate();
+          } catch {
+            // 이미 닫힌 소켓의 종료 예외는 무시합니다.
+          }
+          entry.cleanup();
+        }
+      }
+    }, MessagingWsGateway.WATCHDOG_INTERVAL_MS);
+    this.watchdogTimer.unref?.();
   }
 
   onModuleDestroy(): void {
+    if (this.watchdogTimer) {
+      clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
     this.unsubscribeSessionRevoked?.();
     this.unsubscribeSessionRevoked = null;
     this.unsubscribeNotificationCreated?.();
     this.unsubscribeNotificationCreated = null;
+    this.unsubscribePresenceConnectivity?.();
+    this.unsubscribePresenceConnectivity = null;
+    this.unsubscribePresencePreference?.();
+    this.unsubscribePresencePreference = null;
+    this.activeConnections.clear();
+    disposePresenceTracker();
   }
 
   registerRoute(fastify: FastifyInstance): void {
@@ -86,6 +160,17 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
 
         const connectionId = crypto.randomUUID();
         const typingState = { lastStartMs: 0, lastStopMs: 0 };
+        let cleanedUp = false;
+        const cleanup = () => {
+          if (cleanedUp) return;
+          cleanedUp = true;
+          this.activeConnections.delete(connectionId);
+          this.broker.unregisterConnection(principal.userId, connectionId);
+          markUserConnectionRemoved(principal.userId);
+        };
+        const connectionEntry = { socket, lastActivityMs: Date.now(), cleanup };
+        this.activeConnections.set(connectionId, connectionEntry);
+
         this.broker.registerConnection({
           connectionId,
           userId: principal.userId,
@@ -97,6 +182,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
           },
           close: (code, reason) => socket.close(code, reason),
         });
+        markUserConnectionAdded(principal.userId);
 
         socket.send(
           JSON.stringify({
@@ -106,7 +192,12 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
           }),
         );
 
+        socket.on("pong", () => {
+          connectionEntry.lastActivityMs = Date.now();
+        });
+
         socket.on("message", (raw: RawData) => {
+          connectionEntry.lastActivityMs = Date.now();
           void this.handleClientFrame(principal, socket, raw, typingState).catch((err: unknown) => {
             this.logger.warn(
               `WebSocket 프레임 처리 오류 (${connectionId}): ${err instanceof Error ? err.message : String(err)}`,
@@ -114,9 +205,6 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
           });
         });
 
-        const cleanup = () => {
-          this.broker.unregisterConnection(principal.userId, connectionId);
-        };
         socket.on("close", cleanup);
         socket.on("error", (err: Error) => {
           this.logger.debug(`WebSocket 오류 (${connectionId}): ${err.message}`);

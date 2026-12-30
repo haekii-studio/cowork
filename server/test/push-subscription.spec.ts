@@ -452,4 +452,83 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       }
     }
   });
+
+  it("같은 방 연속 채팅 푸시는 10초 내 무음(silent:true, renotify:false)으로 묶고 다른 방은 즉시 울린다", async () => {
+    process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
+    process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
+    process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
+    resetEnvCacheForTest();
+
+    let currentMs = FIXED_NOW.getTime();
+    const clock: Clock = { now: () => new Date(currentMs) };
+    const subRepo = new InMemoryPushSubscriptionRepo();
+    await subRepo.save(makeSub("sub-1", "user-1", "https://push.example.test/cooldown-1"));
+    const sentPayloads: WebPushPayload[] = [];
+    const gateway: WebPushGatewayPort = {
+      generateVapidKeys: () => ({ publicKey: "unused", privateKey: "unused" }),
+      send: vi.fn(async ({ payload }) => {
+        sentPayloads.push(payload);
+        return { ok: true as const };
+      }),
+    };
+    const prefsMap = new Map<string, UserNotificationPrefsSnapshot>([
+      [
+        "user-1",
+        {
+          timezone: "Asia/Seoul (UTC+9)",
+          notificationPrefs: {
+            globalLevel: "mentions",
+            dndEnabled: false,
+            dndStart: "19:00",
+            dndEnd: "09:00",
+            dndWeekends: false,
+            pushEnabled: true,
+            emailDigestEnabled: false,
+            approvalPriorityEnabled: true,
+            soundEnabled: true,
+            keywords: [],
+          },
+        },
+      ],
+    ]);
+
+    const dispatcher = new PushDispatcher(
+      createFakeTx(),
+      clock,
+      new InMemoryPushConfigRepo(),
+      subRepo,
+      { countUnreadForUser: async () => 1 } as unknown as NotificationRepository,
+      { findUserNotificationPrefsByIds: async () => prefsMap } as unknown as IdentityFacade,
+      gateway,
+    );
+
+    const sendToRoom = (roomId: string, body: string) =>
+      dispatcher.dispatchChatPush({
+        recipients: [{ userId: "user-1", notifyMode: "mentions" }],
+        roomKind: "user_dm",
+        bodyText: body,
+        title: "테스트 사용자",
+        body,
+        deepLinkPath: `/messages/${roomId}`,
+        roomId,
+        tag: `cowork:room:${roomId}`,
+      });
+
+    await sendToRoom("room-a", "첫 메시지");
+    currentMs += 3_000;
+    await sendToRoom("room-a", "연속 메시지");
+    await sendToRoom("room-b", "다른 방 메시지");
+    currentMs += 8_000; // room-a 직전 발송(3초 시점)으로부터 8초 경과 -> 아직 쿨다운
+    await sendToRoom("room-a", "아직 쿨다운");
+    currentMs += 10_000; // 10초 초과 -> 다시 울림
+    await sendToRoom("room-a", "쿨다운 해제");
+
+    expect(sentPayloads.map((p) => ({ tag: p.tag, silent: p.silent, renotify: p.renotify }))).toEqual([
+      { tag: "cowork:room:room-a", silent: false, renotify: true },
+      { tag: "cowork:room:room-a", silent: true, renotify: false },
+      { tag: "cowork:room:room-b", silent: false, renotify: true },
+      { tag: "cowork:room:room-a", silent: true, renotify: false },
+      { tag: "cowork:room:room-a", silent: false, renotify: true },
+    ]);
+  });
 });

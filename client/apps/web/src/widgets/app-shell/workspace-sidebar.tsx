@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button, Divider } from "@haekii-studio/ui-react";
 import { resolveRoomPref } from "@/features/messaging";
+import { PRESENCE_META } from "@/features/workspace/presence-adapter";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, ChatRoomSummaryView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
@@ -542,7 +543,11 @@ export function WorkspaceSidebar({
                           avatarUrl={room.avatarUrl}
                           dominantColor={room.avatarDominantColor}
                           size={20}
-                          presenceColor="var(--hkui-sys-color-success-fill-loud)"
+                          presenceColor={
+                            room.peerPresenceStatus && room.peerPresenceStatus !== "offline"
+                              ? PRESENCE_META[room.peerPresenceStatus].color
+                              : undefined
+                          }
                           presenceBorderColor="var(--hkui-sys-color-surface-lowered)"
                         />
                       )}
