@@ -1,6 +1,6 @@
 # 인앱 플랫폼 및 파운데이션 설계
 
-- **관련 ADR**: [0007-in-app-platform-and-foundation.md](../../adr/0007-in-app-platform-and-foundation.md)
+- **관련 ADR**: [0007-in-app-platform-and-foundation.md](../../adr/0007-in-app-platform-and-foundation.md), [0017-in-app-browser-permissions.md](../../adr/0017-in-app-browser-permissions.md)
 - **관련 명세**: [spec.md](spec.md)
 
 ## 1. 데이터베이스 마이그레이션 설계 (`server/drizzle/0008_foundation_in_app_platform.sql`)
@@ -38,6 +38,7 @@
   - `auth_mode text NOT NULL DEFAULT 'none' CHECK (auth_mode IN ('none', 'oauth'))`
   - `oauth_client_id text` (느슨한 값 참조, `auth_mode = 'oauth'`일 때만 설정)
   - `requested_scopes text[] NOT NULL DEFAULT '{}'`
+  - `browser_permissions text[] NOT NULL DEFAULT '{}'` (`0026`에서 추가, 허용 값 `microphone`, 빈 배열이면 기기 권한 없음)
   - `allowed_group_ids uuid[] NOT NULL DEFAULT '{}'` (빈 배열이면 전 직원 허용)
 - `app_installations`:
   - `id uuid PK`, `catalog_item_id uuid NOT NULL REFERENCES catalog_items(id) ON DELETE CASCADE`, `scope text NOT NULL CHECK (scope IN ('org', 'personal'))`, `user_id uuid REFERENCES users(id) ON DELETE CASCADE`, `pinned boolean NOT NULL DEFAULT false`, `installed_at timestamptz NOT NULL DEFAULT now()`
@@ -107,6 +108,7 @@ assistant (후순위)                                                     → id
 
 1. **App Host (`web/src/pages/_app/apps/$slug.tsx`)**:
    - 샌드박스 iframe(`allow-scripts allow-forms allow-same-origin allow-popups allow-downloads`) + `postMessage` 브리지 컨트롤러 + 1클릭 **OAuth 동의 시트(Haekii UI `ModalDialog`)**.
+   - 승인된 `browserPermissions`만 iframe `allow` 속성으로 위임합니다. Origin을 적지 않아 `src` Origin에만 적용되며, 대기 중인 `pendingManifest` 값과 `adminUrl` 화면에는 적용하지 않습니다.
    - 모바일: 상단 글래스 `← 뒤로 / 앱 이름 / ⋯(새로고침 · 새 창 · 권한 해제)` 헤더 + 전체 화면 실행.
 2. **통합 알림함**:
    - 헤더·모바일 알림 벨 + 안 읽은 카운트 배지 + 알림 클릭 시 `deepLinkPath`로 `/apps/:slug` 즉시 이동.

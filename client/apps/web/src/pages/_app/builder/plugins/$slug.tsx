@@ -37,6 +37,7 @@ import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
   AppAuthMode,
+  AppBrowserPermission,
   AppCapability,
   CatalogItemDetail,
   CatalogItemType,
@@ -46,6 +47,7 @@ import type {
   PluginDetailView,
   PluginPermissionMode,
 } from "@/shared/api/types";
+import { APP_BROWSER_PERMISSION_LIST } from "@/shared/lib/app-browser-permissions";
 import { OAUTH_SCOPE_LIST } from "@/shared/lib/oauth-scopes";
 import { hasPermission } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
@@ -104,6 +106,7 @@ interface BuilderPluginDraft {
   authMode: AppAuthMode;
   allowedOriginsText: string;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   allowedRoleIds: string[];
   // MCP catalog fields
   mcpTransport: "http" | "sse";
@@ -153,6 +156,7 @@ function buildInitialDraft(
     authMode: plugin.authMode ?? "none",
     allowedOriginsText: plugin.allowedOrigins.join("\n"),
     requestedScopes: [...plugin.requestedScopes],
+    browserPermissions: [...plugin.browserPermissions],
     allowedRoleIds: [...plugin.allowedRoleIds],
     mcpTransport: extractMcpTransportFromSpec(spec),
     mcpEndpointUrl,
@@ -165,6 +169,7 @@ function serializeDraft(d: BuilderPluginDraft): string {
   return JSON.stringify({
     ...d,
     requestedScopes: [...d.requestedScopes].sort(),
+    browserPermissions: [...d.browserPermissions].sort(),
     allowedRoleIds: [...d.allowedRoleIds].sort(),
   });
 }
@@ -351,6 +356,7 @@ function BuilderPluginDetailContent({
             draft.authMode === "oauth"
               ? draft.requestedScopes.filter((scope) => APP_OAUTH_SCOPES.has(scope))
               : [],
+          browserPermissions: draft.browserPermissions,
           allowedRoleIds: draft.allowedRoleIds,
           contentBody: draft.skillEnabled ? draft.contentBody : undefined,
         });
@@ -574,6 +580,14 @@ function BuilderPluginDetailContent({
     if (checked) set.add(scope);
     else set.delete(scope);
     patchDraft({ requestedScopes: Array.from(set) });
+  };
+
+  const toggleBrowserPermission = (permission: AppBrowserPermission, checked: boolean) => {
+    if (!draft) return;
+    const set = new Set(draft.browserPermissions);
+    if (checked) set.add(permission);
+    else set.delete(permission);
+    patchDraft({ browserPermissions: Array.from(set) });
   };
 
   const toggleRole = (roleId: string, checked: boolean) => {
@@ -1220,7 +1234,7 @@ function BuilderPluginDetailContent({
                             <p className="m-0 text-[12.5px]">
                               {plugin.pendingManifest.reasons.length > 0
                                 ? plugin.pendingManifest.reasons.join(" · ")
-                                : "Origin 또는 OAuth 스코프 변경이 감지되었습니다."}
+                                : "Origin, OAuth 스코프 또는 기기 권한 변경이 감지되었습니다."}
                             </p>
                             <div className="flex items-center gap-2 flex-wrap">
                               <Button
@@ -1316,6 +1330,34 @@ function BuilderPluginDetailContent({
                           </div>
                         </div>
                       ) : null}
+
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[12.5px] font-medium text-normal">기기 권한</span>
+                        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
+                          {APP_BROWSER_PERMISSION_LIST.map((item) => (
+                            <label
+                              key={item.permission}
+                              className="py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[13px] font-medium text-normal m-0">
+                                  {item.label}
+                                </p>
+                                <p className="text-[12px] text-quiet m-0 mt-0.5">
+                                  {item.description}
+                                </p>
+                              </div>
+                              <Checkbox
+                                disabled={!canSave}
+                                checked={draft.browserPermissions.includes(item.permission)}
+                                onChange={(e) =>
+                                  toggleBrowserPermission(item.permission, e.target.checked)
+                                }
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
 
                       {rolesQuery.data && rolesQuery.data.length > 0 ? (
                         <div className="flex flex-col gap-2">

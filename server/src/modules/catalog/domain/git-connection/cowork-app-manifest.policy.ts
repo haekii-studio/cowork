@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import { ALL_OAUTH_SCOPES, type OAuthScope } from "../../../identity";
-import type { AppAuthMode, AppCapability, AppManifest } from "../app/app-manifest";
+import type {
+  AppAuthMode,
+  AppBrowserPermission,
+  AppCapability,
+  AppManifest,
+} from "../app/app-manifest";
 import type { GitProvider } from "./git-connection";
 
 export interface ParsedCoworkAppManifest {
@@ -19,6 +24,7 @@ export interface ParsedCoworkAppManifest {
   redirectUris: string[];
   authMode: AppAuthMode;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   capabilities: AppCapability[];
   tags: string[];
   sourcePath: string;
@@ -26,6 +32,10 @@ export interface ParsedCoworkAppManifest {
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VALID_CAPABILITIES = new Set<AppCapability>(["ui", "mcp", "a2ui", "skill"]);
+const VALID_BROWSER_PERMISSIONS = new Set<string>(["microphone"] satisfies AppBrowserPermission[]);
+const BROWSER_PERMISSION_LABELS: Record<AppBrowserPermission, string> = {
+  microphone: "마이크",
+};
 const VALID_SCOPES = new Set<string>(ALL_OAUTH_SCOPES);
 
 function parseHttpUrlStrict(raw: unknown, field: string, sourcePath: string): URL {
@@ -128,6 +138,15 @@ export function parseCoworkAppJson(rawJson: string, sourcePath: string): ParsedC
     requestedScopes.push("identity:read");
   }
 
+  const browserPermissions = Array.from(
+    new Set(
+      (Array.isArray(record.browserPermissions) ? record.browserPermissions : []).filter(
+        (p): p is AppBrowserPermission =>
+          typeof p === "string" && VALID_BROWSER_PERMISSIONS.has(p),
+      ),
+    ),
+  );
+
   const rawCaps = (Array.isArray(record.capabilities) ? record.capabilities : []).filter(
     (c): c is AppCapability =>
       typeof c === "string" && VALID_CAPABILITIES.has(c as AppCapability),
@@ -162,6 +181,7 @@ export function parseCoworkAppJson(rawJson: string, sourcePath: string): ParsedC
     redirectUris: Array.from(new Set(redirectUris)),
     authMode,
     requestedScopes,
+    browserPermissions,
     capabilities: Array.from(capSet),
     tags,
     sourcePath,
@@ -178,17 +198,29 @@ function originOf(url: string | null): string | null {
 }
 
 /**
- * 이미 승인·설치된 인앱에 대해 Git 푸시로 전달된 새 cowork-app.json이 보안 경계(스코프 증가 또는 Origin 변경)를 넘는지 판정합니다.
+ * 이미 승인·설치된 인앱에 대해 Git 푸시로 전달된 새 cowork-app.json이 보안 경계(스코프 · 기기 권한 증가 또는 Origin 변경)를 넘는지 판정합니다.
  * 빈 배열이 아니면 자동 반영을 차단하고 관리자 재승인 대기로 전환해야 합니다.
  */
 export function detectAppSecurityEscalation(
   current: Pick<
     AppManifest,
-    "launchUrl" | "adminUrl" | "mcpUrl" | "allowedOrigins" | "authMode" | "requestedScopes"
+    | "launchUrl"
+    | "adminUrl"
+    | "mcpUrl"
+    | "allowedOrigins"
+    | "authMode"
+    | "requestedScopes"
+    | "browserPermissions"
   >,
   incoming: Pick<
     ParsedCoworkAppManifest,
-    "launchUrl" | "adminUrl" | "mcpUrl" | "allowedOrigins" | "authMode" | "requestedScopes"
+    | "launchUrl"
+    | "adminUrl"
+    | "mcpUrl"
+    | "allowedOrigins"
+    | "authMode"
+    | "requestedScopes"
+    | "browserPermissions"
   >,
 ): string[] {
   const reasons: string[] = [];
@@ -231,6 +263,14 @@ export function detectAppSecurityEscalation(
   const addedScopes = incoming.requestedScopes.filter((s) => !currentScopeSet.has(s));
   if (addedScopes.length > 0) {
     reasons.push(`요청 OAuth 스코프가 추가되었습니다 (${addedScopes.join(", ")}).`);
+  }
+
+  const currentPermissionSet = new Set<string>(current.browserPermissions);
+  const addedPermissions = incoming.browserPermissions.filter((p) => !currentPermissionSet.has(p));
+  if (addedPermissions.length > 0) {
+    reasons.push(
+      `기기 권한이 추가되었습니다 (${addedPermissions.map((p) => BROWSER_PERMISSION_LABELS[p]).join(", ")}).`,
+    );
   }
 
   return reasons;

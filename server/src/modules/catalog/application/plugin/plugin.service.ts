@@ -331,6 +331,7 @@ export class PluginService {
             authMode: body.authMode,
             capabilities: nextCapabilities,
             requestedScopes: body.requestedScopes,
+            browserPermissions: body.browserPermissions,
             allowedGroupIds: body.allowedRoleIds,
           },
           now,
@@ -484,6 +485,7 @@ export class PluginService {
         itemType: plugin.itemType,
         canonicalKey: plugin.canonicalKey,
         capabilities: plugin.capabilities,
+        browserPermissions: plugin.browserPermissions,
       },
     });
 
@@ -1402,12 +1404,14 @@ export class PluginService {
       summary.installStatus,
     );
     const requestedScopes = manifest ? [...manifest.requestedScopes] : [];
+    const browserPermissions = manifest ? [...manifest.browserPermissions] : [];
     const allowedRoleIds = manifest ? [...manifest.allowedGroupIds] : [];
     const hasAccount =
       manifest?.authMode === "oauth" ||
       Boolean(manifest?.oauthClientId) ||
       requestedScopes.length > 0;
-    const hasPermissions = requestedScopes.length > 0 || allowedRoleIds.length > 0;
+    const hasPermissions =
+      requestedScopes.length > 0 || browserPermissions.length > 0 || allowedRoleIds.length > 0;
 
     return {
       ...summary,
@@ -1420,6 +1424,7 @@ export class PluginService {
       allowedOrigins: manifest ? [...manifest.allowedOrigins] : [],
       oauthClientId: manifest?.oauthClientId ?? null,
       requestedScopes,
+      browserPermissions,
       allowedRoleIds,
       pendingManifest: manifest?.pendingManifestJson
         ? structuredClone(manifest.pendingManifestJson)

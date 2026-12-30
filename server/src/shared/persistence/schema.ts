@@ -1309,6 +1309,7 @@ export const appManifests = pgTable("app_manifests", {
   authMode: text("auth_mode").notNull().default("none").$type<"none" | "oauth">(),
   oauthClientId: text("oauth_client_id"),
   requestedScopes: text("requested_scopes").array().notNull().default(sql`'{}'::text[]`),
+  browserPermissions: text("browser_permissions").array().notNull().default(sql`'{}'::text[]`),
   allowedGroupIds: uuid("allowed_group_ids").array().notNull().default(sql`'{}'::uuid[]`),
   allowedRoleIds: uuid("allowed_role_ids").array().notNull().default(sql`'{}'::uuid[]`),
   capabilities: text("capabilities")

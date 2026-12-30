@@ -4,6 +4,7 @@ import { incomingSkillFileSchema } from "../item/catalog-item.requests";
 
 const appAuthModeSchema = z.enum(["none", "oauth"]);
 const appCapabilitySchema = z.enum(["ui", "mcp", "a2ui", "skill"]);
+const appBrowserPermissionSchema = z.enum(["microphone"]);
 const oauthScopeSchema = z.enum([
   "identity:read",
   "org:read",
@@ -46,6 +47,7 @@ const registerAppSchema = z.object({
   authMode: appAuthModeSchema.default("none"),
   capabilities: z.array(appCapabilitySchema).max(4).optional(),
   requestedScopes: z.array(oauthScopeSchema).max(20).optional(),
+  browserPermissions: z.array(appBrowserPermissionSchema).max(1).optional(),
   allowedRoleIds: z.array(z.string().uuid()).max(50).optional(),
   /** @deprecated allowedRoleIds 별칭입니다. */
   allowedGroupIds: z.array(z.string().uuid()).max(50).optional(),

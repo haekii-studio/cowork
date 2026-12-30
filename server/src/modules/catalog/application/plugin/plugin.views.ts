@@ -13,7 +13,11 @@ import type {
   PluginCreatorSummary,
   PluginInstallStatus,
 } from "../../catalog.facade";
-import type { AppAuthMode, PendingAppManifestUpdate } from "../../domain/app/app-manifest";
+import type {
+  AppAuthMode,
+  AppBrowserPermission,
+  PendingAppManifestUpdate,
+} from "../../domain/app/app-manifest";
 
 export interface PluginConnectionSummaryView {
   connected: boolean;
@@ -86,6 +90,7 @@ export interface PluginDetailView extends PluginSummaryView {
   allowedOrigins: string[];
   oauthClientId: string | null;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   allowedRoleIds: string[];
   pendingManifest: PendingAppManifestUpdate | null;
   hasAccount: boolean;

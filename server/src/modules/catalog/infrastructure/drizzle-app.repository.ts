@@ -12,6 +12,7 @@ import type { OAuthScope } from "../../identity";
 import { AppInstallation, type AppInstallScope } from "../domain/app/app-installation";
 import {
   AppManifest,
+  type AppBrowserPermission,
   type AppCapability,
   type PendingAppManifestUpdate,
 } from "../domain/app/app-manifest";
@@ -112,6 +113,7 @@ export class DrizzleAppRepository implements AppRepository {
         authMode: manifest.authMode,
         oauthClientId: manifest.oauthClientId,
         requestedScopes: [...manifest.requestedScopes],
+        browserPermissions: [...manifest.browserPermissions],
         allowedGroupIds: [...manifest.allowedGroupIds],
         allowedRoleIds: [...manifest.allowedGroupIds],
         capabilities: [...manifest.capabilities],
@@ -133,6 +135,7 @@ export class DrizzleAppRepository implements AppRepository {
           authMode: manifest.authMode,
           oauthClientId: manifest.oauthClientId,
           requestedScopes: [...manifest.requestedScopes],
+          browserPermissions: [...manifest.browserPermissions],
           allowedGroupIds: [...manifest.allowedGroupIds],
           allowedRoleIds: [...manifest.allowedGroupIds],
           capabilities: [...manifest.capabilities],
@@ -326,20 +329,29 @@ export class DrizzleAppRepository implements AppRepository {
       authMode: row.authMode,
       oauthClientId: row.oauthClientId,
       requestedScopes: (row.requestedScopes ?? []) as OAuthScope[],
+      browserPermissions: (row.browserPermissions ?? []) as AppBrowserPermission[],
       allowedGroupIds:
         row.allowedRoleIds && row.allowedRoleIds.length > 0
           ? row.allowedRoleIds
           : (row.allowedGroupIds ?? []),
       capabilities: ((row.capabilities ?? ["ui"]) as AppCapability[]),
       approvalStatus: row.approvalStatus ?? "approved",
-      pendingManifestJson:
-        (row.pendingManifestJson as unknown as PendingAppManifestUpdate | null) ?? null,
+      pendingManifestJson: DrizzleAppRepository.toPendingManifest(row.pendingManifestJson),
       sourceRepoId: row.sourceRepoId ?? null,
       sourcePath: row.sourcePath ?? null,
       sourceDisconnected: Boolean(row.sourceDisconnected),
       sourceDisconnectedReason: row.sourceDisconnectedReason ?? null,
       updatedAt: row.updatedAt,
     });
+  }
+
+  private static toPendingManifest(
+    json: Record<string, unknown> | null,
+  ): PendingAppManifestUpdate | null {
+    if (!json) return null;
+    const pending = json as unknown as PendingAppManifestUpdate;
+    // 0026 마이그레이션 이전에 저장된 대기 JSON에는 browserPermissions 키가 없습니다.
+    return { ...pending, browserPermissions: pending.browserPermissions ?? [] };
   }
 
   private static toInstallation(row: typeof appInstallations.$inferSelect): AppInstallation {

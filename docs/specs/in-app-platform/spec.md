@@ -1,6 +1,6 @@
 # 인앱 플랫폼 및 파운데이션 명세 (Use-Case 3.0)
 
-- **관련 ADR**: [0007-in-app-platform-and-foundation.md](../../adr/0007-in-app-platform-and-foundation.md)
+- **관련 ADR**: [0007-in-app-platform-and-foundation.md](../../adr/0007-in-app-platform-and-foundation.md), [0017-in-app-browser-permissions.md](../../adr/0017-in-app-browser-permissions.md)
 
 ## 목표
 
@@ -26,15 +26,18 @@ Cowork 자체 호스팅 인스턴스에 **최소 파운데이션(사용자·초�
 
 1. 운영자 또는 빌더가 마켓스토어(`/catalog`)에서 `app` 유형 항목을 등록한다.
    - 필수: `slug`, `title`, `launchUrl`, `allowedOrigins`, `authMode` (`none` | `oauth`)
-   - 선택: `adminUrl`, `mcpUrl`, 요청 스코프(`scopes[]`), 접근 허용 그룹(`allowedGroupIds[]`)
+   - 선택: `adminUrl`, `mcpUrl`, 요청 스코프(`scopes[]`), 접근 허용 그룹(`allowedGroupIds[]`), 기기 권한(`browserPermissions[]`, 현재 `microphone`만 지원)
 2. `authMode = 'oauth'`인 경우 Cowork이 `oauth_clients` 레코드를 생성하고 `clientId`와 1회용 `clientSecret`을 발급한다.
 3. 운영자가 조직 기본 설치(`scope = 'org'`)로 설정하거나, 직원이 개인 설치·핀 고정(`scope = 'personal'`)을 하면 사이드바 및 모바일 바텀 바에 앱이 나타난다.
 4. `allowedGroupIds`가 지정된 인앱은 해당 그룹 소속 사용자와 운영자에게만 노출·실행된다.
+5. 기기 권한은 선언한 앱에만 적용한다. 기존 앱과 선언하지 않은 앱은 마이크를 쓸 수 없다. 승인 권한자가 앱 설정에서 켜고 끌 수 있다.
+6. 매니페스트 변경에서 기기 권한이 추가되면 스코프 증가와 같이 재승인 대상으로 판정한다. 재승인 전에는 이전에 승인된 권한만 유지한다.
 
 ### UC-03. 인앱 실행 셸 및 Discord 스타일 1클릭 권한 동의 (OAuth 2.0 + PKCE)
 
 1. 사용자가 설치된 인앱(`/apps/:slug`)을 열면 Cowork App Host가 샌드박스 iframe으로 `launchUrl`을 로드하고 현재 테마(`light`/`dark`)를 Bridge로 전달한다.
 2. `authMode = 'none'` 인앱은 추가 절차 없이 즉시 사용 가능하다.
+   - 마이크를 선언한 앱이면 실행 화면에만 마이크를 위임한다. 실제 사용 전에는 브라우저가 사용자에게 다시 확인한다. `adminUrl` 관리 화면에는 위임하지 않는다.
 3. `authMode = 'oauth'` 인앱이 Bridge SDK로 `authorize({ clientId, scopes, codeChallenge })`를 호출한다.
 4. Cowork은 `(user_id, client_id)`의 활성 `oauth_grants`가 없으면 네이티브 **권한 동의 시트**를 표시한다. 이미 동일 스코프에 동의했다면 시트를 생략한다.
 5. 사용자가 **허용하기**를 누르면 Cowork 서버가 60초 유효 `authorization_code`를 발급하고 `postMessage`로 인앱에 전달한다.

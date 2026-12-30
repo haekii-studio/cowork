@@ -69,6 +69,7 @@ export const COWORK_ICONS = {
   menu: "hamburger-menu",
   "menu-dots": "menu-dots",
   "menu-dots-vertical": "menu-dots-vertical",
+  microphone: "microphone",
   monitor: "monitor",
   palette: "palette",
   paperclip: "paperclip",

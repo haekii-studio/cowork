@@ -4,6 +4,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner } from "@haekii-studio/ui-react";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
+  buildAppIframeAllow,
   buildAppIframeSrc,
   createPreviewConsent,
   safeGetHostname,
@@ -292,6 +293,7 @@ function ExternalAppFullbleedPage() {
             title={app.title}
             className="w-full h-full border-0 bg-surface"
             sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
+            allow={buildAppIframeAllow(app.browserPermissions)}
             referrerPolicy="strict-origin-when-cross-origin"
           />
         )}

@@ -149,6 +149,7 @@ export class AppService {
         authMode: body.authMode,
         capabilities: derivedCaps,
         requestedScopes: body.requestedScopes ?? [],
+        browserPermissions: body.browserPermissions ?? [],
         allowedGroupIds: body.allowedRoleIds ?? body.allowedGroupIds ?? [],
         approvalStatus: "approved",
         now,
@@ -209,6 +210,7 @@ export class AppService {
       targetId: result.app.id,
       metadata: {
         authMode: result.app.authMode,
+        browserPermissions: result.app.browserPermissions,
         launchUrl: result.app.launchUrl,
         hasAdminUrl: Boolean(result.app.adminUrl),
       },
@@ -261,6 +263,7 @@ export class AppService {
           authMode: body.authMode,
           capabilities: nextCapabilities,
           requestedScopes: body.requestedScopes,
+          browserPermissions: body.browserPermissions,
           allowedGroupIds: body.allowedRoleIds ?? body.allowedGroupIds,
         },
         now,
@@ -363,6 +366,7 @@ export class AppService {
       targetId: result.app.id,
       metadata: {
         authMode: result.app.authMode,
+        browserPermissions: result.app.browserPermissions,
         launchUrl: result.app.launchUrl,
       },
     });
@@ -372,7 +376,7 @@ export class AppService {
 
   /**
    * Git에서 자동 감지된 미설치 앱(pending_install)을 설치·SSO 활성화하거나,
-   * 스코프/Origin 변경으로 멈춘 재승인 대기 앱(pending_reapproval)을 승인·반영합니다.
+   * 스코프/기기 권한/Origin 변경으로 멈춘 재승인 대기 앱(pending_reapproval)을 승인·반영합니다.
    */
   async approveApp(
     principal: AuthPrincipal,
@@ -503,6 +507,7 @@ export class AppService {
       targetId: result.app.id,
       metadata: {
         authMode: result.app.authMode,
+        browserPermissions: result.app.browserPermissions,
         requestedScopes: result.app.requestedScopes,
       },
     });
@@ -885,6 +890,7 @@ export class AppService {
       sourceDisconnected: record.manifest.sourceDisconnected,
       sourceDisconnectedReason: record.manifest.sourceDisconnectedReason,
       requestedScopes: [...record.manifest.requestedScopes],
+      browserPermissions: [...record.manifest.browserPermissions],
       allowedRoleIds: [...record.manifest.allowedGroupIds],
       allowedGroupIds: [...record.manifest.allowedGroupIds],
       installedScopes,
