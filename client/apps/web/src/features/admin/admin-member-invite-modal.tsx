@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Combobox, Select, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Combobox, Field, Select, useToast } from "@haekii-studio/ui-react";
 import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
@@ -224,7 +224,7 @@ export function AdminMemberInviteModal({
   };
 
   const content = (
-    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+    <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
         <header className="cowork-mobile-bar border-b border-surface/70">
           <div className="cowork-mobile-bar-left min-w-0">
@@ -271,26 +271,26 @@ export function AdminMemberInviteModal({
         }
       >
         {errorMessage ? (
-          <div
-            role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
-          >
-            {errorMessage}
-          </div>
+          <Callout color="danger" size="s" role="alert">
+            <p className="m-0">{errorMessage}</p>
+          </Callout>
         ) : null}
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="cowork-invite-email-input" className="text-[13px] font-medium text-normal">
-            이메일
+            이메일 <span className="text-danger" aria-hidden="true">*</span>
           </label>
           <div
             onClick={() => emailInputRef.current?.focus()}
-            className="min-h-[44px] px-2.5 py-2 rounded-field bg-surface-raised border border-surface/85 hover:border-quiet/40 flex flex-wrap items-center gap-1.5 focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20 focus-within:bg-surface transition-colors cursor-text"
+            data-invalid={errorMessage ? "" : undefined}
+            className={`min-h-[calc(2rem*var(--hkui-sys-scale-field))] px-2 py-0.5 rounded-field bg-surface-raised border hover:border-quiet/40 flex flex-wrap items-center gap-1 focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20 focus-within:bg-surface transition-colors cursor-text ${
+              errorMessage ? "border-danger" : "border-surface/85"
+            }`}
           >
             {chips.map((chip) => (
               <span
                 key={chip}
-                className="inline-flex items-center gap-1.5 h-7 pl-2.5 pr-1.5 rounded-selector bg-surface border border-surface text-[12.5px] text-normal"
+                className="inline-flex items-center gap-1 h-[calc(2rem*var(--hkui-sys-scale-field)-8px)] pl-2 pr-1 rounded-selector bg-surface border border-surface text-[12px] text-normal"
               >
                 <span className="truncate max-w-[200px]">{chip}</span>
                 <button
@@ -312,8 +312,11 @@ export function AdminMemberInviteModal({
               id="cowork-invite-email-input"
               type="email"
               inputMode="email"
+              required
+              aria-required="true"
+              aria-invalid={errorMessage ? true : undefined}
               autoFocus={!isMobile}
-              placeholder="이메일 입력 후 Enter"
+              placeholder="name@company.com (Enter 추가)"
               value={inputValue}
               onChange={(e) => {
                 setInputValue(e.target.value);
@@ -325,16 +328,16 @@ export function AdminMemberInviteModal({
                   commitChip(inputValue);
                 }
               }}
-              className="flex-1 min-w-[130px] h-7 bg-transparent border-0 p-0 text-[13.5px] text-normal placeholder:text-quiet focus:outline-none"
+              className="flex-1 min-w-[130px] h-[calc(2rem*var(--hkui-sys-scale-field)-6px)] bg-transparent border-0 p-0 text-[13px] text-normal placeholder:text-quiet focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
-          <label className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[13px] font-medium text-normal">역할</span>
+          <Field label="역할" required>
             <Select
               value={resolvedRoleId}
+              required
               onChange={(e) => {
                 setSelectedRoleId(e.target.value);
                 setCopiedUrl(null);
@@ -350,16 +353,11 @@ export function AdminMemberInviteModal({
                 ))
               )}
             </Select>
-          </label>
+          </Field>
 
-          <div className="flex flex-col gap-1.5 min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="text-[13px] font-medium text-normal">팀</span>
-              <span className="text-[11px] text-quiet">선택</span>
-            </div>
+          <Field label="팀">
             <Combobox
               key={open ? "invite-team-open" : "invite-team-closed"}
-              label="팀"
               placeholder="미지정 · 팀 검색"
               value={selectedTeamId || null}
               options={buildTeamComboboxOptions({
@@ -369,7 +367,7 @@ export function AdminMemberInviteModal({
               })}
               onValueChange={(next) => setSelectedTeamId(normalizeComboboxOptionalValue(next))}
             />
-          </div>
+          </Field>
         </div>
 
         <div className="border-t border-surface pt-3 md:pt-3.5">

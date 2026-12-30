@@ -838,6 +838,7 @@ function BuilderSourcesPage() {
 
                 {canManage ? (
                   <form
+                    noValidate
                     className="flex flex-col sm:flex-row sm:items-center gap-2"
                     onSubmit={(e) => {
                       e.preventDefault();

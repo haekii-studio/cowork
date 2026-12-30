@@ -159,7 +159,7 @@ function KnowledgeEntityFormInner({
   const domainMeta = KNOWLEDGE_DOMAIN_MAP.get(domainGroup);
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0 max-h-[88dvh]">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col h-full min-h-0 max-h-[88dvh]">
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-surface shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="m-0 text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal truncate">
@@ -197,7 +197,7 @@ function KnowledgeEntityFormInner({
         ) : null}
 
         {formError ? (
-          <Callout color="danger" size="s">
+          <Callout color="danger" size="s" role="alert">
             <p className="m-0 text-[13px]">{formError}</p>
           </Callout>
         ) : null}
@@ -258,7 +258,7 @@ function KnowledgeEntityFormInner({
           <Textarea
             variant="filled"
             rows={2}
-            placeholder="항목의 역할이나 핵심 기준을 짧게 적어 주세요."
+            placeholder="항목 역할·핵심 기준"
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
           />

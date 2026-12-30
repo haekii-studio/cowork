@@ -132,7 +132,7 @@ function KnowledgeSupersedeFormInner({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0 max-h-[88dvh]">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col h-full min-h-0 max-h-[88dvh]">
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-surface shrink-0">
         <div className="min-w-0">
           <h2 className="m-0 text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal truncate">

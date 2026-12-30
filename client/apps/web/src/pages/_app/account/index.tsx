@@ -440,7 +440,7 @@ function AccountProfileStatusEditor({
               resize="none"
               value={draftPrefs.bio}
               onChange={(e) => setDraftPrefs((prev) => ({ ...prev, bio: e.target.value }))}
-              placeholder="담당 영역이나 협업하기 편한 시간대를 짧게 적어 주세요."
+              placeholder="담당 영역·협업 가능 시간"
             />
           </label>
 

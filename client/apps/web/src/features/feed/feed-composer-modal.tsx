@@ -269,7 +269,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
       label="새 피드 게시물 작성"
       onClose={handleClose}
     >
-      <form className="cowork-dialog-content" onSubmit={handleSubmit}>
+      <form noValidate className="cowork-dialog-content" onSubmit={handleSubmit}>
         <div className="cowork-row-between">
           <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
             <Select
@@ -347,7 +347,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                 value={body}
                 onChangeMarkdown={setBody}
                 minHeight={160}
-                placeholder="팀과 공유할 소식, 의사결정, 점검 결과를 작성해 주세요... ('/'로 제목·체크리스트·표 삽입)"
+                placeholder="팀 소식·의사결정·점검 결과 ('/'로 서식 삽입)"
               />
             </Suspense>
           ) : null}

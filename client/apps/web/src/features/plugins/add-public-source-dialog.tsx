@@ -106,6 +106,7 @@ export function AddPublicSourceDialog({
         </p>
       </div>
       <form
+        noValidate
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();

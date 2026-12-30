@@ -135,6 +135,7 @@ export function UserDock({
         <div className="h-px bg-[var(--hkui-sys-color-surface-border)]" />
 
         <form
+          noValidate
           className="flex flex-col gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();

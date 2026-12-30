@@ -44,7 +44,7 @@ interface ActiveSlash {
 export function CoworkRichDocument({
   value,
   editable = false,
-  placeholder = "내용을 입력하세요. '/'를 입력해 제목, 체크리스트, 표, 코드 블록을 바로 삽입할 수 있습니다...",
+  placeholder = "본문 내용 ('/'로 제목·체크리스트·표·코드 삽입)",
   onChangeHtml,
   onChangeMarkdown,
   minHeight = 200,

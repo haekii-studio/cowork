@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
@@ -61,7 +61,17 @@ function InitialSetupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    orgName?: string;
+    ownerName?: string;
+    email?: string;
+    password?: string;
+  }>({});
   const [submitting, setSubmitting] = useState(false);
+  const orgNameRef = useRef<HTMLInputElement>(null);
+  const ownerNameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const activeHostProfile = isDesktopRuntime() ? getActiveHostProfile() : null;
   const hostLabel = activeHostProfile
@@ -79,16 +89,35 @@ function InitialSetupPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    const nextErrors: {
+      orgName?: string;
+      ownerName?: string;
+      email?: string;
+      password?: string;
+    } = {};
+    if (!orgName.trim()) nextErrors.orgName = "워크스페이스 이름을 입력해 주세요.";
+    if (!ownerName.trim()) nextErrors.ownerName = "이름을 입력해 주세요.";
+    if (!email.trim()) {
+      nextErrors.email = "이메일을 입력해 주세요.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      nextErrors.email = "올바른 이메일 형식이 아니에요.";
+    }
+    const passwordError = validateNewPassword(password);
+    if (passwordError) nextErrors.password = passwordError;
+
+    if (nextErrors.orgName || nextErrors.ownerName || nextErrors.email || nextErrors.password) {
+      setFieldErrors(nextErrors);
+      if (nextErrors.orgName) orgNameRef.current?.focus();
+      else if (nextErrors.ownerName) ownerNameRef.current?.focus();
+      else if (nextErrors.email) emailRef.current?.focus();
+      else passwordRef.current?.focus();
+      return;
+    }
+    setFieldErrors({});
     const resolvedOrg = orgName.trim() || branding.name;
 
     if (isPreview) {
       await navigate({ to: "/" });
-      return;
-    }
-
-    const passwordError = validateNewPassword(password);
-    if (passwordError) {
-      setErrorMessage(passwordError);
       return;
     }
 
@@ -166,54 +195,63 @@ function InitialSetupPage() {
         </h1>
       </header>
 
-      <form className="flex flex-col gap-3.5 md:gap-4" onSubmit={(e) => void handleSubmit(e)}>
+      <form noValidate className="flex flex-col gap-3.5 md:gap-4" onSubmit={(e) => void handleSubmit(e)}>
         {errorMessage ? (
           <Callout color="danger" size="s" role="alert">
             <p>{errorMessage}</p>
           </Callout>
         ) : null}
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">워크스페이스 이름</span>
+        <Field label="워크스페이스 이름" required invalid={Boolean(fieldErrors.orgName)} error={fieldErrors.orgName}>
           <TextField
+            ref={orgNameRef}
             type="text"
             size="l"
             placeholder="예: 해키스튜디오"
             value={orgName}
-            onChange={(e) => setOrgName(e.target.value)}
-            required
+            invalid={Boolean(fieldErrors.orgName)}
+            onChange={(e) => {
+              setOrgName(e.target.value);
+              if (fieldErrors.orgName) setFieldErrors((prev) => ({ ...prev, orgName: undefined }));
+            }}
           />
-        </label>
+        </Field>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">이름</span>
+        <Field label="이름" required invalid={Boolean(fieldErrors.ownerName)} error={fieldErrors.ownerName}>
           <TextField
+            ref={ownerNameRef}
             type="text"
             size="l"
             placeholder="예: 김도윤"
             value={ownerName}
-            onChange={(e) => setOwnerName(e.target.value)}
-            required
+            invalid={Boolean(fieldErrors.ownerName)}
+            onChange={(e) => {
+              setOwnerName(e.target.value);
+              if (fieldErrors.ownerName) setFieldErrors((prev) => ({ ...prev, ownerName: undefined }));
+            }}
           />
-        </label>
+        </Field>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">이메일</span>
+        <Field label="이메일" required invalid={Boolean(fieldErrors.email)} error={fieldErrors.email}>
           <TextField
+            ref={emailRef}
             type="email"
             inputMode="email"
             autoComplete="email"
             size="l"
             placeholder="name@company.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
+            invalid={Boolean(fieldErrors.email)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }}
           />
-        </label>
+        </Field>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">비밀번호</span>
+        <Field label="비밀번호" required invalid={Boolean(fieldErrors.password)} error={fieldErrors.password}>
           <TextField
+            ref={passwordRef}
             type="password"
             minLength={PASSWORD_MIN_LENGTH}
             maxLength={PASSWORD_MAX_LENGTH}
@@ -221,10 +259,13 @@ function InitialSetupPage() {
             size="l"
             placeholder={PASSWORD_PLACEHOLDER}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
+            invalid={Boolean(fieldErrors.password)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            }}
           />
-        </label>
+        </Field>
 
         <div className="pt-1.5 md:pt-1">
           <Button

@@ -560,7 +560,7 @@ function AdminTeamDetailPage() {
               onChange={(e) =>
                 setDraft((prev) => (prev ? { ...prev, description: e.target.value } : prev))
               }
-              placeholder="팀이 맡은 역할이나 범위를 적어 주세요."
+              placeholder="팀 역할·범위"
             />
           </label>
 

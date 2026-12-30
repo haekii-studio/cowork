@@ -114,7 +114,7 @@ interface ActiveTrigger {
 export const CoworkChatComposerEditor = forwardRef<DenChatComposerHandle, CoworkChatComposerEditorProps>(
   function CoworkChatComposerEditor(
     {
-      placeholder = "메시지를 입력하세요... (@멘션 · /명령어 · Shift+Enter 줄바꿈)",
+      placeholder = "질문이나 작업 요청 (@멘션 · /명령어 · Shift+Enter 줄바꿈)",
       disabled = false,
       showToolbar = false,
       mentionCandidates,

@@ -649,6 +649,7 @@ export function ThreadPanel({
       </div>
 
       <form
+        noValidate
         onSubmit={(e) => void handleSubmit(e)}
         className="p-3 border-t border-surface flex items-center gap-2 shrink-0"
       >
@@ -1010,6 +1011,7 @@ export function SearchPinsPanel({
                 </Button>
                 {schedFormOpen ? (
                   <form
+                    noValidate
                     className="flex flex-col gap-2.5 p-3 rounded-[9px] bg-surface-raised border border-surface/80"
                     onSubmit={(e) => {
                       e.preventDefault();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, SegmentedControl, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, SegmentedControl, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   generateBrandingIconPack,
@@ -247,12 +247,9 @@ function AdminBrandingPage() {
       }
     >
       {formError ? (
-        <div
-          role="alert"
-          className="rounded-[10px] bg-danger-quiet border border-danger-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
-        >
-          {formError}
-        </div>
+        <Callout color="danger" size="s" role="alert">
+          <p className="m-0">{formError}</p>
+        </Callout>
       ) : null}
 
       {/* 1. 라이브 프리뷰 무대 */}
@@ -508,23 +505,22 @@ function AdminBrandingPage() {
           기본 정보
         </h2>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <label htmlFor="ws-name" className="text-[13px] font-medium text-normal">
-              워크스페이스 이름 <span className="text-danger">*</span>
-            </label>
-            <span className="text-[11px] leading-4 text-quiet tabular-nums">
-              {name.length} / 40
-            </span>
-          </div>
+        <Field
+          label="워크스페이스 이름"
+          htmlFor="ws-name"
+          required
+          counter={`${name.length} / 40`}
+          invalid={Boolean(formError && !name.trim())}
+        >
           <TextField
             id="ws-name"
             type="text"
             maxLength={40}
             value={name}
+            invalid={Boolean(formError && !name.trim())}
             onChange={(e) => setNameDraft(e.target.value)}
           />
-        </div>
+        </Field>
 
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">

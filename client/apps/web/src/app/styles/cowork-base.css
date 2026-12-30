@@ -16,18 +16,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* 토스트가 데스크탑 메시지 전송 버튼이나 모바일 하단 PhoneBar를 가리지 않도록 상단에 배치합니다. */
-  .hkui-toaster {
-    inset: calc(1rem * var(--hkui-sys-scale)) calc(1rem * var(--hkui-sys-scale)) auto auto;
-  }
-
-  @media (max-width: 767px) {
-    .hkui-toaster {
-      inset: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem auto 0.75rem;
-      width: auto;
-    }
-  }
-
   * {
     box-sizing: border-box;
   }
@@ -6207,8 +6195,8 @@
 
 .cowork-search-back-btn.hkui-button {
   flex: none;
-  width: calc(2.5rem * var(--hkui-sys-scale-field));
-  height: calc(2.5rem * var(--hkui-sys-scale-field));
+  width: calc(2rem * var(--hkui-sys-scale-field));
+  height: calc(2rem * var(--hkui-sys-scale-field));
   border-radius: var(--hkui-sys-radius-circle);
   border: 1px solid
     light-dark(

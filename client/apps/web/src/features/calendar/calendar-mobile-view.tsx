@@ -114,13 +114,15 @@ export function CalendarMobileView({
             >
               <Icon name="chevron-left" size={16} />
             </Button>
-            <button
+            <Button
               type="button"
+              variant="plain"
+              size="s"
               onClick={onGoToday}
-              className="text-[16px] font-semibold tracking-[-0.02em] text-normal px-1 truncate cursor-pointer whitespace-nowrap"
+              className="text-[15px] font-semibold tracking-[-0.02em] text-normal !px-1.5 whitespace-nowrap"
             >
               {format(anchorDate, "yyyy년 M월")}
-            </button>
+            </Button>
             <Button
               variant="plain"
               size="s"
@@ -145,7 +147,7 @@ export function CalendarMobileView({
           </button>
           <button
             type="button"
-            className="cowork-liquid-primary-pill !w-9 !h-9 !p-0"
+            className="cowork-liquid-primary-pill !w-[calc(2rem*var(--hkui-sys-scale-field))] !p-0"
             aria-label="새 일정 추가"
             onClick={onCreateAtSelectedDate}
           >

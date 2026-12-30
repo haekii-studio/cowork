@@ -358,6 +358,7 @@ function RoomSettingsModalInner({
       onClose={onClose}
     >
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="flex flex-col md:flex-row max-h-[85dvh] md:h-[620px] md:max-h-[85dvh] overflow-hidden"
       >
@@ -477,7 +478,7 @@ function RoomSettingsModalInner({
                     size="m"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="이 대화방에서 다루는 주제를 적어 주세요."
+                    placeholder="대화방 주제"
                   />
                 </Field>
 

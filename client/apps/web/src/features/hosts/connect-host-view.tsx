@@ -265,7 +265,7 @@ export function ConnectHostView() {
           </div>
         </div>
       ) : (
-        <form className="flex flex-col gap-3" onSubmit={(e) => void handleProbe(e)}>
+        <form noValidate className="flex flex-col gap-3" onSubmit={(e) => void handleProbe(e)}>
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">Cowork 서버 주소</span>
             <TextField

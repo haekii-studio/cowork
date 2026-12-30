@@ -302,7 +302,7 @@ function NewRoomDialogInner({
         ) : null}
 
         {isFormMode ? (
-          <form className="flex flex-col gap-4 min-w-0" onSubmit={handleGroupSubmit}>
+          <form noValidate className="flex flex-col gap-4 min-w-0" onSubmit={handleGroupSubmit}>
             <Field label={mode === "channel" ? "채널 이름" : "그룹 이름"} required>
               <TextField
                 id="cowork-new-room-name"
@@ -322,7 +322,7 @@ function NewRoomDialogInner({
                 type="text"
                 variant="outlined"
                 size="m"
-                placeholder="주로 나누는 주제를 짧게 적어 주세요."
+                placeholder="주요 대화 주제"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />

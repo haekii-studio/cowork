@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Combobox, Select, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Combobox, Field, Select, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { DiscoveredLlmModelView, LlmProviderType } from "@/shared/api/types";
@@ -133,7 +133,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const needsBaseUrl = providerType === "openai_compatible" || showBaseUrl;
 
   const content = (
-    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+    <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
         <header className="cowork-mobile-bar border-b border-surface/70">
           <div className="cowork-mobile-bar-left min-w-0">
@@ -169,17 +169,13 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
       <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 py-3 flex flex-col gap-3.5"}>
         {errorMessage ? (
-          <div
-            role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
-          >
-            {errorMessage}
-          </div>
+          <Callout color="danger" size="s" role="alert">
+            <p className="m-0">{errorMessage}</p>
+          </Callout>
         ) : null}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-3">
-          <label className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[13px] font-medium text-normal">AI 서비스</span>
+          <Field label="AI 서비스">
             <Select
               value={providerType}
               onChange={(e) => {
@@ -196,32 +192,45 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               <option value="google">Google Gemini</option>
               <option value="openai_compatible">OpenAI 호환</option>
             </Select>
-          </label>
+          </Field>
 
-          <label className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[13px] font-medium text-normal">키 이름</span>
+          <Field label="키 이름" required invalid={Boolean(errorMessage && !name.trim())}>
             <TextField
               type="text"
               autoFocus={!isMobile}
               placeholder="예: 팀 공용 OpenAI"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
+              invalid={Boolean(errorMessage && !name.trim())}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
             />
-          </label>
+          </Field>
         </div>
 
-        <label className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-[13px] font-medium text-normal">API 키</span>
+        <Field
+          label="API 키"
+          required
+          invalid={Boolean(errorMessage && !apiKey.trim())}
+          description={
+            discoverStatus
+              ? discoverStatus
+              : "암호화해 저장하며 이후 힌트만 표시돼요. 키 입력 후 버튼을 눌러 실제 모델 목록을 불러올 수 있어요."
+          }
+        >
           <div className="flex items-center gap-2">
             <TextField
               type="password"
               autoComplete="new-password"
-              placeholder="API 키 입력"
+              placeholder="sk-..."
               value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
+              invalid={Boolean(errorMessage && !apiKey.trim())}
+              onChange={(e) => {
+                setApiKey(e.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
               className="font-mono flex-1 min-w-0"
-              required
             />
             <Button
               variant="outlined"
@@ -243,12 +252,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               {discoverMutation.isPending ? "확인 중..." : "연결 확인 · 모델 불러오기"}
             </Button>
           </div>
-          <span className="text-[12px] leading-4 text-quiet">
-            {discoverStatus
-              ? discoverStatus
-              : "암호화해 저장하며 이후 힌트만 표시돼요. 키 입력 후 버튼을 눌러 실제 모델 목록을 불러올 수 있어요."}
-          </span>
-        </label>
+        </Field>
 
         <div className="flex flex-col gap-1.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
@@ -274,6 +278,8 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
             <Combobox
               key={`llm-model-${providerType}-${discoveredModels.length}`}
               label="기본 모델"
+              required
+              invalid={Boolean(errorMessage && !selectedModel.trim())}
               placeholder="모델 검색 또는 선택"
               value={selectedModel || null}
               options={discoveredModels.map((opt) => ({
@@ -291,6 +297,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               aria-label="기본 모델"
               placeholder="예: gemini-2.5-flash 또는 gpt-4.1-mini"
               value={customModel}
+              invalid={Boolean(errorMessage && !customModel.trim())}
               onChange={(e) => setCustomModel(e.target.value)}
               required
             />
@@ -298,17 +305,20 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </div>
 
         {needsBaseUrl ? (
-          <label className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[13px] font-medium text-normal">API 주소</span>
+          <Field
+            label="API 주소"
+            required={providerType === "openai_compatible"}
+            invalid={Boolean(errorMessage && providerType === "openai_compatible" && !baseUrl.trim())}
+          >
             <TextField
               type="url"
               placeholder="https://openrouter.ai/api/v1"
               value={baseUrl}
+              invalid={Boolean(errorMessage && providerType === "openai_compatible" && !baseUrl.trim())}
               onChange={(e) => setBaseUrl(e.target.value)}
               className="font-mono"
-              required={providerType === "openai_compatible"}
             />
-          </label>
+          </Field>
         ) : (
           <div className="flex items-center justify-start">
             <button

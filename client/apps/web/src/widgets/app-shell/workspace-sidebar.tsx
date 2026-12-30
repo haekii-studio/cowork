@@ -382,7 +382,7 @@ export function WorkspaceSidebar({
         </div>
 
         {/* 채널 아코디언 */}
-        <div className="group flex items-center justify-between h-[28px] px-2 mb-0.5 rounded-[7px] hover:bg-surface-hover transition-colors">
+        <div className="group flex items-center justify-between h-[calc(1.75rem*var(--hkui-sys-scale-field))] pl-2 pr-0 mb-0.5 rounded-[7px] hover:bg-surface-hover transition-colors">
           <button
             type="button"
             aria-expanded={channelsOpen}
@@ -403,13 +403,13 @@ export function WorkspaceSidebar({
           <Button
             type="button"
             variant="plain"
-            size="xs"
-            className="w-5 h-5 !p-0 text-quiet hover:text-normal shrink-0"
+            size="s"
+            className="w-[calc(1.75rem*var(--hkui-sys-scale-field))] !p-0 text-quiet hover:text-normal shrink-0"
             aria-label="채널 만들기"
             title="채널 만들기"
             onClick={() => onOpenNewRoom("channel")}
           >
-            <Icon name="plus" size={13} />
+            <Icon name="plus" size={14} />
           </Button>
         </div>
 
@@ -504,7 +504,7 @@ export function WorkspaceSidebar({
         )}
 
         {/* 다이렉트 메시지 아코디언 */}
-        <div className="group flex items-center justify-between h-[28px] px-2 mb-0.5 rounded-[7px] hover:bg-surface-hover transition-colors">
+        <div className="group flex items-center justify-between h-[calc(1.75rem*var(--hkui-sys-scale-field))] pl-2 pr-0 mb-0.5 rounded-[7px] hover:bg-surface-hover transition-colors">
           <button
             type="button"
             aria-expanded={dmsOpen}
@@ -525,13 +525,13 @@ export function WorkspaceSidebar({
           <Button
             type="button"
             variant="plain"
-            size="xs"
-            className="w-5 h-5 !p-0 text-quiet hover:text-normal shrink-0"
+            size="s"
+            className="w-[calc(1.75rem*var(--hkui-sys-scale-field))] !p-0 text-quiet hover:text-normal shrink-0"
             aria-label="새 메시지 시작"
             title="새 메시지 시작"
             onClick={() => onOpenNewRoom("dm")}
           >
-            <Icon name="plus" size={13} />
+            <Icon name="plus" size={14} />
           </Button>
         </div>
 

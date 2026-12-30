@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Combobox, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Combobox, Field, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import {
   normalizeTeamSlug,
@@ -132,7 +132,7 @@ export function AdminTeamCreateModal({
   };
 
   const body = (
-    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+    <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
         <header className="cowork-mobile-bar border-b border-surface/70">
           <div className="cowork-mobile-bar-left min-w-0">
@@ -168,12 +168,9 @@ export function AdminTeamCreateModal({
 
       <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4 relative" : "px-0 py-3 flex flex-col gap-3.5 relative"}>
         {errorMessage ? (
-          <div
-            role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
-          >
-            {errorMessage}
-          </div>
+          <Callout color="danger" size="s" role="alert">
+            <p className="m-0">{errorMessage}</p>
+          </Callout>
         ) : null}
 
         {/* 아이콘·컬러 트리거 + 팀 이름 */}
@@ -253,11 +250,9 @@ export function AdminTeamCreateModal({
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
-          <div className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[12.5px] md:text-[13px] font-medium text-normal">상위 팀</span>
+          <Field label="상위 팀">
             <Combobox
               key={`parent-${openSeq}`}
-              label="상위 팀"
               placeholder="없음 · 팀 검색"
               value={parentId || null}
               options={buildTeamComboboxOptions({
@@ -267,13 +262,11 @@ export function AdminTeamCreateModal({
               })}
               onValueChange={(next) => setParentId(normalizeComboboxOptionalValue(next))}
             />
-          </div>
+          </Field>
 
-          <div className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[12.5px] md:text-[13px] font-medium text-normal">팀 리더</span>
+          <Field label="팀 리더">
             <Combobox
               key={`lead-${openSeq}`}
-              label="팀 리더"
               placeholder="미지정 · 이름 검색"
               value={leadUserId || null}
               options={buildUserComboboxOptions({
@@ -282,19 +275,18 @@ export function AdminTeamCreateModal({
               })}
               onValueChange={(next) => setLeadUserId(normalizeComboboxOptionalValue(next))}
             />
-          </div>
+          </Field>
         </div>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[12.5px] md:text-[13px] font-medium text-normal">설명</span>
+        <Field label="설명">
           <Textarea
             rows={2}
             resize="none"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="팀이 맡은 역할이나 범위를 짧게 적어 주세요."
+            placeholder="팀 역할·범위"
           />
-        </label>
+        </Field>
       </div>
 
       <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface/80 flex items-center gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface/80 flex items-center justify-end gap-2"}>

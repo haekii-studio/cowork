@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Callout, Select, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import { BuilderMobileHeader } from "@/features/builder";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -306,26 +306,23 @@ function BuilderTesterPage() {
                 <span className="text-[11.5px] font-mono text-quiet">JSON</span>
               </div>
             </div>
-            <Textarea
-              variant="filled"
-              size="m"
-              resize="vertical"
-              invalid={Boolean(jsonError)}
-              aria-label="입력 파라미터 JSON"
-              value={argsText}
-              onChange={(e) => {
-                setArgsText(e.target.value);
-                if (jsonError) setJsonError(null);
-              }}
-              spellCheck={false}
-              rows={7}
-              className="font-mono text-[12.5px] leading-[1.6]"
-            />
-            {jsonError ? (
-              <p className="text-[12px] text-danger m-0" role="alert">
-                {jsonError}
-              </p>
-            ) : null}
+            <Field invalid={Boolean(jsonError)} error={jsonError ?? undefined}>
+              <Textarea
+                variant="filled"
+                size="m"
+                resize="vertical"
+                invalid={Boolean(jsonError)}
+                aria-label="입력 파라미터 JSON"
+                value={argsText}
+                onChange={(e) => {
+                  setArgsText(e.target.value);
+                  if (jsonError) setJsonError(null);
+                }}
+                spellCheck={false}
+                rows={7}
+                className="font-mono text-[12.5px] leading-[1.6]"
+              />
+            </Field>
           </section>
 
           {/* 응답 */}

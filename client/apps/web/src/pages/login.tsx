@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
@@ -117,8 +117,16 @@ function LoginPage() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaNotice, setMfaNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+    mfaCode?: string;
+  }>({});
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const mfaRef = useRef<HTMLInputElement>(null);
 
   const finishLogin = async (user: AuthUserWithOptionalTokenView) => {
     if (isDesktopRuntime() && user.accessToken) {
@@ -167,9 +175,29 @@ function LoginPage() {
     e.preventDefault();
     setErrorMessage(null);
     setMfaNotice(null);
+    const nextErrors: { email?: string; password?: string } = {};
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      nextErrors.email = "이메일을 입력해 주세요.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = "올바른 이메일 형식이 아니에요.";
+    }
+    if (!password) {
+      nextErrors.password = "비밀번호를 입력해 주세요.";
+    }
+    if (nextErrors.email || nextErrors.password) {
+      setFieldErrors(nextErrors);
+      if (nextErrors.email) {
+        emailRef.current?.focus();
+      } else {
+        passwordRef.current?.focus();
+      }
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
-      const result = await coworkApi.auth.login(email, password);
+      const result = await coworkApi.auth.login(trimmedEmail, password);
       await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
@@ -186,9 +214,16 @@ function LoginPage() {
     e.preventDefault();
     if (!mfaChallenge) return;
     setErrorMessage(null);
+    const trimmedCode = mfaCode.trim();
+    if (trimmedCode.length !== 6) {
+      setFieldErrors({ mfaCode: "6자리 인증 코드를 입력해 주세요." });
+      mfaRef.current?.focus();
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
-      const result = await coworkApi.auth.verifyMfa(mfaChallenge.mfaToken, mfaCode.trim());
+      const result = await coworkApi.auth.verifyMfa(mfaChallenge.mfaToken, trimmedCode);
       await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
@@ -295,7 +330,11 @@ function LoginPage() {
       </header>
 
       {deviceChallenge ? (
-        <form className="flex flex-col gap-4" onSubmit={(e) => void handleResolveDeviceLimit(e)}>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(e) => void handleResolveDeviceLimit(e)}
+        >
           {errorMessage ? (
             <Callout color="danger" size="s" role="alert">
               <p>{errorMessage}</p>
@@ -373,7 +412,7 @@ function LoginPage() {
           </button>
         </form>
       ) : mfaChallenge ? (
-        <form className="flex flex-col gap-4" onSubmit={(e) => void handleVerifyMfa(e)}>
+        <form noValidate className="flex flex-col gap-4" onSubmit={(e) => void handleVerifyMfa(e)}>
           {errorMessage ? (
             <Callout color="danger" size="s" role="alert">
               <p>{errorMessage}</p>
@@ -385,21 +424,26 @@ function LoginPage() {
               `${mfaChallenge.email}로 6자리 2단계 인증 코드를 보냈어요. 5분 안에 입력해 주세요.`}
           </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="sr-only">6자리 이메일 인증 코드</span>
+          <Field invalid={Boolean(fieldErrors.mfaCode)} error={fieldErrors.mfaCode} required>
             <TextField
+              ref={mfaRef}
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
+              aria-label="6자리 이메일 인증 코드"
               maxLength={6}
               size="l"
               placeholder="6자리 숫자 코드"
               className="font-mono tracking-[0.14em]"
               value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              invalid={Boolean(fieldErrors.mfaCode)}
+              onChange={(e) => {
+                setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                if (fieldErrors.mfaCode) setFieldErrors((prev) => ({ ...prev, mfaCode: undefined }));
+              }}
               required
             />
-          </label>
+          </Field>
 
           <Button
             type="submit"
@@ -437,16 +481,20 @@ function LoginPage() {
           </div>
         </form>
       ) : (
-        <form className="flex flex-col gap-3.5 md:gap-4" onSubmit={(e) => void handlePasswordSubmit(e)}>
+        <form
+          noValidate
+          className="flex flex-col gap-3.5 md:gap-4"
+          onSubmit={(e) => void handlePasswordSubmit(e)}
+        >
           {errorMessage ? (
             <Callout color="danger" size="s" role="alert">
               <p>{errorMessage}</p>
             </Callout>
           ) : null}
 
-          <label className="flex flex-col">
-            <span className="sr-only">이메일</span>
+          <Field invalid={Boolean(fieldErrors.email)} error={fieldErrors.email} required>
             <TextField
+              ref={emailRef}
               type="email"
               inputMode="email"
               autoComplete="email"
@@ -454,24 +502,32 @@ function LoginPage() {
               size="l"
               placeholder="name@company.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              invalid={Boolean(fieldErrors.email)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+              }}
               required
             />
-          </label>
+          </Field>
 
-          <label className="flex flex-col">
-            <span className="sr-only">비밀번호</span>
+          <Field invalid={Boolean(fieldErrors.password)} error={fieldErrors.password} required>
             <TextField
+              ref={passwordRef}
               type="password"
               autoComplete="current-password"
               aria-label="비밀번호"
               size="l"
               placeholder="비밀번호"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              invalid={Boolean(fieldErrors.password)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+              }}
               required
             />
-          </label>
+          </Field>
 
           <div className="flex flex-col gap-3 pt-1.5 md:pt-1">
             <Button

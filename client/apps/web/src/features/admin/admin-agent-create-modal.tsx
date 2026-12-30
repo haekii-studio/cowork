@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, TextField, useToast } from "@haekii-studio/ui-react";
 import {
   createDefaultAgentExtras,
   normalizeAgentHandle,
@@ -110,7 +110,7 @@ export function AdminAgentCreateModal({
   };
 
   const content = (
-    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+    <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
         <header className="cowork-mobile-bar border-b border-surface/70">
           <div className="cowork-mobile-bar-left min-w-0">
@@ -146,12 +146,9 @@ export function AdminAgentCreateModal({
 
       <div className={isMobile ? "flex-1 overflow-y-auto px-5 pt-[72px] pb-6 flex flex-col gap-4" : "px-0 py-3 flex flex-col gap-3.5"}>
         {errorMessage ? (
-          <div
-            role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
-          >
-            {errorMessage}
-          </div>
+          <Callout color="danger" size="s" role="alert">
+            <p className="m-0">{errorMessage}</p>
+          </Callout>
         ) : null}
 
         <CrewAvatarPicker
@@ -163,43 +160,41 @@ export function AdminAgentCreateModal({
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 min-w-0">
-            <span className="text-[13px] font-medium text-normal">이름</span>
+          <Field
+            label="이름"
+            required
+            invalid={Boolean(errorMessage && !name.trim())}
+          >
             <TextField
               type="text"
               autoFocus={!isMobile}
               placeholder="예: 온보딩 도우미"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
+              invalid={Boolean(errorMessage && !name.trim())}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
             />
-          </label>
-          <label className="flex flex-col gap-1.5 min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="text-[13px] font-medium text-normal">핸들</span>
-              <span className="text-[11px] text-quiet">선택</span>
-            </div>
+          </Field>
+          <Field label="핸들">
             <TextField
               type="text"
               placeholder="@onboarding"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
             />
-          </label>
+          </Field>
         </div>
 
-        <label className="flex flex-col gap-1.5 min-w-0">
-          <div className="flex items-center gap-1">
-            <span className="text-[13px] font-medium text-normal">소개</span>
-            <span className="text-[11px] text-quiet">선택</span>
-          </div>
+        <Field label="소개">
           <TextField
             type="text"
-            placeholder="예: 문서를 찾아 질문에 답해요."
+            placeholder="예: 문서 검색 · 질의응답"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </label>
+        </Field>
       </div>
 
       <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface flex items-center justify-end gap-2"}>

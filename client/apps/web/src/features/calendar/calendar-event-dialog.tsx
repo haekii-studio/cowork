@@ -283,6 +283,7 @@ function CalendarEventFormInner({
 
   return (
     <form
+      noValidate
       onSubmit={(e) => e.preventDefault()}
       className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full"
     >
@@ -375,11 +376,12 @@ function CalendarEventFormInner({
             </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <Field label="캘린더" required>
+              <Field label="캘린더" required invalid={Boolean(formError && !calendarId)}>
                 <Select
                   variant="filled"
                   size="m"
                   value={calendarId}
+                  invalid={Boolean(formError && !calendarId)}
                   onChange={(e) => setCalendarId(e.target.value)}
                 >
                   {writableCalendars.map((cal) => (
@@ -390,7 +392,7 @@ function CalendarEventFormInner({
                 </Select>
               </Field>
 
-              <label className="inline-flex items-center justify-between gap-2 h-10 px-3 rounded-field bg-surface-lowered text-[13px] text-normal cursor-pointer">
+              <label className="inline-flex items-center justify-between gap-2 h-[calc(2rem*var(--hkui-sys-scale-field))] px-3 rounded-field bg-surface-lowered text-[13px] text-normal cursor-pointer">
                 <span>종일 일정</span>
                 <Switch
                   size="s"
@@ -496,7 +498,7 @@ function CalendarEventFormInner({
                 editable={true}
                 onChangeMarkdown={setDescription}
                 minHeight={200}
-                placeholder="안건이나 메모를 적어 주세요. '/'를 입력해 제목·체크리스트·표·코드를 삽입할 수 있어요."
+                placeholder="안건·메모 ('/'로 서식 삽입)"
               />
             </div>
           </div>

@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Callout, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -31,7 +31,10 @@ function InviteAcceptPage() {
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ displayName?: string; password?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const displayNameRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const isPreview = token === "preview";
 
@@ -61,11 +64,17 @@ function InviteAcceptPage() {
       return;
     }
     setSubmitError(null);
+    const nextErrors: { displayName?: string; password?: string } = {};
+    if (!displayName.trim()) nextErrors.displayName = "이름을 입력해 주세요.";
     const passwordError = validateNewPassword(password);
-    if (passwordError) {
-      setSubmitError(passwordError);
+    if (passwordError) nextErrors.password = passwordError;
+    if (nextErrors.displayName || nextErrors.password) {
+      setFieldErrors(nextErrors);
+      if (nextErrors.displayName) displayNameRef.current?.focus();
+      else passwordRef.current?.focus();
       return;
     }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const user = await coworkApi.invitations.accept(token, {
@@ -128,7 +137,7 @@ function InviteAcceptPage() {
           </Button>
         </div>
       ) : (
-        <form className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
+        <form noValidate className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
           {submitError ? (
             <Callout color="danger" size="s" role="alert">
               <p>{submitError}</p>
@@ -142,21 +151,24 @@ function InviteAcceptPage() {
             </span>
           </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-normal">이름</span>
+          <Field label="이름" required invalid={Boolean(fieldErrors.displayName)} error={fieldErrors.displayName}>
             <TextField
+              ref={displayNameRef}
               type="text"
               size="l"
               placeholder="예: 이서연"
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              required
+              invalid={Boolean(fieldErrors.displayName)}
+              onChange={(e) => {
+                setDisplayName(e.target.value);
+                if (fieldErrors.displayName) setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
+              }}
             />
-          </label>
+          </Field>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-normal">비밀번호</span>
+          <Field label="비밀번호" required invalid={Boolean(fieldErrors.password)} error={fieldErrors.password}>
             <TextField
+              ref={passwordRef}
               type="password"
               minLength={PASSWORD_MIN_LENGTH}
               maxLength={PASSWORD_MAX_LENGTH}
@@ -164,10 +176,13 @@ function InviteAcceptPage() {
               size="l"
               placeholder={PASSWORD_PLACEHOLDER}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+              invalid={Boolean(fieldErrors.password)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+              }}
             />
-          </label>
+          </Field>
 
           <div className="flex flex-col gap-3 pt-1">
             <Button

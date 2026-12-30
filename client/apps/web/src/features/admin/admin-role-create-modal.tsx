@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, RadioGroup, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Field, RadioGroup, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PermissionKey, RoleView } from "@/shared/api/types";
@@ -118,7 +118,7 @@ export function AdminRoleCreateModal({
   };
 
   const content = (
-    <form className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
+    <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
         <header className="cowork-mobile-bar border-b border-surface/70">
           <div className="cowork-mobile-bar-left min-w-0">
@@ -166,49 +166,49 @@ export function AdminRoleCreateModal({
         ) : null}
 
         {errorMessage ? (
-          <div
-            role="alert"
-            className="rounded-field bg-danger-quiet border border-danger-quiet px-3 py-2 text-[12.5px] text-danger-on-quiet"
-          >
-            {errorMessage}
-          </div>
+          <Callout color="danger" size="s" role="alert">
+            <p className="m-0">{errorMessage}</p>
+          </Callout>
         ) : null}
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">역할 이름</span>
+        <Field label="역할 이름" required invalid={Boolean(errorMessage && !name.trim())}>
           <TextField
             type="text"
             value={name}
-            onChange={(e) => handleNameChange(e.target.value)}
+            invalid={Boolean(errorMessage && !name.trim())}
+            onChange={(e) => {
+              handleNameChange(e.target.value);
+              if (errorMessage) setErrorMessage(null);
+            }}
             placeholder="예: 프로젝트 매니저"
             autoFocus={!isMobile}
           />
-        </label>
+        </Field>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">슬러그</span>
+        <Field label="슬러그" required invalid={Boolean(errorMessage && !slug.trim())}>
           <TextField
             type="text"
             value={slug}
+            invalid={Boolean(errorMessage && !slug.trim())}
             onChange={(e) => {
               setSlugTouched(true);
               setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+              if (errorMessage) setErrorMessage(null);
             }}
             placeholder="project-manager"
             className="font-mono"
           />
-        </label>
+        </Field>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-normal">설명</span>
+        <Field label="설명">
           <Textarea
             rows={2}
             resize="none"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="이 역할이 맡는 범위를 짧게 적어 주세요."
+            placeholder="역할 범위"
           />
-        </label>
+        </Field>
 
         <div className="flex flex-col gap-2">
           <span className="text-[13px] font-medium text-normal">시작 권한</span>

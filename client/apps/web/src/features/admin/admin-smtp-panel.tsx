@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
@@ -160,12 +160,9 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
       }
     >
       {formError ? (
-        <div
-          role="alert"
-          className="rounded-[10px] bg-danger-quiet border border-danger-quiet px-4 py-2.5 text-[13px] text-danger-on-quiet"
-        >
-          {formError}
-        </div>
+        <Callout color="danger" size="s" role="alert">
+          <p className="m-0">{formError}</p>
+        </Callout>
       ) : null}
 
       {/* 1. 발송 · 보안 정책 */}
@@ -416,6 +413,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
         </div>
 
         <form
+          noValidate
           className="flex flex-col sm:flex-row sm:items-center gap-2.5"
           onSubmit={(e) => {
             e.preventDefault();

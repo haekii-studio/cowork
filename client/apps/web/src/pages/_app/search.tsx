@@ -71,7 +71,7 @@ function MobileSearchPage() {
           <Button
             type="button"
             variant="plain"
-            size="s"
+            size="m"
             className="cowork-header-icon-btn cowork-search-back-btn"
             aria-label="이전 화면으로 돌아가기"
             onClick={handleBack}

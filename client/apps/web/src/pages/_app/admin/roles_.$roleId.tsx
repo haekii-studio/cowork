@@ -476,7 +476,7 @@ function RoleDetailEditor({
                 value={description}
                 readOnly={isReadOnly}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="이 역할이 맡는 범위를 짧게 적어 주세요."
+                placeholder="역할 범위"
                 className={isReadOnly ? "text-quiet cursor-default" : undefined}
               />
             </label>

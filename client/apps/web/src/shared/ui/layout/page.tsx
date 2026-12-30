@@ -135,7 +135,7 @@ export function Page({
                 <Button
                   render={<Link to={parentCrumb.to} />}
                   variant="plain"
-                  size="s"
+                  size="m"
                   className="cowork-header-icon-btn"
                   aria-label={`${parentCrumb.label}로 돌아가기`}
                 >
@@ -156,7 +156,7 @@ export function Page({
                   <Button
                     type="button"
                     variant="plain"
-                    size="s"
+                    size="m"
                     className="cowork-header-icon-btn cowork-mobile-only cowork-header-search-trigger"
                     aria-label={mobileSearch.label}
                     onClick={() => setMobileSearchOpen(true)}

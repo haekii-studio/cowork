@@ -132,7 +132,7 @@ function WorkspaceOnboardingPage() {
             <p>초대장은 나중에 멤버 설정에서도 보낼 수 있어요.</p>
           </div>
 
-          <form className="cowork-onboarding-form" onSubmit={(e) => void handleSubmit(e)}>
+          <form noValidate className="cowork-onboarding-form" onSubmit={(e) => void handleSubmit(e)}>
             <section className="cowork-onboarding-section" aria-label="이메일 초대">
               <div className="cowork-onboarding-invite-list">
                 {rows.map((row, idx) => (

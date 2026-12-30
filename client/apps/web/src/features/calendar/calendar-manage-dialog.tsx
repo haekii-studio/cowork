@@ -133,6 +133,7 @@ function CalendarManageFormInner({
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full"
     >
@@ -224,7 +225,7 @@ function CalendarManageFormInner({
             resize="vertical"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="이 캘린더의 용도를 짧게 적어 주세요."
+            placeholder="캘린더 용도"
           />
         </Field>
 
