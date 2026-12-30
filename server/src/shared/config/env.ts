@@ -55,6 +55,10 @@ const envSchema = z.object({
   COWORK_LLM_MODEL: z.string().min(1).optional(),
   COWORK_LLM_API_KEY: z.string().min(1).optional(),
   COWORK_LLM_BASE_URL: z.string().url().optional(),
+  // Web Push(VAPID) 설정. 미설정 시 서버가 최초 1회 자동 생성하여 암호화 저장합니다.
+  COWORK_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  COWORK_VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+  COWORK_VAPID_SUBJECT: z.string().min(1).optional(),
 });
 
 /**

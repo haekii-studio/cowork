@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createZodDto } from "../../../shared/web/zod-validation";
+import { createZodDto } from "../../../../shared/web/zod-validation";
 
 export class ListNotificationsQuery extends createZodDto(
   z.object({

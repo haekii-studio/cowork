@@ -1,35 +1,38 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
-import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
-import { BusinessException } from "../../../shared/error/business-exception";
-import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
-import type { TxManager } from "../../../shared/persistence/tx-manager";
-import { emitNotificationCreated } from "../../../shared/security/notification-event.bus";
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { BusinessException } from "../../../../shared/error/business-exception";
+import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { emitNotificationCreated } from "../../../../shared/security/notification-event.bus";
 import {
   IDENTITY_FACADE_TOKEN,
   type AuthPrincipal,
   type IdentityFacade,
   type OAuthAccessContext,
-} from "../../identity";
-import { Notification } from "../domain/notification";
+} from "../../../identity";
+import { Notification } from "../../domain/notification/notification";
 import {
   NOTIFICATION_REPOSITORY_TOKEN,
   type NotificationRepository,
-} from "../domain/notification.repository";
-import type { SendNotificationInput, SendNotificationResult } from "../notifications.facade";
-import { NotificationErrorCode } from "./notification.error-code";
-import type {
-  ListNotificationsQuery,
-  SendFoundationNotificationRequest,
-} from "./notification.requests";
+} from "../../domain/notification/notification.repository";
+import type { SendNotificationInput, SendNotificationResult } from "../../notifications.facade";
+import { NotificationErrorCode } from "../notification.error-code";
 import type {
   NotificationListView,
   NotificationView,
   SendNotificationView,
-} from "./notification.views";
+} from "../notification.views";
+import { PushDispatcher } from "../push/push-dispatcher";
+import type {
+  ListNotificationsQuery,
+  SendFoundationNotificationRequest,
+} from "./notification.requests";
 
 @Injectable()
 export class NotificationService {
+  private readonly logger = new Logger(NotificationService.name);
+
   constructor(
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
@@ -37,6 +40,8 @@ export class NotificationService {
     private readonly repo: NotificationRepository,
     @Inject(IDENTITY_FACADE_TOKEN)
     private readonly identityFacade: IdentityFacade,
+    @Inject(PushDispatcher)
+    private readonly pushDispatcher: PushDispatcher,
   ) {}
 
   async listForUser(
@@ -142,6 +147,27 @@ export class NotificationService {
         notification: NotificationService.toView(item),
       });
     }
+
+    // DB 트랜잭션 커밋 이후 비동기로 Web Push를 발송해 외부 HTTP 지연이 요청 응답을 막지 않도록 합니다.
+    void this.pushDispatcher
+      .dispatchNotificationPush({
+        items: entities.map((item) => ({
+          userId: item.userId,
+          notificationId: item.id,
+          title: item.title,
+          body: item.body,
+          deepLinkPath: item.deepLinkPath ?? "/",
+        })),
+        priority: input.priority ?? "normal",
+        roomId: input.roomId ?? null,
+        roomPublicId: input.roomPublicId ?? null,
+        tag: input.tag,
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(
+          `알림 웹 푸시 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
 
     return {
       recipientCount: entities.length,

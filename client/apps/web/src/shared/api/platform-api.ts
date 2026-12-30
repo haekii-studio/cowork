@@ -32,6 +32,9 @@ import type {
   PluginSkillFilesView,
   ProjectSnippets,
   ProjectView,
+  PushConfigView,
+  PushSubscriptionView,
+  PushTestResultView,
   RefreshPluginMcpToolsView,
   RegisteredAppView,
   SecurityAuditLogView,
@@ -40,6 +43,7 @@ import type {
   TestStorageResultView,
   UpdatePluginPayload,
   UpsertPluginSkillFilePayload,
+  UpsertPushSubscriptionPayload,
   WorkspaceSmtpView,
   WorkspaceStorageView,
 } from "./types";
@@ -164,6 +168,29 @@ export const notificationsApi = {
   markAllRead: () =>
     apiRequest<{ markedCount: number }>("/api/v1/notifications/read-all", {
       method: "POST",
+    }),
+  getPushConfig: () => apiRequest<PushConfigView>("/api/v1/notifications/push/config"),
+  listPushSubscriptions: () =>
+    apiRequest<{ items: PushSubscriptionView[] }>("/api/v1/notifications/push/subscriptions"),
+  upsertPushSubscription: (payload: UpsertPushSubscriptionPayload) =>
+    apiRequest<PushSubscriptionView>("/api/v1/notifications/push/subscriptions", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deletePushSubscription: (id: string) =>
+    apiRequest<{ revoked: boolean }>(
+      `/api/v1/notifications/push/subscriptions/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    ),
+  unsubscribePush: (endpoint: string) =>
+    apiRequest<{ revoked: boolean }>("/api/v1/notifications/push/unsubscribe", {
+      method: "POST",
+      body: JSON.stringify({ endpoint }),
+    }),
+  sendTestPush: (payload?: { subscriptionId?: string }) =>
+    apiRequest<PushTestResultView>("/api/v1/notifications/push/test", {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
     }),
 };
 

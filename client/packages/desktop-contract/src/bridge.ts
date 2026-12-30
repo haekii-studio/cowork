@@ -1,7 +1,10 @@
 import type {
   ConnectionCatalogDocument,
   DesktopCapabilities,
+  DesktopNotificationActivated,
   DesktopPlatformInfo,
+  DesktopSetBadgeCountRequest,
+  DesktopShowNotificationRequest,
   DesktopUpdaterSnapshot,
   DiscoveredLocalMcpServer,
   HostBackgroundStateMap,
@@ -50,6 +53,11 @@ export interface DesktopBridge {
     getBackgroundState?(): Promise<HostBackgroundStateMap>;
     onBackgroundChanged?(listener: (state: HostBackgroundStateMap) => void): () => void;
     onNotificationActivated?(listener: (payload: HostNotificationActivated) => void): () => void;
+  };
+  readonly notifications?: {
+    show(input: DesktopShowNotificationRequest): Promise<void>;
+    setBadgeCount(input: DesktopSetBadgeCountRequest): Promise<void>;
+    onActivated(listener: (payload: DesktopNotificationActivated) => void): () => void;
   };
   readonly providers: {
     list(): Promise<LocalProviderSummary[]>;

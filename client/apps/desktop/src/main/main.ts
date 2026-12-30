@@ -7,6 +7,7 @@ import { HostIdentityGuard } from "./host-client.js";
 import { readWindowState, registerIpcHandlers } from "./ipc.js";
 import { installMediaPermissionHandler } from "./media-permissions.js";
 import { installRemoteHeaderFilter } from "./network-headers.js";
+import { DesktopNotificationController } from "./notification-controller.js";
 import { ProcessTreeTracker } from "./process/windows-job.js";
 import { ProviderRegistry } from "./providers/provider-registry.js";
 import { ProviderStore } from "./providers/provider-store.js";
@@ -51,6 +52,7 @@ if (!gotSingleInstanceLock) {
 }
 
 let mainWindow: BrowserWindow | null = null;
+let notificationController: DesktopNotificationController | null = null;
 
 function resolveStaticRootDir(): string {
   if (app.isPackaged) {
@@ -142,6 +144,9 @@ function createMainWindow(): BrowserWindow {
   win.on("unmaximize", () => pushWindowState(win));
   win.on("enter-full-screen", () => pushWindowState(win));
   win.on("leave-full-screen", () => pushWindowState(win));
+  win.on("focus", () => {
+    notificationController?.notifyWindowFocused();
+  });
   win.on("resize", () => updateMacTrafficLights(win));
   win.webContents.on("zoom-changed", () => {
     updateMacTrafficLights(win);
@@ -259,10 +264,20 @@ if (gotSingleInstanceLock) {
     const providerStore = new ProviderStore(userDataDir);
     const processTracker = new ProcessTreeTracker();
     const hostGuard = new HostIdentityGuard();
+    notificationController = new DesktopNotificationController({
+      getMainWindow: () => mainWindow,
+    });
+    const activeNotificationController = notificationController;
     const backgroundMonitor = new BackgroundHostMonitor({
       hostGuard,
       getMainWindow: () => mainWindow,
       appVersion: app.getVersion(),
+      onUnreadTotalChanged: (total) => {
+        activeNotificationController.setInactiveBadgeCount(total);
+      },
+      onNotificationShown: () => {
+        activeNotificationController.triggerAttentionIfUnfocused();
+      },
     });
     const providerRegistry = new ProviderRegistry({
       store: providerStore,
@@ -353,6 +368,7 @@ if (gotSingleInstanceLock) {
       catalogStore,
       hostGuard,
       backgroundMonitor,
+      notificationController: activeNotificationController,
       providerRegistry,
       updater,
     });

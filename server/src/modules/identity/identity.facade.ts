@@ -1,5 +1,8 @@
 import type { BillingSource, PermissionKey } from "./domain/role/permission-key";
+import type { GlobalNotifyLevel, NotificationPrefs } from "./domain/preferences/user-preferences";
 import type { AiQuotaStatus } from "./domain/user/ai-quota.policy";
+
+export type { GlobalNotifyLevel, NotificationPrefs };
 
 export type UserRole = "owner" | "admin" | "member";
 export type ProjectVisibility = "public" | "private" | "internal";
@@ -151,6 +154,11 @@ export interface AiQuotaCheckResult {
   crossedWarningThreshold: 80 | 100 | null;
 }
 
+export interface UserNotificationPrefsSnapshot {
+  readonly timezone: string;
+  readonly notificationPrefs: NotificationPrefs;
+}
+
 export interface ProjectSummary {
   id: string;
   publicId?: string;
@@ -231,6 +239,9 @@ export interface IdentityFacade {
     visibility?: ProjectVisibility;
   }): Promise<OnboardedProjectResult>;
   findUsersByIds(ids: ReadonlyArray<string>): Promise<Map<string, UserSummary>>;
+  findUserNotificationPrefsByIds(
+    userIds: ReadonlyArray<string>,
+  ): Promise<Map<string, UserNotificationPrefsSnapshot>>;
   listActiveUsers(): Promise<UserSummary[]>;
   findActiveUserById(userId: string): Promise<UserSummary | null>;
   listProjectsForPrincipal(principal: AuthPrincipal): Promise<ProjectSummary[]>;

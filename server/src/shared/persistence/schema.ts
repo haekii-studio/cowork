@@ -1473,6 +1473,48 @@ export const notifications = pgTable(
   (t) => [index("idx_notifications_user_unread_created").on(t.userId, t.readAt, t.createdAt)],
 );
 
+export const workspacePushConfig = pgTable("workspace_push_config", {
+  id: text("id").primaryKey().default("default"),
+  vapidPublicKey: text("vapid_public_key").notNull(),
+  vapidPrivateKeyEncrypted: text("vapid_private_key_encrypted").notNull(),
+  vapidSubject: text("vapid_subject").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sessionId: uuid("session_id").references(() => userSessions.id, { onDelete: "set null" }),
+    provider: text("provider")
+      .notNull()
+      .default("web_push")
+      .$type<"web_push" | "fcm" | "apns">(),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh"),
+    auth: text("auth"),
+    deviceLabel: text("device_label").notNull().default(""),
+    status: text("status")
+      .notNull()
+      .default("active")
+      .$type<"active" | "expired" | "revoked">(),
+    failureCount: integer("failure_count").notNull().default(0),
+    lastError: text("last_error"),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastPushedAt: timestamp("last_pushed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_push_subscriptions_user_status").on(t.userId, t.status),
+    index("idx_push_subscriptions_session_id").on(t.sessionId),
+  ],
+);
+
 export const storageBlobs = pgTable(
   "storage_blobs",
   {
@@ -2120,6 +2162,8 @@ export const schema = {
   workspaceStorageSettings,
   userPreferences,
   notifications,
+  workspacePushConfig,
+  pushSubscriptions,
   storageBlobs,
   storageBlobVariants,
   storageAttachments,

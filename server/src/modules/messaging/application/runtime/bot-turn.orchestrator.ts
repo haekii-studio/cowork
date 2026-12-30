@@ -252,6 +252,7 @@ export class BotTurnOrchestrator {
       room,
       actor: params.actor,
       botId: bot.id,
+      botName: bot.name,
       memberUserIds,
       onApprovalCreated: (approval) => {
         createdApprovals.push(approval);
@@ -346,6 +347,12 @@ export class BotTurnOrchestrator {
             runId: run.id,
             approval: this.presenter.toApprovalView(approval),
           });
+          this.notifyApprovalRequested({
+            room,
+            botName: bot.name,
+            memberUserIds,
+            approval,
+          });
           return approval.id;
         },
       });
@@ -418,20 +425,48 @@ export class BotTurnOrchestrator {
         message: view,
       });
 
+      const roomLinkId = room.publicId ?? room.id;
       if (params.notifyOnComplete && params.triggerType === "schedule") {
-        await this.notifications
-          .send({
+        await Promise.resolve(
+          this.notifications.send({
             userIds: memberUserIds,
             appSlug: null,
             title: `[${bot.name}] ${params.scheduleTitle ?? "예약 작업 완료"}`,
             body: savedMessage.previewText(0),
-            deepLinkPath: `/messages/${room.id}`,
-          })
-          .catch((err: unknown) => {
+            deepLinkPath: `/messages/${roomLinkId}`,
+            roomId: room.id,
+            roomPublicId: room.publicId,
+            tag: `cowork:msg:${savedMessage.id}`,
+          }),
+        ).catch((err: unknown) => {
+          this.logger.warn(
+            `예약 완료 알림 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
+      } else if (
+        room.kind === "bot_dm" &&
+        typeof this.notifications.dispatchChatPush === "function"
+      ) {
+        const recipients = await this.resolveBotDmPushRecipients(room.id, memberUserIds);
+        if (recipients.length > 0) {
+          void Promise.resolve(
+            this.notifications.dispatchChatPush({
+              recipients,
+              roomKind: "bot_dm",
+              bodyText: savedMessage.bodyText,
+              title: bot.name,
+              body: savedMessage.previewText(0),
+              deepLinkPath: `/messages/${roomLinkId}`,
+              roomId: room.id,
+              roomPublicId: room.publicId,
+              tag: `cowork:msg:${savedMessage.id}`,
+            }),
+          ).catch((err: unknown) => {
             this.logger.warn(
-              `예약 완료 알림 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+              `봇 DM 웹 푸시 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
             );
           });
+        }
       }
 
       const oldestWindowSeq = recentMessages[0]?.seq ?? savedMessage.seq;
@@ -717,6 +752,7 @@ export class BotTurnOrchestrator {
     room: ChatRoom;
     actor: UserSummary;
     botId: string;
+    botName: string;
     memberUserIds: ReadonlyArray<string>;
     runId: string;
     onApprovalCreated: (approval: ChatApproval) => void;
@@ -745,6 +781,12 @@ export class BotTurnOrchestrator {
         roomId: params.room.id,
         runId: params.runId,
         approval: this.presenter.toApprovalView(approval),
+      });
+      this.notifyApprovalRequested({
+        room: params.room,
+        botName: params.botName,
+        memberUserIds: params.memberUserIds,
+        approval,
       });
       return approval.id;
     };
@@ -972,5 +1014,56 @@ export class BotTurnOrchestrator {
         },
       },
     ];
+  }
+
+  private notifyApprovalRequested(params: {
+    room: ChatRoom;
+    botName: string;
+    memberUserIds: ReadonlyArray<string>;
+    approval: ChatApproval;
+  }): void {
+    if (params.memberUserIds.length === 0 || typeof this.notifications.send !== "function") {
+      return;
+    }
+    const roomLinkId = params.room.publicId ?? params.room.id;
+    void Promise.resolve(
+      this.notifications.send({
+        userIds: params.memberUserIds,
+        appSlug: null,
+        title: `[${params.botName}] 승인 요청: ${params.approval.title}`,
+        body: params.approval.summary,
+        deepLinkPath: `/messages/${roomLinkId}`,
+        priority: "approval",
+        roomId: params.room.id,
+        roomPublicId: params.room.publicId,
+        tag: `cowork:approval:${params.approval.id}`,
+      }),
+    ).catch((err: unknown) => {
+      this.logger.warn(
+        `승인 요청 알림 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
+  }
+
+  private async resolveBotDmPushRecipients(
+    roomId: string,
+    memberUserIds: ReadonlyArray<string>,
+  ): Promise<Array<{ userId: string; notifyMode: "all" | "mentions" | "mute" }>> {
+    if (typeof this.roomRepo.listActiveMembers === "function") {
+      try {
+        const members = await this.tx.inReadTx(() => this.roomRepo.listActiveMembers(roomId));
+        return members
+          .filter((m) => m.memberType === "user" && m.userId && !m.muted && m.notifyMode !== "mute")
+          .map((m) => ({
+            userId: m.userId!,
+            notifyMode: m.notifyMode,
+          }));
+      } catch (err: unknown) {
+        this.logger.warn(
+          `봇 DM 푸시 수신자 조회 실패: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    return memberUserIds.map((userId) => ({ userId, notifyMode: "mentions" as const }));
   }
 }

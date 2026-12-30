@@ -3,6 +3,8 @@ import {
   ConnectionCatalogDocumentSchema,
   DESKTOP_IPC_CHANNELS,
   DesktopPlatformInfoSchema,
+  DesktopSetBadgeCountRequestSchema,
+  DesktopShowNotificationRequestSchema,
   HostProbeRequestSchema,
   HostProbeResultSchema,
   HostVerifyRequestSchema,
@@ -29,6 +31,7 @@ import {
 } from "@cowork/desktop-contract";
 import type { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { probeCoworkHost, type HostIdentityGuard } from "./host-client.js";
+import type { DesktopNotificationController } from "./notification-controller.js";
 import type { ProviderRegistry } from "./providers/provider-registry.js";
 import type { SecureCatalogStore } from "./secure-catalog.js";
 import type { DesktopUpdaterCoordinator } from "./updater/desktop-updater.js";
@@ -67,6 +70,7 @@ export function registerIpcHandlers(options: {
   catalogStore: SecureCatalogStore;
   hostGuard: HostIdentityGuard;
   backgroundMonitor: BackgroundHostMonitor;
+  notificationController: DesktopNotificationController;
   providerRegistry: ProviderRegistry;
   updater: DesktopUpdaterCoordinator;
 }): void {
@@ -183,6 +187,18 @@ export function registerIpcHandlers(options: {
   ipcMain.handle(DESKTOP_IPC_CHANNELS.hostsGetBackgroundState, (event) => {
     requireWindow(event);
     return options.backgroundMonitor.getStateSnapshot();
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.notificationsShow, (event, rawInput: unknown) => {
+    requireWindow(event);
+    const input = DesktopShowNotificationRequestSchema.parse(rawInput);
+    options.notificationController.showActiveNotification(input);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.notificationsSetBadgeCount, (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { count } = DesktopSetBadgeCountRequestSchema.parse(rawInput);
+    options.notificationController.setActiveBadgeCount(count);
   });
 
   ipcMain.handle(DESKTOP_IPC_CHANNELS.providersList, async (event) => {

@@ -13,7 +13,8 @@ import { Button, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { registerGlobalMutationErrorHandler } from "@/shared/api/query-client";
 import { clearActiveHostCredential } from "@/features/hosts";
-import { NewRoomDialog } from "@/features/messaging";
+import { MessagingRealtimeProvider, NewRoomDialog } from "@/features/messaging";
+import { unsubscribeCurrentBrowserPushOnLogout } from "@/features/notifications";
 import {
   getPendingUpdateSummary,
   useDesktopUpdaterState,
@@ -27,6 +28,7 @@ import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
 import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
+import { setUnreadTitleCount, syncAppBadge } from "@/shared/platform/notification-adapter";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { CommandSearchModal } from "@/shared/ui/layout/command-search-modal";
@@ -42,6 +44,7 @@ import {
   type WorkspaceTopbarMeta,
 } from "@/shared/ui/layout/workspace-shell-context";
 import { BuilderSidebar } from "./builder-sidebar";
+import { NotificationRuntimeSync } from "./notification-runtime-sync";
 import { UnifiedTopBar } from "./unified-top-bar";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
@@ -140,7 +143,6 @@ export function AppShell({ user, children }: AppShellProps) {
     queryKey: coworkQueryKeys.messagingRooms,
     queryFn: () => coworkApi.messaging.listRooms(),
     staleTime: 10_000,
-    enabled: space === "workspace",
   });
 
   const directoryQuery = useQuery({
@@ -154,7 +156,6 @@ export function AppShell({ user, children }: AppShellProps) {
     queryKey: coworkQueryKeys.notifications(false, 20),
     queryFn: () => coworkApi.notifications.list({ limit: 20 }),
     staleTime: 20_000,
-    enabled: space === "workspace",
   });
 
   const apps = appsQuery.data ?? [];
@@ -256,11 +257,14 @@ export function AppShell({ user, children }: AppShellProps) {
   }, [space, searchOpen, newRoomState.open, toggleSidebar]);
 
   const handleLogout = useCallback(async () => {
+    await unsubscribeCurrentBrowserPushOnLogout();
     try {
       await coworkApi.auth.logout();
     } catch {
       // 서버가 오프라인이거나 토큰이 만료된 경우에도 로컬 세션 정리는 계속 진행합니다.
     }
+    syncAppBadge(0);
+    setUnreadTitleCount(0);
     if (isDesktopRuntime()) {
       await clearActiveHostCredential();
       queryClient.clear();
@@ -357,21 +361,29 @@ export function AppShell({ user, children }: AppShellProps) {
 
   if (space === "admin" || space === "account") {
     return (
-      <PageChromeProvider value={chromeValue}>
-        <SettingsShell
-          branding={branding}
-          space={space}
-          pathname={pathname}
-          searchStr={searchStr}
-        >
-          {children}
-        </SettingsShell>
-        <CommandSearchModal
-          open={searchOpen}
-          isAdmin={isAdmin}
-          onClose={() => setSearchOpen(false)}
+      <MessagingRealtimeProvider>
+        <NotificationRuntimeSync
+          user={user}
+          rooms={rooms}
+          unreadNotificationCount={unreadNotificationCount}
+          activeRoomId={null}
         />
-      </PageChromeProvider>
+        <PageChromeProvider value={chromeValue}>
+          <SettingsShell
+            branding={branding}
+            space={space}
+            pathname={pathname}
+            searchStr={searchStr}
+          >
+            {children}
+          </SettingsShell>
+          <CommandSearchModal
+            open={searchOpen}
+            isAdmin={isAdmin}
+            onClose={() => setSearchOpen(false)}
+          />
+        </PageChromeProvider>
+      </MessagingRealtimeProvider>
     );
   }
 
@@ -381,7 +393,14 @@ export function AppShell({ user, children }: AppShellProps) {
     !(pathname.startsWith("/messages/") && pathname.length > "/messages/".length);
 
   return (
-    <WorkspaceShellProvider value={shellCtxValue}>
+    <MessagingRealtimeProvider>
+      <NotificationRuntimeSync
+        user={user}
+        rooms={rooms}
+        unreadNotificationCount={unreadNotificationCount}
+        activeRoomId={topbarMeta?.activeRoomId ?? null}
+      />
+      <WorkspaceShellProvider value={shellCtxValue}>
       <PageChromeProvider value={chromeValue}>
         <div
           className="cowork-ws-shell"
@@ -506,5 +525,6 @@ export function AppShell({ user, children }: AppShellProps) {
         </div>
       </PageChromeProvider>
     </WorkspaceShellProvider>
+    </MessagingRealtimeProvider>
   );
 }

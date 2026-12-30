@@ -344,26 +344,87 @@ export class MessagesService {
     }
 
     // 그룹 멘션 알림 (음소거가 아닌 대상 팀원에게 발송)
+    const roomLinkId = writeResult.room.publicId ?? resolvedRoomId;
+    const messagePreview = writeResult.message.previewText(writeResult.attachments.length);
+    const messageTag = `cowork:msg:${writeResult.message.id}`;
+
     const mentionedUserIds = body.mentions
       .filter((m) => m.kind === "user" && m.id !== principal.userId)
       .map((m) => m.id);
     const notifyTargets = activeUserMembers
-      .filter((m) => !m.muted && m.userId && mentionedUserIds.includes(m.userId))
+      .filter(
+        (m) =>
+          !m.muted &&
+          m.notifyMode !== "mute" &&
+          m.userId &&
+          mentionedUserIds.includes(m.userId),
+      )
       .map((m) => m.userId!);
     if (notifyTargets.length > 0) {
-      void this.notifications
-        .send({
+      void Promise.resolve(
+        this.notifications.send({
           userIds: notifyTargets,
           appSlug: null,
           title: `${principal.displayName}님이 멘션했습니다`,
-          body: writeResult.message.previewText(writeResult.attachments.length),
-          deepLinkPath: `/messages/${writeResult.room.publicId ?? resolvedRoomId}`,
-        })
-        .catch((err: unknown) => {
-          this.logger.warn(
-            `멘션 알림 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        });
+          body: messagePreview,
+          deepLinkPath: `/messages/${roomLinkId}`,
+          roomId: resolvedRoomId,
+          roomPublicId: writeResult.room.publicId,
+          tag: messageTag,
+        }),
+      ).catch((err: unknown) => {
+        this.logger.warn(
+          `멘션 알림 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+    }
+
+    // 1:1 DM · all 채널 · 키워드 매칭 메시지는 받은함 저장 없이 웹 푸시만 비동기로 전송합니다.
+    const notifyTargetSet = new Set(notifyTargets);
+    const pushRecipients = activeUserMembers
+      .filter(
+        (m) =>
+          !m.muted &&
+          m.notifyMode !== "mute" &&
+          m.userId &&
+          m.userId !== principal.userId &&
+          !notifyTargetSet.has(m.userId),
+      )
+      .map((m) => ({
+        userId: m.userId!,
+        notifyMode: m.notifyMode,
+      }));
+    if (
+      pushRecipients.length > 0 &&
+      typeof this.notifications.dispatchChatPush === "function"
+    ) {
+      const pushRoomKind =
+        writeResult.room.kind === "dm"
+          ? "user_dm"
+          : writeResult.room.kind === "bot_dm"
+            ? "bot_dm"
+            : "group";
+      const pushTitle =
+        pushRoomKind === "group" && writeResult.room.name
+          ? `${principal.displayName} · #${writeResult.room.name}`
+          : principal.displayName;
+      void Promise.resolve(
+        this.notifications.dispatchChatPush({
+          recipients: pushRecipients,
+          roomKind: pushRoomKind,
+          bodyText: writeResult.message.bodyText,
+          title: pushTitle,
+          body: messagePreview,
+          deepLinkPath: `/messages/${roomLinkId}`,
+          roomId: resolvedRoomId,
+          roomPublicId: writeResult.room.publicId,
+          tag: messageTag,
+        }),
+      ).catch((err: unknown) => {
+        this.logger.warn(
+          `채팅 웹 푸시 발송 실패: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
     }
 
     return view!;

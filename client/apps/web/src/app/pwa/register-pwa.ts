@@ -1,3 +1,4 @@
+import { sanitizeDeepLinkPath } from "@/shared/lib/deep-link";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
@@ -9,8 +10,9 @@ let initialized = false;
  * - 최초 설치 시에는 불필요한 새로고침을 피합니다.
  * - 이미 실행 중인 구버전 SW가 새 SW로 교체되면(controllerchange) 1회 자동 새로고침합니다.
  * - 앱 복귀(visibilitychange)·네트워크 복구(online)·주기 점검으로 업데이트를 확인합니다.
+ * - 알림 클릭으로 SW가 보낸 `{ type: "cowork:navigate", path }` 메시지를 라우터로 안전 전달합니다.
  */
-export function registerCoworkPwa(): void {
+export function registerCoworkPwa(onNavigate?: (path: string) => void): void {
   if (initialized || isDesktopRuntime()) return;
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   initialized = true;
@@ -21,6 +23,15 @@ export function registerCoworkPwa(): void {
     if (!hadController || reloading) return;
     reloading = true;
     window.location.reload();
+  });
+
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const data = event.data as { type?: string; path?: string | null } | null;
+    if (!data || data.type !== "cowork:navigate") return;
+    const safePath = sanitizeDeepLinkPath(data.path);
+    if (onNavigate) {
+      onNavigate(safePath);
+    }
   });
 
   const checkForUpdate = (registration: ServiceWorkerRegistration) => {

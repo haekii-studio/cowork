@@ -54,53 +54,18 @@ export default defineConfig(({ mode }) => {
       ...(!isDesktopTarget
         ? [
             VitePWA({
+              strategies: "injectManifest",
+              srcDir: "src",
+              filename: "sw.ts",
               registerType: "autoUpdate",
               // 백그라운드 복귀·주기 점검과 controllerchange 리로드를 직접 제어하기 위해 자동 registerSW.js 주입을 끕니다.
               injectRegister: false,
               // /manifest.webmanifest는 NestJS 서버가 워크스페이스 브랜딩에 맞춰 동적으로 생성합니다.
               manifest: false,
-              // public/ 내 svg·png는 globPatterns가 포함하고 webp·woff2는 런타임 캐시로 분리해 프리캐시 중복을 제거합니다.
-              workbox: {
+              // public/ 내 svg·png는 globPatterns가 포함하고 webp·woff2는 src/sw.ts 런타임 캐시로 분리해 프리캐시 중복을 제거합니다.
+              injectManifest: {
                 globPatterns: ["**/*.{js,css,html,svg,png}"],
                 maximumFileSizeToCacheInBytes: 1 * 1024 * 1024,
-                runtimeCaching: [
-                  {
-                    urlPattern: ({ request, url }) =>
-                      request.destination === "font" || /\.woff2$/i.test(url.pathname),
-                    handler: "CacheFirst",
-                    options: {
-                      cacheName: "cowork-fonts",
-                      expiration: {
-                        maxEntries: 120,
-                        maxAgeSeconds: 60 * 60 * 24 * 365,
-                      },
-                      cacheableResponse: {
-                        statuses: [0, 200],
-                      },
-                    },
-                  },
-                  {
-                    urlPattern: ({ url }) => /\.webp$/i.test(url.pathname),
-                    handler: "CacheFirst",
-                    options: {
-                      cacheName: "cowork-webp",
-                      expiration: {
-                        maxEntries: 60,
-                        maxAgeSeconds: 60 * 60 * 24 * 30,
-                      },
-                      cacheableResponse: {
-                        statuses: [0, 200],
-                      },
-                    },
-                  },
-                ],
-                navigateFallbackDenylist: [
-                  /^\/api\//,
-                  /^\/mcp/,
-                  /^\/\.well-known\//,
-                  /^\/oauth\/(token|register|revoke)$/,
-                  /^\/manifest\.webmanifest$/,
-                ],
               },
             }),
           ]

@@ -12,7 +12,12 @@ import {
   users,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
-import type { PatScope, UserSummary } from "../identity.facade";
+import { UserPreferences } from "../domain/preferences/user-preferences";
+import type {
+  PatScope,
+  UserNotificationPrefsSnapshot,
+  UserSummary,
+} from "../identity.facade";
 import type { IdentityQuery, MonthlyBillingTotals } from "../application/identity.query";
 import type { PatView, ProjectView, UserView } from "../application/identity.views";
 
@@ -105,6 +110,43 @@ export class DrizzleIdentityQuery implements IdentityQuery {
         presenceStatus: row.presenceStatus ?? "online",
         statusMessage: row.statusMessage ?? "",
         statusClearLabel: row.statusClearLabel ?? "지우지 않음",
+      });
+    }
+    return map;
+  }
+
+  async findUserNotificationPrefsByIds(
+    userIds: ReadonlyArray<string>,
+  ): Promise<Map<string, UserNotificationPrefsSnapshot>> {
+    const map = new Map<string, UserNotificationPrefsSnapshot>();
+    const uniqueIds = [...new Set(userIds.filter((id) => id.length > 0))];
+    if (uniqueIds.length === 0) {
+      return map;
+    }
+
+    const rows = await this.tx
+      .current()
+      .select({
+        userId: userPreferences.userId,
+        timezone: userPreferences.timezone,
+        notificationPrefsJson: userPreferences.notificationPrefsJson,
+      })
+      .from(userPreferences)
+      .where(inArray(userPreferences.userId, uniqueIds));
+
+    const byUserId = new Map(rows.map((row) => [row.userId, row]));
+    for (const userId of uniqueIds) {
+      const row = byUserId.get(userId);
+      const defaults = UserPreferences.DEFAULT_NOTIFICATION_PREFS;
+      map.set(userId, {
+        timezone: row?.timezone?.trim() || UserPreferences.DEFAULT_TIMEZONE,
+        notificationPrefs: {
+          ...defaults,
+          ...(row?.notificationPrefsJson ?? {}),
+          keywords: Array.isArray(row?.notificationPrefsJson?.keywords)
+            ? [...row.notificationPrefsJson.keywords]
+            : [...defaults.keywords],
+        },
       });
     }
     return map;

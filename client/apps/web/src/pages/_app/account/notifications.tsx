@@ -10,6 +10,7 @@ import {
   type ClockFormat,
   type GlobalNotifyLevel,
 } from "@/features/account";
+import { PushDevicesSection } from "@/features/notifications";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
@@ -272,7 +273,10 @@ function AccountNotificationsEditor({
         </div>
       </section>
 
-      {/* 4. 키워드 알림 */}
+      {/* 4. 이 기기 푸시 · 브라우저 알림 */}
+      <PushDevicesSection pushEnabled={draft.pushEnabled} />
+
+      {/* 5. 키워드 알림 */}
       <section aria-label="키워드 알림" className="border-t border-surface pt-6 flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">

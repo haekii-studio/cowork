@@ -19,7 +19,7 @@ import {
 } from "../src/modules/identity/domain/oauth/pkce.policy";
 import { AuthOtp } from "../src/modules/identity/domain/otp/auth-otp";
 import { HmacSessionSigner } from "../src/modules/identity/infrastructure/hmac-session-signer";
-import { Notification } from "../src/modules/notifications/domain/notification";
+import { Notification } from "../src/modules/notifications/domain/notification/notification";
 import { AppFile } from "../src/modules/storage/domain/app-file";
 
 const NOW = new Date("2026-06-01T09:00:00.000Z");

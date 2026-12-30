@@ -89,6 +89,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       }),
       consumeAiQuotaAlert: async () => null,
       listAdminUserIds: async () => [],
+      findUserNotificationPrefsByIds: async () => new Map(),
       resolveAuthorizedProject: async ({
         projectSlug,
         markerToken,

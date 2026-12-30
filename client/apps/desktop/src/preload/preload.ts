@@ -3,7 +3,10 @@ import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract/channels";
 import type {
   ConnectionCatalogDocument,
   DesktopBridge,
+  DesktopNotificationActivated,
   DesktopPlatformInfo,
+  DesktopSetBadgeCountRequest,
+  DesktopShowNotificationRequest,
   DesktopUpdaterSnapshot,
   DiscoveredLocalMcpServer,
   HostBackgroundStateMap,
@@ -116,6 +119,26 @@ const bridge: DesktopBridge = {
       ipcRenderer.on(DESKTOP_IPC_CHANNELS.hostsNotificationActivated, handler);
       return () => {
         ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.hostsNotificationActivated, handler);
+      };
+    },
+  },
+  notifications: {
+    show: (input: DesktopShowNotificationRequest) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.notificationsShow, input) as Promise<void>,
+    setBadgeCount: (input: DesktopSetBadgeCountRequest) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.notificationsSetBadgeCount, input) as Promise<void>,
+    onActivated: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (typeof payload === "object" && payload !== null && "deepLinkPath" in payload) {
+          const deepLinkPath = (payload as { deepLinkPath?: unknown }).deepLinkPath;
+          if (typeof deepLinkPath === "string" || deepLinkPath === null) {
+            listener({ deepLinkPath } satisfies DesktopNotificationActivated);
+          }
+        }
+      };
+      ipcRenderer.on(DESKTOP_IPC_CHANNELS.notificationsActivated, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC_CHANNELS.notificationsActivated, handler);
       };
     },
   },
