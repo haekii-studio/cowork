@@ -1,6 +1,6 @@
 # 단일 패키지 플러그인 모델 및 에이전트 컨텍스트 예산 명세 (Use-Case 3.0)
 
-- **관련 ADR**: [0017-plugin-package-and-agent-context-budget.md](../../adr/0017-plugin-package-and-agent-context-budget.md), [0014-unified-plugin-nm-model.md](../../adr/0014-unified-plugin-nm-model.md)
+- **관련 ADR**: [0018-plugin-package-and-agent-context-budget.md](../../adr/0018-plugin-package-and-agent-context-budget.md), [0014-unified-plugin-nm-model.md](../../adr/0014-unified-plugin-nm-model.md)
 - **구현 설계**: [design.md](design.md)
 - **기준 시안**: Stitch V2 `9142113608756845957` (`4-I2B` · `4-I2B-Modal`)
 - **상태**: 설계 확정 (구현 전)

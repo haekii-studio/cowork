@@ -1,4 +1,4 @@
-# ADR-0017: 단일 패키지 플러그인 모델과 에이전트 기본 시작 컨텍스트 예산
+# ADR-0018: 단일 패키지 플러그인 모델과 에이전트 기본 시작 컨텍스트 예산
 
 - **상태**: 채택됨 (Accepted)
 - **일자**: 2026-12-30
@@ -64,7 +64,7 @@ Stitch V2 시안 `4-I2B`(`node_15523527248704211528`) 및 `4-I2B-Modal`(`node_14
 
 ## 6. 데이터 모델 · 단계적 전환 및 검토한 대안
 
-- **마이그레이션 불변 원칙**: 기적용 마이그레이션(`0001..0025`)은 수정하지 않는다. 후속 마이그레이션(`0026_plugin_packages_and_context_budget.sql`)에서 아래 정규화 테이블을 도입한다.
+- **마이그레이션 불변 원칙**: 기적용 마이그레이션(`0001..0026`)은 수정하지 않는다. 후속 마이그레이션(`0027_plugin_packages_and_context_budget.sql`)에서 아래 정규화 테이블을 도입한다.
   - `plugin_skills`: 플러그인 소속 스킬 메타(`slug`, `title`, `description`, `runtime`, `delivery_hint`, `content_body`, `description_token_estimate`, `body_token_estimate`).
   - `plugin_skill_files`: 스킬별 하위 파일 메타(기존 CAS `blob_sha256` 스토리지 재사용).
   - `plugin_mcp_servers`: 플러그인 소속 원격 MCP 서버 설정 및 `cached_tool_count` · `cached_tools_token_estimate` · `cached_tools_json` · `tools_synced_at` 캐시(이벤트 기반 + 24시간 Lazy Stale 비동기 보정).

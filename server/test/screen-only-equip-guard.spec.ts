@@ -22,7 +22,7 @@ import type { FeedFacade } from "../src/modules/feed";
 import type { AuthPrincipal } from "../src/modules/identity";
 import type { OntologyFacade } from "../src/modules/ontology";
 
-describe("ADR-0017 Slice 2: 화면 전용 플러그인 연결 422 차단 및 inputTokenLimit 수집", () => {
+describe("ADR-0018 Slice 2: 화면 전용 플러그인 연결 422 차단 및 inputTokenLimit 수집", () => {
   const fixedNow = new Date("2026-12-30T10:00:00.000Z");
   const clock = { now: () => fixedNow };
   const tx: TxManager = {

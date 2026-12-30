@@ -772,7 +772,7 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
     }
   });
 
-  it("ADR-0017: plugin_skills 기반 다중 스킬 pullContext와 구 .agents/context.lock.json(guide.*) 무중단 호환이 동작한다", async () => {
+  it("ADR-0018: plugin_skills 기반 다중 스킬 pullContext와 구 .agents/context.lock.json(guide.*) 무중단 호환이 동작한다", async () => {
     const clock = new FixedClock(new Date("2026-12-30T02:00:00.000Z"));
     const tx = new FakeTxManager();
     const itemRepo = new InMemoryCatalogItemRepository();

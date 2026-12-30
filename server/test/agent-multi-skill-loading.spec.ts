@@ -26,7 +26,7 @@ import type { FeedFacade } from "../src/modules/feed";
 import type { AuthPrincipal } from "../src/modules/identity";
 import type { OntologyFacade } from "../src/modules/ontology";
 
-describe("ADR-0017 Slice 2: 멀티 스킬 온디맨드 로딩 · 동적 예산 API · 24h Lazy Stale · Tool Search", () => {
+describe("ADR-0018 Slice 2: 멀티 스킬 온디맨드 로딩 · 동적 예산 API · 24h Lazy Stale · Tool Search", () => {
   const fixedNow = new Date("2026-12-30T10:00:00.000Z");
   const clock = { now: () => fixedNow };
   const tx: TxManager = {

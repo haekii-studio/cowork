@@ -3,7 +3,7 @@ import type { AgentConversationMessage } from "./agent-runtime.port";
 import type { AssistantMemory } from "./memory/assistant-memory";
 
 /**
- * ADR-0001의 4층 컨텍스트 관리 규칙과 ADR-0017의 2트랙 동적 배율 예산·자동 보호 정책을
+ * ADR-0001의 4층 컨텍스트 관리 규칙과 ADR-0018의 2트랙 동적 배율 예산·자동 보호 정책을
  * 순수 도메인 정책으로 캡슐화합니다.
  */
 export class ContextBudgetPolicy {

@@ -28,7 +28,7 @@ import type { RemoteMcpInspectorPort } from "../src/modules/catalog/domain/item/
 import { TokenEstimatePolicy } from "../src/modules/catalog/domain/item/token-estimate.policy";
 import type { AuthPrincipal, IdentityFacade } from "../src/modules/identity";
 
-describe("ADR-0017 Slice 1: 단일 패키지 플러그인 스키마·도메인·캐시 API", () => {
+describe("ADR-0018 Slice 1: 단일 패키지 플러그인 스키마·도메인·캐시 API", () => {
   const fixedNow = new Date("2026-12-30T01:00:00.000Z");
   const clock: Clock = { now: () => fixedNow };
   const tx: TxManager = {
@@ -550,7 +550,7 @@ describe("ADR-0017 Slice 1: 단일 패키지 플러그인 스키마·도메인·
     expect(server.toolsSyncedAt).toBeNull();
   });
 
-  it("0026 SQL 마이그레이션은 3개 정규화 테이블·인덱스·멱등 백필·stdio 제외·guide 라우팅 힌트를 포함한다", () => {
+  it("0027 SQL 마이그레이션은 3개 정규화 테이블·인덱스·멱등 백필·stdio 제외·guide 라우팅 힌트를 포함한다", () => {
     const drizzleDir = path.resolve(__dirname, "../drizzle");
     const files = fs.readdirSync(drizzleDir).filter((f) => f.endsWith(".sql"));
     for (let i = 1; i <= 25; i++) {
@@ -559,7 +559,7 @@ describe("ADR-0017 Slice 1: 단일 패키지 플러그인 스키마·도메인·
     }
 
     const sqlText = fs.readFileSync(
-      path.join(drizzleDir, "0026_plugin_packages_and_context_budget.sql"),
+      path.join(drizzleDir, "0027_plugin_packages_and_context_budget.sql"),
       "utf8",
     );
     expect(sqlText).toContain("CREATE TABLE IF NOT EXISTS plugin_skills");

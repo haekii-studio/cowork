@@ -1,12 +1,12 @@
 # 단일 패키지 플러그인 모델 및 에이전트 컨텍스트 예산 구현 설계
 
-- **관련 ADR**: [0017-plugin-package-and-agent-context-budget.md](../../adr/0017-plugin-package-and-agent-context-budget.md)
+- **관련 ADR**: [0018-plugin-package-and-agent-context-budget.md](../../adr/0018-plugin-package-and-agent-context-budget.md)
 - **기능 명세**: [spec.md](spec.md)
 - **아키텍처 기준**: [server-nestjs.md](../../guides/server-nestjs.md) (11개 AST 경계 규칙 · `domain/` 순수성 · `assistant → catalog` 비순환 DAG)
 
-## 1. 데이터베이스 스키마 및 마이그레이션 (`server/drizzle/0026_plugin_packages_and_context_budget.sql`)
+## 1. 데이터베이스 스키마 및 마이그레이션 (`server/drizzle/0027_plugin_packages_and_context_budget.sql`)
 
-기적용 마이그레이션(`0001..0025`)은 수정하지 않고 신규 멱등 SQL 마이그레이션 `0026`을 추가합니다.
+기적용 마이그레이션(`0001..0026`)은 수정하지 않고 신규 멱등 SQL 마이그레이션 `0027`을 추가합니다.
 
 ### 1.1 신규 테이블 3종
 
@@ -160,7 +160,7 @@ Stitch V2 확정 시안(`4-I2B` `node_15523527248704211528`, `4-I2B-Modal` `node
 
 | Slice | 범위 | 핵심 산출물 |
 | --- | --- | --- |
-| **1** | DB & `catalog` 패키지 기반 | `0026_plugin_packages_and_context_budget.sql`, `PluginSkill`/`PluginMcpServer`/`TokenEstimatePolicy`, `CatalogFacade` 확장, `refresh-mcp-tools` API, 백필 테스트 |
+| **1** | DB & `catalog` 패키지 기반 | `0027_plugin_packages_and_context_budget.sql`, `PluginSkill`/`PluginMcpServer`/`TokenEstimatePolicy`, `CatalogFacade` 확장, `refresh-mcp-tools` API, 백필 테스트 |
 | **2** | `assistant` 동적 예산 & 런타임 | `ContextBudgetPolicy` 확장, `GET /bots/:botId/context-budget`, 멀티 스킬 전개, 화면 전용 `422` 차단, MCP 24h Lazy Stale 보정 & Tool Search 전환 |
 | **3** | 로컬 빌더 동기화 | `ContextDeliveryService` `plugin_skills` 전환, `agents_routed` → `AGENTS.md` 라우팅 유지, 구 락 파일 호환, `.claude/.cursor/.codex/.grok/skills/` 심링크 안내 |
 | **4** | 웹 에이전트 상세 UI | `4-I2B` 2트랙 게이지 + `4-I2B-Modal` 연결 모달 + `연결된 플러그인` 단일 섹션 통합 |

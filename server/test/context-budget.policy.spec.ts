@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ContextBudgetPolicy } from "../src/modules/assistant/domain/context-budget.policy";
 
-describe("ContextBudgetPolicy — 2트랙 동적 배율 예산 및 자동 보호 정책 (ADR-0017)", () => {
+describe("ContextBudgetPolicy — 2트랙 동적 배율 예산 및 자동 보호 정책 (ADR-0018)", () => {
   it("128K·200K·1M·32K 모델 창 크기별 2트랙 동적 예산과 클램프를 정확히 계산한다", () => {
     expect(ContextBudgetPolicy.computeDynamicBudgets(128_000)).toEqual({
       windowTokens: 128_000,

@@ -204,7 +204,7 @@ export function isLikelyBinary(relPath: string, mimeType: string, buffer?: Buffe
 }
 
 /**
- * 단일 패키지 플러그인(ADR-0017) 기준 모든 스킬·가이드를 `.agents/skills/<slug>` 단일 원본 경로로 배치한다.
+ * 단일 패키지 플러그인(ADR-0018) 기준 모든 스킬·가이드를 `.agents/skills/<slug>` 단일 원본 경로로 배치한다.
  */
 export function resolveDefaultTargetPath(_itemType: CatalogItemType, slug: string): string {
   return `.agents/skills/${slug}`;

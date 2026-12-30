@@ -68,7 +68,7 @@ function groupFilesByFolder<T extends { relPath: string }>(items: readonly T[]) 
 }
 
 /**
- * 단일 패키지 플러그인(ADR-0017)의 소속 스킬 폴더(0..N개)와 하위 파일을
+ * 단일 패키지 플러그인(ADR-0018)의 소속 스킬 폴더(0..N개)와 하위 파일을
  * 다른 `/plugins/$slug` 페이지로 이탈하지 않고 같은 탭 안에서 열람하는 탐색기입니다.
  */
 export function PluginSkillsExplorer({
