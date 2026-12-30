@@ -3,6 +3,10 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { withPublicIdRetry } from "../../../../shared/domain/public-id";
+import {
+  estimateMcpToolTokens,
+  estimateTextTokens,
+} from "../../../../shared/domain/token-estimate";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
@@ -12,6 +16,7 @@ import {
   CATALOG_FACADE_TOKEN,
   type CatalogFacade,
   type CatalogItemDetail,
+  type ResolvedPluginInfo,
 } from "../../../catalog";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
 import {
@@ -46,10 +51,14 @@ import {
   type AgentRuntimeTool,
 } from "../../domain/agent-runtime.port";
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from "../../domain/assistant.repository";
-import { ContextBudgetPolicy } from "../../domain/context-budget.policy";
+import {
+  ContextBudgetPolicy,
+  type EquippedSkillSummary,
+} from "../../domain/context-budget.policy";
 import {
   EXTERNAL_MCP_CLIENT_PORT,
   type ExternalMcpClientPort,
+  type RemoteMcpSession,
   type RemoteMcpTarget,
 } from "../../domain/external-mcp-client.port";
 import { AssistantMemory } from "../../domain/memory/assistant-memory";
@@ -62,10 +71,12 @@ import {
 import { AssistantApproval } from "../../domain/thread/assistant-approval";
 import { AssistantThread } from "../../domain/thread/assistant-thread";
 import { UsageCostPolicy } from "../../domain/usage-cost.policy";
+import { LlmModelDiscoveryClient } from "../../infrastructure/llm-model-discovery.client";
 import { AssistantErrorCode } from "../assistant.error-code";
 import { ASSISTANT_QUERY, type AssistantQuery } from "../assistant.query";
 import type {
   ActiveLlmStatusView,
+  AgentContextBudgetView,
   AssistantApprovalView,
   AssistantEquipmentView,
   AssistantMemoryView,
@@ -74,6 +85,8 @@ import type {
   AssistantThreadDetailView,
   AssistantThreadSummaryView,
   BotStatsView,
+  ContextBudgetConnectedPluginView,
+  ContextBudgetItemView,
   RunRoutineResultView,
 } from "../assistant.views";
 import { AssistantToolBuilder } from "./assistant-tool.builder";
@@ -108,6 +121,9 @@ export class AssistantService {
     @Inject(BOT_LIFECYCLE_REGISTRY_TOKEN)
     private readonly botLifecycle?: BotLifecycleRegistry,
     @Optional() @Inject(AUDIT_FACADE_TOKEN) private readonly audit?: AuditFacade,
+    @Optional()
+    @Inject(LlmModelDiscoveryClient)
+    private readonly modelDiscovery?: LlmModelDiscoveryClient,
   ) {}
 
   async listBots(principal: AuthPrincipal): Promise<AssistantProfileView[]> {
@@ -360,38 +376,78 @@ export class AssistantService {
   ): Promise<AssistantProfileView> {
     const profile = await this.loadManageableBotOrThrow(principal, botId);
 
-    let detail: CatalogItemDetail | null = null;
-    if (body.itemType === "skill") {
-      detail = await this.catalog.getSkillDetail(body.slug, principal);
-    } else {
-      detail = await this.catalog.getMcpByKey(`mcp.${body.slug}`, principal);
-    }
+    const plugin =
+      typeof this.catalog.resolvePluginBySlug === "function"
+        ? await this.catalog.resolvePluginBySlug(body.slug, body.itemType)
+        : null;
 
-    if (!detail) {
-      throw new BusinessException(AssistantErrorCode.EQUIPMENT_NOT_FOUND);
-    }
+    let targetItemType: AssistantEquipmentType = body.itemType;
+    let targetCanonicalKey: string;
 
-    if (body.itemType === "skill" && detail.runtime === "workspace") {
-      throw new BusinessException(
-        AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
-        "코딩 에이전트 전용 스킬은 워크스페이스 에이전트에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
-      );
-    }
-
-    if (body.itemType === "mcp") {
-      const transport = String(detail.spec.transport ?? "").toLowerCase();
-      const url = typeof detail.spec.url === "string" ? detail.spec.url.trim() : "";
-      if (detail.status !== "verified" || (transport !== "http" && transport !== "sse") || !url) {
-        throw new BusinessException(AssistantErrorCode.EQUIPMENT_UNSUPPORTED);
+    if (plugin) {
+      if (!AssistantService.isPluginConnectable(plugin)) {
+        throw new BusinessException(
+          AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
+          "스킬이나 원격 MCP가 없는 화면 전용 플러그인은 에이전트에 연결할 수 없습니다.",
+        );
       }
+      if (plugin.itemType === "app" && !plugin.installed) {
+        throw new BusinessException(
+          AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
+          "워크스페이스에 설치·승인된 플러그인만 에이전트에 연결할 수 있습니다.",
+        );
+      }
+      if (plugin.itemType === "mcp" && !(plugin.mcpServers && plugin.mcpServers.length > 0)) {
+        const mcpDetail =
+          typeof this.catalog.getMcpByKey === "function"
+            ? await this.catalog.getMcpByKey(plugin.canonicalKey, principal)
+            : null;
+        if (mcpDetail) {
+          const transport = String(mcpDetail.spec.transport ?? "").toLowerCase();
+          const url = typeof mcpDetail.spec.url === "string" ? mcpDetail.spec.url.trim() : "";
+          if (mcpDetail.status !== "verified" || (transport !== "http" && transport !== "sse") || !url) {
+            throw new BusinessException(AssistantErrorCode.EQUIPMENT_UNSUPPORTED);
+          }
+        }
+      }
+      targetItemType = plugin.itemType;
+      targetCanonicalKey = plugin.canonicalKey;
+    } else {
+      let detail: CatalogItemDetail | null = null;
+      if (body.itemType === "skill") {
+        detail = await this.catalog.getSkillDetail(body.slug, principal);
+      } else if (body.itemType === "mcp") {
+        detail = await this.catalog.getMcpByKey(`mcp.${body.slug}`, principal);
+      }
+
+      if (!detail) {
+        throw new BusinessException(AssistantErrorCode.EQUIPMENT_NOT_FOUND);
+      }
+
+      if (body.itemType === "skill" && detail.runtime === "workspace") {
+        throw new BusinessException(
+          AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
+          "코딩 에이전트 전용 스킬은 워크스페이스 에이전트에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
+        );
+      }
+
+      if (body.itemType === "mcp") {
+        const transport = String(detail.spec.transport ?? "").toLowerCase();
+        const url = typeof detail.spec.url === "string" ? detail.spec.url.trim() : "";
+        if (detail.status !== "verified" || (transport !== "http" && transport !== "sse") || !url) {
+          throw new BusinessException(AssistantErrorCode.EQUIPMENT_UNSUPPORTED);
+        }
+      }
+      targetCanonicalKey = detail.canonicalKey;
     }
 
     await this.tx.inWriteTx(async () => {
       await this.repo.upsertEquipment({
         id: crypto.randomUUID(),
         profileId: profile.id,
-        itemType: body.itemType,
-        canonicalKey: detail.canonicalKey,
+        itemType: targetItemType,
+        canonicalKey: targetCanonicalKey,
+        permissionMode: body.permissionMode ?? "ask_write",
         now: this.clock.now(),
       });
     });
@@ -498,6 +554,293 @@ export class AssistantService {
     );
   }
 
+  async getBotContextBudget(
+    principal: AuthPrincipal,
+    botId: string,
+  ): Promise<AgentContextBudgetView> {
+    const profile = await this.loadReadableBotOrThrow(principal, botId);
+    const [providers, equipments, memories, pinnedKnowledgeMarkdown] = await Promise.all([
+      this.tx.inReadTx(() => this.providerRepo.listActive()),
+      this.tx.inReadTx(() => this.repo.listEquipments(profile.id)),
+      profile.coreConnections.memory !== false
+        ? this.tx.inReadTx(() => this.loadRelevantMemories(profile, principal.userId, ""))
+        : Promise.resolve([]),
+      profile.coreConnections.knowledge !== false
+        ? this.loadPinnedKnowledgeMarkdown()
+        : Promise.resolve(""),
+    ]);
+
+    const activeLlm = this.resolveActiveLlmStatus(profile, providers);
+    const windowInfo = this.resolveWindowForModel({
+      providerId: activeLlm.providerId,
+      modelId: activeLlm.model,
+    });
+
+    const instructionItems: ContextBudgetItemView[] = [];
+    const customInstrTokens = estimateTextTokens(profile.systemInstructions);
+    if (customInstrTokens > 0) {
+      instructionItems.push({
+        id: "system-instructions",
+        label: "응답 지침",
+        description: profile.systemInstructions.trim().slice(0, 120),
+        tokens: customInstrTokens,
+        enabled: true,
+      });
+    }
+    const pinnedTokens =
+      profile.coreConnections.knowledge !== false
+        ? estimateTextTokens(pinnedKnowledgeMarkdown)
+        : 0;
+    if (pinnedTokens > 0) {
+      instructionItems.push({
+        id: "pinned-knowledge",
+        label: "고정 지식베이스 요약",
+        description: "레이어 1 고정 핵심 지식 요약 지도",
+        tokens: pinnedTokens,
+        enabled: true,
+      });
+    }
+    const memoriesText = memories.map((m) => `- [${m.category}] ${m.content}`).join("\n");
+    const memoryTokens =
+      profile.coreConnections.memory !== false ? estimateTextTokens(memoriesText) : 0;
+    if (memoryTokens > 0) {
+      instructionItems.push({
+        id: "memories",
+        label: "장기 기억 요약",
+        description: `상시 주입 기억 ${memories.length}건`,
+        tokens: memoryTokens,
+        enabled: true,
+      });
+    }
+    const instructionsTotalTokens = instructionItems.reduce((sum, item) => sum + item.tokens, 0);
+
+    const skillItems: ContextBudgetItemView[] = [];
+    const mcpItems: ContextBudgetItemView[] = [];
+    const connectedPlugins: ContextBudgetConnectedPluginView[] = [];
+    let hasActiveRemoteMcp = false;
+
+    for (const eq of equipments) {
+      const slug = eq.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
+      const plugin =
+        typeof this.catalog.resolvePluginBySlug === "function"
+          ? await this.catalog.resolvePluginBySlug(slug, eq.itemType)
+          : null;
+
+      if (plugin) {
+        const compatibleSkills =
+          plugin.skills !== undefined
+            ? plugin.skills.filter((s) => s.runtime !== "workspace")
+            : plugin.hasSkill
+              ? [
+                  {
+                    slug: plugin.slug,
+                    title: plugin.title,
+                    description: plugin.description ?? "",
+                    descriptionTokenEstimate: estimateTextTokens(
+                      `- ${plugin.slug} (${plugin.title}): ${plugin.description ?? ""}`,
+                    ),
+                  },
+                ]
+              : [];
+
+        const mcpServers =
+          plugin.mcpServers && plugin.mcpServers.length > 0
+            ? plugin.mcpServers
+            : plugin.mcpUrl
+              ? [
+                  {
+                    serverKey: "default",
+                    title: plugin.title,
+                    cachedToolCount: 0,
+                    cachedToolsTokenEstimate: 0,
+                    toolsSyncedAt: null as string | null,
+                  },
+                ]
+              : [];
+
+        const skillsTokenEstimate = compatibleSkills.reduce(
+          (sum, s) => sum + s.descriptionTokenEstimate,
+          0,
+        );
+        const mcpToolsTokenEstimate = mcpServers.reduce(
+          (sum, m) => sum + m.cachedToolsTokenEstimate,
+          0,
+        );
+        const mcpToolCount = mcpServers.reduce((sum, m) => sum + m.cachedToolCount, 0);
+        const syncedDates = mcpServers
+          .map((m) => m.toolsSyncedAt)
+          .filter((d): d is string => Boolean(d))
+          .sort();
+        const toolsSyncedAt = syncedDates.length > 0 ? syncedDates[syncedDates.length - 1]! : null;
+        const connectable = AssistantService.isPluginConnectable(plugin);
+
+        connectedPlugins.push({
+          id: eq.id,
+          canonicalKey: eq.canonicalKey,
+          slug: plugin.slug,
+          itemType: eq.itemType,
+          title: plugin.title,
+          description: plugin.description ?? "",
+          enabled: eq.enabled,
+          permissionMode: eq.permissionMode,
+          agentConnectable: connectable,
+          skillCount: plugin.skills ? plugin.skills.length : compatibleSkills.length,
+          mcpServerCount: mcpServers.length,
+          mcpToolCount,
+          skillsTokenEstimate,
+          mcpToolsTokenEstimate,
+          totalPreloadTokens: skillsTokenEstimate + mcpToolsTokenEstimate,
+          toolsSyncedAt,
+          hasUi: Boolean(plugin.launchUrl || plugin.capabilities?.includes("ui")),
+          hasSkill: Boolean(plugin.hasSkill || compatibleSkills.length > 0),
+          hasMcp: mcpServers.length > 0,
+          updatedAt: eq.updatedAt.toISOString(),
+        });
+
+        if (eq.enabled && (plugin.itemType !== "app" || plugin.installed)) {
+          for (const skill of compatibleSkills) {
+            skillItems.push({
+              id: `${plugin.canonicalKey}:skill:${skill.slug}`,
+              label: skill.title,
+              description: skill.description,
+              tokens: skill.descriptionTokenEstimate,
+              pluginSlug: plugin.slug,
+              pluginTitle: plugin.title,
+              skillSlug: skill.slug,
+              enabled: true,
+            });
+          }
+          for (const server of mcpServers) {
+            hasActiveRemoteMcp = true;
+            mcpItems.push({
+              id: `${plugin.canonicalKey}:mcp:${server.serverKey}`,
+              label: server.title,
+              description:
+                server.cachedToolCount > 0
+                  ? `캐시된 도구 ${server.cachedToolCount}개`
+                  : "도구 캐시 동기화 대기",
+              tokens: server.cachedToolsTokenEstimate,
+              pluginSlug: plugin.slug,
+              pluginTitle: plugin.title,
+              serverKey: server.serverKey,
+              toolCount: server.cachedToolCount,
+              enabled: true,
+            });
+          }
+        }
+        continue;
+      }
+
+      // 레거시 폴백 (resolvePluginBySlug가 null을 반환하는 경우)
+      const fallbackDetail =
+        eq.itemType === "skill"
+          ? await this.catalog.getSkillDetail(slug, principal)
+          : eq.itemType === "mcp"
+            ? await this.catalog.getMcpByKey(eq.canonicalKey, principal)
+            : null;
+      const title = fallbackDetail?.title ?? eq.canonicalKey;
+      const description = fallbackDetail?.description ?? "";
+      const isSkill = eq.itemType === "skill" && fallbackDetail?.runtime !== "workspace";
+      const isMcp = eq.itemType === "mcp";
+      const skillsTokenEstimate = isSkill
+        ? estimateTextTokens(`- ${slug} (${title}): ${description}`)
+        : 0;
+
+      connectedPlugins.push({
+        id: eq.id,
+        canonicalKey: eq.canonicalKey,
+        slug,
+        itemType: eq.itemType,
+        title,
+        description,
+        enabled: eq.enabled,
+        permissionMode: eq.permissionMode,
+        agentConnectable: isSkill || isMcp,
+        skillCount: isSkill ? 1 : 0,
+        mcpServerCount: isMcp ? 1 : 0,
+        mcpToolCount: 0,
+        skillsTokenEstimate,
+        mcpToolsTokenEstimate: 0,
+        totalPreloadTokens: skillsTokenEstimate,
+        toolsSyncedAt: null,
+        hasUi: false,
+        hasSkill: isSkill,
+        hasMcp: isMcp,
+        updatedAt: eq.updatedAt.toISOString(),
+      });
+
+      if (eq.enabled && isSkill) {
+        skillItems.push({
+          id: `${eq.canonicalKey}:skill:${slug}`,
+          label: title,
+          description,
+          tokens: skillsTokenEstimate,
+          pluginSlug: slug,
+          pluginTitle: title,
+          skillSlug: slug,
+          enabled: true,
+        });
+      } else if (eq.enabled && isMcp) {
+        hasActiveRemoteMcp = true;
+        mcpItems.push({
+          id: `${eq.canonicalKey}:mcp:default`,
+          label: title,
+          description: "도구 캐시 동기화 대기",
+          tokens: 0,
+          pluginSlug: slug,
+          pluginTitle: title,
+          serverKey: "default",
+          toolCount: 0,
+          enabled: true,
+        });
+      }
+    }
+
+    const skillsTotalTokens = skillItems.reduce((sum, item) => sum + item.tokens, 0);
+    const mcpTotalTokens = mcpItems.reduce((sum, item) => sum + item.tokens, 0);
+    const evaluated = ContextBudgetPolicy.evaluateContextBudget({
+      windowTokens: windowInfo.tokens,
+      track1Tokens: instructionsTotalTokens,
+      skillsTokens: skillsTotalTokens,
+      mcpToolsTokens: mcpTotalTokens,
+      hasRemoteMcp: hasActiveRemoteMcp,
+    });
+
+    const contextWindowLabel = ContextBudgetPolicy.formatContextWindowLabel(windowInfo.tokens);
+    const modelLabel = windowInfo.modelId
+      ? `${windowInfo.modelId} · ${contextWindowLabel} 기준`
+      : `기본 모델 · ${contextWindowLabel} 기준`;
+
+    return {
+      botId: profile.id,
+      modelId: windowInfo.modelId,
+      modelLabel,
+      contextWindowTokens: windowInfo.tokens,
+      contextWindowLabel,
+      contextWindowSource: windowInfo.source,
+      track1: evaluated.track1,
+      track2: evaluated.track2,
+      mcpToolSearchThreshold: evaluated.budgets.mcpToolSearchThreshold,
+      mcpToolSearchActive: evaluated.mcpToolSearchActive,
+      skillDescriptionTruncationActive: evaluated.skillDescriptionTruncationActive,
+      groups: {
+        instructions: {
+          totalTokens: instructionsTotalTokens,
+          items: instructionItems,
+        },
+        skills: {
+          totalTokens: skillsTotalTokens,
+          items: skillItems,
+        },
+        mcpTools: {
+          totalTokens: mcpTotalTokens,
+          items: mcpItems,
+        },
+      },
+      connectedPlugins,
+    };
+  }
+
   async runBotRoutine(
     principal: AuthPrincipal,
     botId: string,
@@ -519,12 +862,13 @@ export class AssistantService {
         : Promise.resolve(""),
     ]);
 
-    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
+    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries, mcpCacheMeta } =
       await this.resolveEquipmentsForRun(equipments, principal);
     const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
     let outputText = "";
 
     try {
+      this.scheduleStaleMcpCacheRefresh(mcpCacheMeta, mcpSession);
       const readOnlyTools = this.toolBuilder
         .buildCoreTools({
           principal,
@@ -538,16 +882,18 @@ export class AssistantService {
           (t) => t.name !== "ontology_propose_change" && t.name !== "feed_publish_post",
         );
 
-      const mergedTools = AssistantService.mergeTools(readOnlyTools, mcpSession.tools);
-      const instructions = ContextBudgetPolicy.buildInstructions({
-        assistantName: profile.name,
-        userDisplayName: principal.displayName,
-        userRole: principal.role,
+      const { mergedTools, instructions } = this.applyRuntimeContextProtection({
+        profile,
+        principal,
+        llm,
         customInstructions: profile.systemInstructions,
         pinnedKnowledgeMarkdown,
         equippedSkills,
         equippedApps,
-        equippedMcpSummaries: mcpSummaries,
+        mcpSummaries,
+        mcpCacheMeta,
+        mcpSession,
+        coreTools: readOnlyTools,
         memories,
         relevantOntology: ontologyMatches,
         rollingSummary: "",
@@ -756,11 +1102,12 @@ export class AssistantService {
       });
     }
 
-    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
+    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries, mcpCacheMeta } =
       await this.resolveEquipmentsForRun(equipments, principal);
 
     const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
     try {
+      this.scheduleStaleMcpCacheRefresh(mcpCacheMeta, mcpSession);
       const createdApprovals: AssistantApproval[] = [];
       const coreTools = this.toolBuilder.buildCoreTools({
         principal,
@@ -774,21 +1121,23 @@ export class AssistantService {
         },
       });
 
-      const mergedTools = AssistantService.mergeTools(coreTools, mcpSession.tools);
       const finalMcpSummaries = mcpSummaries.map((item) => {
         const warning = mcpSession.warnings.find((w) => w.canonicalKey === item.canonicalKey);
         return warning ? { ...item, status: `연결 제외 (${warning.reason})` } : item;
       });
 
-      const instructions = ContextBudgetPolicy.buildInstructions({
-        assistantName: profile.name,
-        userDisplayName: principal.displayName,
-        userRole: principal.role,
+      const { mergedTools, instructions } = this.applyRuntimeContextProtection({
+        profile,
+        principal,
+        llm,
         customInstructions: profile.systemInstructions,
         pinnedKnowledgeMarkdown,
         equippedSkills,
         equippedApps,
-        equippedMcpSummaries: finalMcpSummaries,
+        mcpSummaries: finalMcpSummaries,
+        mcpCacheMeta,
+        mcpSession,
+        coreTools,
         memories,
         relevantOntology: ontologyMatches,
         rollingSummary: window.nextSummary,
@@ -1154,11 +1503,12 @@ export class AssistantService {
         : Promise.resolve(""),
     ]);
 
-    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries } =
+    const { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries, mcpCacheMeta } =
       await this.resolveEquipmentsForRun(equipments, principal);
     const mcpSession = await this.mcpClient.connect(remoteMcpTargets);
 
     try {
+      this.scheduleStaleMcpCacheRefresh(mcpCacheMeta, mcpSession);
       const coreTools = this.toolBuilder.buildCoreTools({
         principal,
         threadId: crypto.randomUUID(),
@@ -1179,10 +1529,6 @@ export class AssistantService {
         execute: t.execute,
       }));
 
-      const mergedTools = AssistantService.mergeTools(
-        [...coreTools, ...extraRuntimeTools],
-        mcpSession.tools,
-      );
       const finalMcpSummaries = mcpSummaries.map((item) => {
         const warning = mcpSession.warnings.find((w) => w.canonicalKey === item.canonicalKey);
         return warning ? { ...item, status: `연결 제외 (${warning.reason})` } : item;
@@ -1195,15 +1541,18 @@ export class AssistantService {
         .filter(Boolean)
         .join("\n\n");
 
-      const instructions = ContextBudgetPolicy.buildInstructions({
-        assistantName: profile.name,
-        userDisplayName: principal.displayName,
-        userRole: principal.role,
+      const { mergedTools, instructions } = this.applyRuntimeContextProtection({
+        profile,
+        principal,
+        llm,
         customInstructions,
         pinnedKnowledgeMarkdown,
         equippedSkills,
         equippedApps,
-        equippedMcpSummaries: finalMcpSummaries,
+        mcpSummaries: finalMcpSummaries,
+        mcpCacheMeta,
+        mcpSession,
+        coreTools: [...coreTools, ...extraRuntimeTools],
         memories,
         memoryMode,
         relevantOntology: ontologyMatches,
@@ -1735,30 +2084,8 @@ export class AssistantService {
       permissionMode: AssistantPermissionMode;
     }>,
     principal: AuthPrincipal,
-  ): Promise<{
-    equippedSkills: Array<{
-      canonicalKey: string;
-      slug: string;
-      title: string;
-      description: string;
-    }>;
-    equippedApps: Array<{
-      canonicalKey: string;
-      slug: string;
-      title: string;
-      description: string;
-      launchUrl: string | null;
-    }>;
-    remoteMcpTargets: RemoteMcpTarget[];
-    mcpSummaries: Array<{ canonicalKey: string; title: string; status: string }>;
-  }> {
-    const equippedSkills: Array<{
-      canonicalKey: string;
-      slug: string;
-      title: string;
-      description: string;
-      launchUrl?: string | null;
-    }> = [];
+  ): Promise<ResolvedEquipmentsResult> {
+    const equippedSkills: EquippedSkillSummary[] = [];
     const equippedApps: Array<{
       canonicalKey: string;
       slug: string;
@@ -1768,6 +2095,7 @@ export class AssistantService {
     }> = [];
     const remoteMcpTargets: RemoteMcpTarget[] = [];
     const mcpSummaries: Array<{ canonicalKey: string; title: string; status: string }> = [];
+    const mcpCacheMeta: McpServerCacheMeta[] = [];
 
     for (const item of equipments) {
       if (!item.enabled) continue;
@@ -1775,6 +2103,26 @@ export class AssistantService {
       const modeLabel = AssistantService.permissionModeLabel(item.permissionMode);
 
       if (item.itemType === "skill") {
+        const plugin =
+          typeof this.catalog.resolvePluginBySlug === "function"
+            ? await this.catalog.resolvePluginBySlug(slug, "skill")
+            : null;
+        if (plugin?.skills !== undefined) {
+          for (const skill of plugin.skills) {
+            if (skill.runtime === "workspace") continue;
+            equippedSkills.push({
+              canonicalKey: plugin.canonicalKey,
+              pluginSlug: plugin.slug,
+              pluginTitle: plugin.title,
+              slug: skill.slug,
+              title: skill.title,
+              description: `${skill.description} [권한: ${modeLabel}]`.trim(),
+              descriptionTokenEstimate: skill.descriptionTokenEstimate,
+              launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
+            });
+          }
+          continue;
+        }
         const detail = await this.catalog.getSkillDetail(slug, principal);
         if (detail) {
           equippedSkills.push({
@@ -1785,6 +2133,39 @@ export class AssistantService {
           });
         }
       } else if (item.itemType === "mcp") {
+        const plugin =
+          typeof this.catalog.resolvePluginBySlug === "function"
+            ? await this.catalog.resolvePluginBySlug(slug, "mcp")
+            : null;
+        if (plugin?.mcpServers && plugin.mcpServers.length > 0) {
+          for (const server of plugin.mcpServers) {
+            const headers =
+              Object.keys(server.headers).length > 0 ? { ...server.headers } : undefined;
+            remoteMcpTargets.push({
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              transport: server.transport,
+              url: server.mcpUrl,
+              headers,
+              permissionMode: item.permissionMode,
+            });
+            mcpSummaries.push({
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              status: `연결됨 (${server.transport} · ${modeLabel})`,
+            });
+            mcpCacheMeta.push({
+              pluginItemId: plugin.id,
+              serverKey: server.serverKey,
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              cachedToolNames: server.cachedTools.map((t) => t.name),
+              cachedToolsTokenEstimate: server.cachedToolsTokenEstimate,
+              toolsSyncedAt: server.toolsSyncedAt,
+            });
+          }
+          continue;
+        }
         const detail = await this.catalog.getMcpByKey(item.canonicalKey, principal);
         if (!detail) continue;
         const transport = String(detail.spec.transport ?? "").toLowerCase();
@@ -1804,12 +2185,39 @@ export class AssistantService {
             title: detail.title,
             status: `연결됨 (${transport} · ${modeLabel})`,
           });
+          mcpCacheMeta.push({
+            pluginItemId: detail.id,
+            serverKey: "default",
+            canonicalKey: detail.canonicalKey,
+            title: detail.title,
+            cachedToolNames: [],
+            cachedToolsTokenEstimate: 0,
+            toolsSyncedAt: null,
+          });
         }
       } else if (item.itemType === "app") {
         const plugin = await this.catalog.resolvePluginBySlug(slug, "app");
         // 워크스페이스에 승인·설치된 앱만 컨텍스트·런타임 도구로 노출해 미승인 앱 노출을 차단합니다.
         if (!plugin || !plugin.installed) continue;
-        if (plugin.hasSkill) {
+        const hasPackageSkills = plugin.skills !== undefined;
+        let appendedSkill = false;
+        if (hasPackageSkills) {
+          for (const skill of plugin.skills!) {
+            if (skill.runtime === "workspace") continue;
+            appendedSkill = true;
+            equippedSkills.push({
+              canonicalKey: plugin.canonicalKey,
+              pluginSlug: plugin.slug,
+              pluginTitle: plugin.title,
+              slug: skill.slug,
+              title: skill.title,
+              description: `${skill.description} [권한: ${modeLabel}]`.trim(),
+              descriptionTokenEstimate: skill.descriptionTokenEstimate,
+              launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
+            });
+          }
+        } else if (plugin.hasSkill) {
+          appendedSkill = true;
           equippedSkills.push({
             canonicalKey: plugin.canonicalKey,
             slug: plugin.slug,
@@ -1818,7 +2226,36 @@ export class AssistantService {
             launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
           });
         }
-        if (plugin.mcpUrl) {
+
+        const hasPackageMcps = Boolean(plugin.mcpServers && plugin.mcpServers.length > 0);
+        if (hasPackageMcps) {
+          for (const server of plugin.mcpServers!) {
+            const headers =
+              Object.keys(server.headers).length > 0 ? { ...server.headers } : undefined;
+            remoteMcpTargets.push({
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              transport: server.transport,
+              url: server.mcpUrl,
+              headers,
+              permissionMode: item.permissionMode,
+            });
+            mcpSummaries.push({
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              status: `연결됨 (${server.transport} · ${modeLabel})`,
+            });
+            mcpCacheMeta.push({
+              pluginItemId: plugin.id,
+              serverKey: server.serverKey,
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              cachedToolNames: server.cachedTools.map((t) => t.name),
+              cachedToolsTokenEstimate: server.cachedToolsTokenEstimate,
+              toolsSyncedAt: server.toolsSyncedAt,
+            });
+          }
+        } else if (plugin.mcpUrl) {
           remoteMcpTargets.push({
             canonicalKey: plugin.canonicalKey,
             title: plugin.title,
@@ -1832,7 +2269,16 @@ export class AssistantService {
             title: plugin.title,
             status: `연결됨 (${plugin.mcpTransport ?? "http"} · ${modeLabel})`,
           });
-        } else if (!plugin.hasSkill) {
+          mcpCacheMeta.push({
+            pluginItemId: plugin.id,
+            serverKey: "default",
+            canonicalKey: plugin.canonicalKey,
+            title: plugin.title,
+            cachedToolNames: [],
+            cachedToolsTokenEstimate: 0,
+            toolsSyncedAt: null,
+          });
+        } else if (!appendedSkill) {
           equippedApps.push({
             canonicalKey: plugin.canonicalKey,
             slug: plugin.slug,
@@ -1843,7 +2289,22 @@ export class AssistantService {
         }
       } else {
         const plugin = await this.catalog.resolvePluginBySlug(slug, item.itemType);
-        if (plugin) {
+        if (!plugin) continue;
+        if (plugin.skills !== undefined) {
+          for (const skill of plugin.skills) {
+            if (skill.runtime === "workspace") continue;
+            equippedSkills.push({
+              canonicalKey: plugin.canonicalKey,
+              pluginSlug: plugin.slug,
+              pluginTitle: plugin.title,
+              slug: skill.slug,
+              title: skill.title,
+              description: `${skill.description} [권한: ${modeLabel}]`.trim(),
+              descriptionTokenEstimate: skill.descriptionTokenEstimate,
+              launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
+            });
+          }
+        } else {
           equippedSkills.push({
             canonicalKey: plugin.canonicalKey,
             slug: plugin.slug,
@@ -1851,10 +2312,220 @@ export class AssistantService {
             description: `[권한: ${modeLabel}]`,
           });
         }
+        if (plugin.mcpServers && plugin.mcpServers.length > 0) {
+          for (const server of plugin.mcpServers) {
+            const headers =
+              Object.keys(server.headers).length > 0 ? { ...server.headers } : undefined;
+            remoteMcpTargets.push({
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              transport: server.transport,
+              url: server.mcpUrl,
+              headers,
+              permissionMode: item.permissionMode,
+            });
+            mcpSummaries.push({
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              status: `연결됨 (${server.transport} · ${modeLabel})`,
+            });
+            mcpCacheMeta.push({
+              pluginItemId: plugin.id,
+              serverKey: server.serverKey,
+              canonicalKey: plugin.canonicalKey,
+              title: server.title,
+              cachedToolNames: server.cachedTools.map((t) => t.name),
+              cachedToolsTokenEstimate: server.cachedToolsTokenEstimate,
+              toolsSyncedAt: server.toolsSyncedAt,
+            });
+          }
+        }
       }
     }
 
-    return { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries };
+    return { equippedSkills, equippedApps, remoteMcpTargets, mcpSummaries, mcpCacheMeta };
+  }
+
+  private resolveWindowForModel(params: {
+    providerId?: string | null;
+    modelId?: string | null;
+  }): {
+    modelId: string | null;
+    tokens: number;
+    source: "discovered" | "catalog" | "fallback";
+  } {
+    const modelId = params.modelId?.trim() || null;
+    const discoveredLimit =
+      params.providerId && modelId && this.modelDiscovery
+        ? this.modelDiscovery.findCachedContextWindow(
+            params.providerId,
+            modelId,
+            this.clock.now().getTime(),
+          )
+        : null;
+    const resolved = ContextBudgetPolicy.resolveModelContextWindow(modelId, discoveredLimit);
+    return { modelId, tokens: resolved.tokens, source: resolved.source };
+  }
+
+  private applyRuntimeContextProtection(params: {
+    profile: AssistantProfile;
+    principal: AuthPrincipal;
+    llm: AgentLlmConfig | null;
+    customInstructions: string;
+    pinnedKnowledgeMarkdown: string;
+    equippedSkills: ReadonlyArray<EquippedSkillSummary>;
+    equippedApps: ReadonlyArray<{
+      canonicalKey: string;
+      slug: string;
+      title: string;
+      description: string;
+      launchUrl: string | null;
+    }>;
+    mcpSummaries: ReadonlyArray<{ canonicalKey: string; title: string; status: string }>;
+    mcpCacheMeta: ReadonlyArray<McpServerCacheMeta>;
+    mcpSession: RemoteMcpSession;
+    coreTools: ReadonlyArray<AgentRuntimeTool>;
+    memories: ReadonlyArray<AssistantMemory>;
+    memoryMode?: "personal" | "room" | "org";
+    relevantOntology: ReadonlyArray<{
+      entityKey: string;
+      title: string;
+      summary: string;
+      status: string;
+    }>;
+    rollingSummary: string;
+  }): { mergedTools: AgentRuntimeTool[]; instructions: string } {
+    const windowInfo = this.resolveWindowForModel({
+      providerId: params.profile.preferredProviderId,
+      modelId: params.llm?.model ?? params.profile.preferredModel,
+    });
+    const liveMcpTokens = params.mcpSession.tools.reduce(
+      (sum, tool) =>
+        sum +
+        estimateMcpToolTokens({
+          name: tool.rawName ?? tool.name,
+          description: tool.description,
+          inputJsonSchema: tool.inputJsonSchema,
+        }),
+      0,
+    );
+    const cachedMcpTokens = params.mcpCacheMeta.reduce(
+      (sum, meta) => sum + meta.cachedToolsTokenEstimate,
+      0,
+    );
+    const mcpToolsTotalTokens = params.mcpSession.tools.length > 0 ? liveMcpTokens : cachedMcpTokens;
+    const hasRemoteMcp = params.mcpSession.tools.length > 0 || params.mcpCacheMeta.length > 0;
+
+    const protection = ContextBudgetPolicy.applyOverflowProtection({
+      windowTokens: windowInfo.tokens,
+      skills: params.equippedSkills,
+      mcpToolsTotalTokens,
+      hasRemoteMcp,
+    });
+
+    const serverKeyByCanonicalKey = new Map<string, string>();
+    for (const meta of params.mcpCacheMeta) {
+      serverKeyByCanonicalKey.set(meta.canonicalKey, meta.serverKey);
+    }
+
+    const mcpToolsToInject =
+      protection.useMcpToolSearch && params.mcpSession.tools.length > 0
+        ? this.toolBuilder.buildMcpToolSearchTools(params.mcpSession.tools, serverKeyByCanonicalKey)
+        : params.mcpSession.tools;
+
+    const mergedTools = AssistantService.mergeTools(params.coreTools, mcpToolsToInject);
+    const instructions = ContextBudgetPolicy.buildInstructions({
+      assistantName: params.profile.name,
+      userDisplayName: params.principal.displayName,
+      userRole: params.principal.role,
+      customInstructions: params.customInstructions,
+      pinnedKnowledgeMarkdown: params.pinnedKnowledgeMarkdown,
+      equippedSkills: protection.skills,
+      equippedApps: params.equippedApps,
+      equippedMcpSummaries: params.mcpSummaries,
+      mcpToolSearchActive: protection.useMcpToolSearch,
+      memories: params.memories,
+      memoryMode: params.memoryMode,
+      relevantOntology: params.relevantOntology,
+      rollingSummary: params.rollingSummary,
+    });
+
+    return { mergedTools, instructions };
+  }
+
+  private scheduleStaleMcpCacheRefresh(
+    mcpCacheMeta: ReadonlyArray<McpServerCacheMeta>,
+    mcpSession: RemoteMcpSession,
+  ): void {
+    if (
+      mcpCacheMeta.length === 0 ||
+      typeof this.catalog.updatePluginMcpToolsCache !== "function"
+    ) {
+      return;
+    }
+    const warningKeys = new Set(mcpSession.warnings.map((w) => w.canonicalKey));
+    const now = this.clock.now();
+    const nowMs = now.getTime();
+    const singleServer = mcpCacheMeta.length === 1;
+
+    for (const meta of mcpCacheMeta) {
+      if (warningKeys.has(meta.canonicalKey)) continue;
+      const serverTools = mcpSession.tools.filter((tool) => {
+        if (tool.targetCanonicalKey) {
+          return tool.targetCanonicalKey === meta.canonicalKey;
+        }
+        return singleServer;
+      });
+      const observedToolNames = serverTools.map((tool) => tool.rawName ?? tool.name);
+      const isStale = ContextBudgetPolicy.isMcpCacheStale({
+        toolsSyncedAt: meta.toolsSyncedAt,
+        cachedToolNames: meta.cachedToolNames,
+        observedToolNames,
+        nowMs,
+      });
+      if (!isStale) continue;
+
+      void this.refreshMcpCacheInBackground(meta, serverTools, now);
+    }
+  }
+
+  private async refreshMcpCacheInBackground(
+    meta: McpServerCacheMeta,
+    liveTools: ReadonlyArray<AgentRuntimeTool>,
+    syncedAt: Date,
+  ): Promise<void> {
+    try {
+      const tools = liveTools.map((tool) => {
+        const name = tool.rawName ?? tool.name;
+        return {
+          name,
+          description: tool.description,
+          tokenEstimate: estimateMcpToolTokens({
+            name,
+            description: tool.description,
+            inputJsonSchema: tool.inputJsonSchema,
+          }),
+        };
+      });
+      const totalTokens = tools.reduce((sum, t) => sum + t.tokenEstimate, 0);
+      await this.catalog.updatePluginMcpToolsCache(meta.pluginItemId, meta.serverKey, {
+        toolCount: tools.length,
+        toolsTokenEstimate: totalTokens,
+        tools,
+        syncedAt,
+      });
+    } catch {
+      // Lazy Stale 캐시 보정 실패는 현재 대화 응답에 절대 전파하지 않습니다.
+    }
+  }
+
+  private static isPluginConnectable(plugin: ResolvedPluginInfo): boolean {
+    if (typeof plugin.agentConnectable === "boolean") {
+      return plugin.agentConnectable;
+    }
+    if (plugin.mcpServers && plugin.mcpServers.length > 0) return true;
+    if (plugin.skills && plugin.skills.some((s) => s.runtime !== "workspace")) return true;
+    return Boolean(plugin.hasSkill || plugin.mcpUrl);
   }
 
   private static permissionModeLabel(mode: AssistantPermissionMode): string {
@@ -2145,4 +2816,28 @@ export interface PreparedStreamContext {
 export interface StreamTurnOptions {
   onEvent: (event: string, payload: unknown) => void;
   abortSignal?: AbortSignal;
+}
+
+interface McpServerCacheMeta {
+  pluginItemId: string;
+  serverKey: string;
+  canonicalKey: string;
+  title: string;
+  cachedToolNames: string[];
+  cachedToolsTokenEstimate: number;
+  toolsSyncedAt: string | null;
+}
+
+interface ResolvedEquipmentsResult {
+  equippedSkills: EquippedSkillSummary[];
+  equippedApps: Array<{
+    canonicalKey: string;
+    slug: string;
+    title: string;
+    description: string;
+    launchUrl: string | null;
+  }>;
+  remoteMcpTargets: RemoteMcpTarget[];
+  mcpSummaries: Array<{ canonicalKey: string; title: string; status: string }>;
+  mcpCacheMeta: McpServerCacheMeta[];
 }

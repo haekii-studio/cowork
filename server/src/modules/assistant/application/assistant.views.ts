@@ -30,6 +30,7 @@ export interface DiscoveredLlmModelView {
   id: string;
   label: string;
   ownedBy?: string | null;
+  contextWindowTokens?: number | null;
 }
 
 export interface LlmProviderModelsView {
@@ -201,4 +202,78 @@ export interface RunRoutineResultView {
   output: string;
   feedPostId: string | null;
   ranAt: string;
+}
+
+export type ContextBudgetStatus = "ok" | "warning" | "overflow";
+
+export interface ContextBudgetTrackView {
+  usedTokens: number;
+  budgetTokens: number;
+  percent: number;
+  status: ContextBudgetStatus;
+}
+
+export interface ContextBudgetItemView {
+  id: string;
+  label: string;
+  description: string;
+  tokens: number;
+  pluginSlug?: string;
+  pluginTitle?: string;
+  skillSlug?: string;
+  serverKey?: string;
+  toolCount?: number;
+  enabled: boolean;
+}
+
+export interface ContextBudgetConnectedPluginView {
+  id: string;
+  canonicalKey: string;
+  slug: string;
+  itemType: AssistantEquipmentType;
+  title: string;
+  description: string;
+  enabled: boolean;
+  permissionMode: AssistantPermissionMode;
+  agentConnectable: boolean;
+  skillCount: number;
+  mcpServerCount: number;
+  mcpToolCount: number;
+  skillsTokenEstimate: number;
+  mcpToolsTokenEstimate: number;
+  totalPreloadTokens: number;
+  toolsSyncedAt: string | null;
+  hasUi: boolean;
+  hasSkill: boolean;
+  hasMcp: boolean;
+  updatedAt: string;
+}
+
+export interface AgentContextBudgetView {
+  botId: string;
+  modelId: string | null;
+  modelLabel: string;
+  contextWindowTokens: number;
+  contextWindowLabel: string;
+  contextWindowSource: "discovered" | "catalog" | "fallback";
+  track1: ContextBudgetTrackView;
+  track2: ContextBudgetTrackView;
+  mcpToolSearchThreshold: number;
+  mcpToolSearchActive: boolean;
+  skillDescriptionTruncationActive: boolean;
+  groups: {
+    instructions: {
+      totalTokens: number;
+      items: ContextBudgetItemView[];
+    };
+    skills: {
+      totalTokens: number;
+      items: ContextBudgetItemView[];
+    };
+    mcpTools: {
+      totalTokens: number;
+      items: ContextBudgetItemView[];
+    };
+  };
+  connectedPlugins: ContextBudgetConnectedPluginView[];
 }

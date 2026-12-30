@@ -18,6 +18,7 @@ import { getCurrentTraceId } from "../../../../shared/web/trace-id.context";
 import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../../identity";
 import type {
+  AgentContextBudgetView,
   AssistantApprovalView,
   AssistantMemoryView,
   AssistantProfileView,
@@ -139,6 +140,15 @@ export class AssistantController {
     @Param("botId") botId: string,
   ): Promise<BotStatsView> {
     return this.service.getBotStats(principal, botId);
+  }
+
+  @Get("bots/:botId/context-budget")
+  @ApiOperation({ summary: "특정 봇의 선택 모델 기준 2트랙 동적 컨텍스트 예산 및 연결 내역 조회" })
+  getBotContextBudget(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("botId") botId: string,
+  ): Promise<AgentContextBudgetView> {
+    return this.service.getBotContextBudget(principal, botId);
   }
 
   @Post("bots/:botId/routines/:routineId/run")

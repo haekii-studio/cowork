@@ -1,17 +1,257 @@
+import { estimateTextTokens } from "../../../shared/domain/token-estimate";
 import type { AgentConversationMessage } from "./agent-runtime.port";
 import type { AssistantMemory } from "./memory/assistant-memory";
 
 /**
- * ADR-0001의 4층 컨텍스트 관리 규칙을 순수 도메인 정책으로 캡슐화합니다.
- * 1) 고정 시스템 층(역할 + 정책 + 장착 스킬 이름·설명 목록 점진적 공개)
- * 2) 동적 검색 층(관련 온톨로지 + 개인 장기 기억 상위 N건)
- * 3) 대화 이력 압축 층(최근 K턴 원문 + 이전 대화 누적 요약)
- * 4) 루프 중간 정리 층(긴 도구 출력 축약)
+ * ADR-0001의 4층 컨텍스트 관리 규칙과 ADR-0017의 2트랙 동적 배율 예산·자동 보호 정책을
+ * 순수 도메인 정책으로 캡슐화합니다.
  */
 export class ContextBudgetPolicy {
   static readonly RECENT_MESSAGE_WINDOW = 12;
   static readonly MAX_TOOL_OUTPUT_CHARS = 2400;
   static readonly MAX_SUMMARY_CHARS = 3200;
+
+  static readonly FALLBACK_CONTEXT_WINDOW = 128_000;
+  static readonly TRACK1_RATIO = 0.05;
+  static readonly TRACK1_MIN_TOKENS = 4_000;
+  static readonly TRACK1_MAX_TOKENS = 20_000;
+  static readonly TRACK2_RATIO = 0.12;
+  static readonly TRACK2_MIN_TOKENS = 8_000;
+  static readonly TRACK2_MAX_TOKENS = 32_000;
+  static readonly MCP_TOOL_SEARCH_RATIO = 0.10;
+  static readonly WARNING_THRESHOLD_PERCENT = 75;
+  static readonly OVERFLOW_THRESHOLD_PERCENT = 100;
+  static readonly TOOL_SEARCH_META_OVERHEAD_TOKENS = 180;
+  static readonly MIN_TRUNCATED_DESCRIPTION_CHARS = 32;
+  static readonly MCP_CACHE_STALE_MS = 24 * 60 * 60 * 1000;
+
+  static resolveModelContextWindow(
+    modelId: string | null | undefined,
+    discoveredLimit?: number | null,
+  ): ModelContextWindowResolution {
+    if (
+      typeof discoveredLimit === "number" &&
+      Number.isFinite(discoveredLimit) &&
+      discoveredLimit >= 4_096
+    ) {
+      return {
+        tokens: Math.round(discoveredLimit),
+        source: "discovered",
+      };
+    }
+
+    const normalized = (modelId ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/^[^/]+\//, "");
+
+    if (normalized) {
+      if (/^gemini-(?:1\.5|2|3)/.test(normalized) || /^gpt-4\.1/.test(normalized)) {
+        return { tokens: 1_000_000, source: "catalog" };
+      }
+      if (/^gpt-5/.test(normalized)) {
+        return { tokens: 400_000, source: "catalog" };
+      }
+      if (/^claude-/.test(normalized) || /^o[134](?:-|$)/.test(normalized)) {
+        return { tokens: 200_000, source: "catalog" };
+      }
+      if (
+        /^gpt-4(?:o|-turbo)/.test(normalized) ||
+        /^deepseek-/.test(normalized) ||
+        /^qwen/.test(normalized) ||
+        /^llama-?3\.[123]/.test(normalized)
+      ) {
+        return { tokens: 128_000, source: "catalog" };
+      }
+    }
+
+    return {
+      tokens: ContextBudgetPolicy.FALLBACK_CONTEXT_WINDOW,
+      source: "fallback",
+    };
+  }
+
+  static formatContextWindowLabel(windowTokens: number): string {
+    if (!Number.isFinite(windowTokens) || windowTokens <= 0) {
+      return "128K";
+    }
+    if (windowTokens >= 1_000_000) {
+      if (
+        Math.abs(windowTokens - 1_000_000) <= 1_024 ||
+        Math.abs(windowTokens - 1_048_576) <= 1_024
+      ) {
+        return "1M";
+      }
+      const millions = Math.round((windowTokens / 1_000_000) * 10) / 10;
+      return `${millions}M`;
+    }
+    if (windowTokens >= 1_000) {
+      return `${Math.round(windowTokens / 1_000)}K`;
+    }
+    return `${Math.round(windowTokens)}`;
+  }
+
+  static computeDynamicBudgets(windowTokens: number): DynamicContextBudgets {
+    const w =
+      Number.isFinite(windowTokens) && windowTokens > 0
+        ? Math.round(windowTokens)
+        : ContextBudgetPolicy.FALLBACK_CONTEXT_WINDOW;
+
+    const track1Budget = ContextBudgetPolicy.clamp(
+      Math.round(w * ContextBudgetPolicy.TRACK1_RATIO),
+      ContextBudgetPolicy.TRACK1_MIN_TOKENS,
+      ContextBudgetPolicy.TRACK1_MAX_TOKENS,
+    );
+    const track2Budget = ContextBudgetPolicy.clamp(
+      Math.round(w * ContextBudgetPolicy.TRACK2_RATIO),
+      ContextBudgetPolicy.TRACK2_MIN_TOKENS,
+      ContextBudgetPolicy.TRACK2_MAX_TOKENS,
+    );
+    const mcpToolSearchThreshold = Math.round(w * ContextBudgetPolicy.MCP_TOOL_SEARCH_RATIO);
+
+    return {
+      windowTokens: w,
+      track1Budget,
+      track2Budget,
+      mcpToolSearchThreshold,
+    };
+  }
+
+  static classifyStatus(percent: number): ContextBudgetStatus {
+    if (percent > ContextBudgetPolicy.OVERFLOW_THRESHOLD_PERCENT) return "overflow";
+    if (percent >= ContextBudgetPolicy.WARNING_THRESHOLD_PERCENT) return "warning";
+    return "ok";
+  }
+
+  static evaluateContextBudget(input: EvaluateContextBudgetInput): EvaluatedContextBudget {
+    const budgets = ContextBudgetPolicy.computeDynamicBudgets(input.windowTokens);
+    const track1Used = Math.max(0, Math.round(input.track1Tokens));
+    const skillsTokens = Math.max(0, Math.round(input.skillsTokens));
+    const mcpToolsTokens = Math.max(0, Math.round(input.mcpToolsTokens));
+    const track2Used = skillsTokens + mcpToolsTokens;
+
+    const track1Percent = ContextBudgetPolicy.toPercent(track1Used, budgets.track1Budget);
+    const track2Percent = ContextBudgetPolicy.toPercent(track2Used, budgets.track2Budget);
+
+    const mcpToolSearchActive =
+      input.hasRemoteMcp &&
+      (mcpToolsTokens > budgets.mcpToolSearchThreshold || track2Used > budgets.track2Budget);
+    const effectiveMcpTokens = mcpToolSearchActive
+      ? Math.min(mcpToolsTokens, ContextBudgetPolicy.TOOL_SEARCH_META_OVERHEAD_TOKENS)
+      : mcpToolsTokens;
+    const skillDescriptionTruncationActive = skillsTokens + effectiveMcpTokens > budgets.track2Budget;
+
+    return {
+      budgets,
+      track1: {
+        usedTokens: track1Used,
+        budgetTokens: budgets.track1Budget,
+        percent: track1Percent,
+        status: ContextBudgetPolicy.classifyStatus(track1Percent),
+      },
+      track2: {
+        usedTokens: track2Used,
+        budgetTokens: budgets.track2Budget,
+        percent: track2Percent,
+        status: ContextBudgetPolicy.classifyStatus(track2Percent),
+      },
+      mcpToolSearchActive,
+      skillDescriptionTruncationActive,
+    };
+  }
+
+  static applyOverflowProtection(params: OverflowProtectionInput): OverflowProtectionResult {
+    const budgets = ContextBudgetPolicy.computeDynamicBudgets(params.windowTokens);
+    const mcpToolsTotalTokens = Math.max(0, Math.round(params.mcpToolsTotalTokens));
+    const skills = params.skills.map((skill) => ({ ...skill }));
+    const skillTokenCounts = skills.map((skill) =>
+      ContextBudgetPolicy.resolveSkillTokenEstimate(skill),
+    );
+    const rawSkillTokens = skillTokenCounts.reduce((sum, n) => sum + n, 0);
+    const rawTrack2Tokens = rawSkillTokens + mcpToolsTotalTokens;
+
+    const useMcpToolSearch =
+      params.hasRemoteMcp &&
+      (mcpToolsTotalTokens > budgets.mcpToolSearchThreshold ||
+        rawTrack2Tokens > budgets.track2Budget);
+    const effectiveMcpTokens = useMcpToolSearch
+      ? ContextBudgetPolicy.TOOL_SEARCH_META_OVERHEAD_TOKENS
+      : mcpToolsTotalTokens;
+    const allowedSkillTokens = Math.max(0, budgets.track2Budget - effectiveMcpTokens);
+
+    let totalSkillTokens = rawSkillTokens;
+    const truncatedIndices = new Set<number>();
+
+    // 트랙 2 예산 초과 시 가장 긴 스킬 설명부터 결정론적으로 축약해 핵심 메타가 모두 남도록 보호합니다.
+    while (totalSkillTokens > allowedSkillTokens) {
+      let targetIdx = -1;
+      let maxDescLen = ContextBudgetPolicy.MIN_TRUNCATED_DESCRIPTION_CHARS;
+
+      for (let i = skills.length - 1; i >= 0; i--) {
+        const descLen = skills[i]!.description.length;
+        if (descLen > maxDescLen) {
+          maxDescLen = descLen;
+          targetIdx = i;
+        }
+      }
+
+      if (targetIdx === -1) break;
+
+      const current = skills[targetIdx]!;
+      const prevTokens = skillTokenCounts[targetIdx]!;
+      const nextLen = Math.max(
+        ContextBudgetPolicy.MIN_TRUNCATED_DESCRIPTION_CHARS,
+        Math.floor(current.description.length * 0.65),
+      );
+      if (nextLen >= current.description.length) break;
+
+      const trimmed = current.description
+        .slice(0, Math.max(1, nextLen - 1))
+        .trimEnd();
+      const nextDescription = `${trimmed}…`;
+      const updatedSkill = {
+        ...current,
+        description: nextDescription,
+        descriptionTokenEstimate: undefined,
+      };
+      const nextTokens = ContextBudgetPolicy.resolveSkillTokenEstimate(updatedSkill);
+      skills[targetIdx] = {
+        ...updatedSkill,
+        descriptionTokenEstimate: nextTokens,
+      };
+      skillTokenCounts[targetIdx] = nextTokens;
+      totalSkillTokens = totalSkillTokens - prevTokens + nextTokens;
+      truncatedIndices.add(targetIdx);
+    }
+
+    return {
+      skills,
+      useMcpToolSearch,
+      truncatedCount: truncatedIndices.size,
+      effectiveTrack2Tokens: totalSkillTokens + effectiveMcpTokens,
+      budgets,
+    };
+  }
+
+  static isMcpCacheStale(params: {
+    toolsSyncedAt: string | null;
+    cachedToolNames: ReadonlyArray<string>;
+    observedToolNames: ReadonlyArray<string>;
+    nowMs: number;
+  }): boolean {
+    if (!params.toolsSyncedAt) return true;
+    const syncedMs = Date.parse(params.toolsSyncedAt);
+    if (!Number.isFinite(syncedMs)) return true;
+    if (params.nowMs - syncedMs >= ContextBudgetPolicy.MCP_CACHE_STALE_MS) return true;
+
+    const cachedSorted = [...new Set(params.cachedToolNames)].sort();
+    const observedSorted = [...new Set(params.observedToolNames)].sort();
+    if (cachedSorted.length !== observedSorted.length) return true;
+    for (let i = 0; i < cachedSorted.length; i++) {
+      if (cachedSorted[i] !== observedSorted[i]) return true;
+    }
+    return false;
+  }
 
   static buildInstructions(input: ContextInstructionsInput): string {
     const sections: string[] = [];
@@ -52,10 +292,14 @@ export class ContextBudgetPolicy {
     if (input.equippedSkills.length > 0) {
       const skillLines = input.equippedSkills.map((s) => {
         const urlNote = s.launchUrl ? ` · UI 주소: ${s.launchUrl}` : "";
+        if (s.pluginSlug) {
+          const pluginLabel = s.pluginTitle ?? s.pluginSlug;
+          return `- ${s.canonicalKey} (slug: ${s.slug} · 플러그인: ${pluginLabel}, pluginSlug: ${s.pluginSlug}): ${s.title} — ${s.description}${urlNote}`;
+        }
         return `- ${s.canonicalKey} (slug: ${s.slug}): ${s.title} — ${s.description}${urlNote}`;
       });
       sections.push(
-        `## 장착된 스킬 목록 (필요 시 catalog_get_skill(slug)로 전문 로드)\n${skillLines.join("\n")}`,
+        `## 장착된 스킬 목록 (필요 시 catalog_get_skill(pluginSlug, skillSlug) 또는 catalog_get_skill(slug)로 전문 로드)\n${skillLines.join("\n")}`,
       );
     }
 
@@ -63,7 +307,10 @@ export class ContextBudgetPolicy {
       const mcpLines = input.equippedMcpSummaries.map(
         (m) => `- ${m.canonicalKey}: ${m.title} (${m.status})`,
       );
-      sections.push(`## 연결된 승인 원격 MCP\n${mcpLines.join("\n")}`);
+      const toolSearchNote = input.mcpToolSearchActive
+        ? "\n※ 컨텍스트 예산 보호를 위해 원격 MCP 도구는 Tool Search 모드로 전환되었습니다. 필요한 도구는 `search_plugin_tools`로 찾은 뒤 `call_plugin_tool`로 호출하세요."
+        : "";
+      sections.push(`## 연결된 승인 원격 MCP\n${mcpLines.join("\n")}${toolSearchNote}`);
     }
 
     if (input.equippedApps && input.equippedApps.length > 0) {
@@ -162,6 +409,90 @@ export class ContextBudgetPolicy {
     const tailLen = Math.max(60, maxChars - headLen - 48);
     return `${text.slice(0, headLen)}\n…[총 ${text.length}자 중 중간 생략]…\n${text.slice(text.length - tailLen)}`;
   }
+
+  private static resolveSkillTokenEstimate(skill: EquippedSkillSummary): number {
+    if (
+      typeof skill.descriptionTokenEstimate === "number" &&
+      Number.isFinite(skill.descriptionTokenEstimate) &&
+      skill.descriptionTokenEstimate >= 0
+    ) {
+      return Math.round(skill.descriptionTokenEstimate);
+    }
+    return estimateTextTokens(`- ${skill.slug} (${skill.title}): ${skill.description}`);
+  }
+
+  private static clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  private static toPercent(used: number, budget: number): number {
+    if (budget <= 0) return used > 0 ? 100 : 0;
+    return Math.round((used / budget) * 1000) / 10;
+  }
+}
+
+export type ContextBudgetStatus = "ok" | "warning" | "overflow";
+export type ContextWindowSource = "discovered" | "catalog" | "fallback";
+
+export interface ModelContextWindowResolution {
+  tokens: number;
+  source: ContextWindowSource;
+}
+
+export interface DynamicContextBudgets {
+  windowTokens: number;
+  track1Budget: number;
+  track2Budget: number;
+  mcpToolSearchThreshold: number;
+}
+
+export interface EvaluateContextBudgetInput {
+  windowTokens: number;
+  track1Tokens: number;
+  skillsTokens: number;
+  mcpToolsTokens: number;
+  hasRemoteMcp: boolean;
+}
+
+export interface EvaluatedContextTrack {
+  usedTokens: number;
+  budgetTokens: number;
+  percent: number;
+  status: ContextBudgetStatus;
+}
+
+export interface EvaluatedContextBudget {
+  budgets: DynamicContextBudgets;
+  track1: EvaluatedContextTrack;
+  track2: EvaluatedContextTrack;
+  mcpToolSearchActive: boolean;
+  skillDescriptionTruncationActive: boolean;
+}
+
+export interface EquippedSkillSummary {
+  canonicalKey: string;
+  slug: string;
+  title: string;
+  description: string;
+  launchUrl?: string | null;
+  pluginSlug?: string;
+  pluginTitle?: string;
+  descriptionTokenEstimate?: number;
+}
+
+export interface OverflowProtectionInput {
+  windowTokens: number;
+  skills: ReadonlyArray<EquippedSkillSummary>;
+  mcpToolsTotalTokens: number;
+  hasRemoteMcp: boolean;
+}
+
+export interface OverflowProtectionResult {
+  skills: EquippedSkillSummary[];
+  useMcpToolSearch: boolean;
+  truncatedCount: number;
+  effectiveTrack2Tokens: number;
+  budgets: DynamicContextBudgets;
 }
 
 export interface ContextInstructionsInput {
@@ -170,13 +501,7 @@ export interface ContextInstructionsInput {
   userRole: string;
   customInstructions: string;
   pinnedKnowledgeMarkdown?: string;
-  equippedSkills: ReadonlyArray<{
-    canonicalKey: string;
-    slug: string;
-    title: string;
-    description: string;
-    launchUrl?: string | null;
-  }>;
+  equippedSkills: ReadonlyArray<EquippedSkillSummary>;
   equippedMcpSummaries: ReadonlyArray<{
     canonicalKey: string;
     title: string;
@@ -189,6 +514,7 @@ export interface ContextInstructionsInput {
     description: string;
     launchUrl: string | null;
   }>;
+  mcpToolSearchActive?: boolean;
   memories: ReadonlyArray<Pick<AssistantMemory, "category" | "importance" | "content">>;
   memoryMode?: "personal" | "room" | "org";
   relevantOntology: ReadonlyArray<{

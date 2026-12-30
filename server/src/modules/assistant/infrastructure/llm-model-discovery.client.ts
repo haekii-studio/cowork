@@ -43,6 +43,17 @@ export class LlmModelDiscoveryClient {
     this.cache.delete(providerId);
   }
 
+  findCachedContextWindow(providerId: string, modelId: string, nowMs: number): number | null {
+    const models = this.getCached(providerId, nowMs);
+    if (!models) return null;
+    const target = modelId.trim().toLowerCase();
+    const matched = models.find((m) => m.id.toLowerCase() === target);
+    const limit = matched?.contextWindowTokens;
+    return typeof limit === "number" && Number.isFinite(limit) && limit > 0
+      ? Math.round(limit)
+      : null;
+  }
+
   async discoverModels(params: {
     providerType: LlmProviderType;
     apiKey: string;
@@ -98,6 +109,7 @@ export class LlmModelDiscoveryClient {
         name?: string;
         displayName?: string;
         supportedGenerationMethods?: string[];
+        inputTokenLimit?: number;
       }>;
     };
     const items = Array.isArray(json.models) ? json.models : [];
@@ -115,10 +127,12 @@ export class LlmModelDiscoveryClient {
       if (LlmModelDiscoveryClient.NON_CHAT_GOOGLE_PATTERN.test(id)) continue;
       seen.add(id);
       const display = typeof item.displayName === "string" ? item.displayName.trim() : "";
+      const contextWindowTokens = LlmModelDiscoveryClient.extractPositiveInt(item.inputTokenLimit);
       discovered.push({
         id,
         label: display && display !== id ? `${display} (${id})` : id,
         ownedBy: "google",
+        ...(contextWindowTokens !== null ? { contextWindowTokens } : {}),
       });
     }
     return discovered.sort((a, b) => LlmModelDiscoveryClient.compareGoogleModelOrder(a.id, b.id));
@@ -146,7 +160,13 @@ export class LlmModelDiscoveryClient {
       throw new Error(LlmModelDiscoveryClient.formatHttpError("Anthropic", res.status));
     }
     const json = (await res.json()) as {
-      data?: Array<{ id?: string; display_name?: string }>;
+      data?: Array<{
+        id?: string;
+        display_name?: string;
+        max_input_tokens?: number;
+        context_window?: number;
+        context_length?: number;
+      }>;
     };
     const items = Array.isArray(json.data) ? json.data : [];
     const seen = new Set<string>();
@@ -156,10 +176,14 @@ export class LlmModelDiscoveryClient {
       if (!id || seen.has(id)) continue;
       seen.add(id);
       const display = typeof item.display_name === "string" ? item.display_name.trim() : "";
+      const contextWindowTokens = LlmModelDiscoveryClient.extractPositiveInt(
+        item.max_input_tokens ?? item.context_window ?? item.context_length,
+      );
       discovered.push({
         id,
         label: display && display !== id ? `${display} (${id})` : id,
         ownedBy: "anthropic",
+        ...(contextWindowTokens !== null ? { contextWindowTokens } : {}),
       });
     }
     return discovered.sort((a, b) => b.id.localeCompare(a.id));
@@ -186,7 +210,14 @@ export class LlmModelDiscoveryClient {
       throw new Error(LlmModelDiscoveryClient.formatHttpError(label, res.status));
     }
     const json = (await res.json()) as {
-      data?: Array<{ id?: string; name?: string; owned_by?: string }>;
+      data?: Array<{
+        id?: string;
+        name?: string;
+        owned_by?: string;
+        context_length?: number;
+        context_window?: number;
+        max_input_tokens?: number;
+      }>;
     };
     const items = Array.isArray(json.data) ? json.data : [];
     const seen = new Set<string>();
@@ -197,10 +228,14 @@ export class LlmModelDiscoveryClient {
       if (filterNonChat && LlmModelDiscoveryClient.NON_CHAT_OPENAI_PATTERN.test(id)) continue;
       seen.add(id);
       const display = typeof item.name === "string" ? item.name.trim() : "";
+      const contextWindowTokens = LlmModelDiscoveryClient.extractPositiveInt(
+        item.context_length ?? item.context_window ?? item.max_input_tokens,
+      );
       discovered.push({
         id,
         label: display && display !== id ? `${display} (${id})` : id,
         ownedBy: typeof item.owned_by === "string" ? item.owned_by : null,
+        ...(contextWindowTokens !== null ? { contextWindowTokens } : {}),
       });
     }
     return discovered.sort((a, b) => a.id.localeCompare(b.id));
@@ -242,6 +277,10 @@ export class LlmModelDiscoveryClient {
     return b.localeCompare(a);
   }
 
+  private static extractPositiveInt(raw: unknown): number | null {
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null;
+  }
+
   private static formatHttpError(providerLabel: string, status: number): string {
     if (status === 401 || status === 403) {
       return `${providerLabel} API 키 인증에 실패했어요 (HTTP ${status}). 키와 권한을 확인해 주세요.`;
@@ -257,4 +296,5 @@ export interface DiscoveredLlmModel {
   id: string;
   label: string;
   ownedBy?: string | null;
+  contextWindowTokens?: number | null;
 }

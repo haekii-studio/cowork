@@ -2,7 +2,8 @@ import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
 
 const memoryCategorySchema = z.enum(["preference", "fact", "workflow", "project"]);
-const equipmentTypeSchema = z.enum(["skill", "mcp"]);
+const equipmentTypeSchema = z.enum(["skill", "mcp", "app", "guide", "bundle"]);
+const permissionModeSchema = z.enum(["read_only", "ask_write", "auto_allow"]);
 const botScopeSchema = z.enum(["personal", "org"]);
 
 const avatarUrlSchema = z
@@ -89,6 +90,7 @@ export class EquipCatalogItemRequest extends createZodDto(
   z.object({
     itemType: equipmentTypeSchema,
     slug: z.string().trim().min(1).max(120),
+    permissionMode: permissionModeSchema.optional(),
   }),
 ) {}
 
