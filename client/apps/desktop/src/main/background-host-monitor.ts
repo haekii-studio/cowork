@@ -38,16 +38,23 @@ export class BackgroundHostMonitor {
   private readonly hostGuard: HostIdentityGuard;
   private readonly getMainWindow: () => BrowserWindow | null;
   private readonly appVersion: string;
+  private readonly onUnreadTotalChanged?: (total: number) => void;
+  private readonly onNotificationShown?: () => void;
+  private lastUnreadTotal = 0;
   private disposed = false;
 
   constructor(options: {
     hostGuard: HostIdentityGuard;
     getMainWindow: () => BrowserWindow | null;
     appVersion: string;
+    onUnreadTotalChanged?: (total: number) => void;
+    onNotificationShown?: () => void;
   }) {
     this.hostGuard = options.hostGuard;
     this.getMainWindow = options.getMainWindow;
     this.appVersion = options.appVersion;
+    this.onUnreadTotalChanged = options.onUnreadTotalChanged;
+    this.onNotificationShown = options.onNotificationShown;
   }
 
   getStateSnapshot(): HostBackgroundStateMap {
@@ -117,6 +124,7 @@ export class BackgroundHostMonitor {
       this.stopWorker(id);
     }
     this.states.clear();
+    this.emitUnreadTotal();
   }
 
   private startWorker(profile: HostProfile, accessToken: string, key: string): void {
@@ -377,6 +385,7 @@ export class BackgroundHostMonitor {
         }
       });
       osNotif.show();
+      this.onNotificationShown?.();
     }
   }
 
@@ -399,8 +408,22 @@ export class BackgroundHostMonitor {
   }
 
   private pushState(): void {
+    this.emitUnreadTotal();
     const win = this.getMainWindow();
     if (!win || win.isDestroyed()) return;
     win.webContents.send(DESKTOP_IPC_CHANNELS.hostsBackgroundChanged, this.getStateSnapshot());
+  }
+
+  private emitUnreadTotal(): void {
+    let total = 0;
+    for (const status of this.states.values()) {
+      if (status.state !== "active") {
+        total += status.unreadNotifications;
+      }
+    }
+    if (total !== this.lastUnreadTotal) {
+      this.lastUnreadTotal = total;
+      this.onUnreadTotalChanged?.(total);
+    }
   }
 }

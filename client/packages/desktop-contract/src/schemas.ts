@@ -202,6 +202,29 @@ export const HostNotificationActivatedSchema = z.object({
 
 export type HostNotificationActivated = z.infer<typeof HostNotificationActivatedSchema>;
 
+export const DesktopShowNotificationRequestSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  body: z.string().max(1000).default(""),
+  deepLinkPath: z.string().trim().max(500).nullable().optional(),
+  tag: z.string().trim().max(160).optional(),
+  silent: z.boolean().optional(),
+  bounce: z.boolean().optional(),
+});
+
+export type DesktopShowNotificationRequest = z.infer<typeof DesktopShowNotificationRequestSchema>;
+
+export const DesktopSetBadgeCountRequestSchema = z.object({
+  count: z.number().int().min(0).max(99999),
+});
+
+export type DesktopSetBadgeCountRequest = z.infer<typeof DesktopSetBadgeCountRequestSchema>;
+
+export const DesktopNotificationActivatedSchema = z.object({
+  deepLinkPath: z.string().nullable(),
+});
+
+export type DesktopNotificationActivated = z.infer<typeof DesktopNotificationActivatedSchema>;
+
 export const MIN_COMPATIBLE_SERVER_VERSION = "0.3.0";
 
 function isLoopbackHostname(hostname: string): boolean {
