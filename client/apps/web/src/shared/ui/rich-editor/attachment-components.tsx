@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Spinner } from "@haekii-studio/ui-react";
+import { Spinner } from "@haekii-studio/ui-react";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatAttachmentView } from "@/shared/api/types";
+import { usesShareSheet } from "@/shared/lib/save-images";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { SmoothImage } from "@/shared/ui/smooth-image";
 import { formatFileSize } from "./file-utils";
+import { useImageSave } from "./use-image-save";
 
 export interface StagedUploadItem {
   localId: string;
@@ -247,9 +249,52 @@ export function AttachmentUploadQueue({
 export interface ImageGallery {
   images: ReadonlyArray<ChatAttachmentView>;
   index: number;
+  /** 같은 메시지의 이미지처럼 장수가 제한된 묶음에서만 전체 저장을 제공합니다. */
+  canSaveAll?: boolean;
 }
 
 export type OnPreviewImage = (gallery: ImageGallery) => void;
+
+/** 이미지 묶음 아래의 전체 저장 행 */
+function ImageSaveAllRow({ images }: { images: ReadonlyArray<ChatAttachmentView> }) {
+  const { state, save } = useImageSave(images);
+  const running = state.status === "running";
+  const totalBytes = images.reduce((sum, image) => sum + image.sizeBytes, 0);
+
+  return (
+    <div
+      className="cowork-att-pill-frame cowork-att-save-all"
+      data-status={state.status === "error" ? "error" : undefined}
+    >
+      <button
+        type="button"
+        className="cowork-att-row cowork-att-row-link"
+        aria-disabled={running}
+        onClick={save}
+      >
+        <span className="cowork-att-type-icon" aria-hidden="true">
+          <Icon name="image" variant="duotone" size={15} />
+        </span>
+        <span className="cowork-att-name">
+          {running
+            ? "이미지를 받는 중"
+            : state.status === "error"
+              ? "저장하지 못했어요. 다시 시도"
+              : state.status === "ready"
+                ? "준비됐어요. 눌러서 저장"
+                : `이미지 ${images.length}장 모두 저장`}
+        </span>
+        <span className="cowork-att-size cowork-tabular">
+          {running ? `${state.done} / ${images.length}` : formatFileSize(totalBytes)}
+        </span>
+        <span className="cowork-att-sep" aria-hidden="true" />
+        <span className="cowork-att-icon-btn" aria-hidden="true">
+          {running ? <Spinner size="s" label="받는 중" /> : <Icon name="download" size={14} />}
+        </span>
+      </button>
+    </div>
+  );
+}
 
 interface AttachmentCardListProps {
   attachments: ReadonlyArray<ChatAttachmentView>;
@@ -274,7 +319,7 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
                 key={img.id}
                 type="button"
                 className="cowork-attach-img-btn"
-                onClick={() => onPreviewImage?.({ images, index })}
+                onClick={() => onPreviewImage?.({ images, index, canSaveAll: true })}
                 aria-label={`${img.fileName} 크게 보기`}
               >
                 <SmoothImage
@@ -294,6 +339,7 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
           })}
         </div>
       ) : null}
+      {images.length > 1 ? <ImageSaveAllRow images={images} /> : null}
 
       {audios.length > 0 ? (
         <div className="cowork-att-rows">
@@ -332,6 +378,64 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
   );
 }
 
+/** 확대 보기의 저장 캡슐. 데스크톱은 상단 닫기 버튼 옆, 모바일은 하단 가운데에 놓입니다. */
+function LightboxSaveCapsule({ gallery }: { gallery: ImageGallery }) {
+  const { images, index } = gallery;
+  const single = useMemo(() => images.slice(index, index + 1), [images, index]);
+  const one = useImageSave(single);
+  const all = useImageSave(images);
+  const attachment = images[index];
+  if (!attachment) return null;
+  const canSaveAll = Boolean(gallery.canSaveAll) && images.length > 1;
+
+  return (
+    <div className="cowork-liquid-glass-capsule cowork-lightbox-actions">
+      <a
+        href={resolveHostAssetUrl(attachment.url)}
+        download={attachment.fileName}
+        aria-label={`${attachment.fileName} 저장`}
+        onClick={(e) => {
+          if (!usesShareSheet()) return;
+          e.preventDefault();
+          one.save();
+        }}
+      >
+        {one.state.status === "running" ? (
+          <Spinner size="s" label="받는 중" />
+        ) : (
+          <Icon name="download" size={15} />
+        )}
+        <span>
+          {one.state.status === "ready" ? "눌러서 저장" : canSaveAll ? "이 이미지" : "저장"}
+        </span>
+      </a>
+      {canSaveAll ? (
+        <>
+          <span className="cowork-att-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="cowork-lightbox-save-all cowork-tabular"
+            aria-label={`이미지 ${images.length}장 모두 저장`}
+            aria-disabled={all.state.status === "running"}
+            onClick={all.save}
+          >
+            {all.state.status === "running" ? (
+              <>
+                <Spinner size="s" label="받는 중" />
+                <span>
+                  {all.state.done} / {images.length}
+                </span>
+              </>
+            ) : (
+              <span>{all.state.status === "ready" ? "눌러서 저장" : `${images.length}장 모두`}</span>
+            )}
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 interface ImageLightboxProps {
   gallery: ImageGallery | null;
   onNavigate: OnPreviewImage;
@@ -359,7 +463,7 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
   const goTo = useCallback(
     (index: number) => {
       if (!gallery || index < 0 || index >= gallery.images.length) return;
-      onNavigate({ images: gallery.images, index });
+      onNavigate({ ...gallery, index });
     },
     [gallery, onNavigate],
   );
@@ -400,26 +504,27 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
       <div className="cowork-lightbox-bar" onClick={(e) => e.stopPropagation()}>
         <div className="cowork-lightbox-meta">
           <strong>{attachment.fileName}</strong>
-          <span>{formatFileSize(attachment.sizeBytes)}</span>
-          {hasMultiple ? (
-            <span className="cowork-tabular" aria-live="polite">
-              {index + 1} / {images.length}
-            </span>
-          ) : null}
+          <span className="cowork-tabular">
+            {hasMultiple ? (
+              <>
+                <span aria-live="polite">
+                  {index + 1} / {images.length}
+                </span>
+                {" · "}
+              </>
+            ) : null}
+            {formatFileSize(attachment.sizeBytes)}
+          </span>
         </div>
-        <div className="cowork-row" style={{ gap: "6px" }}>
-          <Button
-            variant="outlined"
-            size="s"
-            start={<Icon name="download" size={14} />}
-            render={<a href={resolveHostAssetUrl(attachment.url)} download={attachment.fileName} />}
-          >
-            다운로드
-          </Button>
-          <Button variant="plain" size="s" aria-label="닫기" onClick={onClose}>
-            <Icon name="close" size={18} />
-          </Button>
-        </div>
+        <LightboxSaveCapsule gallery={gallery} />
+        <button
+          type="button"
+          className="cowork-liquid-glass-btn shrink-0"
+          aria-label="닫기"
+          onClick={onClose}
+        >
+          <Icon name="close" size={17} />
+        </button>
       </div>
       <div className="cowork-lightbox-stage" onClick={(e) => e.stopPropagation()}>
         <SmoothImage

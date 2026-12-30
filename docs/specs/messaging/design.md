@@ -86,7 +86,7 @@ messaging (신규)
 - **공용 리치 에디터 (`src/shared/ui/rich-editor/`)**:
   - `DenRichDocument`: 온톨로지 상세 문서용 Tiptap 3 편집·보기 컴포넌트(헤딩, 목록, 표, 코드 블록, 링크, 마크다운 양방향 호환).
   - `DenChatComposerEditor`: 채팅 입력 전용 경량 Tiptap 3 에디터(`@멘션` 팝업, `#온톨로지` 팝업, `Enter` 전송 / `Shift+Enter` 줄바꿈, 클립보드 이미지 붙여넣기).
-  - `AttachmentDropzone` · `AttachmentCard` · `ImageLightbox`: `react-dropzone` 기반 업로드 큐·미리보기·확대 보기. `ImageLightbox`는 이미지 묶음(`ImageGallery`: 같은 메시지의 이미지 또는 파일 탭의 이미지)과 현재 위치를 받아 앞뒤로 이동하며, 양 끝에서 순환하지 않는다.
+  - `AttachmentDropzone` · `AttachmentCard` · `ImageLightbox`: `react-dropzone` 기반 업로드 큐·미리보기·확대 보기. `ImageLightbox`는 이미지 묶음(`ImageGallery`: 같은 메시지의 이미지 또는 파일 탭의 이미지)과 현재 위치를 받아 앞뒤로 이동하며, 양 끝에서 순환하지 않는다. 같은 메시지의 이미지(최대 10장)는 `useImageSave`가 원본을 모두 받은 뒤 개별 이미지로 저장하며(iOS는 Web Share, 그 외에는 연속 다운로드), 한 장이라도 받지 못하면 저장하지 않는다.
 - **통합 메시지 피처 (`src/features/messaging/`)**:
   - 데스크탑(`>= 960px`): 좌측 방 목록(300px) + 중앙 대화방(유동) + 우측 토글 인스펙터(320px, 참여자·파일·일정·봇 정보).
   - 모바일(`< 960px`): `/messages`(목록 + `PhoneBar`) ↔ `/messages/$roomId`(전체 화면 `100dvh`, `PhoneBar` 숨김, 뒤로가기 + 방 헤더 + 가상 스크롤 타임라인 + 하단 고정 컴포저).
