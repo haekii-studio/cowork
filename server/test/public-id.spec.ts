@@ -411,6 +411,7 @@ describe("identity 애그리거트·리포지토리·서비스 public_id 및 UUI
     const identityQuery: IdentityQuery = {
       listUsers: async () => [],
       findUserSummariesByIds: async () => new Map(),
+      findUserNotificationPrefsByIds: async () => new Map(),
       getMonthlyTokenUsageByUserIds: async () => new Map(),
       listPatsByUser: async () => [],
       listProjects: async () => [],

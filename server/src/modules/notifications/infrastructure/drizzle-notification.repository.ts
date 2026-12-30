@@ -3,8 +3,8 @@ import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { notifications } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
-import { Notification } from "../domain/notification";
-import type { NotificationRepository } from "../domain/notification.repository";
+import { Notification } from "../domain/notification/notification";
+import type { NotificationRepository } from "../domain/notification/notification.repository";
 
 @Injectable()
 export class DrizzleNotificationRepository implements NotificationRepository {

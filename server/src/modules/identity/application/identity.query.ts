@@ -1,4 +1,4 @@
-import type { UserSummary } from "../identity.facade";
+import type { UserNotificationPrefsSnapshot, UserSummary } from "../identity.facade";
 import type { PatView, ProjectView, UserView } from "./identity.views";
 
 export interface MonthlyBillingTotals {
@@ -15,6 +15,9 @@ export interface MonthlyBillingTotals {
 export interface IdentityQuery {
   listUsers(): Promise<UserView[]>;
   findUserSummariesByIds(ids: ReadonlyArray<string>): Promise<Map<string, UserSummary>>;
+  findUserNotificationPrefsByIds(
+    userIds: ReadonlyArray<string>,
+  ): Promise<Map<string, UserNotificationPrefsSnapshot>>;
   getMonthlyTokenUsageByUserIds(
     userIds: ReadonlyArray<string>,
     monthStartUtc: Date,

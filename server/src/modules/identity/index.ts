@@ -25,8 +25,10 @@ export {
   USER_ONBOARDING_REGISTRY_TOKEN,
   type AiQuotaCheckResult,
   type AuthPrincipal,
+  type GlobalNotifyLevel,
   type GroupSummary,
   type IdentityFacade,
+  type NotificationPrefs,
   type OAuthAccessContext,
   type OAuthScope,
   type OnboardedProjectResult,
@@ -37,6 +39,7 @@ export {
   type ProvisionedOAuthClient,
   type RoleSummary,
   type TeamSummary,
+  type UserNotificationPrefsSnapshot,
   type UserRole,
   type UserSummary,
 } from "./identity.facade";

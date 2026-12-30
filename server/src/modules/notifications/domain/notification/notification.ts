@@ -1,5 +1,5 @@
-import { DomainRuleViolation } from "../../../shared/domain/domain-rule-violation";
-import type { EntityData } from "../../../shared/domain/entity-data";
+import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
+import type { EntityData } from "../../../../shared/domain/entity-data";
 
 export class Notification {
   private static readonly MAX_TITLE_LENGTH = 200;

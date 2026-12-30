@@ -1,3 +1,5 @@
+export type NotificationPriority = "normal" | "approval";
+
 export interface SendNotificationInput {
   userIds?: ReadonlyArray<string>;
   roleIds?: ReadonlyArray<string>;
@@ -8,6 +10,10 @@ export interface SendNotificationInput {
   title: string;
   body?: string;
   deepLinkPath?: string | null;
+  priority?: NotificationPriority;
+  roomId?: string | null;
+  roomPublicId?: string | null;
+  tag?: string;
 }
 
 export interface SendNotificationResult {
@@ -15,8 +21,34 @@ export interface SendNotificationResult {
   notificationIds: string[];
 }
 
+export interface ChatPushRecipient {
+  readonly userId: string;
+  readonly notifyMode: "all" | "mentions" | "mute";
+}
+
+export interface DispatchChatPushInput {
+  readonly recipients: ReadonlyArray<ChatPushRecipient>;
+  readonly roomKind: "user_dm" | "bot_dm" | "group";
+  readonly bodyText: string;
+  readonly title: string;
+  readonly body: string;
+  readonly deepLinkPath: string;
+  readonly roomId: string;
+  readonly roomPublicId?: string | null;
+  readonly tag: string;
+  readonly unreadCountByUser?: ReadonlyMap<string, number>;
+}
+
+export interface DispatchChatPushResult {
+  readonly attempted: number;
+  readonly delivered: number;
+  readonly expired: number;
+  readonly failed: number;
+}
+
 export interface NotificationsFacade {
   send(input: SendNotificationInput): Promise<SendNotificationResult>;
+  dispatchChatPush(input: DispatchChatPushInput): Promise<DispatchChatPushResult>;
 }
 
 export const NOTIFICATIONS_FACADE_TOKEN = Symbol("NOTIFICATIONS_FACADE");

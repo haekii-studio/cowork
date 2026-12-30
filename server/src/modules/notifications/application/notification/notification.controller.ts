@@ -1,10 +1,10 @@
 import { Controller, Get, HttpCode, Inject, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ValidatedQuery } from "../../../shared/web/zod-validation";
-import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../identity";
+import { ValidatedQuery } from "../../../../shared/web/zod-validation";
+import { AuthGuard, CurrentPrincipal, type AuthPrincipal } from "../../../identity";
+import type { NotificationListView, NotificationView } from "../notification.views";
 import { ListNotificationsQuery } from "./notification.requests";
 import { NotificationService } from "./notification.service";
-import type { NotificationListView, NotificationView } from "./notification.views";
 
 @ApiTags("notifications")
 @Controller("api/v1/notifications")

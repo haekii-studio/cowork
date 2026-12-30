@@ -14,6 +14,7 @@ import type {
   ProjectVisibility,
   ProvisionedOAuthClient,
   TeamSummary,
+  UserNotificationPrefsSnapshot,
   UserSummary,
 } from "../identity.facade";
 import { HmacSessionSigner } from "../infrastructure/hmac-session-signer";
@@ -157,6 +158,12 @@ export class IdentityFacadeImpl implements IdentityFacade {
 
   findUsersByIds(ids: ReadonlyArray<string>): Promise<Map<string, UserSummary>> {
     return this.tx.inReadTx(() => this.identityQuery.findUserSummariesByIds(ids));
+  }
+
+  findUserNotificationPrefsByIds(
+    userIds: ReadonlyArray<string>,
+  ): Promise<Map<string, UserNotificationPrefsSnapshot>> {
+    return this.tx.inReadTx(() => this.identityQuery.findUserNotificationPrefsByIds(userIds));
   }
 
   async listActiveUsers(): Promise<UserSummary[]> {
