@@ -42,6 +42,8 @@ function mountApp() {
 if (isDesktopRuntime()) {
   void initDesktopHostCatalog().finally(mountApp);
 } else {
-  registerCoworkPwa();
+  registerCoworkPwa((path) => {
+    void router.navigate({ href: path });
+  });
   mountApp();
 }

@@ -2,7 +2,6 @@ import { useCallback, useEffect, type Dispatch, type RefObject, type SetStateAct
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { clearActiveHostCredential } from "@/features/hosts";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   ChatMessageView,
@@ -10,9 +9,9 @@ import type {
   ChatRoomSummaryView,
   MessagingWsEvent,
 } from "@/shared/api/types";
+import { useMessagingRealtimeContext } from "./messaging-realtime-context";
 import { mergeMessagesBySeq } from "./messaging-workspace-utils";
 import type { LiveBotStreamState } from "./room-conversation-pane";
-import { useMessagingSocket } from "./use-messaging-socket";
 
 interface UseMessagingRealtimeOptions {
   currentUserId: string;
@@ -30,7 +29,10 @@ interface UseMessagingRealtimeOptions {
   >;
 }
 
-/** 메시징 WebSocket 이벤트 처리, 재연결 보정, 읽음 동기화를 담당합니다. */
+/**
+ * AppShell에 마운트된 공용 `MessagingRealtimeProvider`의 단일 소켓을 구독해
+ * 현재 대화방 메시지·타이핑·스트리밍·재연결 보정·읽음 동기화를 처리합니다.
+ */
 export function useMessagingRealtime({
   currentUserId,
   activeRoomId,
@@ -47,6 +49,8 @@ export function useMessagingRealtime({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const { socketStatus, sendTyping, sendRead, subscribe, subscribeReconnect } =
+    useMessagingRealtimeContext();
 
   const handleWsEvent = useCallback(
     (ev: MessagingWsEvent) => {
@@ -65,7 +69,6 @@ export function useMessagingRealtime({
               return next;
             });
           }
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId && ev.message.senderUserId !== currentUserId) {
             void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
@@ -138,15 +141,11 @@ export function useMessagingRealtime({
         }
         case "room.updated": {
           if (ev.deleted) {
-            queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingRoom(ev.roomId) });
-            queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingMessages(ev.roomId) });
-            void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
             if (activeRoomIdRef.current === ev.roomId) {
               void navigate({ to: "/" });
             }
             break;
           }
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId) {
             void queryClient.invalidateQueries({
               queryKey: coworkQueryKeys.messagingRoom(ev.roomId),
@@ -217,7 +216,6 @@ export function useMessagingRealtime({
             ...prev,
             [ev.roomId]: mergeMessagesBySeq(prev[ev.roomId] ?? [], [ev.message]),
           }));
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
           if (activeRoomIdRef.current === ev.roomId) {
             void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
@@ -269,10 +267,6 @@ export function useMessagingRealtime({
           });
           break;
         }
-        case "notification.created": {
-          void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-          break;
-        }
       }
     },
     [
@@ -289,7 +283,6 @@ export function useMessagingRealtime({
   );
 
   const handleWsReconnect = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
     const rid = activeRoomIdRef.current;
     if (!rid) return;
     const maxSeq = activeMessagesRef.current.reduce(
@@ -316,22 +309,13 @@ export function useMessagingRealtime({
     }
   }, [activeMessagesRef, activeRoomIdRef, optimisticIds, queryClient, setExtraMessagesByRoom]);
 
-  const handleSessionRevoked = useCallback(() => {
-    void clearActiveHostCredential();
-    queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
-    toast.show({
-      title: "다른 기기에서 현재 기기가 로그아웃되었어요.",
-      description: "다시 로그인해 주세요.",
-      color: "warning",
-    });
-    void navigate({ to: "/login" });
-  }, [navigate, queryClient, toast]);
+  useEffect(() => {
+    return subscribe(handleWsEvent);
+  }, [subscribe, handleWsEvent]);
 
-  const { status: socketStatus, sendTyping, sendRead } = useMessagingSocket({
-    onEvent: handleWsEvent,
-    onReconnect: handleWsReconnect,
-    onSessionRevoked: handleSessionRevoked,
-  });
+  useEffect(() => {
+    return subscribeReconnect(handleWsReconnect);
+  }, [subscribeReconnect, handleWsReconnect]);
 
   useEffect(() => {
     if (!activeRoomId || latestSeqInActiveRoom <= 0) return;

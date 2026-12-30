@@ -7,6 +7,7 @@ import {
 } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { setHostStorageItem } from "@/shared/lib/host-storage";
+import { setBaseDocumentTitle } from "@/shared/platform/notification-adapter";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 
 export function useWorkspaceBranding(): PublicBrandingView {
@@ -69,7 +70,7 @@ export function BrandingHeadSync() {
   const loadedBranding = brandingQuery.data;
 
   useEffect(() => {
-    document.title = branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name;
+    setBaseDocumentTitle(branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name);
     upsertHeadMeta("theme-color", branding.themeColor);
     upsertHeadMeta("apple-mobile-web-app-title", branding.name);
     upsertHeadLink("icon", {

@@ -80,6 +80,8 @@ export const coworkQueryKeys = {
   oauthGrants: ["oauth", "grants"] as const,
   notifications: (unreadOnly = false, limit = 80) =>
     ["notifications", unreadOnly ? "unread" : "all", limit] as const,
+  pushConfig: ["notifications", "push", "config"] as const,
+  pushSubscriptions: ["notifications", "push", "subscriptions"] as const,
   messagingDirectory: ["messaging", "directory"] as const,
   messagingRooms: ["messaging", "rooms"] as const,
   messagingRoom: (roomId: string) => ["messaging", "room", roomId] as const,

@@ -1229,6 +1229,42 @@ export interface NotificationListView {
   items: NotificationView[];
 }
 
+export type PushProvider = "web_push" | "fcm" | "apns";
+export type PushSubscriptionStatus = "active" | "expired" | "revoked";
+
+export interface PushConfigView {
+  enabled: boolean;
+  vapidPublicKey: string | null;
+}
+
+export interface PushSubscriptionView {
+  id: string;
+  provider: PushProvider;
+  endpoint: string;
+  deviceLabel: string;
+  status: PushSubscriptionStatus;
+  failureCount: number;
+  lastError: string | null;
+  lastSeenAt: string;
+  lastPushedAt: string | null;
+  createdAt: string;
+}
+
+export interface UpsertPushSubscriptionPayload {
+  provider?: PushProvider;
+  endpoint: string;
+  p256dh?: string | null;
+  auth?: string | null;
+  deviceLabel?: string;
+}
+
+export interface PushTestResultView {
+  attempted: number;
+  delivered: number;
+  expired: number;
+  failed: number;
+}
+
 export interface GroupView {
   id: string;
   slug: string;

@@ -3,20 +3,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useToast } from "@haekii-studio/ui-react";
 import { initLocalProvidersBridge } from "@/features/local-providers";
 import { initDesktopUpdaterBridge } from "@/features/updater";
+import { sanitizeDeepLinkPath } from "@/shared/lib/deep-link";
+import { getDesktopNotificationsBridge } from "@/shared/platform/notification-adapter";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import {
   setBackgroundHostState,
   switchActiveHost,
 } from "./host-catalog-store";
-
-function sanitizeDeepLinkPath(raw: string | null): string {
-  if (!raw) return "/inbox";
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
-    return "/inbox";
-  }
-  return trimmed;
-}
 
 /**
  * Electron Main 프로세스의 백그라운드 호스트 상태 변화와 OS 알림 클릭 이벤트를
@@ -54,6 +47,11 @@ export function DesktopHostBridgeSync() {
       })();
     });
 
+    const notificationsBridge = getDesktopNotificationsBridge();
+    const unsubActiveNotice = notificationsBridge?.onActivated((payload) => {
+      void navigate({ href: sanitizeDeepLinkPath(payload.deepLinkPath) });
+    });
+
     const unsubProviders = isLocalProvidersUiEnabled()
       ? initLocalProvidersBridge()
       : () => undefined;
@@ -62,6 +60,7 @@ export function DesktopHostBridgeSync() {
     return () => {
       unsubBg?.();
       unsubActivated?.();
+      unsubActiveNotice?.();
       unsubProviders();
       unsubUpdater();
     };
