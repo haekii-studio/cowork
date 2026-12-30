@@ -4518,18 +4518,6 @@
 
 /* 채팅 스트리밍 오류 인라인 카드 */
 
-/* 이미지 확대 라이트박스 */
-.cowork-lightbox-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: var(--hkui-sys-space-l);
-  background: color-mix(in oklch, black 72%, transparent);
-  backdrop-filter: blur(8px);
-}
-
 /* ==========================================================================
    봇 아바타 · 봇 스튜디오 (/bots) · 멀티 봇 스위처
    ========================================================================== */
@@ -5723,41 +5711,119 @@
   max-height: 280px;
 }
 
+/* 이미지 묶음 전체 ZIP 다운로드 행 */
+.cowork-att-archive {
+  max-width: 460px;
+}
+
+.cowork-att-archive .cowork-att-row {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cowork-att-archive .cowork-att-row[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* 이미지 확대 라이트박스 */
 .cowork-lightbox-backdrop {
+  /* 데스크톱 앱 창 제목 표시줄과 모바일 노치가 상단 버튼을 가리지 않게 비운다. */
+  --cowork-lightbox-head: calc(var(--cowork-titlebar-h, 0px) + env(safe-area-inset-top, 0px));
+  --cowork-lightbox-foot: 0px;
   position: fixed;
   inset: 0;
   z-index: 90;
+  padding-block: var(--cowork-lightbox-head) var(--cowork-lightbox-foot);
   background-color: oklch(0 0 0 / 78%);
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
+  outline: none;
 }
 
 .cowork-lightbox-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent);
-  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
-}
-
-.cowork-lightbox-meta {
-  display: flex;
-  align-items: baseline;
   gap: 8px;
-  font-size: var(--hkui-sys-font-size-s);
+  padding: 14px 16px;
 }
 
-.cowork-lightbox-meta span {
+/* 백드롭은 테마와 무관하게 항상 어두우므로 글자도 항상 밝게 둔다. */
+.cowork-lightbox-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+  color: oklch(1 0 0);
+}
+
+.cowork-lightbox-meta strong {
+  overflow: hidden;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cowork-lightbox-meta > span {
   font-size: var(--hkui-sys-font-size-xs);
-  color: var(--hkui-sys-color-text-quiet);
+  color: oklch(1 0 0 / 72%);
+}
+
+.cowork-lightbox-actions {
+  flex: none;
+  box-sizing: border-box;
+}
+
+.cowork-lightbox-actions > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--hkui-sys-radius-pill);
+  background: none;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.cowork-lightbox-actions > :is(a, button):hover {
+  background-color: var(--hkui-sys-color-surface-hover);
+}
+
+.cowork-lightbox-actions > :is(a, button):focus-visible {
+  outline: 2px solid var(--hkui-sys-color-focus);
+  outline-offset: -2px;
+}
+
+/* 진행 표시로 바뀌어도 캡슐 폭이 흔들리지 않게 한다. */
+.cowork-lightbox-archive-btn {
+  min-width: 80px;
+}
+
+.cowork-lightbox-archive-btn[aria-disabled="true"] {
+  cursor: default;
 }
 
 .cowork-lightbox-stage {
   flex: 1;
+  align-self: center;
+  max-width: 100%;
   min-height: 0;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -5765,7 +5831,7 @@
 
 .cowork-lightbox-img-frame {
   max-width: min(92vw, 1280px);
-  max-height: calc(100dvh - 104px);
+  max-height: calc(100dvh - 104px - var(--cowork-lightbox-head) - var(--cowork-lightbox-foot));
   border-radius: var(--hkui-sys-radius-field);
   box-shadow: var(--hkui-sys-shadow-l);
 }
@@ -5798,9 +5864,27 @@
 
 .cowork-lightbox-img {
   max-width: 100%;
-  max-height: calc(100dvh - 104px);
+  max-height: calc(100dvh - 104px - var(--cowork-lightbox-head) - var(--cowork-lightbox-foot));
   width: auto;
   height: auto;
+}
+
+@media (max-width: 767px) {
+  .cowork-lightbox-backdrop {
+    --cowork-lightbox-foot: calc(36px + max(20px, env(safe-area-inset-bottom)));
+  }
+
+  .cowork-lightbox-actions {
+    position: absolute;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* 확대 보기 중 뜨는 알림이 다운로드 · 닫기 버튼을 덮지 않도록 버튼 줄 아래로 내린다. */
+:root:has(.cowork-lightbox-backdrop) .hkui-toaster {
+  margin-top: 56px;
 }
 
 /* ============================================================================
