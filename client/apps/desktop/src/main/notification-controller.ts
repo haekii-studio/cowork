@@ -116,7 +116,7 @@ export class DesktopNotificationController {
 
   triggerAttentionIfUnfocused(): void {
     const win = this.getLiveWindow();
-    if (!win || win.isFocused()) return;
+    if (win && win.isFocused()) return;
 
     if (this.platform === "darwin") {
       try {
@@ -127,6 +127,7 @@ export class DesktopNotificationController {
       return;
     }
 
+    if (!win) return;
     this.safeFlashFrame(win, true);
   }
 

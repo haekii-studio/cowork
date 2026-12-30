@@ -255,6 +255,31 @@ describe("DesktopNotificationController", () => {
     ]);
   });
 
+  it("macOS에서 창이 닫혔거나 파괴된 상태에서도 dock.bounce('informational')를 호출한다", () => {
+    const bounceCalls: string[] = [];
+    let currentWin: NotificationWindowLike | null = null;
+    const macController = new DesktopNotificationController({
+      getMainWindow: () => currentWin,
+      bounceDock: (type) => {
+        bounceCalls.push(type);
+      },
+      platform: "darwin",
+    });
+
+    macController.triggerAttentionIfUnfocused();
+    currentWin = createFakeWindow({ destroyed: true, focused: true }).win;
+    macController.triggerAttentionIfUnfocused();
+    assert.deepEqual(bounceCalls, ["informational", "informational"]);
+
+    const { win, flashCalls } = createFakeWindow({ destroyed: true, focused: false });
+    const winController = new DesktopNotificationController({
+      getMainWindow: () => win,
+      platform: "win32",
+    });
+    winController.triggerAttentionIfUnfocused();
+    assert.deepEqual(flashCalls, []);
+  });
+
   it("OS 알림을 지원하지 않으면 Notification을 생성하지 않고 false를 반환한다", () => {
     const { created, createNotification } = createFakeNotificationFactory();
     const { win, flashCalls } = createFakeWindow({ focused: false });
