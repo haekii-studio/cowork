@@ -1,14 +1,17 @@
 export { BuilderMobileHeader } from "./builder-mobile-header";
 export {
+  countDiagnosticsBySeverity,
   estimateMarkdownTokens,
   extractHostname,
   extractMcpEnvKeysFromSpec,
   extractMcpTransportFromSpec,
   extractMcpUrlFromSpec,
   formatByteSize,
+  formatShortSha,
   getBuilderCapabilitySummary,
   getBuilderPluginStatus,
   getBuilderSourceSubtitle,
+  getDiagnosticSeverityMeta,
   isTextSkillFile,
   isValidSkillRefPath,
   normalizePluginSlug,
@@ -19,8 +22,10 @@ export {
   BuilderSkillPreviewDialog,
   type BuilderSkillPreviewDialogProps,
 } from "./builder-skill-preview-dialog";
-export { BuilderSkillSection, type BuilderSkillSectionProps } from "./builder-skill-section";
-export { CreatePluginDialog, type BuilderCreateKind } from "./create-plugin-dialog";
+export {
+  GitConnectionDialog,
+  type GitConnectionDialogProps,
+} from "./git-connection-dialog";
 export {
   BUILDER_DOC_GROUPS,
   BUILDER_DOC_SECTIONS,

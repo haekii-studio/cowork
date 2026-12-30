@@ -26,7 +26,7 @@ import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
-import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
+import { canViewBuilderSources, getRoleLabel, hasPermission, isAdminRole } from "@/shared/lib/permissions";
 import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { setUnreadTitleCount, syncAppBadge } from "@/shared/platform/notification-adapter";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
@@ -438,7 +438,11 @@ export function AppShell({ user, children }: AppShellProps) {
                 }
               >
                 {isBuilderRoute ? (
-                  <BuilderSidebar pathname={pathname} searchStr={searchStr} />
+                  <BuilderSidebar
+                    pathname={pathname}
+                    searchStr={searchStr}
+                    canViewSources={canViewBuilderSources(user)}
+                  />
                 ) : (
                   <WorkspaceSidebar
                     pathname={pathname}
@@ -446,6 +450,7 @@ export function AppShell({ user, children }: AppShellProps) {
                     activeAppSlug={activeAppSlug}
                     activeRoomId={topbarMeta?.activeRoomId ?? null}
                     rooms={rooms}
+                    canManagePlugins={hasPermission(user, "apps.approve")}
                     onOpenNewRoom={openNewRoom}
                     onOpenRoomSettings={requestRoomSettings}
                   />

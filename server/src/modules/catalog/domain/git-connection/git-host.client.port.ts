@@ -1,4 +1,5 @@
 import type { GitAuthMethod, GitProvider } from "./git-connection";
+import type { DetectedManifestEntry } from "./plugin-diagnostic";
 
 export interface GitConnectionAuthParams {
   provider: GitProvider;
@@ -71,12 +72,33 @@ export interface DiscoveredOntologyFile {
   content: string;
 }
 
+export interface DiscoveredManifestFile {
+  path: string;
+  content: string;
+}
+
+export interface DiscoveredLogoFile {
+  path: string;
+  buffer: Buffer;
+  mimeType: string;
+}
+
+export interface ScannedRepoCandidate {
+  repo: RemoteGitRepositoryItem;
+  detectedManifests: DetectedManifestEntry[];
+}
+
 export interface FetchedGitRepoAssets {
   commitSha: string;
   skills: DiscoveredSkillAsset[];
   guides: DiscoveredGuideAsset[];
   apps: DiscoveredAppAsset[];
   ontologyFiles: DiscoveredOntologyFile[];
+  marketplaceJson?: DiscoveredManifestFile | null;
+  pluginJsonFiles?: DiscoveredManifestFile[];
+  mcpJsonFiles?: DiscoveredManifestFile[];
+  logoFiles?: DiscoveredLogoFile[];
+  detectedManifests?: DetectedManifestEntry[];
 }
 
 export interface GitHostClientPort {
@@ -84,6 +106,9 @@ export interface GitHostClientPort {
   listRepositories(
     params: GitConnectionAuthParams & { query?: string; page?: number; perPage?: number },
   ): Promise<BrowseRemoteReposResult>;
+  scanRepositoryCandidates(
+    params: GitConnectionAuthParams & { maxRepos?: number },
+  ): Promise<{ scannedCount: number; candidates: ScannedRepoCandidate[] }>;
   checkLatestCommit(
     params: GitConnectionAuthParams & {
       repoFullName: string;
@@ -98,6 +123,10 @@ export interface GitHostClientPort {
       branch: string;
     },
   ): Promise<FetchedGitRepoAssets>;
+  fetchPublicRepositoryAssets(params: {
+    repoUrl: string;
+    branch?: string;
+  }): Promise<FetchedGitRepoAssets>;
 }
 
 export const GIT_HOST_CLIENT_TOKEN = Symbol("GIT_HOST_CLIENT");

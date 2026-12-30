@@ -6,6 +6,7 @@ import {
   appManifests,
   catalogItems,
   userAppFavorites,
+  userPluginSidebarPrefs,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { OAuthScope } from "../../identity";
@@ -20,8 +21,9 @@ import type {
   AppCatalogRecord,
   AppRepository,
   UserAppFavoriteRecord,
+  UserPluginSidebarPrefRecord,
 } from "../domain/app/app.repository";
-import { CatalogItem } from "../domain/item/catalog-item";
+import { DrizzleCatalogItemRepository } from "./drizzle-catalog-item.repository";
 
 @Injectable()
 export class DrizzleAppRepository implements AppRepository {
@@ -49,7 +51,7 @@ export class DrizzleAppRepository implements AppRepository {
     const row = rows[0];
     return row
       ? {
-          item: CatalogItem.reconstitute(row.item),
+          item: DrizzleCatalogItemRepository.toDomain(row.item),
           manifest: DrizzleAppRepository.toManifest(row.manifest),
         }
       : null;
@@ -68,7 +70,7 @@ export class DrizzleAppRepository implements AppRepository {
       .orderBy(asc(catalogItems.title));
 
     return rows.map((row) => ({
-      item: CatalogItem.reconstitute(row.item),
+      item: DrizzleCatalogItemRepository.toDomain(row.item),
       manifest: DrizzleAppRepository.toManifest(row.manifest),
     }));
   }
@@ -91,7 +93,7 @@ export class DrizzleAppRepository implements AppRepository {
       );
 
     return rows.map((row) => ({
-      item: CatalogItem.reconstitute(row.item),
+      item: DrizzleCatalogItemRepository.toDomain(row.item),
       manifest: DrizzleAppRepository.toManifest(row.manifest),
     }));
   }
@@ -215,12 +217,16 @@ export class DrizzleAppRepository implements AppRepository {
         scope: installation.scope,
         userId: installation.userId,
         pinned: installation.pinned,
+        sidebarVisible: installation.sidebarVisible,
+        sidebarOrder: installation.sidebarOrder,
         installedAt: installation.installedAt,
       })
       .onConflictDoUpdate({
         target: appInstallations.id,
         set: {
           pinned: installation.pinned,
+          sidebarVisible: installation.sidebarVisible,
+          sidebarOrder: installation.sidebarOrder,
         },
       });
   }
@@ -319,6 +325,72 @@ export class DrizzleAppRepository implements AppRepository {
     }
   }
 
+  async listSidebarPrefsForUser(userId: string): Promise<UserPluginSidebarPrefRecord[]> {
+    return this.tx
+      .current()
+      .select({
+        userId: userPluginSidebarPrefs.userId,
+        catalogItemId: userPluginSidebarPrefs.catalogItemId,
+        hidden: userPluginSidebarPrefs.hidden,
+        position: userPluginSidebarPrefs.position,
+        updatedAt: userPluginSidebarPrefs.updatedAt,
+      })
+      .from(userPluginSidebarPrefs)
+      .where(eq(userPluginSidebarPrefs.userId, userId));
+  }
+
+  async upsertSidebarPrefs(
+    userId: string,
+    prefs: ReadonlyArray<{
+      catalogItemId: string;
+      hidden?: boolean | null;
+      position?: number | null;
+    }>,
+    now: Date,
+  ): Promise<void> {
+    for (const pref of prefs) {
+      await this.tx
+        .current()
+        .insert(userPluginSidebarPrefs)
+        .values({
+          userId,
+          catalogItemId: pref.catalogItemId,
+          hidden: pref.hidden !== undefined ? pref.hidden : null,
+          position: pref.position !== undefined ? pref.position : null,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [userPluginSidebarPrefs.userId, userPluginSidebarPrefs.catalogItemId],
+          set: {
+            ...(pref.hidden !== undefined ? { hidden: pref.hidden } : {}),
+            ...(pref.position !== undefined ? { position: pref.position } : {}),
+            updatedAt: now,
+          },
+        });
+    }
+  }
+
+  async deleteSidebarPref(userId: string, catalogItemId: string): Promise<boolean> {
+    const deleted = await this.tx
+      .current()
+      .delete(userPluginSidebarPrefs)
+      .where(
+        and(
+          eq(userPluginSidebarPrefs.userId, userId),
+          eq(userPluginSidebarPrefs.catalogItemId, catalogItemId),
+        ),
+      )
+      .returning({ catalogItemId: userPluginSidebarPrefs.catalogItemId });
+    return deleted.length > 0;
+  }
+
+  async deleteAllSidebarPrefs(userId: string): Promise<void> {
+    await this.tx
+      .current()
+      .delete(userPluginSidebarPrefs)
+      .where(eq(userPluginSidebarPrefs.userId, userId));
+  }
+
   private static toManifest(row: typeof appManifests.$inferSelect): AppManifest {
     return AppManifest.reconstitute({
       catalogItemId: row.catalogItemId,
@@ -361,6 +433,8 @@ export class DrizzleAppRepository implements AppRepository {
       scope: row.scope,
       userId: row.userId,
       pinned: row.pinned,
+      sidebarVisible: row.sidebarVisible ?? true,
+      sidebarOrder: Number(row.sidebarOrder ?? 100),
       installedAt: row.installedAt,
     });
   }

@@ -1,4 +1,8 @@
-import type { PluginSummaryView } from "@/shared/api/types";
+import type {
+  PluginDiagnosticSeverity,
+  PluginSourceDiagnostic,
+  PluginSummaryView,
+} from "@/shared/api/types";
 
 export interface BuilderPluginStatusMeta {
   readonly label: "연결됨" | "사용 중" | "승인 대기" | "재승인 필요" | "초안";
@@ -67,11 +71,7 @@ export function getBuilderCapabilitySummary(
   if (plugin.authMode === "oauth") parts.push("인증");
   if (plugin.hasUi || plugin.capabilities.includes("ui")) parts.push("화면");
   if (plugin.capabilities.includes("mcp") || plugin.itemType === "mcp") parts.push("도구");
-  if (
-    plugin.capabilities.includes("skill") ||
-    plugin.itemType === "skill" ||
-    plugin.itemType === "guide"
-  ) {
+  if (plugin.capabilities.includes("skill") || plugin.itemType === "skill") {
     parts.push("스킬");
   }
   if (plugin.capabilities.includes("a2ui")) parts.push("블록");
@@ -242,6 +242,45 @@ export async function readFileAsBase64(file: File): Promise<string> {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
   }
   return btoa(binary);
+}
+
+/**
+ * Git 커밋 SHA를 짧은 표시 형식(7자)으로 줄입니다.
+ */
+export function formatShortSha(sha: string | null | undefined): string | null {
+  if (!sha) return null;
+  const trimmed = sha.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, 7);
+}
+
+/**
+ * 진단 목록에서 심각도별 건수를 계산합니다.
+ */
+export function countDiagnosticsBySeverity(
+  diagnostics: readonly PluginSourceDiagnostic[] | null | undefined,
+): { error: number; warning: number; info: number; total: number } {
+  const counts = { error: 0, warning: 0, info: 0, total: 0 };
+  if (!diagnostics?.length) return counts;
+  for (const item of diagnostics) {
+    if (item.severity === "error") counts.error += 1;
+    else if (item.severity === "warning") counts.warning += 1;
+    else counts.info += 1;
+    counts.total += 1;
+  }
+  return counts;
+}
+
+/**
+ * 진단 심각도별 배지/라벨 메타를 반환합니다.
+ */
+export function getDiagnosticSeverityMeta(severity: PluginDiagnosticSeverity): {
+  label: string;
+  color: "danger" | "warning" | "info";
+} {
+  if (severity === "error") return { label: "오류 · 차단", color: "danger" };
+  if (severity === "warning") return { label: "경고", color: "warning" };
+  return { label: "안내", color: "info" };
 }
 
 /**

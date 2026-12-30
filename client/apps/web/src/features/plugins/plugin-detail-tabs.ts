@@ -1,5 +1,5 @@
+import type { PluginDetailView } from "@/shared/api/types";
 import type { IconName } from "@/shared/ui/icon";
-import type { PluginDetailWithBundle } from "./plugin-bundle-types";
 
 export type PluginDetailTab =
   | "overview"
@@ -17,7 +17,7 @@ export interface PluginDetailTabItem {
   readonly badgeCount?: number;
 }
 
-export function resolvePluginCapabilitiesFlags(plugin: PluginDetailWithBundle) {
+export function resolvePluginCapabilitiesFlags(plugin: PluginDetailView) {
   const packageSkills = plugin.skills ?? [];
   const hasOwnSkillDoc = Boolean(plugin.contentBody?.trim() || plugin.files.length > 0);
   const skillCount =
@@ -88,7 +88,7 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailWithBundle) {
  * - 등록된 스킬과 MCP가 모두 0개인 경우에만 `연결된 에이전트` 탭을 숨깁니다.
  */
 export function buildPluginDetailTabs(
-  plugin: PluginDetailWithBundle,
+  plugin: PluginDetailView,
   options?: { agentCountOverride?: number },
 ): PluginDetailTabItem[] {
   const flags = resolvePluginCapabilitiesFlags(plugin);
@@ -105,12 +105,7 @@ export function buildPluginDetailTabs(
       value: "skill",
       label: "스킬",
       icon: "document",
-      badgeCount:
-        flags.skillCount > 1
-          ? flags.skillCount
-          : plugin.files.length > 0
-            ? plugin.files.length + 1
-            : undefined,
+      badgeCount: flags.skillCount > 0 ? flags.skillCount : undefined,
     });
   }
   if (flags.hasMcp) {

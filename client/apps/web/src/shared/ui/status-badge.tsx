@@ -111,18 +111,14 @@ export function VisibilityBadge({
 
 export function CatalogTypeBadge({ itemType }: { itemType: CatalogItemType }) {
   const color =
-    itemType === "app"
+    itemType === "app" || itemType === "skill"
       ? "brand"
-      : itemType === "guide"
-        ? "neutral"
-        : itemType === "skill"
-          ? "brand"
-          : itemType === "mcp"
-            ? "success"
-            : "warning";
+      : itemType === "mcp"
+        ? "success"
+        : "neutral";
   return (
     <Badge color={color} variant="filled" size="s" shape="rounded">
-      {CATALOG_TYPE_LABELS[itemType]}
+      {CATALOG_TYPE_LABELS[itemType] ?? itemType}
     </Badge>
   );
 }

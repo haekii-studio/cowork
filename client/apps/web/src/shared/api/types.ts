@@ -558,6 +558,17 @@ export interface CatalogSkillFileDetail extends CatalogSkillFileSummary {
   content: string | null;
 }
 
+export type PublicSourceKind = "repo" | "index";
+
+export interface PublicIndexEntrySummary {
+  slug: string;
+  title: string;
+  description?: string;
+  repoUrl: string;
+  gitRef?: string;
+  path?: string;
+}
+
 export interface FeedSourceView {
   id: string;
   slug: string;
@@ -568,6 +579,11 @@ export interface FeedSourceView {
   productEntityKey: string | null;
   visibility: CatalogVisibility;
   enabled: boolean;
+  sourceKind?: PublicSourceKind;
+  lastEtag?: string | null;
+  pollIntervalSeconds?: number;
+  diagnostics?: PluginSourceDiagnostic[];
+  subscribedEntries?: PublicIndexEntrySummary[];
   lastSyncedCommit: string | null;
   lastSyncedAt: string | null;
   lastSyncStatus: "idle" | "syncing" | "success" | "failed";
@@ -1124,8 +1140,22 @@ export interface AppSummaryView {
   pendingManifest?: PendingAppManifestUpdate | null;
   sourceRepoId?: string | null;
   sourcePath?: string | null;
+  sourceCommitSha?: string | null;
+  sourceLastSyncedAt?: string | null;
+  sourceDiagnostics?: PluginSourceDiagnostic[];
+  sourceRepoFullName?: string | null;
+  sourceWebUrl?: string | null;
+  sourceBranch?: string | null;
+  sourceConnectionId?: string | null;
+  sourcePublicSlug?: string | null;
   sourceDisconnected?: boolean;
   sourceDisconnectedReason?: string | null;
+  teamSidebarVisible?: boolean;
+  teamSidebarOrder?: number;
+  sidebarHiddenByUser?: boolean | null;
+  sidebarPositionByUser?: number | null;
+  effectiveSidebarVisible?: boolean;
+  effectiveSidebarOrder?: number;
   requestedScopes: OAuthScope[];
   browserPermissions: AppBrowserPermission[];
   allowedRoleIds?: string[];
@@ -1736,6 +1766,24 @@ export type MessagingWsEvent =
 export type GitProvider = "github" | "gitlab" | "gitea";
 export type GitAuthMethod = "pat" | "github_app";
 export type GitRepoSyncStatus = "idle" | "syncing" | "success" | "failed";
+export type GitRepoActivationState = "candidate" | "active" | "disabled";
+export type PluginDiagnosticSeverity = "error" | "warning" | "info";
+
+export interface PluginSourceDiagnostic {
+  severity: PluginDiagnosticSeverity;
+  code: string;
+  message: string;
+  path?: string | null;
+  label?: string | null;
+}
+
+export interface DetectedManifestSummary {
+  path: string;
+  kind: string;
+  slug?: string;
+  title?: string;
+  pluginCount?: number;
+}
 
 export interface GitRepoSyncSummary {
   skills: number;
@@ -1755,6 +1803,10 @@ export interface GitConnectionRepoView {
   defaultBranch: string;
   isPrivate: boolean;
   enabled: boolean;
+  activationState?: GitRepoActivationState;
+  pluginCount?: number;
+  detectedManifests?: DetectedManifestSummary[];
+  diagnostics?: PluginSourceDiagnostic[];
   lastSyncedCommit: string | null;
   lastSyncedAt: string | null;
   lastSyncStatus: GitRepoSyncStatus;
@@ -1762,6 +1814,62 @@ export interface GitConnectionRepoView {
   lastSyncSummary: GitRepoSyncSummary;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PublicPluginSourceView {
+  id: string;
+  slug: string;
+  name: string;
+  repoUrl: string;
+  gitRef: string;
+  sourceKind: PublicSourceKind;
+  enabled: boolean;
+  pollIntervalSeconds: number;
+  lastEtag: string | null;
+  lastSyncedCommit: string | null;
+  lastSyncedAt: string | null;
+  lastSyncStatus: "idle" | "syncing" | "success" | "failed";
+  lastSyncError: string | null;
+  diagnostics: PluginSourceDiagnostic[];
+  subscribedEntries: Array<PublicIndexEntrySummary | Record<string, unknown>>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BuilderSourcesOverviewView {
+  connections: GitConnectionView[];
+  publicSources: PublicPluginSourceView[];
+  canManage?: boolean;
+  pollIntervalSeconds?: number;
+}
+
+export interface ScanGitConnectionResultView {
+  connectionId: string;
+  scannedCount: number;
+  candidateCount: number;
+  repos: GitConnectionRepoView[];
+}
+
+export interface SyncPublicSourceResultView {
+  slug: string;
+  sourceKind: PublicSourceKind;
+  commitSha: string;
+  pluginCount: number;
+  importedCount: number;
+  skippedCount: number;
+  diagnostics: PluginSourceDiagnostic[];
+  warnings: string[];
+}
+
+export interface CreatedPublicPluginSourceView {
+  source: PublicPluginSourceView;
+  syncResult: SyncPublicSourceResultView | null;
+}
+
+export interface TeamSidebarDefaultItem {
+  slug: string;
+  visible: boolean;
+  order: number;
 }
 
 export interface GitConnectionView {
@@ -1788,11 +1896,12 @@ export interface GitConnectionView {
 
 export interface CreatedGitConnectionView {
   connection: GitConnectionView;
+  webhookUrl: string;
   webhookSecret: string;
 }
 
 export interface RotatedWebhookSecretView {
-  connectionId: string;
+  connectionId?: string;
   webhookUrl: string;
   webhookSecret: string;
   webhookSecretHint: string;
@@ -1947,10 +2056,42 @@ export interface PluginSummaryView {
   adminUrl: string | null;
   mcpUrl: string | null;
   authMode: AppAuthMode | null;
+  sourceRepoId?: string | null;
+  sourcePath?: string | null;
+  sourceCommitSha?: string | null;
+  sourceLastSyncedAt?: string | null;
+  sourceDiagnostics?: PluginSourceDiagnostic[];
+  sourceRepoFullName?: string | null;
+  sourceWebUrl?: string | null;
+  sourceBranch?: string | null;
+  sourceConnectionId?: string | null;
+  sourcePublicSlug?: string | null;
   sourceDisconnected: boolean;
   sourceDisconnectedReason: string | null;
+  teamSidebarVisible?: boolean;
+  teamSidebarOrder?: number;
+  sidebarHiddenByUser?: boolean | null;
+  sidebarPositionByUser?: number | null;
+  effectiveSidebarVisible?: boolean;
+  effectiveSidebarOrder?: number;
   favorited: boolean;
   updatedAt: string;
+}
+
+export interface PluginSidebarPrefItem {
+  slug: string;
+  hidden?: boolean | null;
+  position?: number | null;
+}
+
+export interface PluginSyncResultView {
+  slug: string;
+  sourceKind?: "git_repo" | "public_source";
+  commitSha?: string | null;
+  syncedAt?: string | null;
+  diagnostics?: PluginSourceDiagnostic[];
+  summary?: Partial<GitRepoSyncSummary>;
+  warnings?: string[];
 }
 
 export interface PluginConnectionSummary {

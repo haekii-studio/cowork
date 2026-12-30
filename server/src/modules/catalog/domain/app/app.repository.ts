@@ -12,6 +12,14 @@ export interface UserAppFavoriteRecord {
   position: number;
 }
 
+export interface UserPluginSidebarPrefRecord {
+  userId: string;
+  catalogItemId: string;
+  hidden: boolean | null;
+  position: number | null;
+  updatedAt: Date;
+}
+
 export interface AppRepository {
   findAppBySlug(slug: string): Promise<AppCatalogRecord | null>;
   listAllApps(): Promise<AppCatalogRecord[]>;
@@ -34,6 +42,18 @@ export interface AppRepository {
   addFavorite(userId: string, catalogItemId: string, now: Date): Promise<void>;
   removeFavorite(userId: string, catalogItemId: string): Promise<boolean>;
   reorderFavorites(userId: string, catalogItemIds: ReadonlyArray<string>): Promise<void>;
+  listSidebarPrefsForUser(userId: string): Promise<UserPluginSidebarPrefRecord[]>;
+  upsertSidebarPrefs(
+    userId: string,
+    prefs: ReadonlyArray<{
+      catalogItemId: string;
+      hidden?: boolean | null;
+      position?: number | null;
+    }>,
+    now: Date,
+  ): Promise<void>;
+  deleteSidebarPref(userId: string, catalogItemId: string): Promise<boolean>;
+  deleteAllSidebarPrefs(userId: string): Promise<void>;
 }
 
 export const APP_REPOSITORY_TOKEN = Symbol("APP_REPOSITORY");

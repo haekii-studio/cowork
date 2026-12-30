@@ -1,0 +1,21 @@
+{
+  "name": "cowork",
+  "description": "Cowork 셀프호스트 워크스페이스 공식 플러그인 마켓플레이스",
+  "owner": {
+    "name": "haekii-studio"
+  },
+  "plugins": [
+    {
+      "name": "cowork",
+      "slug": "cowork",
+      "source": "./plugins/cowork",
+      "description": "모든 프로젝트 기본 플러그인: Remote MCP(/mcp) 연결 · 프로젝트 격리 온보딩 · 지식베이스 조회/초안 제안 · .agents/context.lock.json 동기화 · 카탈로그 탐색"
+    },
+    {
+      "name": "cowork-builder",
+      "slug": "cowork-builder",
+      "source": "./plugins/cowork-builder",
+      "description": "Cowork 확장 제작자용 플러그인: Tier 1/2 미니앱(OAuth 2.0 PKCE · 5대 Foundation API) · .cowork-plugin/* 규격 패키징 · 도구/보안 테스트"
+    }
+  ]
+}

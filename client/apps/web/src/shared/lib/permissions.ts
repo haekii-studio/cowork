@@ -24,6 +24,12 @@ export function hasPermission(
   return user.permissions.includes(key);
 }
 
+export function canViewBuilderSources(
+  user: Pick<UserView, "role" | "permissions"> | null | undefined,
+): boolean {
+  return hasPermission(user, "apps.publish") || hasPermission(user, "apps.approve");
+}
+
 export function hasAnyAdminPermission(
   user: Pick<UserView, "role" | "permissions"> | null | undefined,
 ): boolean {

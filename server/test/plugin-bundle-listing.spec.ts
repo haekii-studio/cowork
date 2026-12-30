@@ -133,6 +133,10 @@ describe("번들 소속 스킬·가이드 최상위 목록 숨김 및 번들 구
       addFavorite: async () => undefined,
       removeFavorite: async () => false,
       reorderFavorites: async () => undefined,
+      listSidebarPrefsForUser: async () => [],
+      upsertSidebarPrefs: async () => undefined,
+      deleteSidebarPref: async () => false,
+      deleteAllSidebarPrefs: async () => undefined,
     };
 
     const catalogQuery = {

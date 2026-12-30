@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { BusinessException } from "../../../../shared/error/business-exception";
 import { ValidatedBody, ValidatedParam, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
@@ -17,6 +18,7 @@ import {
   type AuthPrincipal,
 } from "../../../identity";
 import type { CatalogItemType, CreatedProposalResult } from "../../catalog.facade";
+import { CatalogErrorCode } from "../catalog.error-code";
 import { catalogItemTypeSchema } from "../item/catalog-item.requests";
 import type {
   CatalogProposalDetailView,
@@ -52,17 +54,17 @@ export class ContextDeliveryController {
   }
 
   @Post("items/:itemType/:slug/revisions")
-  @HttpCode(201)
+  @HttpCode(410)
   @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
-  @ApiOperation({ summary: "카탈로그 항목(가이드·스킬·플러그인) 새 버전 스냅샷 publish" })
+  @ApiOperation({ summary: "폐지됨(410 Gone): 스냅샷 publish 대신 Git 저장소 동기화를 사용하세요." })
   publishRevision(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @ValidatedParam("itemType", catalogItemTypeSchema) itemType: CatalogItemType,
-    @Param("slug") slug: string,
-    @ValidatedBody(PublishRevisionRequest) body: PublishRevisionRequest,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @ValidatedParam("itemType", catalogItemTypeSchema) _itemType: CatalogItemType,
+    @Param("slug") _slug: string,
+    @ValidatedBody(PublishRevisionRequest) _body: PublishRevisionRequest,
   ): Promise<CatalogRevisionView> {
-    return this.deliveryService.publishRevision(itemType, slug, body, principal.userId);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Get("projects/:projectId/bindings")

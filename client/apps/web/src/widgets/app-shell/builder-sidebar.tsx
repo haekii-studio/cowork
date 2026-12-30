@@ -7,14 +7,21 @@ import { PluginGridIcon } from "@/shared/ui/shell-icons";
 interface BuilderSidebarProps {
   pathname: string;
   searchStr: string;
+  canViewSources?: boolean;
 }
 
 /**
  * 에이전틱 빌더 전용 좌측 사이드바 (268px).
  * 가이드 영역을 4개 계층 그룹(시작하기 · 로컬 에이전트 · 플러그인 만들기 · 레퍼런스)으로 구성합니다.
  */
-export function BuilderSidebar({ pathname, searchStr }: BuilderSidebarProps) {
+export function BuilderSidebar({
+  pathname,
+  searchStr,
+  canViewSources = false,
+}: BuilderSidebarProps) {
   const isHomeActive = pathname === "/builder" || pathname === "/builder/";
+  const isSourcesActive =
+    pathname === "/builder/sources" || pathname.startsWith("/builder/sources/");
   const isPluginsActive =
     pathname === "/builder/plugins" || pathname.startsWith("/builder/plugins/");
   const isTesterActive =
@@ -55,6 +62,26 @@ export function BuilderSidebar({ pathname, searchStr }: BuilderSidebarProps) {
             <span className="truncate">홈</span>
           </Link>
 
+          {canViewSources ? (
+            <Link
+              to="/builder/sources"
+              className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+                isSourcesActive
+                  ? "bg-surface-selected text-normal font-semibold"
+                  : "text-quiet font-medium"
+              }`}
+              aria-current={isSourcesActive ? "page" : undefined}
+            >
+              <Icon
+                name="git-branch"
+                variant={isSourcesActive ? "duotone" : "linear"}
+                size={16}
+                className="shrink-0"
+              />
+              <span className="truncate">소스 연결</span>
+            </Link>
+          ) : null}
+
           <Link
             to="/builder/plugins"
             className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
@@ -65,7 +92,7 @@ export function BuilderSidebar({ pathname, searchStr }: BuilderSidebarProps) {
             aria-current={isPluginsActive ? "page" : undefined}
           >
             <PluginGridIcon size={16} className="shrink-0" />
-            <span className="truncate">내 플러그인</span>
+            <span className="truncate">플러그인</span>
           </Link>
 
           <Link

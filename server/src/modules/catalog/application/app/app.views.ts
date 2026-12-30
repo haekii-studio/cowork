@@ -12,6 +12,7 @@ import type {
   AppCapability,
   PendingAppManifestUpdate,
 } from "../../domain/app/app-manifest";
+import type { PluginDiagnostic } from "../../domain/git-connection/plugin-diagnostic";
 
 export interface AppSummaryView {
   id: string;
@@ -36,6 +37,20 @@ export interface AppSummaryView {
   sourcePath: string | null;
   sourceDisconnected: boolean;
   sourceDisconnectedReason: string | null;
+  sourceCommitSha: string | null;
+  sourceLastSyncedAt: string | null;
+  sourceDiagnostics: PluginDiagnostic[];
+  sourceRepoFullName: string | null;
+  sourceWebUrl: string | null;
+  sourceBranch: string | null;
+  sourceConnectionId: string | null;
+  sourcePublicSlug: string | null;
+  teamSidebarVisible: boolean;
+  teamSidebarOrder: number;
+  sidebarHiddenByUser: boolean | null;
+  sidebarPositionByUser: number | null;
+  effectiveSidebarVisible: boolean;
+  effectiveSidebarOrder: number;
   requestedScopes: OAuthScope[];
   browserPermissions: AppBrowserPermission[];
   allowedRoleIds: string[];

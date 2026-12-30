@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button, Divider } from "@haekii-studio/ui-react";
 import { resolveRoomPref } from "@/features/messaging";
+import {
+  PersonalSidebarPrefsDialog,
+  TeamSidebarDefaultsDialog,
+} from "@/features/plugins";
 import { PRESENCE_META } from "@/features/workspace/presence-adapter";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, ChatRoomSummaryView } from "@/shared/api/types";
@@ -27,6 +31,7 @@ interface WorkspaceSidebarProps {
   activeAppSlug: string | null;
   activeRoomId?: string | null;
   rooms: readonly ChatRoomSummaryView[];
+  canManagePlugins?: boolean;
   onOpenNewRoom: (mode: NewRoomInitialMode) => void;
   onOpenRoomSettings: (roomId: string) => void;
 }
@@ -43,6 +48,7 @@ export function WorkspaceSidebar({
   activeAppSlug,
   activeRoomId: propActiveRoomId = null,
   rooms,
+  canManagePlugins = false,
   onOpenNewRoom,
   onOpenRoomSettings,
 }: WorkspaceSidebarProps) {
@@ -57,6 +63,8 @@ export function WorkspaceSidebar({
     () => getHostStorageItem(DMS_EXPANDED_KEY) !== "0",
   );
   const [pluginMenuOpen, setPluginMenuOpen] = useState(false);
+  const [personalPrefsOpen, setPersonalPrefsOpen] = useState(false);
+  const [teamDefaultsOpen, setTeamDefaultsOpen] = useState(false);
   const pluginMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -98,7 +106,19 @@ export function WorkspaceSidebar({
   const isKnowledgeActive = pathname === "/knowledge" || pathname.startsWith("/knowledge/");
 
   const exposedPlugins = useMemo(
-    () => apps.filter((app) => app.approvalStatus !== "pending_install"),
+    () =>
+      apps
+        .filter(
+          (app) =>
+            app.approvalStatus !== "pending_install" &&
+            app.effectiveSidebarVisible !== false,
+        )
+        .sort((a, b) => {
+          const oa = a.effectiveSidebarOrder ?? a.teamSidebarOrder ?? 100;
+          const ob = b.effectiveSidebarOrder ?? b.teamSidebarOrder ?? 100;
+          if (oa !== ob) return oa - ob;
+          return a.title.localeCompare(b.title, "ko");
+        }),
     [apps],
   );
 
@@ -203,30 +223,46 @@ export function WorkspaceSidebar({
 
             {pluginMenuOpen ? (
               <div
-                className="cowork-menu-popover absolute right-0 top-9 z-40 min-w-[180px]"
+                className="cowork-menu-popover absolute right-0 top-9 z-40 min-w-[192px]"
                 role="menu"
                 aria-label="플러그인 메뉴"
               >
                 <Link
                   to="/plugins"
-                  search={{ tab: "browse" }}
-                  className="cowork-menu-item"
-                  role="menuitem"
-                  onClick={() => setPluginMenuOpen(false)}
-                >
-                  <Icon name="compass" size={15} className="text-quiet" />
-                  <span>플러그인 둘러보기</span>
-                </Link>
-                <Link
-                  to="/plugins"
-                  search={{ tab: "installed" }}
                   className="cowork-menu-item"
                   role="menuitem"
                   onClick={() => setPluginMenuOpen(false)}
                 >
                   <Icon name="widget-4" size={15} className="text-quiet" />
-                  <span>설치된 플러그인</span>
+                  <span>플러그인 전체 보기</span>
                 </Link>
+                <button
+                  type="button"
+                  className="cowork-menu-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setPluginMenuOpen(false);
+                    setPersonalPrefsOpen(true);
+                  }}
+                >
+                  <Icon name="sliders" size={15} className="text-quiet" />
+                  <span>내 사이드바 정리</span>
+                </button>
+                {canManagePlugins ? (
+                  <button
+                    type="button"
+                    className="cowork-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setPluginMenuOpen(false);
+                      setTeamDefaultsOpen(true);
+                    }}
+                  >
+                    <Icon name="layout-list" size={15} className="text-quiet" />
+                    <span>팀 기본 순서 설정</span>
+                  </button>
+                ) : null}
+                <div className="h-px bg-[var(--hkui-sys-color-surface-border)] my-1 mx-1.5" />
                 <Link
                   to="/builder"
                   className="cowork-menu-item"
@@ -587,6 +623,20 @@ export function WorkspaceSidebar({
           </div>
         ) : null}
       </div>
+
+      <PersonalSidebarPrefsDialog
+        open={personalPrefsOpen}
+        apps={apps}
+        onClose={() => setPersonalPrefsOpen(false)}
+      />
+
+      {canManagePlugins ? (
+        <TeamSidebarDefaultsDialog
+          open={teamDefaultsOpen}
+          apps={apps}
+          onClose={() => setTeamDefaultsOpen(false)}
+        />
+      ) : null}
     </nav>
   );
 }

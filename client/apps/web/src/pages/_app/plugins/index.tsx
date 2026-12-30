@@ -6,12 +6,13 @@ import {
   Button,
   Callout,
   Popover,
-  SegmentedControl,
   Spinner,
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
+import { countDiagnosticsBySeverity, formatShortSha } from "@/features/builder";
 import {
+  AddPublicSourceDialog,
   InstallPluginDialog,
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_CATEGORY_META,
@@ -19,6 +20,7 @@ import {
   PLUGIN_SOURCE_LABELS,
   PluginIconTile,
   summarizeSkillsRequires,
+  TeamSidebarDefaultsDialog,
   type InstallPluginDialogResult,
 } from "@/features/plugins";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
@@ -34,7 +36,7 @@ import type {
 } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import { hasPermission } from "@/shared/lib/permissions";
+import { canViewBuilderSources, hasPermission } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
@@ -57,14 +59,13 @@ const CAPABILITY_FILTER_OPTIONS: ReadonlyArray<{ value: PluginCapabilityFilter; 
 ];
 
 export const Route = createFileRoute("/_app/plugins/")({
+  // 구 ?tab= 북마크가 오류 없이 단일 목록으로 진입하도록 선택 파라미터만 무해하게 허용합니다.
   validateSearch: (search: Record<string, unknown>): { tab?: PluginTab } => ({
-    tab: search.tab === "installed" ? "installed" : search.tab === "browse" ? "browse" : undefined,
+    tab: search.tab === "installed" || search.tab === "browse" ? search.tab : undefined,
   }),
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? "browse" }),
-  loader: ({ context, deps }) =>
+  loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
       queryKey: coworkQueryKeys.plugins({
-        tab: deps.tab,
         q: undefined,
         category: "all",
         capability: "all",
@@ -72,7 +73,6 @@ export const Route = createFileRoute("/_app/plugins/")({
       }),
       queryFn: () =>
         coworkApi.plugins.list({
-          tab: deps.tab,
           category: "all",
           capability: "all",
           source: "all",
@@ -82,8 +82,6 @@ export const Route = createFileRoute("/_app/plugins/")({
 });
 
 function PluginsListPage() {
-  const search = Route.useSearch();
-  const activeTab: PluginTab = search.tab === "installed" ? "installed" : "browse";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -92,6 +90,7 @@ function PluginsListPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isMobile = useIsMobile();
   const isAdmin = hasPermission(user, "apps.approve");
+  const canViewSources = canViewBuilderSources(user);
 
   const [queryInput, setQueryInput] = useState("");
   const debouncedQuery = useDebouncedValue(queryInput.trim(), 160);
@@ -99,6 +98,8 @@ function PluginsListPage() {
   const [capabilityFilter, setCapabilityFilter] = useState<PluginCapabilityFilter>("all");
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [installTarget, setInstallTarget] = useState<PluginSummaryView | null>(null);
+  const [addPublicOpen, setAddPublicOpen] = useState(false);
+  const [teamSidebarOpen, setTeamSidebarOpen] = useState(false);
   const [issuedOAuth, setIssuedOAuth] = useState<{
     title: string;
     clientId: string;
@@ -135,13 +136,12 @@ function PluginsListPage() {
 
   const queryParams = useMemo(
     () => ({
-      tab: activeTab,
       q: debouncedQuery || undefined,
       category: "all" as const,
       capability: capabilityFilter,
       source: sourceFilter,
     }),
-    [activeTab, debouncedQuery, capabilityFilter, sourceFilter],
+    [debouncedQuery, capabilityFilter, sourceFilter],
   );
 
   const pluginsQuery = useQuery({
@@ -150,11 +150,16 @@ function PluginsListPage() {
     placeholderData: (prev) => prev,
   });
 
-  // 관리자 승인 대기 목록은 탭/검색 필터와 무관하게 상단 배너에 표시하기 위해 별도로 조회합니다.
+  const appsQuery = useQuery({
+    queryKey: coworkQueryKeys.apps,
+    queryFn: () => coworkApi.apps.list(),
+    enabled: teamSidebarOpen,
+  });
+
   const pendingCount = pluginsQuery.data?.pendingApprovalCount ?? 0;
   const pendingListQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ tab: "browse", pendingBanner: true }),
-    queryFn: () => coworkApi.plugins.list({ tab: "browse" }),
+    queryKey: coworkQueryKeys.plugins({ pendingBanner: true }),
+    queryFn: () => coworkApi.plugins.list({}),
     enabled: isAdmin && pendingCount > 0,
     staleTime: 20_000,
   });
@@ -294,14 +299,6 @@ function PluginsListPage() {
     })).filter((group) => group.items.length > 0);
   }, [items]);
 
-  const switchTab = (next: PluginTab) => {
-    void navigate({
-      to: "/plugins",
-      search: next === "installed" ? { tab: "installed" } : {},
-      replace: true,
-    });
-  };
-
   const resetFilters = () => {
     setQueryInput("");
     setSourceFilter("all");
@@ -320,20 +317,31 @@ function PluginsListPage() {
     });
   };
 
-  const renderSegment = () => (
-    <SegmentedControl
-      label="플러그인 보기 전환"
-      size="m"
-      fit="content"
-      value={activeTab}
-      onValueChange={(value) => switchTab(value as PluginTab)}
-      className="shrink-0"
-      options={[
-        { value: "browse", label: "둘러보기" },
-        { value: "installed", label: "설치됨" },
-      ]}
-    />
-  );
+  const renderHeaderActions = (compact = false) => {
+    if (!isAdmin) return null;
+    return (
+      <div className="flex items-center gap-1.5 shrink-0">
+        {!compact ? (
+          <Button
+            variant="plain"
+            size="s"
+            onClick={() => setTeamSidebarOpen(true)}
+            start={<Icon name="layout-list" size={14} />}
+          >
+            사이드바 기본 설정
+          </Button>
+        ) : null}
+        <Button
+          variant="outlined"
+          size={compact ? "xs" : "s"}
+          onClick={() => setAddPublicOpen(true)}
+          start={<Icon name="link" size={13} />}
+        >
+          {compact ? "공개 URL" : "공개 URL · 인덱스 추가"}
+        </Button>
+      </div>
+    );
+  };
 
   const renderPluginRow = (plugin: PluginSummaryView) => {
     const rowKey = `${plugin.itemType}:${plugin.slug}`;
@@ -362,6 +370,8 @@ function PluginsListPage() {
       typeof plugin.agentConnectable === "boolean"
         ? plugin.agentConnectable
         : skillCount > 0 || mcpCount > 0 || plugin.hasSkill || plugin.hasMcp;
+    const diagCounts = countDiagnosticsBySeverity(plugin.sourceDiagnostics);
+    const shortSha = formatShortSha(plugin.sourceCommitSha);
 
     return (
       <div
@@ -389,6 +399,11 @@ function PluginsListPage() {
               <p className="text-[13.5px] font-semibold leading-[18px] text-normal truncate group-hover:underline">
                 {plugin.title}
               </p>
+              {plugin.installed ? (
+                <Badge color="success" variant="filled" size="xs" className="shrink-0">
+                  사용 중
+                </Badge>
+              ) : null}
               {plugin.hasUi ? (
                 <Badge color="neutral" variant="filled" size="xs" className="shrink-0">
                   앱 화면
@@ -449,16 +464,24 @@ function PluginsListPage() {
                     plugin.installStatus === "pending_reapproval" ? "변경 재승인 대기" : "승인 대기"
                   }
                 />
-              ) : plugin.sourceDisconnected ? (
+              ) : plugin.sourceDisconnected || diagCounts.error > 0 ? (
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: "var(--hkui-sys-color-warning-fill-loud)" }}
-                  title="원본 연결 끊김"
+                  style={{
+                    backgroundColor:
+                      diagCounts.error > 0
+                        ? "var(--hkui-sys-color-danger-fill-loud)"
+                        : "var(--hkui-sys-color-warning-fill-loud)",
+                  }}
+                  title={diagCounts.error > 0 ? "진단 오류 확인 필요" : "원본 연결 끊김"}
                 />
               ) : null}
             </div>
             <p className="text-[12px] leading-[16px] text-quiet truncate mt-0.5">
               {plugin.description}
+              {shortSha ? (
+                <span className="ml-2 font-mono text-[11px] opacity-80">{shortSha}</span>
+              ) : null}
             </p>
           </div>
         </Link>
@@ -571,31 +594,31 @@ function PluginsListPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-surface">
-      {/* 모바일 상단 Flat 헤더 (P-1M) */}
+      {/* 모바일 상단 헤더 */}
       <header className="md:hidden h-12 px-4 border-b border-surface bg-surface flex items-center justify-between gap-2 shrink-0 z-20">
         <h1 className="text-[17px] font-semibold tracking-[-0.02em] text-normal m-0">
           플러그인
         </h1>
-        {renderSegment()}
+        {renderHeaderActions(true)}
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="max-w-[1040px] mx-auto px-4 md:px-6 pt-4 md:py-8 pb-24 md:pb-12 flex flex-col gap-5">
-          {/* 데스크톱 1행 헤더 (P-1): 부제·중복 CTA 없음 */}
+        <div className="max-w-[780px] mx-auto px-4 md:px-6 pt-4 md:py-8 pb-24 md:pb-12 flex flex-col gap-5">
+          {/* 데스크톱 단일 목록 헤더 */}
           <div className="hidden md:flex items-center justify-between gap-4">
             <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0">
               플러그인
             </h1>
-            {renderSegment()}
+            {renderHeaderActions(false)}
           </div>
 
-          {/* 에이전틱 빌더 애니메이션 디더링 배너 (데스크톱 전용) */}
-          {!isMobile && activeTab === "browse" && !hasActiveFilter ? (
+          {/* 에이전틱 빌더 안내 배너 */}
+          {!isMobile && !hasActiveFilter ? (
             <section
-              aria-label="에이전틱 빌더 안내"
-              className="rounded-[16px] overflow-hidden bg-surface-lowered border border-surface hidden md:grid md:grid-cols-[200px_1fr]"
+              aria-label="Git 소스 연결 안내"
+              className="rounded-[16px] overflow-hidden bg-surface-lowered border border-surface hidden md:grid md:grid-cols-[168px_1fr]"
             >
-              <div className="relative min-h-[132px] overflow-hidden">
+              <div className="relative min-h-[124px] overflow-hidden">
                 <DitherArtwork
                   src="/brand/login-art.webp"
                   dominantColor="#3f86c6"
@@ -606,21 +629,44 @@ function PluginsListPage() {
                   shimmer
                 />
               </div>
-              <div className="px-6 py-5 flex flex-col justify-center gap-1.5 min-w-0">
-                <h2 className="text-[17px] leading-[22px] font-semibold tracking-[-0.02em] text-normal m-0">
-                  Claude · Codex · Antigravity를 쓰고 계신가요?
+              <div className="px-5 py-4 flex flex-col justify-center gap-1.5 min-w-0">
+                <h2 className="text-[16px] leading-[22px] font-semibold tracking-[-0.02em] text-normal m-0">
+                  {canViewSources
+                    ? "Git 저장소를 연결해 플러그인을 동기화하세요"
+                    : "팀 플러그인과 에이전트를 연결해 보세요"}
                 </h2>
                 <p className="text-[12.5px] leading-[18px] text-quiet m-0">
-                  팀 전용 플러그인을 직접 만들고 에이전트와 연결해 보세요.
+                  {canViewSources
+                    ? "GitHub · GitLab · Gitea 토큰 연결 또는 공개 URL 1줄로 팀 전용 플러그인을 자동 동기화합니다."
+                    : "로컬 에이전트 연결 가이드와 플러그인 진단 상태를 빌더에서 확인할 수 있습니다."}
                 </p>
-                <div className="pt-2">
-                  <Button
-                    color="brand"
-                    size="m"
-                    render={<Link to="/builder" />}
-                  >
-                    에이전틱 빌더
-                  </Button>
+                <div className="pt-1.5 flex flex-wrap items-center gap-2">
+                  {canViewSources ? (
+                    <>
+                      <Button
+                        color="brand"
+                        size="m"
+                        render={<Link to="/builder/sources" />}
+                      >
+                        소스 연결
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="m"
+                        render={<Link to="/builder" />}
+                      >
+                        에이전틱 빌더
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      color="brand"
+                      size="m"
+                      render={<Link to="/builder" />}
+                    >
+                      에이전틱 빌더
+                    </Button>
+                  )}
                 </div>
               </div>
             </section>
@@ -665,14 +711,7 @@ function PluginsListPage() {
                   activeFilterCount > 0 ? "bg-surface-selected text-normal" : "text-quiet"
                 }`}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M4 7H20M7 12H17M10 17H14"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <Icon name="filter" size={16} />
                 {activeFilterCount > 0 ? (
                   <span
                     className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand"
@@ -746,24 +785,26 @@ function PluginsListPage() {
           {activeFilterCount > 0 ? (
             <div className="flex items-center flex-wrap gap-1.5 -mt-2">
               {sourceFilter !== "all" ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-surface-lowered text-[11.5px] font-medium text-normal cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="xs"
+                  className="!rounded-full"
+                  end={<Icon name="close" size={11} className="text-quiet" />}
                   onClick={() => setSourceFilter("all")}
                 >
-                  <span>출처: {PLUGIN_SOURCE_LABELS[sourceFilter]}</span>
-                  <Icon name="close" size={11} className="text-quiet" />
-                </button>
+                  출처: {PLUGIN_SOURCE_LABELS[sourceFilter]}
+                </Button>
               ) : null}
               {capabilityFilter !== "all" ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-surface-lowered text-[11.5px] font-medium text-normal cursor-pointer"
+                <Button
+                  variant="filled"
+                  size="xs"
+                  className="!rounded-full"
+                  end={<Icon name="close" size={11} className="text-quiet" />}
                   onClick={() => setCapabilityFilter("all")}
                 >
-                  <span>기능: {PLUGIN_CAPABILITY_LABELS[capabilityFilter]}</span>
-                  <Icon name="close" size={11} className="text-quiet" />
-                </button>
+                  기능: {PLUGIN_CAPABILITY_LABELS[capabilityFilter]}
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -881,7 +922,7 @@ function PluginsListPage() {
             </section>
           ) : null}
 
-          {/* 본문 목록 / 로딩 / 0건 빈 상태 */}
+          {/* 본문 단일 목록 / 로딩 / 0건 빈 상태 */}
           {pluginsQuery.isLoading ? (
             <div className="py-16 flex items-center justify-center">
               <Spinner label="플러그인 목록 불러오는 중" />
@@ -901,34 +942,24 @@ function PluginsListPage() {
             <div className="py-10">
               <CoworkEmptyState
                 kind={hasActiveFilter ? "search" : "empty"}
-                title={
-                  hasActiveFilter
-                    ? "검색 결과가 없어요"
-                    : activeTab === "installed"
-                      ? "설치된 플러그인이 없어요"
-                      : "등록된 플러그인이 없어요"
-                }
+                title={hasActiveFilter ? "검색 결과가 없어요" : "등록된 플러그인이 없어요"}
                 description={
                   hasActiveFilter
                     ? "검색어나 필터를 바꿔 다시 찾아보세요."
-                    : activeTab === "installed"
-                      ? "둘러보기에서 필요한 플러그인을 추가해 보세요."
-                      : "빌더에서 첫 플러그인을 만들어 보세요."
+                    : canViewSources
+                      ? "빌더의 소스 연결에서 Git 저장소 또는 공개 URL을 연결해 보세요."
+                      : "관리자가 Git 저장소를 연결하면 이곳에 플러그인이 표시됩니다."
                 }
                 actions={
                   hasActiveFilter ? (
                     <Button variant="outlined" size="m" onClick={resetFilters}>
                       검색 · 필터 초기화
                     </Button>
-                  ) : activeTab === "installed" ? (
-                    <Button color="brand" size="m" onClick={() => switchTab("browse")}>
-                      둘러보기로 이동
+                  ) : canViewSources ? (
+                    <Button color="brand" size="m" render={<Link to="/builder/sources" />}>
+                      소스 연결
                     </Button>
-                  ) : (
-                    <Button color="brand" size="m" render={<Link to="/builder" />}>
-                      에이전틱 빌더
-                    </Button>
-                  )
+                  ) : undefined
                 }
               />
             </div>
@@ -962,6 +993,17 @@ function PluginsListPage() {
         plugin={installTarget}
         onClose={() => setInstallTarget(null)}
         onInstalled={handleInstalled}
+      />
+
+      <AddPublicSourceDialog
+        open={addPublicOpen}
+        onClose={() => setAddPublicOpen(false)}
+      />
+
+      <TeamSidebarDefaultsDialog
+        open={teamSidebarOpen}
+        apps={appsQuery.data ?? []}
+        onClose={() => setTeamSidebarOpen(false)}
       />
     </div>
   );

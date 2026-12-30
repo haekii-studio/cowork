@@ -155,6 +155,10 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
       addFavorite: async () => undefined,
       removeFavorite: async () => false,
       reorderFavorites: async () => undefined,
+      listSidebarPrefsForUser: async () => [],
+      upsertSidebarPrefs: async () => undefined,
+      deleteSidebarPref: async () => false,
+      deleteAllSidebarPrefs: async () => undefined,
     };
 
     const catalogQuery = {

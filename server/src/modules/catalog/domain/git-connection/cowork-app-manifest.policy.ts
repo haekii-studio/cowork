@@ -197,9 +197,18 @@ function originOf(url: string | null): string | null {
   }
 }
 
+function normalizeUrlForCompare(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url.trim()).toString();
+  } catch {
+    return url.trim();
+  }
+}
+
 /**
- * 이미 승인·설치된 인앱에 대해 Git 푸시로 전달된 새 cowork-app.json이 보안 경계(스코프 · 기기 권한 증가 또는 Origin 변경)를 넘는지 판정합니다.
- * 빈 배열이 아니면 자동 반영을 차단하고 관리자 재승인 대기로 전환해야 합니다.
+ * 이미 승인·설치된 인앱에 대해 Git 푸시로 전달된 새 매니페스트가 보안 경계를 넘는지 판정합니다.
+ * ADR-0021: launchUrl·mcpUrl은 경로(path)까지 포함한 전체 URL 변경을 재승인 사유로 검출합니다.
  */
 export function detectAppSecurityEscalation(
   current: Pick<
@@ -225,11 +234,11 @@ export function detectAppSecurityEscalation(
 ): string[] {
   const reasons: string[] = [];
 
-  const curLaunchOrigin = originOf(current.launchUrl);
-  const nextLaunchOrigin = originOf(incoming.launchUrl);
-  if (curLaunchOrigin !== nextLaunchOrigin) {
+  const curLaunchUrl = normalizeUrlForCompare(current.launchUrl);
+  const nextLaunchUrl = normalizeUrlForCompare(incoming.launchUrl);
+  if (curLaunchUrl !== nextLaunchUrl) {
     reasons.push(
-      `실행 주소(launchUrl) 도메인이 변경되었습니다 (${curLaunchOrigin ?? "없음"} → ${nextLaunchOrigin ?? "없음"}).`,
+      `실행 주소(launchUrl)가 변경되었습니다 (${curLaunchUrl ?? "없음"} → ${nextLaunchUrl ?? "없음"}).`,
     );
   }
 
@@ -241,11 +250,11 @@ export function detectAppSecurityEscalation(
     );
   }
 
-  const curMcpOrigin = originOf(current.mcpUrl);
-  const nextMcpOrigin = originOf(incoming.mcpUrl);
-  if (nextMcpOrigin && nextMcpOrigin !== curMcpOrigin) {
+  const curMcpUrl = normalizeUrlForCompare(current.mcpUrl);
+  const nextMcpUrl = normalizeUrlForCompare(incoming.mcpUrl);
+  if (nextMcpUrl !== curMcpUrl && (nextMcpUrl !== null || curMcpUrl !== null)) {
     reasons.push(
-      `MCP 서버(mcpUrl) 도메인이 변경되었습니다 (${curMcpOrigin ?? "없음"} → ${nextMcpOrigin}).`,
+      `MCP 서버 주소(mcpUrl)가 변경되었습니다 (${curMcpUrl ?? "없음"} → ${nextMcpUrl ?? "없음"}).`,
     );
   }
 

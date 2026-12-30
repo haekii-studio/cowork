@@ -170,6 +170,10 @@ describe("ADR-0018 Slice 1: 단일 패키지 플러그인 스키마·도메인·
       addFavorite: async () => undefined,
       removeFavorite: async () => false,
       reorderFavorites: async () => undefined,
+      listSidebarPrefsForUser: async () => [],
+      upsertSidebarPrefs: async () => undefined,
+      deleteSidebarPref: async () => false,
+      deleteAllSidebarPrefs: async () => undefined,
     };
 
     const packageRepo: PluginPackageRepository = {

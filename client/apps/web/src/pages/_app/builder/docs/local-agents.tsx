@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Button, Divider, Select, useToast } from "@haekii-studio/ui-react";
 import {
   BUILDER_DOC_GROUPS,
@@ -14,6 +15,8 @@ import {
   type BuilderDocSectionId,
   type BuilderDocSectionParam,
 } from "@/features/builder";
+import { meQueryOptions } from "@/shared/api/cowork-api";
+import { canViewBuilderSources } from "@/shared/lib/permissions";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -32,6 +35,8 @@ function BuilderDocsPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const branding = useWorkspaceBranding();
+  const { data: user } = useQuery(meQueryOptions());
+  const canViewSources = canViewBuilderSources(user);
   const { setTopbarMeta } = useWorkspaceShell();
 
   const activeSectionId = normalizeDocSectionId(search.section);
@@ -292,6 +297,15 @@ function BuilderDocsPage() {
 
             <div className="flex flex-col gap-2">
               <p className="text-[11.5px] font-medium text-quiet m-0">빠른 이동</p>
+              {canViewSources ? (
+                <Link
+                  to="/builder/sources"
+                  className="inline-flex items-center gap-2 text-[12.5px] text-quiet hover:text-normal transition-colors"
+                >
+                  <Icon name="git-branch" size={14} className="shrink-0" />
+                  <span>소스 연결</span>
+                </Link>
+              ) : null}
               <Link
                 to="/builder/plugins"
                 className="inline-flex items-center gap-2 text-[12.5px] text-quiet hover:text-normal transition-colors"

@@ -252,8 +252,8 @@ export function UnifiedTopBar({
                 role="menuitem"
                 onClick={() => setWsMenuOpen(false)}
               >
-                <Icon name="compass" size={15} className="text-quiet" />
-                <span>플러그인 둘러보기</span>
+                <Icon name="widget-4" size={15} className="text-quiet" />
+                <span>플러그인</span>
               </Link>
               {isBuilderRoute ? (
                 <Link

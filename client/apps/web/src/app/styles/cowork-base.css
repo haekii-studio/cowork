@@ -6297,3 +6297,41 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* GitHub 모바일 스타일 3단계 스킬 드릴다운 전환 (prefers-reduced-motion 존중) */
+@keyframes cowork-drill-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cowork-drill-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.cowork-drill-forward {
+  animation: cowork-drill-in-forward 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cowork-drill-back {
+  animation: cowork-drill-in-back 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cowork-drill-forward,
+  .cowork-drill-back {
+    animation: none;
+  }
+}

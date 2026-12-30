@@ -20,6 +20,7 @@ import type {
   AppBrowserPermission,
   PendingAppManifestUpdate,
 } from "../../domain/app/app-manifest";
+import type { PluginDiagnostic } from "../../domain/git-connection/plugin-diagnostic";
 
 export interface PluginConnectionSummaryView {
   connected: boolean;
@@ -72,10 +73,36 @@ export interface PluginSummaryView {
   adminUrl: string | null;
   mcpUrl: string | null;
   authMode: AppAuthMode | null;
+  sourceRepoId: string | null;
+  sourcePath: string | null;
   sourceDisconnected: boolean;
   sourceDisconnectedReason: string | null;
+  sourceCommitSha: string | null;
+  sourceLastSyncedAt: string | null;
+  sourceDiagnostics: PluginDiagnostic[];
+  sourceRepoFullName: string | null;
+  sourceWebUrl: string | null;
+  sourceBranch: string | null;
+  sourceConnectionId: string | null;
+  sourcePublicSlug: string | null;
+  teamSidebarVisible: boolean;
+  teamSidebarOrder: number;
+  sidebarHiddenByUser: boolean | null;
+  sidebarPositionByUser: number | null;
+  effectiveSidebarVisible: boolean;
+  effectiveSidebarOrder: number;
   favorited: boolean;
   updatedAt: string;
+}
+
+export interface PluginSidebarDefaultView {
+  slug: string;
+  teamSidebarVisible: boolean;
+  teamSidebarOrder: number;
+}
+
+export interface PluginSidebarMutationResultView {
+  updatedCount: number;
 }
 
 export interface PluginListView {
@@ -94,7 +121,6 @@ export interface PluginDetailView extends PluginSummaryView {
   status: OntologyStatus;
   screenshots: string[];
   contentBody: string | null;
-  sourcePath: string | null;
   allowedOrigins: string[];
   oauthClientId: string | null;
   requestedScopes: OAuthScope[];

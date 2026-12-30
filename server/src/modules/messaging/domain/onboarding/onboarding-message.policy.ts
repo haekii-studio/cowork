@@ -91,12 +91,16 @@ export class OnboardingMessagePolicy {
       : "";
 
     return [
-      `안녕하세요, ${params.displayName}님! 코워크 밖 빌더 작업을 돕는 **빌더 도우미**예요.`,
+      `안녕하세요, ${params.displayName}님! Git 기반 플러그인 연결과 로컬 에이전트 설정을 돕는 **빌더 도우미**예요.`,
       "",
       contextLine + toolNote,
-      "아래 **0단계 온보딩 가이드**(`/builder/docs/local-agents`)에서 환경 준비부터 연결 확인까지 순서대로 따라오실 수 있어요.",
+      "**가장 쉬운 4단계 플러그인 연결 안내** (`/builder/sources`)",
+      "1. **읽기 전용 토큰 발급**: GitHub(Fine-grained PAT, Contents Read-only) · GitLab(`read_repository`) · Gitea(`read:repository`)에서 최소 권한 토큰을 만듭니다.",
+      "2. **소스 연결 및 활성화**: `/builder/sources`에서 연결 테스트 → 규격 파일이 감지된 후보 저장소를 클릭해 활성화합니다. (무설정 5분 자동 폴링 기본, 웹훅은 선택)",
+      "3. **표준 규격 파일 작성**: `.cowork-plugin/plugin.json`(단일) 또는 `.cowork-plugin/marketplace.json`(1:N 번들·공개 인덱스)을 두고, 같은 폴더의 `skills/*/SKILL.md`, `.mcp.json`(`http`/`sse` 원격 서버), 로고(`.cowork-plugin/logo.png` 자동 감지 또는 `logo` 필드)를 연결하면 자동으로 읽습니다.",
+      "4. **민감정보 실수 방지**: `.env`, API 키, PAT, 비밀번호는 절대 커밋하지 말고 `${ENV_VAR}` 이름표만 적어 주세요. 비밀키 패턴이 감지되면 원문 노출 없이 반영을 차단하고 `/builder/plugins/$slug`에 경고만 남깁니다.",
       "",
-      "로컬 에이전트(Claude Code · Codex · Antigravity)에 바로 붙여 넣을 수 있는 **복사형 온보딩 프롬프트**:",
+      "로컬 에이전트(Claude Code · Codex · Antigravity) 연결 가이드(`/builder/docs/local-agents`) · **복사형 온보딩 프롬프트**:",
       "```text",
       `공식 Cowork 플러그인(https://github.com/haekii-studio/cowork)을 설치·갱신하고, ${mcpUrl} 를 이 프로젝트 폴더의 Cowork MCP로 연결해 줘.`,
       "다른 워크스페이스와 섞이지 않도록 현재 폴더 안의 .mcp.json, AGENTS.md, .agents/ 경로에만 격리해서 설정하고,",
@@ -104,7 +108,7 @@ export class OnboardingMessagePolicy {
       "브라우저 승인이 끝나면 ontology_pinned_summary로 연결 응답을 확인해 줘.",
       "```",
       "",
-      "진행하다 막히는 단계가 있으면 오류 메시지(비밀값 제외)만 그대로 붙여 넣어 주세요!",
+      "웹 수동 등록·수정 폼은 폐지되었고 모든 변경은 Git 저장소 커밋으로만 반영됩니다. 진행하다 막히는 단계가 있으면 오류 메시지(비밀값 제외)만 그대로 붙여 넣어 주세요!",
     ]
       .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
       .join("\n");

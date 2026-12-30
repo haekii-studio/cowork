@@ -36,7 +36,7 @@ const pluginImageUrlSchema = z
 
 export class ListPluginsQuery extends createZodDto(
   z.object({
-    tab: z.enum(["browse", "installed"]).default("browse"),
+    tab: z.enum(["all", "browse", "installed"]).default("all"),
     q: z.string().trim().max(120).optional(),
     category: z.enum(["all", "dev", "collab", "general"]).default("all"),
     capability: z.enum(["all", "ui", "mcp", "a2ui", "skill"]).default("all"),
@@ -68,6 +68,41 @@ export class InstallPluginRequest extends createZodDto(
   z.object({
     itemType: catalogItemTypeSchema.optional(),
     pinned: z.boolean().optional(),
+  }),
+) {}
+
+export class UpdatePluginSidebarDefaultRequest extends createZodDto(
+  z.object({
+    visible: z.boolean().optional(),
+    order: z.coerce.number().int().min(0).max(10000).optional(),
+  }),
+) {}
+
+export class ReorderPluginSidebarDefaultRequest extends createZodDto(
+  z.object({
+    items: z
+      .array(
+        z.object({
+          slug: z.string().trim().min(1).max(64),
+          visible: z.boolean(),
+          order: z.coerce.number().int().min(0).max(10000),
+        }),
+      )
+      .max(200),
+  }),
+) {}
+
+export class UpdatePluginSidebarPrefsRequest extends createZodDto(
+  z.object({
+    items: z
+      .array(
+        z.object({
+          slug: z.string().trim().min(1).max(64),
+          hidden: z.boolean().nullable().optional(),
+          position: z.coerce.number().int().min(0).max(10000).nullable().optional(),
+        }),
+      )
+      .max(200),
   }),
 ) {}
 
