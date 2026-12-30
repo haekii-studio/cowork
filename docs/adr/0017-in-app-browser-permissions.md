@@ -1,6 +1,6 @@
 # ADR-0017: 인앱 기기 권한의 앱별 선언과 재승인
 
-- **상태**: 제안됨 (Proposed)
+- **상태**: 채택됨 (Accepted)
 - **일자**: 2026-12-30
 - **선행 ADR**: [ADR-0007](0007-in-app-platform-and-foundation.md), [ADR-0009](0009-coop-git-first-rearchitecture.md)
 
@@ -14,6 +14,7 @@
 - 인앱 매니페스트에 `browserPermissions`(현재 허용 값은 `microphone` 하나)를 추가하고, 선언한 앱의 실행 iframe에만 위임한다. 기본값은 빈 배열이라 기존 앱의 동작은 바뀌지 않는다.
 - Origin을 명시하지 않고 `allow="microphone"`으로 위임해 `src` Origin에만 적용한다. `adminUrl` 관리 화면에는 위임하지 않는다.
 - ADR-0009의 경계 2(스코프 증가 · Origin 변경 시 재승인)에 **기기 권한 추가**를 더한다. 재승인 전에는 이전에 승인된 권한만 적용하고, 권한 축소는 재승인 대상이 아니다.
+- 데스크톱(Electron) 런타임은 오디오 전용(`mediaTypes = ["audio"]`) 요청만 허용 Origin에 한해 사용자 확인 다이얼로그와 OS 마이크 권한 확인을 거쳐 허용하고, 비디오 등 비허용 기기 권한은 거부한다. macOS 패키징에는 `NSMicrophoneUsageDescription`을 포함한다.
 
 ## 3. 검토한 대안
 

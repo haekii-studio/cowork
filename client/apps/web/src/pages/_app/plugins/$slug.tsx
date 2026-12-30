@@ -531,7 +531,7 @@ function PluginDetailContent({
   };
 
   const grantedBrowserPermissions = APP_BROWSER_PERMISSION_LIST.filter((item) =>
-    plugin?.browserPermissions.includes(item.permission),
+    (plugin?.browserPermissions ?? []).includes(item.permission),
   );
 
   const creatorProfile: ProfileCardProfile | null = useMemo(() => {

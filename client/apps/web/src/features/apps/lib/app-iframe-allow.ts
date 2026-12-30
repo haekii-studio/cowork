@@ -5,7 +5,8 @@ import type { AppBrowserPermission } from "@/shared/api/types";
  * Origin을 생략한 기능은 iframe의 `src` Origin에만 위임되므로, 앱이 다른 Origin으로 이동하면 권한이 따라가지 않습니다.
  */
 export function buildAppIframeAllow(
-  permissions: readonly AppBrowserPermission[],
+  permissions?: readonly AppBrowserPermission[] | null,
 ): string | undefined {
-  return permissions.length > 0 ? permissions.join("; ") : undefined;
+  if (!permissions || permissions.length === 0) return undefined;
+  return permissions.join("; ");
 }
