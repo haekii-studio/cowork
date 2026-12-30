@@ -1,23 +1,6 @@
+import type { DesktopBridge } from "@cowork/desktop-contract";
 import { sanitizeDeepLinkPath } from "@/shared/lib/deep-link";
 import { getDesktopBridge, isDesktopRuntime } from "./runtime";
-
-/** Electron DesktopBridge에 병렬 추가되는 선택적 알림 브릿지 호환 타입입니다. */
-export interface DesktopNotificationsBridge {
-  show(input: {
-    title: string;
-    body: string;
-    deepLinkPath?: string | null;
-    tag?: string;
-    silent?: boolean;
-    bounce?: boolean;
-  }): Promise<void>;
-  setBadgeCount(input: { count: number }): Promise<void>;
-  onActivated(listener: (payload: { deepLinkPath: string | null }) => void): () => void;
-}
-
-interface DesktopBridgeWithNotifications {
-  notifications?: DesktopNotificationsBridge;
-}
 
 export interface OsNotificationPayload {
   title: string;
@@ -59,9 +42,8 @@ export function setUnreadTitleCount(count: number): void {
   applyDocumentTitle();
 }
 
-export function getDesktopNotificationsBridge(): DesktopNotificationsBridge | null {
-  const bridge = getDesktopBridge() as DesktopBridgeWithNotifications | null;
-  return bridge?.notifications ?? null;
+export function getDesktopNotificationsBridge(): NonNullable<DesktopBridge["notifications"]> | null {
+  return getDesktopBridge()?.notifications ?? null;
 }
 
 /** 앱 아이콘 배지(Electron Dock/Taskbar 및 웹/PWA Badging API)를 안전하게 동기화합니다. */

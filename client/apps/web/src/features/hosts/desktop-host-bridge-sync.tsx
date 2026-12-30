@@ -4,7 +4,6 @@ import { useToast } from "@haekii-studio/ui-react";
 import { initLocalProvidersBridge } from "@/features/local-providers";
 import { initDesktopUpdaterBridge } from "@/features/updater";
 import { sanitizeDeepLinkPath } from "@/shared/lib/deep-link";
-import { getDesktopNotificationsBridge } from "@/shared/platform/notification-adapter";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import {
   setBackgroundHostState,
@@ -47,8 +46,7 @@ export function DesktopHostBridgeSync() {
       })();
     });
 
-    const notificationsBridge = getDesktopNotificationsBridge();
-    const unsubActiveNotice = notificationsBridge?.onActivated((payload) => {
+    const unsubActiveNotice = bridge.notifications?.onActivated((payload) => {
       void navigate({ href: sanitizeDeepLinkPath(payload.deepLinkPath) });
     });
 
