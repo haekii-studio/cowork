@@ -1,6 +1,7 @@
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
 import type { CatalogVisibility } from "../../catalog.facade";
+import type { PluginDiagnostic } from "../git-connection/plugin-diagnostic";
 
 export class FeedSource {
   private static readonly SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -14,7 +15,12 @@ export class FeedSource {
   readonly paths!: readonly string[];
   readonly productEntityKey!: string | null;
   readonly visibility!: CatalogVisibility;
+  readonly sourceKind!: FeedSourceKind;
   readonly enabled!: boolean;
+  readonly lastEtag!: string | null;
+  readonly pollIntervalSeconds!: number;
+  readonly diagnostics!: ReadonlyArray<PluginDiagnostic>;
+  readonly subscribedEntries!: ReadonlyArray<Record<string, unknown>>;
   readonly lastSyncedCommit!: string | null;
   readonly lastSyncedAt!: Date | null;
   readonly lastSyncStatus!: SyncStatus;
@@ -27,6 +33,10 @@ export class FeedSource {
     Object.assign(this, {
       ...data,
       paths: Object.freeze([...data.paths]),
+      diagnostics: Object.freeze(data.diagnostics.map((d) => Object.freeze({ ...d }))),
+      subscribedEntries: Object.freeze(
+        data.subscribedEntries.map((entry) => Object.freeze(structuredClone(entry))),
+      ),
     });
   }
 
@@ -39,6 +49,8 @@ export class FeedSource {
     paths: readonly string[];
     productEntityKey: string | null;
     visibility: CatalogVisibility;
+    sourceKind?: FeedSourceKind;
+    pollIntervalSeconds?: number;
     enabled: boolean;
     now: Date;
   }): FeedSource {
@@ -78,7 +90,12 @@ export class FeedSource {
       paths,
       productEntityKey: params.productEntityKey,
       visibility: params.visibility,
+      sourceKind: params.sourceKind ?? "repo",
       enabled: params.enabled,
+      lastEtag: null,
+      pollIntervalSeconds: Math.min(Math.max(60, params.pollIntervalSeconds ?? 300), 86400),
+      diagnostics: [],
+      subscribedEntries: [],
       lastSyncedCommit: null,
       lastSyncedAt: null,
       lastSyncStatus: "idle",
@@ -93,9 +110,28 @@ export class FeedSource {
     return new FeedSource(row);
   }
 
-  markSyncSuccess(commitSha: string, now: Date): void {
+  markSyncSuccess(
+    commitSha: string,
+    now: Date,
+    extra?: {
+      etag?: string | null;
+      diagnostics?: ReadonlyArray<PluginDiagnostic>;
+      subscribedEntries?: ReadonlyArray<Record<string, unknown>>;
+    },
+  ): void {
     this.assign({
       lastSyncedCommit: commitSha,
+      lastEtag: extra?.etag !== undefined ? extra.etag : this.lastEtag,
+      diagnostics:
+        extra?.diagnostics !== undefined
+          ? Object.freeze(extra.diagnostics.map((d) => Object.freeze({ ...d })))
+          : this.diagnostics,
+      subscribedEntries:
+        extra?.subscribedEntries !== undefined
+          ? Object.freeze(
+              extra.subscribedEntries.map((entry) => Object.freeze(structuredClone(entry))),
+            )
+          : this.subscribedEntries,
       lastSyncedAt: now,
       lastSyncStatus: "success",
       lastSyncError: null,
@@ -103,10 +139,40 @@ export class FeedSource {
     });
   }
 
-  markSyncFailed(errorMessage: string, now: Date): void {
+  markSyncFailed(
+    errorMessage: string,
+    now: Date,
+    diagnostics?: ReadonlyArray<PluginDiagnostic>,
+  ): void {
     this.assign({
       lastSyncStatus: "failed",
       lastSyncError: errorMessage.slice(0, 1000),
+      ...(diagnostics !== undefined
+        ? { diagnostics: Object.freeze(diagnostics.map((d) => Object.freeze({ ...d }))) }
+        : {}),
+      updatedAt: now,
+    });
+  }
+
+  updateConfig(
+    patch: {
+      name?: string;
+      gitRef?: string;
+      enabled?: boolean;
+      pollIntervalSeconds?: number;
+      sourceKind?: FeedSourceKind;
+    },
+    now: Date,
+  ): void {
+    this.assign({
+      name: patch.name !== undefined ? patch.name.trim() || this.name : this.name,
+      gitRef: patch.gitRef !== undefined ? patch.gitRef.trim() || this.gitRef : this.gitRef,
+      enabled: patch.enabled !== undefined ? patch.enabled : this.enabled,
+      sourceKind: patch.sourceKind !== undefined ? patch.sourceKind : this.sourceKind,
+      pollIntervalSeconds:
+        patch.pollIntervalSeconds !== undefined
+          ? Math.min(Math.max(60, patch.pollIntervalSeconds), 86400)
+          : this.pollIntervalSeconds,
       updatedAt: now,
     });
   }
@@ -131,4 +197,5 @@ export class FeedSource {
   }
 }
 
+export type FeedSourceKind = "repo" | "index";
 export type SyncStatus = "idle" | "syncing" | "success" | "failed";

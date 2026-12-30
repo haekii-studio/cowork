@@ -13,7 +13,6 @@ import {
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
 import { BusinessException } from "../../../../shared/error/business-exception";
-import { CommonErrorCode } from "../../../../shared/error/error-code";
 import type { CursorSlice } from "../../../../shared/persistence/cursor";
 import {
   normalizeQueryList,
@@ -34,6 +33,7 @@ import type {
   CatalogItemType,
   CatalogSkillFileDetail,
 } from "../../catalog.facade";
+import { CatalogErrorCode } from "../catalog.error-code";
 import type { UpsertCatalogItemView } from "../catalog.views";
 import {
   catalogItemTypeSchema,
@@ -118,56 +118,27 @@ export class CatalogItemController {
   }
 
   @Post("items")
-  @HttpCode(201)
+  @HttpCode(410)
   @RequireScope("catalog:write")
-  @ApiOperation({
-    summary: "사내 Private 또는 공개 카탈로그 항목 등록 (일반 팀원은 needs-review 초안만 허용)",
-  })
+  @ApiOperation({ summary: "폐지됨(410 Gone): Git 저장소 동기화로만 등록 가능합니다." })
   create(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @ValidatedBody(CreateCatalogItemRequest) body: CreateCatalogItemRequest,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @ValidatedBody(CreateCatalogItemRequest) _body: CreateCatalogItemRequest,
   ): Promise<UpsertCatalogItemView> {
-    const canWriteVerified =
-      principal.role === "owner" || (principal.permissions ?? []).includes("knowledge.write");
-    if (!canWriteVerified) {
-      if (body.status === "verified") {
-        throw new BusinessException(
-          CommonErrorCode.FORBIDDEN,
-          "카탈로그 verified 승인은 knowledge.write 권한이 필요합니다.",
-        );
-      }
-      return this.itemService.createItem({ ...body, status: "needs-review" }, principal.userId);
-    }
-    return this.itemService.createItem(body, principal.userId);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Patch("items/:itemType/:slug")
-  @HttpCode(200)
+  @HttpCode(410)
   @RequireScope("catalog:write")
-  @ApiOperation({ summary: "카탈로그 항목 수정 (일반 팀원은 needs-review 전환)" })
+  @ApiOperation({ summary: "폐지됨(410 Gone): Git 저장소 동기화로만 수정 가능합니다." })
   update(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @ValidatedParam("itemType", catalogItemTypeSchema) itemType: CatalogItemType,
-    @Param("slug") slug: string,
-    @ValidatedBody(UpdateCatalogItemRequest) body: UpdateCatalogItemRequest,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @ValidatedParam("itemType", catalogItemTypeSchema) _itemType: CatalogItemType,
+    @Param("slug") _slug: string,
+    @ValidatedBody(UpdateCatalogItemRequest) _body: UpdateCatalogItemRequest,
   ): Promise<UpsertCatalogItemView> {
-    const canWriteVerified =
-      principal.role === "owner" || (principal.permissions ?? []).includes("knowledge.write");
-    if (!canWriteVerified) {
-      if (body.status === "verified") {
-        throw new BusinessException(
-          CommonErrorCode.FORBIDDEN,
-          "카탈로그 verified 승인은 knowledge.write 권한이 필요합니다.",
-        );
-      }
-      return this.itemService.updateItem(
-        itemType,
-        slug,
-        { ...body, status: "needs-review" },
-        principal.userId,
-      );
-    }
-    return this.itemService.updateItem(itemType, slug, body, principal.userId);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Delete("items/:itemType/:slug")

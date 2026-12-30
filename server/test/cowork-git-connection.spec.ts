@@ -115,15 +115,29 @@ describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
     expect(manifest.approvalStatus).toBe("approved");
     expect(manifest.isAccessibleTo("member", [])).toBe(true);
 
-    // 동일 도메인 경로 변경 및 설명 업데이트는 재승인 불필요
-    const safeUpdate = parseCoworkAppJson(
+    // ADR-0021: 동일 도메인이라도 launchUrl 경로(path) 변경은 재승인 대상으로 탐지된다
+    const launchPathChanged = parseCoworkAppJson(
       JSON.stringify({
         ...JSON.parse(raw),
         launchUrl: "https://hr.example.com/v2/app",
       }),
       "cowork-app.json",
     );
-    expect(detectAppSecurityEscalation(manifest, safeUpdate)).toEqual([]);
+    const launchPathReasons = detectAppSecurityEscalation(manifest, launchPathChanged);
+    expect(launchPathReasons.length).toBe(1);
+    expect(launchPathReasons[0]).toContain("launchUrl");
+
+    // mcpUrl 경로 변경도 재승인 대상으로 탐지된다
+    const mcpPathChanged = parseCoworkAppJson(
+      JSON.stringify({
+        ...JSON.parse(raw),
+        mcpUrl: "https://hr.example.com/v2/mcp",
+      }),
+      "cowork-app.json",
+    );
+    const mcpPathReasons = detectAppSecurityEscalation(manifest, mcpPathChanged);
+    expect(mcpPathReasons.length).toBe(1);
+    expect(mcpPathReasons[0]).toContain("mcpUrl");
 
     // 스코프 증가 + Origin 변경은 즉시 보안 승격으로 탐지
     const escalated = parseCoworkAppJson(
@@ -212,10 +226,12 @@ describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
     manifest.approvePendingUpdate(FIXED_NOW);
     expect(manifest.browserPermissions).toEqual(["microphone"]);
 
-    // 다른 항목만 수정하면 유지되고, 권한을 줄이는 변경은 재승인 없이 반영할 수 있다
+    // 다른 항목만 수정하면 유지되고, 권한을 줄이는 변경은(동일 launchUrl 기준) 재승인 없이 반영할 수 있다
     manifest.update({ launchUrl: "https://voice.example.com/v2" }, FIXED_NOW);
     expect(manifest.browserPermissions).toEqual(["microphone"]);
-    expect(detectAppSecurityEscalation(manifest, undeclared)).toEqual([]);
+    expect(
+      detectAppSecurityEscalation(manifest, parse({ launchUrl: "https://voice.example.com/v2" })),
+    ).toEqual([]);
     manifest.update({ browserPermissions: [] }, FIXED_NOW);
     expect(manifest.browserPermissions).toEqual([]);
   });

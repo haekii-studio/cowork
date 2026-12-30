@@ -7,6 +7,8 @@ export class AppInstallation {
   readonly scope!: AppInstallScope;
   readonly userId!: string | null;
   readonly pinned!: boolean;
+  readonly sidebarVisible!: boolean;
+  readonly sidebarOrder!: number;
   readonly installedAt!: Date;
 
   private constructor(data: EntityData<AppInstallation>) {
@@ -19,6 +21,8 @@ export class AppInstallation {
     scope: AppInstallScope;
     userId: string | null;
     pinned?: boolean;
+    sidebarVisible?: boolean;
+    sidebarOrder?: number;
     now: Date;
   }): AppInstallation {
     if (params.scope === "org" && params.userId !== null) {
@@ -34,6 +38,8 @@ export class AppInstallation {
       scope: params.scope,
       userId: params.scope === "org" ? null : params.userId,
       pinned: Boolean(params.pinned),
+      sidebarVisible: params.sidebarVisible ?? true,
+      sidebarOrder: Math.floor(params.sidebarOrder ?? 100),
       installedAt: params.now,
     });
   }
@@ -44,6 +50,14 @@ export class AppInstallation {
 
   setPinned(pinned: boolean): void {
     this.assign({ pinned });
+  }
+
+  updateSidebarDefault(patch: { visible?: boolean; order?: number }): void {
+    this.assign({
+      sidebarVisible: patch.visible !== undefined ? patch.visible : this.sidebarVisible,
+      sidebarOrder:
+        patch.order !== undefined ? Math.floor(patch.order) : this.sidebarOrder,
+    });
   }
 
   private assign(patch: Partial<EntityData<AppInstallation>>): void {

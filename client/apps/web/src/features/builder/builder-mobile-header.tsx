@@ -1,11 +1,15 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { meQueryOptions } from "@/shared/api/cowork-api";
+import { canViewBuilderSources } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
 
 const MOBILE_BUILDER_LINKS = [
-  { to: "/builder" as const, label: "홈", exact: true },
-  { to: "/builder/plugins" as const, label: "내 플러그인", exact: false },
-  { to: "/builder/tester" as const, label: "연결 테스트", exact: false },
-  { to: "/builder/docs/local-agents" as const, label: "가이드", exact: false },
+  { to: "/builder" as const, label: "홈", exact: true, requiresSources: false },
+  { to: "/builder/sources" as const, label: "소스 연결", exact: false, requiresSources: true },
+  { to: "/builder/plugins" as const, label: "플러그인", exact: false, requiresSources: false },
+  { to: "/builder/tester" as const, label: "연결 테스트", exact: false, requiresSources: false },
+  { to: "/builder/docs/local-agents" as const, label: "가이드", exact: false, requiresSources: false },
 ] as const;
 
 /**
@@ -14,6 +18,12 @@ const MOBILE_BUILDER_LINKS = [
  */
 export function BuilderMobileHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { data: user } = useQuery(meQueryOptions());
+  const canViewSources = canViewBuilderSources(user);
+
+  const visibleLinks = MOBILE_BUILDER_LINKS.filter(
+    (item) => !item.requiresSources || canViewSources,
+  );
 
   return (
     <div className="md:hidden border-b border-surface bg-surface shrink-0">
@@ -36,7 +46,7 @@ export function BuilderMobileHeader() {
         aria-label="모바일 빌더 메뉴"
         className="flex items-center gap-1 px-3 pb-2 overflow-x-auto no-scrollbar"
       >
-        {MOBILE_BUILDER_LINKS.map((item) => {
+        {visibleLinks.map((item) => {
           const active = item.exact
             ? pathname === item.to || pathname === `${item.to}/`
             : pathname === item.to || pathname.startsWith(`${item.to}/`);

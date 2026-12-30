@@ -450,7 +450,7 @@ function AgentStudioEditor({
       enabled: eq.enabled,
       permissionMode: eq.permissionMode ?? (eq.itemType === "mcp" ? "ask_write" : "read_only"),
       agentConnectable: true,
-      skillCount: eq.itemType === "skill" || eq.itemType === "guide" ? 1 : 0,
+      skillCount: eq.itemType === "skill" ? 1 : 0,
       mcpServerCount: eq.itemType === "mcp" ? 1 : 0,
       mcpToolCount: 0,
       skillsTokenEstimate: 0,
@@ -458,7 +458,7 @@ function AgentStudioEditor({
       totalPreloadTokens: 0,
       toolsSyncedAt: null,
       hasUi: eq.itemType === "app",
-      hasSkill: eq.itemType === "skill" || eq.itemType === "guide",
+      hasSkill: eq.itemType === "skill",
       hasMcp: eq.itemType === "mcp",
       updatedAt: eq.updatedAt ?? eq.createdAt,
     }));

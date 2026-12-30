@@ -106,7 +106,7 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     matchPaths: ["/plugins", "/apps"],
     label: "플러그인",
     shortLabel: "플러그인",
-    description: "설치된 플러그인 실행 · 둘러보기",
+    description: "워크스페이스 플러그인 목록 · 실행",
     icon: "widget-4",
   },
   {

@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
+import { BusinessException } from "../../../../shared/error/business-exception";
 import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
@@ -21,13 +22,19 @@ import {
   type AuthPrincipal,
 } from "../../../identity";
 import type { CatalogSkillFileDetail, PluginSkillDetail } from "../../catalog.facade";
+import { CatalogErrorCode } from "../catalog.error-code";
+import type { SyncPluginResultView } from "../git-connection/git-connection.views";
+import { PluginSyncService } from "../git-connection/plugin-sync.service";
 import {
   InstallPluginRequest,
   ListPluginsQuery,
   PluginItemTypeQuery,
   PluginSkillFileQuery,
   RefreshPluginMcpToolsQuery,
+  ReorderPluginSidebarDefaultRequest,
   UpdatePluginRequest,
+  UpdatePluginSidebarDefaultRequest,
+  UpdatePluginSidebarPrefsRequest,
   UpsertPluginSkillFileRequest,
 } from "./plugin.requests";
 import { PluginService } from "./plugin.service";
@@ -35,6 +42,8 @@ import type {
   InstalledPluginResultView,
   PluginDetailView,
   PluginListView,
+  PluginSidebarDefaultView,
+  PluginSidebarMutationResultView,
   PluginSkillFilesView,
   RefreshPluginMcpToolsView,
 } from "./plugin.views";
@@ -43,15 +52,56 @@ import type {
 @Controller("api/v1/plugins")
 @UseGuards(AuthGuard)
 export class PluginController {
-  constructor(@Inject(PluginService) private readonly service: PluginService) {}
+  constructor(
+    @Inject(PluginService) private readonly service: PluginService,
+    @Inject(PluginSyncService) private readonly syncService: PluginSyncService,
+  ) {}
 
   @Get()
-  @ApiOperation({ summary: "통합 플러그인 카탈로그 목록 조회 (앱·MCP·스킬·가이드·번들)" })
+  @ApiOperation({ summary: "통합 플러그인 단일 목록 조회" })
   list(
     @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedQuery(ListPluginsQuery) query: ListPluginsQuery,
   ): Promise<PluginListView> {
     return this.service.listPlugins(principal, query);
+  }
+
+  @Put("sidebar-default/order")
+  @HttpCode(200)
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "팀 기본 사이드바 플러그인 노출·순서 일괄 저장 (apps.approve)" })
+  reorderSidebarDefault(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(ReorderPluginSidebarDefaultRequest) body: ReorderPluginSidebarDefaultRequest,
+  ): Promise<PluginSidebarMutationResultView> {
+    return this.service.reorderSidebarDefaults(principal, body.items);
+  }
+
+  @Put("sidebar-prefs")
+  @HttpCode(200)
+  @ApiOperation({ summary: "개인별 사이드바 플러그인 숨김·순서 덮어쓰기 저장" })
+  updateSidebarPrefs(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(UpdatePluginSidebarPrefsRequest) body: UpdatePluginSidebarPrefsRequest,
+  ): Promise<PluginSidebarMutationResultView> {
+    return this.service.updateSidebarPrefs(principal, body.items);
+  }
+
+  @Delete("sidebar-prefs")
+  @HttpCode(204)
+  @ApiOperation({ summary: "개인별 사이드바 플러그인 설정 전체 초기화 (팀 기본값 복귀)" })
+  resetAllSidebarPrefs(@CurrentPrincipal() principal: AuthPrincipal): Promise<void> {
+    return this.service.resetSidebarPrefs(principal);
+  }
+
+  @Delete("sidebar-prefs/:slug")
+  @HttpCode(204)
+  @ApiOperation({ summary: "특정 플러그인의 개인 사이드바 덮어쓰기 삭제 (팀 기본값 복귀)" })
+  resetSidebarPref(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+  ): Promise<void> {
+    return this.service.resetSidebarPref(principal, slug);
   }
 
   @Get(":slug")
@@ -65,15 +115,39 @@ export class PluginController {
   }
 
   @Patch(":slug")
+  @HttpCode(410)
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "폐지됨(410 Gone): Git 저장소 동기화로만 수정 가능합니다." })
+  update(
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @Param("slug") _slug: string,
+    @ValidatedBody(UpdatePluginRequest) _body: UpdatePluginRequest,
+  ): Promise<InstalledPluginResultView> {
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+  }
+
+  @Post(":slug/sync")
   @HttpCode(200)
   @RequirePermissions("apps.approve")
-  @ApiOperation({ summary: "통합 플러그인 구성(UI·스킬·MCP·계정·권한) 일괄 수정 (apps.approve)" })
-  update(
+  @ApiOperation({ summary: "개별 플러그인의 원본 Git 저장소 또는 공개 소스 즉시 재동기화" })
+  syncPlugin(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,
-    @ValidatedBody(UpdatePluginRequest) body: UpdatePluginRequest,
-  ): Promise<InstalledPluginResultView> {
-    return this.service.updatePlugin(principal, slug, body);
+    @ValidatedQuery(PluginItemTypeQuery) query: PluginItemTypeQuery,
+  ): Promise<SyncPluginResultView> {
+    return this.syncService.syncPluginBySlug(principal, slug, query.itemType);
+  }
+
+  @Patch(":slug/sidebar-default")
+  @HttpCode(200)
+  @RequirePermissions("apps.approve")
+  @ApiOperation({ summary: "팀 기본 사이드바 플러그인 노출·순서 수정 (apps.approve)" })
+  updateSidebarDefault(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(UpdatePluginSidebarDefaultRequest) body: UpdatePluginSidebarDefaultRequest,
+  ): Promise<PluginSidebarDefaultView> {
+    return this.service.updateSidebarDefault(principal, slug, body);
   }
 
   @Get(":slug/skill/files")
@@ -127,27 +201,27 @@ export class PluginController {
   }
 
   @Put(":slug/skill/file")
-  @HttpCode(200)
+  @HttpCode(410)
   @RequirePermissions("apps.approve")
-  @ApiOperation({ summary: "플러그인 SKILL.md 또는 참조 파일 생성·수정 (apps.approve)" })
+  @ApiOperation({ summary: "폐지됨(410 Gone): SKILL.md 및 참조 파일 수정은 Git 동기화로만 가능합니다." })
   upsertSkillFile(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @Param("slug") slug: string,
-    @ValidatedBody(UpsertPluginSkillFileRequest) body: UpsertPluginSkillFileRequest,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @Param("slug") _slug: string,
+    @ValidatedBody(UpsertPluginSkillFileRequest) _body: UpsertPluginSkillFileRequest,
   ): Promise<CatalogSkillFileDetail> {
-    return this.service.upsertPluginSkillFile(principal, slug, body);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Delete(":slug/skill/file")
-  @HttpCode(204)
+  @HttpCode(410)
   @RequirePermissions("apps.approve")
-  @ApiOperation({ summary: "플러그인 SKILL.md 초기화 또는 참조 파일 삭제 (apps.approve)" })
+  @ApiOperation({ summary: "폐지됨(410 Gone): SKILL.md 및 참조 파일 삭제는 Git 동기화로만 가능합니다." })
   deleteSkillFile(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @Param("slug") slug: string,
-    @ValidatedQuery(PluginSkillFileQuery) query: PluginSkillFileQuery,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @Param("slug") _slug: string,
+    @ValidatedQuery(PluginSkillFileQuery) _query: PluginSkillFileQuery,
   ): Promise<void> {
-    return this.service.deletePluginSkillFile(principal, slug, query.path, query.itemType);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Post(":slug/install")

@@ -2,32 +2,6 @@ import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { CatalogItemType, PluginCapability } from "@/shared/api/types";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
-interface TileTone {
-  readonly bg: string;
-  readonly fg: string;
-  readonly border?: string;
-}
-
-const TILE_TONES: readonly TileTone[] = [
-  { bg: "#14161B", fg: "#FFFFFF" },
-  { bg: "#ECFDF3", fg: "#157347" },
-  { bg: "#EFF6FF", fg: "#1D4ED8" },
-  { bg: "#EEF2FF", fg: "#3730A3" },
-  { bg: "#FEF6E7", fg: "#A15C07" },
-  { bg: "#F4F4F5", fg: "#14161B", border: "var(--hkui-sys-color-surface-border)" },
-  { bg: "#FFF1F2", fg: "#BE123C" },
-  { bg: "#F0FDFA", fg: "#0F766E" },
-];
-
-function hashString(value: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < value.length; i += 1) {
-    h ^= value.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
-}
-
 function pickTileIcon(
   slug: string,
   itemType: CatalogItemType,
@@ -81,19 +55,21 @@ export interface PluginIconTileProps {
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<PluginIconTileProps["size"]>, { box: string; icon: number; img: string }> = {
+const SIZE_CLASSES: Record<
+  NonNullable<PluginIconTileProps["size"]>,
+  { box: string; icon: number; img: string }
+> = {
   sm: { box: "w-9 h-9 rounded-[10px]", icon: 19, img: "w-full h-full object-cover" },
   md: { box: "w-11 h-11 rounded-[12px]", icon: 22, img: "w-full h-full object-cover" },
   lg: { box: "w-12 h-12 rounded-[14px]", icon: 24, img: "w-full h-full object-cover" },
 };
 
 /**
- * Stitch V2 P-1 · P-2 · P-1M 규격의 플러그인 아이콘 타일.
- * 등록된 iconUrl이 있으면 이미지를 표시하고, 없으면 슬러그 기반 절제된 색조와 Solar duotone 아이콘을 조합합니다.
+ * 플러그인 아이콘 타일.
+ * 등록된 iconUrl이 있으면 이미지를 표시하고, 없으면 라이트/다크 모두 자연스러운 뉴트럴 토큰 타일과 Solar duotone 아이콘을 표시합니다.
  */
 export function PluginIconTile({
   slug,
-  title,
   itemType,
   iconUrl,
   capabilities = [],
@@ -119,17 +95,11 @@ export function PluginIconTile({
     );
   }
 
-  const tone = TILE_TONES[hashString(slug || title) % TILE_TONES.length] ?? TILE_TONES[0]!;
   const iconName = pickTileIcon(slug, itemType, capabilities, tags);
 
   return (
     <span
-      className={`${sizing.box} inline-flex items-center justify-center shrink-0 ${className}`}
-      style={{
-        backgroundColor: tone.bg,
-        color: tone.fg,
-        border: tone.border ? `1px solid ${tone.border}` : undefined,
-      }}
+      className={`${sizing.box} bg-surface-lowered border border-surface text-normal inline-flex items-center justify-center shrink-0 ${className}`}
       aria-hidden="true"
     >
       <Icon name={iconName} variant="duotone" size={sizing.icon} />

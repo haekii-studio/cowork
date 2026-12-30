@@ -13,6 +13,7 @@ import type {
   SkillTier,
 } from "../../catalog.facade";
 import { inferDefaultRuntime } from "../delivery/context-delivery.policy";
+import type { PluginDiagnostic } from "../git-connection/plugin-diagnostic";
 import { sha256Hex } from "./skill-governance.policy";
 
 export class CatalogItem {
@@ -29,6 +30,9 @@ export class CatalogItem {
   readonly feedSourceId!: string | null;
   readonly sourceRepoId!: string | null;
   readonly sourcePath!: string | null;
+  readonly sourceCommitSha!: string | null;
+  readonly sourceLastSyncedAt!: Date | null;
+  readonly sourceDiagnostics!: ReadonlyArray<PluginDiagnostic>;
   readonly sourceOrigin!: CatalogSourceOrigin;
   readonly pluginCategory!: PluginCategory;
   readonly isFeatured!: boolean;
@@ -61,6 +65,9 @@ export class CatalogItem {
       activation: Object.freeze(structuredClone(data.activation)),
       tags: Object.freeze([...data.tags]),
       spec: Object.freeze(structuredClone(data.spec)),
+      sourceDiagnostics: Object.freeze(
+        (data.sourceDiagnostics ?? []).map((d) => Object.freeze({ ...d })),
+      ),
     });
   }
 
@@ -85,6 +92,9 @@ export class CatalogItem {
     feedSourceId: string | null;
     sourceRepoId?: string | null;
     sourcePath?: string | null;
+    sourceCommitSha?: string | null;
+    sourceLastSyncedAt?: Date | null;
+    sourceDiagnostics?: ReadonlyArray<PluginDiagnostic>;
     sourceOrigin?: CatalogSourceOrigin;
     pluginCategory?: PluginCategory;
     isFeatured?: boolean;
@@ -119,6 +129,9 @@ export class CatalogItem {
       ...params,
       sourceRepoId: params.sourceRepoId ?? null,
       sourcePath: params.sourcePath ?? null,
+      sourceCommitSha: params.sourceCommitSha ?? null,
+      sourceLastSyncedAt: params.sourceLastSyncedAt ?? null,
+      sourceDiagnostics: params.sourceDiagnostics ?? [],
       sourceOrigin: params.sourceOrigin ?? "org",
       pluginCategory: params.pluginCategory ?? CatalogItem.inferDefaultPluginCategory(params.itemType),
       isFeatured: params.isFeatured ?? false,
@@ -146,6 +159,9 @@ export class CatalogItem {
       feedSourceId?: string | null;
       sourceRepoId?: string | null;
       sourcePath?: string | null;
+      sourceCommitSha?: string | null;
+      sourceLastSyncedAt?: Date | null;
+      sourceDiagnostics?: ReadonlyArray<PluginDiagnostic>;
       sourceOrigin?: CatalogSourceOrigin;
       pluginCategory?: PluginCategory;
       isFeatured?: boolean;
@@ -187,6 +203,16 @@ export class CatalogItem {
       feedSourceId: patch.feedSourceId !== undefined ? patch.feedSourceId : this.feedSourceId,
       sourceRepoId: patch.sourceRepoId !== undefined ? patch.sourceRepoId : this.sourceRepoId,
       sourcePath: patch.sourcePath !== undefined ? patch.sourcePath : this.sourcePath,
+      sourceCommitSha:
+        patch.sourceCommitSha !== undefined ? patch.sourceCommitSha : this.sourceCommitSha,
+      sourceLastSyncedAt:
+        patch.sourceLastSyncedAt !== undefined
+          ? patch.sourceLastSyncedAt
+          : this.sourceLastSyncedAt,
+      sourceDiagnostics:
+        patch.sourceDiagnostics !== undefined
+          ? Object.freeze(patch.sourceDiagnostics.map((d) => Object.freeze({ ...d })))
+          : this.sourceDiagnostics,
       sourceOrigin: patch.sourceOrigin ?? this.sourceOrigin,
       pluginCategory: patch.pluginCategory ?? this.pluginCategory,
       isFeatured: patch.isFeatured ?? this.isFeatured,

@@ -49,6 +49,7 @@ import { Route as AppAdminTeamsRouteImport } from './../../pages/_app/admin/team
 import { Route as AppAdminUsersRouteImport } from './../../pages/_app/admin/users'
 import { Route as AppAppsSlugRouteImport } from './../../pages/_app/apps/$slug'
 import { Route as AppBuilderIndexRouteImport } from './../../pages/_app/builder/index'
+import { Route as AppBuilderSourcesRouteImport } from './../../pages/_app/builder/sources'
 import { Route as AppBuilderTesterRouteImport } from './../../pages/_app/builder/tester'
 import { Route as AppCalendarIndexRouteImport } from './../../pages/_app/calendar/index'
 import { Route as AppMessagesIndexRouteImport } from './../../pages/_app/messages/index'
@@ -267,6 +268,11 @@ const AppBuilderIndexRoute = AppBuilderIndexRouteImport.update({
   path: '/builder/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBuilderSourcesRoute = AppBuilderSourcesRouteImport.update({
+  id: '/builder/sources',
+  path: '/builder/sources',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBuilderTesterRoute = AppBuilderTesterRouteImport.update({
   id: '/builder/tester',
   path: '/builder/tester',
@@ -391,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/admin/teams': typeof AppAdminTeamsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
+  '/builder/sources': typeof AppBuilderSourcesRoute
   '/builder/tester': typeof AppBuilderTesterRoute
   '/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
@@ -448,6 +455,7 @@ export interface FileRoutesByTo {
   '/admin/teams': typeof AppAdminTeamsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/apps/$slug': typeof AppAppsSlugRoute
+  '/builder/sources': typeof AppBuilderSourcesRoute
   '/builder/tester': typeof AppBuilderTesterRoute
   '/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
@@ -508,6 +516,7 @@ export interface FileRoutesById {
   '/_app/admin/teams': typeof AppAdminTeamsRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/apps/$slug': typeof AppAppsSlugRoute
+  '/_app/builder/sources': typeof AppBuilderSourcesRoute
   '/_app/builder/tester': typeof AppBuilderTesterRoute
   '/_app/messages/$roomId': typeof AppMessagesRoomIdRoute
   '/_app/ontology/$entityKey': typeof AppOntologyEntityKeyRoute
@@ -568,6 +577,7 @@ export interface FileRouteTypes {
     | '/admin/teams'
     | '/admin/users'
     | '/apps/$slug'
+    | '/builder/sources'
     | '/builder/tester'
     | '/messages/$roomId'
     | '/ontology/$entityKey'
@@ -625,6 +635,7 @@ export interface FileRouteTypes {
     | '/admin/teams'
     | '/admin/users'
     | '/apps/$slug'
+    | '/builder/sources'
     | '/builder/tester'
     | '/messages/$roomId'
     | '/ontology/$entityKey'
@@ -684,6 +695,7 @@ export interface FileRouteTypes {
     | '/_app/admin/teams'
     | '/_app/admin/users'
     | '/_app/apps/$slug'
+    | '/_app/builder/sources'
     | '/_app/builder/tester'
     | '/_app/messages/$roomId'
     | '/_app/ontology/$entityKey'
@@ -998,6 +1010,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBuilderIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/builder/sources': {
+      id: '/_app/builder/sources'
+      path: '/builder/sources'
+      fullPath: '/builder/sources'
+      preLoaderRoute: typeof AppBuilderSourcesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/builder/tester': {
       id: '/_app/builder/tester'
       path: '/builder/tester'
@@ -1189,6 +1208,7 @@ interface AppRouteChildren {
   AppAccountProfileRoute: typeof AppAccountProfileRoute
   AppAccountUpdatesRoute: typeof AppAccountUpdatesRoute
   AppAppsSlugRoute: typeof AppAppsSlugRoute
+  AppBuilderSourcesRoute: typeof AppBuilderSourcesRoute
   AppBuilderTesterRoute: typeof AppBuilderTesterRoute
   AppMessagesRoomIdRoute: typeof AppMessagesRoomIdRoute
   AppOntologyEntityKeyRoute: typeof AppOntologyEntityKeyRoute
@@ -1221,6 +1241,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountProfileRoute: AppAccountProfileRoute,
   AppAccountUpdatesRoute: AppAccountUpdatesRoute,
   AppAppsSlugRoute: AppAppsSlugRoute,
+  AppBuilderSourcesRoute: AppBuilderSourcesRoute,
   AppBuilderTesterRoute: AppBuilderTesterRoute,
   AppMessagesRoomIdRoute: AppMessagesRoomIdRoute,
   AppOntologyEntityKeyRoute: AppOntologyEntityKeyRoute,

@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { BusinessException } from "../../../../shared/error/business-exception";
 import { ValidatedBody, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
@@ -18,6 +19,7 @@ import {
   RequirePermissions,
   type AuthPrincipal,
 } from "../../../identity";
+import { CatalogErrorCode } from "../catalog.error-code";
 import {
   ApproveAppRequest,
   InstallAppRequest,
@@ -73,26 +75,26 @@ export class AppController {
   }
 
   @Post("apps")
-  @HttpCode(201)
+  @HttpCode(410)
   @RequirePermissions("apps.approve")
-  @ApiOperation({ summary: "인앱 수동 등록 및 OAuth 클라이언트 자동 발급 (apps.approve 권한)" })
+  @ApiOperation({ summary: "폐지됨(410 Gone): Git 저장소 동기화로만 등록 가능합니다." })
   register(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @ValidatedBody(RegisterAppRequest) body: RegisterAppRequest,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @ValidatedBody(RegisterAppRequest) _body: RegisterAppRequest,
   ): Promise<RegisteredAppView> {
-    return this.service.registerApp(principal, body);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Patch("apps/:slug")
-  @HttpCode(200)
+  @HttpCode(410)
   @RequirePermissions("apps.approve")
-  @ApiOperation({ summary: "등록된 인앱 매니페스트·메타데이터 수정 (apps.approve 권한)" })
+  @ApiOperation({ summary: "폐지됨(410 Gone): Git 저장소 동기화로만 수정 가능합니다." })
   update(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @Param("slug") slug: string,
-    @ValidatedBody(UpdateAppRequest) body: UpdateAppRequest,
+    @CurrentPrincipal() _principal: AuthPrincipal,
+    @Param("slug") _slug: string,
+    @ValidatedBody(UpdateAppRequest) _body: UpdateAppRequest,
   ): Promise<RegisteredAppView> {
-    return this.service.updateApp(principal, slug, body);
+    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
   }
 
   @Post("apps/:slug/approve")

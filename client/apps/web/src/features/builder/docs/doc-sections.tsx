@@ -25,7 +25,7 @@ export interface DocSectionContentProps {
 }
 
 /**
- * `local-agents`를 제외한 9개 빌더 가이드 문서 본문을 오픈 캔버스 규약으로 렌더링합니다.
+ * `local-agents`를 제외한 빌더 가이드 문서 본문을 오픈 캔버스 규약으로 렌더링합니다.
  */
 export function DocSectionContent({
   sectionId,
@@ -53,12 +53,18 @@ export function DocSectionContent({
       return <WorkspaceIsolationDoc serverAlias={alias} />;
     case "troubleshooting":
       return <TroubleshootingDoc />;
+    case "git-tokens":
+      return <GitTokensDoc />;
+    case "git-sources":
+      return <GitSourcesDoc origin={cleanOrigin} />;
     case "build-skills":
-      return <BuildSkillsDoc origin={cleanOrigin} />;
+      return <BuildSkillsDoc />;
     case "build-app":
       return <BuildAppDoc />;
     case "build-mcp":
       return <BuildMcpDoc />;
+    case "secret-safety":
+      return <SecretSafetyDoc />;
     case "reference":
       return <ReferenceDoc mcpUrl={mcpUrl} />;
     case "oauth-scopes":
@@ -74,166 +80,30 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
       <section id="sec-two-axes" className="flex flex-col gap-4 scroll-mt-8">
         <DocSectionHeading>1. 코워크 안과 밖 2축 구조</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          Cowork는 팀의 일상 협업 공간(코워크 안)과 로컬 코딩 에이전트 개발 환경(코워크 밖)을
-          하나의 지식·플러그인 허브로 연결해요.
+          Cowork는 <strong className="font-semibold text-normal">Git 저장소를 단 하나의 원본</strong>
+          으로 삼아요. 팀이 Git에 플러그인과 스킬을 올리면, 코워크 안(웹·사내 앱)과 코워크
+          밖(로컬 코딩 에이전트)이 같은 내용을 자동으로 함께 써요.
         </p>
 
-        <div className="overflow-x-auto py-1">
-          <svg
-            viewBox="0 0 680 184"
-            className="w-full min-w-[520px] h-auto"
-            role="img"
-            aria-label="코워크 안과 밖을 잇는 스냅샷 허브 구조도"
-          >
-            {/* 좌: 코워크 안 */}
-            <rect
-              x="2"
-              y="12"
-              width="202"
-              height="160"
-              rx="10"
-              fill="var(--hkui-sys-color-surface-lowered)"
-              fillOpacity="0.4"
-              stroke="var(--hkui-sys-color-surface-border)"
-              strokeWidth="1.25"
-            />
-            <text x="20" y="38" fontSize="13" fontWeight="600" fill="var(--hkui-sys-color-text-normal)">
-              코워크 안 (웹 · 앱)
-            </text>
-            <text x="20" y="62" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              채널 · DM 협업과 사내 앱 UI
-            </text>
-            <text x="20" y="84" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              워크스페이스 에이전트 (스킬·MCP)
-            </text>
-            <text x="20" y="106" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              승인 기반 지식베이스 축적
-            </text>
-            <rect
-              x="20"
-              y="126"
-              width="166"
-              height="28"
-              rx="6"
-              fill="var(--hkui-sys-color-surface-default)"
-              stroke="var(--hkui-sys-color-surface-border)"
-              strokeWidth="1"
-            />
-            <text x="34" y="144" fontSize="11" fill="var(--hkui-sys-color-text-normal)">
-              내부 *Facade 직접 호출
-            </text>
-
-            {/* 중앙: Cowork 스냅샷 허브 */}
-            <rect
-              x="239"
-              y="12"
-              width="202"
-              height="160"
-              rx="10"
-              fill="var(--hkui-sys-color-surface-lowered)"
-              fillOpacity="0.7"
-              stroke="var(--hkui-sys-color-info-fill-loud)"
-              strokeWidth="1.5"
-            />
-            <text x="257" y="38" fontSize="13" fontWeight="600" fill="var(--hkui-sys-color-text-normal)">
-              Cowork 스냅샷 허브
-            </text>
-            <text x="257" y="64" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              단일 패키지 플러그인
-            </text>
-            <text x="257" y="86" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              버전 스냅샷 + CAS 보관
-            </text>
-            <text x="257" y="108" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              지식베이스 (온톨로지)
-            </text>
-            <rect
-              x="257"
-              y="126"
-              width="166"
-              height="28"
-              rx="6"
-              fill="var(--hkui-sys-color-surface-default)"
-              stroke="var(--hkui-sys-color-surface-border)"
-              strokeWidth="1"
-            />
-            <text x="275" y="144" fontSize="11" fill="var(--hkui-sys-color-text-normal)">
-              Git 무의존 코어 설계
-            </text>
-
-            {/* 우: 코워크 밖 */}
-            <rect
-              x="476"
-              y="12"
-              width="202"
-              height="160"
-              rx="10"
-              fill="var(--hkui-sys-color-surface-lowered)"
-              fillOpacity="0.4"
-              stroke="var(--hkui-sys-color-surface-border)"
-              strokeWidth="1.25"
-            />
-            <text x="494" y="38" fontSize="13" fontWeight="600" fill="var(--hkui-sys-color-text-normal)">
-              코워크 밖 (로컬 · CI)
-            </text>
-            <text x="494" y="62" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              Claude Code · Codex
-            </text>
-            <text x="494" y="84" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              Antigravity · Cursor
-            </text>
-            <text x="494" y="106" fontSize="11.5" fill="var(--hkui-sys-color-text-quiet)">
-              로컬 · Git 원본 작성 및 리뷰
-            </text>
-            <rect
-              x="494"
-              y="126"
-              width="166"
-              height="28"
-              rx="6"
-              fill="var(--hkui-sys-color-surface-default)"
-              stroke="var(--hkui-sys-color-surface-border)"
-              strokeWidth="1"
-            />
-            <text x="514" y="144" fontSize="11" fill="var(--hkui-sys-color-text-normal)">
-              Remote MCP (/mcp)
-            </text>
-
-            {/* 연결선 */}
-            <line
-              x1="206"
-              y1="92"
-              x2="237"
-              y2="92"
-              stroke="var(--hkui-sys-color-text-quiet)"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M212 87l-6 5 6 5M231 87l6 5-6 5"
-              fill="none"
-              stroke="var(--hkui-sys-color-text-quiet)"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <line
-              x1="443"
-              y1="92"
-              x2="474"
-              y2="92"
-              stroke="var(--hkui-sys-color-text-quiet)"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M449 87l-6 5 6 5M468 87l6 5-6 5"
-              fill="none"
-              stroke="var(--hkui-sys-color-text-quiet)"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <DocFlowDiagram
+          ariaLabel="Git 저장소에서 Cowork와 로컬 에이전트로 이어지는 구조도"
+          steps={[
+            {
+              title: "Git 저장소 (원본)",
+              subtitle: "GitHub · GitLab · Gitea · 공개 URL",
+              accent: "info",
+            },
+            {
+              title: "Cowork 워크스페이스",
+              subtitle: "자동 동기화 · 비밀키 차단 · 승인",
+            },
+            {
+              title: "웹 · 로컬 에이전트",
+              subtitle: "사내 앱 UI · 스킬 · Remote MCP",
+              accent: "success",
+            },
+          ]}
+        />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-field border border-surface bg-surface-lowered/40 px-4 py-3">
           <div className="min-w-0">
@@ -255,9 +125,10 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
       <section id="sec-single-package" className="flex flex-col gap-3 scroll-mt-8">
         <DocSectionHeading>2. 단일 패키지 플러그인 모델</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          플러그인 1개는 독립 설치·연결 패키지예요. 아래 세 가지 구성 요소를 목적에 맞게
-          자유롭게 조합할 수 있으며, 앱 UI로 시작한 패키지에도 언제든 스킬이나 MCP를 함께
-          붙일 수 있어요.
+          플러그인 1개 안에 아래 세 가지 구성 요소를 필요한 만큼 자유롭게 담을 수 있어요.
+          저장소 1개에 플러그인 1개를 두는 게 기본이고,{" "}
+          <DocInlineCode>.cowork-plugin/marketplace.json</DocInlineCode>을 쓰면 한 저장소에 여러
+          플러그인을 함께 묶을 수도 있어요.
         </p>
 
         <Table size="m" layout="fixed">
@@ -265,7 +136,7 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
             <tr>
               <th scope="col" className="w-[140px]">구성 요소</th>
               <th scope="col" className="w-[76px] whitespace-nowrap">개수</th>
-              <th scope="col">역할</th>
+              <th scope="col">역할과 기준 파일</th>
             </tr>
           </thead>
           <tbody>
@@ -273,67 +144,86 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
               <td className="font-medium text-normal whitespace-nowrap">앱 화면 (UI)</td>
               <td className="font-mono text-[12px] text-quiet whitespace-nowrap">0~1</td>
               <td className="text-quiet">
-                워크스페이스 사이드바에서 여는 외부 웹 제품 화면이에요. OAuth 2.0 PKCE SSO로
-                1클릭 로그인을 붙일 수 있어요.
+                워크스페이스 사이드바에 여는 웹 화면이에요.{" "}
+                <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode>에{" "}
+                <DocInlineCode>launchUrl</DocInlineCode>(또는{" "}
+                <DocInlineCode>app.launchUrl</DocInlineCode>)과 OAuth SSO 설정을 적어요.
               </td>
             </tr>
             <tr>
               <td className="font-medium text-normal whitespace-nowrap">스킬 폴더</td>
               <td className="font-mono text-[12px] text-quiet whitespace-nowrap">0~N</td>
               <td className="text-quiet">
-                <DocInlineCode>.agents/skills/&lt;slug&gt;/</DocInlineCode> 규격의 지침·참고
-                파일이에요. <DocInlineCode>requires</DocInlineCode> 역량에 따라 에이전트별
-                실행 자격이 자동으로 결정돼요.
+                <DocInlineCode>.agents/skills/&lt;slug&gt;/SKILL.md</DocInlineCode> 규격의
+                업무 지침·참고 문서예요. <DocInlineCode>requires</DocInlineCode> 역량에 따라
+                자동으로 켜져요.
               </td>
             </tr>
             <tr>
               <td className="font-medium text-normal whitespace-nowrap">원격 MCP</td>
               <td className="font-mono text-[12px] text-quiet whitespace-nowrap">0~N</td>
               <td className="text-quiet">
-                Streamable HTTP 또는 SSE 도구 서버예요. 웹 에이전트와 로컬 에이전트가 외부
-                데이터·동작을 안전하게 호출해요.
+                <DocInlineCode>.mcp.json</DocInlineCode>에 적는{" "}
+                <DocInlineCode>http</DocInlineCode> / <DocInlineCode>sse</DocInlineCode>{" "}
+                도구 서버예요. (로컬 <DocInlineCode>stdio</DocInlineCode>는 안내만 띄우고 건너뛰어요.)
               </td>
             </tr>
           </tbody>
         </Table>
       </section>
 
-      <section id="sec-entry-points" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>3. 시작 진입점 2가지</DocSectionHeading>
+      <section id="sec-git-first-flow" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>3. 처음 만드는 분을 위한 4단계 순서</DocSectionHeading>
         <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
-          <Link
-            to="/builder/docs/local-agents"
-            search={{ section: "local-agents" }}
-            className="py-4 flex items-center justify-between gap-4 group"
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <Icon name="plug" variant="duotone" size={18} className="text-normal shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-normal group-hover:underline m-0">
-                  0단계 시각 가이드로 연결하기
-                </p>
-                <p className="text-[13px] text-quiet m-0 mt-0.5 leading-[1.55]">
-                  OAuth 2.1 브라우저 로그인부터 폴더 단위 격리, 스냅샷 publish까지 4단계로 따라
-                  해요.
-                </p>
+          {[
+            {
+              section: "git-tokens" as const,
+              icon: "key" as const,
+              title: "1단계 · 읽기 전용 토큰 만들기",
+              desc: "GitHub · GitLab · Gitea에서 수정 권한 없는 읽기 전용 토큰을 발급받아요. (공개 저장소는 생략 가능)",
+            },
+            {
+              section: "git-sources" as const,
+              icon: "git-branch" as const,
+              title: "2단계 · /builder/sources에서 연결 · 활성화",
+              desc: "연결 테스트를 통과하고 규격 파일이 감지된 후보 저장소만 클릭해서 켜요.",
+            },
+            {
+              section: "build-skills" as const,
+              icon: "code" as const,
+              title: "3단계 · 가장 쉬운 규격 파일 작성하기",
+              desc: "복사해서 쓸 수 있는 .cowork-plugin/plugin.json · marketplace.json · 로고 · SKILL.md 예시를 모았어요.",
+            },
+            {
+              section: "secret-safety" as const,
+              icon: "shield-lock" as const,
+              title: "4단계 · 민감정보 실수 방지 체크리스트",
+              desc: "절대 커밋하면 안 되는 파일 목록과 자동 비밀키 차단 진단 확인법을 익혀요.",
+            },
+          ].map((item) => (
+            <Link
+              key={item.section}
+              to="/builder/docs/local-agents"
+              search={{ section: item.section }}
+              className="py-4 flex items-center justify-between gap-4 group"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <Icon
+                  name={item.icon}
+                  variant="duotone"
+                  size={18}
+                  className="text-normal shrink-0 mt-0.5"
+                />
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-normal group-hover:underline m-0">
+                    {item.title}
+                  </p>
+                  <p className="text-[13px] text-quiet m-0 mt-0.5 leading-[1.55]">{item.desc}</p>
+                </div>
               </div>
-            </div>
-            <Icon name="chevron-right" size={16} className="text-quiet shrink-0" />
-          </Link>
-
-          <div className="py-4 flex items-start gap-3">
-            <Icon name="bot" variant="duotone" size={18} className="text-normal shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <p className="text-[14px] font-semibold text-normal m-0">
-                빌더 도우미 DM에서 질문하기
-              </p>
-              <p className="text-[13px] text-quiet m-0 mt-0.5 leading-[1.55]">
-                환경 설정이나 스킬 작성 중 막힌 단계가 있으면 좌측 다이렉트 메시지의{" "}
-                <strong className="font-semibold text-normal">빌더 도우미</strong>에게 오류
-                문구를 그대로 붙여 넣어 해결하세요.
-              </p>
-            </div>
-          </div>
+              <Icon name="chevron-right" size={16} className="text-quiet shrink-0" />
+            </Link>
+          ))}
         </div>
       </section>
     </div>
@@ -572,14 +462,14 @@ function TroubleshootingDoc() {
       <section id="sec-diagnosis" className="flex flex-col gap-3 scroll-mt-8">
         <DocSectionHeading>1. 증상별 진단 표</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          로컬 연결과 플러그인 실행 중 자주 겪는 오류와 해결 방법을 정리했어요.
+          로컬 연결과 Git 저장소 동기화 중 자주 겪는 오류와 해결 방법을 쉽게 정리했어요.
         </p>
 
         <Table size="m" layout="fixed">
           <thead>
             <tr>
-              <th scope="col" className="w-[170px]">증상</th>
-              <th scope="col" className="w-[210px]">원인</th>
+              <th scope="col" className="w-[175px]">증상</th>
+              <th scope="col" className="w-[215px]">원인</th>
               <th scope="col">해결 방법</th>
             </tr>
           </thead>
@@ -593,46 +483,56 @@ function TroubleshootingDoc() {
               </td>
             </tr>
             <tr>
-              <td className="font-medium text-normal">401 / 403 오류</td>
-              <td className="text-quiet">토큰 만료, 폐기, 또는 필요한 OAuth 스코프 누락</td>
+              <td className="font-medium text-normal">401 / 403 오류 · Git 동기화 실패</td>
               <td className="text-quiet">
-                로컬 에이전트에서 MCP 재로그인을 진행하고,{" "}
-                <DocInlineCode>OAuth 스코프 · 권한</DocInlineCode> 표와 본인 역할 권한을 함께
-                확인해 주세요.
+                로컬 세션 만료, 또는 Git 읽기 전용 토큰 만료·권한 부족
+              </td>
+              <td className="text-quiet">
+                로컬 에이전트는 재로그인하고, Git 연결은{" "}
+                <Link to="/builder/sources" className="underline text-normal font-medium">
+                  /builder/sources
+                </Link>
+                에서 읽기 전용 토큰을 새로 입력해 <strong className="font-medium text-normal">연결 테스트</strong>를 눌러 보세요.
               </td>
             </tr>
             <tr>
-              <td className="font-medium text-normal">프로젝트 격리 마커 불일치</td>
+              <td className="font-medium text-normal">후보 목록에 저장소가 안 떠요</td>
+              <td className="text-quiet">기본 브랜치에 `.cowork-plugin/*` 매니페스트가 아직 없음</td>
               <td className="text-quiet">
-                <DocInlineCode>.mcp.json</DocInlineCode> 주소나 별칭이 현재 폴더{" "}
-                <DocInlineCode>AGENTS.md</DocInlineCode>와 다름
+                <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode> 또는{" "}
+                <DocInlineCode>.cowork-plugin/marketplace.json</DocInlineCode>을 푸시한 뒤 다시
+                스캔하세요. (<DocInlineCode>.claude-plugin/</DocInlineCode>이나 bare 스킬 폴더만으로는
+                후보에 뜨지 않아요.)
+              </td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">비밀키 경고로 스킬이 막혔어요</td>
+              <td className="text-quiet">파일 본문이나 헤더에서 API 키·PAT 패턴이 감지됨</td>
+              <td className="text-quiet">
+                <DocInlineCode>/builder/plugins/$slug</DocInlineCode>의{" "}
+                <strong className="font-medium text-normal">진단 · 경고</strong> 탭에서 막힌
+                파일 경로를 확인하고, 비밀값을 지운 뒤 키를 재발급하세요.
+              </td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">stdio 서버가 무시됐다고 나와요</td>
+              <td className="text-quiet">
+                내 PC 전용 명령(<DocInlineCode>command</DocInlineCode>)은 원격 서버에서 실행 불가
               </td>
               <td className="text-quiet">
-                두 파일의 워크스페이스 주소와 서버 별칭을 일치시킨 뒤{" "}
-                <DocInlineCode>cowork_check_drift</DocInlineCode>를 다시 호출하세요.
+                정상 안내(<DocInlineCode>info</DocInlineCode>)예요. 공용으로 쓸 도구라면{" "}
+                <DocInlineCode>http</DocInlineCode> / <DocInlineCode>sse</DocInlineCode> 주소로
+                바꿔 올려 주세요.
               </td>
             </tr>
             <tr>
               <td className="font-medium text-normal">스킬이 비활성(미충족)으로 표시돼요</td>
               <td className="text-quiet">
-                스킬 <DocInlineCode>requires</DocInlineCode> 역량(예:{" "}
-                <DocInlineCode>filesystem</DocInlineCode>,{" "}
-                <DocInlineCode>mcp:cloudflare</DocInlineCode>)이 현재 에이전트에 없음
+                스킬 <DocInlineCode>requires</DocInlineCode> 역량을 현재 에이전트가 보유하지 않음
               </td>
               <td className="text-quiet">
-                플러그인 연결 자체는 정상이에요. 미충족 역량을 제공하는 도구·원격 MCP를
-                에이전트에 추가하면 자동으로 활성 전환돼요.
-              </td>
-            </tr>
-            <tr>
-              <td className="font-medium text-normal">MCP 도구 목록이 예전 그대로예요</td>
-              <td className="text-quiet">
-                <DocInlineCode>listTools()</DocInlineCode> 캐시가 갱신되지 않음
-              </td>
-              <td className="text-quiet">
-                빌더의 <strong className="font-medium text-normal">연결 테스트</strong>를
-                실행하거나 <DocInlineCode>POST /api/v1/plugins/:slug/refresh-mcp-tools</DocInlineCode>
-                를 호출하세요.
+                플러그인 연결 자체는 정상이에요. 필요한 도구·원격 MCP를 에이전트에 추가하면
+                자동으로 활성 전환돼요.
               </td>
             </tr>
           </tbody>
@@ -663,8 +563,8 @@ function TroubleshootingDoc() {
             />
             <span className="text-normal">
               <DocInlineCode>.gitignore</DocInlineCode>에{" "}
-              <DocInlineCode>.mcp.json</DocInlineCode>이 들어 있고 원문 토큰이 저장소에
-              커밋되지 않았나요?
+              <DocInlineCode>.env</DocInlineCode>와 <DocInlineCode>.mcp.json</DocInlineCode>이
+              들어 있고 실제 비밀키가 저장소에 커밋되지 않았나요?
             </span>
           </div>
           <div className="py-3 flex items-start gap-2.5">
@@ -689,72 +589,496 @@ function TroubleshootingDoc() {
         <DocCalloutLine tone="info" icon="bot">
           점검표로 해결되지 않으면 좌측 다이렉트 메시지의{" "}
           <strong className="font-semibold text-normal">빌더 도우미</strong>에게 오류 문구와 사용
-          중인 도구(Claude Code · Codex · Antigravity)를 함께 붙여 넣어 주세요.
+          중인 도구(GitHub · GitLab · Gitea / Claude Code · Codex · Antigravity)를 함께 붙여
+          넣어 주세요.
         </DocCalloutLine>
       </section>
     </div>
   );
 }
 
-function BuildSkillsDoc({ origin }: { origin: string }) {
-  const dirTree = [
-    ".agents/skills/",
-    "  backend-engineering/",
-    "    SKILL.md                    # 진입점 (선로드 description + 본문)",
-    "    references/",
-    "      directory-structure.md    # 온디맨드 참조 문서",
-    "      error-handling.md",
-    "  erd-to-ddd/",
-    "    SKILL.md                    # requires: [none] 순수 설계 스킬",
-  ].join("\n");
+function GitTokensDoc() {
+  return (
+    <div className="flex flex-col gap-10">
+      <section id="sec-why-readonly" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>1. 왜 읽기 전용 · 다중 토큰을 쓰나요?</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          Cowork는 여러분의 코드를 수정하거나 삭제하지 않아요. 딱{" "}
+          <strong className="font-semibold text-normal">파일을 읽는 권한</strong>만 있는 토큰을
+          쓰면, 만약의 사고가 나도 저장소가 안전하게 지켜져요.
+        </p>
+        <DocCalloutLine tone="info" icon="key">
+          <strong className="font-semibold text-normal">다중 토큰(1:N) 지원:</strong> 개인
+          계정 저장소와 회사 조직 저장소를 따로 쓰거나, 저장소마다 토큰을 나누고 싶을 때{" "}
+          <Link to="/builder/sources" className="underline text-normal font-medium">
+            /builder/sources
+          </Link>
+          에 원하는 만큼 여러 개를 연결할 수 있어요.
+        </DocCalloutLine>
+        <DocCalloutLine tone="success" icon="check-circle">
+          누구나 열 수 있는 <strong className="font-semibold text-normal">공개 저장소</strong>는
+          토큰을 만들 필요가 없어요.{" "}
+          <Link
+            to="/builder/docs/local-agents"
+            search={{ section: "git-sources" }}
+            className="underline text-normal font-medium"
+          >
+            2. 소스 연결 · 저장소 활성화
+          </Link>
+          에서 공개 URL 1줄만 바로 넣으면 돼요.
+        </DocCalloutLine>
+      </section>
 
-  const frontmatterSample = [
-    "---",
-    "name: backend-engineering",
-    "description: 백엔드 API · 오류 처리 · 트랜잭션 구현 기준",
-    "version: 0.3.2",
-    "metadata:",
-    "  cowork:",
-    "    requires:",
-    "      - filesystem",
-    "      - shell",
-    "---",
-    "",
-    "# 순수 지식·설계 스킬은 none을 선언해요",
-    "# metadata.cowork.requires: [none]",
-  ].join("\n");
+      <section id="sec-github-token" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>2. GitHub 읽기 전용 토큰 (Fine-grained PAT)</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          기존 Classic 토큰보다 훨씬 안전한 <strong className="font-medium text-normal">Fine-grained token</strong>을
+          추천해요. 아래 순서대로 1분이면 만들 수 있어요.
+        </p>
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          {[
+            { n: "1", text: "GitHub 우측 상단 프로필 → Settings → 좌측 맨 아래 Developer settings 클릭" },
+            { n: "2", text: "Personal access tokens → Fine-grained tokens → Generate new token 클릭" },
+            { n: "3", text: "이름(예: cowork-readonly)을 적고 만료일(예: 90일)을 골라요." },
+            { n: "4", text: "Repository access에서 Only select repositories를 골라 필요한 저장소만 체크해요." },
+            {
+              n: "5",
+              text: (
+                <>
+                  Permissions → Repository permissions → <DocInlineCode>Contents</DocInlineCode>를{" "}
+                  <Badge size="xs" color="success" variant="filled">
+                    Read-only
+                  </Badge>{" "}
+                  로 선택해요. (나머지는 건드리지 않아도 돼요!)
+                </>
+              ),
+            },
+            { n: "6", text: "Generate token을 누르고 화면에 1번만 보이는 토큰을 복사해 /builder/sources에 넣어요." },
+          ].map((item) => (
+            <div key={item.n} className="py-3 flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-surface-lowered text-normal text-[12px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                {item.n}
+              </span>
+              <span className="text-normal leading-[1.6]">{item.text}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
-  const publishCmd = [
-    `curl -X POST ${origin}/api/v1/catalog/items/skill/backend-engineering/revisions \\`,
-    '  -H "Authorization: Bearer $COWORK_TOKEN" \\',
-    '  -H "Content-Type: application/json" \\',
-    '  -d \'{ "version": "0.3.3" }\'',
-  ].join("\n");
+      <section id="sec-gitlab-token" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>3. GitLab 읽기 전용 토큰 (Project / Group Access Token)</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          클라우드(<DocInlineCode>gitlab.com</DocInlineCode>)와 회사 내부 설치형(셀프호스트)
+          GitLab 모두 똑같이 만들 수 있어요.
+        </p>
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          {[
+            { n: "1", text: "대상 프로젝트 또는 그룹 → Settings → Access tokens → Add new token 클릭" },
+            { n: "2", text: "이름(예: cowork-readonly), 만료일, Role은 Reporter로 선택해요." },
+            {
+              n: "3",
+              text: (
+                <>
+                  Select scopes에서{" "}
+                  <DocInlineCode>read_repository</DocInlineCode> 하나만 체크해요.
+                </>
+              ),
+            },
+            { n: "4", text: "생성된 토큰을 복사해요. 셀프호스트라면 서버 주소(예: https://git.example.org)도 함께 준비해요." },
+          ].map((item) => (
+            <div key={item.n} className="py-3 flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-surface-lowered text-normal text-[12px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                {item.n}
+              </span>
+              <span className="text-normal leading-[1.6]">{item.text}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="sec-gitea-token" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>4. Gitea 읽기 전용 토큰 (Access Token)</DocSectionHeading>
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          {[
+            { n: "1", text: "Gitea 우측 상단 프로필 → Settings → Applications 클릭" },
+            { n: "2", text: "Manage Access Tokens에서 이름(예: cowork-readonly)을 적고 Select permissions 펼치기" },
+            {
+              n: "3",
+              text: (
+                <>
+                  <DocInlineCode>repository</DocInlineCode> 항목을{" "}
+                  <Badge size="xs" color="success" variant="filled">
+                    Read
+                  </Badge>{" "}
+                  (<DocInlineCode>read:repository</DocInlineCode>)로만 선택해요.
+                </>
+              ),
+            },
+            { n: "4", text: "Generate Token을 누르고 나온 토큰과 Gitea 서버 주소를 /builder/sources에 입력해요." },
+          ].map((item) => (
+            <div key={item.n} className="py-3 flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-surface-lowered text-normal text-[12px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                {item.n}
+              </span>
+              <span className="text-normal leading-[1.6]">{item.text}</span>
+            </div>
+          ))}
+        </div>
+
+        <DocCalloutLine tone="warning" icon="warning">
+          발급한 토큰은 저장 직후 암호화되어 화면에 다시 보이지 않아요. 나중에 서버 주소(Base
+          URL)를 바꿀 때는 보안을 위해 새 토큰을 함께 입력해야 해요.
+        </DocCalloutLine>
+      </section>
+    </div>
+  );
+}
+
+function GitSourcesDoc({ origin }: { origin: string }) {
+  const indexSample = JSON.stringify(
+    {
+      name: "my-org-public-index",
+      plugins: [
+        {
+          slug: "writing-helper",
+          name: "문서 작성 도우미",
+          repoUrl: "https://github.com/my-org/writing-helper.git",
+        },
+        {
+          slug: "qa-checklist",
+          name: "배포 점검표",
+          repoUrl: "https://github.com/my-org/qa-checklist.git",
+        },
+      ],
+    },
+    null,
+    2,
+  );
 
   return (
     <div className="flex flex-col gap-10">
-      <section id="sec-dir-spec" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>1. 단일 원본 디렉토리 규격</DocSectionHeading>
+      <section id="sec-connect-steps" className="flex flex-col gap-4 scroll-mt-8">
+        <DocSectionHeading>1. 연결 테스트 → 후보 저장소 활성화</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          하나의 플러그인 패키지 안에 여러 스킬 폴더를 담을 수 있어요. Git으로 추적하는
-          원본은 <DocInlineCode>.agents/skills/&lt;slug&gt;/</DocInlineCode> 한곳으로
-          통일해요.
+          관리자(<DocInlineCode>apps.approve</DocInlineCode>) 권한이 있으면{" "}
+          <Link to="/builder/sources" className="underline text-normal font-medium">
+            소스 연결 (/builder/sources)
+          </Link>{" "}
+          화면에서 아래 순서대로 클릭만 하면 끝나요.
+        </p>
+
+        <DocFlowDiagram
+          ariaLabel="연결 테스트 후 후보 저장소를 클릭해 활성화하는 3단계 흐름"
+          steps={[
+            { title: "1. 연결 테스트", subtitle: "호스팅 · 주소 · 토큰 확인" },
+            {
+              title: "2. 후보 저장소 감지",
+              subtitle: "규격 파일 있는 저장소만 표시",
+              accent: "info",
+            },
+            {
+              title: "3. 클릭 활성화",
+              subtitle: "선택한 저장소만 최초 동기화",
+              accent: "success",
+            },
+          ]}
+        />
+
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          <div className="py-3 flex flex-col gap-0.5">
+            <p className="font-semibold text-normal m-0">연결 테스트 먼저 눌러 보기</p>
+            <p className="text-[13px] text-quiet m-0 leading-[1.6]">
+              저장하기 전에 주소 오타나 토큰 권한 실수를 바로 잡아 줘요. 사내 내부망 Git
+              서버라면 <strong className="font-medium text-normal">사설망 허용</strong> 스위치를
+              먼저 켜세요.
+            </p>
+          </div>
+          <div className="py-3 flex flex-col gap-0.5">
+            <p className="font-semibold text-normal m-0">원하는 저장소만 골라 활성화</p>
+            <p className="text-[13px] text-quiet m-0 leading-[1.6]">
+              테스트·연습용 저장소가 실수로 섞이지 않도록,{" "}
+              <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode> 또는{" "}
+              <DocInlineCode>.cowork-plugin/marketplace.json</DocInlineCode>이 들어 있는 저장소만{" "}
+              <strong className="font-medium text-normal">후보 목록</strong>에 보여 주고 관리자가
+              직접 클릭해서 켠 저장소만 가져와요.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-three-sync" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>2. 3단 동기화 방식 (무설정 자동 폴링 기본)</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          어려운 네트워크 설정 없이도 잘 돌아가도록 3가지 동기화 방법을 함께 준비했어요.
+        </p>
+
+        <Table size="m" layout="fixed">
+          <thead>
+            <tr>
+              <th scope="col" className="w-[155px]">방식</th>
+              <th scope="col" className="w-[90px] whitespace-nowrap">설정 난이도</th>
+              <th scope="col">설명</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="font-medium text-normal">5분 자동 폴링</td>
+              <td className="whitespace-nowrap">
+                <Badge size="xs" color="success" variant="filled">
+                  기본 · 무료
+                </Badge>
+              </td>
+              <td className="text-quiet">
+                별도 설정 없이 300초(5분)마다 새 커밋이 있는지 확인해 자동 반영해요. 방화벽
+                내부 서버에서도 문제없어요.
+              </td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">Git 웹훅</td>
+              <td className="whitespace-nowrap">
+                <Badge size="xs" color="info" variant="filled">
+                  선택
+                </Badge>
+              </td>
+              <td className="text-quiet">
+                푸시 직후 1초 만에 반영하고 싶을 때만 호스팅 웹훅 설정에 발급된{" "}
+                <DocInlineCode>Webhook URL</DocInlineCode>과{" "}
+                <DocInlineCode>Secret</DocInlineCode>을 붙여 넣으세요.
+              </td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">지금 동기화 버튼</td>
+              <td className="whitespace-nowrap">
+                <Badge size="xs" color="neutral" variant="filled">
+                  수동
+                </Badge>
+              </td>
+              <td className="text-quiet">
+                기다리기 싫을 때 저장소 목록이나{" "}
+                <DocInlineCode>/builder/plugins/$slug</DocInlineCode> 화면에서 클릭 한 번으로
+                바로 다시 읽어 와요.
+              </td>
+            </tr>
+          </tbody>
+        </Table>
+      </section>
+
+      <section id="sec-public-url" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>3. 공개 URL 1줄 추가 · 공개 인덱스 레포 구독</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          외부에 공개된 오픈소스 플러그인은 토큰 발급이나 별도 서버 없이{" "}
+          <strong className="font-semibold text-normal">주소 1줄</strong>만으로 추가할 수 있어요.
+          <DocInlineCode>{`${origin}/plugins`}</DocInlineCode> 상단에서도 같은 버튼을 눌러 바로
+          추가할 수 있어요.
+        </p>
+
+        <DocCodeBlock
+          header="공개 인덱스 저장소 .cowork-plugin/marketplace.json 예시 (선택)"
+          code={indexSample}
+          copyMessage="공개 인덱스 marketplace.json 예시를 복사했어요."
+        />
+
+        <DocCalloutLine tone="info" icon="globe">
+          중앙 마켓 서버를 거치지 않고 내 Cowork 서버가 직접 읽어 와요. 인덱스 안의 각 플러그인{" "}
+          <DocInlineCode>repoUrl</DocInlineCode>이 화면·MCP·OAuth를 포함하면 관리자 승인 대기(
+          <DocInlineCode>pending_install</DocInlineCode>) 상태로 안전하게 들어와요.
+        </DocCalloutLine>
+      </section>
+
+      <section id="sec-readonly-builder" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>4. 웹 수동 수정 폼이 사라진 이유</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          예전처럼 웹에서도 고치고 Git에서도 고치면 둘의 내용이 달라져 어떤 게 진짜인지 헷갈리게
+          돼요. 이제는 역할이 아주 단순해요:
+        </p>
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          <div className="py-3 flex items-center justify-between gap-4">
+            <span className="font-medium text-normal">내용 · 스킬 · URL · MCP 수정</span>
+            <span className="text-quiet text-[13px]">Git 저장소에서만 수정 → 자동 동기화</span>
+          </div>
+          <div className="py-3 flex items-center justify-between gap-4">
+            <span className="font-medium text-normal">설치 · 보안 승인 · 에이전트 연결 · 사이드바</span>
+            <span className="text-quiet text-[13px]">Cowork 웹에서 즉시 운영 제어</span>
+          </div>
+          <div className="py-3 flex items-center justify-between gap-4">
+            <span className="font-medium text-normal">진단 · 비밀키 경고 · 원본 바로가기</span>
+            <span className="text-quiet text-[13px]">
+              <DocInlineCode>/builder/plugins/$slug</DocInlineCode> 읽기 전용 뷰
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function BuildSkillsDoc() {
+  const coexistenceTree = [
+    "my-repo/",
+    "  .cowork-plugin/marketplace.json       # Cowork 전용 (1레포 = N플러그인 / 공개 인덱스)",
+    "  .claude-plugin/marketplace.json       # Claude Code 전용",
+    "  .agents/plugins/marketplace.json      # Codex · Antigravity 마켓플레이스",
+    "  plugins/",
+    "    my-plugin/",
+    "      .cowork-plugin/plugin.json        # Cowork 공식 진입점 (필수)",
+    "      .claude-plugin/plugin.json        # Claude Code 전용",
+    "      .codex-plugin/plugin.json         # Codex 전용",
+    "      plugin.json                       # 공용 메타",
+    "      assets/logo.svg                   # 공용 로고 (PNG/SVG 상대 경로)",
+    "      skills/my-skill/SKILL.md          # 공용 스킬 폴더",
+    "      .mcp.json                         # 공용 원격 MCP (선택)",
+  ].join("\n");
+
+  const skillOnlySample = [
+    "---",
+    "name: my-skill",
+    "description: 우리 팀 문서 작성 기준을 알려 주는 스킬이에요.",
+    "version: 0.1.0",
+    "metadata:",
+    "  cowork:",
+    "    requires:",
+    "      - none",
+    "---",
+    "",
+    "# 문서 작성 도우미",
+    "",
+    "- 한 문장에 하나의 정보만 짧게 써요.",
+    "- 어려운 영문 약어는 처음 나올 때 쉽게 풀어 써요.",
+  ].join("\n");
+
+  const pluginJsonSample = JSON.stringify(
+    {
+      slug: "my-plugin",
+      title: "내 플러그인",
+      version: "0.1.0",
+      category: "dev",
+      logo: "./assets/logo.svg",
+      skills: "./skills",
+      description: "우리 팀 기본 업무 플러그인",
+      homepage: "https://github.com/my-org/my-plugin",
+    },
+    null,
+    2,
+  );
+
+  const marketplaceJsonSample = JSON.stringify(
+    {
+      name: "team-marketplace",
+      plugins: [
+        {
+          name: "writing-helper",
+          source: "./plugins/writing-helper",
+          description: "문서 작성 도우미 스킬",
+        },
+        {
+          name: "qa-checklist",
+          source: "./plugins/qa-checklist",
+          description: "배포 전 점검 체크리스트",
+        },
+      ],
+    },
+    null,
+    2,
+  );
+
+  return (
+    <div className="flex flex-col gap-10">
+      <section id="sec-coexistence" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>1. 4개 도구 공존 폴더 트리</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          Cowork는 <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode>과{" "}
+          <DocInlineCode>.cowork-plugin/marketplace.json</DocInlineCode>만 공식 진입점으로
+          인식해요. Claude Code · Codex · Antigravity 설정 폴더와 나란히 두고{" "}
+          <DocInlineCode>skills/</DocInlineCode>, <DocInlineCode>.mcp.json</DocInlineCode>,{" "}
+          <DocInlineCode>assets/logo.*</DocInlineCode>는 한 벌만 공유하면 돼요.
         </p>
         <DocCodeBlock
-          header=".agents/skills/"
-          code={dirTree}
-          copyMessage="스킬 디렉토리 구조를 복사했어요."
+          header="권장 공존 디렉토리 구조"
+          code={coexistenceTree}
+          copyMessage="공존 폴더 트리를 복사했어요."
         />
+        <DocCalloutLine tone="warning" icon="warning">
+          <DocInlineCode>.claude-plugin/</DocInlineCode>이나 스킬 폴더만 있는 저장소는 후보
+          목록에 뜨지 않고, 수동·공개 동기화 시{" "}
+          <DocInlineCode>NO_COWORK_PLUGIN_MANIFEST</DocInlineCode> 진단을 남겨요.
+        </DocCalloutLine>
+      </section>
+
+      <section id="sec-cowork-plugin-json" className="flex flex-col gap-4 scroll-mt-8">
+        <DocSectionHeading>2. .cowork-plugin/plugin.json · marketplace.json</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          단일 플러그인 저장소라면 <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode>{" "}
+          하나를, 여러 플러그인을 묶거나 공개 인덱스를 운영한다면{" "}
+          <DocInlineCode>.cowork-plugin/marketplace.json</DocInlineCode>을 두세요.
+        </p>
+
+        <DocCodeBlock
+          header=".cowork-plugin/plugin.json (1레포 = 1플러그인)"
+          code={pluginJsonSample}
+          copyMessage="plugin.json 예시를 복사했어요."
+        />
+
+        <DocCodeBlock
+          header=".cowork-plugin/marketplace.json (1레포 = N플러그인)"
+          code={marketplaceJsonSample}
+          copyMessage="marketplace.json 예시를 복사했어요."
+        />
+
+        <DocCalloutLine tone="warning" icon="warning">
+          <DocInlineCode>source</DocInlineCode>와 <DocInlineCode>logo</DocInlineCode> 경로에는
+          저장소 바깥으로 나가는 <DocInlineCode>..</DocInlineCode> 표기를 쓸 수 없어요. 반드시
+          저장소 안의 상대 경로만 적어 주세요.
+        </DocCalloutLine>
+      </section>
+
+      <section id="sec-logo-handling" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>3. 로고 자동 감지 · SVG 안전 변환</DocSectionHeading>
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          <div className="py-3 flex flex-col gap-0.5">
+            <p className="font-semibold text-normal m-0">자동 감지 또는 상대 경로 지정</p>
+            <p className="text-[13px] text-quiet m-0 leading-[1.6]">
+              <DocInlineCode>logo</DocInlineCode>를 생략하면{" "}
+              <DocInlineCode>.cowork-plugin/logo.png</DocInlineCode>(또는{" "}
+              <DocInlineCode>svg · webp · jpg · jpeg · gif</DocInlineCode>)를 자동으로 찾아요.{" "}
+              <DocInlineCode>&quot;./assets/logo.png&quot;</DocInlineCode>나{" "}
+              <DocInlineCode>&quot;./assets/logo.svg&quot;</DocInlineCode>처럼 상대 경로를 적으면
+              비공개·공개 저장소 모두 Cowork 미디어 저장소에 안전하게 복사해요.
+            </p>
+          </div>
+          <div className="py-3 flex flex-col gap-0.5">
+            <p className="font-semibold text-normal m-0">SVG → PNG 안전 래스터화 · 중복 방지</p>
+            <p className="text-[13px] text-quiet m-0 leading-[1.6]">
+              SVG 로고는 XSS를 원천 차단하기 위해 서버에서{" "}
+              <DocInlineCode>sharp</DocInlineCode>로 256×256 PNG로 변환해 저장하고, 최대 4MB
+              제한과 심볼릭 링크 탈출 가드를 적용해요. SHA-256 해시가 같으면 기존 파일을 그대로
+              재사용해요.
+            </p>
+          </div>
+          <div className="py-3 flex flex-col gap-0.5">
+            <p className="font-semibold text-normal m-0">로고가 없을 때 중립 아이콘 표시</p>
+            <p className="text-[13px] text-quiet m-0 leading-[1.6]">
+              로고 파일이 없거나 읽기에 실패하면(<DocInlineCode>warning</DocInlineCode> 진단만
+              남기고 동기화는 계속) 라이트·다크 테마에 맞는 중립 토큰 타일과 기본 아이콘을
+              표시해요.
+            </p>
+          </div>
+        </div>
       </section>
 
       <section id="sec-requires-tokens" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>2. 영문 requires 토큰 규격</DocSectionHeading>
+        <DocSectionHeading>4. SKILL.md · 영문 requires 토큰 표</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          기존 <DocInlineCode>runtime: workspace | assistant</DocInlineCode> 방식은 스킬
-          하나만 코딩 도구를 써도 패키지 전체 연결이 막혔어요. 이제는 스킬마다 영문{" "}
-          <DocInlineCode>requires</DocInlineCode> 토큰을 선언해 연결과 실행 자격을
-          분리해요.
+          <DocInlineCode>skills</DocInlineCode> 필드를 생략하면 플러그인 루트 아래{" "}
+          <DocInlineCode>skills/*/SKILL.md</DocInlineCode>와{" "}
+          <DocInlineCode>.agents/skills/*/SKILL.md</DocInlineCode>를 자동으로 읽어요. 각 스킬은{" "}
+          <DocInlineCode>requires</DocInlineCode> 역량에 따라 자동으로 켜져요.
         </p>
+
+        <DocCodeBlock
+          header="skills/my-skill/SKILL.md"
+          code={skillOnlySample}
+          copyMessage="SKILL.md 예시를 복사했어요."
+        />
 
         <Table size="m" layout="fixed">
           <thead>
@@ -825,56 +1149,58 @@ function BuildSkillsDoc({ origin }: { origin: string }) {
                 </Badge>
               </td>
               <td className="text-quiet">
-                특정 원격 MCP (예: <DocInlineCode>mcp:cloudflare</DocInlineCode>)
+                특정 원격 MCP (예: <DocInlineCode>mcp:docs</DocInlineCode>)
               </td>
               <td className="text-quiet whitespace-nowrap">MCP 연결 시 활성</td>
               <td className="text-quiet whitespace-nowrap">MCP 연결 시 활성</td>
             </tr>
           </tbody>
         </Table>
-
-        <DocCalloutLine tone="success" icon="check-circle">
-          에이전트 연결을 422로 차단하지 않고 <DocInlineCode>활성 N / M</DocInlineCode>과
-          누락 토큰 사유를 투명하게 표시해요. 나중에 필요한 MCP나 도구가 붙으면 자동으로
-          활성 전환돼요.
-        </DocCalloutLine>
-      </section>
-
-      <section id="sec-frontmatter" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>3. SKILL.md YAML 프런트매터 예시</DocSectionHeading>
-        <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          매 턴 프롬프트에는 <DocInlineCode>description</DocInlineCode> 한 줄만 선로드되고,
-          본문과 <DocInlineCode>references/</DocInlineCode> 파일은 에이전트가 필요할 때만
-          온디맨드로 읽어요.
-        </p>
-        <DocCodeBlock
-          header="SKILL.md"
-          code={frontmatterSample}
-          copyMessage="SKILL.md 예시를 복사했어요."
-        />
-      </section>
-
-      <section id="sec-publish" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>4. 스냅샷 publish API / CLI</DocSectionHeading>
-        <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          로컬·Git에서 수정과 리뷰가 끝나면 로컬 에이전트(MCP)나 CI에서 아래 엔드포인트로
-          버전 스냅샷을 발행해요.
-        </p>
-        <DocCodeBlock
-          header="CI / CLI publish"
-          code={publishCmd}
-          copyMessage="publish 명령 예시를 복사했어요."
-        />
       </section>
     </div>
   );
 }
 
 function BuildAppDoc() {
+  const coworkJsonSample = JSON.stringify(
+    {
+      slug: "team-board",
+      title: "팀 보드",
+      category: "collab",
+      logo: "./assets/logo.png",
+      app: {
+        launchUrl: "https://board.example.org/app",
+        adminUrl: "https://board.example.org/admin",
+        authMode: "oauth",
+        allowedOrigins: ["https://board.example.org"],
+        requestedScopes: ["identity:read", "org:read"],
+        browserPermissions: [],
+      },
+    },
+    null,
+    2,
+  );
+
   return (
     <div className="flex flex-col gap-10">
+      <section id="sec-cowork-json" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>1. .cowork-plugin/plugin.json app 블록 예시</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          스킬·MCP만 있는 플러그인에는 필요 없어요. 사이드바에 띄울{" "}
+          <strong className="font-medium text-normal">외부 웹 화면</strong>이나{" "}
+          <strong className="font-medium text-normal">OAuth 로그인</strong> 설정을 덧붙일 때만{" "}
+          <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode>의 최상위 또는{" "}
+          <DocInlineCode>app</DocInlineCode> 블록에 적어 주세요.
+        </p>
+        <DocCodeBlock
+          header=".cowork-plugin/plugin.json"
+          code={coworkJsonSample}
+          copyMessage="plugin.json 예시를 복사했어요."
+        />
+      </section>
+
       <section id="sec-tiers" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>1. Tier 1 무인증 vs Tier 2 OAuth 2.0 PKCE</DocSectionHeading>
+        <DocSectionHeading>2. Tier 1 무인증 vs Tier 2 OAuth 2.0 PKCE</DocSectionHeading>
         <Table size="m" layout="fixed">
           <thead>
             <tr>
@@ -891,7 +1217,9 @@ function BuildAppDoc() {
             </tr>
             <tr>
               <td className="font-medium text-normal">인증 방식</td>
-              <td className="text-quiet">별도 로그인 없음</td>
+              <td className="text-quiet">
+                <DocInlineCode>authMode: &quot;none&quot;</DocInlineCode>
+              </td>
               <td className="text-quiet">
                 <DocInlineCode>postMessage</DocInlineCode> + PKCE S256
               </td>
@@ -903,15 +1231,15 @@ function BuildAppDoc() {
             </tr>
             <tr>
               <td className="font-medium text-normal">스킬 · MCP 추가</td>
-              <td className="text-quiet">언제든 같은 패키지에 조합 가능</td>
-              <td className="text-quiet">언제든 같은 패키지에 조합 가능</td>
+              <td className="text-quiet">같은 저장소에 함께 두면 자동 결합</td>
+              <td className="text-quiet">같은 저장소에 함께 두면 자동 결합</td>
             </tr>
           </tbody>
         </Table>
       </section>
 
       <section id="sec-pkce-flow" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>2. postMessage · PKCE 브리지 흐름</DocSectionHeading>
+        <DocSectionHeading>3. postMessage · PKCE 브리지 흐름</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
           외부 앱은 브라우저에서 인가 코드(<DocInlineCode>code</DocInlineCode>)만 전달받고,
           토큰 교환은 앱 백엔드에서 안전하게 수행해요.
@@ -930,19 +1258,39 @@ function BuildAppDoc() {
         />
       </section>
 
-      <section id="sec-origin-security" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>3. 허용 Origin · 재승인 보안 체크리스트</DocSectionHeading>
+      <section id="sec-reapproval" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>4. URL · 권한 변경 시 보안 재승인</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          누군가 실수로 다른 사이트 주소나 더 큰 권한을 푸시해도, 관리자가 다시 확인하기 전까지는
+          기존에 쓰던 화면이 안전하게 유지돼요.
+        </p>
         <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13px]">
           <div className="py-3 flex items-start gap-2.5">
             <Icon
-              name="check-circle"
+              name="shield-lock"
               variant="duotone"
               size={16}
-              className="text-success-on-quiet shrink-0 mt-0.5"
+              className="text-warning-on-quiet shrink-0 mt-0.5"
             />
             <span className="text-normal">
-              운영 환경은 반드시 <DocInlineCode>https://</DocInlineCode> 정확한 Origin만
-              등록해요.
+              <DocInlineCode>launchUrl</DocInlineCode>이나 <DocInlineCode>mcpUrl</DocInlineCode>
+              의 <strong className="font-semibold">경로(path)만</strong> 바뀌어도{" "}
+              <DocInlineCode>pending_reapproval</DocInlineCode> 재승인 대기로 전환돼요.
+            </span>
+          </div>
+          <div className="py-3 flex items-start gap-2.5">
+            <Icon
+              name="shield-lock"
+              variant="duotone"
+              size={16}
+              className="text-warning-on-quiet shrink-0 mt-0.5"
+            />
+            <span className="text-normal">
+              <DocInlineCode>adminUrl</DocInlineCode> Origin 변경,{" "}
+              <DocInlineCode>allowedOrigins</DocInlineCode> ·{" "}
+              <DocInlineCode>requestedScopes</DocInlineCode> ·{" "}
+              <DocInlineCode>browserPermissions</DocInlineCode> 추가,{" "}
+              <DocInlineCode>authMode</DocInlineCode> 승격(none → oauth)도 재승인 대상이에요.
             </span>
           </div>
           <div className="py-3 flex items-start gap-2.5">
@@ -953,60 +1301,75 @@ function BuildAppDoc() {
               className="text-success-on-quiet shrink-0 mt-0.5"
             />
             <span className="text-normal">
-              허용 Origin이나 요청 스코프, 마이크 권한 선언을 넓히면 관리자 보안 재승인이
-              자동으로 걸려요.
-            </span>
-          </div>
-          <div className="py-3 flex items-start gap-2.5">
-            <Icon
-              name="check-circle"
-              variant="duotone"
-              size={16}
-              className="text-success-on-quiet shrink-0 mt-0.5"
-            />
-            <span className="text-normal">
-              <DocInlineCode>postMessage</DocInlineCode> 수신 시 항상{" "}
-              <DocInlineCode>event.origin</DocInlineCode>을 화이트리스트와 대조하세요.
+              반면 <DocInlineCode>SKILL.md</DocInlineCode>나 참고 문서 수정은 비밀키만 없다면
+              재승인 없이 자동으로 반영돼요.
             </span>
           </div>
         </div>
-      </section>
-
-      <section id="sec-compose" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>4. 앱에 스킬 · MCP를 함께 조합하는 방법</DocSectionHeading>
-        <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          Cowork의 앱 플러그인은 닫힌 단위가 아니에요. 먼저 앱 화면만 사이드바에 추가해
-          운영하다가, 나중에{" "}
-          <Link to="/builder/plugins" className="underline text-normal font-medium">
-            내 플러그인
-          </Link>{" "}
-          상세의 <strong className="font-medium text-normal">구성 요소</strong> 탭에서 스킬이나
-          원격 MCP를 추가하면 같은 패키지로 에이전트에도 바로 연결할 수 있어요.
-        </p>
       </section>
     </div>
   );
 }
 
 function BuildMcpDoc() {
+  const mcpJsonSample = JSON.stringify(
+    {
+      mcpServers: {
+        "team-docs": {
+          type: "http",
+          url: "https://mcp.example.org/docs/mcp",
+        },
+        "legacy-events": {
+          type: "sse",
+          url: "https://mcp.example.org/events/sse",
+        },
+        "local-only": {
+          command: "npx",
+          args: ["-y", "@example/local-mcp"],
+        },
+      },
+    },
+    null,
+    2,
+  );
+
   return (
     <div className="flex flex-col gap-10">
+      <section id="sec-mcp-json" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>1. .mcp.json 최소 예시</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          저장소 루트의 <DocInlineCode>.mcp.json</DocInlineCode>에 원격 도구 서버 주소를 적어
+          두면 동기화 때 자동으로 등록돼요.
+        </p>
+        <DocCodeBlock
+          header=".mcp.json"
+          code={mcpJsonSample}
+          copyMessage=".mcp.json 예시를 복사했어요."
+        />
+        <DocCalloutLine tone="info" icon="info">
+          <strong className="font-semibold text-normal">stdio 항목은 자동 무시(안내):</strong>{" "}
+          예시의 <DocInlineCode>local-only</DocInlineCode>처럼 내 PC에서 명령을 직접 실행하는{" "}
+          <DocInlineCode>stdio</DocInlineCode> 항목이 섞여 있어도 동기화가 실패하지 않아요.
+          Cowork 진단 탭에 <DocInlineCode>info</DocInlineCode> 안내로만 표시하고 안전하게 건너뛰어요.
+        </DocCalloutLine>
+      </section>
+
       <section id="sec-transport" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>1. 전송 프로토콜 규격</DocSectionHeading>
+        <DocSectionHeading>2. 전송 프로토콜 규격</DocSectionHeading>
         <Table size="m" layout="fixed">
           <thead>
             <tr>
               <th scope="col" className="w-[170px]">전송 방식</th>
               <th scope="col">특징</th>
-              <th scope="col" className="w-[100px] whitespace-nowrap">권장 여부</th>
+              <th scope="col" className="w-[100px] whitespace-nowrap">지원 여부</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td className="font-medium text-normal">Streamable HTTP</td>
+              <td className="font-medium text-normal">Streamable HTTP (http)</td>
               <td className="text-quiet">
-                단일 HTTPS 엔드포인트로 요청/응답과 스트리밍을 모두 처리해요. 방화벽과 리버스
-                프록시 환경에서 안정적이에요.
+                단일 HTTPS 엔드포인트로 요청/응답과 스트리밍을 처리해요. 방화벽과 리버스 프록시
+                환경에서 안정적이에요.
               </td>
               <td className="whitespace-nowrap">
                 <Badge size="xs" color="success" variant="filled">
@@ -1015,7 +1378,7 @@ function BuildMcpDoc() {
               </td>
             </tr>
             <tr>
-              <td className="font-medium text-normal">SSE</td>
+              <td className="font-medium text-normal">SSE (sse)</td>
               <td className="text-quiet">
                 기존 Server-Sent Events 기반 원격 MCP 서버를 호환 연결할 때 사용해요.
               </td>
@@ -1025,19 +1388,26 @@ function BuildMcpDoc() {
                 </Badge>
               </td>
             </tr>
+            <tr>
+              <td className="font-medium text-normal">로컬 실행 (stdio)</td>
+              <td className="text-quiet">
+                내 PC 전용 프로세스라 원격 Cowork 서버에서는 실행하지 않고 진단 안내로만 표시해요.
+              </td>
+              <td className="whitespace-nowrap">
+                <Badge size="xs" color="warning" variant="filled">
+                  무시 · 안내
+                </Badge>
+              </td>
+            </tr>
           </tbody>
         </Table>
       </section>
 
       <section id="sec-tool-cache" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>2. listTools() 캐시 · 새로고침 정책</DocSectionHeading>
-        <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          별도 주기 크론을 돌리지 않고, 이벤트 기반 집계와 지연(Lazy Stale) 자동 보정으로
-          컨텍스트 토큰 추정치를 최신으로 유지해요.
-        </p>
+        <DocSectionHeading>3. listTools() 캐시 · 새로고침 정책</DocSectionHeading>
         <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13px]">
           <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-            <span className="font-medium text-normal">등록 · 수정 · 연결 테스트</span>
+            <span className="font-medium text-normal">동기화 · 연결 테스트</span>
             <span className="text-quiet">
               <DocInlineCode>listTools()</DocInlineCode> 결과를 즉시 집계해 캐시해요.
             </span>
@@ -1064,7 +1434,7 @@ function BuildMcpDoc() {
       </section>
 
       <section id="sec-permissions" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>3. 에이전트 권한 모드</DocSectionHeading>
+        <DocSectionHeading>4. 에이전트 권한 모드</DocSectionHeading>
         <Table size="m" layout="fixed">
           <thead>
             <tr>
@@ -1108,32 +1478,258 @@ function BuildMcpDoc() {
   );
 }
 
+function SecretSafetyDoc() {
+  const gitignoreSample = [
+    "# 환경 변수 · 비밀키 파일",
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "secrets/",
+    "",
+    "# 로컬 에이전트 연결 · 임시 스킬 링크",
+    ".mcp.json",
+    ".claude/skills/",
+    ".cursor/skills/",
+    ".codex/skills/",
+  ].join("\n");
+
+  return (
+    <div className="flex flex-col gap-10">
+      <section id="sec-never-commit" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>1. 절대 Git에 올리면 안 되는 것</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          한 번 Git에 올라간 글자는 나중에 파일을 지워도 커밋 기록에 남아요. 푸시하기 전에 아래
+          항목이 섞여 있지 않은지 꼭 눈으로 확인해요.
+        </p>
+
+        <Table size="m" layout="fixed">
+          <thead>
+            <tr>
+              <th scope="col" className="w-[190px]">금지 항목</th>
+              <th scope="col">예시</th>
+              <th scope="col" className="w-[180px]">대신 둘 곳</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="font-medium text-normal">환경 변수 파일</td>
+              <td className="font-mono text-[12px] text-quiet">.env, .env.local</td>
+              <td className="text-quiet">배포 서버 환경 변수</td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">Git 토큰 (PAT)</td>
+              <td className="font-mono text-[12px] text-quiet">ghp_*, glpat-*</td>
+              <td className="text-quiet">/builder/sources 암호화 저장</td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">API · 클라우드 키</td>
+              <td className="font-mono text-[12px] text-quiet">sk-*, AKIA*, *.json 키</td>
+              <td className="text-quiet">서버 시크릿 저장소</td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">비밀번호 · 개인키</td>
+              <td className="font-mono text-[12px] text-quiet">DB 암호, *.pem, id_rsa</td>
+              <td className="text-quiet">OS 키체인 · 비밀번호 관리자</td>
+            </tr>
+            <tr>
+              <td className="font-medium text-normal">고객 · 직원 개인정보</td>
+              <td className="text-quiet">실제 전화번호 · 주민번호 · 이메일</td>
+              <td className="text-quiet">가짜 예시(example.org) 사용</td>
+            </tr>
+          </tbody>
+        </Table>
+      </section>
+
+      <section id="sec-gitignore" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>2. 복사해서 쓰는 .gitignore 예시</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          프로젝트 맨 위 폴더의 <DocInlineCode>.gitignore</DocInlineCode> 파일에 아래 내용을
+          넣어 두면 실수로 커밋하는 일을 대부분 막아 줘요.
+        </p>
+        <DocCodeBlock
+          header=".gitignore"
+          code={gitignoreSample}
+          copyMessage=".gitignore 예시를 복사했어요."
+        />
+        <DocCalloutLine tone="info" icon="info">
+          팀과 공용 원격 MCP 주소를 나누기 위해 <DocInlineCode>.mcp.json</DocInlineCode>을
+          커밋하는 경우에는, 안에 비밀 헤더나 토큰 문자열이 전혀 없는지 꼭 먼저 확인해 주세요.
+        </DocCalloutLine>
+      </section>
+
+      <section id="sec-auto-block" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>3. Cowork 자동 비밀키 감지 · 진단 확인</DocSectionHeading>
+        <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13.5px]">
+          <div className="py-3 flex items-start gap-2.5">
+            <Icon
+              name="shield-lock"
+              variant="duotone"
+              size={16}
+              className="text-success-on-quiet shrink-0 mt-0.5"
+            />
+            <span className="text-normal">
+              동기화할 때 모든 스킬 본문·참고 파일·MCP 헤더를 자동 스캔해 비밀키 패턴이 보이면{" "}
+              <strong className="font-semibold">해당 항목 반영을 즉시 차단</strong>해요.
+            </span>
+          </div>
+          <div className="py-3 flex items-start gap-2.5">
+            <Icon
+              name="lock"
+              variant="duotone"
+              size={16}
+              className="text-success-on-quiet shrink-0 mt-0.5"
+            />
+            <span className="text-normal">
+              비밀키 <strong className="font-semibold">원문은 DB · 로그 · 화면 어디에도 남기지 않아요.</strong>{" "}
+              오직 파일 경로와 경고 코드(<DocInlineCode>SECRET_DETECTED</DocInlineCode>)만
+              기록해요.
+            </span>
+          </div>
+          <div className="py-3 flex items-start gap-2.5">
+            <Icon
+              name="search"
+              variant="duotone"
+              size={16}
+              className="text-info-on-quiet shrink-0 mt-0.5"
+            />
+            <span className="text-normal">
+              <Link to="/builder/plugins" className="underline font-medium text-normal">
+                내 플러그인
+              </Link>
+              에서 경고 배지가 붙은 플러그인을 눌러{" "}
+              <DocInlineCode>/builder/plugins/$slug</DocInlineCode>의{" "}
+              <strong className="font-semibold">진단 · 경고</strong> 탭을 확인하세요.
+            </span>
+          </div>
+        </div>
+
+        <DocCalloutLine tone="warning" icon="warning">
+          이미 Git에 올려 버린 키는 파일만 수정해서 지워도 안전하지 않아요. 반드시{" "}
+          <strong className="font-semibold text-normal">발급한 서비스에서 즉시 폐기하고 새 키로 교체</strong>
+          해 주세요.
+        </DocCalloutLine>
+      </section>
+    </div>
+  );
+}
+
 function ReferenceDoc({ mcpUrl }: { mcpUrl: string }) {
-  const endpoints = [
+  const activeEndpoints = [
     {
       method: "POST",
       path: mcpUrl,
       desc: "Remote MCP (Streamable HTTP · OAuth 2.1 / Bearer PAT)",
     },
     {
-      method: "POST",
-      path: "/api/v1/catalog/items/:itemType/:slug/revisions",
-      desc: "가이드·스킬·플러그인 스냅샷 publish (CAS 보관)",
-    },
-    {
       method: "GET",
-      path: "/api/v1/catalog/items/:itemType/:slug/revisions",
-      desc: "발행된 스냅샷 버전 이력 조회",
-    },
-    {
-      method: "GET",
-      path: "/api/v1/catalog/official/status",
-      desc: "공식 카탈로그 URL 구독 상태 조회 (토큰 없음)",
+      path: "/api/v1/builder/sources",
+      desc: "Git 연결(1:N) + 공개 URL/인덱스 소스 통합 조회 (apps.publish / apps.approve)",
     },
     {
       method: "POST",
-      path: "/api/v1/catalog/official/sync",
-      desc: "공식 카탈로그 수동 동기화",
+      path: "/api/v1/builder/sources/connections/verify",
+      desc: "Git 호스팅 주소·읽기 전용 토큰 실시간 검증 (apps.approve)",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/connections",
+      desc: "다중 Git 연결 생성 + 웹훅 시크릿 1회 발급 (apps.approve)",
+    },
+    {
+      method: "PATCH",
+      path: "/api/v1/builder/sources/connections/:id",
+      desc: "연결 수정 (Base URL 변경 시 새 토큰 필수)",
+    },
+    {
+      method: "DELETE",
+      path: "/api/v1/builder/sources/connections/:id",
+      desc: "연결 소프트 삭제 (기존 플러그인은 무중단 경고)",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/connections/:id/rotate-webhook",
+      desc: "웹훅 시크릿 재발급",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/connections/:id/scan",
+      desc: "규격 파일 보유 후보 저장소 스캔",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/connections/:id/repos",
+      desc: "후보 저장소 등록",
+    },
+    {
+      method: "PATCH",
+      path: "/api/v1/builder/sources/connections/:id/repos/:repoId",
+      desc: "저장소 활성화/비활성화 (활성화 시 즉시 동기화)",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/connections/:id/repos/:repoId/sync",
+      desc: "개별 저장소 지금 동기화",
+    },
+    {
+      method: "DELETE",
+      path: "/api/v1/builder/sources/connections/:id/repos/:repoId",
+      desc: "추적 저장소 제거",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/public",
+      desc: "공개 URL 1줄 추가 또는 공개 인덱스 레포 구독 (무토큰)",
+    },
+    {
+      method: "PATCH",
+      path: "/api/v1/builder/sources/public/:slug",
+      desc: "공개 소스 설정 수정",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/builder/sources/public/:slug/sync",
+      desc: "공개 소스 지금 동기화",
+    },
+    {
+      method: "DELETE",
+      path: "/api/v1/builder/sources/public/:slug",
+      desc: "공개 소스 제거",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/webhooks/git/:connectionId",
+      desc: "선택형 Git 웹훅 수신 (HMAC-SHA256 / GitLab Token)",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/plugins/:slug/sync",
+      desc: "개별 플러그인 지금 동기화 (apps.approve)",
+    },
+    {
+      method: "PATCH",
+      path: "/api/v1/plugins/:slug/sidebar-default",
+      desc: "팀 기본 사이드바 노출·순서 변경 (apps.approve)",
+    },
+    {
+      method: "PUT",
+      path: "/api/v1/plugins/sidebar-default/order",
+      desc: "팀 기본 사이드바 일괄 순서 저장 (apps.approve)",
+    },
+    {
+      method: "PUT",
+      path: "/api/v1/plugins/sidebar-prefs",
+      desc: "개인 사이드바 숨김·순서 덮어쓰기 저장",
+    },
+    {
+      method: "DELETE",
+      path: "/api/v1/plugins/sidebar-prefs/:slug",
+      desc: "개인 사이드바 항목 초기화 (팀 기본값 복귀)",
+    },
+    {
+      method: "DELETE",
+      path: "/api/v1/plugins/sidebar-prefs",
+      desc: "개인 사이드바 설정 전체 초기화",
     },
     {
       method: "GET",
@@ -1147,11 +1743,6 @@ function ReferenceDoc({ mcpUrl }: { mcpUrl: string }) {
     },
     {
       method: "POST",
-      path: "/api/v1/builder/plugins/:slug/test-mcp",
-      desc: "원격 MCP 연결 테스트 및 listTools() 집계",
-    },
-    {
-      method: "POST",
       path: "/api/v1/plugins/:slug/refresh-mcp-tools",
       desc: "MCP 도구 캐시 수동 새로고침",
     },
@@ -1162,10 +1753,27 @@ function ReferenceDoc({ mcpUrl }: { mcpUrl: string }) {
     },
   ] as const;
 
+  const retiredEndpoints = [
+    { method: "POST", path: "/api/v1/apps" },
+    { method: "PATCH", path: "/api/v1/apps/:slug" },
+    { method: "PATCH", path: "/api/v1/plugins/:slug" },
+    { method: "PUT / DELETE", path: "/api/v1/plugins/:slug/skill/file" },
+    { method: "POST", path: "/api/v1/catalog/items" },
+    { method: "PATCH", path: "/api/v1/catalog/items/:itemType/:slug" },
+    { method: "POST", path: "/api/v1/catalog/items/:itemType/:slug/revisions" },
+  ] as const;
+
+  const badgeColorFor = (method: string) => {
+    if (method === "GET") return "success";
+    if (method === "DELETE") return "danger";
+    if (method === "PATCH" || method === "PUT") return "warning";
+    return "info";
+  };
+
   return (
     <div className="flex flex-col gap-10">
       <section id="sec-endpoints" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>1. 전체 HTTP · MCP 엔드포인트</DocSectionHeading>
+        <DocSectionHeading>1. 현재 활성 HTTP · MCP · 웹훅 엔드포인트</DocSectionHeading>
         <Table size="m" layout="fixed">
           <thead>
             <tr>
@@ -1175,12 +1783,12 @@ function ReferenceDoc({ mcpUrl }: { mcpUrl: string }) {
             </tr>
           </thead>
           <tbody>
-            {endpoints.map((ep) => (
+            {activeEndpoints.map((ep) => (
               <tr key={`${ep.method}-${ep.path}`}>
                 <td className="whitespace-nowrap">
                   <Badge
                     size="xs"
-                    color={ep.method === "GET" ? "success" : "info"}
+                    color={badgeColorFor(ep.method)}
                     variant="filled"
                     className="font-mono"
                   >
@@ -1195,18 +1803,52 @@ function ReferenceDoc({ mcpUrl }: { mcpUrl: string }) {
         </Table>
       </section>
 
-      <section id="sec-official-catalog" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>2. 공식 카탈로그 구독 설정</DocSectionHeading>
+      <section id="sec-retired-endpoints" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>2. 폐지된 수동 쓰기 API (410 Gone)</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          환경 변수 <DocInlineCode>COWORK_OFFICIAL_CATALOG_URL</DocInlineCode>에 공식 카탈로그
-          주소 1곳을 지정하면 별도 토큰 없이 구독해요. 비워 두거나 일시적으로 연결할 수 없어도
-          서버 부팅에는 영향이 없어요.
+          Git 단일 원본(SSoT) 원칙에 따라 아래 수동 생성·수정·스냅샷 업로드 API는 모두{" "}
+          <DocInlineCode>410 Gone</DocInlineCode> (<DocInlineCode>PLUGIN_SOURCE_GIT_ONLY</DocInlineCode>)
+          을 반환해요. 대신{" "}
+          <Link to="/builder/sources" className="underline text-normal font-medium">
+            /builder/sources
+          </Link>
+          에서 Git 저장소를 연결해 주세요.
         </p>
-        <DocCodeBlock
-          header=".env"
-          code="COWORK_OFFICIAL_CATALOG_URL=https://catalog.example.org/official/index.json"
-          copyMessage="환경 변수 예시를 복사했어요."
-        />
+        <Table size="m" layout="fixed">
+          <thead>
+            <tr>
+              <th scope="col" className="w-[115px] whitespace-nowrap">메서드</th>
+              <th scope="col">폐지 경로</th>
+              <th scope="col" className="w-[120px] whitespace-nowrap">응답</th>
+            </tr>
+          </thead>
+          <tbody>
+            {retiredEndpoints.map((ep) => (
+              <tr key={`${ep.method}-${ep.path}`}>
+                <td className="font-mono text-[12px] text-quiet whitespace-nowrap">{ep.method}</td>
+                <td className="font-mono text-[12px] text-quiet break-all line-through">
+                  {ep.path}
+                </td>
+                <td className="whitespace-nowrap">
+                  <Badge size="xs" color="neutral" variant="filled" className="font-mono">
+                    410 Gone
+                  </Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </section>
+
+      <section id="sec-public-index" className="flex flex-col gap-3 scroll-mt-8">
+        <DocSectionHeading>3. 공개 URL · 공개 인덱스 레포 구독</DocSectionHeading>
+        <p className="text-[14px] leading-[1.65] text-quiet m-0">
+          별도 중앙 크롤러 서버나 토큰 없이, 각 Cowork 인스턴스가 공개{" "}
+          <DocInlineCode>http(s)</DocInlineCode> Git 저장소를 SSRF 가드 통과 후 직접 읽어 와요.
+          저장소 루트의 <DocInlineCode>.cowork-plugin/marketplace.json</DocInlineCode>을{" "}
+          <DocInlineCode>source_kind = &quot;index&quot;</DocInlineCode>로 구독할 수 있어요.
+          대상 저장소에도 <DocInlineCode>.cowork-plugin/plugin.json</DocInlineCode>이 있어야 해요.
+        </p>
       </section>
     </div>
   );
@@ -1248,8 +1890,8 @@ function OAuthScopesDoc() {
         <DocSectionHeading>2. 최소 권한 · 보안 원칙</DocSectionHeading>
         <DocCalloutLine tone="info" icon="shield-lock">
           원문 비밀키(<DocInlineCode>ghp_*</DocInlineCode>, API 키 등)는 MCP 텍스트 응답으로
-          LLM 컨텍스트에 노출하지 않아요. 외부 서비스 호출은 플러그인 서버 대행 또는 OS 키체인
-          로그인으로 처리해 주세요.
+          LLM 컨텍스트에 노출하지 않아요. Git 연결에는 읽기 전용 토큰만 쓰고, 외부 서비스 호출은
+          플러그인 서버 대행 또는 OS 키체인 로그인으로 처리해 주세요.
         </DocCalloutLine>
       </section>
     </div>

@@ -16,6 +16,8 @@ import type {
   BrowseRemoteReposResult,
   DiscoveredAppAsset,
   DiscoveredGuideAsset,
+  DiscoveredLogoFile,
+  DiscoveredManifestFile,
   DiscoveredOntologyFile,
   DiscoveredSkillAsset,
   FetchedGitRepoAssets,
@@ -24,7 +26,9 @@ import type {
   GitVerifyResult,
   RemoteGitRepositoryItem,
   RemoteHeadCheckResult,
+  ScannedRepoCandidate,
 } from "../domain/git-connection/git-host.client.port";
+import type { DetectedManifestEntry } from "../domain/git-connection/plugin-diagnostic";
 
 @Injectable()
 export class GitHostClientImpl implements GitHostClientPort {
@@ -32,6 +36,23 @@ export class GitHostClientImpl implements GitHostClientPort {
   private static readonly REQUEST_TIMEOUT_MS = 12_000;
   private static readonly CLONE_TIMEOUT_MS = 60_000;
   private static readonly MAX_SKILL_FILE_BYTES = 10 * 1024 * 1024;
+  private static readonly MAX_LOGO_BYTES = 4 * 1024 * 1024;
+  private static readonly LOGO_MIME_BY_EXT: Readonly<Record<string, string>> = {
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+  };
+  private static readonly AUTO_LOGO_FILES = [
+    "logo.png",
+    "logo.svg",
+    "logo.webp",
+    "logo.jpg",
+    "logo.jpeg",
+    "logo.gif",
+  ] as const;
   private static readonly ALWAYS_BLOCKED_METADATA_HOSTS = new Set([
     "169.254.169.254",
     "metadata.google.internal",
@@ -93,6 +114,48 @@ export class GitHostClientImpl implements GitHostClientPort {
       items: filtered,
       hasMore: rawItems.length >= perPage,
     };
+  }
+
+  /**
+   * 연결된 호스팅의 저장소 목록을 순회하며 표준 규격 파일(.claude-plugin/*, marketplace.json,
+   * cowork-plugin.json, cowork-app.json, coop-app.json, .mcp.json, .agents/skills/*, skills/*)이
+   * 하나라도 감지된 저장소만 후보로 반환합니다.
+   */
+  async scanRepositoryCandidates(
+    params: GitConnectionAuthParams & { maxRepos?: number },
+  ): Promise<{ scannedCount: number; candidates: ScannedRepoCandidate[] }> {
+    const maxRepos = Math.min(Math.max(1, params.maxRepos ?? 60), 120);
+    const collected: RemoteGitRepositoryItem[] = [];
+    let page = 1;
+
+    while (collected.length < maxRepos) {
+      const batch = await this.listRepositories({
+        ...params,
+        page,
+        perPage: Math.min(50, maxRepos - collected.length),
+      });
+      if (batch.items.length === 0) break;
+      collected.push(...batch.items);
+      if (!batch.hasMore) break;
+      page++;
+    }
+
+    const candidates: ScannedRepoCandidate[] = [];
+    const seen = new Set<string>();
+    const limited = collected.slice(0, maxRepos);
+
+    for (const repo of limited) {
+      const key = repo.repoFullName.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const detectedManifests = await GitHostClientImpl.detectManifestsViaApi(params, repo);
+      if (detectedManifests.length > 0) {
+        candidates.push({ repo, detectedManifests });
+      }
+    }
+
+    return { scannedCount: limited.length, candidates };
   }
 
   async checkLatestCommit(
@@ -212,19 +275,64 @@ export class GitHostClientImpl implements GitHostClientPort {
         { cwd: targetDir, timeout: 10_000 },
       );
       const commitSha = shaOut.trim();
-
-      const skills = GitHostClientImpl.discoverSkills(targetDir);
-      const guides = GitHostClientImpl.discoverGuides(targetDir);
-      const apps = GitHostClientImpl.discoverApps(targetDir);
-      const ontologyFiles = GitHostClientImpl.discoverOntologyFiles(targetDir);
-
-      return { commitSha, skills, guides, apps, ontologyFiles };
+      return GitHostClientImpl.collectRepoAssetsFromDir(targetDir, commitSha);
     } catch (err) {
       const rawMsg = err instanceof Error ? err.message : String(err);
       const redacted = params.token ? rawMsg.split(params.token).join("***") : rawMsg;
       // 보안 가드: 원본 예외 객체에 Git 인증 토큰이 남을 수 있으므로 마스킹된 메시지만 새로 던진다.
       // eslint-disable-next-line preserve-caught-error
       throw new Error(`저장소(${params.repoFullName}) 동기화 클론 실패: ${redacted}`);
+    } finally {
+      fs.rmSync(targetDir, { recursive: true, force: true });
+    }
+  }
+
+  /**
+   * 공개 Git 저장소를 SSRF 가드 통과 후 인증 헤더(토큰) 없이 얕은 클론해 표준 규격 자산을 추출합니다.
+   */
+  async fetchPublicRepositoryAssets(params: {
+    repoUrl: string;
+    branch?: string;
+  }): Promise<FetchedGitRepoAssets> {
+    const safeUrl = parseAndValidatePublicUrl(params.repoUrl);
+    await assertPublicHttpTarget(safeUrl);
+
+    const branch = params.branch?.trim() || "";
+    if (branch.startsWith("-")) {
+      throw new Error("유효하지 않은 Git 브랜치 이름입니다.");
+    }
+
+    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
+    fs.mkdirSync(workdirRoot, { recursive: true });
+    const safeSlug = safeUrl.pathname.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 48) || "public";
+    const targetDir = path.join(
+      workdirRoot,
+      `pub-${safeSlug}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+    );
+
+    const cloneArgs = branch
+      ? ["clone", "--depth", "1", "--branch", branch, "--single-branch", "--", safeUrl.toString(), targetDir]
+      : ["clone", "--depth", "1", "--single-branch", "--", safeUrl.toString(), targetDir];
+
+    try {
+      await GitHostClientImpl.execFileAsync("git", cloneArgs, {
+        timeout: GitHostClientImpl.CLONE_TIMEOUT_MS,
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+        },
+      });
+
+      const { stdout: shaOut } = await GitHostClientImpl.execFileAsync(
+        "git",
+        ["rev-parse", "HEAD"],
+        { cwd: targetDir, timeout: 10_000 },
+      );
+      return GitHostClientImpl.collectRepoAssetsFromDir(targetDir, shaOut.trim());
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // eslint-disable-next-line preserve-caught-error
+      throw new Error(`공개 저장소(${safeUrl.origin}${safeUrl.pathname}) 클론 실패: ${msg}`);
     } finally {
       fs.rmSync(targetDir, { recursive: true, force: true });
     }
@@ -609,49 +717,265 @@ export class GitHostClientImpl implements GitHostClientPort {
     return null;
   }
 
-  private static discoverSkills(repoRoot: string): DiscoveredSkillAsset[] {
-    const roots = ["skills", ".agents/skills"];
-    const found: DiscoveredSkillAsset[] = [];
-    const seenSlugs = new Set<string>();
+  private static async detectManifestsViaApi(
+    params: GitConnectionAuthParams,
+    repo: RemoteGitRepositoryItem,
+  ): Promise<DetectedManifestEntry[]> {
+    const branch = encodeURIComponent(repo.defaultBranch || "main");
+    let treePaths: string[] = [];
 
-    for (const relRoot of roots) {
-      const baseDir = path.join(repoRoot, relRoot);
-      if (!fs.existsSync(baseDir) || !fs.statSync(baseDir).isDirectory()) continue;
-
-      for (const entry of fs.readdirSync(baseDir, { withFileTypes: true })) {
-        if (!entry.isDirectory()) continue;
-        const slug = entry.name.trim().toLowerCase();
-        if (seenSlugs.has(slug)) continue;
-
-        const skillDir = path.join(baseDir, entry.name);
-        const skillMdPath = path.join(skillDir, "SKILL.md");
-        if (!fs.existsSync(skillMdPath) || !fs.statSync(skillMdPath).isFile()) continue;
-
-        seenSlugs.add(slug);
-        const rawSkillMd = fs.readFileSync(skillMdPath, "utf8");
-        const relFiles = GitHostClientImpl.listFilesRecursive(skillDir).filter(
-          (rel) => rel !== "SKILL.md" && rel !== ".source-meta.json",
+    try {
+      if (params.provider === "github") {
+        const res = await GitHostClientImpl.requestJson(
+          `${params.baseUrl}/repos/${repo.repoFullName}/git/trees/${branch}?recursive=1`,
+          params,
         );
-
-        const files: DiscoveredSkillAsset["files"] = [];
-        for (const relPath of relFiles.slice(0, 200)) {
-          const full = path.join(skillDir, relPath);
-          const stat = fs.statSync(full);
-          if (stat.size > GitHostClientImpl.MAX_SKILL_FILE_BYTES) continue;
-          files.push({
-            relPath,
-            buffer: fs.readFileSync(full),
-            executable: Boolean(stat.mode & 0o111),
-          });
+        if (res.ok && res.data && typeof res.data === "object") {
+          const tree = (res.data as Record<string, unknown>).tree;
+          if (Array.isArray(tree)) {
+            treePaths = tree
+              .map((entry) =>
+                entry && typeof entry === "object"
+                  ? String((entry as Record<string, unknown>).path ?? "")
+                  : "",
+              )
+              .filter(Boolean);
+          }
         }
+      } else if (params.provider === "gitlab") {
+        const res = await GitHostClientImpl.requestJson(
+          `${params.baseUrl}/api/v4/projects/${encodeURIComponent(repo.repoFullName)}/repository/tree?ref=${branch}&recursive=true&per_page=100`,
+          params,
+        );
+        if (res.ok && Array.isArray(res.data)) {
+          treePaths = res.data
+            .map((entry) =>
+              entry && typeof entry === "object"
+                ? String((entry as Record<string, unknown>).path ?? "")
+                : "",
+            )
+            .filter(Boolean);
+        }
+      } else {
+        const res = await GitHostClientImpl.requestJson(
+          `${params.baseUrl}/api/v1/repos/${repo.repoFullName}/git/trees/${branch}?recursive=1`,
+          params,
+        );
+        if (res.ok && res.data && typeof res.data === "object") {
+          const tree = (res.data as Record<string, unknown>).tree;
+          if (Array.isArray(tree)) {
+            treePaths = tree
+              .map((entry) =>
+                entry && typeof entry === "object"
+                  ? String((entry as Record<string, unknown>).path ?? "")
+                  : "",
+              )
+              .filter(Boolean);
+          }
+        }
+      }
+    } catch {
+      // 개별 저장소 트리 조회 실패(빈 저장소 등)가 전체 스캔을 중단시키지 않도록 무시합니다.
+      return [];
+    }
 
-        found.push({
-          slug,
-          sourcePath: `${relRoot}/${entry.name}/SKILL.md`,
-          rawSkillMd,
-          files,
+    return GitHostClientImpl.classifyManifestPaths(treePaths);
+  }
+
+  private static classifyManifestPaths(paths: ReadonlyArray<string>): DetectedManifestEntry[] {
+    const found: DetectedManifestEntry[] = [];
+    const seen = new Set<string>();
+    const add = (kind: DetectedManifestEntry["kind"], relPath: string) => {
+      const key = `${kind}:${relPath}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      found.push({ kind, path: relPath });
+    };
+
+    for (const raw of paths) {
+      const p = raw.replace(/\\/g, "/").replace(/^\.\//, "");
+      if (p.includes("node_modules/") || p.startsWith(".git/")) continue;
+      if (p === ".cowork-plugin/marketplace.json") {
+        add("marketplace", p);
+      } else if (
+        p === ".cowork-plugin/plugin.json" ||
+        p.endsWith("/.cowork-plugin/plugin.json")
+      ) {
+        add("plugin", p);
+      }
+    }
+
+    return found.slice(0, 60);
+  }
+
+  private static collectRepoAssetsFromDir(
+    repoRoot: string,
+    commitSha: string,
+  ): FetchedGitRepoAssets {
+    const allRelFiles = GitHostClientImpl.listFilesRecursive(repoRoot);
+    const detectedManifests = GitHostClientImpl.classifyManifestPaths(allRelFiles);
+
+    const readIfExists = (relPath: string): DiscoveredManifestFile | null => {
+      const full = path.join(repoRoot, relPath);
+      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return null;
+      const stat = fs.statSync(full);
+      if (stat.size > 2 * 1024 * 1024) return null;
+      return { path: relPath, content: fs.readFileSync(full, "utf8") };
+    };
+
+    const marketplaceJson = readIfExists(".cowork-plugin/marketplace.json");
+    const pluginJsonFiles: DiscoveredManifestFile[] = [];
+    const mcpJsonFiles: DiscoveredManifestFile[] = [];
+    const logoFiles: DiscoveredLogoFile[] = [];
+    const seenLogoPaths = new Set<string>();
+    const repoRealRoot = fs.realpathSync(repoRoot);
+    const repoRealPrefix = repoRealRoot.endsWith(path.sep)
+      ? repoRealRoot
+      : `${repoRealRoot}${path.sep}`;
+
+    const collectLogoIfSafe = (relPath: string) => {
+      const normalized = relPath.replace(/\\/g, "/").replace(/^\.\//, "");
+      if (
+        !normalized ||
+        seenLogoPaths.has(normalized) ||
+        normalized.startsWith("/") ||
+        normalized.includes("\0")
+      ) {
+        return;
+      }
+      const ext = path.extname(normalized).toLowerCase();
+      const mimeType = GitHostClientImpl.LOGO_MIME_BY_EXT[ext];
+      if (!mimeType) return;
+
+      const candidate = path.resolve(repoRoot, normalized);
+      if (!candidate.startsWith(`${path.resolve(repoRoot)}${path.sep}`)) return;
+      if (!fs.existsSync(candidate)) return;
+
+      // 심볼릭 링크를 통한 저장소 외부 파일 읽기를 차단합니다.
+      let realTarget: string;
+      try {
+        realTarget = fs.realpathSync(candidate);
+      } catch {
+        return;
+      }
+      if (!realTarget.startsWith(repoRealPrefix)) return;
+
+      const stat = fs.statSync(realTarget);
+      if (!stat.isFile() || stat.size === 0 || stat.size > GitHostClientImpl.MAX_LOGO_BYTES) {
+        return;
+      }
+      seenLogoPaths.add(normalized);
+      logoFiles.push({
+        path: normalized,
+        buffer: fs.readFileSync(realTarget),
+        mimeType,
+      });
+    };
+
+    for (const rel of allRelFiles) {
+      if (rel === ".cowork-plugin/plugin.json" || rel.endsWith("/.cowork-plugin/plugin.json")) {
+        const entry = readIfExists(rel);
+        if (entry) {
+          pluginJsonFiles.push(entry);
+          const pluginBaseDir = rel === ".cowork-plugin/plugin.json"
+            ? "."
+            : rel.slice(0, -("/.cowork-plugin/plugin.json".length));
+          const autoPrefix =
+            pluginBaseDir === "." ? ".cowork-plugin" : `${pluginBaseDir}/.cowork-plugin`;
+          for (const autoName of GitHostClientImpl.AUTO_LOGO_FILES) {
+            collectLogoIfSafe(`${autoPrefix}/${autoName}`);
+          }
+          try {
+            const parsed = JSON.parse(entry.content) as Record<string, unknown>;
+            const rawLogo =
+              typeof parsed.logo === "string"
+                ? parsed.logo.trim()
+                : typeof parsed.icon === "string"
+                  ? parsed.icon.trim()
+                  : typeof parsed.iconUrl === "string"
+                    ? parsed.iconUrl.trim()
+                    : "";
+            if (rawLogo && !/^https?:\/\//i.test(rawLogo)) {
+              const joined =
+                pluginBaseDir === "."
+                  ? rawLogo
+                  : path.posix.normalize(path.posix.join(pluginBaseDir, rawLogo));
+              const normalizedJoined = path.posix.normalize(joined).replace(/^\.\//, "");
+              if (!normalizedJoined.startsWith("../") && normalizedJoined !== "..") {
+                collectLogoIfSafe(normalizedJoined);
+              }
+            }
+          } catch {
+            // 손상된 JSON은 도메인 파서가 진단 경고로 보고합니다.
+          }
+        }
+      } else if (rel === ".mcp.json" || rel.endsWith("/.mcp.json")) {
+        const entry = readIfExists(rel);
+        if (entry) mcpJsonFiles.push(entry);
+      }
+    }
+
+    const skills = GitHostClientImpl.discoverSkillsRecursive(repoRoot, allRelFiles);
+    const guides = GitHostClientImpl.discoverGuides(repoRoot);
+    const apps = GitHostClientImpl.discoverApps(repoRoot);
+    const ontologyFiles = GitHostClientImpl.discoverOntologyFiles(repoRoot);
+
+    return {
+      commitSha,
+      skills,
+      guides,
+      apps,
+      ontologyFiles,
+      marketplaceJson,
+      pluginJsonFiles,
+      mcpJsonFiles,
+      logoFiles,
+      detectedManifests,
+    };
+  }
+
+  private static discoverSkillsRecursive(
+    repoRoot: string,
+    allRelFiles: ReadonlyArray<string>,
+  ): DiscoveredSkillAsset[] {
+    const found: DiscoveredSkillAsset[] = [];
+    const seenSourcePaths = new Set<string>();
+
+    for (const rel of allRelFiles) {
+      const match = /^(.*?(?:\.agents\/skills|skills)\/([^/]+))\/SKILL\.md$/.exec(rel);
+      if (!match || !match[1] || !match[2]) continue;
+      if (seenSourcePaths.has(rel)) continue;
+      seenSourcePaths.add(rel);
+
+      const skillRelDir = match[1];
+      const slug = match[2].trim().toLowerCase();
+      const skillDir = path.join(repoRoot, skillRelDir);
+      const skillMdPath = path.join(repoRoot, rel);
+      if (!fs.existsSync(skillMdPath) || !fs.statSync(skillMdPath).isFile()) continue;
+
+      const rawSkillMd = fs.readFileSync(skillMdPath, "utf8");
+      const relFiles = GitHostClientImpl.listFilesRecursive(skillDir).filter(
+        (f) => f !== "SKILL.md" && f !== ".source-meta.json",
+      );
+
+      const files: DiscoveredSkillAsset["files"] = [];
+      for (const relPath of relFiles.slice(0, 200)) {
+        const full = path.join(skillDir, relPath);
+        const stat = fs.statSync(full);
+        if (stat.size > GitHostClientImpl.MAX_SKILL_FILE_BYTES) continue;
+        files.push({
+          relPath,
+          buffer: fs.readFileSync(full),
+          executable: Boolean(stat.mode & 0o111),
         });
       }
+
+      found.push({
+        slug,
+        sourcePath: rel,
+        rawSkillMd,
+        files,
+      });
     }
 
     return found;

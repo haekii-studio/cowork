@@ -273,17 +273,16 @@ export function PhoneBar({
 
               <Link
                 to="/plugins"
-                search={{ tab: "browse" }}
                 className="cowork-phone-more-item"
                 role="menuitem"
                 onClick={() => setMoreOpen(false)}
               >
                 <Icon
-                  name="compass"
+                  name="widget-4"
                   size={18}
                   className="text-quiet shrink-0"
                 />
-                <span className="flex-1 min-w-0 truncate">플러그인 둘러보기</span>
+                <span className="flex-1 min-w-0 truncate">플러그인</span>
                 <Icon
                   name="chevron-right"
                   size={15}

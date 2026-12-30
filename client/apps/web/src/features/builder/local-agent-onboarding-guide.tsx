@@ -82,7 +82,6 @@ export function LocalAgentOnboardingGuide({
       }),
     [cleanOrigin, branding.name, effectiveAlias],
   );
-  const publishSample = `POST ${cleanOrigin}/api/v1/catalog/items/skill/<slug>/revisions`;
   const activeToolLabel =
     AGENT_TABS.find((tab) => tab.id === agentTool)?.label ?? "Claude Code";
 
@@ -303,32 +302,43 @@ export function LocalAgentOnboardingGuide({
         </DocCalloutLine>
       </DocTimelineStep>
 
-      {/* 4단계: 연결 확인 · 배포 흐름 */}
+      {/* 4단계: 연결 확인 · Git 동기화 흐름 */}
       <DocTimelineStep
         id="sec-verify"
         step={4}
-        title="연결 확인 · 단일 publish 배포 흐름"
-        description="Cowork 코어는 외부 Git을 알지 않아요. 수정 원본은 로컬·Git에 두고, 배포 스냅샷만 올려요."
+        title="연결 확인 · Git 동기화 흐름"
+        description="플러그인 원본은 Git 저장소에만 두고, Cowork가 5분 자동 폴링·웹훅·지금 동기화로 읽어 와요."
         isLast
       >
         <DocFlowDiagram
-          ariaLabel="로컬·Git 원본에서 Cowork 스냅샷 허브로 배포하는 파이프라인"
+          ariaLabel="Git 저장소에서 Cowork로 자동 동기화되는 파이프라인"
           steps={[
-            { title: "로컬 · Git 원본", subtitle: "SKILL.md · references/*" },
-            { title: "MCP · CI publish", subtitle: "버전 스냅샷 업로드" },
+            { title: "1. Git 저장소 푸시", subtitle: ".cowork-plugin/plugin.json" },
+            { title: "2. 자동 동기화", subtitle: "5분 폴링 · 웹훅 · 지금 동기화" },
             {
-              title: "Cowork 스냅샷 허브",
-              subtitle: "CAS 보관 · 팀/에이전트 배포",
+              title: "3. Cowork 반영",
+              subtitle: "로고 변환 · 비밀키 차단 · 재승인",
               accent: "info",
             },
           ]}
         />
 
-        <DocCodeBlock
-          header="스냅샷 publish 엔드포인트"
-          code={publishSample}
-          copyMessage="publish 엔드포인트를 복사했어요."
-        />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-field border border-surface bg-surface-lowered/40 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[11.5px] text-quiet m-0">Git 호스팅 · 공개 저장소 연결 화면</p>
+            <p className="font-mono text-[13px] text-normal m-0 mt-0.5 truncate">
+              {`${cleanOrigin}/builder/sources`}
+            </p>
+          </div>
+          <Button
+            variant="outlined"
+            size="xs"
+            render={<Link to="/builder/sources" />}
+            className="shrink-0 self-start sm:self-center"
+          >
+            소스 연결 열기
+          </Button>
+        </div>
 
         <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface text-[13px]">
           <div className="py-3 flex items-start gap-2.5">
@@ -352,7 +362,8 @@ export function LocalAgentOnboardingGuide({
             />
             <span className="text-normal">
               <DocInlineCode>.gitignore</DocInlineCode>에{" "}
-              <DocInlineCode>.mcp.json</DocInlineCode> 포함 및 원문 토큰 미커밋 여부를 점검해요.
+              <DocInlineCode>.env</DocInlineCode> · <DocInlineCode>.mcp.json</DocInlineCode> 포함
+              및 실제 비밀키 미커밋 여부를 점검해요.
             </span>
           </div>
           <div className="py-3 flex items-start gap-2.5">

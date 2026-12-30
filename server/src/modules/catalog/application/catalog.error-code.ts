@@ -101,4 +101,10 @@ export const CatalogErrorCode = {
     httpStatus: 401,
     defaultMessage: "Git 웹훅 서명이 올바르지 않습니다.",
   },
+  PLUGIN_SOURCE_GIT_ONLY: {
+    code: "PLUGIN_SOURCE_GIT_ONLY",
+    httpStatus: 410,
+    defaultMessage:
+      "플러그인 생성·수정은 Git 저장소 동기화로만 가능합니다. /builder/sources에서 저장소를 연결해 주세요.",
+  },
 } as const satisfies Record<string, ErrorCode>;

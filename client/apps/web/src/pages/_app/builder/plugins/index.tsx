@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Button, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Badge, Button, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import {
   BuilderMobileHeader,
-  CreatePluginDialog,
+  countDiagnosticsBySeverity,
+  formatShortSha,
   getBuilderCapabilitySummary,
   getBuilderPluginStatus,
   getBuilderSourceSubtitle,
@@ -14,70 +15,40 @@ import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { PluginSummaryView } from "@/shared/api/types";
-import { hasPermission } from "@/shared/lib/permissions";
+import { canViewBuilderSources, hasPermission } from "@/shared/lib/permissions";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
-import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
 type SortMode = "recent" | "name";
 
 export const Route = createFileRoute("/_app/builder/plugins/")({
-  validateSearch: (search: Record<string, unknown>): { create?: boolean } => ({
-    create:
-      search.create === true || search.create === "1" || search.create === "true"
-        ? true
-        : undefined,
-  }),
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.plugins({ tab: "browse", source: "all", capability: "all" }),
-      queryFn: () => coworkApi.plugins.list({ tab: "browse", source: "all", capability: "all" }),
+      queryKey: coworkQueryKeys.plugins({ source: "all", capability: "all" }),
+      queryFn: () => coworkApi.plugins.list({ source: "all", capability: "all" }),
     }),
   component: BuilderPluginsPage,
 });
 
 function BuilderPluginsPage() {
-  const search = Route.useSearch();
-  const navigate = useNavigate();
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const { setTopbarMeta } = useWorkspaceShell();
   const queryClient = useQueryClient();
   const toast = useToast();
 
   const isAdmin = hasPermission(user, "apps.approve");
-  const canWriteKnowledge = hasPermission(user, "knowledge.write");
-  const canCreateApp = isAdmin;
-  const canCreateCatalog = true;
+  const canViewSources = canViewBuilderSources(user);
 
   const [queryInput, setQueryInput] = useState("");
   const debouncedQuery = useDebouncedValue(queryInput.trim().toLowerCase(), 150);
   const [sortMode, setSortMode] = useState<SortMode>("recent");
-  const [createOpen, setCreateOpen] = useState(false);
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<PluginSummaryView | null>(null);
-
-  const skipSearchClearRef = useRef(false);
-  const isCreateDialogOpen = createOpen || Boolean(search.create);
-
-  const handleCloseCreate = (options?: { navigating?: boolean }) => {
-    if (options?.navigating) {
-      skipSearchClearRef.current = true;
-      setCreateOpen(false);
-      return;
-    }
-    const skipSearchClear = skipSearchClearRef.current;
-    skipSearchClearRef.current = false;
-    setCreateOpen(false);
-    if (!skipSearchClear && search.create) {
-      void navigate({ to: "/builder/plugins", search: {}, replace: true });
-    }
-  };
 
   useEffect(() => {
     setTopbarMeta({
-      crumbs: [{ label: "에이전틱 빌더", to: "/builder" }, { label: "내 플러그인" }],
+      crumbs: [{ label: "에이전틱 빌더", to: "/builder" }, { label: "플러그인" }],
     });
     return () => setTopbarMeta(null);
   }, [setTopbarMeta]);
@@ -102,8 +73,8 @@ function BuilderPluginsPage() {
   }, [openMenuKey]);
 
   const pluginsQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ tab: "browse", source: "all", capability: "all" }),
-    queryFn: () => coworkApi.plugins.list({ tab: "browse", source: "all", capability: "all" }),
+    queryKey: coworkQueryKeys.plugins({ source: "all", capability: "all" }),
+    queryFn: () => coworkApi.plugins.list({ source: "all", capability: "all" }),
   });
 
   const invalidateAll = () =>
@@ -111,8 +82,28 @@ function BuilderPluginsPage() {
       queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
       queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
       queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
-      queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.builderSources }),
     ]);
+
+  const syncMutation = useMutation({
+    mutationFn: (plugin: PluginSummaryView) =>
+      coworkApi.plugins.sync(plugin.slug, plugin.itemType),
+    onSuccess: (res, plugin) => {
+      void invalidateAll();
+      setOpenMenuKey(null);
+      const shortSha = formatShortSha(res.commitSha);
+      toast.show({
+        title: `'${plugin.title}' 동기화를 완료했어요${shortSha ? ` (${shortSha})` : ""}.`,
+        color: res.warnings && res.warnings.length > 0 ? "warning" : "success",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "동기화에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
 
   const uninstallMutation = useMutation({
     mutationFn: (plugin: PluginSummaryView) =>
@@ -130,30 +121,11 @@ function BuilderPluginsPage() {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (plugin: PluginSummaryView) =>
-      plugin.itemType === "app"
-        ? coworkApi.apps.remove(plugin.slug)
-        : coworkApi.catalog.remove(plugin.itemType, plugin.slug),
-    onSuccess: (_res, plugin) => {
-      void invalidateAll();
-      setDeleteTarget(null);
-      toast.show({ title: `'${plugin.title}' 플러그인을 삭제했어요.`, color: "neutral" });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "삭제에 실패했어요.",
-        color: "danger",
-      });
-    },
-  });
-
   const filteredPlugins = useMemo(() => {
     const items = pluginsQuery.data?.items ?? [];
     const matched = debouncedQuery
       ? items.filter((item) => {
-          const hay =
-            `${item.title} ${item.slug} ${item.description} ${item.tags.join(" ")}`.toLowerCase();
+          const hay = `${item.title} ${item.slug} ${item.description} ${item.sourceRepoFullName ?? ""} ${item.tags.join(" ")}`.toLowerCase();
           return hay.includes(debouncedQuery);
         })
       : items;
@@ -173,19 +145,25 @@ function BuilderPluginsPage() {
       <BuilderMobileHeader />
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="max-w-[700px] mx-auto px-4 md:px-6 py-6 md:py-8 pb-24 md:pb-12 flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0">
-              내 플러그인
-            </h1>
-            {!(allCount === 0 && !pluginsQuery.isLoading && !pluginsQuery.isError) ? (
+        <div className="max-w-[780px] mx-auto px-4 md:px-6 py-6 md:py-8 pb-24 md:pb-12 flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0">
+                플러그인 진단
+              </h1>
+              <p className="text-[12.5px] text-quiet m-0 mt-1">
+                모든 플러그인은 연결된 Git 저장소에서 읽기 전용으로 동기화됩니다. 생성·수정은 원본 저장소에서 진행해 주세요.
+              </p>
+            </div>
+            {canViewSources ? (
               <Button
-                color="brand"
+                variant="outlined"
                 size="m"
-                className="!rounded-full shrink-0"
-                onClick={() => setCreateOpen(true)}
+                render={<Link to="/builder/sources" />}
+                start={<Icon name="git-branch" size={14} />}
+                className="shrink-0"
               >
-                + 새 플러그인
+                소스 연결
               </Button>
             ) : null}
           </div>
@@ -199,8 +177,8 @@ function BuilderPluginsPage() {
                   size="m"
                   value={queryInput}
                   onChange={(e) => setQueryInput(e.target.value)}
-                  placeholder="내 플러그인 검색..."
-                  aria-label="내 플러그인 검색"
+                  placeholder="플러그인 이름 · 저장소 검색..."
+                  aria-label="플러그인 검색"
                   className="!rounded-full"
                   start={<Icon name="search" size={16} className="text-quiet" />}
                   end={
@@ -228,17 +206,11 @@ function BuilderPluginsPage() {
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
                   className="!rounded-full"
                 >
-                  <option value="recent">최근 수정순</option>
+                  <option value="recent">최근 동기화순</option>
                   <option value="name">이름순</option>
                 </Select>
               </div>
             </div>
-          ) : null}
-
-          {!canCreateApp ? (
-            <p className="text-[12px] text-quiet m-0 -mt-2">
-              앱 · 화면 등록은 관리자 권한이 필요해요. MCP 커넥터와 스킬은 초안으로 만들 수 있습니다.
-            </p>
           ) : null}
 
           {pluginsQuery.isLoading ? (
@@ -254,17 +226,23 @@ function BuilderPluginsPage() {
           ) : allCount === 0 ? (
             <CoworkEmptyState
               kind="empty"
-              title="아직 등록된 플러그인이 없어요"
-              description="앱 화면, 원격 MCP 커넥터, 또는 스킬을 만들어 팀과 함께 써 보세요."
+              title="아직 동기화된 플러그인이 없어요"
+              description={
+                canViewSources
+                  ? "소스 연결에서 GitHub · GitLab · Gitea 저장소 또는 공개 URL을 연결하면 여기에 표시돼요."
+                  : "관리자가 Git 저장소를 연결하고 동기화하면 이곳에 표시됩니다."
+              }
               actions={
-                <Button
-                  color="brand"
-                  size="m"
-                  className="!rounded-full"
-                  onClick={() => setCreateOpen(true)}
-                >
-                  + 첫 플러그인 만들기
-                </Button>
+                canViewSources ? (
+                  <Button
+                    color="brand"
+                    size="m"
+                    render={<Link to="/builder/sources" />}
+                    start={<Icon name="git-branch" size={14} />}
+                  >
+                    소스 연결로 이동
+                  </Button>
+                ) : undefined
               }
             />
           ) : filteredPlugins.length === 0 ? (
@@ -284,6 +262,14 @@ function BuilderPluginsPage() {
                 const statusMeta = getBuilderPluginStatus(plugin);
                 const rowKey = `${plugin.itemType}:${plugin.slug}`;
                 const menuOpen = openMenuKey === rowKey;
+                const shortSha = formatShortSha(plugin.sourceCommitSha);
+                const diagCounts = countDiagnosticsBySeverity(plugin.sourceDiagnostics);
+                const warningTotal = diagCounts.error + diagCounts.warning;
+                const hasGitSource = Boolean(
+    plugin.sourceRepoId || plugin.sourceConnectionId || plugin.sourcePublicSlug,
+  );
+                const syncingThis =
+                  syncMutation.isPending && syncMutation.variables?.canonicalKey === plugin.canonicalKey;
 
                 return (
                   <div
@@ -293,7 +279,7 @@ function BuilderPluginsPage() {
                     <Link
                       to="/builder/plugins/$slug"
                       params={{ slug: plugin.slug }}
-                      search={{ itemType: plugin.itemType, tab: "components" }}
+                      search={{ itemType: plugin.itemType, tab: "overview" }}
                       className="flex items-center gap-3 min-w-0 flex-1"
                     >
                       <PluginIconTile
@@ -306,16 +292,34 @@ function BuilderPluginsPage() {
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-normal truncate group-hover:underline m-0">
-                          {plugin.title}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <p className="text-[13.5px] font-semibold text-normal truncate group-hover:underline m-0">
+                            {plugin.title}
+                          </p>
+                          {warningTotal > 0 ? (
+                            <Badge
+                              color={diagCounts.error > 0 ? "danger" : "warning"}
+                              variant="filled"
+                              size="xs"
+                              className="tabular-nums shrink-0"
+                            >
+                              경고 {warningTotal}
+                            </Badge>
+                          ) : null}
+                          {plugin.sourceDisconnected ? (
+                            <Badge color="warning" variant="outlined" size="xs" className="shrink-0">
+                              원본 끊김
+                            </Badge>
+                          ) : null}
+                        </div>
                         <p className="text-[12px] font-mono text-quiet truncate m-0 mt-0.5">
-                          {getBuilderSourceSubtitle(plugin)}
+                          {plugin.sourceRepoFullName ?? getBuilderSourceSubtitle(plugin)}
+                          {shortSha ? ` · ${shortSha}` : ""}
                         </p>
                       </div>
                     </Link>
 
-                    <div className="flex items-center gap-4 shrink-0">
+                    <div className="flex items-center gap-3 shrink-0">
                       <span className="text-[12px] text-quiet hidden sm:inline">
                         {getBuilderCapabilitySummary(plugin)}
                       </span>
@@ -328,6 +332,20 @@ function BuilderPluginsPage() {
                         />
                         {statusMeta.label}
                       </span>
+
+                      {isAdmin && hasGitSource ? (
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          loading={syncingThis}
+                          aria-label={`${plugin.title} 지금 동기화`}
+                          title="지금 동기화"
+                          className="!w-7 !h-7 !p-0 text-quiet hover:text-normal"
+                          onClick={() => syncMutation.mutate(plugin)}
+                        >
+                          <Icon name="refresh" size={14} />
+                        </Button>
+                      ) : null}
 
                       <div className="relative" data-builder-row-menu="">
                         <Button
@@ -351,14 +369,25 @@ function BuilderPluginsPage() {
                             <Link
                               to="/builder/plugins/$slug"
                               params={{ slug: plugin.slug }}
-                              search={{ itemType: plugin.itemType, tab: "components" }}
+                              search={{ itemType: plugin.itemType, tab: "overview" }}
                               role="menuitem"
                               className="cowork-menu-item"
                               onClick={() => setOpenMenuKey(null)}
                             >
-                              <Icon name="sliders" size={15} className="text-quiet" />
-                              <span>상세 설정</span>
+                              <Icon name="info" size={15} className="text-quiet" />
+                              <span>진단 상세</span>
                             </Link>
+                            {isAdmin && hasGitSource ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="cowork-menu-item"
+                                onClick={() => syncMutation.mutate(plugin)}
+                              >
+                                <Icon name="refresh" size={15} className="text-quiet" />
+                                <span>지금 동기화</span>
+                              </button>
+                            ) : null}
                             <Link
                               to="/builder/tester"
                               search={{ slug: plugin.slug, itemType: plugin.itemType }}
@@ -394,21 +423,6 @@ function BuilderPluginsPage() {
                                 </button>
                               </>
                             ) : null}
-                            {(plugin.itemType === "app" ? isAdmin : canWriteKnowledge) ? (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                data-danger=""
-                                className="cowork-menu-item"
-                                onClick={() => {
-                                  setOpenMenuKey(null);
-                                  setDeleteTarget(plugin);
-                                }}
-                              >
-                                <Icon name="trash" size={15} />
-                                <span>삭제</span>
-                              </button>
-                            ) : null}
                           </div>
                         ) : null}
                       </div>
@@ -420,26 +434,6 @@ function BuilderPluginsPage() {
           )}
         </div>
       </div>
-
-      <CreatePluginDialog
-        open={isCreateDialogOpen}
-        canCreateApp={canCreateApp}
-        canCreateCatalog={canCreateCatalog}
-        onClose={handleCloseCreate}
-      />
-
-      <DestructiveConfirmDialog
-        open={deleteTarget !== null}
-        title={deleteTarget ? `'${deleteTarget.title}' 플러그인을 삭제할까요?` : "플러그인 삭제"}
-        description="목록에서 제거되며, 원본 Git 저장소에 파일이 남아 있으면 다음 동기화 때 다시 감지될 수 있습니다."
-        confirmWord="삭제"
-        confirmLabel="플러그인 삭제"
-        busy={deleteMutation.isPending}
-        onConfirm={() => {
-          if (deleteTarget) deleteMutation.mutate(deleteTarget);
-        }}
-        onClose={() => setDeleteTarget(null)}
-      />
     </div>
   );
 }

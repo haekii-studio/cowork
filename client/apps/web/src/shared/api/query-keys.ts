@@ -76,6 +76,7 @@ export const coworkQueryKeys = {
   ) => ["plugins", "skill-entry-file", slug, skillSlug, itemType ?? "auto", path] as const,
   builderTools: (slug: string, itemType?: CatalogItemType | "core") =>
     ["builder", "tools", slug, itemType ?? "auto"] as const,
+  builderSources: ["builder", "sources"] as const,
   adminNavApps: ["admin", "apps"] as const,
   oauthGrants: ["oauth", "grants"] as const,
   notifications: (unreadOnly = false, limit = 80) =>

@@ -502,6 +502,19 @@ export const gitConnectionRepos = pgTable(
     defaultBranch: text("default_branch").notNull().default("main"),
     isPrivate: boolean("is_private").notNull().default(true),
     enabled: boolean("enabled").notNull().default(true),
+    activationState: text("activation_state")
+      .notNull()
+      .default("active")
+      .$type<"candidate" | "active" | "disabled">(),
+    pluginCount: integer("plugin_count").notNull().default(0),
+    detectedManifestsJson: jsonb("detected_manifests_json")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
+    diagnosticsJson: jsonb("diagnostics_json")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
     lastEtag: text("last_etag"),
     lastSyncedCommit: text("last_synced_commit"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
@@ -523,6 +536,7 @@ export const gitConnectionRepos = pgTable(
       sql`lower(${t.repoFullName})`,
     ),
     index("idx_git_connection_repos_enabled").on(t.connectionId, t.enabled),
+    index("idx_git_connection_repos_activation_state").on(t.connectionId, t.activationState),
   ],
 );
 
@@ -537,7 +551,18 @@ export const feedSources = pgTable(
     paths: text("paths").array().notNull(),
     productEntityKey: text("product_entity_key"),
     visibility: text("visibility").notNull().default("public").$type<"public" | "org_private">(),
+    sourceKind: text("source_kind").notNull().default("repo").$type<"repo" | "index">(),
     enabled: boolean("enabled").notNull().default(true),
+    lastEtag: text("last_etag"),
+    pollIntervalSeconds: integer("poll_interval_seconds").notNull().default(300),
+    diagnosticsJson: jsonb("diagnostics_json")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
+    subscribedEntriesJson: jsonb("subscribed_entries_json")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
     lastSyncedCommit: text("last_synced_commit"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     lastSyncStatus: text("last_sync_status")
@@ -577,6 +602,12 @@ export const catalogItems = pgTable(
       onDelete: "set null",
     }),
     sourcePath: text("source_path"),
+    sourceCommitSha: text("source_commit_sha"),
+    sourceLastSyncedAt: timestamp("source_last_synced_at", { withTimezone: true }),
+    sourceDiagnosticsJson: jsonb("source_diagnostics_json")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
     sourceOrigin: text("source_origin")
       .notNull()
       .default("org")
@@ -1443,6 +1474,8 @@ export const appInstallations = pgTable(
     scope: text("scope").notNull().$type<"org" | "personal">(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
     pinned: boolean("pinned").notNull().default(false),
+    sidebarVisible: boolean("sidebar_visible").notNull().default(true),
+    sidebarOrder: integer("sidebar_order").notNull().default(100),
     installedAt: timestamp("installed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -1455,6 +1488,25 @@ export const appInstallations = pgTable(
     index("idx_app_installations_user_id")
       .on(t.userId)
       .where(sql`${t.userId} IS NOT NULL`),
+  ],
+);
+
+export const userPluginSidebarPrefs = pgTable(
+  "user_plugin_sidebar_prefs",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    hidden: boolean("hidden"),
+    position: integer("position"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.catalogItemId] }),
+    index("idx_user_plugin_sidebar_prefs_item").on(t.catalogItemId),
   ],
 );
 

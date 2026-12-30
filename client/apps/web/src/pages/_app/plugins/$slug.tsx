@@ -29,7 +29,6 @@ import {
   summarizeSkillsRequires,
   type InstallPluginDialogResult,
   type PluginDetailTab,
-  type PluginDetailWithBundle,
 } from "@/features/plugins";
 import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
@@ -38,6 +37,7 @@ import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
   CatalogItemType,
   PluginAgentBindingsView,
+  PluginDetailView,
   PluginPermissionMode,
 } from "@/shared/api/types";
 import { APP_BROWSER_PERMISSION_LIST } from "@/shared/lib/app-browser-permissions";
@@ -83,12 +83,25 @@ function hidePopoverById(id: string) {
   }
 }
 
+function parseSearchText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
 export const Route = createFileRoute("/_app/plugins/$slug")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { tab?: PluginDetailTab; itemType?: CatalogItemType } => ({
+  ): {
+    tab?: PluginDetailTab;
+    itemType?: CatalogItemType;
+    skill?: string;
+    dir?: string;
+    path?: string;
+  } => ({
     tab: parseDetailTab(search.tab),
     itemType: parseItemType(search.itemType),
+    skill: parseSearchText(search.skill),
+    dir: parseSearchText(search.dir),
+    path: parseSearchText(search.path),
   }),
   loaderDeps: ({ search }) => ({ itemType: search.itemType }),
   loader: ({ context, params, deps }) =>
@@ -107,13 +120,16 @@ export const Route = createFileRoute("/_app/plugins/$slug")({
 
 function PluginDetailRoute() {
   const { slug } = Route.useParams();
-  const { tab, itemType } = Route.useSearch();
+  const { tab, itemType, skill, dir, path } = Route.useSearch();
   return (
     <PluginDetailContent
       key={`${slug}:${itemType ?? "auto"}`}
       slug={slug}
       requestedTab={tab}
       itemType={itemType}
+      skillParam={skill}
+      dirParam={dir}
+      pathParam={path}
     />
   );
 }
@@ -122,10 +138,16 @@ function PluginDetailContent({
   slug,
   requestedTab,
   itemType,
+  skillParam,
+  dirParam,
+  pathParam,
 }: {
   slug: string;
   requestedTab?: PluginDetailTab;
   itemType?: CatalogItemType;
+  skillParam?: string;
+  dirParam?: string;
+  pathParam?: string;
 }) {
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = hasPermission(user, "apps.approve");
@@ -157,7 +179,7 @@ function PluginDetailContent({
     enabled: detailQuery.isSuccess,
   });
 
-  const plugin = detailQuery.data as PluginDetailWithBundle | undefined;
+  const plugin: PluginDetailView | undefined = detailQuery.data;
   const resolvedItemType = plugin?.itemType ?? itemType;
 
   const capabilityFlags = useMemo(
@@ -422,6 +444,9 @@ function PluginDetailContent({
       search: {
         tab: next === "overview" ? undefined : next,
         itemType,
+        skill: next === "skill" ? skillParam : undefined,
+        dir: next === "skill" ? dirParam : undefined,
+        path: next === "skill" ? pathParam : undefined,
       },
       replace: true,
     });
@@ -508,7 +533,7 @@ function PluginDetailContent({
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-surface">
-      <div className="max-w-[1040px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5">
+      <div className="max-w-[780px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5">
         <div>
           <Link
             to="/plugins"
@@ -636,12 +661,12 @@ function PluginDetailContent({
                     <Link
                       to="/builder/plugins/$slug"
                       params={{ slug: plugin.slug }}
-                      search={{ itemType: plugin.itemType, tab: "components" }}
+                      search={{ itemType: plugin.itemType, tab: "overview" }}
                       className="flex items-center gap-2.5 px-2.5 py-2 rounded-field text-[13px] text-normal hover:bg-surface-hover transition-colors"
                       onClick={() => hidePopoverById(headerMenuId)}
                     >
                       <Icon name="settings" size={15} className="text-quiet" />
-                      <span>빌더에서 편집</span>
+                      <span>빌더 진단 보기</span>
                     </Link>
                     {plugin.adminUrl && isAdmin ? (
                       <Link
@@ -1081,7 +1106,7 @@ function PluginDetailContent({
                           <Link
                             to="/builder/plugins/$slug"
                             params={{ slug: plugin.slug }}
-                            search={{ itemType: plugin.itemType, tab: "components" }}
+                            search={{ itemType: plugin.itemType, tab: "detected" }}
                           />
                         }
                       >
@@ -1322,7 +1347,7 @@ function PluginDetailContent({
                         <Link
                           to="/builder/plugins/$slug"
                           params={{ slug: plugin.slug }}
-                          search={{ itemType: plugin.itemType, tab: "auth" }}
+                          search={{ itemType: plugin.itemType, tab: "overview" }}
                         />
                       }
                     >
@@ -1351,7 +1376,22 @@ function PluginDetailContent({
                         }
                       : null
                   }
-                  onCopyInstallPrompt={copyInstallPrompt}
+                  selectedSkillSlug={skillParam}
+                  currentDir={dirParam}
+                  activeFilePath={pathParam}
+                  onNavigate={(next) => {
+                    void navigate({
+                      to: "/plugins/$slug",
+                      params: { slug },
+                      search: {
+                        tab: "skill",
+                        itemType,
+                        skill: next.skill,
+                        dir: next.dir,
+                        path: next.path,
+                      },
+                    });
+                  }}
                 />
               </div>
             ) : null}
@@ -1547,7 +1587,7 @@ function PluginDetailContent({
                           <Link
                             to="/builder/plugins/$slug"
                             params={{ slug: plugin.slug }}
-                            search={{ itemType: plugin.itemType, tab: "components" }}
+                            search={{ itemType: plugin.itemType, tab: "detected" }}
                           />
                         }
                       >
@@ -1703,7 +1743,7 @@ function PluginDetailContent({
                         <Link
                           to="/builder/plugins/$slug"
                           params={{ slug: plugin.slug }}
-                          search={{ itemType: plugin.itemType, tab: "auth" }}
+                          search={{ itemType: plugin.itemType, tab: "overview" }}
                         />
                       }
                     >
@@ -1784,7 +1824,7 @@ function PluginDetailContent({
                   <Link
                     to="/builder/plugins/$slug"
                     params={{ slug: plugin.slug }}
-                    search={{ itemType: plugin.itemType, tab: "components" }}
+                    search={{ itemType: plugin.itemType, tab: "detected" }}
                   />
                 }
               >

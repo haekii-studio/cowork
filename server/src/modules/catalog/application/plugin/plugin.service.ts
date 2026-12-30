@@ -73,6 +73,14 @@ import type {
   UpdatePluginRequest,
   UpsertPluginSkillFileRequest,
 } from "./plugin.requests";
+import {
+  FEED_SOURCE_REPOSITORY_TOKEN,
+  type FeedSourceRepository,
+} from "../../domain/feed-source/feed-source.repository";
+import {
+  GIT_CONNECTION_REPOSITORY_TOKEN,
+  type GitConnectionRepository,
+} from "../../domain/git-connection/git-connection.repository";
 import type {
   InstalledPluginResultView,
   PluginAccountSummaryView,
@@ -80,6 +88,8 @@ import type {
   PluginConnectionSummaryView,
   PluginDetailView,
   PluginListView,
+  PluginSidebarDefaultView,
+  PluginSidebarMutationResultView,
   PluginSkillFilesView,
   PluginSummaryView,
   RefreshPluginMcpToolsView,
@@ -125,7 +135,151 @@ export class PluginService {
     @Optional()
     @Inject(REMOTE_MCP_INSPECTOR_TOKEN)
     private readonly mcpInspector?: RemoteMcpInspectorPort,
+    @Optional()
+    @Inject(GIT_CONNECTION_REPOSITORY_TOKEN)
+    private readonly gitConnectionRepo?: GitConnectionRepository,
+    @Optional()
+    @Inject(FEED_SOURCE_REPOSITORY_TOKEN)
+    private readonly feedSourceRepo?: FeedSourceRepository,
   ) {}
+
+  async updateSidebarDefault(
+    principal: AuthPrincipal,
+    slug: string,
+    body: { visible?: boolean; order?: number },
+  ): Promise<PluginSidebarDefaultView> {
+    const now = this.clock.now();
+    const result = await this.tx.inWriteTx(async () => {
+      const resolved = await this.resolveItemAndManifest(slug);
+      if (!resolved) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      const { item } = resolved;
+      let install = await this.appRepo.findInstallation({
+        catalogItemId: item.id,
+        scope: "org",
+        userId: null,
+      });
+      if (!install) {
+        install = AppInstallation.create({
+          id: crypto.randomUUID(),
+          catalogItemId: item.id,
+          scope: "org",
+          userId: null,
+          pinned: false,
+          sidebarVisible: body.visible ?? true,
+          sidebarOrder: body.order ?? 100,
+          now,
+        });
+      } else {
+        install.updateSidebarDefault({ visible: body.visible, order: body.order });
+      }
+      await this.appRepo.saveInstallation(install);
+      return {
+        slug: item.slug,
+        teamSidebarVisible: install.sidebarVisible,
+        teamSidebarOrder: install.sidebarOrder,
+      };
+    });
+
+    await this.auditFacade.record({
+      actorUserId: principal.userId,
+      appSlug: result.slug,
+      action: "plugin.sidebar_default_updated",
+      targetType: "plugin",
+      metadata: {
+        visible: result.teamSidebarVisible,
+        order: result.teamSidebarOrder,
+      },
+    });
+    return result;
+  }
+
+  async reorderSidebarDefaults(
+    principal: AuthPrincipal,
+    items: ReadonlyArray<{ slug: string; visible: boolean; order: number }>,
+  ): Promise<PluginSidebarMutationResultView> {
+    const now = this.clock.now();
+    const updatedCount = await this.tx.inWriteTx(async () => {
+      let count = 0;
+      for (const entry of items) {
+        const resolved = await this.resolveItemAndManifest(entry.slug);
+        if (!resolved) continue;
+        let install = await this.appRepo.findInstallation({
+          catalogItemId: resolved.item.id,
+          scope: "org",
+          userId: null,
+        });
+        if (!install) {
+          install = AppInstallation.create({
+            id: crypto.randomUUID(),
+            catalogItemId: resolved.item.id,
+            scope: "org",
+            userId: null,
+            pinned: false,
+            sidebarVisible: entry.visible,
+            sidebarOrder: entry.order,
+            now,
+          });
+        } else {
+          install.updateSidebarDefault({ visible: entry.visible, order: entry.order });
+        }
+        await this.appRepo.saveInstallation(install);
+        count++;
+      }
+      return count;
+    });
+
+    await this.auditFacade.record({
+      actorUserId: principal.userId,
+      action: "plugin.sidebar_default_reordered",
+      targetType: "plugin",
+      metadata: { updatedCount },
+    });
+    return { updatedCount };
+  }
+
+  async updateSidebarPrefs(
+    principal: AuthPrincipal,
+    items: ReadonlyArray<{ slug: string; hidden?: boolean | null; position?: number | null }>,
+  ): Promise<PluginSidebarMutationResultView> {
+    const now = this.clock.now();
+    const updatedCount = await this.tx.inWriteTx(async () => {
+      const prefs: Array<{
+        catalogItemId: string;
+        hidden?: boolean | null;
+        position?: number | null;
+      }> = [];
+      for (const entry of items) {
+        const resolved = await this.resolveItemAndManifest(entry.slug);
+        if (!resolved) continue;
+        prefs.push({
+          catalogItemId: resolved.item.id,
+          hidden: entry.hidden,
+          position: entry.position,
+        });
+      }
+      if (prefs.length > 0) {
+        await this.appRepo.upsertSidebarPrefs(principal.userId, prefs, now);
+      }
+      return prefs.length;
+    });
+    return { updatedCount };
+  }
+
+  async resetSidebarPref(principal: AuthPrincipal, slug: string): Promise<void> {
+    await this.tx.inWriteTx(async () => {
+      const resolved = await this.resolveItemAndManifest(slug);
+      if (!resolved) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      await this.appRepo.deleteSidebarPref(principal.userId, resolved.item.id);
+    });
+  }
+
+  async resetSidebarPrefs(principal: AuthPrincipal): Promise<void> {
+    await this.tx.inWriteTx(() => this.appRepo.deleteAllSidebarPrefs(principal.userId));
+  }
 
   async listPlugins(principal: AuthPrincipal, query: ListPluginsQuery): Promise<PluginListView> {
     const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
@@ -138,7 +292,9 @@ export class PluginService {
       favorites,
       skillFileItemIds,
       bundleMemberships,
+      sidebarPrefs,
       packageData,
+      sourceMetaMap,
     ] = await this.tx.inReadTx(async () => {
       const base = await Promise.all([
         this.itemRepo.listAllActive(),
@@ -147,10 +303,14 @@ export class PluginService {
         this.appRepo.listFavoritesForUser(principal.userId),
         this.catalogQuery.listItemIdsWithSkillFiles(),
         this.catalogQuery.listActiveBundleMemberships(),
+        this.appRepo.listSidebarPrefsForUser(principal.userId),
       ]);
       const itemIds = base[0].map((item) => item.id);
-      const pkg = await this.loadPackageMaps(itemIds);
-      return [...base, pkg] as const;
+      const [pkg, srcMap] = await Promise.all([
+        this.loadPackageMaps(itemIds),
+        this.loadSourceMetaMap(base[0]),
+      ]);
+      return [...base, pkg, srcMap] as const;
     });
 
     const itemById = new Map<string, CatalogItem>();
@@ -161,8 +321,13 @@ export class PluginService {
     for (const rec of appRecords) {
       manifestByItemId.set(rec.item.id, rec.manifest);
     }
+    const orgInstallByItemId = new Map<string, AppInstallation>();
+    for (const inst of orgInstalls) {
+      orgInstallByItemId.set(inst.catalogItemId, inst);
+    }
     const orgInstalledSet = new Set(orgInstalls.map((i) => i.catalogItemId));
     const favSet = new Set(favorites.map((f) => f.catalogItemId));
+    const sidebarPrefByItemId = new Map(sidebarPrefs.map((p) => [p.catalogItemId, p]));
     const hasSkillFileSet = new Set(skillFileItemIds);
     const bundledMemberIdSet = new Set<string>();
     const memberIdsByBundleId = new Map<string, string[]>();
@@ -223,6 +388,9 @@ export class PluginService {
         manifest,
         storedServers: packageData.mcpServersByItemId.get(item.id) ?? [],
       });
+      const orgInstall = orgInstallByItemId.get(item.id) ?? null;
+      const pref = sidebarPrefByItemId.get(item.id) ?? null;
+      const sourceMeta = sourceMetaMap.get(item.id);
       accessibleEntries.push({
         summary: PluginService.toSummaryView(
           item,
@@ -233,6 +401,17 @@ export class PluginService {
           memberCount,
           skills,
           mcpServers,
+          {
+            sourceRepoFullName: sourceMeta?.sourceRepoFullName ?? null,
+            sourceWebUrl: sourceMeta?.sourceWebUrl ?? null,
+            sourceBranch: sourceMeta?.sourceBranch ?? null,
+            sourceConnectionId: sourceMeta?.sourceConnectionId ?? null,
+            sourcePublicSlug: sourceMeta?.sourcePublicSlug ?? null,
+            teamSidebarVisible: orgInstall?.sidebarVisible ?? true,
+            teamSidebarOrder: orgInstall?.sidebarOrder ?? 100,
+            sidebarHiddenByUser: pref?.hidden ?? null,
+            sidebarPositionByUser: pref?.position ?? null,
+          },
         ),
         isBundledChild,
       });
@@ -286,35 +465,42 @@ export class PluginService {
     const {
       item,
       manifest,
-      orgInstalled,
+      orgInstall,
       favorited,
+      sidebarPref,
       catalogDetail,
       skillFileItemIds,
       packageData,
+      sourceMeta,
     } = await this.tx.inReadTx(async () => {
       const resolved = await this.resolveItemAndManifest(slug, itemType);
       if (!resolved) {
         throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
       }
-      const [install, favorites, detail, memberSkillFileIds, pkg] = await Promise.all([
-        this.appRepo.findInstallation({
-          catalogItemId: resolved.item.id,
-          scope: "org",
-          userId: null,
-        }),
-        this.appRepo.listFavoritesForUser(principal.userId),
-        this.catalogQuery.findDetailByCanonicalKey(resolved.item.canonicalKey),
-        this.fetchSkillFileItemIdSet(resolved.item.itemType),
-        this.loadPackageMaps([resolved.item.id]),
-      ]);
+      const [install, favorites, sidebarPrefs, detail, memberSkillFileIds, pkg, srcMap] =
+        await Promise.all([
+          this.appRepo.findInstallation({
+            catalogItemId: resolved.item.id,
+            scope: "org",
+            userId: null,
+          }),
+          this.appRepo.listFavoritesForUser(principal.userId),
+          this.appRepo.listSidebarPrefsForUser(principal.userId),
+          this.catalogQuery.findDetailByCanonicalKey(resolved.item.canonicalKey),
+          this.fetchSkillFileItemIdSet(resolved.item.itemType),
+          this.loadPackageMaps([resolved.item.id]),
+          this.loadSourceMetaMap([resolved.item]),
+        ]);
       return {
         item: resolved.item,
         manifest: resolved.manifest,
-        orgInstalled: install !== null,
+        orgInstall: install,
         favorited: favorites.some((f) => f.catalogItemId === resolved.item.id),
+        sidebarPref: sidebarPrefs.find((p) => p.catalogItemId === resolved.item.id) ?? null,
         catalogDetail: detail,
         skillFileItemIds: memberSkillFileIds,
         packageData: pkg,
+        sourceMeta: srcMap.get(resolved.item.id) ?? null,
       };
     });
 
@@ -336,13 +522,24 @@ export class PluginService {
     return PluginService.toDetailView(
       item,
       manifest,
-      orgInstalled,
+      orgInstall !== null,
       favorited,
       catalogDetail,
       connectedAgents,
       creator,
       skillFileItemIds,
       packageData,
+      {
+        sourceRepoFullName: sourceMeta?.sourceRepoFullName ?? null,
+        sourceWebUrl: sourceMeta?.sourceWebUrl ?? null,
+        sourceBranch: sourceMeta?.sourceBranch ?? null,
+        sourceConnectionId: sourceMeta?.sourceConnectionId ?? null,
+        sourcePublicSlug: sourceMeta?.sourcePublicSlug ?? null,
+        teamSidebarVisible: orgInstall?.sidebarVisible ?? true,
+        teamSidebarOrder: orgInstall?.sidebarOrder ?? 100,
+        sidebarHiddenByUser: sidebarPref?.hidden ?? null,
+        sidebarPositionByUser: sidebarPref?.position ?? null,
+      },
     );
   }
 
@@ -2551,6 +2748,81 @@ export class PluginService {
     };
   }
 
+  private async loadSourceMetaMap(
+    items: ReadonlyArray<CatalogItem>,
+  ): Promise<Map<string, PluginSourceMeta>> {
+    const map = new Map<string, PluginSourceMeta>();
+    const repoCache = new Map<
+      string,
+      { repoFullName: string; webUrl: string; defaultBranch: string; connectionId: string } | null
+    >();
+    const feedCache = new Map<
+      string,
+      { slug: string; name: string; repoUrl: string; gitRef: string } | null
+    >();
+
+    for (const item of items) {
+      let meta: PluginSourceMeta = {
+        sourceRepoFullName: null,
+        sourceWebUrl: null,
+        sourceBranch: null,
+        sourceConnectionId: null,
+        sourcePublicSlug: null,
+      };
+
+      if (item.sourceRepoId && this.gitConnectionRepo) {
+        let repoInfo = repoCache.get(item.sourceRepoId);
+        if (repoInfo === undefined) {
+          const repo = await this.gitConnectionRepo.findRepoById(item.sourceRepoId);
+          repoInfo = repo
+            ? {
+                repoFullName: repo.repoFullName,
+                webUrl: repo.webUrl,
+                defaultBranch: repo.defaultBranch,
+                connectionId: repo.connectionId,
+              }
+            : null;
+          repoCache.set(item.sourceRepoId, repoInfo);
+        }
+        if (repoInfo) {
+          meta = {
+            ...meta,
+            sourceRepoFullName: repoInfo.repoFullName,
+            sourceWebUrl: repoInfo.webUrl,
+            sourceBranch: repoInfo.defaultBranch,
+            sourceConnectionId: repoInfo.connectionId,
+          };
+        }
+      } else if (item.feedSourceId && this.feedSourceRepo) {
+        let feedInfo = feedCache.get(item.feedSourceId);
+        if (feedInfo === undefined) {
+          const feed = await this.feedSourceRepo.findById(item.feedSourceId);
+          feedInfo = feed
+            ? {
+                slug: feed.slug,
+                name: feed.name,
+                repoUrl: feed.repoUrl.replace(/\.git$/i, ""),
+                gitRef: feed.gitRef,
+              }
+            : null;
+          feedCache.set(item.feedSourceId, feedInfo);
+        }
+        if (feedInfo) {
+          meta = {
+            ...meta,
+            sourceRepoFullName: feedInfo.name,
+            sourceWebUrl: feedInfo.repoUrl,
+            sourceBranch: feedInfo.gitRef,
+            sourcePublicSlug: feedInfo.slug,
+          };
+        }
+      }
+      map.set(item.id, meta);
+    }
+
+    return map;
+  }
+
   private static toSummaryView(
     item: CatalogItem,
     manifest: AppManifest | null,
@@ -2560,6 +2832,7 @@ export class PluginService {
     memberCount = 0,
     skills: PluginSkillSummary[] = [],
     mcpServers: PluginMcpServerSummary[] = [],
+    extra?: PluginExtraViewMeta,
   ): PluginSummaryView {
     const capabilities = PluginService.resolveCapabilities(item, manifest);
     const { installed, installStatus } = PluginService.resolveInstallState(
@@ -2578,6 +2851,14 @@ export class PluginService {
       skills.length > 0;
     const hasMcp = capabilities.includes("mcp") || Boolean(mcpUrl) || mcpServers.length > 0;
     const stats = PluginService.computePackageStats(skills, mcpServers, item.slug);
+    const teamSidebarVisible = extra?.teamSidebarVisible ?? true;
+    const teamSidebarOrder = extra?.teamSidebarOrder ?? 100;
+    const sidebarHiddenByUser = extra?.sidebarHiddenByUser ?? null;
+    const sidebarPositionByUser = extra?.sidebarPositionByUser ?? null;
+    const effectiveSidebarVisible =
+      hasOrgInstall && (sidebarHiddenByUser !== null ? !sidebarHiddenByUser : teamSidebarVisible);
+    const effectiveSidebarOrder =
+      sidebarPositionByUser !== null ? sidebarPositionByUser : teamSidebarOrder;
 
     return {
       id: item.id,
@@ -2611,8 +2892,24 @@ export class PluginService {
       adminUrl: manifest?.adminUrl ?? null,
       mcpUrl,
       authMode: manifest?.authMode ?? null,
+      sourceRepoId: item.sourceRepoId ?? manifest?.sourceRepoId ?? null,
+      sourcePath: manifest?.sourcePath ?? item.sourcePath ?? null,
       sourceDisconnected: manifest?.sourceDisconnected ?? false,
       sourceDisconnectedReason: manifest?.sourceDisconnectedReason ?? null,
+      sourceCommitSha: item.sourceCommitSha,
+      sourceLastSyncedAt: item.sourceLastSyncedAt?.toISOString() ?? null,
+      sourceDiagnostics: item.sourceDiagnostics.map((d) => ({ ...d })),
+      sourceRepoFullName: extra?.sourceRepoFullName ?? null,
+      sourceWebUrl: extra?.sourceWebUrl ?? null,
+      sourceBranch: extra?.sourceBranch ?? null,
+      sourceConnectionId: extra?.sourceConnectionId ?? null,
+      sourcePublicSlug: extra?.sourcePublicSlug ?? null,
+      teamSidebarVisible,
+      teamSidebarOrder,
+      sidebarHiddenByUser,
+      sidebarPositionByUser,
+      effectiveSidebarVisible,
+      effectiveSidebarOrder,
       favorited,
       updatedAt: item.updatedAt.toISOString(),
     };
@@ -2636,6 +2933,7 @@ export class PluginService {
       fileCountBySkillId: new Map(),
       mcpServersByItemId: new Map(),
     },
+    extra?: PluginExtraViewMeta,
   ): PluginDetailView {
     const files = detail?.files ?? [];
     const bundleMembers: PluginBundleMemberView[] = (detail?.bundleMembers ?? []).map(
@@ -2675,6 +2973,7 @@ export class PluginService {
       memberCount,
       skills,
       mcpServers,
+      extra,
     );
     const connectionSummary = PluginService.buildConnectionSummary(
       item,
@@ -2699,7 +2998,6 @@ export class PluginService {
       status: item.status,
       screenshots: [...item.screenshots],
       contentBody: item.contentBody,
-      sourcePath: manifest?.sourcePath ?? item.sourcePath,
       allowedOrigins: manifest ? [...manifest.allowedOrigins] : [],
       oauthClientId: manifest?.oauthClientId ?? null,
       requestedScopes,
@@ -2726,4 +3024,19 @@ interface PluginPackageDataMaps {
   skillsByItemId: Map<string, PluginSkill[]>;
   fileCountBySkillId: Map<string, number>;
   mcpServersByItemId: Map<string, PluginMcpServer[]>;
+}
+
+interface PluginSourceMeta {
+  sourceRepoFullName: string | null;
+  sourceWebUrl: string | null;
+  sourceBranch: string | null;
+  sourceConnectionId: string | null;
+  sourcePublicSlug: string | null;
+}
+
+interface PluginExtraViewMeta extends PluginSourceMeta {
+  teamSidebarVisible: boolean;
+  teamSidebarOrder: number;
+  sidebarHiddenByUser: boolean | null;
+  sidebarPositionByUser: number | null;
 }

@@ -2,24 +2,25 @@ import { apiRequest, buildQueryString } from "./http";
 import { resolveApiUrl } from "./host-connection";
 import type {
   AdminAppNavItemView,
-  AppAuthMode,
-  AppBrowserPermission,
-  AppCapability,
   AppDetailView,
   AppInstallScope,
   AppSummaryView,
   BuilderPluginToolsView,
+  BuilderSourcesOverviewView,
   BuilderToolTestResultView,
   CatalogItemType,
   CatalogSkillFileDetail,
-  CatalogVisibility,
+  CreatedGitConnectionView,
+  CreatedPublicPluginSourceView,
   FavoriteAppItemView,
-  IncomingSkillFileInput,
+  GitConnectionRepoView,
+  GitConnectionView,
+  GitProvider,
+  GitRepoActivationState,
   InstallPluginResultView,
   McpAuditLogView,
   NotificationListView,
   NotificationView,
-  OAuthScope,
   PatScope,
   PatView,
   PluginAgentBindingsView,
@@ -28,22 +29,29 @@ import type {
   PluginListParams,
   PluginListView,
   PluginPermissionMode,
+  PluginSidebarPrefItem,
   PluginSkillDetail,
   PluginSkillFilesView,
+  PluginSyncResultView,
   ProjectSnippets,
   ProjectView,
+  PublicSourceKind,
   PushConfigView,
   PushSubscriptionView,
   PushTestResultView,
   RefreshPluginMcpToolsView,
   RegisteredAppView,
+  RotatedWebhookSecretView,
+  ScanGitConnectionResultView,
   SecurityAuditLogView,
   StorageDriver,
+  SyncGitRepoResultView,
+  SyncPublicSourceResultView,
+  TeamSidebarDefaultItem,
   TestMailResultView,
   TestStorageResultView,
-  UpdatePluginPayload,
-  UpsertPluginSkillFilePayload,
   UpsertPushSubscriptionPayload,
+  VerifyGitConnectionResultView,
   WorkspaceSmtpView,
   WorkspaceStorageView,
 } from "./types";
@@ -67,36 +75,6 @@ export const appsApi = {
     }),
   get: (slug: string) => apiRequest<AppDetailView>(`/api/v1/apps/${encodeURIComponent(slug)}`),
   listAdminNav: () => apiRequest<AdminAppNavItemView[]>("/api/v1/admin/apps"),
-  register: (payload: {
-    slug: string;
-    title: string;
-    description: string;
-    visibility?: CatalogVisibility;
-    version?: string;
-    iconUrl?: string | null;
-    homepageUrl?: string | null;
-    screenshots?: string[];
-    tags?: string[];
-    launchUrl: string;
-    adminUrl?: string | null;
-    mcpUrl?: string | null;
-    allowedOrigins?: string[];
-    redirectUris?: string[];
-    authMode: AppAuthMode;
-    capabilities?: AppCapability[];
-    requestedScopes?: OAuthScope[];
-    browserPermissions?: AppBrowserPermission[];
-    allowedRoleIds?: string[];
-    allowedGroupIds?: string[];
-    contentBody?: string | null;
-    files?: IncomingSkillFileInput[];
-    installForOrg?: boolean;
-    pinned?: boolean;
-  }) =>
-    apiRequest<RegisteredAppView>("/api/v1/apps", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
   approve: (
     slug: string,
     payload?: { allowedRoleIds?: string[]; allowedGroupIds?: string[]; installForOrg?: boolean },
@@ -108,36 +86,6 @@ export const appsApi = {
   rejectUpdate: (slug: string) =>
     apiRequest<AppDetailView>(`/api/v1/apps/${encodeURIComponent(slug)}/reject-update`, {
       method: "POST",
-    }),
-  update: (
-    slug: string,
-    payload: {
-      title?: string;
-      description?: string;
-      visibility?: CatalogVisibility;
-      version?: string;
-      iconUrl?: string | null;
-      homepageUrl?: string | null;
-      screenshots?: string[];
-      tags?: string[];
-      launchUrl?: string;
-      adminUrl?: string | null;
-      mcpUrl?: string | null;
-      allowedOrigins?: string[];
-      redirectUris?: string[];
-      authMode?: AppAuthMode;
-      capabilities?: AppCapability[];
-      requestedScopes?: OAuthScope[];
-      browserPermissions?: AppBrowserPermission[];
-      allowedRoleIds?: string[];
-      allowedGroupIds?: string[];
-      contentBody?: string | null;
-      files?: IncomingSkillFileInput[];
-    },
-  ) =>
-    apiRequest<RegisteredAppView>(`/api/v1/apps/${encodeURIComponent(slug)}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
     }),
   remove: (slug: string) =>
     apiRequest<void>(`/api/v1/apps/${encodeURIComponent(slug)}`, { method: "DELETE" }),
@@ -318,10 +266,36 @@ export const pluginsApi = {
     apiRequest<PluginDetailView>(
       `/api/v1/plugins/${encodeURIComponent(slug)}${buildQueryString({ itemType })}`,
     ),
-  update: (slug: string, payload: UpdatePluginPayload) =>
-    apiRequest<InstallPluginResultView>(`/api/v1/plugins/${encodeURIComponent(slug)}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
+  sync: (slug: string, itemType?: CatalogItemType) =>
+    apiRequest<PluginSyncResultView>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/sync${buildQueryString({ itemType })}`,
+      { method: "POST" },
+    ),
+  updateSidebarDefault: (slug: string, payload: { visible?: boolean; order?: number }) =>
+    apiRequest<{ slug: string; teamSidebarVisible: boolean; teamSidebarOrder: number }>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/sidebar-default`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    ),
+  reorderSidebarDefaults: (items: TeamSidebarDefaultItem[]) =>
+    apiRequest<{ updatedCount: number }>("/api/v1/plugins/sidebar-default/order", {
+      method: "PUT",
+      body: JSON.stringify({ items }),
+    }),
+  saveSidebarPrefs: (items: PluginSidebarPrefItem[]) =>
+    apiRequest<{ updatedCount: number }>("/api/v1/plugins/sidebar-prefs", {
+      method: "PUT",
+      body: JSON.stringify({ items }),
+    }),
+  resetSidebarPref: (slug: string) =>
+    apiRequest<void>(`/api/v1/plugins/sidebar-prefs/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+    }),
+  resetAllSidebarPrefs: () =>
+    apiRequest<void>("/api/v1/plugins/sidebar-prefs", {
+      method: "DELETE",
     }),
   listSkillFiles: (slug: string, itemType?: CatalogItemType) =>
     apiRequest<PluginSkillFilesView>(
@@ -333,22 +307,6 @@ export const pluginsApi = {
         path: relPath,
         itemType,
       })}`,
-    ),
-  upsertSkillFile: (slug: string, payload: UpsertPluginSkillFilePayload) =>
-    apiRequest<CatalogSkillFileDetail>(
-      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/file`,
-      {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      },
-    ),
-  deleteSkillFile: (slug: string, relPath: string, itemType?: CatalogItemType) =>
-    apiRequest<void>(
-      `/api/v1/plugins/${encodeURIComponent(slug)}/skill/file${buildQueryString({
-        path: relPath,
-        itemType,
-      })}`,
-      { method: "DELETE" },
     ),
   getSkillFileRawUrl: (slug: string, relPath: string, itemType?: CatalogItemType) =>
     resolveApiUrl(
@@ -423,6 +381,127 @@ export const pluginsApi = {
 };
 
 export const builderApi = {
+  sources: {
+    overview: () => apiRequest<BuilderSourcesOverviewView>("/api/v1/builder/sources"),
+    verifyConnection: (payload: {
+      provider: GitProvider;
+      baseUrl: string;
+      token: string;
+      allowPrivateNetwork?: boolean;
+    }) =>
+      apiRequest<VerifyGitConnectionResultView>("/api/v1/builder/sources/connections/verify", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    createConnection: (payload: {
+      name: string;
+      provider: GitProvider;
+      baseUrl: string;
+      token: string;
+      allowPrivateNetwork?: boolean;
+      pollIntervalSeconds?: number;
+      enabled?: boolean;
+    }) =>
+      apiRequest<CreatedGitConnectionView>("/api/v1/builder/sources/connections", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    updateConnection: (
+      id: string,
+      payload: {
+        name?: string;
+        baseUrl?: string;
+        token?: string;
+        allowPrivateNetwork?: boolean;
+        pollIntervalSeconds?: number;
+        enabled?: boolean;
+      },
+    ) =>
+      apiRequest<GitConnectionView>(
+        `/api/v1/builder/sources/connections/${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        },
+      ),
+    removeConnection: (id: string) =>
+      apiRequest<void>(`/api/v1/builder/sources/connections/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      }),
+    rotateWebhook: (id: string) =>
+      apiRequest<RotatedWebhookSecretView>(
+        `/api/v1/builder/sources/connections/${encodeURIComponent(id)}/rotate-webhook`,
+        { method: "POST" },
+      ),
+    scanConnection: (id: string, payload?: { maxRepos?: number }) =>
+      apiRequest<ScanGitConnectionResultView>(
+        `/api/v1/builder/sources/connections/${encodeURIComponent(id)}/scan`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload ?? {}),
+        },
+      ),
+    setRepoActivation: (
+      connectionId: string,
+      payload: {
+        repoFullName: string;
+        cloneUrl: string;
+        webUrl?: string;
+        defaultBranch?: string;
+        isPrivate?: boolean;
+        activationState?: GitRepoActivationState;
+        syncImmediately?: boolean;
+      },
+    ) =>
+      apiRequest<GitConnectionRepoView>(
+        `/api/v1/builder/sources/connections/${encodeURIComponent(connectionId)}/repos`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
+    updateRepo: (
+      connectionId: string,
+      repoId: string,
+      payload: {
+        defaultBranch?: string;
+        enabled?: boolean;
+        activationState?: GitRepoActivationState;
+      },
+    ) =>
+      apiRequest<GitConnectionRepoView>(
+        `/api/v1/builder/sources/connections/${encodeURIComponent(connectionId)}/repos/${encodeURIComponent(repoId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        },
+      ),
+    syncRepo: (connectionId: string, repoId: string) =>
+      apiRequest<SyncGitRepoResultView>(
+        `/api/v1/builder/sources/connections/${encodeURIComponent(connectionId)}/repos/${encodeURIComponent(repoId)}/sync`,
+        { method: "POST" },
+      ),
+    addPublicSource: (payload: {
+      repoUrl: string;
+      sourceKind: PublicSourceKind;
+      name?: string;
+      gitRef?: string;
+      pollIntervalSeconds?: number;
+    }) =>
+      apiRequest<CreatedPublicPluginSourceView>("/api/v1/builder/sources/public", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    syncPublicSource: (slug: string) =>
+      apiRequest<SyncPublicSourceResultView>(
+        `/api/v1/builder/sources/public/${encodeURIComponent(slug)}/sync`,
+        { method: "POST" },
+      ),
+    removePublicSource: (slug: string) =>
+      apiRequest<void>(`/api/v1/builder/sources/public/${encodeURIComponent(slug)}`, {
+        method: "DELETE",
+      }),
+  },
   listTools: (slug: string, itemType?: CatalogItemType) =>
     apiRequest<BuilderPluginToolsView>(
       `/api/v1/builder/plugins/${encodeURIComponent(slug)}/tools${buildQueryString({ itemType })}`,

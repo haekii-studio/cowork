@@ -15,6 +15,7 @@ import type {
   EntityRefInput,
   SkillFileInput,
 } from "../domain/item/catalog-item.repository";
+import type { PluginDiagnostic } from "../domain/git-connection/plugin-diagnostic";
 
 @Injectable()
 export class DrizzleCatalogItemRepository implements CatalogItemRepository {
@@ -28,7 +29,7 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
       .where(and(eq(catalogItems.canonicalKey, canonicalKey), isNull(catalogItems.deletedAt)))
       .limit(1);
     const row = rows[0];
-    return row ? CatalogItem.reconstitute(row) : null;
+    return row ? DrizzleCatalogItemRepository.toDomain(row) : null;
   }
 
   async findById(id: string): Promise<CatalogItem | null> {
@@ -39,7 +40,7 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
       .where(and(eq(catalogItems.id, id), isNull(catalogItems.deletedAt)))
       .limit(1);
     const row = rows[0];
-    return row ? CatalogItem.reconstitute(row) : null;
+    return row ? DrizzleCatalogItemRepository.toDomain(row) : null;
   }
 
   async findIdMapByCanonicalKeys(keys: ReadonlyArray<string>): Promise<Map<string, string>> {
@@ -66,7 +67,7 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
       .from(catalogItems)
       .where(isNull(catalogItems.deletedAt))
       .orderBy(asc(catalogItems.title), asc(catalogItems.canonicalKey));
-    return rows.map((row) => CatalogItem.reconstitute(row));
+    return rows.map((row) => DrizzleCatalogItemRepository.toDomain(row));
   }
 
   async listActiveBySlug(slug: string): Promise<CatalogItem[]> {
@@ -76,7 +77,7 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
       .select()
       .from(catalogItems)
       .where(and(eq(catalogItems.slug, normalizedSlug), isNull(catalogItems.deletedAt)));
-    return rows.map((row) => CatalogItem.reconstitute(row));
+    return rows.map((row) => DrizzleCatalogItemRepository.toDomain(row));
   }
 
   async listBySourceRepoId(sourceRepoId: string): Promise<CatalogItem[]> {
@@ -85,7 +86,7 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
       .select()
       .from(catalogItems)
       .where(and(eq(catalogItems.sourceRepoId, sourceRepoId), isNull(catalogItems.deletedAt)));
-    return rows.map((row) => CatalogItem.reconstitute(row));
+    return rows.map((row) => DrizzleCatalogItemRepository.toDomain(row));
   }
 
   async save(item: CatalogItem): Promise<void> {
@@ -93,6 +94,9 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
     const tags = [...item.tags];
     const activation = structuredClone(item.activation) as Record<string, unknown>;
     const spec = structuredClone(item.spec) as Record<string, unknown>;
+    const sourceDiagnosticsJson = item.sourceDiagnostics.map((d) => ({
+      ...d,
+    })) as Array<Record<string, unknown>>;
 
     await this.tx
       .current()
@@ -109,6 +113,9 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
         feedSourceId: item.feedSourceId,
         sourceRepoId: item.sourceRepoId,
         sourcePath: item.sourcePath,
+        sourceCommitSha: item.sourceCommitSha,
+        sourceLastSyncedAt: item.sourceLastSyncedAt,
+        sourceDiagnosticsJson,
         sourceOrigin: item.sourceOrigin,
         pluginCategory: item.pluginCategory,
         isFeatured: item.isFeatured,
@@ -144,6 +151,9 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
           feedSourceId: item.feedSourceId,
           sourceRepoId: item.sourceRepoId,
           sourcePath: item.sourcePath,
+          sourceCommitSha: item.sourceCommitSha,
+          sourceLastSyncedAt: item.sourceLastSyncedAt,
+          sourceDiagnosticsJson,
           sourceOrigin: item.sourceOrigin,
           pluginCategory: item.pluginCategory,
           isFeatured: item.isFeatured,
@@ -291,5 +301,16 @@ export class DrizzleCatalogItemRepository implements CatalogItemRepository {
       .insert(catalogBundleMembers)
       .values(memberItemIds.map((memberItemId) => ({ bundleItemId, memberItemId })))
       .onConflictDoNothing();
+  }
+
+  static toDomain(row: typeof catalogItems.$inferSelect): CatalogItem {
+    return CatalogItem.reconstitute({
+      ...row,
+      sourceCommitSha: row.sourceCommitSha ?? null,
+      sourceLastSyncedAt: row.sourceLastSyncedAt ?? null,
+      sourceDiagnostics: Array.isArray(row.sourceDiagnosticsJson)
+        ? (row.sourceDiagnosticsJson as unknown as PluginDiagnostic[])
+        : [],
+    });
   }
 }

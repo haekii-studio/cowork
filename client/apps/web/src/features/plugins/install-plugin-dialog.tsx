@@ -460,8 +460,8 @@ export function InstallPluginDialog({
               <section className="py-4 flex items-start gap-2.5 text-[12.5px] leading-[18px] text-quiet">
                 <Icon name="monitor" size={16} className="text-quiet shrink-0 mt-0.5" />
                 <span className="break-keep">
-                  현재 앱 화면만 포함되어 있어 사이드바에 바로 추가해요. 나중에 빌더에서 스킬이나
-                  MCP를 함께 붙일 수 있어요.
+                  현재 앱 화면만 포함되어 있어 사이드바에 바로 추가해요. 나중에 원본 Git 저장소에
+                  스킬이나 MCP를 추가하면 자동으로 동기화돼요.
                 </span>
               </section>
             ) : (

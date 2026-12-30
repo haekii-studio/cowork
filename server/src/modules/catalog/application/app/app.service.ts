@@ -20,7 +20,16 @@ import {
   type AppCatalogRecord,
   type AppRepository,
   type UserAppFavoriteRecord,
+  type UserPluginSidebarPrefRecord,
 } from "../../domain/app/app.repository";
+import {
+  FEED_SOURCE_REPOSITORY_TOKEN,
+  type FeedSourceRepository,
+} from "../../domain/feed-source/feed-source.repository";
+import {
+  GIT_CONNECTION_REPOSITORY_TOKEN,
+  type GitConnectionRepository,
+} from "../../domain/git-connection/git-connection.repository";
 import { CatalogItem } from "../../domain/item/catalog-item";
 import {
   CATALOG_ITEM_REPOSITORY_TOKEN,
@@ -81,6 +90,12 @@ export class AppService {
     @Optional()
     @Inject(PLUGIN_PACKAGE_REPOSITORY_TOKEN)
     private readonly packageRepo?: PluginPackageRepository,
+    @Optional()
+    @Inject(GIT_CONNECTION_REPOSITORY_TOKEN)
+    private readonly gitConnectionRepo?: GitConnectionRepository,
+    @Optional()
+    @Inject(FEED_SOURCE_REPOSITORY_TOKEN)
+    private readonly feedSourceRepo?: FeedSourceRepository,
   ) {}
 
   async registerApp(
@@ -472,6 +487,9 @@ export class AppService {
 
       await this.itemRepo.save(record.item);
       await this.appRepo.saveManifest(record.manifest);
+      if (prevStatus === "pending_reapproval") {
+        await this.syncPackageRecords(record.item, record.manifest, undefined, now);
+      }
 
       if (prevStatus === "pending_install" && body.installForOrg) {
         const existingInstall = await this.appRepo.findInstallation({
@@ -593,11 +611,12 @@ export class AppService {
 
   async listAccessibleApps(principal: AuthPrincipal): Promise<AppSummaryView[]> {
     const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
-    const [records, installations, favorites] = await this.tx.inReadTx(async () =>
+    const [records, installations, favorites, sidebarPrefs] = await this.tx.inReadTx(async () =>
       Promise.all([
         this.appRepo.listAllApps(),
         this.appRepo.listInstallationsForUser(principal.userId),
         this.appRepo.listFavoritesForUser(principal.userId),
+        this.appRepo.listSidebarPrefsForUser(principal.userId),
       ]),
     );
 
@@ -609,6 +628,8 @@ export class AppService {
     }
 
     const favByItemId = new Map(favorites.map((f) => [f.catalogItemId, f]));
+    const prefByItemId = new Map(sidebarPrefs.map((p) => [p.catalogItemId, p]));
+    const sourceMetaMap = await this.tx.inReadTx(() => this.loadSourceMetaMap(records));
 
     return records
       .filter((record) => record.manifest.isAccessibleTo(principal.role, userGroupIds))
@@ -617,6 +638,8 @@ export class AppService {
           record,
           installsByItemId.get(record.item.id) ?? [],
           favByItemId.get(record.item.id) ?? null,
+          prefByItemId.get(record.item.id) ?? null,
+          sourceMetaMap.get(record.item.id) ?? null,
         ),
       );
   }
@@ -710,31 +733,36 @@ export class AppService {
 
   async getAppLaunchContext(principal: AuthPrincipal, slug: string): Promise<AppDetailView> {
     const userGroupIds = await this.identityFacade.listUserRoleIds(principal.userId);
-    const { record, installations, favorite, files } = await this.tx.inReadTx(async () => {
-      const found = await this.appRepo.findAppBySlug(slug);
-      if (!found) {
-        throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
-      }
-      const [userInstalls, favorites, detail] = await Promise.all([
-        this.appRepo.listInstallationsForUser(principal.userId),
-        this.appRepo.listFavoritesForUser(principal.userId),
-        this.catalogQuery
-          ? this.catalogQuery.findDetailByCanonicalKey(found.item.canonicalKey)
-          : Promise.resolve(null),
-      ]);
-      return {
-        record: found,
-        installations: userInstalls.filter((i) => i.catalogItemId === found.item.id),
-        favorite: favorites.find((f) => f.catalogItemId === found.item.id) ?? null,
-        files: detail?.files ?? [],
-      };
-    });
+    const { record, installations, favorite, sidebarPref, sourceMeta, files } =
+      await this.tx.inReadTx(async () => {
+        const found = await this.appRepo.findAppBySlug(slug);
+        if (!found) {
+          throw new BusinessException(CatalogErrorCode.APP_NOT_FOUND);
+        }
+        const [userInstalls, favorites, sidebarPrefs, detail, srcMap] = await Promise.all([
+          this.appRepo.listInstallationsForUser(principal.userId),
+          this.appRepo.listFavoritesForUser(principal.userId),
+          this.appRepo.listSidebarPrefsForUser(principal.userId),
+          this.catalogQuery
+            ? this.catalogQuery.findDetailByCanonicalKey(found.item.canonicalKey)
+            : Promise.resolve(null),
+          this.loadSourceMetaMap([found]),
+        ]);
+        return {
+          record: found,
+          installations: userInstalls.filter((i) => i.catalogItemId === found.item.id),
+          favorite: favorites.find((f) => f.catalogItemId === found.item.id) ?? null,
+          sidebarPref: sidebarPrefs.find((p) => p.catalogItemId === found.item.id) ?? null,
+          sourceMeta: srcMap.get(found.item.id) ?? null,
+          files: detail?.files ?? [],
+        };
+      });
 
     if (!record.manifest.isAccessibleTo(principal.role, userGroupIds)) {
       throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
     }
 
-    return AppService.toDetailView(record, installations, favorite, files);
+    return AppService.toDetailView(record, installations, favorite, files, sidebarPref, sourceMeta);
   }
 
   async listAdminNavApps(): Promise<AdminAppNavItemView[]> {
@@ -867,13 +895,66 @@ export class AppService {
     });
   }
 
+  private async loadSourceMetaMap(
+    records: ReadonlyArray<AppCatalogRecord>,
+  ): Promise<Map<string, AppSourceMeta>> {
+    const map = new Map<string, AppSourceMeta>();
+    for (const rec of records) {
+      let meta: AppSourceMeta = {
+        sourceRepoFullName: null,
+        sourceWebUrl: null,
+        sourceBranch: null,
+        sourceConnectionId: null,
+        sourcePublicSlug: null,
+      };
+      const repoId = rec.manifest.sourceRepoId ?? rec.item.sourceRepoId;
+      if (repoId && this.gitConnectionRepo) {
+        const repo = await this.gitConnectionRepo.findRepoById(repoId);
+        if (repo) {
+          meta = {
+            ...meta,
+            sourceRepoFullName: repo.repoFullName,
+            sourceWebUrl: repo.webUrl,
+            sourceBranch: repo.defaultBranch,
+            sourceConnectionId: repo.connectionId,
+          };
+        }
+      } else if (rec.item.feedSourceId && this.feedSourceRepo) {
+        const feed = await this.feedSourceRepo.findById(rec.item.feedSourceId);
+        if (feed) {
+          meta = {
+            ...meta,
+            sourceRepoFullName: feed.name,
+            sourceWebUrl: feed.repoUrl.replace(/\.git$/i, ""),
+            sourceBranch: feed.gitRef,
+            sourcePublicSlug: feed.slug,
+          };
+        }
+      }
+      map.set(rec.item.id, meta);
+    }
+    return map;
+  }
+
   private static toSummaryView(
     record: AppCatalogRecord,
     installations: ReadonlyArray<AppInstallation>,
     favorite: UserAppFavoriteRecord | null,
+    sidebarPref: UserPluginSidebarPrefRecord | null = null,
+    sourceMeta: AppSourceMeta | null = null,
   ): AppSummaryView {
     const installedScopes = Array.from(new Set(installations.map((i) => i.scope)));
+    const orgInstall = installations.find((i) => i.scope === "org") ?? null;
     const pinned = installations.some((i) => i.pinned);
+    const teamSidebarVisible = orgInstall?.sidebarVisible ?? true;
+    const teamSidebarOrder = orgInstall?.sidebarOrder ?? 100;
+    const sidebarHiddenByUser = sidebarPref?.hidden ?? null;
+    const sidebarPositionByUser = sidebarPref?.position ?? null;
+    const effectiveSidebarVisible =
+      orgInstall !== null &&
+      (sidebarHiddenByUser !== null ? !sidebarHiddenByUser : teamSidebarVisible);
+    const effectiveSidebarOrder =
+      sidebarPositionByUser !== null ? sidebarPositionByUser : teamSidebarOrder;
 
     return {
       id: record.item.id,
@@ -900,6 +981,20 @@ export class AppService {
       sourcePath: record.manifest.sourcePath,
       sourceDisconnected: record.manifest.sourceDisconnected,
       sourceDisconnectedReason: record.manifest.sourceDisconnectedReason,
+      sourceCommitSha: record.item.sourceCommitSha,
+      sourceLastSyncedAt: record.item.sourceLastSyncedAt?.toISOString() ?? null,
+      sourceDiagnostics: record.item.sourceDiagnostics.map((d) => ({ ...d })),
+      sourceRepoFullName: sourceMeta?.sourceRepoFullName ?? null,
+      sourceWebUrl: sourceMeta?.sourceWebUrl ?? null,
+      sourceBranch: sourceMeta?.sourceBranch ?? null,
+      sourceConnectionId: sourceMeta?.sourceConnectionId ?? null,
+      sourcePublicSlug: sourceMeta?.sourcePublicSlug ?? null,
+      teamSidebarVisible,
+      teamSidebarOrder,
+      sidebarHiddenByUser,
+      sidebarPositionByUser,
+      effectiveSidebarVisible,
+      effectiveSidebarOrder,
       requestedScopes: [...record.manifest.requestedScopes],
       browserPermissions: [...record.manifest.browserPermissions],
       allowedRoleIds: [...record.manifest.allowedGroupIds],
@@ -1043,9 +1138,11 @@ export class AppService {
     installations: ReadonlyArray<AppInstallation>,
     favorite: UserAppFavoriteRecord | null,
     files: CatalogSkillFileSummary[] = [],
+    sidebarPref: UserPluginSidebarPrefRecord | null = null,
+    sourceMeta: AppSourceMeta | null = null,
   ): AppDetailView {
     return {
-      ...AppService.toSummaryView(record, installations, favorite),
+      ...AppService.toSummaryView(record, installations, favorite, sidebarPref, sourceMeta),
       screenshots: [...record.item.screenshots],
       allowedOrigins: [...record.manifest.allowedOrigins],
       oauthClientId: record.manifest.oauthClientId,
@@ -1054,4 +1151,12 @@ export class AppService {
       createdAt: record.item.createdAt.toISOString(),
     };
   }
+}
+
+interface AppSourceMeta {
+  sourceRepoFullName: string | null;
+  sourceWebUrl: string | null;
+  sourceBranch: string | null;
+  sourceConnectionId: string | null;
+  sourcePublicSlug: string | null;
 }
