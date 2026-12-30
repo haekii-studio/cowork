@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { BrowserWindow, app, session, shell } from "electron";
+import { BrowserWindow, app, dialog, session, shell, systemPreferences } from "electron";
 import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract";
 import { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { HostIdentityGuard } from "./host-client.js";
 import { readWindowState, registerIpcHandlers } from "./ipc.js";
+import { installMediaPermissionHandler } from "./media-permissions.js";
 import { installRemoteHeaderFilter } from "./network-headers.js";
 import { ProcessTreeTracker } from "./process/windows-job.js";
 import { ProviderRegistry } from "./providers/provider-registry.js";
@@ -314,6 +315,31 @@ if (gotSingleInstanceLock) {
     const [initialCatalog] = await Promise.all([catalogStore.load(), providerStore.load()]);
 
     installRemoteHeaderFilter(session.defaultSession, appScheme, devServerUrl);
+    installMediaPermissionHandler(session.defaultSession, {
+      confirmMicrophone: async (origin) => {
+        const options = {
+          type: "question" as const,
+          buttons: ["허용", "거부"],
+          defaultId: 1,
+          cancelId: 1,
+          title: "마이크 권한 요청",
+          message: `${origin}에서 마이크 사용을 요청했어요.`,
+          detail: "음성 녹음이 필요한 인앱인지 확인한 뒤 허용해 주세요.",
+        };
+        const result =
+          mainWindow && !mainWindow.isDestroyed()
+            ? await dialog.showMessageBox(mainWindow, options)
+            : await dialog.showMessageBox(options);
+        return result.response === 0;
+      },
+      ensureOsMicrophoneAccess: async () => {
+        if (process.platform !== "darwin") return true;
+        if (systemPreferences.getMediaAccessStatus("microphone") === "granted") {
+          return true;
+        }
+        return systemPreferences.askForMediaAccess("microphone");
+      },
+    });
     registerAppProtocolHandler({
       isDev,
       devServerUrl,

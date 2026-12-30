@@ -6,6 +6,7 @@ const catalogItemTypeSchema = z.enum(["guide", "skill", "mcp", "bundle", "app"])
 const appAuthModeSchema = z.enum(["none", "oauth"]);
 const pluginCapabilitySchema = z.enum(["ui", "mcp", "a2ui", "skill"]);
 const visibilitySchema = z.enum(["public", "org_private"]);
+const appBrowserPermissionSchema = z.enum(["microphone"]);
 const oauthScopeSchema = z.enum([
   "identity:read",
   "org:read",
@@ -82,6 +83,7 @@ export class UpdatePluginRequest extends createZodDto(
     authMode: appAuthModeSchema.optional(),
     capabilities: z.array(pluginCapabilitySchema).max(4).optional(),
     requestedScopes: z.array(oauthScopeSchema).max(20).optional(),
+    browserPermissions: z.array(appBrowserPermissionSchema).max(1).optional(),
     allowedRoleIds: z.array(z.string().uuid()).max(50).optional(),
     contentBody: z.string().nullable().optional(),
     files: z.array(incomingSkillFileSchema).max(200).optional(),

@@ -19,6 +19,7 @@ import {
   createPreviewConsent,
   useAppBridge,
 } from "./lib/use-app-bridge";
+import { buildAppIframeAllow } from "./lib/app-iframe-allow";
 import { OAuthConsentDialog, type PendingOAuthConsent } from "./oauth-consent-dialog";
 
 interface InAppHostProps {
@@ -317,19 +318,25 @@ export function InAppHost({
             }
           />
         </div>
-      ) : (
-        <div className="cowork-app-host-frame-wrap">
-          <iframe
-            key={`${iframeSrc}-${reloadNonce}`}
-            ref={iframeRef}
-            src={iframeSrc}
-            title={mode === "admin" ? `${app.title} 관리` : app.title}
-            className="cowork-app-host-iframe"
-            sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        </div>
-      )}
+      ) : (() => {
+        // 관리 화면은 녹음 용도가 아니므로 기기 권한을 위임하지 않습니다.
+        const iframeAllow =
+          mode === "admin" ? undefined : buildAppIframeAllow(app.browserPermissions);
+        return (
+          <div className="cowork-app-host-frame-wrap">
+            <iframe
+              key={`${iframeSrc}-${reloadNonce}-${iframeAllow ?? ""}`}
+              ref={iframeRef}
+              src={iframeSrc}
+              title={mode === "admin" ? `${app.title} 관리` : app.title}
+              className="cowork-app-host-iframe"
+              sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
+              allow={iframeAllow}
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          </div>
+        );
+      })()}
 
       <OAuthConsentDialog
         request={effectiveConsent}

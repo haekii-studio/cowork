@@ -9,6 +9,9 @@ export class AppManifest {
     "a2ui",
     "skill",
   ]);
+  private static readonly VALID_BROWSER_PERMISSIONS = new Set<AppBrowserPermission>([
+    "microphone",
+  ]);
 
   readonly catalogItemId!: string;
   readonly launchUrl!: string;
@@ -18,6 +21,7 @@ export class AppManifest {
   readonly authMode!: AppAuthMode;
   readonly oauthClientId!: string | null;
   readonly requestedScopes!: readonly OAuthScope[];
+  readonly browserPermissions!: readonly AppBrowserPermission[];
   readonly allowedGroupIds!: readonly string[];
   readonly capabilities!: readonly AppCapability[];
   readonly approvalStatus!: AppApprovalStatus;
@@ -33,6 +37,7 @@ export class AppManifest {
       ...data,
       allowedOrigins: Object.freeze([...data.allowedOrigins]),
       requestedScopes: Object.freeze([...data.requestedScopes]),
+      browserPermissions: Object.freeze([...data.browserPermissions]),
       allowedGroupIds: Object.freeze([...data.allowedGroupIds]),
       capabilities: Object.freeze([...data.capabilities]),
       pendingManifestJson: data.pendingManifestJson
@@ -50,6 +55,7 @@ export class AppManifest {
     authMode: AppAuthMode;
     oauthClientId?: string | null;
     requestedScopes?: ReadonlyArray<OAuthScope>;
+    browserPermissions?: ReadonlyArray<AppBrowserPermission>;
     allowedGroupIds?: ReadonlyArray<string>;
     capabilities?: ReadonlyArray<AppCapability>;
     approvalStatus?: AppApprovalStatus;
@@ -67,6 +73,7 @@ export class AppManifest {
       allowedOrigins: params.allowedOrigins ?? [],
       authMode: params.authMode,
       requestedScopes: params.requestedScopes ?? [],
+      browserPermissions: params.browserPermissions ?? [],
       allowedGroupIds: params.allowedGroupIds ?? [],
       capabilities: params.capabilities,
     });
@@ -80,6 +87,7 @@ export class AppManifest {
       authMode: params.authMode,
       oauthClientId: params.authMode === "oauth" ? (params.oauthClientId ?? null) : null,
       requestedScopes: normalized.requestedScopes,
+      browserPermissions: normalized.browserPermissions,
       allowedGroupIds: normalized.allowedGroupIds,
       capabilities: normalized.capabilities,
       approvalStatus: params.approvalStatus ?? "approved",
@@ -104,6 +112,7 @@ export class AppManifest {
       allowedOrigins?: ReadonlyArray<string>;
       authMode?: AppAuthMode;
       requestedScopes?: ReadonlyArray<OAuthScope>;
+      browserPermissions?: ReadonlyArray<AppBrowserPermission>;
       allowedGroupIds?: ReadonlyArray<string>;
       capabilities?: ReadonlyArray<AppCapability>;
       sourceRepoId?: string | null;
@@ -119,6 +128,7 @@ export class AppManifest {
       allowedOrigins: patch.allowedOrigins ?? this.allowedOrigins,
       authMode: nextAuthMode,
       requestedScopes: patch.requestedScopes ?? this.requestedScopes,
+      browserPermissions: patch.browserPermissions ?? this.browserPermissions,
       allowedGroupIds: patch.allowedGroupIds ?? this.allowedGroupIds,
       capabilities: patch.capabilities ?? this.capabilities,
     });
@@ -131,6 +141,7 @@ export class AppManifest {
       authMode: nextAuthMode,
       oauthClientId: nextAuthMode === "oauth" ? this.oauthClientId : null,
       requestedScopes: Object.freeze(normalized.requestedScopes),
+      browserPermissions: Object.freeze(normalized.browserPermissions),
       allowedGroupIds: Object.freeze(normalized.allowedGroupIds),
       capabilities: Object.freeze(normalized.capabilities),
       sourceRepoId: patch.sourceRepoId !== undefined ? patch.sourceRepoId : this.sourceRepoId,
@@ -165,7 +176,7 @@ export class AppManifest {
   }
 
   /**
-   * 이미 설치된 앱의 스코프 증가 또는 Origin 변경이 감지되면 실행 중인 설정을 유지한 채 재승인 대기열에 보관합니다.
+   * 이미 설치된 앱의 스코프 · 기기 권한 증가 또는 Origin 변경이 감지되면 실행 중인 설정을 유지한 채 재승인 대기열에 보관합니다.
    */
   queueReapproval(pending: PendingAppManifestUpdate, now: Date): void {
     this.assign({
@@ -193,6 +204,7 @@ export class AppManifest {
         allowedOrigins: p.allowedOrigins,
         authMode: p.authMode,
         requestedScopes: p.requestedScopes,
+        browserPermissions: p.browserPermissions,
         capabilities: p.capabilities,
       },
       now,
@@ -263,6 +275,7 @@ export class AppManifest {
     allowedOrigins: ReadonlyArray<string>;
     authMode: AppAuthMode;
     requestedScopes: ReadonlyArray<OAuthScope>;
+    browserPermissions: ReadonlyArray<AppBrowserPermission>;
     allowedGroupIds: ReadonlyArray<string>;
     capabilities?: ReadonlyArray<AppCapability>;
   }): {
@@ -271,6 +284,7 @@ export class AppManifest {
     mcpUrl: string | null;
     allowedOrigins: string[];
     requestedScopes: OAuthScope[];
+    browserPermissions: AppBrowserPermission[];
     allowedGroupIds: string[];
     capabilities: AppCapability[];
   } {
@@ -297,6 +311,12 @@ export class AppManifest {
       requestedScopes = filtered.length > 0 ? Array.from(new Set(filtered)) : ["identity:read"];
     }
 
+    const browserPermissions = Array.from(
+      new Set(
+        input.browserPermissions.filter((p) => AppManifest.VALID_BROWSER_PERMISSIONS.has(p)),
+      ),
+    );
+
     const allowedGroupIds = Array.from(
       new Set(input.allowedGroupIds.map((id) => id.trim()).filter(Boolean)),
     );
@@ -315,6 +335,7 @@ export class AppManifest {
       mcpUrl: mcpParsed ? mcpParsed.toString() : null,
       allowedOrigins: Array.from(originSet),
       requestedScopes,
+      browserPermissions,
       allowedGroupIds,
       capabilities: Array.from(capSet),
     };
@@ -341,6 +362,8 @@ export class AppManifest {
 
 export type AppAuthMode = "none" | "oauth";
 export type AppCapability = "ui" | "mcp" | "a2ui" | "skill";
+/** 인앱이 사용자 기기에 접근하려고 선언하는 권한입니다. 선언하지 않은 앱에는 어떤 기기 권한도 위임하지 않습니다. */
+export type AppBrowserPermission = "microphone";
 export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
 
 export interface PendingAppManifestUpdate {
@@ -357,6 +380,7 @@ export interface PendingAppManifestUpdate {
   redirectUris: string[];
   authMode: AppAuthMode;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   capabilities: AppCapability[];
   reasons: string[];
   detectedCommit: string | null;

@@ -153,6 +153,7 @@ describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
         redirectUris: escalated.redirectUris,
         authMode: escalated.authMode,
         requestedScopes: escalated.requestedScopes,
+        browserPermissions: escalated.browserPermissions,
         capabilities: escalated.capabilities,
         reasons,
         detectedCommit: "abc1234",
@@ -173,6 +174,50 @@ describe("Cowork 다중 Git 호스팅 도메인 및 보안 정책", () => {
     manifest.markSourceDisconnected("원본 파일 삭제됨", FIXED_NOW);
     expect(manifest.sourceDisconnected).toBe(true);
     expect(manifest.approvalStatus).toBe("approved");
+  });
+
+  it("기기 권한은 선언한 앱에만 부여하고, 추가될 때만 재승인을 요구한다", () => {
+    const base = {
+      slug: "voice-memo",
+      title: "음성 메모",
+      description: "녹음 인앱",
+      launchUrl: "https://voice.example.com/",
+    };
+    const parse = (extra: Record<string, unknown>) =>
+      parseCoworkAppJson(JSON.stringify({ ...base, ...extra }), "cowork-app.json");
+
+    const undeclared = parse({});
+    expect(undeclared.browserPermissions).toEqual([]);
+    const declared = parse({ browserPermissions: ["microphone", "microphone", "camera", 1] });
+    expect(declared.browserPermissions).toEqual(["microphone"]);
+
+    const manifest = AppManifest.create({
+      catalogItemId: "item-voice",
+      launchUrl: undeclared.launchUrl,
+      authMode: "none",
+      now: FIXED_NOW,
+    });
+    expect(manifest.browserPermissions).toEqual([]);
+
+    const reasons = detectAppSecurityEscalation(manifest, declared);
+    expect(reasons).toEqual(["기기 권한이 추가되었습니다 (마이크)."]);
+
+    // 재승인 전에는 마이크가 허용되지 않고, 승인한 뒤에만 반영된다
+    const { slug: _slug, schemaVersion: _version, sourcePath: _path, ...pending } = declared;
+    manifest.queueReapproval(
+      { ...pending, reasons, detectedCommit: null, detectedAt: FIXED_NOW.toISOString() },
+      FIXED_NOW,
+    );
+    expect(manifest.browserPermissions).toEqual([]);
+    manifest.approvePendingUpdate(FIXED_NOW);
+    expect(manifest.browserPermissions).toEqual(["microphone"]);
+
+    // 다른 항목만 수정하면 유지되고, 권한을 줄이는 변경은 재승인 없이 반영할 수 있다
+    manifest.update({ launchUrl: "https://voice.example.com/v2" }, FIXED_NOW);
+    expect(manifest.browserPermissions).toEqual(["microphone"]);
+    expect(detectAppSecurityEscalation(manifest, undeclared)).toEqual([]);
+    manifest.update({ browserPermissions: [] }, FIXED_NOW);
+    expect(manifest.browserPermissions).toEqual([]);
   });
 
   it("GitHub · GitLab · Gitea 웹훅 서명과 푸시 메타데이터를 정확히 검증한다", () => {

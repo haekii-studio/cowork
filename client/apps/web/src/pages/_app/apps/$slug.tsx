@@ -4,6 +4,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Spinner } from "@haekii-studio/ui-react";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
+  buildAppIframeAllow,
   buildAppIframeSrc,
   createPreviewConsent,
   safeGetHostname,
@@ -284,17 +285,21 @@ function ExternalAppFullbleedPage() {
               }
             />
           </div>
-        ) : (
-          <iframe
-            key={`${iframeSrc}-${reloadNonce}`}
-            ref={iframeRef}
-            src={iframeSrc}
-            title={app.title}
-            className="w-full h-full border-0 bg-surface"
-            sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        )}
+        ) : (() => {
+          const iframeAllow = buildAppIframeAllow(app.browserPermissions);
+          return (
+            <iframe
+              key={`${iframeSrc}-${reloadNonce}-${iframeAllow ?? ""}`}
+              ref={iframeRef}
+              src={iframeSrc}
+              title={app.title}
+              className="w-full h-full border-0 bg-surface"
+              sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
+              allow={iframeAllow}
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          );
+        })()}
       </div>
 
       <OAuthConsentDialog

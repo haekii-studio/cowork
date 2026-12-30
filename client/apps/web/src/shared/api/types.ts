@@ -999,6 +999,8 @@ export type OAuthScope =
   | "mcp:read";
 
 export type AppAuthMode = "none" | "oauth";
+/** 인앱이 선언하는 사용자 기기 권한 */
+export type AppBrowserPermission = "microphone";
 export type AppInstallScope = "org" | "personal";
 export type AppCapability = "ui" | "mcp" | "a2ui" | "skill";
 export type AppApprovalStatus = "pending_install" | "approved" | "pending_reapproval";
@@ -1017,6 +1019,7 @@ export interface PendingAppManifestUpdate {
   redirectUris: string[];
   authMode: AppAuthMode;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   capabilities: AppCapability[];
   reasons: string[];
   detectedCommit: string | null;
@@ -1047,6 +1050,7 @@ export interface AppSummaryView {
   sourceDisconnected?: boolean;
   sourceDisconnectedReason?: string | null;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   allowedRoleIds?: string[];
   allowedGroupIds: string[];
   installedScopes: AppInstallScope[];
@@ -1839,6 +1843,7 @@ export interface UpdatePluginPayload {
   authMode?: AppAuthMode;
   redirectUris?: string[];
   requestedScopes?: OAuthScope[];
+  browserPermissions?: AppBrowserPermission[];
   allowedRoleIds?: string[];
   capabilities?: AppCapability[];
   contentBody?: string | null;
@@ -1865,6 +1870,7 @@ export interface PluginDetailView extends PluginSummaryView {
   allowedOrigins: string[];
   oauthClientId: string | null;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   allowedRoleIds: string[];
   hasAccount: boolean;
   hasPermissions: boolean;

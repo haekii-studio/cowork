@@ -3,6 +3,7 @@ import { resolveApiUrl } from "./host-connection";
 import type {
   AdminAppNavItemView,
   AppAuthMode,
+  AppBrowserPermission,
   AppCapability,
   AppDetailView,
   AppInstallScope,
@@ -78,6 +79,7 @@ export const appsApi = {
     authMode: AppAuthMode;
     capabilities?: AppCapability[];
     requestedScopes?: OAuthScope[];
+    browserPermissions?: AppBrowserPermission[];
     allowedRoleIds?: string[];
     allowedGroupIds?: string[];
     contentBody?: string | null;
@@ -120,6 +122,7 @@ export const appsApi = {
       authMode?: AppAuthMode;
       capabilities?: AppCapability[];
       requestedScopes?: OAuthScope[];
+      browserPermissions?: AppBrowserPermission[];
       allowedRoleIds?: string[];
       allowedGroupIds?: string[];
       contentBody?: string | null;

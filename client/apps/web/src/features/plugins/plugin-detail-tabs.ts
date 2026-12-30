@@ -51,6 +51,7 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailWithBundle) {
   const hasPermissions = Boolean(
     plugin.hasPermissions ||
       plugin.requestedScopes.length > 0 ||
+      (plugin.browserPermissions?.length ?? 0) > 0 ||
       plugin.allowedRoleIds.length > 0,
   );
   const connectedEnabledCount = (plugin.connectedAgents ?? []).filter(

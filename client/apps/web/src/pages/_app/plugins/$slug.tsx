@@ -42,6 +42,7 @@ import type {
   PluginAgentBindingsView,
   PluginPermissionMode,
 } from "@/shared/api/types";
+import { APP_BROWSER_PERMISSION_LIST } from "@/shared/lib/app-browser-permissions";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { hasPermission } from "@/shared/lib/permissions";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
@@ -529,6 +530,10 @@ function PluginDetailContent({
     );
   };
 
+  const grantedBrowserPermissions = APP_BROWSER_PERMISSION_LIST.filter((item) =>
+    (plugin?.browserPermissions ?? []).includes(item.permission),
+  );
+
   const creatorProfile: ProfileCardProfile | null = useMemo(() => {
     if (!plugin?.creator) return null;
     const creator = plugin.creator;
@@ -840,7 +845,7 @@ function PluginDetailContent({
                   <p className="m-0 text-[12.5px]">
                     {plugin.pendingManifest?.reasons?.length
                       ? plugin.pendingManifest.reasons.join(" · ")
-                      : "Origin 또는 OAuth 스코프 설정을 확인한 뒤 워크스페이스에 활성화해 주세요."}
+                      : "Origin, OAuth 스코프, 기기 권한 설정을 확인한 뒤 워크스페이스에 활성화해 주세요."}
                   </p>
                   <div className="flex items-center gap-2">
                     <Button
@@ -1822,6 +1827,31 @@ function PluginDetailContent({
                           </div>
                         );
                       })}
+                    </div>
+                  </section>
+                ) : null}
+
+                {grantedBrowserPermissions.length > 0 ? (
+                  <section className="flex flex-col gap-2">
+                    <h2 className="text-[13px] font-semibold text-normal m-0">
+                      기기 권한 ({grantedBrowserPermissions.length})
+                    </h2>
+                    <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
+                      {grantedBrowserPermissions.map((item) => (
+                        <div key={item.permission} className="py-2.5 flex items-start gap-3">
+                          <span className="w-7 h-7 rounded-[8px] bg-surface-lowered text-quiet inline-flex items-center justify-center shrink-0 mt-0.5">
+                            <Icon name={item.icon} size={14} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[13px] font-medium text-normal">
+                              {item.label}
+                            </span>
+                            <p className="text-[12px] text-quiet m-0 mt-0.5">
+                              {item.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </section>
                 ) : null}

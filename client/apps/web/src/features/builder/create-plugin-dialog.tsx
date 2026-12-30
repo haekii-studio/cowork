@@ -98,6 +98,7 @@ export function CreatePluginDialog({
   const [adminUrl, setAdminUrl] = useState("");
   const [appMcpUrl, setAppMcpUrl] = useState("");
   const [authMode, setAuthMode] = useState<AppAuthMode>("oauth");
+  const [useMicrophone, setUseMicrophone] = useState(false);
   const [includeSkill, setIncludeSkill] = useState(false);
   const [installForOrg, setInstallForOrg] = useState(true);
 
@@ -130,6 +131,7 @@ export function CreatePluginDialog({
     setAdminUrl("");
     setAppMcpUrl("");
     setAuthMode("oauth");
+    setUseMicrophone(false);
     setIncludeSkill(false);
     setInstallForOrg(true);
     setTransport("http");
@@ -194,6 +196,7 @@ export function CreatePluginDialog({
           mcpUrl: appMcpUrl.trim() ? appMcpUrl.trim() : null,
           authMode,
           requestedScopes: authMode === "oauth" ? DEFAULT_OAUTH_SCOPES : [],
+          browserPermissions: useMicrophone ? ["microphone"] : [],
           capabilities,
           contentBody: includeSkill ? skillBody : undefined,
           installForOrg,
@@ -526,6 +529,21 @@ export function CreatePluginDialog({
                   <span>생성 즉시 워크스페이스에 설치</span>
                 </label>
               </div>
+
+              <label className="rounded-field bg-surface-lowered/70 p-3 flex items-center justify-between gap-3 cursor-pointer">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-normal m-0">마이크 사용</p>
+                  <p className="text-[12px] text-quiet m-0 mt-0.5">
+                    앱 화면에서 음성을 녹음해야 할 때만 켜 주세요.
+                  </p>
+                </div>
+                <Switch
+                  size="s"
+                  checked={useMicrophone}
+                  onChange={(e) => setUseMicrophone(e.target.checked)}
+                  aria-label="마이크 사용"
+                />
+              </label>
 
               <div className="rounded-field bg-surface-lowered/70 p-3 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">

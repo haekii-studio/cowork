@@ -8,6 +8,7 @@ import type { AppInstallScope } from "../../domain/app/app-installation";
 import type {
   AppApprovalStatus,
   AppAuthMode,
+  AppBrowserPermission,
   AppCapability,
   PendingAppManifestUpdate,
 } from "../../domain/app/app-manifest";
@@ -36,6 +37,7 @@ export interface AppSummaryView {
   sourceDisconnected: boolean;
   sourceDisconnectedReason: string | null;
   requestedScopes: OAuthScope[];
+  browserPermissions: AppBrowserPermission[];
   allowedRoleIds: string[];
   /** @deprecated allowedRoleIds 별칭입니다. */
   allowedGroupIds: string[];

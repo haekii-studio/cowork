@@ -42,6 +42,8 @@ nsis:
 mac:
   icon: ../web/public/brand/default-icon-512.png
   category: public.app-category.productivity
+  extendInfo:
+    NSMicrophoneUsageDescription: "마이크 권한이 허용된 인앱에서 음성을 녹음할 때 사용합니다."
   target:
     - target: dmg
       arch:
