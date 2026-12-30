@@ -28,6 +28,7 @@ export interface PluginSkillReaderDialogProps {
   readonly pluginSlug: string;
   readonly pluginTitle: string;
   readonly itemType: CatalogItemType;
+  readonly skillSlug?: string;
   readonly entryPath: string;
   readonly entryContent: string;
   readonly files: readonly CatalogSkillFileSummary[];
@@ -89,6 +90,7 @@ export function PluginSkillReaderDialog({
   pluginSlug,
   pluginTitle,
   itemType,
+  skillSlug,
   entryPath,
   entryContent,
   files,
@@ -112,8 +114,13 @@ export function PluginSkillReaderDialog({
   const isSubFile = !isGuide && resolvedPath !== entryPath;
 
   const fileQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginSkillFile(pluginSlug, resolvedPath, itemType),
-    queryFn: () => coworkApi.plugins.getSkillFile(pluginSlug, resolvedPath, itemType),
+    queryKey: skillSlug
+      ? coworkQueryKeys.pluginSkillEntryFile(pluginSlug, skillSlug, resolvedPath, itemType)
+      : coworkQueryKeys.pluginSkillFile(pluginSlug, resolvedPath, itemType),
+    queryFn: () =>
+      skillSlug
+        ? coworkApi.plugins.getPluginSkillFile(pluginSlug, skillSlug, resolvedPath, itemType)
+        : coworkApi.plugins.getSkillFile(pluginSlug, resolvedPath, itemType),
     enabled: Boolean(open && isSubFile),
   });
 
@@ -216,7 +223,9 @@ export function PluginSkillReaderDialog({
 
   const rawDownloadUrl = isSubFile
     ? fileQuery.data?.downloadUrl ||
-      coworkApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedPath, itemType)
+      (skillSlug
+        ? coworkApi.plugins.getPluginSkillFileRawUrl(pluginSlug, skillSlug, resolvedPath, itemType)
+        : coworkApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedPath, itemType))
     : null;
 
   const handleCopyContent = async () => {
@@ -269,7 +278,14 @@ export function PluginSkillReaderDialog({
       const mime = fileQuery.data.mimeType;
       const previewUrl =
         fileQuery.data.downloadUrl ||
-        coworkApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedPath, itemType);
+        (skillSlug
+          ? coworkApi.plugins.getPluginSkillFileRawUrl(
+              pluginSlug,
+              skillSlug,
+              resolvedPath,
+              itemType,
+            )
+          : coworkApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedPath, itemType));
       if (mime.startsWith("image/") && mime !== "image/svg+xml") {
         return (
           <div className="flex flex-col items-center gap-3 py-4">
