@@ -204,14 +204,37 @@ export function isLikelyBinary(relPath: string, mimeType: string, buffer?: Buffe
 }
 
 /**
- * 카탈로그 유형에 따라 프로젝트 Git 내부의 표준 배치 경로를 결정한다.
- * 제품명 점폴더를 두지 않고 docs/guides/ 와 .agents/skills/ 표준 경로를 사용한다.
+ * 단일 패키지 플러그인(ADR-0017) 기준 모든 스킬·가이드를 `.agents/skills/<slug>` 단일 원본 경로로 배치한다.
  */
-export function resolveDefaultTargetPath(itemType: CatalogItemType, slug: string): string {
-  if (itemType === "guide") {
-    return `docs/guides/${slug}.md`;
-  }
+export function resolveDefaultTargetPath(_itemType: CatalogItemType, slug: string): string {
   return `.agents/skills/${slug}`;
+}
+
+/**
+ * `.agents/skills/`를 직접 읽지 않는 로컬 에이전트 도구를 위한 심링크·`.gitignore` 표준 안내를 생성한다.
+ */
+export function buildContextSymlinkGuide(): {
+  canonicalSourceDir: string;
+  agentSkillDirs: string[];
+  gitignoreEntries: string[];
+  instructions: string[];
+} {
+  const canonicalSourceDir = ".agents/skills";
+  const agentSkillDirs = [".claude/skills", ".cursor/skills", ".codex/skills", ".grok/skills"];
+  const gitignoreEntries = [
+    ".mcp.json",
+    ".claude/skills/",
+    ".cursor/skills/",
+    ".codex/skills/",
+    ".grok/skills/",
+  ];
+  const instructions = [
+    "Git으로 추적하는 단일 원본 경로는 `.agents/skills/<skill-slug>/`입니다.",
+    "`deliveryHint = 'agents_routed'` 필수 규칙 스킬만 루트 `AGENTS.md`의 관리 블록(`<!-- managed:context:start -->`) 라우팅 표에 기록합니다.",
+    "참여 에이전트별 경로(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/`)는 로컬 심링크(Windows는 디렉터리 정션)로 `.agents/skills/<skill-slug>`를 가리키게 연결하세요.",
+    "`.mcp.json`과 도구별 스킬 링크 경로(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/`)를 `.gitignore`에 추가해 중복 커밋을 방지하세요.",
+  ];
+  return { canonicalSourceDir, agentSkillDirs, gitignoreEntries, instructions };
 }
 
 /**
@@ -274,9 +297,7 @@ export function evaluateDriftStatus(params: {
 
 /**
  * 프로젝트 루트 AGENTS.md의 관리 블록(<!-- managed:context:start --> ... <!-- managed:context:end -->) 본문을 생성한다.
- * 프로젝트 고유 설명은 블록 밖에 유지되므로 덮어쓰기 충돌을 방지한다.
- * 절차 스킬(.agents/skills/)은 각 에이전트 런타임이 온디맨드(Progressive Disclosure)로 자동 탐색하므로
- * AGENTS.md에는 상시 필수 읽기 대상인 가이드(docs/guides/) 라우팅 표만 기재한다.
+ * 일반 스킬(.agents/skills/)은 온디맨드 자동 탐색으로 유지하고, 상시 필수 읽기 대상(deliveryHint === 'agents_routed')만 기재한다.
  */
 export function renderAgentsManagedBlock(
   items: ReadonlyArray<{
@@ -286,10 +307,13 @@ export function renderAgentsManagedBlock(
     description: string;
     targetPath: string;
     version: string;
+    deliveryHint?: "skill" | "agents_routed";
   }>,
 ): string {
-  const guides = items.filter((item) => item.itemType === "guide");
-  if (guides.length === 0) {
+  const routed = items.filter(
+    (item) => item.deliveryHint === "agents_routed" || (!item.deliveryHint && item.itemType === "guide"),
+  );
+  if (routed.length === 0) {
     return "";
   }
 
@@ -301,8 +325,9 @@ export function renderAgentsManagedBlock(
     "| --- | --- | --- | --- |",
   ];
 
-  for (const g of guides) {
-    lines.push(`| ${g.title} | \`${g.targetPath}\` | \`v${g.version}\` | ${g.description} |`);
+  for (const g of routed) {
+    const docPath = g.targetPath.endsWith(".md") ? g.targetPath : `${g.targetPath}/SKILL.md`;
+    lines.push(`| ${g.title} | \`${docPath}\` | \`v${g.version}\` | ${g.description} |`);
   }
 
   lines.push("", "<!-- managed:context:end -->");

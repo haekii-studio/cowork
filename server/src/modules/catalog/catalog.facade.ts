@@ -149,9 +149,17 @@ export interface ContextRecommendationItem {
   score: number;
 }
 
+export interface ContextSymlinkGuide {
+  canonicalSourceDir: string;
+  agentSkillDirs: string[];
+  gitignoreEntries: string[];
+  instructions: string[];
+}
+
 export interface PulledContextItem {
   canonicalKey: string;
   itemType: "guide" | "skill";
+  deliveryHint?: PluginSkillDeliveryHint;
   slug: string;
   title: string;
   description: string;
@@ -180,6 +188,7 @@ export interface PullContextResult {
     string,
     {
       delivery: "guide" | "skill";
+      deliveryHint?: PluginSkillDeliveryHint;
       targetPath: string;
       version: string;
       baseHash: string;
@@ -187,6 +196,8 @@ export interface PullContextResult {
       syncedAt: string;
     }
   >;
+  migrationWarnings?: string[];
+  symlinkGuide?: ContextSymlinkGuide;
 }
 
 export interface DriftCheckItemResult {
@@ -204,6 +215,8 @@ export interface DriftCheckItemResult {
   latestHash: string | null;
   changelog: string | null;
   suggestedActions: string[];
+  migrationWarning?: string | null;
+  migratedTargetPath?: string | null;
 }
 
 export interface FreezeContextResult {

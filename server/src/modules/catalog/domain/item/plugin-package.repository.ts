@@ -8,6 +8,7 @@ export interface PluginPackageRepository {
     pluginItemIds: ReadonlyArray<string>,
   ): Promise<Map<string, PluginSkill[]>>;
   findSkill(pluginItemId: string, slug: string): Promise<PluginSkill | null>;
+  findSkillBySlug(slug: string): Promise<PluginSkill | null>;
   saveSkill(skill: PluginSkill): Promise<void>;
   deleteSkill(pluginItemId: string, slug: string): Promise<boolean>;
 

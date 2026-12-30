@@ -20,6 +20,7 @@ import type { CatalogProposalStatus } from "../src/modules/catalog/catalog.facad
 import type { CatalogItemRevision } from "../src/modules/catalog/domain/delivery/catalog-item-revision";
 import type { CatalogProposal } from "../src/modules/catalog/domain/delivery/catalog-proposal";
 import {
+  buildContextSymlinkGuide,
   computeAggregateContentHash,
   evaluateDriftStatus,
   isRuntimeCompatibleWith,
@@ -28,6 +29,9 @@ import {
   resolveDefaultTargetPath,
   type ContextRevisionFile,
 } from "../src/modules/catalog/domain/delivery/context-delivery.policy";
+import { PluginMcpServer } from "../src/modules/catalog/domain/item/plugin-mcp-server";
+import type { PluginPackageRepository } from "../src/modules/catalog/domain/item/plugin-package.repository";
+import { PluginSkill, type PluginSkillFile } from "../src/modules/catalog/domain/item/plugin-skill";
 import type { ContextDeliveryRepository } from "../src/modules/catalog/domain/delivery/context-delivery.repository";
 import type { ProjectContextBinding } from "../src/modules/catalog/domain/delivery/project-context-binding";
 import { CatalogItem } from "../src/modules/catalog/domain/item/catalog-item";
@@ -411,9 +415,20 @@ class InMemoryContextDeliveryStore implements ContextDeliveryRepository, Context
 describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
   it("표준 배치 경로, 해시, 4상태 판정, AGENTS.md 관리 블록을 정확히 생성한다", () => {
     expect(resolveDefaultTargetPath("guide", "backend-nestjs")).toBe(
-      "docs/guides/backend-nestjs.md",
+      ".agents/skills/backend-nestjs",
     );
     expect(resolveDefaultTargetPath("skill", "haekii-ui")).toBe(".agents/skills/haekii-ui");
+
+    const symlinkGuide = buildContextSymlinkGuide();
+    expect(symlinkGuide.canonicalSourceDir).toBe(".agents/skills");
+    expect(symlinkGuide.agentSkillDirs).toEqual([
+      ".claude/skills",
+      ".cursor/skills",
+      ".codex/skills",
+      ".grok/skills",
+    ]);
+    expect(symlinkGuide.gitignoreEntries).toContain(".mcp.json");
+    expect(symlinkGuide.gitignoreEntries).toContain(".grok/skills/");
 
     const h1 = computeAggregateContentHash("# Guide\nline 1", []);
     const h2 = computeAggregateContentHash("# Guide\r\nline 1", []);
@@ -452,14 +467,16 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
     const block = renderAgentsManagedBlock([
       {
         itemType: "guide",
+        deliveryHint: "agents_routed",
         canonicalKey: "guide.backend-nestjs",
         title: "NestJS 백엔드 기준",
         description: "CQRS 및 경계 규칙",
-        targetPath: "docs/guides/backend-nestjs.md",
+        targetPath: ".agents/skills/backend-nestjs",
         version: "1.0.0",
       },
       {
         itemType: "skill",
+        deliveryHint: "skill",
         canonicalKey: "skill.vibe",
         title: "제품 제작 오케스트레이터 (Vibe)",
         description: "온디맨드 플레이북",
@@ -468,9 +485,8 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
       },
     ]);
     expect(block).toContain("<!-- managed:context:start -->");
-    expect(block).toContain("docs/guides/backend-nestjs.md");
+    expect(block).toContain(".agents/skills/backend-nestjs/SKILL.md");
     expect(block).not.toContain(".agents/skills/vibe");
-    expect(block).not.toContain("SKILL.md");
     expect(block).toContain("<!-- managed:context:end -->");
 
     expect(
@@ -543,7 +559,9 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
       principal,
     });
     expect(pulledA.lockFilePath).toBe(".agents/context.lock.json");
-    expect(pulledA.items[0]?.files[0]?.path).toBe("docs/guides/backend-nestjs.md");
+    expect(pulledA.items[0]?.files[0]?.path).toBe(".agents/skills/backend-nestjs/SKILL.md");
+    expect(pulledA.migrationWarnings?.length).toBeGreaterThan(0);
+    expect(pulledA.symlinkGuide?.agentSkillDirs).toContain(".grok/skills");
 
     await service.pullContext({
       projectId: "proj-b",
@@ -752,5 +770,198 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
       resetEnvCacheForTest();
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("ADR-0017: plugin_skills 기반 다중 스킬 pullContext와 구 .agents/context.lock.json(guide.*) 무중단 호환이 동작한다", async () => {
+    const clock = new FixedClock(new Date("2026-12-30T02:00:00.000Z"));
+    const tx = new FakeTxManager();
+    const itemRepo = new InMemoryCatalogItemRepository();
+    const store = new InMemoryContextDeliveryStore(itemRepo);
+    const blobStorage = new InMemoryArtifactBlobStorage();
+
+    const pkgSkills = new Map<string, PluginSkill>();
+    const pkgSkillFiles = new Map<string, PluginSkillFile[]>();
+    const pkgMcpServers = new Map<string, PluginMcpServer>();
+
+    const packageRepo: PluginPackageRepository = {
+      listSkillsByPluginItemId: async (pluginItemId) =>
+        [...pkgSkills.values()]
+          .filter((s) => s.pluginItemId === pluginItemId)
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug)),
+      listSkillsByPluginItemIds: async () => new Map(),
+      findSkill: async (pluginItemId, slug) =>
+        [...pkgSkills.values()].find(
+          (s) => s.pluginItemId === pluginItemId && s.slug === slug.toLowerCase(),
+        ) ?? null,
+      findSkillBySlug: async (slug) =>
+        [...pkgSkills.values()].find((s) => s.slug === slug.toLowerCase()) ?? null,
+      saveSkill: async (skill) => {
+        pkgSkills.set(skill.id, skill);
+      },
+      deleteSkill: async () => false,
+      listSkillFiles: async (pluginSkillId) => pkgSkillFiles.get(pluginSkillId) ?? [],
+      countSkillFilesBySkillIds: async () => new Map(),
+      findSkillFile: async () => null,
+      replaceSkillFiles: async () => undefined,
+      upsertSkillFile: async () => undefined,
+      deleteSkillFile: async () => false,
+      listMcpServersByPluginItemId: async () => [...pkgMcpServers.values()],
+      listMcpServersByPluginItemIds: async () => new Map(),
+      findMcpServer: async () => null,
+      saveMcpServer: async () => undefined,
+      deleteMcpServer: async () => false,
+    };
+
+    const service = new ContextDeliveryService(
+      tx,
+      clock,
+      store,
+      store,
+      itemRepo,
+      blobStorage,
+      packageRepo,
+    );
+
+    const bundle = CatalogItem.create({
+      id: "bundle-dev-1",
+      itemType: "bundle",
+      slug: "dev-pack",
+      title: "개발 표준 패키지",
+      description: "규칙 + 스킬 패키지",
+      visibility: "org_private",
+      origin: "local",
+      feedSourceId: null,
+      audience: "dev",
+      autonomy: null,
+      tier: "core",
+      status: "verified",
+      version: "2.0.0",
+      iconUrl: null,
+      homepageUrl: null,
+      screenshots: [],
+      activation: {},
+      tags: ["dev"],
+      spec: {},
+      contentBody: null,
+      actorId: "admin-1",
+      now: clock.now(),
+    });
+    await itemRepo.save(bundle);
+
+    const routedSkill = PluginSkill.create({
+      id: "ps-routed",
+      pluginItemId: bundle.id,
+      slug: "server-nestjs",
+      title: "NestJS 서버 기준",
+      description: "필수 백엔드 아키텍처 규칙",
+      runtime: "universal",
+      deliveryHint: "agents_routed",
+      contentBody: "# NestJS 서버 기준 v2",
+      sortOrder: 0,
+      now: clock.now(),
+    });
+    const normalSkill = PluginSkill.create({
+      id: "ps-normal",
+      pluginItemId: bundle.id,
+      slug: "code-review",
+      title: "코드 리뷰 스킬",
+      description: "PR 리뷰 절차",
+      runtime: "universal",
+      deliveryHint: "skill",
+      contentBody: "# 코드 리뷰 절차",
+      sortOrder: 1,
+      now: clock.now(),
+    });
+    const assistantOnly = PluginSkill.create({
+      id: "ps-assistant",
+      pluginItemId: bundle.id,
+      slug: "chat-only",
+      title: "웹 채팅 전용",
+      description: "로컬 미배포",
+      runtime: "assistant",
+      deliveryHint: "skill",
+      contentBody: "# 채팅 전용",
+      sortOrder: 2,
+      now: clock.now(),
+    });
+    pkgSkills.set(routedSkill.id, routedSkill);
+    pkgSkills.set(normalSkill.id, normalSkill);
+    pkgSkills.set(assistantOnly.id, assistantOnly);
+    pkgSkillFiles.set(normalSkill.id, [
+      {
+        id: "pf-1",
+        pluginSkillId: normalSkill.id,
+        relPath: "references/checklist.md",
+        content: "- 체크리스트",
+        contentHash: "chk-hash",
+        blobSha256: null,
+        mimeType: "text/markdown; charset=utf-8",
+        sizeBytes: 18,
+        isBinary: false,
+        executable: false,
+        lineCount: 1,
+        updatedAt: clock.now(),
+      },
+    ]);
+
+    const principal = {
+      userId: "user-1",
+      email: "builder@example.com",
+      displayName: "Builder",
+      role: "owner" as const,
+      authType: "session" as const,
+      scopes: [] as const,
+      allowedProjectIds: null,
+    };
+
+    const pulled = await service.pullContext({
+      projectId: "proj-pkg",
+      projectSlug: "project-pkg",
+      canonicalKeys: ["bundle.dev-pack"],
+      principal,
+    });
+    expect(pulled.items.map((i) => i.slug)).toEqual(["server-nestjs", "code-review"]);
+    expect(pulled.items[0]?.targetPath).toBe(".agents/skills/server-nestjs");
+    expect(pulled.items[0]?.files[0]?.path).toBe(".agents/skills/server-nestjs/SKILL.md");
+    expect(pulled.items[1]?.files.map((f) => f.path)).toEqual([
+      ".agents/skills/code-review/SKILL.md",
+      ".agents/skills/code-review/references/checklist.md",
+    ]);
+    expect(pulled.agentsManagedBlock).toContain(".agents/skills/server-nestjs/SKILL.md");
+    expect(pulled.agentsManagedBlock).not.toContain("code-review");
+    expect(pulled.symlinkGuide?.agentSkillDirs).toEqual([
+      ".claude/skills",
+      ".cursor/skills",
+      ".codex/skills",
+      ".grok/skills",
+    ]);
+
+    // 병합으로 guide.server-nestjs 원 항목이 없더라도 구 락파일 엔트리로 checkDrift·pullContext 무중단 호환
+    const drift = await service.checkDrift({
+      projectId: "proj-legacy",
+      items: [
+        {
+          canonicalKey: "guide.server-nestjs",
+          version: "0.2.1",
+          baseHash: "sha256:old",
+          targetPath: "docs/guides/server-nestjs.md",
+        },
+      ],
+    });
+    expect(drift.items).toHaveLength(1);
+    expect(drift.items[0]?.status).toBe("outdated");
+    expect(drift.items[0]?.migratedTargetPath).toBe(".agents/skills/server-nestjs");
+    expect(drift.items[0]?.migrationWarning).toContain("docs/guides/server-nestjs.md");
+    expect(drift.items[0]?.migrationWarning).toContain(".agents/skills/server-nestjs/SKILL.md");
+
+    const pulledLegacy = await service.pullContext({
+      projectId: "proj-legacy",
+      projectSlug: "project-legacy",
+      canonicalKeys: ["guide.server-nestjs"],
+      principal,
+    });
+    expect(pulledLegacy.items).toHaveLength(1);
+    expect(pulledLegacy.items[0]?.targetPath).toBe(".agents/skills/server-nestjs");
+    expect(pulledLegacy.migrationWarnings?.[0]).toContain("bundle.dev-pack");
   });
 });

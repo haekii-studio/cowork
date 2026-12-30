@@ -102,7 +102,7 @@ export const mcpToolSchemas = {
   },
   catalogSearch: {
     q: z.string().trim().max(200).optional(),
-    type: z.enum(["guide", "skill", "mcp", "bundle"]).optional(),
+    type: z.enum(["guide", "skill", "mcp", "bundle", "app"]).optional(),
     audience: z.enum(["dev", "ops", "docs", "all"]).optional(),
     tags: z.array(z.string()).optional(),
     limit: z.number().int().min(1).max(50).default(20),
@@ -110,6 +110,13 @@ export const mcpToolSchemas = {
   },
   catalogGetSkill: {
     slug: z.string().trim().min(2).max(64),
+    plugin_slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(64)
+      .optional()
+      .describe("패키지 플러그인 slug (멀티 스킬 패키지 내 스킬 조회 시)"),
     file_path: z
       .string()
       .trim()
@@ -185,7 +192,11 @@ export const mcpToolSchemas = {
     project_context: projectContextArgSchema,
   },
   coworkPullContext: {
-    canonical_keys: z.array(z.string().trim().min(3)).min(1).max(30).describe("채택·업데이트할 항목 키 (예: guide.backend-nestjs, skill.haekii-ui, bundle.fullstack)"),
+    canonical_keys: z
+      .array(z.string().trim().min(3))
+      .min(1)
+      .max(30)
+      .describe("채택·업데이트할 플러그인/스킬/가이드 키 (예: bundle.fullstack, app.ui-kit, skill.code-review, guide.server-nestjs)"),
     project_context: projectContextArgSchema,
   },
   coworkCheckDrift: {

@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
+  catalogItems,
   pluginMcpServers,
   pluginSkillFiles,
   pluginSkills,
@@ -62,6 +63,25 @@ export class DrizzlePluginPackageRepository implements PluginPackageRepository {
       .where(and(eq(pluginSkills.pluginItemId, pluginItemId), eq(pluginSkills.slug, normalizedSlug)))
       .limit(1);
     const row = rows[0];
+    return row ? PluginSkill.reconstitute(row) : null;
+  }
+
+  async findSkillBySlug(slug: string): Promise<PluginSkill | null> {
+    const normalizedSlug = slug.trim().toLowerCase();
+    if (!normalizedSlug) return null;
+    const rows = await this.tx
+      .current()
+      .select({ skill: pluginSkills })
+      .from(pluginSkills)
+      .innerJoin(catalogItems, eq(pluginSkills.pluginItemId, catalogItems.id))
+      .where(and(eq(pluginSkills.slug, normalizedSlug), isNull(catalogItems.deletedAt)))
+      .orderBy(
+        sql`CASE WHEN ${catalogItems.itemType} IN ('bundle', 'app') THEN 0 ELSE 1 END`,
+        asc(pluginSkills.sortOrder),
+        asc(pluginSkills.createdAt),
+      )
+      .limit(1);
+    const row = rows[0]?.skill;
     return row ? PluginSkill.reconstitute(row) : null;
   }
 

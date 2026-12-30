@@ -191,6 +191,8 @@ describe("ADR-0017 Slice 1: 단일 패키지 플러그인 스키마·도메인·
         [...pkgSkills.values()].find(
           (s) => s.pluginItemId === pluginItemId && s.slug === slug.trim().toLowerCase(),
         ) ?? null,
+      findSkillBySlug: async (slug) =>
+        [...pkgSkills.values()].find((s) => s.slug === slug.trim().toLowerCase()) ?? null,
       saveSkill: async (skill) => {
         pkgSkills.set(`${skill.pluginItemId}:${skill.slug}`, skill);
       },

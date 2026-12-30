@@ -17,6 +17,7 @@ export {
   type ContextBindingMode,
   type ContextDriftStatus,
   type ContextRecommendationItem,
+  type ContextSymlinkGuide,
   type CreatedProposalResult,
   type DriftCheckItemResult,
   type FreezeContextResult,
