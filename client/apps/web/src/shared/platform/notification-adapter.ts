@@ -9,7 +9,12 @@ export interface OsNotificationPayload {
   tag?: string;
   icon?: string | null;
   silent?: boolean;
+  renotify?: boolean;
   bounce?: boolean;
+}
+
+interface ExtendedNotificationOptions extends NotificationOptions {
+  renotify?: boolean;
 }
 
 interface NavigatorWithBadge {
@@ -166,6 +171,7 @@ export async function showOsNotification(
         deepLinkPath: safePath,
         tag: payload.tag,
         silent: payload.silent,
+        renotify: payload.renotify,
         bounce: payload.bounce,
       });
     } catch {
@@ -177,6 +183,8 @@ export async function showOsNotification(
   if (getBrowserNotificationPermission() !== "granted") return;
 
   const icon = payload.icon ?? "/brand/default-icon-192.png";
+  const silent = Boolean(payload.silent);
+  const renotify = silent ? false : (payload.renotify ?? false);
   if ("serviceWorker" in navigator) {
     try {
       const registration = await navigator.serviceWorker.getRegistration();
@@ -185,9 +193,10 @@ export async function showOsNotification(
           body: payload.body,
           tag: payload.tag,
           icon,
-          silent: payload.silent,
+          silent,
+          renotify,
           data: { deepLinkPath: safePath },
-        });
+        } as ExtendedNotificationOptions);
         return;
       }
     } catch {
@@ -200,8 +209,9 @@ export async function showOsNotification(
       body: payload.body,
       tag: payload.tag,
       icon,
-      silent: payload.silent,
-    });
+      silent,
+      renotify,
+    } as ExtendedNotificationOptions);
     notice.onclick = () => {
       try {
         window.focus();

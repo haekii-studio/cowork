@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
+import { emitPresencePreferenceChanged } from "../../../../shared/security/presence-tracker";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { UserPreferences } from "../../domain/preferences/user-preferences";
 import {
@@ -41,6 +42,9 @@ export class UserPreferencesService {
       await this.repo.save(current);
       return current;
     });
+    if (body.presenceStatus !== undefined) {
+      emitPresencePreferenceChanged(principal.userId, saved.presenceStatus);
+    }
     return UserPreferencesService.toView(saved);
   }
 

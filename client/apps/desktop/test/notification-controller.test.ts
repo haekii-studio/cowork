@@ -46,8 +46,9 @@ function createFakeWindow(options?: {
 
 function createFakeNotificationFactory() {
   const created: Array<{
-    options: { title: string; body: string; silent: boolean };
+    options: { title: string; body: string; silent: boolean; icon?: string };
     shown: boolean;
+    closed: boolean;
     click(): void;
   }> = [];
 
@@ -55,11 +56,13 @@ function createFakeNotificationFactory() {
     title: string;
     body: string;
     silent: boolean;
+    icon?: string;
   }): NativeNotificationLike => {
     let clickHandler: (() => void) | null = null;
     const record = {
       options,
       shown: false,
+      closed: false,
       click: () => {
         clickHandler?.();
       },
@@ -73,6 +76,9 @@ function createFakeNotificationFactory() {
       },
       show: () => {
         record.shown = true;
+      },
+      close: () => {
+        record.closed = true;
       },
     };
   };
@@ -294,5 +300,49 @@ describe("DesktopNotificationController", () => {
     assert.equal(shown, false);
     assert.equal(created.length, 0);
     assert.deepEqual(flashCalls, [true]);
+  });
+
+  it("defaultIconPath 전달, 동일 tag 알림 교체, onBadgeCountChanged 콜백을 처리한다", () => {
+    const { created, createNotification } = createFakeNotificationFactory();
+    const badgeChanges: number[] = [];
+    const controller = new DesktopNotificationController({
+      getMainWindow: () => null,
+      defaultIconPath: "/icons/cowork-512.png",
+      onBadgeCountChanged: (total) => {
+        badgeChanges.push(total);
+      },
+      setBadgeCount: () => undefined,
+      createNotification,
+      isNotificationSupported: () => true,
+      platform: "win32",
+    });
+
+    controller.showActiveNotification({
+      title: "테스트 사용자",
+      body: "첫 메시지",
+      tag: "cowork:room:room-1",
+    });
+    controller.showActiveNotification({
+      title: "테스트 사용자",
+      body: "두 번째 메시지",
+      tag: "cowork:room:room-1",
+      silent: true,
+    });
+    controller.showActiveNotification({
+      title: "다른 방",
+      body: "유지되어야 함",
+      tag: "cowork:room:room-2",
+    });
+
+    assert.equal(created.length, 3);
+    assert.equal(created[0]?.options.icon, "/icons/cowork-512.png");
+    assert.equal(created[0]?.closed, true);
+    assert.equal(created[1]?.closed, false);
+    assert.equal(created[1]?.options.silent, true);
+    assert.equal(created[2]?.closed, false);
+
+    controller.setActiveBadgeCount(2);
+    controller.setInactiveBadgeCount(3);
+    assert.deepEqual(badgeChanges, [2, 5]);
   });
 });

@@ -39,8 +39,11 @@ import type {
 export class PushDispatcher {
   private static readonly DEFAULT_CONFIG_ID = "default";
   private static readonly DEFAULT_SUBJECT = "mailto:noreply@cowork.local";
+  private static readonly ROOM_PUSH_COOLDOWN_MS = 10_000;
+  private static readonly MAX_COOLDOWN_ENTRIES = 10_000;
 
   private readonly logger = new Logger(PushDispatcher.name);
+  private readonly lastRoomPushAt = new Map<string, number>();
   private cachedStoredCredentials: VapidCredentials | null = null;
 
   constructor(
@@ -196,6 +199,8 @@ export class PushDispatcher {
         unreadCount: unreadByUser.get(item.userId),
         kind: "notification",
         icon: null,
+        silent: false,
+        renotify: true,
       };
       for (const subscription of userSubs) {
         deliveries.push({ subscription, payload });
@@ -240,10 +245,18 @@ export class PushDispatcher {
     );
     const subsByUser = PushDispatcher.groupDeliverableByUser(subscriptions);
     const deliveries: Array<{ subscription: PushSubscription; payload: WebPushPayload }> = [];
+    const nowMs = now.getTime();
+    this.pruneExpiredCooldowns(nowMs);
 
     for (const userId of eligibleUserIds) {
       const userSubs = subsByUser.get(userId);
       if (!userSubs || userSubs.length === 0) continue;
+      const cooldownKey = `${userId}:${input.roomId}`;
+      const prevMs = this.lastRoomPushAt.get(cooldownKey);
+      const inCooldown =
+        prevMs !== undefined && nowMs - prevMs < PushDispatcher.ROOM_PUSH_COOLDOWN_MS;
+      this.lastRoomPushAt.set(cooldownKey, nowMs);
+
       const payload: WebPushPayload = {
         title: input.title,
         body: input.body,
@@ -254,6 +267,8 @@ export class PushDispatcher {
         unreadCount: input.unreadCountByUser?.get(userId),
         kind: "chat_message",
         icon: null,
+        silent: inCooldown,
+        renotify: !inCooldown,
       };
       for (const subscription of userSubs) {
         deliveries.push({ subscription, payload });
@@ -325,6 +340,18 @@ export class PushDispatcher {
       expired,
       failed,
     };
+  }
+
+  private pruneExpiredCooldowns(nowMs: number): void {
+    if (this.lastRoomPushAt.size < PushDispatcher.MAX_COOLDOWN_ENTRIES) {
+      return;
+    }
+    const cutoff = nowMs - PushDispatcher.ROOM_PUSH_COOLDOWN_MS;
+    for (const [key, timestamp] of this.lastRoomPushAt.entries()) {
+      if (timestamp < cutoff) {
+        this.lastRoomPushAt.delete(key);
+      }
+    }
   }
 
   private static groupDeliverableByUser(

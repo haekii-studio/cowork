@@ -20,16 +20,20 @@ export interface NotificationWindowLike {
 export interface NativeNotificationLike {
   on(event: "click", listener: () => void): unknown;
   show(): void;
+  close?(): void;
 }
 
 export interface DesktopNotificationControllerOptions {
   getMainWindow: () => NotificationWindowLike | null;
+  defaultIconPath?: string;
+  onBadgeCountChanged?: (total: number) => void;
   setBadgeCount?: (count: number) => boolean | void;
   bounceDock?: (type: "critical" | "informational") => number | void;
   createNotification?: (options: {
     title: string;
     body: string;
     silent: boolean;
+    icon?: string;
   }) => NativeNotificationLike;
   isNotificationSupported?: () => boolean;
   platform?: NodeJS.Platform;
@@ -46,21 +50,27 @@ function clampCount(count: number): number {
  */
 export class DesktopNotificationController {
   private readonly getMainWindow: () => NotificationWindowLike | null;
+  private readonly defaultIconPath?: string;
+  private readonly onBadgeCountChanged?: (total: number) => void;
   private readonly setBadgeCountFn: (count: number) => boolean | void;
   private readonly bounceDockFn: (type: "critical" | "informational") => number | void;
   private readonly createNotificationFn: (options: {
     title: string;
     body: string;
     silent: boolean;
+    icon?: string;
   }) => NativeNotificationLike;
   private readonly isNotificationSupportedFn: () => boolean;
   private readonly platform: NodeJS.Platform;
 
+  private readonly activeNotificationsByTag = new Map<string, NativeNotificationLike>();
   private activeBadgeCount = 0;
   private inactiveBadgeCount = 0;
 
   constructor(options: DesktopNotificationControllerOptions) {
     this.getMainWindow = options.getMainWindow;
+    this.defaultIconPath = options.defaultIconPath;
+    this.onBadgeCountChanged = options.onBadgeCountChanged;
     this.setBadgeCountFn = options.setBadgeCount ?? ((count) => app.setBadgeCount(count));
     this.bounceDockFn = options.bounceDock ?? ((type) => app.dock?.bounce(type));
     this.createNotificationFn =
@@ -94,13 +104,33 @@ export class DesktopNotificationController {
       return false;
     }
 
+    if (input.tag) {
+      const previous = this.activeNotificationsByTag.get(input.tag);
+      if (previous) {
+        try {
+          previous.close?.();
+        } catch {
+          // 이미 닫힌 알림 정리 실패는 무시합니다.
+        }
+        this.activeNotificationsByTag.delete(input.tag);
+      }
+    }
+
     const osNotif = this.createNotificationFn({
       title: input.title,
       body: input.body ?? "",
       silent: Boolean(input.silent),
+      ...(this.defaultIconPath ? { icon: this.defaultIconPath } : {}),
     });
 
+    if (input.tag) {
+      this.activeNotificationsByTag.set(input.tag, osNotif);
+    }
+
     osNotif.on("click", () => {
+      if (input.tag && this.activeNotificationsByTag.get(input.tag) === osNotif) {
+        this.activeNotificationsByTag.delete(input.tag);
+      }
       this.activateNotification(input.deepLinkPath ?? null);
     });
     osNotif.show();
@@ -154,6 +184,7 @@ export class DesktopNotificationController {
     } catch {
       // 배지 카운트를 지원하지 않는 데스크톱 환경은 무시합니다.
     }
+    this.onBadgeCountChanged?.(total);
     return total;
   }
 

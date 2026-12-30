@@ -14,6 +14,12 @@ interface WebPushPayload {
   unreadCount?: number;
   kind?: "chat_message" | "notification" | "test";
   icon?: string | null;
+  silent?: boolean;
+  renotify?: boolean;
+}
+
+interface ExtendedNotificationOptions extends NotificationOptions {
+  renotify?: boolean;
 }
 
 interface SwWindowClient {
@@ -41,6 +47,7 @@ interface SwNotificationEvent extends SwExtendableEvent {
       deepLinkPath?: string | null;
       roomId?: string | null;
       roomPublicId?: string | null;
+      coalescedCount?: number;
     } | null;
     close(): void;
   };
@@ -239,16 +246,41 @@ swSelf.addEventListener("push", (event) => {
         return;
       }
 
-      await swSelf.registration.showNotification(title, {
+      let nextCount = 1;
+      if (tag && payload.kind === "chat_message" && typeof swSelf.registration.getNotifications === "function") {
+        try {
+          const existing = await swSelf.registration.getNotifications({ tag });
+          if (existing.length > 0) {
+            const prevData = existing[0]?.data as { coalescedCount?: unknown } | undefined;
+            const prevCount =
+              typeof prevData?.coalescedCount === "number" && Number.isFinite(prevData.coalescedCount)
+                ? Math.max(1, Math.floor(prevData.coalescedCount))
+                : 1;
+            nextCount = prevCount + 1;
+          }
+        } catch {
+          // 기존 알림 조회 실패 시 단일 건으로 표시합니다.
+        }
+      }
+
+      const displayTitle =
+        payload.kind === "chat_message" && nextCount > 1 ? `${title} (${nextCount})` : title;
+      const silent = Boolean(payload.silent);
+      const renotify = silent ? false : (payload.renotify ?? true);
+
+      await swSelf.registration.showNotification(displayTitle, {
         body,
         tag,
         icon,
+        silent,
+        renotify,
         data: {
           deepLinkPath,
           roomId: payload.roomId ?? null,
           roomPublicId: payload.roomPublicId ?? null,
+          coalescedCount: nextCount,
         },
-      });
+      } as ExtendedNotificationOptions);
 
       await applyAppBadge(payload.unreadCount);
     })(),

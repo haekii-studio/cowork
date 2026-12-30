@@ -16,6 +16,7 @@ export interface RealtimeBrokerPort {
   disconnectSession(userId: string, sessionId: string | null): void;
   publishToUser(userId: string, event: Record<string, unknown>): void;
   publishToUsers(userIds: ReadonlyArray<string>, event: Record<string, unknown>): void;
+  publishToAll(event: Record<string, unknown>): void;
   getConnectedUserCount(): number;
 }
 

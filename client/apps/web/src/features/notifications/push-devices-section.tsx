@@ -208,17 +208,17 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
 
   if (desktop) {
     return (
-      <section aria-label="이 기기 알림" className="border-t border-surface pt-6 flex flex-col gap-3">
+      <section aria-label="이 기기 알림" className="flex flex-col gap-3">
         <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
           이 기기 알림
         </h2>
         <Callout color="info" icon={<Icon name="laptop" variant="duotone" size={18} />}>
           <div className="flex flex-col gap-0.5">
             <span className="text-[13.5px] font-medium text-normal">
-              데스크톱 OS 알림으로 동작 중이에요
+              데스크톱 OS 알림 · 시스템 트레이로 동작 중이에요
             </span>
             <span className="text-[12.5px] text-quiet">
-              별도 브라우저 권한 요청 없이 운영체제 알림, 작업 표시줄 배지, 주의 환기 기능을 바로 사용해요.
+              창을 닫아도 시스템 트레이에 상주해 알림을 계속 받아요. 앱을 완전히 끝내려면 트레이 아이콘 우클릭에서 &lsquo;Cowork 종료&rsquo;를 선택하세요.
             </span>
           </div>
         </Callout>
@@ -276,7 +276,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
   return (
     <section
       aria-label="이 기기 푸시 · 브라우저 알림"
-      className="border-t border-surface pt-6 flex flex-col gap-4"
+      className="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">

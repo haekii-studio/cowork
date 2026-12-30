@@ -80,6 +80,12 @@ export class InMemoryRealtimeBroker implements RealtimeBrokerPort {
     }
   }
 
+  publishToAll(event: Record<string, unknown>): void {
+    for (const userId of Array.from(this.connectionsByUser.keys())) {
+      this.publishToUser(userId, event);
+    }
+  }
+
   getConnectedUserCount(): number {
     return this.connectionsByUser.size;
   }

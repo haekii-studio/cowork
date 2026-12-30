@@ -36,7 +36,7 @@ for (const entry of testFiles) {
           }));
           build.onLoad({ filter: /.*/, namespace: "electron-stub" }, () => ({
             contents:
-              "export const safeStorage = undefined; export const app = undefined; export const Notification = undefined; export default {};",
+              "export const safeStorage = undefined; export const app = undefined; export const Notification = undefined; export const Menu = undefined; export const Tray = undefined; export const nativeImage = undefined; export default {};",
             loader: "js",
           }));
         },

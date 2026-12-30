@@ -160,7 +160,7 @@ function OrgDirectoryPage() {
       const status =
         u.id === me.id
           ? myPresence.status
-          : (u.presenceStatus ?? detail?.presenceStatus ?? "online");
+          : (u.presenceStatus ?? detail?.presenceStatus ?? "offline");
       const statusLabel = PRESENCE_META[status].label;
       return {
         id: u.id,

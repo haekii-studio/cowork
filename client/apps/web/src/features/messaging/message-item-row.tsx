@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
+import { useMyPresence } from "@/features/workspace";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AvatarArtStyle,
@@ -197,6 +198,7 @@ export const MessageItemRow = memo(function MessageItemRow({
   }, [editing]);
 
   const isMine = message.senderType === "user" && message.senderUserId === currentUserId;
+  const myPresence = useMyPresence();
   const isAgent = message.senderType === "bot";
   const isSystem =
     message.senderType === "system" ||
@@ -289,7 +291,7 @@ export const MessageItemRow = memo(function MessageItemRow({
         id: message.senderUserId ?? message.senderName,
         name: message.senderName,
         isSelf: isMine,
-        status: "online",
+        status: isMine ? myPresence.status : (message.senderPresenceStatus ?? "offline"),
         avatarShape: message.senderAvatarShape,
         avatarColor: message.senderAvatarColor,
         avatarStyle: message.senderAvatarStyle,

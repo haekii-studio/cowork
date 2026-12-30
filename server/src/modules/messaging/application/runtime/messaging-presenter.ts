@@ -127,6 +127,7 @@ export class MessagingPresenter {
           avatarStyle: user?.avatarStyle ?? "3d",
           avatarUrl: user?.avatarUrl ?? null,
           avatarDominantColor: user?.avatarDominantColor ?? null,
+          presenceStatus: user?.presenceStatus ?? "offline",
           lastReadSeq: m.lastReadSeq,
           joinedAt: m.joinedAt.toISOString(),
         };
@@ -147,6 +148,7 @@ export class MessagingPresenter {
         avatarStyle: bot?.avatarStyle ?? "3d",
         avatarUrl: bot?.avatarUrl ?? null,
         avatarDominantColor: bot?.avatarDominantColor ?? null,
+        presenceStatus: null,
         lastReadSeq: m.lastReadSeq,
         joinedAt: m.joinedAt.toISOString(),
       };
@@ -172,6 +174,7 @@ export class MessagingPresenter {
     let avatarDominantColor: string | null = null;
     let isDefaultPersonalBot = false;
     let peerUserId: string | null = null;
+    let peerPresenceStatus: "online" | "away" | "dnd" | "offline" | null = null;
 
     if (room.kind === "bot_dm") {
       const botId = room.primaryBotId ?? botMembers[0]?.botId ?? null;
@@ -199,6 +202,7 @@ export class MessagingPresenter {
       avatarStyle = peerUser?.avatarStyle ?? "3d";
       avatarUrl = peerUser?.avatarUrl ?? null;
       avatarDominantColor = peerUser?.avatarDominantColor ?? null;
+      peerPresenceStatus = peerUser?.presenceStatus ?? "offline";
     } else {
       title = room.name || "그룹 대화";
       avatarLabel = title.slice(0, 1);
@@ -241,6 +245,7 @@ export class MessagingPresenter {
       lastMessagePreview: room.lastMessagePreview,
       lastMessageAt: room.lastMessageAt.toISOString(),
       peerUserId,
+      peerPresenceStatus,
     };
   }
 
@@ -303,6 +308,7 @@ export class MessagingPresenter {
         senderAvatarStyle: sender.avatarStyle,
         senderAvatarUrl: sender.avatarUrl,
         senderAvatarDominantColor: sender.avatarDominantColor,
+        senderPresenceStatus: sender.presenceStatus,
         messageKind: msg.messageKind,
         bodyText: msg.deletedAt ? "" : msg.bodyText,
         bodyDoc: msg.deletedAt ? null : msg.bodyDoc,
@@ -343,6 +349,7 @@ export class MessagingPresenter {
     avatarStyle: "3d" | "2d" | "pixel" | null;
     avatarUrl: string | null;
     avatarDominantColor: string | null;
+    presenceStatus: "online" | "away" | "dnd" | "offline" | null;
   } {
     if (msg.senderType === "system") {
       return {
@@ -352,6 +359,7 @@ export class MessagingPresenter {
         avatarStyle: null,
         avatarUrl: null,
         avatarDominantColor: null,
+        presenceStatus: null,
       };
     }
     // 하드 삭제로 senderBotId가 null이 된 경우에도 사용자 fallback으로 오표시하지 않습니다.
@@ -364,6 +372,7 @@ export class MessagingPresenter {
         avatarStyle: bot?.avatarStyle ?? "3d",
         avatarUrl: bot?.avatarUrl ?? null,
         avatarDominantColor: bot?.avatarDominantColor ?? null,
+        presenceStatus: null,
       };
     }
     const user = msg.senderUserId ? users.get(msg.senderUserId) : undefined;
@@ -374,6 +383,7 @@ export class MessagingPresenter {
       avatarStyle: user?.avatarStyle ?? "3d",
       avatarUrl: user?.avatarUrl ?? null,
       avatarDominantColor: user?.avatarDominantColor ?? null,
+      presenceStatus: user?.presenceStatus ?? "offline",
     };
   }
 

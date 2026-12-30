@@ -208,6 +208,7 @@ export const DesktopShowNotificationRequestSchema = z.object({
   deepLinkPath: z.string().trim().max(500).nullable().optional(),
   tag: z.string().trim().max(160).optional(),
   silent: z.boolean().optional(),
+  renotify: z.boolean().optional(),
   bounce: z.boolean().optional(),
 });
 
