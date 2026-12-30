@@ -25,8 +25,19 @@ import {
 import { Icon } from "@/shared/ui/icon";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 import { PluginSkillReaderDialog } from "./plugin-skill-reader-dialog";
+import {
+  DEFAULT_WEB_AGENT_CAPS,
+  evaluateSkillEligibility,
+  isFreeSkill,
+  LOCAL_CODING_AGENT_CAPS,
+  normalizeSkillRequires,
+  summarizeSkillsRequires,
+} from "./skill-eligibility";
+import { SkillRequiresBadges } from "./skill-requires-badges";
 
 const SKILL_ENTRY_PATH = "SKILL.md";
+
+type SkillRequiresFilter = "all" | "none" | "tools";
 
 export interface PluginSkillsExplorerProps {
   readonly pluginSlug: string;
@@ -35,6 +46,10 @@ export interface PluginSkillsExplorerProps {
   readonly skills: readonly PluginSkillSummary[];
   readonly fallbackContentBody?: string | null;
   readonly fallbackFiles?: readonly CatalogSkillFileSummary[];
+  readonly sampleWebAgent?: {
+    readonly handle: string | null;
+    readonly capabilities?: readonly string[];
+  } | null;
   readonly onCopyInstallPrompt?: () => void;
 }
 
@@ -46,30 +61,9 @@ function formatTokenShort(tokens: number): string {
   return `~${Math.max(0, Math.round(tokens))}`;
 }
 
-function groupFilesByFolder<T extends { relPath: string }>(items: readonly T[]) {
-  const root: T[] = [];
-  const folderMap = new Map<string, T[]>();
-  for (const item of items) {
-    if (!item.relPath.includes("/")) {
-      root.push(item);
-    } else {
-      const folder = item.relPath.split("/").slice(0, -1).join("/");
-      const bucket = folderMap.get(folder) ?? [];
-      bucket.push(item);
-      folderMap.set(folder, bucket);
-    }
-  }
-  return {
-    root,
-    folders: [...folderMap.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([folder, files]) => ({ folder, files })),
-  };
-}
-
 /**
- * 단일 패키지 플러그인(ADR-0018)의 소속 스킬 폴더(0..N개)와 하위 파일을
- * 다른 `/plugins/$slug` 페이지로 이탈하지 않고 같은 탭 안에서 열람하는 탐색기입니다.
+ * 단일 패키지 플러그인(ADR-0018 · ADR-0020)의 소속 스킬 폴더(0..N개)와 하위 파일을
+ * 좌측 플랫 트리 + 우측 오픈 마크다운 캔버스로 탐색하는 컴포넌트입니다.
  */
 export function PluginSkillsExplorer({
   pluginSlug,
@@ -78,31 +72,40 @@ export function PluginSkillsExplorer({
   skills,
   fallbackContentBody,
   fallbackFiles = [],
+  sampleWebAgent,
   onCopyInstallPrompt,
 }: PluginSkillsExplorerProps) {
   const isMobile = useIsMobile();
   const toast = useToast();
 
   const [skillSearch, setSkillSearch] = useState("");
+  const [requiresFilter, setRequiresFilter] = useState<SkillRequiresFilter>("all");
   const [selectedSkillSlug, setSelectedSkillSlug] = useState<string>(skills[0]?.slug ?? "");
   const [activeFilePath, setActiveFilePath] = useState<string>(SKILL_ENTRY_PATH);
   const [viewMode, setViewMode] = useState<"rendered" | "raw">("rendered");
   const [readerOpen, setReaderOpen] = useState(false);
 
   const hasPackageSkills = skills.length > 0;
-  const isMultiSkill = skills.length > 1;
+  const requiresSummary = useMemo(() => summarizeSkillsRequires(skills), [skills]);
 
   const filteredSkills = useMemo(() => {
     const q = skillSearch.trim().toLowerCase();
-    if (!q) return skills;
-    return skills.filter((s) =>
-      `${s.slug} ${s.title} ${s.description}`.toLowerCase().includes(q),
-    );
-  }, [skillSearch, skills]);
+    return skills.filter((s) => {
+      const reqs = normalizeSkillRequires(s);
+      const isFree = isFreeSkill(reqs);
+      if (requiresFilter === "none" && !isFree) return false;
+      if (requiresFilter === "tools" && isFree) return false;
+      if (!q) return true;
+      return `${s.slug} ${s.title} ${s.description} ${reqs.join(" ")}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [requiresFilter, skillSearch, skills]);
 
   const activeSkillSummary = useMemo(() => {
     if (!hasPackageSkills) return null;
     return (
+      filteredSkills.find((s) => s.slug === selectedSkillSlug) ??
       skills.find((s) => s.slug === selectedSkillSlug) ??
       filteredSkills[0] ??
       skills[0] ??
@@ -125,7 +128,8 @@ export function PluginSkillsExplorer({
     () => (hasPackageSkills ? (skillDetailQuery.data?.files ?? []) : fallbackFiles),
     [fallbackFiles, hasPackageSkills, skillDetailQuery.data?.files],
   );
-  const entryPath = !hasPackageSkills && itemType === "guide" ? `${pluginSlug}.md` : SKILL_ENTRY_PATH;
+  const entryPath =
+    !hasPackageSkills && itemType === "guide" ? `${pluginSlug}.md` : SKILL_ENTRY_PATH;
   const resolvedFilePath =
     activeFilePath === entryPath || files.some((f) => f.relPath === activeFilePath)
       ? activeFilePath
@@ -153,7 +157,11 @@ export function PluginSkillsExplorer({
     enabled: Boolean(isSubFile && (!hasPackageSkills || resolvedSkillSlug)),
   });
 
-  const groupedFiles = useMemo(() => groupFilesByFolder(files), [files]);
+  const treeFiles = useMemo(
+    () => [entryPath, ...files.map((f) => f.relPath).sort((a, b) => a.localeCompare(b))],
+    [entryPath, files],
+  );
+
   const fileLookup = useMemo(() => {
     const map = new Map<string, string>();
     map.set(entryPath.toLowerCase(), entryPath);
@@ -186,6 +194,28 @@ export function PluginSkillsExplorer({
           )
         : coworkApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedFilePath, itemType))
     : null;
+
+  const activeRequires = useMemo(
+    () =>
+      normalizeSkillRequires({
+        requires: skillDetailQuery.data?.requires ?? activeSkillSummary?.requires,
+        runtime: activeSkillSummary?.runtime,
+      }),
+    [activeSkillSummary?.requires, activeSkillSummary?.runtime, skillDetailQuery.data?.requires],
+  );
+
+  const localAvailability = useMemo(
+    () => evaluateSkillEligibility(activeRequires, LOCAL_CODING_AGENT_CAPS),
+    [activeRequires],
+  );
+  const webCaps =
+    sampleWebAgent?.capabilities && sampleWebAgent.capabilities.length > 0
+      ? sampleWebAgent.capabilities
+      : DEFAULT_WEB_AGENT_CAPS;
+  const webAvailability = useMemo(
+    () => evaluateSkillEligibility(activeRequires, webCaps),
+    [activeRequires, webCaps],
+  );
 
   const selectSkill = (nextSlug: string) => {
     setSelectedSkillSlug(nextSlug);
@@ -269,7 +299,7 @@ export function PluginSkillsExplorer({
             <img
               src={rawDownloadUrl}
               alt={resolvedFilePath}
-              className="max-w-full rounded-[10px] border border-surface"
+              className="max-w-full rounded-field border border-surface"
             />
           </div>
         );
@@ -287,17 +317,16 @@ export function PluginSkillsExplorer({
       return <p className="text-[13px] text-quiet py-6 m-0">작성된 본문이 아직 없어요.</p>;
     }
     if (contentFormat === "code" || viewMode === "raw") {
-      return <pre className="cowork-code overflow-x-auto text-[12px] leading-[1.6]">{currentContent}</pre>;
+      return (
+        <pre className="cowork-code !m-0 rounded-field border border-surface bg-surface-lowered/40 overflow-x-auto text-[12px] leading-[1.6]">
+          {currentContent}
+        </pre>
+      );
     }
     return (
       <div className="flex flex-col gap-3 min-w-0">
         {Object.keys(frontmatter).length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
-            {frontmatter.name ? (
-              <Badge color="neutral" variant="filled" size="xs">
-                {frontmatter.name}
-              </Badge>
-            ) : null}
             {frontmatter.tier ? (
               <Badge color="neutral" variant="outlined" size="xs">
                 tier: {frontmatter.tier}
@@ -323,304 +352,329 @@ export function PluginSkillsExplorer({
 
   const skillMeta = activeSkillSummary;
   const activeDialogTitle = skillMeta ? `${pluginTitle} · ${skillMeta.title}` : pluginTitle;
+  const showTreeSidebar = (hasPackageSkills && skills.length > 1) || files.length > 0;
+  const webHandleLabel = sampleWebAgent?.handle
+    ? sampleWebAgent.handle.startsWith("@")
+      ? sampleWebAgent.handle
+      : `@${sampleWebAgent.handle}`
+    : null;
 
   return (
     <div className="flex flex-col gap-4 min-w-0">
-      {/* 모바일 멀티 스킬 선택 바 */}
-      {isMultiSkill && isMobile ? (
+      {/* 모바일 스킬 · 파일 선택기 */}
+      {isMobile && showTreeSidebar ? (
         <div className="flex flex-col gap-2">
-          <Select
-            variant="filled"
-            size="s"
-            aria-label="스킬 폴더 선택"
-            value={resolvedSkillSlug}
-            onChange={(e) => selectSkill(e.target.value)}
-          >
-            {skills.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.title} ({s.slug})
-              </option>
-            ))}
-          </Select>
+          {skills.length > 1 ? (
+            <Select
+              variant="filled"
+              size="s"
+              aria-label="스킬 폴더 선택"
+              value={resolvedSkillSlug}
+              onChange={(e) => selectSkill(e.target.value)}
+            >
+              {skills.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.slug} ({isFreeSkill(normalizeSkillRequires(s)) ? "none" : "도구 필요"})
+                </option>
+              ))}
+            </Select>
+          ) : null}
+          {treeFiles.length > 1 ? (
+            <Select
+              variant="filled"
+              size="s"
+              aria-label="스킬 파일 선택"
+              value={resolvedFilePath}
+              onChange={(e) => setActiveFilePath(e.target.value)}
+            >
+              {treeFiles.map((filePath) => (
+                <option key={filePath} value={filePath}>
+                  {filePath}
+                </option>
+              ))}
+            </Select>
+          ) : null}
         </div>
       ) : null}
 
       <div
         className={
-          isMultiSkill && !isMobile
-            ? "grid grid-cols-[248px_minmax(0,1fr)] gap-5 items-start"
-            : "flex flex-col gap-4 min-w-0"
+          !isMobile && showTreeSidebar
+            ? "flex flex-row border-t border-surface min-w-0"
+            : "flex flex-col gap-4 border-t border-surface pt-4 min-w-0"
         }
       >
-        {/* 데스크톱 멀티 스킬 목록 패널 */}
-        {isMultiSkill && !isMobile ? (
+        {/* 데스크톱 좌측 플랫 트리 (이중 스크롤 트랩 제거 · 하위 파일 들여쓰기 트리) */}
+        {!isMobile && showTreeSidebar ? (
           <aside
-            aria-label="소속 스킬 목록"
-            className="flex flex-col gap-2.5 border-r border-surface pr-4 min-w-0"
+            aria-label="스킬 및 파일 트리"
+            className="w-72 shrink-0 border-r border-surface pr-4 py-4 flex flex-col gap-2.5 min-w-0"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-quiet tabular-nums">
-                스킬 폴더 ({skills.length})
-              </span>
-            </div>
+            {skills.length >= 2 ? (
+              <>
+                <TextField
+                  type="search"
+                  variant="filled"
+                  size="s"
+                  value={skillSearch}
+                  onChange={(e) => setSkillSearch(e.target.value)}
+                  placeholder="스킬 · requires 검색..."
+                  aria-label="스킬 검색"
+                  start={<Icon name="search" size={14} className="text-quiet" />}
+                  end={
+                    skillSearch ? (
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        aria-label="검색어 지우기"
+                        className="!w-5 !h-5 !p-0"
+                        onClick={() => setSkillSearch("")}
+                      >
+                        <Icon name="close" size={11} />
+                      </Button>
+                    ) : undefined
+                  }
+                />
 
-            {skills.length >= 4 ? (
-              <TextField
-                type="search"
-                variant="filled"
-                size="s"
-                value={skillSearch}
-                onChange={(e) => setSkillSearch(e.target.value)}
-                placeholder="스킬 검색..."
-                aria-label="스킬 검색"
-                start={<Icon name="search" size={14} className="text-quiet" />}
-                end={
-                  skillSearch ? (
-                    <Button
-                      variant="plain"
-                      size="xs"
-                      aria-label="검색어 지우기"
-                      className="!w-5 !h-5 !p-0"
-                      onClick={() => setSkillSearch("")}
-                    >
-                      <Icon name="close" size={11} />
-                    </Button>
-                  ) : undefined
-                }
-              />
+                <SegmentedControl
+                  label="requires 필터"
+                  size="xs"
+                  fit="content"
+                  value={requiresFilter}
+                  onValueChange={(next) => setRequiresFilter(next as SkillRequiresFilter)}
+                  options={[
+                    { value: "all", label: `전체 ${requiresSummary.total}` },
+                    { value: "none", label: `none ${requiresSummary.noneCount}` },
+                    { value: "tools", label: `도구 필요 ${requiresSummary.toolCount}` },
+                  ]}
+                />
+              </>
             ) : null}
 
-            <div className="flex flex-col gap-1 max-h-[540px] overflow-y-auto min-w-0">
-              {filteredSkills.length === 0 ? (
-                <p className="text-[12px] text-quiet py-4 px-2 m-0">
-                  검색 조건에 맞는 스킬이 없어요.
-                </p>
-              ) : (
-                filteredSkills.map((skill) => {
-                  const selected = skill.slug === resolvedSkillSlug;
-                  return (
-                    <Button
-                      key={skill.slug}
-                      variant="plain"
-                      size="s"
-                      className={`!h-auto !py-2 !px-2.5 w-full justify-start text-left rounded-field ${
-                        selected
-                          ? "bg-surface-selected text-normal"
-                          : "text-quiet hover:bg-surface-hover hover:text-normal"
-                      }`}
-                      onClick={() => selectSkill(skill.slug)}
-                    >
-                      <div className="flex flex-col gap-0.5 min-w-0 flex-1 w-full">
-                        <div className="flex items-center justify-between gap-1.5 min-w-0">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              {hasPackageSkills ? (
+                filteredSkills.length === 0 ? (
+                  <p className="px-2 py-4 text-[12px] text-quiet m-0">
+                    조건에 맞는 스킬이 없어요.
+                  </p>
+                ) : (
+                  filteredSkills.map((skill) => {
+                    const selected = skill.slug === resolvedSkillSlug;
+                    const reqs = normalizeSkillRequires(skill);
+                    const isFree = isFreeSkill(reqs);
+                    const hasSubFiles = selected && treeFiles.length > 1;
+
+                    return (
+                      <div key={skill.slug} className="flex flex-col min-w-0">
+                        <Button
+                          variant="plain"
+                          size="s"
+                          className={`!h-8 !px-2 w-full justify-between rounded-field text-[12px] ${
+                            selected
+                              ? "bg-surface-selected text-normal font-semibold"
+                              : "text-quiet hover:bg-surface-hover hover:text-normal font-normal"
+                          }`}
+                          onClick={() => selectSkill(skill.slug)}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <Icon
+                              name={hasSubFiles ? "chevron-down" : "chevron-right"}
+                              size={13}
+                              className="opacity-70 shrink-0"
+                            />
+                            <span className="font-mono truncate">{skill.slug}</span>
+                          </span>
                           <span
-                            className={`text-[13px] truncate ${
-                              selected ? "font-semibold text-normal" : "font-medium text-normal"
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              isFree ? "bg-success" : "bg-info"
                             }`}
-                          >
-                            {skill.title}
-                          </span>
-                          <span className="font-mono text-[10.5px] text-quiet tabular-nums shrink-0">
-                            {formatTokenShort(skill.descriptionTokenEstimate)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                          <span className="font-mono text-[11px] text-quiet truncate">
-                            {skill.slug}
-                          </span>
-                          {skill.deliveryHint === "agents_routed" ? (
-                            <Badge color="info" variant="filled" size="xs" shape="rounded">
-                              AGENTS.md
-                            </Badge>
-                          ) : null}
-                          {skill.fileCount > 0 ? (
-                            <span className="text-[10.5px] text-quiet tabular-nums shrink-0">
-                              파일 {skill.fileCount}
-                            </span>
-                          ) : null}
-                        </div>
+                            title={
+                              isFree ? "requires: none" : `requires: ${reqs.join(", ")}`
+                            }
+                            aria-hidden="true"
+                          />
+                        </Button>
+
+                        {hasSubFiles ? (
+                          <div className="ml-3 pl-3 border-l border-surface py-0.5 flex flex-col gap-0.5 min-w-0">
+                            {treeFiles.map((filePath) => {
+                              const fileActive = filePath === resolvedFilePath;
+                              return (
+                                <Button
+                                  key={filePath}
+                                  variant="plain"
+                                  size="xs"
+                                  start={<Icon name="document" size={12} className="opacity-70" />}
+                                  className={`!h-7 !px-2 w-full justify-start rounded-field font-mono text-[11.5px] ${
+                                    fileActive
+                                      ? "bg-surface-lowered text-normal font-semibold"
+                                      : "text-quiet hover:bg-surface-hover hover:text-normal font-normal"
+                                  }`}
+                                  onClick={() => setActiveFilePath(filePath)}
+                                >
+                                  <span className="truncate">{filePath}</span>
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
                       </div>
-                    </Button>
-                  );
-                })
+                    );
+                  })
+                )
+              ) : (
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  {treeFiles.map((filePath) => {
+                    const fileActive = filePath === resolvedFilePath;
+                    return (
+                      <Button
+                        key={filePath}
+                        variant="plain"
+                        size="xs"
+                        start={<Icon name="document" size={13} className="opacity-70" />}
+                        className={`!h-8 !px-2 w-full justify-start rounded-field font-mono text-[12px] ${
+                          fileActive
+                            ? "bg-surface-selected text-normal font-semibold"
+                            : "text-quiet hover:bg-surface-hover hover:text-normal font-normal"
+                        }`}
+                        onClick={() => setActiveFilePath(filePath)}
+                      >
+                        <span className="truncate">{filePath}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </aside>
         ) : null}
 
-        {/* 우측(또는 단일) 선택 스킬 상세 + 하위 파일 인라인 탐색기 */}
-        <div className="flex flex-col gap-4 min-w-0">
-          {/* 선택 스킬 헤더 */}
-          <div className="flex flex-col gap-2 pb-3 border-b border-surface">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap min-w-0">
-                  <h2 className="text-[15px] font-semibold text-normal m-0 truncate">
-                    {skillMeta?.title ?? pluginTitle}
-                  </h2>
-                  {skillMeta ? (
-                    <span className="font-mono text-[12px] text-quiet">{skillMeta.slug}</span>
-                  ) : null}
-                  {skillMeta?.deliveryHint === "agents_routed" ? (
-                    <Badge color="info" variant="filled" size="xs" shape="rounded">
-                      AGENTS.md 상시 라우팅
-                    </Badge>
-                  ) : null}
-                </div>
-                {skillMeta?.description ? (
-                  <p className="text-[12.5px] text-quiet m-0 mt-1 break-keep">
-                    {skillMeta.description}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button
-                  variant="outlined"
-                  size="xs"
-                  start={<Icon name="maximize" size={13} />}
-                  onClick={() => setReaderOpen(true)}
-                >
-                  전체 화면
-                </Button>
-              </div>
+        {/* 우측 테두리 없는 오픈 마크다운 캔버스 */}
+        <article
+          className={`flex-1 min-w-0 flex flex-col gap-5 ${
+            !isMobile && showTreeSidebar ? "pl-7 py-4" : ""
+          }`}
+        >
+          {/* 상단 파일 경로 · 보기 전환 · 복사 · 전체 화면 */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-surface">
+            <div className="flex items-center gap-1.5 min-w-0 font-mono text-[12px]">
+              <span className="text-quiet truncate">
+                {skillMeta?.slug ?? pluginSlug}
+              </span>
+              <span className="text-quiet">/</span>
+              <span className="font-semibold text-normal truncate">{resolvedFilePath}</span>
             </div>
 
-            {skillMeta ? (
-              <div className="flex items-center gap-2 flex-wrap text-[11.5px] text-quiet tabular-nums">
-                <Badge color="neutral" variant="filled" size="xs" shape="rounded">
-                  선로드 {formatTokenShort(skillMeta.descriptionTokenEstimate)} 토큰
-                </Badge>
-                <Badge color="neutral" variant="outlined" size="xs" shape="rounded">
-                  본문(온디맨드) {formatTokenShort(skillMeta.bodyTokenEstimate)} 토큰
-                </Badge>
-                {files.length > 0 ? (
-                  <span className="tabular-nums">하위 파일 {files.length}개</span>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-
-          {/* 하위 파일 전환 레일 */}
-          {files.length > 0 ? (
-            <div className="flex flex-col gap-2" aria-label="스킬 포함 파일">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <Button
-                  variant={resolvedFilePath === entryPath ? "filled" : "plain"}
-                  color={resolvedFilePath === entryPath ? "brand" : "neutral"}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {contentFormat === "markdown" ? (
+                <SegmentedControl
+                  label="문서 보기 형식"
                   size="xs"
-                  className={`rounded-full font-mono ${
-                    resolvedFilePath === entryPath
-                      ? ""
-                      : "bg-surface-lowered text-quiet hover:text-normal"
-                  }`}
-                  onClick={() => setActiveFilePath(entryPath)}
-                >
-                  {entryPath}
-                </Button>
-                {groupedFiles.root.map((file) => {
-                  const active = resolvedFilePath === file.relPath;
-                  return (
-                    <Button
-                      key={file.relPath}
-                      variant={active ? "filled" : "plain"}
-                      color={active ? "brand" : "neutral"}
-                      size="xs"
-                      className={`rounded-full font-mono ${
-                        active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
-                      }`}
-                      onClick={() => setActiveFilePath(file.relPath)}
-                    >
-                      {file.relPath}
-                    </Button>
-                  );
-                })}
-                {groupedFiles.folders.flatMap((group) =>
-                  group.files.map((file) => {
-                    const active = resolvedFilePath === file.relPath;
-                    return (
-                      <Button
-                        key={file.relPath}
-                        variant={active ? "filled" : "plain"}
-                        color={active ? "brand" : "neutral"}
-                        size="xs"
-                        className={`rounded-full font-mono ${
-                          active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
-                        }`}
-                        onClick={() => setActiveFilePath(file.relPath)}
-                      >
-                        {file.relPath}
-                      </Button>
-                    );
-                  }),
-                )}
-              </div>
-            </div>
-          ) : null}
-
-          {/* 파일 툴바 & 본문 뷰어 */}
-          <div className="rounded-[12px] border border-surface bg-surface overflow-hidden min-w-0">
-            <div className="px-4 py-2.5 border-b border-surface bg-surface-lowered/50 flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 min-w-0">
-                <Icon
-                  name={isSubFile && resolvedFilePath.startsWith("scripts/") ? "code" : "document"}
-                  size={14}
-                  className="text-quiet shrink-0"
+                  fit="content"
+                  value={viewMode}
+                  onValueChange={(next) => setViewMode(next as "rendered" | "raw")}
+                  options={[
+                    { value: "rendered", label: "읽기" },
+                    { value: "raw", label: "원문" },
+                  ]}
                 />
-                <span className="font-mono text-[12px] font-medium text-normal truncate">
-                  {resolvedFilePath}
-                </span>
-                {isSubFile ? (
-                  <Button
-                    variant="plain"
-                    size="xs"
-                    className="!px-1.5 text-quiet hover:text-normal shrink-0"
-                    onClick={() => setActiveFilePath(entryPath)}
-                  >
-                    진입점으로
-                  </Button>
-                ) : null}
-              </div>
+              ) : null}
+              {!isBinary && currentContent.trim() ? (
+                <Button
+                  variant="plain"
+                  size="xs"
+                  start={<Icon name="copy" size={13} />}
+                  onClick={() => void handleCopy()}
+                >
+                  복사
+                </Button>
+              ) : null}
+              {rawDownloadUrl ? (
+                <Button
+                  variant="plain"
+                  size="xs"
+                  render={<a href={rawDownloadUrl} download />}
+                  start={<Icon name="download" size={13} />}
+                >
+                  다운로드
+                </Button>
+              ) : null}
+              <Button
+                variant="plain"
+                size="xs"
+                aria-label="전체 화면 리더 열기"
+                start={<Icon name="maximize" size={13} />}
+                onClick={() => setReaderOpen(true)}
+              >
+                전체 화면
+              </Button>
+            </div>
+          </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {contentFormat === "markdown" ? (
-                  <SegmentedControl
-                    label="문서 보기 형식"
-                    size="xs"
-                    fit="content"
-                    value={viewMode}
-                    onValueChange={(next) => setViewMode(next as "rendered" | "raw")}
-                    options={[
-                      { value: "rendered", label: "읽기" },
-                      { value: "raw", label: "원문" },
-                    ]}
-                  />
-                ) : null}
-                {!isBinary && currentContent.trim() ? (
-                  <Button
-                    variant="plain"
-                    size="xs"
-                    start={<Icon name="copy" size={13} />}
-                    onClick={() => void handleCopy()}
-                  >
-                    복사
-                  </Button>
-                ) : null}
-                {rawDownloadUrl ? (
-                  <Button
-                    variant="plain"
-                    size="xs"
-                    render={<a href={rawDownloadUrl} download />}
-                    start={<Icon name="download" size={13} />}
-                  >
-                    다운로드
-                  </Button>
-                ) : null}
-              </div>
+          {/* 스킬 제목 · requires 배지 · 환경별 실행 가능 스트립 */}
+          <div className="flex flex-col gap-2.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h2 className="text-[16px] leading-6 font-semibold text-normal m-0 truncate">
+                {skillMeta?.title ?? pluginTitle}
+              </h2>
+              <SkillRequiresBadges requires={activeRequires} />
+              {skillMeta?.deliveryHint === "agents_routed" ? (
+                <Badge color="neutral" variant="outlined" size="xs" shape="rounded">
+                  AGENTS.md
+                </Badge>
+              ) : null}
+              {skillMeta ? (
+                <span className="font-mono text-[11.5px] text-quiet tabular-nums">
+                  선로드 {formatTokenShort(skillMeta.descriptionTokenEstimate)} · 본문{" "}
+                  {formatTokenShort(skillMeta.bodyTokenEstimate)}
+                </span>
+              ) : null}
             </div>
 
-            <div className="px-5 py-4 min-w-0 overflow-x-auto">{renderViewerBody()}</div>
+            {skillMeta?.description ? (
+              <p className="text-[13px] leading-[19px] text-quiet m-0 break-keep">
+                {skillMeta.description}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 py-2.5 border-t border-b border-surface text-[12px]">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    localAvailability.eligible ? "bg-success" : "bg-warning"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="text-quiet">로컬 코딩 에이전트:</span>
+                <strong className="font-medium text-normal">
+                  {localAvailability.eligible
+                    ? "사용 가능"
+                    : `${localAvailability.missing.join(", ")} 필요`}
+                </strong>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    webAvailability.eligible ? "bg-success" : "bg-warning"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="text-quiet">
+                  {webHandleLabel ? `웹 에이전트(${webHandleLabel}):` : "웹 에이전트:"}
+                </span>
+                <strong className="font-medium text-normal">
+                  {webAvailability.eligible
+                    ? "사용 가능"
+                    : `사용 불가 — ${webAvailability.missing.join(", ")} 필요`}
+                </strong>
+              </span>
+            </div>
           </div>
-        </div>
+
+          {/* 오픈 마크다운 본문 */}
+          <div className="min-w-0 overflow-x-auto">{renderViewerBody()}</div>
+        </article>
       </div>
 
       <PluginSkillReaderDialog

@@ -6,11 +6,11 @@ import {
   Button,
   Callout,
   Checkbox,
-  Divider,
   Field,
   Select,
   Spinner,
   Switch,
+  Table,
   Tabs,
   TabsList,
   TabsTab,
@@ -29,8 +29,9 @@ import {
 import {
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_ITEM_TYPE_LABELS,
-  PLUGIN_PERMISSION_OPTIONS,
+  PluginAgentEligibilityList,
   PluginIconTile,
+  SkillRequiresBadges,
 } from "@/features/plugins";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -50,7 +51,6 @@ import type {
 import { APP_BROWSER_PERMISSION_LIST } from "@/shared/lib/app-browser-permissions";
 import { OAUTH_SCOPE_LIST } from "@/shared/lib/oauth-scopes";
 import { hasPermission } from "@/shared/lib/permissions";
-import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
@@ -233,6 +233,7 @@ function BuilderPluginDetailContent({
 
   const [draftOverrides, setDraftOverrides] = useState<Partial<BuilderPluginDraft>>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [showUnusedComponents, setShowUnusedComponents] = useState(false);
   const [issuedOAuth, setIssuedOAuth] = useState<{
     clientId: string;
     clientSecret: string;
@@ -616,13 +617,28 @@ function BuilderPluginDetailContent({
     !skillEnabled;
 
   const statusMeta = plugin ? getBuilderPluginStatus(plugin) : null;
+  const pluginSkills = plugin?.skills ?? [];
+  const pluginMcpServers = plugin?.mcpServers ?? [];
+  const hasMcpPayload = Boolean(
+    pluginMcpServers.length > 0 || plugin?.hasMcp || plugin?.mcpUrl?.trim(),
+  );
+  const mcpToolCount =
+    typeof plugin?.mcpToolCount === "number"
+      ? plugin.mcpToolCount
+      : pluginMcpServers.reduce((sum, srv) => sum + srv.cachedToolCount, 0);
+  const resolvedAgentConnectable =
+    typeof agentsQuery.data?.agentConnectable === "boolean"
+      ? agentsQuery.data.agentConnectable
+      : pluginSkills.length > 0 ||
+        hasMcpPayload ||
+        Boolean(plugin?.hasSkill || plugin?.contentBody?.trim() || (plugin?.files.length ?? 0) > 0);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-surface overflow-x-hidden">
       <BuilderMobileHeader />
 
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-        <div className="max-w-[720px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5 min-w-0">
+        <div className="max-w-[1040px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5 min-w-0">
           <div className="flex items-center justify-between gap-3">
             <Link
               to="/builder/plugins"
@@ -878,7 +894,7 @@ function BuilderPluginDetailContent({
                 </section>
               ) : null}
 
-              {/* 탭 2: 구성 요소 (B-2D / B-2DM 통합 UI · 스킬 · MCP · 계정) */}
+              {/* 탭 2: 구성 요소 (오픈 헤어라인 + 번들 포함 스킬 테이블 + 접이식 기능 추가) */}
               {activeTab === "components" ? (
                 <section
                   className="flex flex-col"
@@ -887,338 +903,511 @@ function BuilderPluginDetailContent({
                   {!canSave ? (
                     <Callout color="neutral" size="s" className="mb-3">
                       <p className="m-0 text-[12.5px]">
-                        앱 구성 요소 변경에는 관리자 승인 권한(apps.approve)이 필요해요. 현재 읽기 전용으로 표시됩니다.
+                        앱 구성 요소 변경에는 관리자 승인 권한(apps.approve)이 필요해요. 현재 읽기
+                        전용으로 표시됩니다.
                       </p>
                     </Callout>
                   ) : null}
 
-                  {/* 1. UI (전용 화면) */}
-                  <div className="py-4 flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
-                          <Icon name="monitor" variant={screenEnabled ? "duotone" : "linear"} size={15} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-[13.5px] font-semibold text-normal m-0">UI (전용 화면)</p>
-                            {screenEnabled ? (
-                              <Badge size="xs" color="success" variant="filled">활성</Badge>
-                            ) : null}
-                          </div>
-                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                            사이드바에 전용 웹 화면을 노출하고 허용 Origin을 관리합니다.
+                  {/* 번들·패키지 포함 스킬 전체 목록 (haekii-dev 포함 항상 노출) */}
+                  {pluginSkills.length > 0 ? (
+                    <div className="py-4 flex flex-col gap-3 border-b border-surface">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-[14px] font-semibold text-normal m-0 tabular-nums">
+                            포함된 스킬 ({pluginSkills.length})
+                          </h2>
+                          <p className="text-[12px] text-quiet m-0 mt-0.5">
+                            각 스킬의 <span className="font-mono">requires</span> 토큰이 에이전트
+                            실행 자격을 결정해요.
                           </p>
-                        </div>
-                      </div>
-                      <Switch
-                        size="s"
-                        checked={screenEnabled}
-                        aria-label="UI (전용 화면) 사용"
-                        disabled={!canSave || !isApp || screenToggleLocked}
-                        onChange={(e) => patchDraft({ screenEnabled: e.target.checked })}
-                      />
-                    </div>
-
-                    {isApp && screenToggleLocked ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        원격 MCP 또는 스킬 구성 요소가 없으면 UI 구성 요소를 끌 수 없어요.
-                      </p>
-                    ) : null}
-
-                    {isApp && screenEnabled ? (
-                      <div className="rounded-field bg-surface-lowered/70 p-3 sm:p-3.5 flex flex-col gap-3">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <Field label="실행 URL (launchUrl)" disabled={!canSave}>
-                            <TextField
-                              type="url"
-                              variant="outlined"
-                              size="m"
-                              value={draft.launchUrl}
-                              onChange={(e) => patchDraft({ launchUrl: e.target.value })}
-                              placeholder="https://app.example.com"
-                              className="font-mono text-[12px]"
-                            />
-                          </Field>
-                          <Field label="관리 URL (선택)" disabled={!canSave}>
-                            <TextField
-                              type="url"
-                              variant="outlined"
-                              size="m"
-                              value={draft.adminUrl}
-                              onChange={(e) => patchDraft({ adminUrl: e.target.value })}
-                              placeholder="https://app.example.com/admin"
-                              className="font-mono text-[12px]"
-                            />
-                          </Field>
-                        </div>
-
-                        <Field
-                          label="허용 Origin (줄바꿈 또는 쉼표로 구분)"
-                          disabled={!canSave}
-                        >
-                          <Textarea
-                            variant="outlined"
-                            size="m"
-                            resize="vertical"
-                            rows={2}
-                            value={draft.allowedOriginsText}
-                            onChange={(e) => patchDraft({ allowedOriginsText: e.target.value })}
-                            placeholder="https://app.example.com"
-                            className="font-mono text-[12px]"
-                          />
-                        </Field>
-                      </div>
-                    ) : !isApp ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        전용 웹 화면은 앱 · 화면 유형 플러그인에서 지원합니다.
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <Divider decorative />
-
-                  {/* 2. 스킬 (SKILL.md · 참고 파일) */}
-                  <div className="py-4 flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
-                          <Icon name="sparkles" variant={skillEnabled ? "duotone" : "linear"} size={15} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-[13.5px] font-semibold text-normal m-0">스킬</p>
-                            {skillEnabled ? (
-                              <Badge size="xs" color="success" variant="filled">활성</Badge>
-                            ) : null}
-                          </div>
-                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                            SKILL.md 본문과 참고 파일(references/*)을 에이전트 문맥에 포함합니다.
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        size="s"
-                        checked={skillEnabled}
-                        aria-label="스킬 사용"
-                        disabled={!canSave || !isApp}
-                        onChange={(e) => patchDraft({ skillEnabled: e.target.checked })}
-                      />
-                    </div>
-
-                    {skillEnabled && resolvedItemType && resolvedItemType !== "bundle" ? (
-                      <BuilderSkillSection
-                        slug={slug}
-                        itemType={resolvedItemType}
-                        contentBody={draft.contentBody}
-                        canSave={canSave}
-                        loadingBody={!isApp && catalogDetailQuery.isLoading}
-                        onContentBodyChange={(next) => patchDraft({ contentBody: next })}
-                      />
-                    ) : !isApp && !isDoc ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        스킬 본문과 참고 파일은 앱 또는 스킬 · 가이드 유형 플러그인에서 편집할 수 있어요.
-                      </p>
-                    ) : isApp && !skillEnabled ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        스위치를 켜면 이 앱 플러그인에 SKILL.md 지침과 참고 파일을 함께 담을 수 있어요.
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <Divider decorative />
-
-                  {/* 3. MCP (원격 도구) */}
-                  <div className="py-4 flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
-                          <Icon name="plug" variant={toolsEnabled ? "duotone" : "linear"} size={15} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-[13.5px] font-semibold text-normal m-0">MCP (원격 도구)</p>
-                            {toolsEnabled ? (
-                              <Badge size="xs" color="success" variant="filled">활성</Badge>
-                            ) : null}
-                          </div>
-                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                            원격 MCP 서버의 도구를 에이전트와 로컬 에이전트에 노출합니다.
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        size="s"
-                        checked={toolsEnabled}
-                        aria-label="MCP (원격 도구) 사용"
-                        disabled={!canSave || (!isApp && !isMcp)}
-                        onChange={(e) => patchDraft({ toolsEnabled: e.target.checked })}
-                      />
-                    </div>
-
-                    {(isApp || isMcp) && toolsEnabled ? (
-                      <div className="rounded-field bg-surface-lowered/70 p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
-                        <div className="flex-1 min-w-0">
-                          <TextField
-                            type="url"
-                            variant="outlined"
-                            size="m"
-                            aria-label="MCP 엔드포인트 URL"
-                            disabled={!canSave}
-                            value={isApp ? draft.mcpUrl : draft.mcpEndpointUrl}
-                            onChange={(e) =>
-                              isApp
-                                ? patchDraft({ mcpUrl: e.target.value })
-                                : patchDraft({ mcpEndpointUrl: e.target.value })
-                            }
-                            placeholder="https://mcp.example.com"
-                            className="font-mono text-[12px]"
-                          />
                         </div>
                         <Button
                           variant="outlined"
-                          size="m"
-                          start={<Icon name="workflow" size={14} />}
+                          size="xs"
+                          start={<Icon name="document" size={13} />}
                           render={
                             <Link
-                              to="/builder/tester"
-                              search={{ slug: plugin.slug, itemType: plugin.itemType }}
+                              to="/plugins/$slug"
+                              params={{ slug: plugin.slug }}
+                              search={{ itemType: plugin.itemType, tab: "skill" }}
                             />
                           }
-                          className="shrink-0 whitespace-nowrap self-end sm:self-center"
                         >
-                          연결 테스트
+                          스킬 탐색기
                         </Button>
                       </div>
-                    ) : !isApp && !isMcp ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        도구 엔드포인트는 앱 또는 MCP 커넥터 유형에서만 연결할 수 있어요.
-                      </p>
-                    ) : null}
-                  </div>
 
-                  <Divider decorative />
-
-                  {/* 4. 계정 (OAuth 2.0 · 요청 스코프 · A2UI 블록) */}
-                  <div className="py-4 flex flex-col gap-3.5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
-                          <Icon name="shield-lock" variant={authEnabled ? "duotone" : "linear"} size={15} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-[13.5px] font-semibold text-normal m-0">계정 (OAuth 2.0)</p>
-                            {authEnabled ? (
-                              <Badge size="xs" color="success" variant="filled">연동</Badge>
-                            ) : null}
-                          </div>
-                          <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
-                            워크스페이스 공용 인증 모드와 OAuth 요청 스코프, 대화 내 블록을 설정합니다.
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        size="s"
-                        checked={authEnabled}
-                        aria-label="계정 (OAuth 2.0) 사용"
-                        disabled={!canSave || !isApp}
-                        onChange={(e) =>
-                          patchDraft({ authMode: e.target.checked ? "oauth" : "none" })
-                        }
-                      />
-                    </div>
-
-                    {isApp && authEnabled ? (
-                      <div className="rounded-field bg-surface-lowered/70 p-3 sm:p-3.5 flex flex-col gap-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
-                          <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                            <span className="text-normal font-medium">OAuth Client ID</span>
-                            <span className="font-mono text-quiet break-all">
-                              {plugin.oauthClientId ?? "저장 시 자동 발급"}
-                            </span>
-                          </div>
-                          <Button
-                            variant="plain"
-                            size="xs"
-                            onClick={() => switchTab("auth")}
-                            className="self-start sm:self-center shrink-0"
-                          >
-                            접근 역할 · 세부 설정
-                          </Button>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--hkui-sys-color-surface-border)]/70">
-                          <span className="text-[12px] font-medium text-normal">
-                            요청 스코프 ({draft.requestedScopes.length})
-                          </span>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            {APP_SELECTABLE_SCOPES.map((item) => (
-                              <label
-                                key={item.scope}
-                                className="px-2.5 py-2 rounded-selector bg-surface/80 flex items-start gap-2 cursor-pointer"
-                              >
-                                <Checkbox
-                                  disabled={!canSave}
-                                  checked={draft.requestedScopes.includes(item.scope)}
-                                  onChange={(e) => toggleScope(item.scope, e.target.checked)}
-                                />
-                                <div className="min-w-0">
-                                  <p className="text-[12px] font-medium text-normal m-0 leading-[1.35]">
-                                    {item.label}
-                                  </p>
-                                  <p className="font-mono text-[11px] text-quiet m-0 truncate">
-                                    {item.scope}
-                                  </p>
+                      <Table size="s" layout="fixed" className="w-full">
+                        <thead>
+                          <tr>
+                            <th className="w-[44%]">스킬</th>
+                            <th className="w-[32%]">requires</th>
+                            <th className="w-[12%] whitespace-nowrap">버전</th>
+                            <th className="w-[12%] whitespace-nowrap" data-align="end">
+                              파일
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pluginSkills.map((skill) => (
+                            <tr key={skill.slug}>
+                              <td className="min-w-0">
+                                <div
+                                  className="font-mono text-[12px] font-medium text-normal truncate"
+                                  title={skill.slug}
+                                >
+                                  {skill.slug}
                                 </div>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ) : isMcp ? (
-                      <div className="rounded-field bg-surface-lowered/70 px-3.5 py-2.5 flex items-center justify-between gap-3 text-[12px]">
-                        <span className="text-normal truncate">
-                          {draft.mcpEnvKeysText.trim()
-                            ? `환경 변수 키 · ${draft.mcpEnvKeysText}`
-                            : "설정된 환경 변수 키가 없어요."}
-                        </span>
-                        <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
-                          설정
-                        </Button>
-                      </div>
-                    ) : isDoc ? (
-                      <p className="text-[12px] text-quiet m-0">
-                        문서 기반 스킬·가이드는 별도 계정 인증 설정이 필요하지 않아요.
-                      </p>
-                    ) : null}
+                                <div
+                                  className="text-[12px] text-quiet truncate"
+                                  title={skill.description}
+                                >
+                                  {skill.description}
+                                </div>
+                              </td>
+                              <td>
+                                <SkillRequiresBadges
+                                  requires={skill.requires}
+                                  runtime={skill.runtime}
+                                />
+                              </td>
+                              <td className="font-mono text-[12px] text-quiet whitespace-nowrap">
+                                v{plugin.version}
+                              </td>
+                              <td
+                                className="text-[12px] text-quiet tabular-nums whitespace-nowrap"
+                                data-align="end"
+                              >
+                                {Math.max(1, skill.fileCount + 1)}개
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                  ) : null}
 
-                    {/* A2UI 기능 토글 */}
-                    {isApp ? (
-                      <div className="rounded-field bg-surface-lowered/55 px-3.5 py-3 flex items-center justify-between gap-4">
+                  {/* 1. UI (전용 화면) — 활성이거나 앱 타입일 때 상단 노출 */}
+                  {isApp || screenEnabled ? (
+                    <div className="py-5 flex flex-col gap-3 border-b border-surface">
+                      <div className="flex items-start justify-between gap-4">
                         <div className="flex items-start gap-2.5 min-w-0">
-                          <span className="w-6 h-6 rounded-[6px] bg-surface flex items-center justify-center text-normal shrink-0 mt-0.5">
-                            <Icon name="shapes" variant={a2uiEnabled ? "duotone" : "linear"} size={14} />
+                          <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                            <Icon
+                              name="monitor"
+                              variant={screenEnabled ? "duotone" : "linear"}
+                              size={15}
+                            />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[13px] font-medium text-normal m-0">
-                              A2UI 블록 (대화 내 조작 UI)
-                            </p>
-                            <p className="text-[12px] text-quiet m-0 mt-0.5">
-                              대화 흐름과 우측 패널에서 승인 카드 · 미니 폼 블록을 표시합니다.
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-[13.5px] font-semibold text-normal m-0">
+                                UI (전용 화면)
+                              </p>
+                              {screenEnabled ? (
+                                <Badge size="xs" color="success" variant="filled">
+                                  활성
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                              사이드바에 전용 웹 화면을 노출하고 허용 Origin을 관리해요.
                             </p>
                           </div>
                         </div>
                         <Switch
                           size="s"
-                          checked={a2uiEnabled}
-                          aria-label="A2UI 블록 사용"
-                          disabled={!canSave}
-                          onChange={(e) => patchDraft({ a2uiEnabled: e.target.checked })}
+                          checked={screenEnabled}
+                          aria-label="UI (전용 화면) 사용"
+                          disabled={!canSave || !isApp || screenToggleLocked}
+                          onChange={(e) => patchDraft({ screenEnabled: e.target.checked })}
                         />
                       </div>
-                    ) : null}
-                  </div>
+
+                      {isApp && screenToggleLocked ? (
+                        <p className="text-[12px] text-quiet m-0">
+                          원격 MCP 또는 스킬 구성 요소가 없으면 UI 구성 요소를 끌 수 없어요.
+                        </p>
+                      ) : null}
+
+                      {isApp && screenEnabled ? (
+                        <div className="pt-2 flex flex-col gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <Field label="실행 URL (launchUrl)" disabled={!canSave}>
+                              <TextField
+                                type="url"
+                                variant="filled"
+                                size="m"
+                                value={draft.launchUrl}
+                                onChange={(e) => patchDraft({ launchUrl: e.target.value })}
+                                placeholder="https://app.example.com"
+                                className="font-mono text-[12px]"
+                              />
+                            </Field>
+                            <Field label="관리 URL (선택)" disabled={!canSave}>
+                              <TextField
+                                type="url"
+                                variant="filled"
+                                size="m"
+                                value={draft.adminUrl}
+                                onChange={(e) => patchDraft({ adminUrl: e.target.value })}
+                                placeholder="https://app.example.com/admin"
+                                className="font-mono text-[12px]"
+                              />
+                            </Field>
+                          </div>
+
+                          <Field
+                            label="허용 Origin (줄바꿈 또는 쉼표로 구분)"
+                            disabled={!canSave}
+                          >
+                            <Textarea
+                              variant="filled"
+                              size="m"
+                              resize="vertical"
+                              rows={2}
+                              value={draft.allowedOriginsText}
+                              onChange={(e) => patchDraft({ allowedOriginsText: e.target.value })}
+                              placeholder="https://app.example.com"
+                              className="font-mono text-[12px]"
+                            />
+                          </Field>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* 2. 스킬 본문 편집기 (앱·스킬·가이드 단일 SKILL.md) */}
+                  {resolvedItemType !== "bundle" && (isApp || isDoc) ? (
+                    <div className="py-5 flex flex-col gap-3 border-b border-surface">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                            <Icon
+                              name="sparkles"
+                              variant={skillEnabled ? "duotone" : "linear"}
+                              size={15}
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-[13.5px] font-semibold text-normal m-0">
+                                스킬 (SKILL.md)
+                              </p>
+                              {skillEnabled ? (
+                                <Badge size="xs" color="success" variant="filled">
+                                  활성
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                              SKILL.md 본문과 참고 파일(references/*)을 에이전트 문맥에 포함해요.
+                            </p>
+                          </div>
+                        </div>
+                        <Switch
+                          size="s"
+                          checked={skillEnabled}
+                          aria-label="스킬 사용"
+                          disabled={!canSave || !isApp}
+                          onChange={(e) => patchDraft({ skillEnabled: e.target.checked })}
+                        />
+                      </div>
+
+                      {skillEnabled && resolvedItemType ? (
+                        <BuilderSkillSection
+                          slug={slug}
+                          itemType={resolvedItemType}
+                          contentBody={draft.contentBody}
+                          canSave={canSave}
+                          loadingBody={!isApp && catalogDetailQuery.isLoading}
+                          onContentBodyChange={(next) => patchDraft({ contentBody: next })}
+                        />
+                      ) : isApp && !skillEnabled ? (
+                        <p className="text-[12px] text-quiet m-0">
+                          스위치를 켜면 이 앱 플러그인에 SKILL.md 지침과 참고 파일을 함께 담을 수
+                          있어요.
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* 3. MCP (원격 도구) — 활성이거나 앱·MCP 타입일 때 */}
+                  {isApp || isMcp || toolsEnabled ? (
+                    <div className="py-5 flex flex-col gap-3 border-b border-surface">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                            <Icon
+                              name="plug"
+                              variant={toolsEnabled ? "duotone" : "linear"}
+                              size={15}
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-[13.5px] font-semibold text-normal m-0">
+                                MCP (원격 도구)
+                              </p>
+                              {toolsEnabled ? (
+                                <Badge size="xs" color="success" variant="filled">
+                                  활성
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                              원격 MCP 서버의 도구를 에이전트와 로컬 에이전트에 노출해요.
+                            </p>
+                          </div>
+                        </div>
+                        <Switch
+                          size="s"
+                          checked={toolsEnabled}
+                          aria-label="MCP (원격 도구) 사용"
+                          disabled={!canSave || (!isApp && !isMcp)}
+                          onChange={(e) => patchDraft({ toolsEnabled: e.target.checked })}
+                        />
+                      </div>
+
+                      {(isApp || isMcp) && toolsEnabled ? (
+                        <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                          <div className="flex-1 min-w-0">
+                            <TextField
+                              type="url"
+                              variant="filled"
+                              size="m"
+                              aria-label="MCP 엔드포인트 URL"
+                              disabled={!canSave}
+                              value={isApp ? draft.mcpUrl : draft.mcpEndpointUrl}
+                              onChange={(e) =>
+                                isApp
+                                  ? patchDraft({ mcpUrl: e.target.value })
+                                  : patchDraft({ mcpEndpointUrl: e.target.value })
+                              }
+                              placeholder="https://mcp.example.com"
+                              className="font-mono text-[12px]"
+                            />
+                          </div>
+                          <Button
+                            variant="outlined"
+                            size="m"
+                            start={<Icon name="workflow" size={14} />}
+                            render={
+                              <Link
+                                to="/builder/tester"
+                                search={{ slug: plugin.slug, itemType: plugin.itemType }}
+                              />
+                            }
+                            className="shrink-0 whitespace-nowrap self-end sm:self-center"
+                          >
+                            연결 테스트
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* 4. 계정 (OAuth 2.0 · A2UI) */}
+                  {isApp || isMcp ? (
+                    <div className="py-5 flex flex-col gap-3.5 border-b border-surface">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-[8px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                            <Icon
+                              name="shield-lock"
+                              variant={authEnabled ? "duotone" : "linear"}
+                              size={15}
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-[13.5px] font-semibold text-normal m-0">
+                                계정 (OAuth 2.0)
+                              </p>
+                              {authEnabled ? (
+                                <Badge size="xs" color="success" variant="filled">
+                                  연동
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="text-[12.5px] text-quiet mt-0.5 mb-0">
+                              워크스페이스 공용 인증 모드와 OAuth 요청 스코프, 대화 내 블록을
+                              설정해요.
+                            </p>
+                          </div>
+                        </div>
+                        <Switch
+                          size="s"
+                          checked={authEnabled}
+                          aria-label="계정 (OAuth 2.0) 사용"
+                          disabled={!canSave || !isApp}
+                          onChange={(e) =>
+                            patchDraft({ authMode: e.target.checked ? "oauth" : "none" })
+                          }
+                        />
+                      </div>
+
+                      {isApp && authEnabled ? (
+                        <div className="pt-1 flex flex-col gap-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
+                            <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                              <span className="text-normal font-medium">OAuth Client ID</span>
+                              <span className="font-mono text-quiet break-all">
+                                {plugin.oauthClientId ?? "저장 시 자동 발급"}
+                              </span>
+                            </div>
+                            <Button
+                              variant="plain"
+                              size="xs"
+                              onClick={() => switchTab("auth")}
+                              className="self-start sm:self-center shrink-0"
+                            >
+                              접근 역할 · 세부 설정
+                            </Button>
+                          </div>
+
+                          <div className="flex flex-col gap-1.5 pt-2 border-t border-surface">
+                            <span className="text-[12px] font-medium text-normal">
+                              요청 스코프 ({draft.requestedScopes.length})
+                            </span>
+                            <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/60">
+                              {APP_SELECTABLE_SCOPES.map((item) => (
+                                <label
+                                  key={item.scope}
+                                  className="py-2 flex items-center justify-between gap-3 cursor-pointer"
+                                >
+                                  <div className="min-w-0">
+                                    <span className="text-[12.5px] font-medium text-normal">
+                                      {item.label}
+                                    </span>{" "}
+                                    <span className="font-mono text-[11px] text-quiet">
+                                      {item.scope}
+                                    </span>
+                                  </div>
+                                  <Checkbox
+                                    disabled={!canSave}
+                                    checked={draft.requestedScopes.includes(item.scope)}
+                                    onChange={(e) => toggleScope(item.scope, e.target.checked)}
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      ) : isMcp ? (
+                        <div className="flex items-center justify-between gap-3 text-[12px]">
+                          <span className="text-quiet truncate">
+                            {draft.mcpEnvKeysText.trim()
+                              ? `환경 변수 키 · ${draft.mcpEnvKeysText}`
+                              : "설정된 환경 변수 키가 없어요."}
+                          </span>
+                          <Button variant="plain" size="xs" onClick={() => switchTab("auth")}>
+                            설정
+                          </Button>
+                        </div>
+                      ) : null}
+
+                      {isApp ? (
+                        <div className="pt-3 border-t border-surface flex items-center justify-between gap-4">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span className="w-6 h-6 rounded-[6px] bg-surface-lowered flex items-center justify-center text-normal shrink-0 mt-0.5">
+                              <Icon
+                                name="shapes"
+                                variant={a2uiEnabled ? "duotone" : "linear"}
+                                size={14}
+                              />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium text-normal m-0">
+                                A2UI 블록 (대화 내 조작 UI)
+                              </p>
+                              <p className="text-[12px] text-quiet m-0 mt-0.5">
+                                대화 흐름과 우측 패널에서 승인 카드 · 미니 폼 블록을 표시해요.
+                              </p>
+                            </div>
+                          </div>
+                          <Switch
+                            size="s"
+                            checked={a2uiEnabled}
+                            aria-label="A2UI 블록 사용"
+                            disabled={!canSave}
+                            onChange={(e) => patchDraft({ a2uiEnabled: e.target.checked })}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* 미사용 구성 요소 접이식 + 기능 추가 행 */}
+                  {(() => {
+                    const unused: Array<{ id: string; label: string; desc: string }> = [];
+                    if (!isApp && !screenEnabled) {
+                      unused.push({
+                        id: "ui",
+                        label: "UI (전용 화면)",
+                        desc: "앱 · 화면 유형 플러그인에서 전용 웹 화면을 연결할 수 있어요.",
+                      });
+                    }
+                    if (!isApp && !isDoc && pluginSkills.length === 0) {
+                      unused.push({
+                        id: "skill",
+                        label: "스킬 패키지",
+                        desc: "SKILL.md 및 참조 문서를 추가하면 에이전트에 연결할 수 있어요.",
+                      });
+                    }
+                    if (!isApp && !isMcp && !toolsEnabled) {
+                      unused.push({
+                        id: "mcp",
+                        label: "MCP (원격 도구)",
+                        desc: "원격 MCP 서버 도구를 추가해 에이전트가 직접 호출하게 해요.",
+                      });
+                    }
+                    if (unused.length === 0) return null;
+
+                    return (
+                      <div className="pt-4">
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          start={<Icon name="plus" size={13} />}
+                          className="!px-0 text-[12.5px] font-medium text-quiet hover:text-normal"
+                          onClick={() => setShowUnusedComponents((prev) => !prev)}
+                        >
+                          기능 추가 ({unused.map((u) => u.label).join(" · ")})
+                        </Button>
+                        {showUnusedComponents ? (
+                          <div className="mt-2 divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
+                            {unused.map((item) => (
+                              <div
+                                key={item.id}
+                                className="py-3 flex flex-wrap items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-medium text-normal m-0">
+                                    {item.label}
+                                  </p>
+                                  <p className="text-[12px] text-quiet m-0 mt-0.5">{item.desc}</p>
+                                </div>
+                                <Button
+                                  variant="outlined"
+                                  size="xs"
+                                  render={
+                                    <Link
+                                      to="/builder/docs/local-agents"
+                                      search={{ section: "build-plugin" }}
+                                    />
+                                  }
+                                >
+                                  가이드 보기
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                 </section>
               ) : null}
 
@@ -1453,6 +1642,47 @@ function BuilderPluginDetailContent({
               {/* 탭 4: 에이전트 연결 */}
               {activeTab === "agents" ? (
                 <section className="flex flex-col gap-4">
+                  {!resolvedAgentConnectable ? (
+                    <Callout color="warning" size="s">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-[12.5px] leading-[18px] break-keep">
+                          등록된 스킬이나 MCP가 아직 없어요. 구성 요소에서 추가하면 에이전트에도
+                          연결할 수 있어요.
+                        </span>
+                        <Button
+                          variant="outlined"
+                          size="xs"
+                          className="shrink-0"
+                          onClick={() => switchTab("components")}
+                        >
+                          구성 요소 열기
+                        </Button>
+                      </div>
+                    </Callout>
+                  ) : (
+                    <Callout color="info" size="s">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-[12.5px] leading-[18px] break-keep">
+                          플러그인은 자유롭게 연결하고, 에이전트가 요구 역량을 충족하는 스킬만 자동
+                          활성화돼요.
+                        </span>
+                        <Button
+                          variant="outlined"
+                          size="xs"
+                          className="shrink-0"
+                          render={
+                            <Link
+                              to="/builder/docs/local-agents"
+                              search={{ section: "build-plugin" }}
+                            />
+                          }
+                        >
+                          requires 규격 보기
+                        </Button>
+                      </div>
+                    </Callout>
+                  )}
+
                   {agentsQuery.isLoading ? (
                     <div className="py-12 flex items-center justify-center">
                       <Spinner label="에이전트 연결 목록 불러오는 중" />
@@ -1471,88 +1701,18 @@ function BuilderPluginDetailContent({
                     />
                   ) : (
                     <>
-                      <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
-                        {agentsQuery.data.agents.map((agent) => {
-                          const canManage = agentsQuery.data!.canManage;
-                          return (
-                            <div
-                              key={agent.agentId}
-                              className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <BotAvatar
-                                  shape={agent.avatarShape}
-                                  color={agent.avatarColor}
-                                  avatarStyle={agent.avatarStyle}
-                                  avatarUrl={agent.avatarUrl}
-                                  dominantColor={agent.avatarDominantColor}
-                                  name={agent.name}
-                                  size="s"
-                                  className="!w-8 !h-8 !rounded-[9px]"
-                                />
-                                <div className="min-w-0">
-                                  <p className="text-[13.5px] font-medium text-normal truncate m-0">
-                                    {agent.name}
-                                  </p>
-                                  {agent.handle ? (
-                                    <p className="text-[12px] font-mono text-quiet truncate m-0">
-                                      {agent.handle.startsWith("@")
-                                        ? agent.handle
-                                        : `@${agent.handle}`}
-                                    </p>
-                                  ) : agent.description ? (
-                                    <p className="text-[12px] text-quiet truncate m-0">
-                                      {agent.description}
-                                    </p>
-                                  ) : null}
-                                </div>
-                              </div>
-
-                              <div className="flex items-center justify-end gap-3 shrink-0">
-                                <div className="w-[132px]">
-                                  <Select
-                                    variant="filled"
-                                    size="s"
-                                    aria-label={`${agent.name} 권한`}
-                                    value={agent.permissionMode}
-                                    disabled={!canManage}
-                                    onChange={(e) =>
-                                      bindingMutation.mutate({
-                                        agentId: agent.agentId,
-                                        enabled: agent.enabled,
-                                        permissionMode: e.target.value as PluginPermissionMode,
-                                      })
-                                    }
-                                  >
-                                    {PLUGIN_PERMISSION_OPTIONS.map((opt) => (
-                                      <option key={opt.value} value={opt.value}>
-                                        {opt.label}
-                                      </option>
-                                    ))}
-                                  </Select>
-                                </div>
-
-                                <Switch
-                                  size="s"
-                                  checked={agent.enabled}
-                                  aria-label={`${agent.name} 연결 전환`}
-                                  disabled={!canManage}
-                                  onChange={(e) =>
-                                    bindingMutation.mutate({
-                                      agentId: agent.agentId,
-                                      enabled: e.target.checked,
-                                      permissionMode: agent.permissionMode,
-                                    })
-                                  }
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      <PluginAgentEligibilityList
+                        agents={agentsQuery.data.agents}
+                        skills={pluginSkills}
+                        hasMcp={hasMcpPayload}
+                        mcpToolCount={mcpToolCount}
+                        canManage={agentsQuery.data.canManage}
+                        agentConnectable={resolvedAgentConnectable}
+                        onUpdateBinding={(vars) => bindingMutation.mutate(vars)}
+                      />
 
                       <p className="text-[12px] text-quiet m-0">
-                        쓰기 작업은 기본적으로 대화방 승인 카드를 거쳐 실행됩니다.
+                        쓰기 작업은 기본적으로 대화방 승인 카드를 거쳐 실행돼요.
                       </p>
                     </>
                   )}

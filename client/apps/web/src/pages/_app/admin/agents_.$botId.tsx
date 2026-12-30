@@ -1242,7 +1242,8 @@ function AgentStudioEditor({
               )}
 
               <p className="text-[12px] leading-4 text-quiet m-0">
-                플러그인 단위로 연결되며, 화면 전용 플러그인은 에이전트 연결 대상에서 제외돼요.
+                플러그인 단위로 연결되며, 등록된 스킬이나 MCP가 없는 플러그인은 에이전트 연결
+                대상에서 제외돼요.
               </p>
             </section>
           </div>

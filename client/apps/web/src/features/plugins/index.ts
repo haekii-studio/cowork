@@ -1,3 +1,5 @@
+export * from "./install-plugin-dialog";
+export * from "./plugin-agent-eligibility-list";
 export * from "./plugin-bundle-members";
 export * from "./plugin-bundle-types";
 export * from "./plugin-detail-tabs";
@@ -5,3 +7,5 @@ export * from "./plugin-icon-tile";
 export * from "./plugin-meta";
 export * from "./plugin-skill-reader-dialog";
 export * from "./plugin-skills-explorer";
+export * from "./skill-eligibility";
+export * from "./skill-requires-badges";

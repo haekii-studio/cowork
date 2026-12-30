@@ -48,7 +48,7 @@ export const PLUGIN_ITEM_TYPE_LABELS: Record<CatalogItemType, string> = {
 };
 
 export const PLUGIN_RUNTIME_LABELS: Record<string, string> = {
-  workspace: "워크스페이스",
+  workspace: "도구 필요",
   assistant: "에이전트",
   universal: "공통",
 };

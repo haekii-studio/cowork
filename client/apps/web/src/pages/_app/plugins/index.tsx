@@ -12,11 +12,14 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import {
+  InstallPluginDialog,
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_CATEGORY_META,
   PLUGIN_CATEGORY_ORDER,
   PLUGIN_SOURCE_LABELS,
   PluginIconTile,
+  summarizeSkillsRequires,
+  type InstallPluginDialogResult,
 } from "@/features/plugins";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
@@ -95,6 +98,7 @@ function PluginsListPage() {
   const [sourceFilter, setSourceFilter] = useState<PluginSourceFilter>("all");
   const [capabilityFilter, setCapabilityFilter] = useState<PluginCapabilityFilter>("all");
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
+  const [installTarget, setInstallTarget] = useState<PluginSummaryView | null>(null);
   const [issuedOAuth, setIssuedOAuth] = useState<{
     title: string;
     clientId: string;
@@ -163,30 +167,16 @@ function PluginsListPage() {
       queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
     ]);
 
-  const installMutation = useMutation({
-    mutationFn: (plugin: PluginSummaryView) =>
-      coworkApi.plugins.install(plugin.slug, { itemType: plugin.itemType, pinned: true }),
-    onSuccess: (res) => {
-      void invalidatePluginCaches();
-      if (res.oauthCredentials) {
-        setIssuedOAuth({
-          title: res.plugin.title,
-          clientId: res.oauthCredentials.clientId,
-          clientSecret: res.oauthCredentials.clientSecret,
-        });
-      }
-      toast.show({
-        title: `'${res.plugin.title}' 플러그인을 추가했어요.`,
-        color: "success",
+  const handleInstalled = (res: InstallPluginDialogResult) => {
+    void invalidatePluginCaches();
+    if (res.oauthCredentials) {
+      setIssuedOAuth({
+        title: res.plugin.title,
+        clientId: res.oauthCredentials.clientId,
+        clientSecret: res.oauthCredentials.clientSecret,
       });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "플러그인을 추가하지 못했어요.",
-        color: "danger",
-      });
-    },
-  });
+    }
+  };
 
   const uninstallMutation = useMutation({
     mutationFn: (plugin: PluginSummaryView) =>
@@ -320,7 +310,7 @@ function PluginsListPage() {
 
   const handleRowPlusClick = (plugin: PluginSummaryView) => {
     if (isAdmin) {
-      installMutation.mutate(plugin);
+      setInstallTarget(plugin);
       return;
     }
     void navigate({
@@ -348,16 +338,20 @@ function PluginsListPage() {
   const renderPluginRow = (plugin: PluginSummaryView) => {
     const rowKey = `${plugin.itemType}:${plugin.slug}`;
     const menuOpen = openMenuKey === rowKey;
-    const isInstalling =
-      installMutation.isPending &&
-      installMutation.variables?.canonicalKey === plugin.canonicalKey;
+    const isInstalling = installTarget?.canonicalKey === plugin.canonicalKey;
     const isPending =
       plugin.installStatus === "pending_install" ||
       plugin.installStatus === "pending_reapproval";
+    const pluginSkills = plugin.skills ?? [];
+    const reqSummary = summarizeSkillsRequires(pluginSkills);
     const skillCount =
       typeof plugin.skillCount === "number"
         ? plugin.skillCount
-        : (plugin.skills?.length ?? (plugin.hasSkill ? 1 : 0));
+        : pluginSkills.length > 0
+          ? pluginSkills.length
+          : plugin.hasSkill
+            ? 1
+            : 0;
     const mcpCount =
       (plugin.mcpServers?.length ?? 0) > 0
         ? plugin.mcpServers!.length
@@ -397,7 +391,7 @@ function PluginsListPage() {
               </p>
               {plugin.hasUi ? (
                 <Badge color="neutral" variant="filled" size="xs" className="shrink-0">
-                  화면
+                  앱 화면
                 </Badge>
               ) : null}
               {skillCount > 0 ? (
@@ -408,6 +402,28 @@ function PluginsListPage() {
                   className="shrink-0 tabular-nums"
                 >
                   스킬 {skillCount}개
+                </Badge>
+              ) : null}
+              {reqSummary.noneCount > 0 ? (
+                <Badge
+                  color="success"
+                  variant="filled"
+                  size="xs"
+                  shape="rounded"
+                  className="shrink-0 font-mono tabular-nums"
+                >
+                  requires: none · {reqSummary.noneCount}
+                </Badge>
+              ) : null}
+              {reqSummary.toolCount > 0 ? (
+                <Badge
+                  color="info"
+                  variant="filled"
+                  size="xs"
+                  shape="rounded"
+                  className="shrink-0 tabular-nums"
+                >
+                  도구 필요 · {reqSummary.toolCount}
                 </Badge>
               ) : null}
               {mcpCount > 0 ? (
@@ -564,7 +580,7 @@ function PluginsListPage() {
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="max-w-[700px] mx-auto px-4 md:px-6 pt-4 md:py-8 pb-24 md:pb-12 flex flex-col gap-5">
+        <div className="max-w-[1040px] mx-auto px-4 md:px-6 pt-4 md:py-8 pb-24 md:pb-12 flex flex-col gap-5">
           {/* 데스크톱 1행 헤더 (P-1): 부제·중복 CTA 없음 */}
           <div className="hidden md:flex items-center justify-between gap-4">
             <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.025em] text-normal m-0">
@@ -794,8 +810,6 @@ function PluginsListPage() {
                 {pendingItems.map((pending) => {
                   const isReapproval = pending.installStatus === "pending_reapproval";
                   const busy =
-                    (installMutation.isPending &&
-                      installMutation.variables?.canonicalKey === pending.canonicalKey) ||
                     (approveMutation.isPending &&
                       approveMutation.variables?.canonicalKey === pending.canonicalKey) ||
                     (rejectUpdateMutation.isPending &&
@@ -854,7 +868,7 @@ function PluginsListPage() {
                           onClick={() =>
                             isReapproval
                               ? approveMutation.mutate(pending)
-                              : installMutation.mutate(pending)
+                              : setInstallTarget(pending)
                           }
                         >
                           {isReapproval ? "변경 재승인" : "설치 · SSO 활성화"}
@@ -929,8 +943,12 @@ function PluginsListPage() {
                   <h2 className="text-[13.5px] md:text-[14.5px] font-semibold text-normal tracking-[-0.015em] m-0">
                     {group.meta.label}
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 md:gap-y-3.5">
-                    {group.items.map((plugin) => renderPluginRow(plugin))}
+                  <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
+                    {group.items.map((plugin) => (
+                      <div key={plugin.canonicalKey} className="py-1.5">
+                        {renderPluginRow(plugin)}
+                      </div>
+                    ))}
                   </div>
                 </section>
               ))}
@@ -939,6 +957,12 @@ function PluginsListPage() {
         </div>
       </div>
 
+      <InstallPluginDialog
+        open={Boolean(installTarget)}
+        plugin={installTarget}
+        onClose={() => setInstallTarget(null)}
+        onInstalled={handleInstalled}
+      />
     </div>
   );
 }

@@ -7,9 +7,7 @@ import {
   Callout,
   Divider,
   Popover,
-  Select,
   Spinner,
-  Switch,
   Tabs,
   TabsList,
   TabsTab,
@@ -18,15 +16,18 @@ import {
 import {
   buildPluginDetailTabs,
   formatContextTokens,
+  InstallPluginDialog,
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_ITEM_TYPE_LABELS,
-  PLUGIN_PERMISSION_OPTIONS,
-  PLUGIN_RUNTIME_LABELS,
   PLUGIN_SOURCE_LABELS,
+  PluginAgentEligibilityList,
   PluginIconTile,
   PluginSkillsExplorer,
   resolveActivePluginTab,
+  resolveAgentEligibility,
   resolvePluginCapabilitiesFlags,
+  summarizeSkillsRequires,
+  type InstallPluginDialogResult,
   type PluginDetailTab,
   type PluginDetailWithBundle,
 } from "@/features/plugins";
@@ -138,6 +139,7 @@ function PluginDetailContent({
 
   const headerMenuId = `plugin-detail-menu-${useId().replace(/:/g, "")}`;
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [installDialogOpen, setInstallDialogOpen] = useState(false);
   const [issuedOAuth, setIssuedOAuth] = useState<{
     clientId: string;
     clientSecret: string;
@@ -220,27 +222,14 @@ function PluginDetailContent({
       queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
     ]);
 
-  const installMutation = useMutation({
-    mutationFn: () =>
-      coworkApi.plugins.install(slug, { itemType: resolvedItemType, pinned: true }),
-    onSuccess: (res) => {
-      queryClient.setQueryData(coworkQueryKeys.pluginDetail(slug, itemType), res.plugin);
-      void invalidateAll();
-      if (res.oauthCredentials) {
-        setIssuedOAuth(res.oauthCredentials);
-      }
-      toast.show({
-        title: `'${res.plugin.title}' 플러그인을 워크스페이스에 추가했어요.`,
-        color: "success",
-      });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "설치에 실패했어요.",
-        color: "danger",
-      });
-    },
-  });
+  const handleInstalled = (res: InstallPluginDialogResult) => {
+    queryClient.setQueryData(coworkQueryKeys.pluginDetail(slug, itemType), res.plugin);
+    void invalidateAll();
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginAgents(slug, itemType) });
+    if (res.oauthCredentials) {
+      setIssuedOAuth(res.oauthCredentials);
+    }
+  };
 
   const uninstallMutation = useMutation({
     mutationFn: () => coworkApi.plugins.uninstall(slug, resolvedItemType),
@@ -500,17 +489,26 @@ function PluginDetailContent({
   const contextTokensLabel = formatContextTokens(
     plugin?.preloadTokenEstimate ?? plugin?.contextTokenEstimate,
   );
-  const expandForSkills = activeTab === "skill" && pluginSkills.length > 1;
+  const skillRequiresSummary = useMemo(
+    () => summarizeSkillsRequires(pluginSkills),
+    [pluginSkills],
+  );
+  const primaryAgent = agentsQuery.data?.agents[0] ?? null;
+  const primaryAgentEval = useMemo(
+    () =>
+      primaryAgent ? resolveAgentEligibility(primaryAgent, pluginSkills) : null,
+    [primaryAgent, pluginSkills],
+  );
+  const resolvedAgentConnectable =
+    typeof agentsQuery.data?.agentConnectable === "boolean"
+      ? agentsQuery.data.agentConnectable
+      : Boolean(capabilityFlags?.agentConnectable);
   const connectionStatus = plugin?.accountSummary ?? plugin?.connectionSummary;
   const connectedAgentsList = plugin?.connectedAgents ?? [];
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-surface">
-      <div
-        className={`${
-          expandForSkills ? "max-w-[960px]" : "max-w-[700px]"
-        } mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5`}
-      >
+      <div className="max-w-[1040px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5">
         <div>
           <Link
             to="/plugins"
@@ -580,9 +578,8 @@ function PluginDetailContent({
                   <Button
                     color="brand"
                     size="m"
-                    loading={installMutation.isPending}
                     className="!rounded-full whitespace-nowrap"
-                    onClick={() => installMutation.mutate()}
+                    onClick={() => setInstallDialogOpen(true)}
                   >
                     + 추가
                   </Button>
@@ -1017,12 +1014,80 @@ function PluginDetailContent({
                   </section>
                 ) : null}
 
-                {capabilityFlags && !capabilityFlags.agentConnectable ? (
+                {capabilityFlags?.hasSkill ? (
+                  <Callout color="info" size="s">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-[12.5px] leading-[18px] break-keep">
+                        {primaryAgent && primaryAgentEval ? (
+                          <>
+                            <strong>
+                              웹 에이전트(
+                              {primaryAgent.handle?.startsWith("@")
+                                ? primaryAgent.handle
+                                : `@${primaryAgent.handle ?? primaryAgent.name}`}
+                              ) 기준
+                            </strong>{" "}
+                            즉시 활성{" "}
+                            <strong className="tabular-nums">
+                              {primaryAgentEval.eligibleSkillCount} /{" "}
+                              {primaryAgentEval.totalSkillCount}
+                            </strong>
+                            {primaryAgentEval.ineligibleSkills.length > 0 ? (
+                              <>
+                                {" · "}나머지 {primaryAgentEval.ineligibleSkills.length}개는 추가
+                                도구(
+                                <span className="font-mono">
+                                  {primaryAgentEval.missingUnion.join(", ")}
+                                </span>
+                                ) 필요
+                              </>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            스킬 {skillRequiresSummary.total}개 포함 (
+                            <span className="font-mono">requires: none</span>{" "}
+                            {skillRequiresSummary.noneCount} · 도구 필요{" "}
+                            {skillRequiresSummary.toolCount})
+                          </>
+                        )}
+                      </span>
+                      {resolvedAgentConnectable ? (
+                        <Button
+                          variant="outlined"
+                          size="xs"
+                          className="shrink-0"
+                          onClick={() => switchTab("agents")}
+                        >
+                          에이전트 연결 보기
+                        </Button>
+                      ) : null}
+                    </div>
+                  </Callout>
+                ) : null}
+
+                {capabilityFlags && !capabilityFlags.hasSkill && !capabilityFlags.hasMcp ? (
                   <Callout color="neutral" size="s">
-                    <p className="m-0 text-[12.5px]">
-                      화면 전용 플러그인이에요. 스킬이나 MCP 도구가 없어 에이전트에는 연결되지
-                      않아요.
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="m-0 text-[12.5px] break-keep">
+                        등록된 스킬이나 MCP가 아직 없어요. 구성 요소에서 추가하면 에이전트에도
+                        연결할 수 있어요.
+                      </p>
+                      <Button
+                        variant="outlined"
+                        size="xs"
+                        className="shrink-0"
+                        render={
+                          <Link
+                            to="/builder/plugins/$slug"
+                            params={{ slug: plugin.slug }}
+                            search={{ itemType: plugin.itemType, tab: "components" }}
+                          />
+                        }
+                      >
+                        구성 요소 열기
+                      </Button>
+                    </div>
                   </Callout>
                 ) : null}
 
@@ -1033,10 +1098,20 @@ function PluginDetailContent({
                     <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
                       <dt className="text-quiet">유형</dt>
                       <dd className="m-0 text-normal font-medium">
-                        {PLUGIN_ITEM_TYPE_LABELS[plugin.itemType]} ·{" "}
-                        {PLUGIN_RUNTIME_LABELS[plugin.runtime] ?? plugin.runtime}
+                        {PLUGIN_ITEM_TYPE_LABELS[plugin.itemType]}
                       </dd>
                     </div>
+                    {skillRequiresSummary.total > 0 ? (
+                      <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
+                        <dt className="text-quiet">포함 스킬</dt>
+                        <dd className="m-0 text-normal tabular-nums">
+                          {skillRequiresSummary.total}개 (
+                          <span className="font-mono text-[12px]">requires: none</span>{" "}
+                          {skillRequiresSummary.noneCount} · 도구 필요{" "}
+                          {skillRequiresSummary.toolCount})
+                        </dd>
+                      </div>
+                    ) : null}
                     <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
                       <dt className="text-quiet">버전 · 출처</dt>
                       <dd className="m-0 text-normal">
@@ -1268,6 +1343,14 @@ function PluginDetailContent({
                   skills={pluginSkills}
                   fallbackContentBody={plugin.contentBody}
                   fallbackFiles={pluginFiles}
+                  sampleWebAgent={
+                    primaryAgent
+                      ? {
+                          handle: primaryAgent.handle ?? primaryAgent.name,
+                          capabilities: primaryAgent.agentCapabilities,
+                        }
+                      : null
+                  }
                   onCopyInstallPrompt={copyInstallPrompt}
                 />
               </div>
@@ -1303,13 +1386,13 @@ function PluginDetailContent({
                   </div>
 
                   {pluginMcpServers.length > 0 ? (
-                    <div className="flex flex-col gap-3">
+                    <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 border-t border-b border-surface">
                       {pluginMcpServers.map((server) => {
                         const isExpanded = expandedMcpServerKey === server.serverKey;
                         return (
                           <div
                             key={server.serverKey}
-                            className="rounded-[12px] border border-surface p-4 flex flex-col gap-2.5"
+                            className="py-4 flex flex-col gap-2.5 min-w-0"
                           >
                             <div className="flex items-start justify-between gap-3 flex-wrap">
                               <div className="min-w-0 flex-1">
@@ -1504,96 +1587,19 @@ function PluginDetailContent({
                   />
                 ) : (
                   <>
-                    <section
-                      aria-label="에이전트 연결 목록"
-                      className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70"
-                    >
-                      {agentsQuery.data.agents.map((agent) => {
-                        const canManage = agentsQuery.data!.canManage;
-                        return (
-                          <div
-                            key={agent.agentId}
-                            className="py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4"
-                          >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <BotAvatar
-                                shape={agent.avatarShape}
-                                color={agent.avatarColor}
-                                avatarStyle={agent.avatarStyle}
-                                avatarUrl={agent.avatarUrl}
-                                dominantColor={agent.avatarDominantColor}
-                                name={agent.name}
-                                size="s"
-                                className="!w-8 !h-8 !rounded-[9px]"
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <p className="text-[13.5px] font-medium text-normal truncate m-0">
-                                    {agent.name}
-                                  </p>
-                                  <Badge color="neutral" variant="filled" size="xs" shape="rounded">
-                                    AI
-                                  </Badge>
-                                </div>
-                                {agent.handle ? (
-                                  <p className="text-[12px] font-mono text-quiet truncate m-0">
-                                    {agent.handle.startsWith("@")
-                                      ? agent.handle
-                                      : `@${agent.handle}`}
-                                  </p>
-                                ) : agent.description ? (
-                                  <p className="text-[12px] text-quiet truncate m-0">
-                                    {agent.description}
-                                  </p>
-                                ) : null}
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-3 shrink-0 ml-auto">
-                              <div className="w-[128px]">
-                                <Select
-                                  variant="filled"
-                                  size="s"
-                                  aria-label={`${agent.name} 권한`}
-                                  value={agent.permissionMode}
-                                  disabled={!canManage}
-                                  onChange={(e) =>
-                                    bindingMutation.mutate({
-                                      agentId: agent.agentId,
-                                      enabled: agent.enabled,
-                                      permissionMode: e.target.value as PluginPermissionMode,
-                                    })
-                                  }
-                                >
-                                  {PLUGIN_PERMISSION_OPTIONS.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </Select>
-                              </div>
-
-                              <Switch
-                                size="s"
-                                checked={agent.enabled}
-                                aria-label={`${agent.name} 연결 전환`}
-                                disabled={!canManage}
-                                onChange={(e) =>
-                                  bindingMutation.mutate({
-                                    agentId: agent.agentId,
-                                    enabled: e.target.checked,
-                                    permissionMode: agent.permissionMode,
-                                  })
-                                }
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </section>
+                    <PluginAgentEligibilityList
+                      agents={agentsQuery.data.agents}
+                      skills={pluginSkills}
+                      hasMcp={Boolean(capabilityFlags?.hasMcp)}
+                      mcpToolCount={capabilityFlags?.mcpToolCount ?? 0}
+                      canManage={agentsQuery.data.canManage}
+                      agentConnectable={resolvedAgentConnectable}
+                      onUpdateBinding={(vars) => bindingMutation.mutate(vars)}
+                    />
 
                     <p className="text-[12px] text-quiet pt-1 m-0">
-                      쓰기 작업은 기본적으로 대화방 승인 카드를 거쳐 실행됩니다.
+                      플러그인은 자유롭게 연결하고, 에이전트가 충족하는 스킬만 자동 활성화돼요.
+                      쓰기 작업은 기본적으로 대화방 승인 카드를 거쳐 실행돼요.
                     </p>
                   </>
                 )}
@@ -1790,16 +1796,24 @@ function PluginDetailContent({
       </div>
 
       {isAdmin && plugin ? (
-        <DestructiveConfirmDialog
-          open={deleteDialogOpen}
-          title={`'${plugin.title}' 플러그인을 삭제할까요?`}
-          description="목록에서 제거되며, 원본 Git 저장소에 파일이 남아 있으면 다음 동기화 때 다시 감지될 수 있어요."
-          confirmWord="삭제"
-          confirmLabel="플러그인 삭제"
-          busy={deleteMutation.isPending}
-          onConfirm={() => deleteMutation.mutate()}
-          onClose={() => setDeleteDialogOpen(false)}
-        />
+        <>
+          <InstallPluginDialog
+            open={installDialogOpen}
+            plugin={plugin}
+            onClose={() => setInstallDialogOpen(false)}
+            onInstalled={handleInstalled}
+          />
+          <DestructiveConfirmDialog
+            open={deleteDialogOpen}
+            title={`'${plugin.title}' 플러그인을 삭제할까요?`}
+            description="목록에서 제거되며, 원본 Git 저장소에 파일이 남아 있으면 다음 동기화 때 다시 감지될 수 있어요."
+            confirmWord="삭제"
+            confirmLabel="플러그인 삭제"
+            busy={deleteMutation.isPending}
+            onConfirm={() => deleteMutation.mutate()}
+            onClose={() => setDeleteDialogOpen(false)}
+          />
+        </>
       ) : null}
     </div>
   );
