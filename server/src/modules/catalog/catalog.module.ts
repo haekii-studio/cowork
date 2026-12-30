@@ -30,12 +30,16 @@ import { CONTEXT_DELIVERY_REPOSITORY_TOKEN } from "./domain/delivery/context-del
 import { FEED_SOURCE_REPOSITORY_TOKEN } from "./domain/feed-source/feed-source.repository";
 import { GIT_FEED_FETCHER_TOKEN } from "./domain/feed-source/git-feed.fetcher";
 import { CATALOG_ITEM_REPOSITORY_TOKEN } from "./domain/item/catalog-item.repository";
+import { PLUGIN_PACKAGE_REPOSITORY_TOKEN } from "./domain/item/plugin-package.repository";
+import { REMOTE_MCP_INSPECTOR_TOKEN } from "./domain/item/remote-mcp-inspector.port";
 import { OFFICIAL_CATALOG_CLIENT_TOKEN } from "./domain/official-catalog/official-catalog.client.port";
 import { ARTIFACT_BLOB_STORAGE_TOKEN } from "./domain/storage/artifact-blob-storage.port";
 import { CATALOG_MEDIA_STORAGE_TOKEN } from "./domain/storage/catalog-media-storage.port";
 import { DrizzleAppRepository } from "./infrastructure/drizzle-app.repository";
 import { DrizzleCatalogItemRepository } from "./infrastructure/drizzle-catalog-item.repository";
 import { DrizzleCatalogQuery } from "./infrastructure/drizzle-catalog.query";
+import { DrizzlePluginPackageRepository } from "./infrastructure/drizzle-plugin-package.repository";
+import { AiSdkRemoteMcpInspector } from "./infrastructure/ai-sdk-remote-mcp.inspector";
 import { DrizzleContextDeliveryQuery } from "./infrastructure/drizzle-context-delivery.query";
 import { DrizzleContextDeliveryRepository } from "./infrastructure/drizzle-context-delivery.repository";
 import { DrizzleFeedSourceRepository } from "./infrastructure/drizzle-feed-source.repository";
@@ -62,6 +66,8 @@ import { LocalCatalogMediaStorage } from "./infrastructure/local-catalog-media.s
   ],
   providers: [
     { provide: CATALOG_ITEM_REPOSITORY_TOKEN, useClass: DrizzleCatalogItemRepository },
+    { provide: PLUGIN_PACKAGE_REPOSITORY_TOKEN, useClass: DrizzlePluginPackageRepository },
+    { provide: REMOTE_MCP_INSPECTOR_TOKEN, useClass: AiSdkRemoteMcpInspector },
     { provide: APP_REPOSITORY_TOKEN, useClass: DrizzleAppRepository },
     { provide: CONTEXT_DELIVERY_REPOSITORY_TOKEN, useClass: DrizzleContextDeliveryRepository },
     { provide: FEED_SOURCE_REPOSITORY_TOKEN, useClass: DrizzleFeedSourceRepository },

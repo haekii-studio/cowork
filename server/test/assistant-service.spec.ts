@@ -436,6 +436,9 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         return null;
       },
       getSkillFile: async () => null,
+      getPluginSkillDetail: async () => null,
+      getPluginSkillFile: async () => null,
+      updatePluginMcpToolsCache: async () => null,
       getMcpByKey: async (key) => {
         if (key === "mcp.stdio-local") {
           return {

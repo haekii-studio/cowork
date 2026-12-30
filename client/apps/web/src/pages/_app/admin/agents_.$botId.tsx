@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Callout, Combobox, ModalDialog, SegmentedControl, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Badge, Button, Callout, Combobox, Popover, SegmentedControl, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   AGENT_ENGINE_META,
   normalizeAgentHandle,
@@ -10,14 +10,17 @@ import {
   type AgentInvokeScope,
   type AgentThinkingLevel,
 } from "@/features/admin";
+import { AgentConnectPluginModal } from "@/features/admin/agent-connect-plugin-modal";
+import { AgentContextBudgetCard } from "@/features/admin/agent-context-budget-card";
+import { PLUGIN_PERMISSION_OPTIONS } from "@/features/plugins";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
-  AssistantEquipmentType,
   AssistantProfileView,
+  ContextBudgetConnectedPluginView,
   LlmProviderView,
+  PluginPermissionMode,
 } from "@/shared/api/types";
-import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CrewAvatarPicker, type CrewAvatarValue } from "@/shared/ui/crew-avatar-picker";
 import { resolveBotAvatarSpec } from "@/shared/ui/crew-avatars";
@@ -32,7 +35,7 @@ const ROLE_PRESETS: ReadonlyArray<{ id: string; label: string; text: string }> =
   {
     id: "onboarding",
     label: "온보딩 안내",
-    text: "사내 가이드와 온톨로지 문서를 기준으로 신규 팀원의 질문에 차분하게 답해요. 핵심 안내를 3줄로 요약하고, 모르는 내용은 추측하지 않고 담당 팀을 안내해요.",
+    text: "사내 가이드와 지식베이스 문서를 기준으로 신규 팀원의 질문에 차분하게 답해요. 핵심 안내를 3줄로 요약하고, 모르는 내용은 추측하지 않고 담당 팀을 안내해요.",
   },
   {
     id: "security",
@@ -181,7 +184,13 @@ function AgentStudioEditor({
   const [disabledEq, setDisabledEq] = useState<string[]>(initialExtras.disabledEquipmentKeys);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [equipPickerType, setEquipPickerType] = useState<AssistantEquipmentType | null>(null);
+  const [connectModalOpen, setConnectModalOpen] = useState(false);
+
+  const contextBudgetQuery = useQuery({
+    queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+    queryFn: () => coworkApi.assistant.getBotContextBudget(bot.id),
+    enabled: activeTab === "connections",
+  });
 
   const providerModelsQuery = useQuery({
     queryKey: coworkQueryKeys.llmProviderModels(selectedProviderId),
@@ -282,6 +291,9 @@ function AgentStudioEditor({
       const invalidations = [
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
         queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({
+          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+        }),
       ];
       if (routeBotId !== bot.id) {
         invalidations.push(
@@ -321,7 +333,12 @@ function AgentStudioEditor({
   const unequipMutation = useMutation({
     mutationFn: (canonicalKey: string) => coworkApi.assistant.unequipBot(bot.id, canonicalKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
+        queryClient.invalidateQueries({
+          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+        }),
+      ]);
       if (routeBotId !== bot.id) {
         void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) });
       }
@@ -330,6 +347,58 @@ function AgentStudioEditor({
     onError: (err) => {
       toast.show({
         title: err instanceof ProblemDetailsError ? err.message : "연결 해제에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const updatePermissionMutation = useMutation({
+    mutationFn: (vars: {
+      plugin: ContextBudgetConnectedPluginView;
+      permissionMode: PluginPermissionMode;
+    }) =>
+      coworkApi.plugins.updateAgentBinding(vars.plugin.slug, bot.id, {
+        itemType: vars.plugin.itemType,
+        enabled: !disabledEq.includes(vars.plugin.canonicalKey),
+        permissionMode: vars.permissionMode,
+      }),
+    onSuccess: (_res, vars) => {
+      void Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+        }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+      ]);
+      toast.show({ title: `${vars.plugin.title} 권한을 변경했어요.`, color: "success" });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "권한 변경에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
+  const refreshPluginMcpMutation = useMutation({
+    mutationFn: (plugin: ContextBudgetConnectedPluginView) =>
+      coworkApi.plugins.refreshMcpTools(plugin.slug, { itemType: plugin.itemType }),
+    onSuccess: (res) => {
+      void Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+        }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+      ]);
+      toast.show({
+        title: `MCP 도구 ${res.totalToolCount}개를 새로고침했어요.`,
+        color: res.warnings.length > 0 ? "warning" : "success",
+        description: res.warnings.length > 0 ? res.warnings[0]?.reason : undefined,
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title: err instanceof ProblemDetailsError ? err.message : "MCP 도구 새로고침에 실패했어요.",
         color: "danger",
       });
     },
@@ -367,8 +436,33 @@ function AgentStudioEditor({
     });
   };
 
-  const skills = bot.equipments.filter((e) => e.itemType === "skill");
-  const mcps = bot.equipments.filter((e) => e.itemType === "mcp");
+  const connectedPlugins: ContextBudgetConnectedPluginView[] = useMemo(() => {
+    if (contextBudgetQuery.data?.connectedPlugins) {
+      return contextBudgetQuery.data.connectedPlugins;
+    }
+    return bot.equipments.map((eq) => ({
+      id: eq.id,
+      canonicalKey: eq.canonicalKey,
+      slug: eq.slug,
+      itemType: eq.itemType,
+      title: eq.title,
+      description: eq.description,
+      enabled: eq.enabled,
+      permissionMode: eq.permissionMode ?? (eq.itemType === "mcp" ? "ask_write" : "read_only"),
+      agentConnectable: true,
+      skillCount: eq.itemType === "skill" || eq.itemType === "guide" ? 1 : 0,
+      mcpServerCount: eq.itemType === "mcp" ? 1 : 0,
+      mcpToolCount: 0,
+      skillsTokenEstimate: 0,
+      mcpToolsTokenEstimate: 0,
+      totalPreloadTokens: 0,
+      toolsSyncedAt: null,
+      hasUi: eq.itemType === "app",
+      hasSkill: eq.itemType === "skill" || eq.itemType === "guide",
+      hasMcp: eq.itemType === "mcp",
+      updatedAt: eq.updatedAt ?? eq.createdAt,
+    }));
+  }, [bot.equipments, contextBudgetQuery.data]);
   const engineShort = AGENT_ENGINE_META[engine].shortLabel;
 
   const renderTabs = (mobile = false) => (
@@ -857,27 +951,37 @@ function AgentStudioEditor({
             </section>
           </>
         ) : (
-          /* 탭 3: 연결 */
-          <div className="flex flex-col gap-6">
-            <section aria-label="기본 연결" className="flex flex-col gap-2">
+          /* 탭 3: 연결 (4-I2B 2트랙 동적 예산 게이지 + 단일 연결된 플러그인 섹션) */
+          <div className="flex flex-col gap-5">
+            <AgentContextBudgetCard
+              budget={contextBudgetQuery.data}
+              loading={contextBudgetQuery.isLoading}
+              coreConnections={coreConn}
+              disabledEquipmentKeys={disabledEq}
+            />
+
+            <section
+              aria-label="기본 연결"
+              className="border-t border-surface pt-4 flex flex-col gap-1.5"
+            >
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
+                <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet m-0">
                   기본 연결
                 </h2>
                 <span className="text-[12px] text-quiet">코어 워크스페이스 기능</span>
               </div>
               <div className="flex flex-col divide-y divide-surface/70">
-                <div className="py-3.5 flex items-center justify-between gap-4">
+                <div className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-9 h-9 rounded-field bg-info-quiet flex items-center justify-center shrink-0">
-                      <Icon name="layers" variant="duotone" size={18} className="text-info-on-quiet" />
+                    <div className="w-8 h-8 rounded-field bg-info-quiet flex items-center justify-center shrink-0">
+                      <Icon name="layers" variant="duotone" size={17} className="text-info-on-quiet" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[14px] font-medium text-normal truncate">
+                      <span className="text-[13.5px] font-medium text-normal truncate">
                         워크스페이스 지식
                       </span>
-                      <span className="text-[12.5px] leading-4 text-quiet truncate">
-                        문서 · 온톨로지 검색 및 변경 초안 제안
+                      <span className="text-[12px] leading-4 text-quiet truncate">
+                        문서 · 지식베이스 검색 및 변경 초안 제안
                       </span>
                     </div>
                   </div>
@@ -893,14 +997,14 @@ function AgentStudioEditor({
                   </div>
                 </div>
 
-                <div className="py-3.5 flex items-center justify-between gap-4">
+                <div className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-9 h-9 rounded-field bg-surface-lowered flex items-center justify-center shrink-0">
-                      <Icon name="chat" size={18} className="text-normal" />
+                    <div className="w-8 h-8 rounded-field bg-surface-lowered flex items-center justify-center shrink-0">
+                      <Icon name="chat" size={17} className="text-normal" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[14px] font-medium text-normal truncate">팀 피드</span>
-                      <span className="text-[12.5px] leading-4 text-quiet truncate">
+                      <span className="text-[13.5px] font-medium text-normal truncate">팀 피드</span>
+                      <span className="text-[12px] leading-4 text-quiet truncate">
                         최근 소식 조회 및 요약 보고서 게시
                       </span>
                     </div>
@@ -917,14 +1021,14 @@ function AgentStudioEditor({
                   </div>
                 </div>
 
-                <div className="py-3.5 flex items-center justify-between gap-4">
+                <div className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-9 h-9 rounded-field bg-surface-lowered flex items-center justify-center shrink-0">
-                      <Icon name="sparkles" size={18} className="text-normal" />
+                    <div className="w-8 h-8 rounded-field bg-surface-lowered flex items-center justify-center shrink-0">
+                      <Icon name="sparkles" size={17} className="text-normal" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[14px] font-medium text-normal truncate">장기 기억</span>
-                      <span className="text-[12.5px] leading-4 text-quiet truncate">
+                      <span className="text-[13.5px] font-medium text-normal truncate">장기 기억</span>
+                      <span className="text-[12px] leading-4 text-quiet truncate">
                         대화에서 추출한 핵심 맥락 자동 참조 ·{" "}
                         <span className="tabular-nums">{bot.memoryCount} / 50</span>
                       </span>
@@ -939,137 +1043,206 @@ function AgentStudioEditor({
               </div>
             </section>
 
-            {/* 스킬 */}
-            <section aria-label="스킬" className="border-t border-surface pt-6 flex flex-col gap-3">
+            {/* 단일 통합 섹션: 연결된 플러그인 */}
+            <section
+              aria-label="연결된 플러그인"
+              className="border-t border-surface pt-4 flex flex-col gap-2"
+            >
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
-                    스킬
+                  <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet m-0">
+                    연결된 플러그인
                   </h2>
-                  <span className="text-[12px] text-quiet tabular-nums">{skills.length}개</span>
+                  <span className="text-[12px] text-quiet tabular-nums">
+                    {connectedPlugins.length}개
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setEquipPickerType("skill")}
-                  className="cowork-btn-secondary h-8 px-3 text-[12px] shrink-0"
+                <Button
+                  variant="outlined"
+                  size="s"
+                  start={<Icon name="plus" size={14} />}
+                  onClick={() => setConnectModalOpen(true)}
                 >
-                  <Icon name="plus" size={14} />
-                  <span>스킬 연결</span>
-                </button>
+                  플러그인 연결
+                </Button>
               </div>
 
-              {skills.length === 0 ? (
-                <p className="py-3 text-[13px] text-quiet">연결된 스킬이 없어요.</p>
+              {connectedPlugins.length === 0 ? (
+                <p className="py-3 text-[13px] text-quiet m-0">
+                  연결된 플러그인이 없어요.
+                </p>
               ) : (
                 <div className="flex flex-col divide-y divide-surface/70">
-                  {skills.map((eq) => {
-                    const enabled = !disabledEq.includes(eq.canonicalKey);
+                  {connectedPlugins.map((plugin) => {
+                    const enabled = !disabledEq.includes(plugin.canonicalKey);
+                    const permLabel =
+                      PLUGIN_PERMISSION_OPTIONS.find((o) => o.value === plugin.permissionMode)
+                        ?.label ?? "쓰기 시 승인";
+                    const menuId = `agent-plugin-menu-${plugin.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
                     return (
-                      <div key={eq.id} className="py-3.5 flex items-center justify-between gap-4">
+                      <div
+                        key={plugin.canonicalKey}
+                        className="py-2.5 flex items-center justify-between gap-3 min-w-0"
+                      >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-field bg-brand-quiet flex items-center justify-center shrink-0">
-                            <Icon name="wand" variant="duotone" size={18} className="text-normal" />
+                          <div
+                            className={`w-8 h-8 rounded-field flex items-center justify-center shrink-0 ${
+                              plugin.hasMcp
+                                ? "bg-info-quiet text-info-on-quiet"
+                                : "bg-surface-lowered text-normal"
+                            }`}
+                          >
+                            <Icon
+                              name={plugin.hasMcp ? "link" : plugin.hasUi ? "layers" : "code"}
+                              variant={enabled ? "duotone" : "linear"}
+                              size={17}
+                            />
                           </div>
-                          <div className="flex flex-col min-w-0">
-                            <span className="text-[14px] font-medium text-normal truncate">
-                              {eq.title}
-                            </span>
-                            <span className="text-[12.5px] leading-4 text-quiet truncate">
-                              {eq.description || eq.slug}
-                            </span>
+                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <Link
+                              to="/plugins/$slug"
+                              params={{ slug: plugin.slug }}
+                              search={{ itemType: plugin.itemType }}
+                              className="text-[13.5px] font-medium text-normal truncate hover:underline"
+                            >
+                              {plugin.title}
+                            </Link>
+                            {plugin.hasUi ? (
+                              <Badge color="neutral" variant="filled" size="xs" shape="rounded">
+                                화면
+                              </Badge>
+                            ) : null}
+                            {plugin.skillCount > 0 ? (
+                              <Badge
+                                color="neutral"
+                                variant="filled"
+                                size="xs"
+                                shape="rounded"
+                                className="tabular-nums"
+                              >
+                                스킬 {plugin.skillCount}개
+                              </Badge>
+                            ) : null}
+                            {plugin.hasMcp ? (
+                              <Badge
+                                color="neutral"
+                                variant="filled"
+                                size="xs"
+                                shape="rounded"
+                                className="tabular-nums"
+                              >
+                                {plugin.mcpToolCount > 0
+                                  ? `MCP 도구 ${plugin.mcpToolCount}개`
+                                  : "MCP"}
+                              </Badge>
+                            ) : null}
                           </div>
                         </div>
+
                         <div className="flex items-center gap-2 shrink-0">
+                          {plugin.totalPreloadTokens > 0 ? (
+                            <span className="hidden md:inline font-mono text-[12px] leading-4 text-quiet tabular-nums whitespace-nowrap">
+                              ~{plugin.totalPreloadTokens.toLocaleString("en-US")} 토큰
+                            </span>
+                          ) : null}
+                          <Badge
+                            color={plugin.permissionMode === "read_only" ? "neutral" : "warning"}
+                            variant="filled"
+                            size="xs"
+                            shape="rounded"
+                            className="hidden sm:inline-flex whitespace-nowrap"
+                          >
+                            {permLabel}
+                          </Badge>
                           <CoworkToggle
                             checked={enabled}
-                            ariaLabel={`${eq.title} 활성화`}
-                            onChange={(next) => toggleEquipment(eq.canonicalKey, next)}
+                            ariaLabel={`${plugin.title} 활성화`}
+                            onChange={(next) => toggleEquipment(plugin.canonicalKey, next)}
                           />
-                          <button
-                            type="button"
-                            aria-label={`${eq.title} 연결 해제`}
-                            onClick={() => unequipMutation.mutate(eq.canonicalKey)}
-                            className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-danger hover:bg-danger-quiet transition-colors"
+                          <Button
+                            variant="plain"
+                            size="xs"
+                            popoverTarget={menuId}
+                            aria-label={`${plugin.title} 메뉴`}
+                            className="!w-8 !h-8 !p-0 text-quiet hover:text-normal shrink-0"
                           >
-                            <Icon name="close" size={14} />
-                          </button>
+                            <Icon name="menu-dots-vertical" variant="solid" size={15} />
+                          </Button>
+                          <Popover
+                            id={menuId}
+                            label={`${plugin.title} 관리`}
+                            placement="bottom"
+                            style={{ positionArea: "block-end span-inline-start" }}
+                          >
+                            <div className="min-w-[184px] flex flex-col gap-0.5 py-0.5">
+                              <Link
+                                to="/plugins/$slug"
+                                params={{ slug: plugin.slug }}
+                                search={{ itemType: plugin.itemType }}
+                                className="flex items-center gap-2 px-2.5 py-2 rounded-field text-[13px] text-normal hover:bg-surface-hover transition-colors"
+                              >
+                                <Icon name="external-link" size={14} className="text-quiet" />
+                                <span>플러그인 상세 보기</span>
+                              </Link>
+                              {plugin.hasMcp ? (
+                                <Button
+                                  variant="plain"
+                                  size="s"
+                                  disabled={refreshPluginMcpMutation.isPending}
+                                  className="justify-start !px-2.5 font-normal"
+                                  start={<Icon name="refresh" size={14} className="text-quiet" />}
+                                  onClick={() => refreshPluginMcpMutation.mutate(plugin)}
+                                >
+                                  MCP 도구 새로고침
+                                </Button>
+                              ) : null}
+                              <div className="px-2.5 pt-2 pb-1 text-[11px] font-medium text-quiet">
+                                권한 모드
+                              </div>
+                              {PLUGIN_PERMISSION_OPTIONS.map((opt) => (
+                                <Button
+                                  key={opt.value}
+                                  variant="plain"
+                                  size="s"
+                                  disabled={updatePermissionMutation.isPending}
+                                  className="justify-between !px-2.5 font-normal"
+                                  onClick={() =>
+                                    updatePermissionMutation.mutate({
+                                      plugin,
+                                      permissionMode: opt.value,
+                                    })
+                                  }
+                                >
+                                  <span>{opt.label}</span>
+                                  {plugin.permissionMode === opt.value ? (
+                                    <Icon name="check" size={14} className="text-normal" />
+                                  ) : null}
+                                </Button>
+                              ))}
+                              <div className="my-1 h-px bg-[var(--hkui-sys-color-surface-border)]" />
+                              <Button
+                                variant="plain"
+                                color="danger"
+                                size="s"
+                                disabled={unequipMutation.isPending}
+                                className="justify-start !px-2.5 font-normal"
+                                start={<Icon name="close" size={14} />}
+                                onClick={() => unequipMutation.mutate(plugin.canonicalKey)}
+                              >
+                                연결 해제
+                              </Button>
+                            </div>
+                          </Popover>
                         </div>
                       </div>
                     );
                   })}
                 </div>
               )}
-              <p className="text-[12px] leading-4 text-quiet">
-                로컬 코딩 전용 스킬은 웹 에이전트에 연결되지 않아요.
-              </p>
-            </section>
 
-            {/* 외부 MCP */}
-            <section aria-label="외부 MCP" className="border-t border-surface pt-6 flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
-                    외부 MCP
-                  </h2>
-                  <span className="text-[12px] text-quiet tabular-nums">{mcps.length}개</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEquipPickerType("mcp")}
-                  className="cowork-btn-secondary h-8 px-3 text-[12px] shrink-0"
-                >
-                  <Icon name="plus" size={14} />
-                  <span>MCP 연결</span>
-                </button>
-              </div>
-
-              {mcps.length === 0 ? (
-                <p className="py-3 text-[13px] text-quiet">연결된 외부 MCP가 없어요.</p>
-              ) : (
-                <div className="flex flex-col divide-y divide-surface/70">
-                  {mcps.map((eq) => {
-                    const enabled = !disabledEq.includes(eq.canonicalKey);
-                    return (
-                      <div key={eq.id} className="py-3.5 flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-field bg-info-quiet flex items-center justify-center shrink-0">
-                            <Icon name="link" variant="duotone" size={18} className="text-info-on-quiet" />
-                          </div>
-                          <div className="flex flex-col min-w-0">
-                            <span className="text-[14px] font-medium text-normal truncate">
-                              {eq.title}
-                            </span>
-                            <span className="font-mono text-[12px] leading-4 text-quiet truncate">
-                              {eq.canonicalKey}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-success-on-quiet whitespace-nowrap">
-                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                            연결됨
-                          </span>
-                          <CoworkToggle
-                            checked={enabled}
-                            ariaLabel={`${eq.title} 활성화`}
-                            onChange={(next) => toggleEquipment(eq.canonicalKey, next)}
-                          />
-                          <button
-                            type="button"
-                            aria-label={`${eq.title} 연결 해제`}
-                            onClick={() => unequipMutation.mutate(eq.canonicalKey)}
-                            className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:text-danger hover:bg-danger-quiet transition-colors"
-                          >
-                            <Icon name="close" size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              <p className="text-[12px] leading-4 text-quiet">
-                승인된 원격 HTTPS · SSE 서버만 연결할 수 있어요.
+              <p className="text-[12px] leading-4 text-quiet m-0">
+                플러그인 단위로 연결되며, 화면 전용 플러그인은 에이전트 연결 대상에서 제외돼요.
               </p>
             </section>
           </div>
@@ -1083,11 +1256,12 @@ function AgentStudioEditor({
         onSave={() => saveMutation.mutate()}
       />
 
-      <EquipCatalogModal
+      <AgentConnectPluginModal
+        open={connectModalOpen}
         botId={bot.id}
-        itemType={equipPickerType}
-        equippedKeys={bot.equipments.map((e) => e.canonicalKey)}
-        onClose={() => setEquipPickerType(null)}
+        equippedKeys={connectedPlugins.map((p) => p.canonicalKey)}
+        budget={contextBudgetQuery.data}
+        onClose={() => setConnectModalOpen(false)}
       />
 
       <DestructiveConfirmDialog
@@ -1117,122 +1291,5 @@ function AgentStudioEditor({
         onClose={() => setDeleteOpen(false)}
       />
     </div>
-  );
-}
-
-function EquipCatalogModal({
-  botId,
-  itemType,
-  equippedKeys,
-  onClose,
-}: {
-  botId: string;
-  itemType: AssistantEquipmentType | null;
-  equippedKeys: string[];
-  onClose: () => void;
-}) {
-  const isMobile = useIsMobile();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const sheetRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = isMobile ? sheetRef.current : modalRef.current;
-    if (!dialog) return;
-    if (itemType) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [itemType, isMobile]);
-
-  const catalogQuery = useQuery({
-    queryKey: coworkQueryKeys.catalogList({ itemType: itemType ?? "skill", compatibleWith: "assistant", size: 50 }),
-    queryFn: () =>
-      coworkApi.catalog.list({
-        itemType: itemType ?? "skill",
-        compatibleWith: "assistant",
-        size: 50,
-      }),
-    enabled: Boolean(itemType),
-  });
-
-  const equipMutation = useMutation({
-    mutationFn: (slug: string) =>
-      coworkApi.assistant.equipBot(botId, { itemType: itemType ?? "skill", slug }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(botId) });
-      toast.show({ title: "연결을 추가했어요.", color: "success" });
-      onClose();
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "연결에 실패했어요.",
-        color: "danger",
-      });
-    },
-  });
-
-  const items = (catalogQuery.data?.items ?? []).filter(
-    (item) => !equippedKeys.includes(item.canonicalKey),
-  );
-  const title = itemType === "mcp" ? "외부 MCP 연결" : "스킬 연결";
-
-  const body = (
-    <div className="flex flex-col">
-      <header className="px-0 pt-0 pb-3 flex items-center justify-between gap-4 border-b border-surface">
-        <h2 className="text-[17px] font-semibold text-normal">{title}</h2>
-        <button
-          type="button"
-          aria-label="닫기"
-          onClick={onClose}
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center"
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </header>
-      <div className="px-0 pt-3 pb-1 max-h-[380px] overflow-y-auto flex flex-col gap-2">
-        {catalogQuery.isLoading ? (
-          <div className="py-8 flex justify-center">
-            <Spinner label="항목 불러오는 중" />
-          </div>
-        ) : items.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-quiet">
-            추가로 연결할 수 있는 항목이 없어요.
-          </p>
-        ) : (
-          items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              disabled={equipMutation.isPending}
-              onClick={() => equipMutation.mutate(item.slug)}
-              className="w-full text-left px-3.5 py-3 rounded-field bg-surface-raised hover:bg-surface-hover active:bg-surface-active flex items-center justify-between gap-3 transition-colors"
-            >
-              <div className="flex flex-col min-w-0">
-                <span className="text-[14px] font-medium text-normal truncate">{item.title}</span>
-                <span className="text-[12px] text-quiet truncate">{item.description || item.slug}</span>
-              </div>
-              <Icon name="plus" size={16} className="text-quiet shrink-0" />
-            </button>
-          ))
-        )}
-      </div>
-    </div>
-  );
-
-  if (isMobile) {
-    return (
-      <BottomSheet id="cowork-equip-sheet" ref={sheetRef} label={title} onClose={onClose}>
-        {body}
-      </BottomSheet>
-    );
-  }
-
-  return (
-    <ModalDialog id="cowork-equip-modal" ref={modalRef} label={title} onClose={onClose}>
-      {body}
-    </ModalDialog>
   );
 }

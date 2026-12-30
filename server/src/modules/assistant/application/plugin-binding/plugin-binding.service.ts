@@ -8,6 +8,7 @@ import {
   CATALOG_FACADE_TOKEN,
   type CatalogFacade,
   type CatalogItemType,
+  type ResolvedPluginInfo,
 } from "../../../catalog";
 import type { AuthPrincipal } from "../../../identity";
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from "../../domain/assistant.repository";
@@ -106,6 +107,13 @@ export class PluginBindingService {
       const nextEnabled = body.enabled ?? existing?.enabled ?? true;
       const nextPermissionMode = body.permissionMode ?? existing?.permissionMode ?? "ask_write";
 
+      if (nextEnabled && !PluginBindingService.isPluginConnectable(plugin)) {
+        throw new BusinessException(
+          AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
+          "스킬이나 원격 MCP가 없는 화면 전용 플러그인은 에이전트에 연결할 수 없습니다.",
+        );
+      }
+
       await this.repo.upsertEquipment({
         id: existing?.id ?? crypto.randomUUID(),
         profileId: profile.id,
@@ -140,5 +148,14 @@ export class PluginBindingService {
         updatedAt: now.toISOString(),
       };
     });
+  }
+
+  private static isPluginConnectable(plugin: ResolvedPluginInfo): boolean {
+    if (typeof plugin.agentConnectable === "boolean") {
+      return plugin.agentConnectable;
+    }
+    if (plugin.mcpServers && plugin.mcpServers.length > 0) return true;
+    if (plugin.skills && plugin.skills.some((s) => s.runtime !== "workspace")) return true;
+    return Boolean(plugin.hasSkill || plugin.mcpUrl);
   }
 }

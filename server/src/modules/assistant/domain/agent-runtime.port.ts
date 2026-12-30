@@ -22,6 +22,7 @@ export interface AgentRuntimeTool {
   name: string;
   rawName?: string;
   isWrite?: boolean;
+  targetCanonicalKey?: string;
   description: string;
   source: "core" | "mcp";
   inputJsonSchema: Record<string, unknown>;

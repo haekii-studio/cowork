@@ -5,6 +5,7 @@ import {
 } from "./host-connection";
 import { apiRequest, buildQueryString, ProblemDetailsError, type ProblemDetailsPayload } from "./http";
 import type {
+  AgentContextBudgetView,
   AgentCoreConnections,
   AgentEngine,
   AgentInvokeScope,
@@ -23,6 +24,7 @@ import type {
   LlmProviderModelsView,
   LlmProviderType,
   LlmProviderView,
+  PluginPermissionMode,
   RunRoutineResultView,
 } from "./types";
 
@@ -138,13 +140,24 @@ export const assistantApi = {
     apiRequest<void>(`/api/v1/assistant/bots/${encodeURIComponent(botId)}`, {
       method: "DELETE",
     }),
-  equipBot: (botId: string, payload: { itemType: AssistantEquipmentType; slug: string }) =>
+  equipBot: (
+    botId: string,
+    payload: {
+      itemType: AssistantEquipmentType;
+      slug: string;
+      permissionMode?: PluginPermissionMode;
+    },
+  ) =>
     apiRequest<AssistantProfileView>(
       `/api/v1/assistant/bots/${encodeURIComponent(botId)}/equipments`,
       {
         method: "POST",
         body: JSON.stringify(payload),
       },
+    ),
+  getBotContextBudget: (botId: string) =>
+    apiRequest<AgentContextBudgetView>(
+      `/api/v1/assistant/bots/${encodeURIComponent(botId)}/context-budget`,
     ),
   unequipBot: (botId: string, canonicalKey: string) =>
     apiRequest<AssistantProfileView>(

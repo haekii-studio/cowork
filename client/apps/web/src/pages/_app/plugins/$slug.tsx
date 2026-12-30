@@ -7,7 +7,6 @@ import {
   Callout,
   Divider,
   Popover,
-  SegmentedControl,
   Select,
   Spinner,
   Switch,
@@ -18,16 +17,14 @@ import {
 } from "@haekii-studio/ui-react";
 import {
   buildPluginDetailTabs,
-  formatBundleBreakdownLabel,
   formatContextTokens,
   PLUGIN_CAPABILITY_LABELS,
   PLUGIN_ITEM_TYPE_LABELS,
   PLUGIN_PERMISSION_OPTIONS,
   PLUGIN_RUNTIME_LABELS,
   PLUGIN_SOURCE_LABELS,
-  PluginBundleMembers,
   PluginIconTile,
-  PluginSkillReaderDialog,
+  PluginSkillsExplorer,
   resolveActivePluginTab,
   resolvePluginCapabilitiesFlags,
   type PluginDetailTab,
@@ -45,18 +42,16 @@ import type {
 import { APP_BROWSER_PERMISSION_LIST } from "@/shared/lib/app-browser-permissions";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { hasPermission } from "@/shared/lib/permissions";
+import { formatRelativeDate } from "@/shared/lib/format-date";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
-import { buildSkillGraph, stripYamlFrontmatter } from "@/shared/ui/document-reader/skill-graph";
-import { SkillGraphView } from "@/shared/ui/document-reader/skill-graph-view";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { VisibilityBadge } from "@/shared/ui/status-badge";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 
-const SKILL_ENTRY_PATH = "SKILL.md";
 const VALID_ITEM_TYPES = new Set<CatalogItemType>(["app", "skill", "mcp", "guide", "bundle"]);
 const VALID_DETAIL_TABS = new Set<PluginDetailTab>([
   "overview",
@@ -78,63 +73,6 @@ function parseDetailTab(value: unknown): PluginDetailTab | undefined {
   return typeof value === "string" && VALID_DETAIL_TABS.has(value as PluginDetailTab)
     ? (value as PluginDetailTab)
     : undefined;
-}
-
-function extractMarkdownExcerpt(markdown: string | null | undefined): string {
-  if (!markdown?.trim()) return "";
-  const { body } = stripYamlFrontmatter(markdown);
-  const cleaned = body
-    .replace(/```[\s\S]*?```/g, " ")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(
-      (line) =>
-        line.length > 0 &&
-        !line.startsWith("#") &&
-        !line.startsWith("|") &&
-        !line.startsWith("---") &&
-        !line.startsWith(">"),
-    )
-    .slice(0, 3)
-    .join(" ")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[`*_~]/g, "")
-    .trim();
-  return cleaned.length > 180 ? `${cleaned.slice(0, 177)}…` : cleaned;
-}
-
-function roleLabelForPath(path: string, isGuide: boolean): string {
-  if (isGuide) return "상시 규칙";
-  const lower = path.toLowerCase();
-  if (lower === "skill.md") return "진입점 문서";
-  if (lower.startsWith("references/")) return "참조 지침";
-  if (lower.startsWith("playbooks/")) return "플레이북";
-  if (lower.startsWith("glossary/")) return "용어집";
-  if (lower.startsWith("scripts/")) return "스크립트";
-  if (lower.startsWith("templates/")) return "템플릿";
-  if (lower.endsWith(".md")) return "문서";
-  return "포함 파일";
-}
-
-function groupFilesByFolder<T extends { relPath: string }>(items: readonly T[]) {
-  const root: T[] = [];
-  const folderMap = new Map<string, T[]>();
-  for (const item of items) {
-    if (!item.relPath.includes("/")) {
-      root.push(item);
-    } else {
-      const folder = item.relPath.split("/").slice(0, -1).join("/");
-      const bucket = folderMap.get(folder) ?? [];
-      bucket.push(item);
-      folderMap.set(folder, bucket);
-    }
-  }
-  return {
-    root,
-    folders: [...folderMap.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([folder, files]) => ({ folder, files })),
-  };
 }
 
 function hidePopoverById(id: string) {
@@ -204,12 +142,7 @@ function PluginDetailContent({
     clientId: string;
     clientSecret: string;
   } | null>(null);
-
-  // 스킬 탭 · 전체 뷰포트 문서 읽기 다이얼로그 상태
-  const [skillViewMode, setSkillViewMode] = useState<"list" | "graph">("list");
-  const [readerOpen, setReaderOpen] = useState(false);
-  const [readerPath, setReaderPath] = useState<string>(SKILL_ENTRY_PATH);
-  const [selectedGraphNodeId, setSelectedGraphNodeId] = useState<string>(SKILL_ENTRY_PATH);
+  const [expandedMcpServerKey, setExpandedMcpServerKey] = useState<string | null>(null);
 
   const detailQuery = useQuery({
     queryKey: coworkQueryKeys.pluginDetail(slug, itemType),
@@ -224,8 +157,6 @@ function PluginDetailContent({
 
   const plugin = detailQuery.data as PluginDetailWithBundle | undefined;
   const resolvedItemType = plugin?.itemType ?? itemType;
-  const isGuide = resolvedItemType === "guide";
-  const entryPath = isGuide ? `${slug}.md` : SKILL_ENTRY_PATH;
 
   const capabilityFlags = useMemo(
     () => (plugin ? resolvePluginCapabilitiesFlags(plugin) : null),
@@ -269,31 +200,8 @@ function PluginDetailContent({
 
   const pluginFiles = useMemo(() => plugin?.files ?? [], [plugin?.files]);
   const pluginRefs = useMemo(() => plugin?.refs ?? [], [plugin?.refs]);
-  const bundleMembers = useMemo(() => plugin?.bundleMembers ?? [], [plugin?.bundleMembers]);
-  const bundleBreakdownLabel = useMemo(
-    () => formatBundleBreakdownLabel(bundleMembers),
-    [bundleMembers],
-  );
-  const groupedFiles = useMemo(() => groupFilesByFolder(pluginFiles), [pluginFiles]);
-  const entryExcerpt = useMemo(
-    () => extractMarkdownExcerpt(plugin?.contentBody),
-    [plugin?.contentBody],
-  );
-  const entryLineCount = plugin?.contentBody?.trim()
-    ? plugin.contentBody.split("\n").length
-    : 0;
-
-  const skillGraph = useMemo(() => {
-    if (!plugin || !capabilityFlags?.hasSkill) return null;
-    return buildSkillGraph({
-      entryPath,
-      entryTitle: plugin.title,
-      entryDescription: plugin.description,
-      entryMarkdown: plugin.contentBody ?? "",
-      files: pluginFiles,
-      ontologyRefs: pluginRefs,
-    });
-  }, [capabilityFlags?.hasSkill, entryPath, plugin, pluginFiles, pluginRefs]);
+  const pluginSkills = useMemo(() => plugin?.skills ?? [], [plugin?.skills]);
+  const pluginMcpServers = useMemo(() => plugin?.mcpServers ?? [], [plugin?.mcpServers]);
 
   const roleNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -495,6 +403,29 @@ function PluginDetailContent({
     },
   });
 
+  const refreshMcpMutation = useMutation({
+    mutationFn: () =>
+      coworkApi.plugins.refreshMcpTools(slug, { itemType: resolvedItemType }),
+    onSuccess: (res) => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginDetail(slug, itemType) }),
+        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+      ]);
+      toast.show({
+        title: `MCP 도구 ${res.totalToolCount}개를 새로고침했어요.`,
+        description: res.warnings.length > 0 ? res.warnings[0]?.reason : undefined,
+        color: res.warnings.length > 0 ? "warning" : "success",
+      });
+    },
+    onError: (err) => {
+      toast.show({
+        title:
+          err instanceof ProblemDetailsError ? err.message : "MCP 도구 새로고침에 실패했어요.",
+        color: "danger",
+      });
+    },
+  });
+
   const switchTab = (next: PluginDetailTab) => {
     void navigate({
       to: "/plugins/$slug",
@@ -505,12 +436,6 @@ function PluginDetailContent({
       },
       replace: true,
     });
-  };
-
-  const openSkillReader = (path: string) => {
-    setReaderPath(path);
-    setSelectedGraphNodeId(path);
-    setReaderOpen(true);
   };
 
   const copyText = async (text: string, successTitle: string) => {
@@ -572,8 +497,10 @@ function PluginDetailContent({
     };
   }, [plugin, user.id]);
 
-  const contextTokensLabel = formatContextTokens(plugin?.contextTokenEstimate);
-  const expandForGraph = activeTab === "skill" && skillViewMode === "graph";
+  const contextTokensLabel = formatContextTokens(
+    plugin?.preloadTokenEstimate ?? plugin?.contextTokenEstimate,
+  );
+  const expandForSkills = activeTab === "skill" && pluginSkills.length > 1;
   const connectionStatus = plugin?.accountSummary ?? plugin?.connectionSummary;
   const connectedAgentsList = plugin?.connectedAgents ?? [];
 
@@ -581,7 +508,7 @@ function PluginDetailContent({
     <div className="flex-1 min-h-0 overflow-y-auto bg-surface">
       <div
         className={`${
-          expandForGraph ? "max-w-[1040px]" : "max-w-[700px]"
+          expandForSkills ? "max-w-[960px]" : "max-w-[700px]"
         } mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 md:pb-12 flex flex-col gap-5`}
       >
         <div>
@@ -969,37 +896,11 @@ function PluginDetailContent({
                 ) : null}
 
                 {/* 활성 구성 요소 바로가기 요약 */}
-                {(capabilityFlags?.hasBundleMembers ||
-                  capabilityFlags?.hasSkill ||
+                {(capabilityFlags?.hasSkill ||
                   capabilityFlags?.hasMcp ||
-                  connectedAgentsList.length > 0) ? (
+                  (capabilityFlags?.agentConnectable &&
+                    connectedAgentsList.filter((a) => a.enabled).length > 0)) ? (
                   <section aria-label="구성 요소 요약" className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
-                    {capabilityFlags?.hasBundleMembers ? (
-                      <div className="py-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-8 h-8 rounded-[9px] bg-surface-lowered text-normal inline-flex items-center justify-center shrink-0">
-                            <Icon name="layers" variant="duotone" size={16} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[13.5px] font-medium text-normal m-0 truncate tabular-nums">
-                              포함된 구성품 · {capabilityFlags.bundleMemberCount}개
-                            </p>
-                            <p className="text-[12px] text-quiet m-0 truncate">
-                              {bundleBreakdownLabel || "스킬 · 가이드 묶음"}
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          variant="plain"
-                          size="s"
-                          className="shrink-0"
-                          onClick={() => switchTab("components")}
-                        >
-                          보기
-                        </Button>
-                      </div>
-                    ) : null}
-
                     {capabilityFlags?.hasSkill ? (
                       <div className="py-3 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
@@ -1007,34 +908,30 @@ function PluginDetailContent({
                             <Icon name="document" variant="duotone" size={16} />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[13.5px] font-medium text-normal m-0 truncate">
-                              스킬 문서 · {entryPath}
+                            <p className="text-[13.5px] font-medium text-normal m-0 truncate tabular-nums">
+                              포함된 스킬 · {capabilityFlags.skillCount}개
                             </p>
                             <p className="text-[12px] text-quiet m-0 truncate">
-                              {pluginFiles.length > 0
-                                ? `참조 파일 ${pluginFiles.length}개 포함`
-                                : entryLineCount > 0
-                                  ? `${entryLineCount}줄 지침 문서`
+                              {pluginSkills.length > 0
+                                ? pluginSkills
+                                    .slice(0, 3)
+                                    .map((s) => s.title)
+                                    .join(", ") +
+                                  (pluginSkills.length > 3 ? ` 외 ${pluginSkills.length - 3}개` : "")
+                                : pluginFiles.length > 0
+                                  ? `참조 파일 ${pluginFiles.length}개 포함`
                                   : "에이전트 절차 지침"}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Button
-                            variant="outlined"
-                            size="s"
-                            onClick={() => openSkillReader(entryPath)}
-                          >
-                            읽기
-                          </Button>
-                          <Button
-                            variant="plain"
-                            size="s"
-                            onClick={() => switchTab("skill")}
-                          >
-                            목록
-                          </Button>
-                        </div>
+                        <Button
+                          variant="plain"
+                          size="s"
+                          className="shrink-0"
+                          onClick={() => switchTab("skill")}
+                        >
+                          보기
+                        </Button>
                       </div>
                     ) : null}
 
@@ -1045,11 +942,20 @@ function PluginDetailContent({
                             <Icon name="plug" variant="duotone" size={16} />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[13.5px] font-medium text-normal m-0 truncate">
+                            <p className="text-[13.5px] font-medium text-normal m-0 truncate tabular-nums">
                               MCP 도구 서버
+                              {capabilityFlags.mcpServerCount > 0
+                                ? ` · ${capabilityFlags.mcpServerCount}개`
+                                : ""}
+                              {capabilityFlags.mcpToolCount > 0
+                                ? ` (도구 ${capabilityFlags.mcpToolCount}개)`
+                                : ""}
                             </p>
                             <p className="text-[12px] font-mono text-quiet m-0 truncate">
-                              {plugin.mcpUrl ?? plugin.connectionSummary.detail ?? "연결 설정 확인"}
+                              {pluginMcpServers[0]?.mcpUrl ??
+                                plugin.mcpUrl ??
+                                plugin.connectionSummary.detail ??
+                                "연결 설정 확인"}
                             </p>
                           </div>
                         </div>
@@ -1064,7 +970,8 @@ function PluginDetailContent({
                       </div>
                     ) : null}
 
-                    {connectedAgentsList.filter((a) => a.enabled).length > 0 ? (
+                    {capabilityFlags?.agentConnectable &&
+                    connectedAgentsList.filter((a) => a.enabled).length > 0 ? (
                       <div className="py-3 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="flex items-center -space-x-1.5 shrink-0">
@@ -1108,6 +1015,15 @@ function PluginDetailContent({
                       </div>
                     ) : null}
                   </section>
+                ) : null}
+
+                {capabilityFlags && !capabilityFlags.agentConnectable ? (
+                  <Callout color="neutral" size="s">
+                    <p className="m-0 text-[12.5px]">
+                      화면 전용 플러그인이에요. 스킬이나 MCP 도구가 없어 에이전트에는 연결되지
+                      않아요.
+                    </p>
+                  </Callout>
                 ) : null}
 
                 {/* 핵심 메타 (오픈 2열 키-값 행) */}
@@ -1183,15 +1099,7 @@ function PluginDetailContent({
                   </dl>
                 </section>
 
-                {/* 추천 팩 하위 구성품 */}
-                {plugin.itemType === "bundle" && bundleMembers.length > 0 ? (
-                  <PluginBundleMembers
-                    members={bundleMembers}
-                    heading={`포함된 구성품 (${bundleMembers.length})`}
-                  />
-                ) : null}
-
-                {/* 온톨로지 참조 */}
+                {/* 연결된 지식 항목 */}
                 {pluginRefs.length > 0 ? (
                   <section className="flex flex-col gap-2">
                     <h2 className="text-[13px] font-semibold text-normal m-0">연결된 지식 항목</h2>
@@ -1216,17 +1124,6 @@ function PluginDetailContent({
                   title="로컬 코딩 에이전트에서 설치"
                   description="Cowork MCP가 연결된 에이전트에 아래 문장을 붙여 넣어 주세요."
                   code={`Cowork 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
-                />
-              </div>
-            ) : null}
-
-            {/* 탭: 구성품 (번들 전용 — 포함 스킬·가이드 필터 및 열람 연결) */}
-            {activeTab === "components" ? (
-              <div className="flex flex-col gap-5 pt-1">
-                <PluginBundleMembers
-                  members={bundleMembers}
-                  heading={`구성품 (${bundleMembers.length})`}
-                  showFilter
                 />
               </div>
             ) : null}
@@ -1361,244 +1258,176 @@ function PluginDetailContent({
               </div>
             ) : null}
 
-            {/* 탭 3: 스킬 (스킬 · 가이드 문서 보유 시에만 노출, 전체 뷰포트 다이얼로그로 읽기) */}
+            {/* 탭 3: 스킬 (단일 패키지 내 0..N 스킬 폴더 인라인 탐색) */}
             {activeTab === "skill" ? (
-              <div className="flex flex-col gap-5 pt-1">
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-[13.5px] font-semibold text-normal m-0">
-                      스킬 문서 ({pluginFiles.length + 1})
-                    </h2>
-                    {contextTokensLabel ? (
-                      <Badge color="neutral" variant="filled" size="xs">
-                        {contextTokensLabel}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  {pluginFiles.length > 0 || pluginRefs.length > 0 ? (
-                    <SegmentedControl
-                      label="스킬 보기 전환"
-                      size="s"
-                      fit="content"
-                      value={skillViewMode}
-                      onValueChange={(value) => {
-                        if (value === "graph") {
-                          setSelectedGraphNodeId(entryPath);
-                        }
-                        setSkillViewMode(value as "list" | "graph");
-                      }}
-                      options={[
-                        { value: "list", label: "문서 목록" },
-                        { value: "graph", label: "연결 구조" },
-                      ]}
-                    />
-                  ) : null}
-                </div>
-
-                {skillViewMode === "graph" && skillGraph ? (
-                  <SkillGraphView
-                    graph={skillGraph}
-                    selectedNodeId={selectedGraphNodeId}
-                    onSelectNode={setSelectedGraphNodeId}
-                    onOpenFileInReader={(filePath) => openSkillReader(filePath)}
-                  />
-                ) : (
-                  <div className="flex flex-col gap-5">
-                    {/* 진입점 문서 카드 (P-2S) */}
-                    <section className="rounded-[12px] border border-surface bg-surface-raised/60 p-4 flex flex-col gap-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="w-9 h-9 rounded-[10px] bg-surface-lowered text-normal inline-flex items-center justify-center shrink-0">
-                            <Icon name="document" variant="duotone" size={18} />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center flex-wrap gap-1.5">
-                              <span className="text-[14px] font-semibold font-mono text-normal">
-                                {entryPath}
-                              </span>
-                              <Badge color="brand" variant="filled" size="xs">
-                                {roleLabelForPath(entryPath, isGuide)}
-                              </Badge>
-                            </div>
-                            <p className="text-[12px] text-quiet m-0 mt-0.5 tabular-nums">
-                              {entryLineCount > 0 ? `${entryLineCount}줄` : "본문 미작성"}
-                              {pluginFiles.length > 0 ? ` · 참조 파일 ${pluginFiles.length}개` : ""}
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          color="brand"
-                          size="s"
-                          start={<Icon name="maximize" size={14} />}
-                          onClick={() => openSkillReader(entryPath)}
-                        >
-                          읽기
-                        </Button>
-                      </div>
-
-                      {entryExcerpt ? (
-                        <p className="text-[13px] leading-[1.55] text-quiet m-0 break-keep">
-                          {entryExcerpt}
-                        </p>
-                      ) : null}
-                    </section>
-
-                    {/* 참조 · 스크립트 · 포함 파일 목록 */}
-                    {pluginFiles.length > 0 ? (
-                      <section className="flex flex-col gap-3" aria-label="포함 파일 목록">
-                        {groupedFiles.root.length > 0 ? (
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[12px] font-semibold text-quiet">
-                              기본 파일 ({groupedFiles.root.length})
-                            </span>
-                            <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
-                              {groupedFiles.root.map((file) => (
-                                <button
-                                  key={file.relPath}
-                                  type="button"
-                                  onClick={() => openSkillReader(file.relPath)}
-                                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-surface-hover/60 px-2 -mx-2 rounded-field transition-colors cursor-pointer"
-                                >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <Icon
-                                      name={file.executable ? "code" : "document"}
-                                      size={15}
-                                      className="text-quiet shrink-0"
-                                    />
-                                    <span className="text-[13px] font-mono text-normal truncate">
-                                      {file.relPath}
-                                    </span>
-                                    <Badge color="neutral" variant="filled" size="xs" className="shrink-0">
-                                      {roleLabelForPath(file.relPath, isGuide)}
-                                    </Badge>
-                                  </div>
-                                  <span className="text-[12px] text-quiet tabular-nums shrink-0 inline-flex items-center gap-1.5">
-                                    {file.isBinary
-                                      ? `${Math.max(1, Math.round(file.sizeBytes / 1024))}KB`
-                                      : `${file.lineCount}줄`}
-                                    <Icon name="chevron-right" size={14} />
-                                  </span>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        ) : null}
-
-                        {groupedFiles.folders.map((group) => (
-                          <div key={group.folder} className="flex flex-col gap-1">
-                            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-quiet">
-                              <Icon name="folder" variant="duotone" size={14} />
-                              <span className="font-mono">{group.folder}/</span>
-                              <span className="tabular-nums">({group.files.length})</span>
-                            </div>
-                            <div className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70">
-                              {group.files.map((file) => {
-                                const fileName = file.relPath.split("/").pop() ?? file.relPath;
-                                return (
-                                  <button
-                                    key={file.relPath}
-                                    type="button"
-                                    onClick={() => openSkillReader(file.relPath)}
-                                    className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-surface-hover/60 px-2 -mx-2 rounded-field transition-colors cursor-pointer"
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <Icon
-                                        name={file.executable ? "code" : "file-text"}
-                                        size={15}
-                                        className="text-quiet shrink-0"
-                                      />
-                                      <span className="text-[13px] font-mono text-normal truncate">
-                                        {fileName}
-                                      </span>
-                                    </div>
-                                    <span className="text-[12px] text-quiet tabular-nums shrink-0 inline-flex items-center gap-1.5">
-                                      {file.isBinary
-                                        ? `${Math.max(1, Math.round(file.sizeBytes / 1024))}KB`
-                                        : `${file.lineCount}줄`}
-                                      <Icon name="chevron-right" size={14} />
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </section>
-                    ) : null}
-
-                    {!plugin.contentBody?.trim() && pluginFiles.length === 0 ? (
-                      <CoworkEmptyState
-                        kind="empty"
-                        title="등록된 스킬 문서가 아직 없어요"
-                        description="빌더에서 SKILL.md 또는 참조 문서를 추가할 수 있어요."
-                        actions={
-                          isAdmin ? (
-                            <Button
-                              variant="outlined"
-                              size="s"
-                              render={
-                                <Link
-                                  to="/builder/plugins/$slug"
-                                  params={{ slug: plugin.slug }}
-                                  search={{ itemType: plugin.itemType, tab: "components" }}
-                                />
-                              }
-                            >
-                              빌더에서 문서 추가
-                            </Button>
-                          ) : null
-                        }
-                      />
-                    ) : null}
-                  </div>
-                )}
+              <div className="pt-1">
+                <PluginSkillsExplorer
+                  pluginSlug={plugin.slug}
+                  pluginTitle={plugin.title}
+                  itemType={plugin.itemType}
+                  skills={pluginSkills}
+                  fallbackContentBody={plugin.contentBody}
+                  fallbackFiles={pluginFiles}
+                  onCopyInstallPrompt={copyInstallPrompt}
+                />
               </div>
             ) : null}
 
-            {/* 탭 4: MCP (연결된 에이전트는 별도 독립 탭에서 관리 — 여기에 포함하지 않음) */}
+            {/* 탭 4: MCP (소속 원격 MCP 서버 · 도구 캐시 새로고침) */}
             {activeTab === "mcp" ? (
               <div className="flex flex-col gap-5 pt-1">
-                <section className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-[13px] font-semibold text-normal m-0">MCP 서버 정보</h2>
-                    <Badge
-                      color={plugin.connectionSummary.connected ? "success" : "neutral"}
-                      variant="filled"
-                      size="s"
-                    >
-                      {plugin.connectionSummary.connected ? "연결 가능" : "연결 확인 필요"}
-                    </Badge>
+                <section className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <h2 className="text-[13px] font-semibold text-normal m-0">
+                      MCP 도구 서버
+                      {pluginMcpServers.length > 0 ? ` (${pluginMcpServers.length})` : ""}
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        color={plugin.connectionSummary.connected ? "success" : "neutral"}
+                        variant="filled"
+                        size="s"
+                      >
+                        {plugin.connectionSummary.connected ? "연결 가능" : "연결 확인 필요"}
+                      </Badge>
+                      <Button
+                        variant="outlined"
+                        size="xs"
+                        loading={refreshMcpMutation.isPending}
+                        start={<Icon name="refresh" size={13} />}
+                        onClick={() => refreshMcpMutation.mutate()}
+                      >
+                        도구 새로고침
+                      </Button>
+                    </div>
                   </div>
-                  <dl className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 m-0">
-                    <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
-                      <dt className="text-quiet shrink-0">엔드포인트</dt>
-                      <dd className="m-0 flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-[12px] text-normal truncate">
-                          {plugin.mcpUrl ?? "-"}
-                        </span>
-                        {plugin.mcpUrl ? (
-                          <Button
-                            variant="plain"
-                            size="xs"
-                            aria-label="MCP 주소 복사"
-                            onClick={() => void copyText(plugin.mcpUrl!, "MCP 주소를 복사했어요.")}
+
+                  {pluginMcpServers.length > 0 ? (
+                    <div className="flex flex-col gap-3">
+                      {pluginMcpServers.map((server) => {
+                        const isExpanded = expandedMcpServerKey === server.serverKey;
+                        return (
+                          <div
+                            key={server.serverKey}
+                            className="rounded-[12px] border border-surface p-4 flex flex-col gap-2.5"
                           >
-                            <Icon name="copy" size={14} />
-                          </Button>
-                        ) : null}
-                      </dd>
+                            <div className="flex items-start justify-between gap-3 flex-wrap">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-[13.5px] font-semibold text-normal">
+                                    {server.title}
+                                  </span>
+                                  <Badge color="neutral" variant="filled" size="xs" shape="rounded" className="font-mono">
+                                    {server.serverKey} · {server.transport.toUpperCase()}
+                                  </Badge>
+                                </div>
+                                <p className="text-[12px] font-mono text-quiet truncate m-0 mt-0.5">
+                                  {server.mcpUrl}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                                <Badge color="neutral" variant="filled" size="xs" shape="rounded">
+                                  도구 {server.cachedToolCount}개
+                                </Badge>
+                                {server.cachedToolsTokenEstimate > 0 ? (
+                                  <Badge color="neutral" variant="outlined" size="xs" shape="rounded" className="font-mono">
+                                    ~{server.cachedToolsTokenEstimate.toLocaleString("en-US")} 토큰
+                                  </Badge>
+                                ) : null}
+                                <Button
+                                  variant="plain"
+                                  size="xs"
+                                  aria-label={`${server.title} 주소 복사`}
+                                  onClick={() =>
+                                    void copyText(server.mcpUrl, "MCP 주소를 복사했어요.")
+                                  }
+                                >
+                                  <Icon name="copy" size={14} />
+                                </Button>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-[11.5px] text-quiet">
+                              <span>
+                                {server.toolsSyncedAt
+                                  ? `마지막 동기화 · ${formatRelativeDate(server.toolsSyncedAt)}`
+                                  : "아직 도구 캐시가 동기화되지 않았어요."}
+                              </span>
+                              {server.cachedTools.length > 0 ? (
+                                <Button
+                                  variant="plain"
+                                  size="xs"
+                                  className="!px-1.5 text-quiet hover:text-normal"
+                                  aria-expanded={isExpanded}
+                                  onClick={() =>
+                                    setExpandedMcpServerKey(isExpanded ? null : server.serverKey)
+                                  }
+                                >
+                                  {isExpanded
+                                    ? "도구 목록 접기"
+                                    : `도구 목록 ${server.cachedTools.length}개 보기`}
+                                </Button>
+                              ) : null}
+                            </div>
+
+                            {isExpanded && server.cachedTools.length > 0 ? (
+                              <div className="border-t border-surface pt-2.5 flex flex-col divide-y divide-surface/70">
+                                {server.cachedTools.map((tool) => (
+                                  <div
+                                    key={tool.name}
+                                    className="py-1.5 flex items-start justify-between gap-3 text-[12px]"
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <span className="font-mono text-normal font-medium">
+                                        {tool.name}
+                                      </span>
+                                      {tool.description ? (
+                                        <p className="m-0 text-quiet truncate">{tool.description}</p>
+                                      ) : null}
+                                    </div>
+                                    <span className="font-mono text-quiet tabular-nums shrink-0">
+                                      ~{tool.tokenEstimate}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })}
                     </div>
-                    <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
-                      <dt className="text-quiet">연결 상태</dt>
-                      <dd className="m-0 text-normal">{plugin.connectionSummary.label}</dd>
-                    </div>
-                    <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
-                      <dt className="text-quiet">식별 키</dt>
-                      <dd className="m-0 font-mono text-[12px] text-normal">
-                        {plugin.canonicalKey}
-                      </dd>
-                    </div>
-                  </dl>
+                  ) : (
+                    <dl className="divide-y divide-[var(--hkui-sys-color-surface-border)]/70 m-0">
+                      <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
+                        <dt className="text-quiet shrink-0">엔드포인트</dt>
+                        <dd className="m-0 flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[12px] text-normal truncate">
+                            {plugin.mcpUrl ?? "-"}
+                          </span>
+                          {plugin.mcpUrl ? (
+                            <Button
+                              variant="plain"
+                              size="xs"
+                              aria-label="MCP 주소 복사"
+                              onClick={() => void copyText(plugin.mcpUrl!, "MCP 주소를 복사했어요.")}
+                            >
+                              <Icon name="copy" size={14} />
+                            </Button>
+                          ) : null}
+                        </dd>
+                      </div>
+                      <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
+                        <dt className="text-quiet">연결 상태</dt>
+                        <dd className="m-0 text-normal">{plugin.connectionSummary.label}</dd>
+                      </div>
+                      <div className="py-2.5 flex items-center justify-between gap-4 text-[13px]">
+                        <dt className="text-quiet">식별 키</dt>
+                        <dd className="m-0 font-mono text-[12px] text-normal">
+                          {plugin.canonicalKey}
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
                 </section>
 
                 <CodeSnippet
@@ -1959,26 +1788,6 @@ function PluginDetailContent({
           </>
         )}
       </div>
-
-      {/* 전체 뷰포트 스킬 문서 읽기 다이얼로그 (데스크톱 ModalDialog xl / 모바일 BottomSheet) */}
-      {plugin && capabilityFlags?.hasSkill ? (
-        <PluginSkillReaderDialog
-          open={readerOpen}
-          onClose={() => setReaderOpen(false)}
-          pluginSlug={plugin.slug}
-          pluginTitle={plugin.title}
-          itemType={plugin.itemType}
-          entryPath={entryPath}
-          entryContent={plugin.contentBody ?? ""}
-          files={pluginFiles}
-          activePath={readerPath}
-          onSelectPath={(nextPath) => {
-            setReaderPath(nextPath);
-            setSelectedGraphNodeId(nextPath);
-          }}
-          onCopyInstallPrompt={copyInstallPrompt}
-        />
-      ) : null}
 
       {isAdmin && plugin ? (
         <DestructiveConfirmDialog

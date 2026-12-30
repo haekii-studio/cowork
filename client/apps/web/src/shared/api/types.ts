@@ -664,7 +664,7 @@ export interface UploadedMediaView {
 
 export type LlmProviderType = "openai" | "anthropic" | "google" | "openai_compatible";
 export type AssistantScope = "personal" | "team" | "org";
-export type AssistantEquipmentType = "skill" | "mcp";
+export type AssistantEquipmentType = "skill" | "mcp" | "app" | "guide" | "bundle";
 export type AssistantMemoryCategory = "preference" | "fact" | "workflow" | "project";
 export type AssistantApprovalStatus = "pending" | "executed" | "rejected" | "failed";
 
@@ -695,6 +695,7 @@ export interface DiscoveredLlmModelView {
   id: string;
   label: string;
   ownedBy?: string | null;
+  contextWindowTokens?: number | null;
 }
 
 export interface LlmProviderModelsView {
@@ -733,7 +734,83 @@ export interface AssistantEquipmentView {
   status: string;
   transport: string | null;
   enabled: boolean;
+  permissionMode?: PluginPermissionMode;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export type ContextBudgetStatus = "ok" | "warning" | "overflow";
+
+export interface ContextBudgetTrackView {
+  usedTokens: number;
+  budgetTokens: number;
+  percent: number;
+  status: ContextBudgetStatus;
+}
+
+export interface ContextBudgetItemView {
+  id: string;
+  label: string;
+  description: string;
+  tokens: number;
+  pluginSlug?: string;
+  pluginTitle?: string;
+  skillSlug?: string;
+  serverKey?: string;
+  toolCount?: number;
+  enabled: boolean;
+}
+
+export interface ContextBudgetConnectedPluginView {
+  id: string;
+  canonicalKey: string;
+  slug: string;
+  itemType: AssistantEquipmentType;
+  title: string;
+  description: string;
+  enabled: boolean;
+  permissionMode: PluginPermissionMode;
+  agentConnectable: boolean;
+  skillCount: number;
+  mcpServerCount: number;
+  mcpToolCount: number;
+  skillsTokenEstimate: number;
+  mcpToolsTokenEstimate: number;
+  totalPreloadTokens: number;
+  toolsSyncedAt: string | null;
+  hasUi: boolean;
+  hasSkill: boolean;
+  hasMcp: boolean;
+  updatedAt: string;
+}
+
+export interface AgentContextBudgetView {
+  botId: string;
+  modelId: string | null;
+  modelLabel: string;
+  contextWindowTokens: number;
+  contextWindowLabel: string;
+  contextWindowSource: "discovered" | "catalog" | "fallback";
+  track1: ContextBudgetTrackView;
+  track2: ContextBudgetTrackView;
+  mcpToolSearchThreshold: number;
+  mcpToolSearchActive: boolean;
+  skillDescriptionTruncationActive: boolean;
+  groups: {
+    instructions: {
+      totalTokens: number;
+      items: ContextBudgetItemView[];
+    };
+    skills: {
+      totalTokens: number;
+      items: ContextBudgetItemView[];
+    };
+    mcpTools: {
+      totalTokens: number;
+      items: ContextBudgetItemView[];
+    };
+  };
+  connectedPlugins: ContextBudgetConnectedPluginView[];
 }
 
 export type AgentEngine = "builtin" | "claude_code" | "codex" | "custom_acp";
@@ -1742,6 +1819,58 @@ export interface PluginListParams {
   source?: PluginSourceFilter;
 }
 
+export type PluginSkillDeliveryHint = "skill" | "agents_routed";
+export type PluginMcpTransport = "http" | "sse";
+
+export interface CachedMcpToolSummary {
+  name: string;
+  description: string;
+  tokenEstimate: number;
+}
+
+export interface PluginSkillSummary {
+  slug: string;
+  title: string;
+  description: string;
+  runtime: CatalogRuntime;
+  deliveryHint: PluginSkillDeliveryHint;
+  descriptionTokenEstimate: number;
+  bodyTokenEstimate: number;
+  fileCount: number;
+}
+
+export interface PluginSkillDetail extends PluginSkillSummary {
+  pluginSlug: string;
+  pluginCanonicalKey: string;
+  contentBody: string;
+  contentHash: string;
+  files: CatalogSkillFileSummary[];
+  updatedAt: string;
+}
+
+export interface PluginMcpServerSummary {
+  serverKey: string;
+  title: string;
+  transport: PluginMcpTransport;
+  mcpUrl: string;
+  headers: Record<string, string>;
+  cachedToolCount: number;
+  cachedToolsTokenEstimate: number;
+  cachedTools: CachedMcpToolSummary[];
+  toolsSyncedAt: string | null;
+}
+
+export interface RefreshPluginMcpToolsView {
+  slug: string;
+  itemType: CatalogItemType;
+  canonicalKey: string;
+  mcpServers: PluginMcpServerSummary[];
+  totalToolCount: number;
+  totalToolsTokenEstimate: number;
+  warnings: Array<{ serverKey: string; reason: string }>;
+  refreshedAt: string;
+}
+
 export interface PluginSummaryView {
   id: string;
   slug: string;
@@ -1758,6 +1887,13 @@ export interface PluginSummaryView {
   tags: string[];
   capabilities: PluginCapability[];
   contextTokenEstimate: number | null;
+  memberCount?: number;
+  skills?: PluginSkillSummary[];
+  mcpServers?: PluginMcpServerSummary[];
+  agentConnectable?: boolean;
+  preloadTokenEstimate?: number;
+  skillCount?: number;
+  mcpToolCount?: number;
   installed: boolean;
   installStatus: PluginInstallStatus;
   hasUi: boolean;

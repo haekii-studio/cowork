@@ -17,8 +17,6 @@ import {
   PLUGIN_CATEGORY_ORDER,
   PLUGIN_SOURCE_LABELS,
   PluginIconTile,
-  resolveBundleMemberCount,
-  type PluginSummaryWithBundle,
 } from "@/features/plugins";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
@@ -356,10 +354,20 @@ function PluginsListPage() {
     const isPending =
       plugin.installStatus === "pending_install" ||
       plugin.installStatus === "pending_reapproval";
-    const memberCount =
-      plugin.itemType === "bundle"
-        ? resolveBundleMemberCount(plugin as PluginSummaryWithBundle)
-        : 0;
+    const skillCount =
+      typeof plugin.skillCount === "number"
+        ? plugin.skillCount
+        : (plugin.skills?.length ?? (plugin.hasSkill ? 1 : 0));
+    const mcpCount =
+      (plugin.mcpServers?.length ?? 0) > 0
+        ? plugin.mcpServers!.length
+        : plugin.hasMcp
+          ? 1
+          : 0;
+    const agentConnectable =
+      typeof plugin.agentConnectable === "boolean"
+        ? plugin.agentConnectable
+        : skillCount > 0 || mcpCount > 0 || plugin.hasSkill || plugin.hasMcp;
 
     return (
       <div
@@ -383,18 +391,33 @@ function PluginsListPage() {
             size="sm"
           />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               <p className="text-[13.5px] font-semibold leading-[18px] text-normal truncate group-hover:underline">
                 {plugin.title}
               </p>
-              {memberCount > 0 ? (
+              {plugin.hasUi ? (
+                <Badge color="neutral" variant="filled" size="xs" className="shrink-0">
+                  화면
+                </Badge>
+              ) : null}
+              {skillCount > 0 ? (
                 <Badge
                   color="neutral"
                   variant="filled"
                   size="xs"
                   className="shrink-0 tabular-nums"
                 >
-                  구성품 {memberCount}
+                  스킬 {skillCount}개
+                </Badge>
+              ) : null}
+              {mcpCount > 0 ? (
+                <Badge
+                  color="neutral"
+                  variant="filled"
+                  size="xs"
+                  className="shrink-0 tabular-nums"
+                >
+                  MCP {mcpCount}개
                 </Badge>
               ) : null}
               {isPending ? (
@@ -467,17 +490,19 @@ function PluginsListPage() {
                     <span>열기</span>
                   </Link>
                 ) : null}
-                <Link
-                  to="/plugins/$slug"
-                  params={{ slug: plugin.slug }}
-                  search={{ tab: "agents", itemType: plugin.itemType }}
-                  className="cowork-menu-item"
-                  role="menuitem"
-                  onClick={() => setOpenMenuKey(null)}
-                >
-                  <Icon name="bot" size={15} className="text-quiet" />
-                  <span>에이전트 연결</span>
-                </Link>
+                {agentConnectable ? (
+                  <Link
+                    to="/plugins/$slug"
+                    params={{ slug: plugin.slug }}
+                    search={{ tab: "agents", itemType: plugin.itemType }}
+                    className="cowork-menu-item"
+                    role="menuitem"
+                    onClick={() => setOpenMenuKey(null)}
+                  >
+                    <Icon name="bot" size={15} className="text-quiet" />
+                    <span>에이전트 연결</span>
+                  </Link>
+                ) : null}
                 {plugin.hasUi ? (
                   <button
                     type="button"

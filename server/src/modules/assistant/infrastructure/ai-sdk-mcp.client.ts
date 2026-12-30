@@ -75,6 +75,7 @@ export class AiSdkMcpClient implements ExternalMcpClientPort {
             name: safeName,
             rawName: remoteName,
             isWrite,
+            targetCanonicalKey: target.canonicalKey,
             description: `[MCP:${target.title}] ${modePrefix}${toolObj.description ?? remoteName}`,
             source: "mcp",
             inputJsonSchema: AiSdkMcpClient.extractJsonSchema(toolObj.inputSchema),

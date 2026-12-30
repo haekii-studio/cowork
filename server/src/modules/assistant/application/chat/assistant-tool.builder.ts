@@ -227,19 +227,78 @@ export class AssistantToolBuilder {
       {
         name: "catalog_get_skill",
         description:
-          "스킬(또는 스킬 역량을 가진 통합 앱 플러그인)의 본문(SKILL.md) 또는 보조 레퍼런스 파일을 읽습니다(점진적 공개).",
+          "플러그인 소속 스킬(pluginSlug+skillSlug) 또는 레거시 단일 스킬(slug)의 SKILL.md 본문과 하위 레퍼런스 파일을 읽습니다(점진적 공개).",
         source: "core",
         inputJsonSchema: {
           type: "object",
           properties: {
-            slug: { type: "string", description: "스킬 slug" },
+            pluginSlug: { type: "string", description: "소속 플러그인 slug (멀티 스킬 패키지 조회 시)" },
+            skillSlug: { type: "string", description: "조회할 스킬 폴더 slug" },
+            slug: { type: "string", description: "레거시 단일 스킬 slug" },
             relPath: { type: "string", description: "선택 보조 파일 상대 경로 (예: references/guide.md)" },
           },
-          required: ["slug"],
         },
         execute: async (args) => {
-          const slug = String(args.slug ?? "").trim();
+          const pluginSlug = typeof args.pluginSlug === "string" ? args.pluginSlug.trim() : "";
+          const skillSlug = typeof args.skillSlug === "string" ? args.skillSlug.trim() : "";
+          const legacySlug = typeof args.slug === "string" ? args.slug.trim() : "";
           const relPath = typeof args.relPath === "string" ? args.relPath.trim() : "";
+
+          if (pluginSlug && (skillSlug || legacySlug)) {
+            const targetSkillSlug = skillSlug || legacySlug;
+            if (relPath) {
+              const file = await this.catalog.getPluginSkillFile(
+                pluginSlug,
+                targetSkillSlug,
+                relPath,
+                principal,
+              );
+              if (!file) {
+                return { found: false, pluginSlug, skillSlug: targetSkillSlug, relPath };
+              }
+              if (file.isBinary) {
+                return {
+                  found: true,
+                  pluginSlug,
+                  skillSlug: targetSkillSlug,
+                  relPath: file.relPath,
+                  isBinary: true,
+                  mimeType: file.mimeType,
+                  sizeBytes: file.sizeBytes,
+                  downloadUrl: file.downloadUrl,
+                  note: "바이너리 파일은 웹 UI 또는 downloadUrl에서 직접 내려받을 수 있습니다.",
+                };
+              }
+              return file;
+            }
+            const detail = await this.catalog.getPluginSkillDetail(
+              pluginSlug,
+              targetSkillSlug,
+              principal,
+            );
+            if (!detail) {
+              return { found: false, pluginSlug, skillSlug: targetSkillSlug };
+            }
+            return {
+              found: true,
+              pluginSlug: detail.pluginSlug,
+              pluginCanonicalKey: detail.pluginCanonicalKey,
+              skillSlug: detail.slug,
+              title: detail.title,
+              description: detail.description,
+              deliveryHint: detail.deliveryHint,
+              contentBody: detail.contentBody,
+              files: detail.files.map((f) => f.relPath),
+            };
+          }
+
+          const slug = legacySlug || skillSlug;
+          if (!slug) {
+            return {
+              found: false,
+              error: "pluginSlug+skillSlug 또는 slug를 지정해 주세요.",
+            };
+          }
           if (relPath) {
             const file = await this.catalog.getSkillFile(slug, relPath, principal);
             if (!file) return { found: false, slug, relPath };
@@ -666,6 +725,106 @@ export class AssistantToolBuilder {
       : [];
 
     return [...readTools, ...writeTools, ...adminWriteTools];
+  }
+
+  buildMcpToolSearchTools(
+    mcpTools: ReadonlyArray<AgentRuntimeTool>,
+    serverKeyByCanonicalKey?: ReadonlyMap<string, string>,
+  ): AgentRuntimeTool[] {
+    const resolveServerKey = (tool: AgentRuntimeTool): string => {
+      if (tool.targetCanonicalKey && serverKeyByCanonicalKey) {
+        return serverKeyByCanonicalKey.get(tool.targetCanonicalKey) ?? tool.targetCanonicalKey;
+      }
+      return tool.targetCanonicalKey ?? "default";
+    };
+
+    return [
+      {
+        name: "search_plugin_tools",
+        description:
+          "컨텍스트 예산 보호로 지연 로딩(Tool Search)된 원격 MCP 도구를 키워드로 검색해 스키마를 조회합니다.",
+        source: "core",
+        inputJsonSchema: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "검색 키워드 (비어 있으면 상위 도구 목록 반환)" },
+            limit: { type: "number", minimum: 1, maximum: 30 },
+          },
+        },
+        execute: async (args) => {
+          const query = typeof args.query === "string" ? args.query.trim().toLowerCase() : "";
+          const limit =
+            typeof args.limit === "number" ? Math.min(30, Math.max(1, Math.floor(args.limit))) : 15;
+          const matched = query
+            ? mcpTools.filter((tool) => {
+                const serverKey = resolveServerKey(tool).toLowerCase();
+                const haystack = `${tool.name} ${tool.rawName ?? ""} ${tool.description} ${serverKey}`.toLowerCase();
+                return haystack.includes(query);
+              })
+            : [...mcpTools];
+          const sliced = matched.slice(0, limit);
+          return {
+            totalTools: mcpTools.length,
+            matchedCount: matched.length,
+            tools: sliced.map((tool) => ({
+              serverKey: resolveServerKey(tool),
+              toolName: tool.name,
+              rawName: tool.rawName ?? tool.name,
+              description: tool.description,
+              isWrite: Boolean(tool.isWrite),
+              inputJsonSchema: tool.inputJsonSchema,
+            })),
+          };
+        },
+      },
+      {
+        name: "call_plugin_tool",
+        description:
+          "search_plugin_tools로 확인한 원격 MCP 도구를 serverKey·toolName·args로 실행합니다.",
+        source: "core",
+        inputJsonSchema: {
+          type: "object",
+          properties: {
+            serverKey: { type: "string", description: "도구가 속한 서버 키 또는 canonicalKey (선택)" },
+            toolName: { type: "string", description: "실행할 toolName 또는 rawName" },
+            args: { type: "object", description: "도구 입력 인자 객체" },
+          },
+          required: ["toolName"],
+        },
+        execute: async (args) => {
+          const serverKey = typeof args.serverKey === "string" ? args.serverKey.trim().toLowerCase() : "";
+          const toolName = typeof args.toolName === "string" ? args.toolName.trim() : "";
+          const toolArgs =
+            typeof args.args === "object" && args.args !== null && !Array.isArray(args.args)
+              ? (args.args as Record<string, unknown>)
+              : {};
+
+          const matched = mcpTools.find((tool) => {
+            const nameMatches =
+              tool.name === toolName || (tool.rawName !== undefined && tool.rawName === toolName);
+            if (!nameMatches) return false;
+            if (!serverKey) return true;
+            const resolvedKey = resolveServerKey(tool).toLowerCase();
+            return (
+              resolvedKey === serverKey ||
+              (tool.targetCanonicalKey?.toLowerCase() ?? "") === serverKey
+            );
+          });
+
+          if (!matched) {
+            return {
+              found: false,
+              serverKey: serverKey || null,
+              toolName,
+              message:
+                "요청한 MCP 도구를 찾지 못했습니다. search_plugin_tools로 정확한 도구 이름을 먼저 확인하세요.",
+            };
+          }
+
+          return matched.execute(toolArgs);
+        },
+      },
+    ];
   }
 
   async executeApprovedTool(

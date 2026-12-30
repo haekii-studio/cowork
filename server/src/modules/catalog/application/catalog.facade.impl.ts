@@ -14,6 +14,9 @@ import type {
   CreatedProposalResult,
   DriftCheckItemResult,
   FreezeContextResult,
+  PluginMcpServerSummary,
+  PluginMcpToolsCacheSnapshot,
+  PluginSkillDetail,
   PullContextResult,
   ResolvedPluginInfo,
 } from "../catalog.facade";
@@ -77,6 +80,31 @@ export class CatalogFacadeImpl implements CatalogFacade {
     itemType?: CatalogItemType,
   ): Promise<CatalogSkillFileDetail | null> {
     return this.itemService.findSkillFileOrNull(slug, relPath, { itemType });
+  }
+
+  getPluginSkillDetail(
+    pluginSlug: string,
+    skillSlug: string,
+    principal: AuthPrincipal,
+  ): Promise<PluginSkillDetail | null> {
+    return this.pluginService.findPluginSkillDetail(principal, pluginSlug, skillSlug);
+  }
+
+  getPluginSkillFile(
+    pluginSlug: string,
+    skillSlug: string,
+    relPath: string,
+    principal: AuthPrincipal,
+  ): Promise<CatalogSkillFileDetail | null> {
+    return this.pluginService.findPluginSkillFileBySkill(principal, pluginSlug, skillSlug, relPath);
+  }
+
+  updatePluginMcpToolsCache(
+    pluginItemId: string,
+    serverKey: string,
+    snapshot: PluginMcpToolsCacheSnapshot,
+  ): Promise<PluginMcpServerSummary | null> {
+    return this.pluginService.updatePluginMcpToolsCache(pluginItemId, serverKey, snapshot);
   }
 
   getMcpByKey(canonicalKey: string, _principal: AuthPrincipal): Promise<CatalogItemDetail | null> {

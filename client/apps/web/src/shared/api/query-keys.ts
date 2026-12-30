@@ -46,6 +46,8 @@ export const coworkQueryKeys = {
   assistantBot: (botId: string) => ["assistant", "bot", botId] as const,
   assistantBotMemories: (botId: string) => ["assistant", "bot", botId, "memories"] as const,
   assistantBotStats: (botId: string) => ["assistant", "bot", botId, "stats"] as const,
+  assistantBotContextBudget: (botId: string) =>
+    ["assistant", "bot", botId, "context-budget"] as const,
   assistantProfile: ["assistant", "profile"] as const,
   assistantMemories: ["assistant", "memories"] as const,
   assistantThreads: ["assistant", "threads"] as const,
@@ -64,6 +66,14 @@ export const coworkQueryKeys = {
     ["plugins", "skill-files", slug, itemType ?? "auto"] as const,
   pluginSkillFile: (slug: string, path: string, itemType?: CatalogItemType) =>
     ["plugins", "skill-file", slug, itemType ?? "auto", path] as const,
+  pluginSkillDetail: (slug: string, skillSlug: string, itemType?: CatalogItemType) =>
+    ["plugins", "skill-detail", slug, skillSlug, itemType ?? "auto"] as const,
+  pluginSkillEntryFile: (
+    slug: string,
+    skillSlug: string,
+    path: string,
+    itemType?: CatalogItemType,
+  ) => ["plugins", "skill-entry-file", slug, skillSlug, itemType ?? "auto", path] as const,
   builderTools: (slug: string, itemType?: CatalogItemType | "core") =>
     ["builder", "tools", slug, itemType ?? "auto"] as const,
   adminNavApps: ["admin", "apps"] as const,

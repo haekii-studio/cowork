@@ -12,6 +12,8 @@ import type {
   PluginConnectedAgentSummary,
   PluginCreatorSummary,
   PluginInstallStatus,
+  PluginMcpServerSummary,
+  PluginSkillSummary,
 } from "../../catalog.facade";
 import type {
   AppAuthMode,
@@ -55,6 +57,12 @@ export interface PluginSummaryView {
   capabilities: PluginCapability[];
   contextTokenEstimate: number | null;
   memberCount: number;
+  skills: PluginSkillSummary[];
+  mcpServers: PluginMcpServerSummary[];
+  agentConnectable: boolean;
+  preloadTokenEstimate: number;
+  skillCount: number;
+  mcpToolCount: number;
   installed: boolean;
   installStatus: PluginInstallStatus;
   hasUi: boolean;
@@ -118,4 +126,15 @@ export interface PluginSkillFilesView {
   itemType: CatalogItemType;
   contentBody: string | null;
   files: CatalogSkillFileSummary[];
+}
+
+export interface RefreshPluginMcpToolsView {
+  slug: string;
+  itemType: CatalogItemType;
+  canonicalKey: string;
+  mcpServers: PluginMcpServerSummary[];
+  totalToolCount: number;
+  totalToolsTokenEstimate: number;
+  warnings: Array<{ serverKey: string; reason: string }>;
+  refreshedAt: string;
 }

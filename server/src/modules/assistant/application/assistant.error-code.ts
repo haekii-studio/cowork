@@ -39,9 +39,9 @@ export const AssistantErrorCode = {
   },
   EQUIPMENT_UNSUPPORTED: {
     code: "ASSISTANT_EQUIPMENT_UNSUPPORTED",
-    httpStatus: 400,
+    httpStatus: 422,
     defaultMessage:
-      "에이전트에는 스킬 또는 승인된(verified) 원격 HTTP/SSE MCP만 장착할 수 있습니다. stdio MCP는 Phase 3 샌드박스 워커에서 지원합니다.",
+      "스킬이나 승인된 원격 MCP가 없는 플러그인은 에이전트에 연결할 수 없습니다.",
   },
   RUNTIME_FAILED: {
     code: "ASSISTANT_RUNTIME_FAILED",

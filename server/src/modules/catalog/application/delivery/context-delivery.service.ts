@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { scanSecretsInText } from "../../../../shared/domain/secret-scanner";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -21,6 +21,7 @@ import type {
 import { CatalogItemRevision } from "../../domain/delivery/catalog-item-revision";
 import { CatalogProposal } from "../../domain/delivery/catalog-proposal";
 import {
+  buildContextSymlinkGuide,
   computeAggregateContentHash,
   inferDefaultRuntime,
   isRuntimeCompatibleWith,
@@ -38,7 +39,13 @@ import { CatalogItem } from "../../domain/item/catalog-item";
 import {
   CATALOG_ITEM_REPOSITORY_TOKEN,
   type CatalogItemRepository,
+  type SkillFileInput,
 } from "../../domain/item/catalog-item.repository";
+import {
+  PLUGIN_PACKAGE_REPOSITORY_TOKEN,
+  type PluginPackageRepository,
+} from "../../domain/item/plugin-package.repository";
+import { PluginSkill } from "../../domain/item/plugin-skill";
 import { sha256Hex, validateMcpSpec } from "../../domain/item/skill-governance.policy";
 import {
   ARTIFACT_BLOB_STORAGE_TOKEN,
@@ -76,6 +83,9 @@ export class ContextDeliveryService {
     private readonly itemRepo: CatalogItemRepository,
     @Inject(ARTIFACT_BLOB_STORAGE_TOKEN)
     private readonly blobStorage: ArtifactBlobStoragePort,
+    @Optional()
+    @Inject(PLUGIN_PACKAGE_REPOSITORY_TOKEN)
+    private readonly packageRepo?: PluginPackageRepository,
   ) {}
 
   async listRevisions(itemType: CatalogItemType, slug: string): Promise<CatalogRevisionView[]> {
@@ -184,21 +194,21 @@ export class ContextDeliveryService {
       await this.itemRepo.save(item);
 
       if (storedFiles) {
-        await this.itemRepo.replaceSkillFiles(
-          item.id,
-          storedFiles.map((f) => ({
-            relPath: f.relPath,
-            content: "",
-            contentHash: f.contentHash,
-            blobSha256: f.blobSha256 ?? null,
-            mimeType: f.mimeType ?? "application/octet-stream",
-            sizeBytes: f.sizeBytes ?? 0,
-            isBinary: Boolean(f.isBinary),
-            executable: Boolean(f.executable),
-            lineCount: f.lineCount,
-          })),
-          now,
-        );
+        const mappedFiles: SkillFileInput[] = storedFiles.map((f) => ({
+          relPath: f.relPath,
+          content: "",
+          contentHash: f.contentHash,
+          blobSha256: f.blobSha256 ?? null,
+          mimeType: f.mimeType ?? "application/octet-stream",
+          sizeBytes: f.sizeBytes ?? 0,
+          isBinary: Boolean(f.isBinary),
+          executable: Boolean(f.executable),
+          lineCount: f.lineCount,
+        }));
+        await this.itemRepo.replaceSkillFiles(item.id, mappedFiles, now);
+        await this.syncPackageSkillRecord(item, nextBody, mappedFiles, now);
+      } else {
+        await this.syncPackageSkillRecord(item, nextBody, undefined, now);
       }
 
       const revisionManifests: ContextRevisionFile[] = nextFiles.map((f) => ({
@@ -380,6 +390,9 @@ export class ContextDeliveryService {
           });
         }
         await this.itemRepo.replaceSkillFiles(target.id, nextSkillFiles, now);
+        await this.syncPackageSkillRecord(target, nextBody, nextSkillFiles, now);
+      } else {
+        await this.syncPackageSkillRecord(target, nextBody, undefined, now);
       }
 
       const revision = CatalogItemRevision.create({
@@ -498,36 +511,18 @@ export class ContextDeliveryService {
     principal: AuthPrincipal;
   }): Promise<PullContextResult> {
     const now = this.clock.now();
-    const expandedKeys = new Set<string>();
+    const migrationWarnings: string[] = [];
+    const seenSlugs = new Set<string>();
+    const boundItemIds = new Set<string>();
 
     const pulledItems = await this.tx.inWriteTx(async () => {
-      for (const rawKey of params.canonicalKeys) {
-        const key = rawKey.trim();
-        if (!key) continue;
-        const item = await this.itemRepo.findByCanonicalKey(key);
-        if (!item) continue;
-        if (item.itemType === "bundle") {
-          const memberKeys = await this.query.listBundleMemberKeys(item.id);
-          for (const mk of memberKeys) {
-            expandedKeys.add(mk);
-          }
-        } else if (item.itemType === "guide" || item.itemType === "skill") {
-          expandedKeys.add(item.canonicalKey);
-        }
-      }
-
       const results: PulledContextItem[] = [];
-      for (const key of expandedKeys) {
-        const item = await this.itemRepo.findByCanonicalKey(key);
-        if (!item || (item.itemType !== "guide" && item.itemType !== "skill")) continue;
-        // 웹 AI 비서 전용(assistant) 스킬은 코딩 에이전트 프로젝트 Git으로 배포하지 않는다.
-        if (!isRuntimeCompatibleWith(item.runtime, "workspace")) continue;
+      const queue = params.canonicalKeys.map((k) => k.trim()).filter(Boolean);
 
-        const skillFiles = await this.query.listSkillFilesByItemId(item.id);
-        const targetPath = resolveDefaultTargetPath(item.itemType, item.slug);
-        const baseHash = computeAggregateContentHash(item.contentBody, skillFiles);
-
-        // 현재 버전의 기준 스냅샷이 아직 없다면 최초 배포 시점에 자동 생성한다.
+      const ensureRevisionForItem = async (
+        item: CatalogItem,
+        skillFiles: ReadonlyArray<ContextRevisionFile>,
+      ) => {
         const existingRev = await this.deliveryRepo.findRevision(item.id, item.version);
         if (!existingRev) {
           await this.deliveryRepo.saveRevision(
@@ -551,105 +546,218 @@ export class ContextDeliveryService {
             }),
           );
         }
+      };
 
-        const existingBinding = await this.deliveryRepo.findBinding(params.projectId, item.id);
+      const recordBindingOnce = async (
+        catalogItemId: string,
+        targetPath: string,
+        version: string,
+        baseHash: string,
+      ) => {
+        if (boundItemIds.has(catalogItemId)) return;
+        boundItemIds.add(catalogItemId);
+        const existingBinding = await this.deliveryRepo.findBinding(params.projectId, catalogItemId);
         if (existingBinding) {
-          existingBinding.markSynced({
-            targetPath,
-            version: item.version,
-            baseHash,
-            now,
-          });
+          existingBinding.markSynced({ targetPath, version, baseHash, now });
           await this.deliveryRepo.saveBinding(existingBinding);
         } else {
           await this.deliveryRepo.saveBinding(
             ProjectContextBinding.createSynced({
               id: crypto.randomUUID(),
               projectId: params.projectId,
-              catalogItemId: item.id,
+              catalogItemId,
               targetPath,
-              version: item.version,
+              version,
               baseHash,
               now,
             }),
           );
         }
+      };
 
-        const deliveredFiles: PulledContextItem["files"] = [];
-        if (item.itemType === "guide") {
-          const body = (item.contentBody ?? "").replace(/\r\n/g, "\n");
-          deliveredFiles.push({
-            path: targetPath,
-            content: body,
-            sha256: `sha256:${sha256Hex(body)}`,
-            mimeType: "text/markdown; charset=utf-8",
-            sizeBytes: Buffer.byteLength(body, "utf8"),
-            isBinary: false,
-            executable: false,
-          });
-        } else {
-          const body = (item.contentBody ?? "").replace(/\r\n/g, "\n");
-          deliveredFiles.push({
-            path: `${targetPath}/SKILL.md`,
-            content: body,
-            sha256: `sha256:${sha256Hex(body)}`,
-            mimeType: "text/markdown; charset=utf-8",
-            sizeBytes: Buffer.byteLength(body, "utf8"),
-            isBinary: false,
-            executable: false,
-          });
-          for (const sf of skillFiles) {
-            const downloadUrl = `/api/v1/catalog/skills/${encodeURIComponent(item.slug)}/file/raw?path=${encodeURIComponent(sf.relPath)}`;
-            const mimeType = sf.mimeType ?? "text/markdown; charset=utf-8";
-            const isBinary = Boolean(sf.isBinary);
-            const executable = Boolean(sf.executable);
-            const rawBuffer = sf.blobSha256
-              ? await this.blobStorage.getBlob(sf.blobSha256)
-              : typeof sf.content === "string"
-                ? Buffer.from(sf.content.replace(/\r\n/g, "\n"), "utf8")
-                : null;
+      const pushDeliveredSkill = async (opts: {
+        parentItem: CatalogItem;
+        lockKey: string;
+        slug: string;
+        title: string;
+        description: string;
+        deliveryHint: "skill" | "agents_routed";
+        contentBody: string;
+        files: ReadonlyArray<ContextRevisionFile>;
+        bindingItemId: string;
+      }) => {
+        if (seenSlugs.has(opts.slug)) return;
+        seenSlugs.add(opts.slug);
 
-            if (!isBinary) {
-              const text = rawBuffer ? rawBuffer.toString("utf8") : (sf.content ?? "");
-              deliveredFiles.push({
-                path: `${targetPath}/${sf.relPath}`,
-                content: text,
-                sha256: `sha256:${sf.contentHash}`,
-                mimeType,
-                sizeBytes: rawBuffer?.length ?? sf.sizeBytes ?? Buffer.byteLength(text, "utf8"),
-                isBinary: false,
-                executable,
-              });
-            } else {
-              const sizeBytes = rawBuffer?.length ?? sf.sizeBytes ?? 0;
-              deliveredFiles.push({
-                path: `${targetPath}/${sf.relPath}`,
-                contentBase64:
-                  rawBuffer && sizeBytes <= MAX_MCP_INLINE_BINARY_BYTES
-                    ? rawBuffer.toString("base64")
-                    : undefined,
-                downloadUrl,
-                sha256: `sha256:${sf.contentHash}`,
-                mimeType,
-                sizeBytes,
-                isBinary: true,
-                executable,
-              });
-            }
-          }
-        }
+        const targetPath = resolveDefaultTargetPath("skill", opts.slug);
+        const baseHash = computeAggregateContentHash(opts.contentBody, opts.files);
+        const deliveredItemType: "guide" | "skill" =
+          opts.deliveryHint === "agents_routed" ? "guide" : "skill";
+
+        await ensureRevisionForItem(opts.parentItem, opts.files);
+        await recordBindingOnce(opts.bindingItemId, targetPath, opts.parentItem.version, baseHash);
+
+        const deliveredFiles = await this.buildDeliveredFiles({
+          skillSlug: opts.slug,
+          targetPath,
+          contentBody: opts.contentBody,
+          files: opts.files,
+        });
 
         results.push({
-          canonicalKey: item.canonicalKey,
-          itemType: item.itemType,
-          slug: item.slug,
-          title: item.title,
-          description: item.description,
-          version: item.version,
+          canonicalKey: opts.lockKey,
+          itemType: deliveredItemType,
+          deliveryHint: opts.deliveryHint,
+          slug: opts.slug,
+          title: opts.title,
+          description: opts.description,
+          version: opts.parentItem.version,
           targetPath,
           baseHash,
           files: deliveredFiles,
         });
+      };
+
+      for (const key of queue) {
+        const item = await this.itemRepo.findByCanonicalKey(key);
+
+        // A. 활성 플러그인이 plugin_skills 레코드를 보유한 경우
+        if (item && this.packageRepo) {
+          const storedSkills = await this.packageRepo.listSkillsByPluginItemId(item.id);
+          if (storedSkills.length > 0) {
+            for (const skill of storedSkills) {
+              // 웹 AI 비서 전용(assistant) 스킬은 코딩 에이전트 프로젝트 Git으로 배포하지 않는다.
+              if (!isRuntimeCompatibleWith(skill.runtime, "workspace")) continue;
+
+              const skillFiles = await this.packageRepo.listSkillFiles(skill.id);
+              const deliveredItemType: "guide" | "skill" =
+                skill.deliveryHint === "agents_routed" ? "guide" : "skill";
+              const lockKey =
+                item.itemType !== "bundle" && item.slug === skill.slug
+                  ? item.canonicalKey
+                  : `${deliveredItemType}.${skill.slug}`;
+
+              if (key.startsWith("guide.") || item.itemType === "guide") {
+                migrationWarnings.push(
+                  `${key} 항목이 단일 원본 경로(.agents/skills/${skill.slug}/SKILL.md)로 통합되었습니다.`,
+                );
+              }
+
+              await pushDeliveredSkill({
+                parentItem: item,
+                lockKey,
+                slug: skill.slug,
+                title: skill.title,
+                description: skill.description,
+                deliveryHint: skill.deliveryHint,
+                contentBody: skill.contentBody,
+                files: skillFiles.map((f) => ({
+                  relPath: f.relPath,
+                  contentHash: f.contentHash,
+                  blobSha256: f.blobSha256 ?? undefined,
+                  mimeType: f.mimeType,
+                  sizeBytes: f.sizeBytes,
+                  isBinary: f.isBinary,
+                  executable: f.executable,
+                  content: f.content || undefined,
+                })),
+                bindingItemId: item.id,
+              });
+            }
+            continue;
+          }
+        }
+
+        // B. 전환기 폴백: plugin_skills 행이 아직 없는 기존 항목
+        if (item) {
+          if (item.itemType === "bundle") {
+            const memberKeys = await this.query.listBundleMemberKeys(item.id);
+            for (const mk of memberKeys) {
+              const member = await this.itemRepo.findByCanonicalKey(mk);
+              if (!member || (member.itemType !== "guide" && member.itemType !== "skill")) continue;
+              if (!isRuntimeCompatibleWith(member.runtime, "workspace")) continue;
+              const skillFiles = await this.query.listSkillFilesByItemId(member.id);
+              if (member.itemType === "guide") {
+                migrationWarnings.push(
+                  `${member.canonicalKey} 항목이 단일 원본 경로(.agents/skills/${member.slug}/SKILL.md)로 통합되었습니다.`,
+                );
+              }
+              await pushDeliveredSkill({
+                parentItem: member,
+                lockKey: member.canonicalKey,
+                slug: member.slug,
+                title: member.title,
+                description: member.description,
+                deliveryHint: member.itemType === "guide" ? "agents_routed" : "skill",
+                contentBody: member.contentBody ?? "",
+                files: skillFiles,
+                bindingItemId: member.id,
+              });
+            }
+            continue;
+          }
+
+          const skillFiles = await this.query.listSkillFilesByItemId(item.id);
+          const canDeliver =
+            item.itemType === "guide" ||
+            item.itemType === "skill" ||
+            (item.itemType === "app" && (Boolean(item.contentBody?.trim()) || skillFiles.length > 0));
+          if (!canDeliver || !isRuntimeCompatibleWith(item.runtime, "workspace")) continue;
+
+          if (item.itemType === "guide") {
+            migrationWarnings.push(
+              `${item.canonicalKey} 항목이 단일 원본 경로(.agents/skills/${item.slug}/SKILL.md)로 통합되었습니다.`,
+            );
+          }
+
+          await pushDeliveredSkill({
+            parentItem: item,
+            lockKey: item.canonicalKey,
+            slug: item.slug,
+            title: item.title,
+            description: item.description,
+            deliveryHint: item.itemType === "guide" ? "agents_routed" : "skill",
+            contentBody: item.contentBody ?? "",
+            files: skillFiles,
+            bindingItemId: item.id,
+          });
+          continue;
+        }
+
+        // C. 구 락파일 호환: 병합·소프트 삭제된 레거시 guide/skill 키를 plugin_skills에서 무중단 해석
+        if (this.packageRepo) {
+          const fallbackSlug = key.replace(/^(guide|skill|app|bundle)\./, "").trim().toLowerCase();
+          const skill = await this.packageRepo.findSkillBySlug(fallbackSlug);
+          if (!skill) continue;
+          const parentItem = await this.itemRepo.findById(skill.pluginItemId);
+          if (!parentItem || !isRuntimeCompatibleWith(skill.runtime, "workspace")) continue;
+
+          const skillFiles = await this.packageRepo.listSkillFiles(skill.id);
+          migrationWarnings.push(
+            `${key} 항목이 패키지(${parentItem.canonicalKey}) 내 단일 원본 경로(.agents/skills/${skill.slug}/SKILL.md)로 이행되었습니다.`,
+          );
+
+          await pushDeliveredSkill({
+            parentItem,
+            lockKey: key,
+            slug: skill.slug,
+            title: skill.title,
+            description: skill.description,
+            deliveryHint: skill.deliveryHint,
+            contentBody: skill.contentBody,
+            files: skillFiles.map((f) => ({
+              relPath: f.relPath,
+              contentHash: f.contentHash,
+              blobSha256: f.blobSha256 ?? undefined,
+              mimeType: f.mimeType,
+              sizeBytes: f.sizeBytes,
+              isBinary: f.isBinary,
+              executable: f.executable,
+              content: f.content || undefined,
+            })),
+            bindingItemId: parentItem.id,
+          });
+        }
       }
 
       return results;
@@ -659,6 +767,7 @@ export class ContextDeliveryService {
     for (const item of pulledItems) {
       lockEntries[item.canonicalKey] = {
         delivery: item.itemType,
+        ...(item.deliveryHint ? { deliveryHint: item.deliveryHint } : {}),
         targetPath: item.targetPath,
         version: item.version,
         baseHash: item.baseHash,
@@ -673,6 +782,8 @@ export class ContextDeliveryService {
       agentsManagedBlock: renderAgentsManagedBlock(pulledItems),
       lockFilePath: ".agents/context.lock.json",
       lockEntries,
+      ...(migrationWarnings.length > 0 ? { migrationWarnings: [...new Set(migrationWarnings)] } : {}),
+      symlinkGuide: buildContextSymlinkGuide(),
     };
   }
 
@@ -703,14 +814,57 @@ export class ContextDeliveryService {
       const results: DriftCheckItemResult[] = [];
 
       for (const entry of params.items) {
-        const item = await this.itemRepo.findByCanonicalKey(entry.canonicalKey.trim());
+        const trimmedKey = entry.canonicalKey.trim();
+        let item = await this.itemRepo.findByCanonicalKey(trimmedKey);
+        let matchedSkill: PluginSkill | null = null;
+        const fallbackSlug = trimmedKey
+          .replace(/^(guide|skill|app|bundle)\./, "")
+          .trim()
+          .toLowerCase();
+
+        if (item && this.packageRepo) {
+          matchedSkill = await this.packageRepo.findSkill(item.id, item.slug);
+        } else if (!item && this.packageRepo) {
+          const foundSkill = await this.packageRepo.findSkillBySlug(fallbackSlug);
+          if (foundSkill) {
+            const parent = await this.itemRepo.findById(foundSkill.pluginItemId);
+            if (parent) {
+              item = parent;
+              matchedSkill = foundSkill;
+            }
+          }
+        }
         if (!item) continue;
 
-        const skillFiles = await this.query.listSkillFilesByItemId(item.id);
-        const latestHash = computeAggregateContentHash(item.contentBody, skillFiles);
+        const skillFiles: ReadonlyArray<ContextRevisionFile> = matchedSkill && this.packageRepo
+          ? (await this.packageRepo.listSkillFiles(matchedSkill.id)).map((f) => ({
+              relPath: f.relPath,
+              contentHash: f.contentHash,
+              blobSha256: f.blobSha256 ?? undefined,
+              mimeType: f.mimeType,
+              sizeBytes: f.sizeBytes,
+              isBinary: f.isBinary,
+              executable: f.executable,
+              content: f.content || undefined,
+            }))
+          : await this.query.listSkillFilesByItemId(item.id);
+        const latestBody = matchedSkill ? matchedSkill.contentBody : item.contentBody;
+        const latestHash = computeAggregateContentHash(latestBody, skillFiles);
         const latestRev = await this.query.findLatestRevision(item.id);
+
+        const resolvedSlug = matchedSkill ? matchedSkill.slug : item.slug;
+        const isLegacyGuide = Boolean(
+          entry.targetPath?.startsWith("docs/guides/") || trimmedKey.startsWith("guide."),
+        );
         const targetPath =
-          entry.targetPath?.trim() || resolveDefaultTargetPath(item.itemType, item.slug);
+          entry.targetPath?.trim() || resolveDefaultTargetPath("skill", resolvedSlug);
+        const migratedTargetPath = isLegacyGuide
+          ? resolveDefaultTargetPath("skill", resolvedSlug)
+          : null;
+        const migrationWarning = isLegacyGuide
+          ? `기존 가이드 경로(${entry.targetPath ?? `docs/guides/${resolvedSlug}.md`})가 단일 원본 경로(.agents/skills/${resolvedSlug}/SKILL.md)로 통합되었습니다. cowork_pull_context로 무중단 이행하세요.`
+          : null;
+
         const observedHash = entry.observedHash ?? entry.baseHash;
 
         let binding = await this.deliveryRepo.findBinding(params.projectId, item.id);
@@ -758,11 +912,16 @@ export class ContextDeliveryService {
           entry.version,
           item.version,
         );
+        if (migrationWarning) {
+          suggestedActions.push(
+            `cowork_pull_context로 단일 원본 경로(${migratedTargetPath}/SKILL.md) 이행 적용`,
+          );
+        }
 
         results.push({
-          canonicalKey: item.canonicalKey,
-          itemType: item.itemType,
-          title: item.title,
+          canonicalKey: trimmedKey,
+          itemType: matchedSkill?.deliveryHint === "agents_routed" ? "guide" : item.itemType,
+          title: matchedSkill ? matchedSkill.title : item.title,
           targetPath,
           status,
           mode: effectiveMode,
@@ -774,6 +933,7 @@ export class ContextDeliveryService {
           latestHash,
           changelog: latestRev?.changelog || null,
           suggestedActions,
+          ...(isLegacyGuide ? { migrationWarning, migratedTargetPath } : {}),
         });
       }
 
@@ -795,7 +955,18 @@ export class ContextDeliveryService {
   }): Promise<FreezeContextResult> {
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
-      const item = await this.itemRepo.findByCanonicalKey(params.canonicalKey.trim());
+      const trimmedKey = params.canonicalKey.trim();
+      let item = await this.itemRepo.findByCanonicalKey(trimmedKey);
+      if (!item && this.packageRepo) {
+        const fallbackSlug = trimmedKey
+          .replace(/^(guide|skill|app|bundle)\./, "")
+          .trim()
+          .toLowerCase();
+        const skill = await this.packageRepo.findSkillBySlug(fallbackSlug);
+        if (skill) {
+          item = await this.itemRepo.findById(skill.pluginItemId);
+        }
+      }
       if (!item) {
         throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
       }
@@ -821,12 +992,122 @@ export class ContextDeliveryService {
       await this.deliveryRepo.saveBinding(binding);
 
       return {
-        canonicalKey: item.canonicalKey,
+        canonicalKey: trimmedKey,
         mode: binding.mode,
         frozenReason: binding.frozenReason,
         driftStatus: binding.driftStatus,
       };
     });
+  }
+
+  private async buildDeliveredFiles(params: {
+    skillSlug: string;
+    targetPath: string;
+    contentBody: string;
+    files: ReadonlyArray<ContextRevisionFile>;
+  }): Promise<PulledContextItem["files"]> {
+    const deliveredFiles: PulledContextItem["files"] = [];
+    const body = params.contentBody.replace(/\r\n/g, "\n");
+    deliveredFiles.push({
+      path: `${params.targetPath}/SKILL.md`,
+      content: body,
+      sha256: `sha256:${sha256Hex(body)}`,
+      mimeType: "text/markdown; charset=utf-8",
+      sizeBytes: Buffer.byteLength(body, "utf8"),
+      isBinary: false,
+      executable: false,
+    });
+
+    for (const sf of params.files) {
+      const downloadUrl = `/api/v1/catalog/skills/${encodeURIComponent(params.skillSlug)}/file/raw?path=${encodeURIComponent(sf.relPath)}`;
+      const mimeType = sf.mimeType ?? "text/markdown; charset=utf-8";
+      const isBinary = Boolean(sf.isBinary);
+      const executable = Boolean(sf.executable);
+      const rawBuffer = sf.blobSha256
+        ? await this.blobStorage.getBlob(sf.blobSha256)
+        : typeof sf.content === "string"
+          ? Buffer.from(sf.content.replace(/\r\n/g, "\n"), "utf8")
+          : null;
+
+      if (!isBinary) {
+        const text = rawBuffer ? rawBuffer.toString("utf8") : (sf.content ?? "");
+        deliveredFiles.push({
+          path: `${params.targetPath}/${sf.relPath}`,
+          content: text,
+          sha256: `sha256:${sf.contentHash}`,
+          mimeType,
+          sizeBytes: rawBuffer?.length ?? sf.sizeBytes ?? Buffer.byteLength(text, "utf8"),
+          isBinary: false,
+          executable,
+        });
+      } else {
+        const sizeBytes = rawBuffer?.length ?? sf.sizeBytes ?? 0;
+        deliveredFiles.push({
+          path: `${params.targetPath}/${sf.relPath}`,
+          contentBase64:
+            rawBuffer && sizeBytes <= MAX_MCP_INLINE_BINARY_BYTES
+              ? rawBuffer.toString("base64")
+              : undefined,
+          downloadUrl,
+          sha256: `sha256:${sf.contentHash}`,
+          mimeType,
+          sizeBytes,
+          isBinary: true,
+          executable,
+        });
+      }
+    }
+
+    return deliveredFiles;
+  }
+
+  private async syncPackageSkillRecord(
+    item: CatalogItem,
+    contentBody: string | null,
+    files: ReadonlyArray<SkillFileInput> | undefined,
+    now: Date,
+  ): Promise<void> {
+    if (!this.packageRepo) return;
+    if (item.itemType !== "guide" && item.itemType !== "skill" && item.itemType !== "app") {
+      return;
+    }
+    const body = contentBody ?? "";
+    const existing = await this.packageRepo.findSkill(item.id, item.slug);
+    const hasFiles = files !== undefined && files.length > 0;
+    if (!existing && !body.trim() && !hasFiles) return;
+
+    const deliveryHint = item.itemType === "guide" ? "agents_routed" : "skill";
+    let skill: PluginSkill;
+    if (existing) {
+      existing.update(
+        {
+          title: item.title,
+          description: item.description,
+          runtime: item.runtime,
+          deliveryHint,
+          contentBody: body,
+        },
+        now,
+      );
+      skill = existing;
+    } else {
+      skill = PluginSkill.create({
+        id: crypto.randomUUID(),
+        pluginItemId: item.id,
+        slug: item.slug,
+        title: item.title,
+        description: item.description,
+        runtime: item.runtime,
+        deliveryHint,
+        contentBody: body,
+        sortOrder: 0,
+        now,
+      });
+    }
+    await this.packageRepo.saveSkill(skill);
+    if (files !== undefined) {
+      await this.packageRepo.replaceSkillFiles(skill.id, files, now);
+    }
   }
 
   private async persistFilesToBlobStorage(

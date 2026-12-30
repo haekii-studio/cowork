@@ -63,7 +63,7 @@ export class McpServerFactory {
       project.ontologyProductKey ? `연결 제품 지식베이스: ${project.ontologyProductKey}` : "",
       policyLines ? `적용 정책 요약:\n${policyLines}` : "",
       pinnedSummary.markdown || "",
-      "규칙: `.agents/context.lock.json`으로 프로젝트에 채택된 규칙(`docs/guides/*`)과 스킬(`.agents/skills/*`)을 관리합니다. 온보딩·버전 검진·업데이트·프리징·역기여가 필요하면 `cowork_*_context` / `cowork_propose_upstream` 도구를 호출하세요.",
+      "규칙: `.agents/context.lock.json` 기준으로 모든 스킬·규칙의 단일 Git 원본을 `.agents/skills/<skill-slug>/`에 배치합니다. `agents_routed` 필수 규칙만 루트 `AGENTS.md` 라우팅 표에 기록하고, `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/` 등 참여 에이전트별 경로는 로컬 심링크(Windows 정션)로 연결한 뒤 `.gitignore`로 제외하세요. 온보딩·검진·업데이트·프리징·역기여가 필요하면 `cowork_*_context` / `cowork_propose_upstream` 도구를 호출하세요.",
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -191,12 +191,23 @@ export class McpServerFactory {
             },
             mcpJson: onboarded.mcpJson,
             recommendations: recommended.recommendations,
+            symlinkGuide: {
+              canonicalSourceDir: ".agents/skills",
+              agentSkillDirs: [".claude/skills", ".cursor/skills", ".codex/skills", ".grok/skills"],
+              gitignoreEntries: [
+                ".mcp.json",
+                ".claude/skills/",
+                ".cursor/skills/",
+                ".codex/skills/",
+                ".grok/skills/",
+              ],
+            },
             nextSteps: [
-              "1. 위 recommendations 목록을 사용자에게 보여주고 채택할 번들·가이드·스킬을 확인받으세요.",
-              "2. 저장소 루트에 mcpJson 내용(토큰 없는 OAuth 2.1 URL)으로 .mcp.json을 생성하고 .gitignore에 .mcp.json 및 도구별 스킬 링크 경로(.claude/skills/, .cursor/skills/, .codex/skills/)를 추가하세요.",
+              "1. 위 recommendations 목록을 사용자에게 보여주고 채택할 플러그인·스킬·가이드를 확인받으세요.",
+              "2. 저장소 루트에 mcpJson 내용(토큰 없는 OAuth 2.1 URL)으로 .mcp.json을 생성하고 .gitignore에 .mcp.json 및 도구별 스킬 링크 경로(.claude/skills/, .cursor/skills/, .codex/skills/, .grok/skills/)를 추가하세요.",
               "3. 사용자가 선택한 canonicalKey로 cowork_pull_context를 호출하세요(전역 연결이면 위 projectContext를 project_context 인자로 함께 전달).",
-              "4. 반환된 파일(docs/guides/*, .agents/skills/*)과 .agents/context.lock.json을 기록하고, AGENTS.md 관리 블록에는 가이드(docs/guides/*)만 반영하세요(스킬 목록·경로는 온디맨드 자동 탐색을 위해 AGENTS.md에 중복 기재하지 않습니다).",
-              "5. Claude Code 등 별도 스킬 경로를 쓰는 도구를 위해 로컬에서 .claude/skills/<slug> → .agents/skills/<slug> 심링크/정션을 연결(Git 제외)한 뒤 cowork_check_drift로 동기화 상태를 검증하세요.",
+              "4. 반환된 모든 스킬·규칙을 단일 Git 원본 경로(`.agents/skills/<slug>/`)와 `.agents/context.lock.json`에 기록하고, 루트 `AGENTS.md` 관리 블록에는 `agents_routed` 필수 규칙 라우팅 표만 반영하세요(일반 스킬 목록은 온디맨드 자동 탐색 유지를 위해 중복 기재하지 않습니다).",
+              "5. `.agents/skills/`를 직접 읽지 않는 로컬 도구를 위해 `.claude/skills/<slug>`, `.cursor/skills/<slug>`, `.codex/skills/<slug>`, `.grok/skills/<slug>` → `.agents/skills/<slug>` 심링크/정션을 연결(Git 제외)한 뒤 cowork_check_drift로 동기화 상태를 검증하세요.",
             ],
           });
         } catch (err) {
@@ -343,8 +354,33 @@ export class McpServerFactory {
           "점진적 공개 원칙에 따라 지정한 스킬(또는 스킬 역량을 가진 통합 앱 플러그인)의 SKILL.md 본문 또는 하위 references/* 파일 1건을 불러옵니다.",
         inputSchema: mcpToolSchemas.catalogGetSkill,
       },
-      async ({ slug, file_path, project_context }) =>
+      async ({ slug, plugin_slug, file_path, project_context }) =>
         this.runOrgTool(ctx, "catalog_get_skill", project_context, async () => {
+          if (plugin_slug) {
+            if (file_path) {
+              const file = await this.catalog.getPluginSkillFile(
+                plugin_slug,
+                slug,
+                file_path,
+                ctx.principal,
+              );
+              if (!file) {
+                throw new Error(
+                  `플러그인 '${plugin_slug}' 스킬 '${slug}'의 첨부 파일 '${file_path}'를 찾을 수 없습니다.`,
+                );
+              }
+              return file;
+            }
+            const skill = await this.catalog.getPluginSkillDetail(
+              plugin_slug,
+              slug,
+              ctx.principal,
+            );
+            if (!skill) {
+              throw new Error(`플러그인 '${plugin_slug}'의 스킬 '${slug}'를 찾을 수 없습니다.`);
+            }
+            return skill;
+          }
           if (file_path) {
             const file = await this.catalog.getSkillFile(slug, file_path, ctx.principal);
             if (!file) {
@@ -520,9 +556,9 @@ export class McpServerFactory {
     server.registerTool(
       "cowork_recommend_context",
       {
-        title: "프로젝트 온보딩용 가이드·스킬·번들 추천",
+        title: "프로젝트 온보딩용 플러그인·스킬·가이드 추천",
         description:
-          "저장소의 스택·파일 신호를 기반으로 프로젝트 Git에 채택할 만한 가이드(docs/guides/)·스킬(.agents/skills/)·번들을 추천합니다.",
+          "저장소의 스택·파일 신호를 기반으로 `.agents/skills/` 단일 원본 경로에 채택할 만한 스킬·규칙·플러그인을 추천합니다.",
         inputSchema: mcpToolSchemas.coworkRecommendContext,
       },
       async ({ stacks, files, keywords, existing_keys, project_context }) =>
@@ -542,9 +578,9 @@ export class McpServerFactory {
     server.registerTool(
       "cowork_pull_context",
       {
-        title: "선택한 가이드·스킬을 프로젝트 Git 배포용으로 가져오기",
+        title: "선택한 플러그인·스킬·가이드를 `.agents/skills/` 단일 원본으로 가져오기",
         description:
-          "선택한 가이드·스킬·번들의 전체 파일 본문, AGENTS.md 가이드 관리 블록(guide 전용), .agents/context.lock.json 엔트리를 반환하고 프로젝트 바인딩을 기록합니다. 스킬은 런타임 온디맨드 자동 탐색을 유지하므로 AGENTS.md에 목록·경로를 중복 기재하지 마세요.",
+          "선택한 플러그인·스킬·가이드의 전체 파일 본문, AGENTS.md `agents_routed` 라우팅 블록, `.agents/context.lock.json` 엔트리, 참여 에이전트 심링크 안내(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/`)를 반환합니다.",
         inputSchema: mcpToolSchemas.coworkPullContext,
       },
       async ({ canonical_keys, project_context }) =>
@@ -825,7 +861,7 @@ export class McpServerFactory {
                 "현재 저장소를 Cowork 조직에 온보딩해 주세요.",
                 "1. 현재 폴더명, git remote, package.json / 주요 설정 파일을 조사해 프로젝트 슬러그·이름·스택·파일 신호를 파악하세요.",
                 "2. `cowork_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
-                "3. 승인받으면 토큰 없는 OAuth 2.1 URL 기반 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` 포함) → `cowork_pull_context`로 `docs/guides/*` · `.agents/skills/*` · `.agents/context.lock.json` 배치 → `AGENTS.md` 관리 블록에는 가이드만 반영(스킬 목록·경로 중복 기재 금지) → `.claude/skills/<slug>` → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `cowork_check_drift`로 검증까지 완료해 주세요.",
+                "3. 승인받으면 토큰 없는 OAuth 2.1 URL 기반 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` · `.cursor/skills/` · `.codex/skills/` · `.grok/skills/` 포함) → `cowork_pull_context`로 모든 스킬·규칙을 단일 원본 `.agents/skills/<slug>/` 및 `.agents/context.lock.json`에 배치 → `AGENTS.md` 관리 블록에는 `agents_routed` 필수 규칙만 반영(일반 스킬 중복 기재 금지) → 참여 에이전트별 경로(`.claude/skills/<slug>`, `.cursor/skills/<slug>`, `.codex/skills/<slug>`, `.grok/skills/<slug>`) → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `cowork_check_drift`로 검증까지 완료해 주세요.",
               ].join("\n"),
             },
           },

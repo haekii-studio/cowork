@@ -27,6 +27,12 @@ import {
   type CatalogItemRepository,
   type SkillFileInput,
 } from "../../domain/item/catalog-item.repository";
+import { PluginMcpServer } from "../../domain/item/plugin-mcp-server";
+import {
+  PLUGIN_PACKAGE_REPOSITORY_TOKEN,
+  type PluginPackageRepository,
+} from "../../domain/item/plugin-package.repository";
+import { PluginSkill } from "../../domain/item/plugin-skill";
 import {
   ARTIFACT_BLOB_STORAGE_TOKEN,
   type ArtifactBlobStoragePort,
@@ -72,6 +78,9 @@ export class AppService {
     @Optional()
     @Inject(CATALOG_QUERY_TOKEN)
     private readonly catalogQuery?: CatalogQuery,
+    @Optional()
+    @Inject(PLUGIN_PACKAGE_REPOSITORY_TOKEN)
+    private readonly packageRepo?: PluginPackageRepository,
   ) {}
 
   async registerApp(
@@ -172,6 +181,7 @@ export class AppService {
       if (body.files !== undefined) {
         await this.itemRepo.replaceSkillFiles(item.id, storedFiles, now);
       }
+      await this.syncPackageRecords(item, manifest, body.files !== undefined ? storedFiles : undefined, now);
 
       const installations: AppInstallation[] = [];
       if (body.installForOrg) {
@@ -336,6 +346,7 @@ export class AppService {
       if (storedFiles !== undefined) {
         await this.itemRepo.replaceSkillFiles(record.item.id, storedFiles, now);
       }
+      await this.syncPackageRecords(record.item, record.manifest, storedFiles, now);
 
       const [installations, favorites, detail] = await Promise.all([
         this.appRepo.listInstallationsForUser(principal.userId),
@@ -928,6 +939,75 @@ export class AppService {
       });
     }
     return storedFiles;
+  }
+
+  private async syncPackageRecords(
+    item: CatalogItem,
+    manifest: AppManifest,
+    files: ReadonlyArray<SkillFileInput> | undefined,
+    now: Date,
+  ): Promise<void> {
+    if (!this.packageRepo) return;
+
+    const body = item.contentBody ?? "";
+    const existingSkill = await this.packageRepo.findSkill(item.id, item.slug);
+    const hasFiles = files !== undefined && files.length > 0;
+    if (existingSkill || body.trim() || hasFiles) {
+      let skill: PluginSkill;
+      if (existingSkill) {
+        existingSkill.update(
+          {
+            title: item.title,
+            description: item.description,
+            runtime: item.runtime,
+            deliveryHint: "skill",
+            contentBody: body,
+          },
+          now,
+        );
+        skill = existingSkill;
+      } else {
+        skill = PluginSkill.create({
+          id: crypto.randomUUID(),
+          pluginItemId: item.id,
+          slug: item.slug,
+          title: item.title,
+          description: item.description,
+          runtime: item.runtime,
+          deliveryHint: "skill",
+          contentBody: body,
+          sortOrder: 0,
+          now,
+        });
+      }
+      await this.packageRepo.saveSkill(skill);
+      if (files !== undefined) {
+        await this.packageRepo.replaceSkillFiles(skill.id, files, now);
+      }
+    }
+
+    if (manifest.mcpUrl && /^https?:\/\//i.test(manifest.mcpUrl.trim())) {
+      const mcpUrl = manifest.mcpUrl.trim();
+      const rawTransport =
+        typeof item.spec.transport === "string" ? item.spec.transport.trim().toLowerCase() : "http";
+      const transport = rawTransport === "sse" ? "sse" : "http";
+      const existingMcp = await this.packageRepo.findMcpServer(item.id, "default");
+      if (existingMcp) {
+        existingMcp.updateConfig({ title: item.title, transport, mcpUrl }, now);
+        await this.packageRepo.saveMcpServer(existingMcp);
+      } else {
+        const created = PluginMcpServer.create({
+          id: crypto.randomUUID(),
+          pluginItemId: item.id,
+          serverKey: "default",
+          title: item.title,
+          transport,
+          mcpUrl,
+          now,
+        });
+        await this.packageRepo.saveMcpServer(created);
+      }
+    }
   }
 
   private static assertNoSecretsInSkillBody(body: string): void {

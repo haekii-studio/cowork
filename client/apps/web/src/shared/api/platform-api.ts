@@ -28,9 +28,11 @@ import type {
   PluginListParams,
   PluginListView,
   PluginPermissionMode,
+  PluginSkillDetail,
   PluginSkillFilesView,
   ProjectSnippets,
   ProjectView,
+  RefreshPluginMcpToolsView,
   RegisteredAppView,
   SecurityAuditLogView,
   StorageDriver,
@@ -327,6 +329,39 @@ export const pluginsApi = {
         path: relPath,
         itemType,
       })}`,
+    ),
+  getPluginSkillDetail: (slug: string, skillSlug: string, itemType?: CatalogItemType) =>
+    apiRequest<PluginSkillDetail>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skills/${encodeURIComponent(skillSlug)}${buildQueryString({ itemType })}`,
+    ),
+  getPluginSkillFile: (
+    slug: string,
+    skillSlug: string,
+    relPath: string,
+    itemType?: CatalogItemType,
+  ) =>
+    apiRequest<CatalogSkillFileDetail>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skills/${encodeURIComponent(skillSlug)}/file${buildQueryString({
+        path: relPath,
+        itemType,
+      })}`,
+    ),
+  getPluginSkillFileRawUrl: (
+    slug: string,
+    skillSlug: string,
+    relPath: string,
+    itemType?: CatalogItemType,
+  ) =>
+    resolveApiUrl(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/skills/${encodeURIComponent(skillSlug)}/file/raw${buildQueryString({
+        path: relPath,
+        itemType,
+      })}`,
+    ),
+  refreshMcpTools: (slug: string, params?: { itemType?: CatalogItemType; serverKey?: string }) =>
+    apiRequest<RefreshPluginMcpToolsView>(
+      `/api/v1/plugins/${encodeURIComponent(slug)}/refresh-mcp-tools${buildQueryString(params ?? {})}`,
+      { method: "POST" },
     ),
   install: (slug: string, payload?: { itemType?: CatalogItemType; pinned?: boolean }) =>
     apiRequest<InstallPluginResultView>(`/api/v1/plugins/${encodeURIComponent(slug)}/install`, {

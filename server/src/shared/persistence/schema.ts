@@ -686,6 +686,89 @@ export const catalogBundleMembers = pgTable(
   (t) => [primaryKey({ columns: [t.bundleItemId, t.memberItemId] })],
 );
 
+export const pluginSkills = pgTable(
+  "plugin_skills",
+  {
+    id: uuid("id").primaryKey(),
+    pluginItemId: uuid("plugin_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    runtime: text("runtime")
+      .notNull()
+      .default("universal")
+      .$type<"workspace" | "assistant" | "universal">(),
+    deliveryHint: text("delivery_hint")
+      .notNull()
+      .default("skill")
+      .$type<"skill" | "agents_routed">(),
+    contentBody: text("content_body").notNull(),
+    contentHash: text("content_hash").notNull(),
+    descriptionTokenEstimate: integer("description_token_estimate").notNull().default(0),
+    bodyTokenEstimate: integer("body_token_estimate").notNull().default(0),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_plugin_skills_item_slug").on(t.pluginItemId, t.slug),
+    index("idx_plugin_skills_item_sort").on(t.pluginItemId, t.sortOrder, t.slug),
+  ],
+);
+
+export const pluginSkillFiles = pgTable(
+  "plugin_skill_files",
+  {
+    id: uuid("id").primaryKey(),
+    pluginSkillId: uuid("plugin_skill_id")
+      .notNull()
+      .references(() => pluginSkills.id, { onDelete: "cascade" }),
+    relPath: text("rel_path").notNull(),
+    content: text("content").notNull().default(""),
+    contentHash: text("content_hash").notNull(),
+    blobSha256: text("blob_sha256"),
+    mimeType: text("mime_type").notNull().default("text/markdown; charset=utf-8"),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    isBinary: boolean("is_binary").notNull().default(false),
+    executable: boolean("executable").notNull().default(false),
+    lineCount: integer("line_count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_plugin_skill_files_skill_path").on(t.pluginSkillId, t.relPath),
+    index("idx_plugin_skill_files_blob")
+      .on(t.blobSha256)
+      .where(sql`${t.blobSha256} IS NOT NULL`),
+  ],
+);
+
+export const pluginMcpServers = pgTable(
+  "plugin_mcp_servers",
+  {
+    id: uuid("id").primaryKey(),
+    pluginItemId: uuid("plugin_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    serverKey: text("server_key").notNull().default("default"),
+    title: text("title").notNull(),
+    transport: text("transport").notNull().default("http").$type<"http" | "sse">(),
+    mcpUrl: text("mcp_url").notNull(),
+    headersJson: jsonb("headers_json").$type<Record<string, string>>().notNull().default({}),
+    cachedToolCount: integer("cached_tool_count").notNull().default(0),
+    cachedToolsTokenEstimate: integer("cached_tools_token_estimate").notNull().default(0),
+    cachedToolsJson: jsonb("cached_tools_json")
+      .$type<Array<{ name: string; description: string; tokenEstimate: number }>>()
+      .notNull()
+      .default([]),
+    toolsSyncedAt: timestamp("tools_synced_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("uq_plugin_mcp_servers_item_key").on(t.pluginItemId, t.serverKey)],
+);
+
 export const catalogItemRevisions = pgTable(
   "catalog_item_revisions",
   {

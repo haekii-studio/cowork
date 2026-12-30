@@ -258,6 +258,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       searchCatalog: async () => ({ items: [], nextCursor: null }),
       getSkillDetail: async () => null,
       getSkillFile: async () => null,
+      getPluginSkillDetail: async () => null,
+      getPluginSkillFile: async () => null,
+      updatePluginMcpToolsCache: async () => null,
       getMcpByKey: async () => null,
       listApprovedMcps: async () => [],
       listBundles: async () => [],
@@ -522,12 +525,28 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       project: { slug: string };
       projectContext: { project: string; markerToken: string };
       mcpJson: { mcpServers: { cowork: { url: string } } };
+      symlinkGuide: {
+        canonicalSourceDir: string;
+        agentSkillDirs: string[];
+        gitignoreEntries: string[];
+      };
+      nextSteps: string[];
     };
     expect(payload.created).toBe(true);
     expect(payload.project.slug).toBe("new-app");
     expect(payload.projectContext.markerToken).toBe(TEST_MARKER);
     expect(payload.mcpJson.mcpServers.cowork.url).toContain("?project=new-app");
     expect((payload.mcpJson.mcpServers.cowork as { headers?: unknown }).headers).toBeUndefined();
+    expect(payload.symlinkGuide.canonicalSourceDir).toBe(".agents/skills");
+    expect(payload.symlinkGuide.agentSkillDirs).toEqual([
+      ".claude/skills",
+      ".cursor/skills",
+      ".codex/skills",
+      ".grok/skills",
+    ]);
+    expect(payload.symlinkGuide.gitignoreEntries).toContain(".grok/skills/");
+    expect(payload.nextSteps.join(" ")).toContain(".agents/skills/");
+    expect(payload.nextSteps.join(" ")).toContain("agents_routed");
 
     const promptsRes = await app.inject({
       method: "POST",

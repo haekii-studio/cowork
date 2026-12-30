@@ -20,12 +20,13 @@ import {
   RequirePermissions,
   type AuthPrincipal,
 } from "../../../identity";
-import type { CatalogSkillFileDetail } from "../../catalog.facade";
+import type { CatalogSkillFileDetail, PluginSkillDetail } from "../../catalog.facade";
 import {
   InstallPluginRequest,
   ListPluginsQuery,
   PluginItemTypeQuery,
   PluginSkillFileQuery,
+  RefreshPluginMcpToolsQuery,
   UpdatePluginRequest,
   UpsertPluginSkillFileRequest,
 } from "./plugin.requests";
@@ -35,6 +36,7 @@ import type {
   PluginDetailView,
   PluginListView,
   PluginSkillFilesView,
+  RefreshPluginMcpToolsView,
 } from "./plugin.views";
 
 @ApiTags("plugins")
@@ -170,5 +172,76 @@ export class PluginController {
     @ValidatedQuery(PluginItemTypeQuery) query: PluginItemTypeQuery,
   ): Promise<void> {
     return this.service.uninstallPlugin(principal, slug, query.itemType);
+  }
+
+  @Post(":slug/refresh-mcp-tools")
+  @HttpCode(200)
+  @ApiOperation({ summary: "플러그인 소속 원격 MCP 도구 목록 및 토큰 캐시 즉시 갱신" })
+  refreshMcpTools(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedQuery(RefreshPluginMcpToolsQuery) query: RefreshPluginMcpToolsQuery,
+  ): Promise<RefreshPluginMcpToolsView> {
+    return this.service.refreshMcpTools(principal, slug, query);
+  }
+
+  @Get(":slug/skills/:skillSlug")
+  @ApiOperation({ summary: "플러그인 소속 개별 스킬 상세 및 하위 파일 목록 조회" })
+  getPluginSkillDetail(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @Param("skillSlug") skillSlug: string,
+    @ValidatedQuery(PluginItemTypeQuery) query: PluginItemTypeQuery,
+  ): Promise<PluginSkillDetail> {
+    return this.service.getPluginSkillDetail(principal, slug, skillSlug, query.itemType);
+  }
+
+  @Get(":slug/skills/:skillSlug/file")
+  @ApiOperation({ summary: "플러그인 소속 개별 스킬의 SKILL.md 또는 하위 파일 조회" })
+  getPluginSkillFile(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @Param("skillSlug") skillSlug: string,
+    @ValidatedQuery(PluginSkillFileQuery) query: PluginSkillFileQuery,
+  ): Promise<CatalogSkillFileDetail> {
+    return this.service.getPluginSkillFileBySkill(
+      principal,
+      slug,
+      skillSlug,
+      query.path,
+      query.itemType,
+    );
+  }
+
+  @Get(":slug/skills/:skillSlug/file/raw")
+  @ApiOperation({ summary: "플러그인 소속 개별 스킬 하위 파일 원본 스트림 다운로드" })
+  async getPluginSkillFileRaw(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @Param("skillSlug") skillSlug: string,
+    @ValidatedQuery(PluginSkillFileQuery) query: PluginSkillFileQuery,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const file = await this.service.getPluginSkillFileRawBySkill(
+      principal,
+      slug,
+      skillSlug,
+      query.path,
+      query.itemType,
+    );
+    const filename = file.relPath.split("/").pop() ?? "file";
+    const safeFilename = filename.replace(/["\\\r\n]/g, "_");
+    const isPreviewableImage =
+      file.mimeType.startsWith("image/") && file.mimeType !== "image/svg+xml";
+    const disposition = isPreviewableImage ? "inline" : "attachment";
+
+    void reply
+      .header("Content-Type", file.mimeType)
+      .header("Content-Disposition", `${disposition}; filename="${safeFilename}"`)
+      .header("Content-Security-Policy", "sandbox; default-src 'none'")
+      .header("ETag", `"${file.contentHash}"`)
+      .header("Cache-Control", "private, max-age=300")
+      .header("X-Content-Type-Options", "nosniff")
+      .send(file.buffer);
   }
 }

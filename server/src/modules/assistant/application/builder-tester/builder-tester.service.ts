@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { estimateMcpToolTokens } from "../../../../shared/domain/token-estimate";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
@@ -106,6 +107,31 @@ export class BuilderTesterService {
 
     try {
       const warnings = session.warnings.map((w) => w.reason);
+      if (warnings.length === 0 && typeof this.catalog.updatePluginMcpToolsCache === "function") {
+        const cachedTools = session.tools.map((tool) => {
+          const toolName = tool.rawName ?? tool.name;
+          return {
+            name: toolName,
+            description: tool.description,
+            tokenEstimate: estimateMcpToolTokens({
+              name: toolName,
+              description: tool.description,
+              inputJsonSchema: tool.inputJsonSchema,
+            }),
+          };
+        });
+        const totalTokens = cachedTools.reduce((sum, tool) => sum + tool.tokenEstimate, 0);
+        try {
+          await this.catalog.updatePluginMcpToolsCache(plugin.id, "default", {
+            toolCount: cachedTools.length,
+            toolsTokenEstimate: totalTokens,
+            tools: cachedTools,
+            syncedAt: this.clock.now(),
+          });
+        } catch {
+          // 캐시 저장 실패는 도구 탐색 응답을 중단시키지 않도록 격리합니다.
+        }
+      }
       return {
         pluginSlug: plugin.slug,
         canonicalKey: plugin.canonicalKey,
