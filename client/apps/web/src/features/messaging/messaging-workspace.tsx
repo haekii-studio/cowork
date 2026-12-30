@@ -12,7 +12,6 @@ import { Spinner, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type {
-  ChatAttachmentView,
   ChatMessagesPageView,
   ChatMessageView,
 } from "@/shared/api/types";
@@ -21,7 +20,7 @@ import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
-import { ImageLightbox } from "@/shared/ui/rich-editor/attachment-components";
+import { ImageLightbox, type ImageGallery } from "@/shared/ui/rich-editor/attachment-components";
 import {
   applyOptimisticReactionToggle,
   buildOptimisticUserMessage,
@@ -75,7 +74,8 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const [rightPanel, setRightPanel] = useState<RightPanelState>({ kind: "none" });
   const [desktopParticipantsAuto, setDesktopParticipantsAuto] = useState(true);
   const [settingsRoomId, setSettingsRoomId] = useState<string | null>(null);
-  const [lightboxImage, setLightboxImage] = useState<ChatAttachmentView | null>(null);
+  const [lightboxGallery, setLightboxGallery] = useState<ImageGallery | null>(null);
+  const closeLightbox = useCallback(() => setLightboxGallery(null), []);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
 
   const [extraMessagesByRoom, setExtraMessagesByRoom] = useState<
@@ -769,7 +769,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             onDecideApproval={(id, dec) => void handleDecideApproval(id, dec)}
             approvalBusyId={approvalBusyId}
             onTypingChange={(isTyping) => sendTyping(activeRoomId, isTyping)}
-            onPreviewImage={setLightboxImage}
+            onPreviewImage={setLightboxGallery}
             modelSelection={activeModelSelection}
             onChangeModelSelection={handleChangeModelSelection}
             localStream={activeLocalStream}
@@ -797,7 +797,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
               messages={activeMessages}
               initialTab={rightPanel.initialTab}
               onClose={() => setRightPanel({ kind: "none" })}
-              onPreviewImage={setLightboxImage}
+              onPreviewImage={setLightboxGallery}
             />
           ) : null}
 
@@ -847,7 +847,11 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         />
       ) : null}
 
-      <ImageLightbox attachment={lightboxImage} onClose={() => setLightboxImage(null)} />
+      <ImageLightbox
+        gallery={lightboxGallery}
+        onNavigate={setLightboxGallery}
+        onClose={closeLightbox}
+      />
     </div>
   );
 }

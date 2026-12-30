@@ -33,6 +33,7 @@ import { generateUuid } from "@/shared/lib/random-uuid";
 import { Icon } from "@/shared/ui/icon";
 import {
   AttachmentUploadQueue,
+  type OnPreviewImage,
   type StagedUploadItem,
 } from "@/shared/ui/rich-editor/attachment-components";
 import {
@@ -96,7 +97,7 @@ interface RoomConversationPaneProps {
   onDecideApproval: (approvalId: string, decision: "approve" | "reject") => void;
   approvalBusyId: string | null;
   onTypingChange: (isTyping: boolean) => void;
-  onPreviewImage: (attachment: ChatAttachmentView) => void;
+  onPreviewImage: OnPreviewImage;
   modelSelection?: ComposerModelSelection;
   onChangeModelSelection?: (next: ComposerModelSelection) => void;
   localStream?: LocalTurnStreamState | null;

@@ -19,7 +19,6 @@ import {
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   BotScheduleKind,
-  ChatAttachmentView,
   ChatMention,
   ChatMessageView,
   ChatRoomDetailView,
@@ -35,6 +34,7 @@ import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
 import { WorkspaceAsideBackdrop } from "@/shared/ui/layout/workspace-aside-backdrop";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
+import type { OnPreviewImage } from "@/shared/ui/rich-editor/attachment-components";
 import { formatFileSize } from "@/shared/ui/rich-editor/file-utils";
 
 export interface ArtifactViewerData {
@@ -680,7 +680,7 @@ interface SearchPinsPanelProps {
   messages: ReadonlyArray<ChatMessageView>;
   initialTab?: SearchPinsTab;
   onClose: () => void;
-  onPreviewImage: (att: ChatAttachmentView) => void;
+  onPreviewImage: OnPreviewImage;
 }
 
 export function SearchPinsPanel({
@@ -744,6 +744,10 @@ export function SearchPinsPanel({
     queryFn: () => coworkApi.messaging.listAttachments(room.id, 50),
     enabled: tab === "files",
   });
+  const imageFiles = useMemo(
+    () => (filesQuery.data ?? []).filter((file) => file.isImage),
+    [filesQuery.data],
+  );
 
   const schedulesQuery = useQuery({
     queryKey: coworkQueryKeys.messagingSchedules(room.id),
@@ -956,7 +960,10 @@ export function SearchPinsPanel({
                     <button
                       type="button"
                       className="w-9 h-9 rounded-[6px] overflow-hidden border border-surface hover:opacity-85 active:opacity-75 transition-opacity cursor-pointer shrink-0"
-                      onClick={() => onPreviewImage(file)}
+                      aria-label={`${file.fileName} 크게 보기`}
+                      onClick={() =>
+                        onPreviewImage({ images: imageFiles, index: imageFiles.indexOf(file) })
+                      }
                     >
                       <img src={file.url} alt={file.fileName} className="w-full h-full object-cover" />
                     </button>

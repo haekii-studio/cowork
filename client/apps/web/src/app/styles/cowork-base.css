@@ -5770,6 +5770,40 @@
   box-shadow: var(--hkui-sys-shadow-l);
 }
 
+/* 이미지 폭이 바뀌어도 버튼이 움직이지 않도록 무대가 아닌 백드롭(화면) 기준으로 고정한다. */
+.cowork-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-surface-raised) 92%, transparent);
+  color: var(--hkui-sys-color-text-normal);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.cowork-lightbox-nav[data-side="prev"] {
+  left: 16px;
+}
+
+.cowork-lightbox-nav[data-side="next"] {
+  right: 16px;
+}
+
+.cowork-lightbox-nav:hover:not([aria-disabled="true"]) {
+  background-color: var(--hkui-sys-color-surface-raised);
+}
+
+.cowork-lightbox-nav[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .cowork-lightbox-img {
   max-width: 100%;
   max-height: calc(100dvh - 104px);
