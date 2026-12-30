@@ -57,6 +57,13 @@ export class PluginSkillFileQuery extends createZodDto(
   }),
 ) {}
 
+export class RefreshPluginMcpToolsQuery extends createZodDto(
+  z.object({
+    itemType: catalogItemTypeSchema.optional(),
+    serverKey: z.string().trim().min(1).max(64).optional(),
+  }),
+) {}
+
 export class InstallPluginRequest extends createZodDto(
   z.object({
     itemType: catalogItemTypeSchema.optional(),

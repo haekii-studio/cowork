@@ -3,6 +3,7 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { scanSecretsInText } from "../../../../shared/domain/secret-scanner";
 import { BusinessException } from "../../../../shared/error/business-exception";
+import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
@@ -20,6 +21,10 @@ import type {
   PluginConnectedAgentSummary,
   PluginCreatorSummary,
   PluginInstallStatus,
+  PluginMcpServerSummary,
+  PluginMcpToolsCacheSnapshot,
+  PluginSkillDetail,
+  PluginSkillSummary,
   ResolvedPluginInfo,
 } from "../../catalog.facade";
 import { PLUGIN_AGENT_REGISTRY_TOKEN } from "../../catalog.facade";
@@ -33,7 +38,18 @@ import {
   type CatalogItemRepository,
   type SkillFileInput,
 } from "../../domain/item/catalog-item.repository";
+import { PluginMcpServer } from "../../domain/item/plugin-mcp-server";
+import {
+  PLUGIN_PACKAGE_REPOSITORY_TOKEN,
+  type PluginPackageRepository,
+} from "../../domain/item/plugin-package.repository";
+import { PluginSkill } from "../../domain/item/plugin-skill";
+import {
+  REMOTE_MCP_INSPECTOR_TOKEN,
+  type RemoteMcpInspectorPort,
+} from "../../domain/item/remote-mcp-inspector.port";
 import { sha256Hex } from "../../domain/item/skill-governance.policy";
+import { TokenEstimatePolicy } from "../../domain/item/token-estimate.policy";
 import {
   ARTIFACT_BLOB_STORAGE_TOKEN,
   type ArtifactBlobStoragePort,
@@ -52,6 +68,7 @@ import {
 import type {
   InstallPluginRequest,
   ListPluginsQuery,
+  RefreshPluginMcpToolsQuery,
   UpdatePluginRequest,
   UpsertPluginSkillFileRequest,
 } from "./plugin.requests";
@@ -64,6 +81,7 @@ import type {
   PluginListView,
   PluginSkillFilesView,
   PluginSummaryView,
+  RefreshPluginMcpToolsView,
 } from "./plugin.views";
 
 /**
@@ -100,24 +118,44 @@ export class PluginService {
     @Optional()
     @Inject(ARTIFACT_BLOB_STORAGE_TOKEN)
     private readonly blobStorage?: ArtifactBlobStoragePort,
+    @Optional()
+    @Inject(PLUGIN_PACKAGE_REPOSITORY_TOKEN)
+    private readonly packageRepo?: PluginPackageRepository,
+    @Optional()
+    @Inject(REMOTE_MCP_INSPECTOR_TOKEN)
+    private readonly mcpInspector?: RemoteMcpInspectorPort,
   ) {}
 
   async listPlugins(principal: AuthPrincipal, query: ListPluginsQuery): Promise<PluginListView> {
     const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
     const canApprove = PluginService.canApproveApps(principal);
 
-    const [items, appRecords, orgInstalls, favorites, skillFileItemIds, bundleMemberships] =
-      await this.tx.inReadTx(() =>
-        Promise.all([
-          this.itemRepo.listAllActive(),
-          this.appRepo.listAllApps(),
-          this.appRepo.listOrgInstallations(),
-          this.appRepo.listFavoritesForUser(principal.userId),
-          this.catalogQuery.listItemIdsWithSkillFiles(),
-          this.catalogQuery.listActiveBundleMemberships(),
-        ]),
-      );
+    const [
+      items,
+      appRecords,
+      orgInstalls,
+      favorites,
+      skillFileItemIds,
+      bundleMemberships,
+      packageData,
+    ] = await this.tx.inReadTx(async () => {
+      const base = await Promise.all([
+        this.itemRepo.listAllActive(),
+        this.appRepo.listAllApps(),
+        this.appRepo.listOrgInstallations(),
+        this.appRepo.listFavoritesForUser(principal.userId),
+        this.catalogQuery.listItemIdsWithSkillFiles(),
+        this.catalogQuery.listActiveBundleMemberships(),
+      ]);
+      const itemIds = base[0].map((item) => item.id);
+      const pkg = await this.loadPackageMaps(itemIds);
+      return [...base, pkg] as const;
+    });
 
+    const itemById = new Map<string, CatalogItem>();
+    for (const item of items) {
+      itemById.set(item.id, item);
+    }
     const manifestByItemId = new Map<string, AppManifest>();
     for (const rec of appRecords) {
       manifestByItemId.set(rec.item.id, rec.manifest);
@@ -126,13 +164,12 @@ export class PluginService {
     const favSet = new Set(favorites.map((f) => f.catalogItemId));
     const hasSkillFileSet = new Set(skillFileItemIds);
     const bundledMemberIdSet = new Set<string>();
-    const memberCountByBundleId = new Map<string, number>();
+    const memberIdsByBundleId = new Map<string, string[]>();
     for (const membership of bundleMemberships) {
       bundledMemberIdSet.add(membership.memberItemId);
-      memberCountByBundleId.set(
-        membership.bundleItemId,
-        (memberCountByBundleId.get(membership.bundleItemId) ?? 0) + 1,
-      );
+      const list = memberIdsByBundleId.get(membership.bundleItemId) ?? [];
+      list.push(membership.memberItemId);
+      memberIdsByBundleId.set(membership.bundleItemId, list);
     }
 
     let pendingApprovalCount = 0;
@@ -159,8 +196,32 @@ export class PluginService {
       const isBundledChild =
         (item.itemType === "skill" || item.itemType === "guide") &&
         bundledMemberIdSet.has(item.id);
-      const memberCount =
-        item.itemType === "bundle" ? (memberCountByBundleId.get(item.id) ?? 0) : 0;
+      const memberIds =
+        item.itemType === "bundle" ? (memberIdsByBundleId.get(item.id) ?? []) : [];
+      const memberCount = memberIds.length;
+      const skills = PluginService.resolvePackageSkills({
+        item,
+        storedSkills: packageData.skillsByItemId.get(item.id) ?? [],
+        fileCountBySkillId: packageData.fileCountBySkillId,
+        hasSkillFiles: hasSkillFileSet.has(item.id),
+        fallbackMembers: memberIds
+          .map((id) => itemById.get(id))
+          .filter((m): m is CatalogItem => Boolean(m))
+          .map((m) => ({
+            slug: m.slug,
+            itemType: m.itemType,
+            title: m.title,
+            description: m.description,
+            runtime: m.runtime,
+            contentBody: m.contentBody,
+            hasSkillFiles: hasSkillFileSet.has(m.id),
+          })),
+      });
+      const mcpServers = PluginService.resolvePackageMcpServers({
+        item,
+        manifest,
+        storedServers: packageData.mcpServersByItemId.get(item.id) ?? [],
+      });
       accessibleEntries.push({
         summary: PluginService.toSummaryView(
           item,
@@ -169,6 +230,8 @@ export class PluginService {
           favSet.has(item.id),
           hasSkillFileSet.has(item.id),
           memberCount,
+          skills,
+          mcpServers,
         ),
         isBundledChild,
       });
@@ -219,31 +282,40 @@ export class PluginService {
   ): Promise<PluginDetailView> {
     const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
 
-    const { item, manifest, orgInstalled, favorited, catalogDetail, skillFileItemIds } =
-      await this.tx.inReadTx(async () => {
-        const resolved = await this.resolveItemAndManifest(slug, itemType);
-        if (!resolved) {
-          throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
-        }
-        const [install, favorites, detail, memberSkillFileIds] = await Promise.all([
-          this.appRepo.findInstallation({
-            catalogItemId: resolved.item.id,
-            scope: "org",
-            userId: null,
-          }),
-          this.appRepo.listFavoritesForUser(principal.userId),
-          this.catalogQuery.findDetailByCanonicalKey(resolved.item.canonicalKey),
-          this.fetchSkillFileItemIdSet(resolved.item.itemType),
-        ]);
-        return {
-          item: resolved.item,
-          manifest: resolved.manifest,
-          orgInstalled: install !== null,
-          favorited: favorites.some((f) => f.catalogItemId === resolved.item.id),
-          catalogDetail: detail,
-          skillFileItemIds: memberSkillFileIds,
-        };
-      });
+    const {
+      item,
+      manifest,
+      orgInstalled,
+      favorited,
+      catalogDetail,
+      skillFileItemIds,
+      packageData,
+    } = await this.tx.inReadTx(async () => {
+      const resolved = await this.resolveItemAndManifest(slug, itemType);
+      if (!resolved) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      const [install, favorites, detail, memberSkillFileIds, pkg] = await Promise.all([
+        this.appRepo.findInstallation({
+          catalogItemId: resolved.item.id,
+          scope: "org",
+          userId: null,
+        }),
+        this.appRepo.listFavoritesForUser(principal.userId),
+        this.catalogQuery.findDetailByCanonicalKey(resolved.item.canonicalKey),
+        this.fetchSkillFileItemIdSet(resolved.item.itemType),
+        this.loadPackageMaps([resolved.item.id]),
+      ]);
+      return {
+        item: resolved.item,
+        manifest: resolved.manifest,
+        orgInstalled: install !== null,
+        favorited: favorites.some((f) => f.catalogItemId === resolved.item.id),
+        catalogDetail: detail,
+        skillFileItemIds: memberSkillFileIds,
+        packageData: pkg,
+      };
+    });
 
     const canApprove = PluginService.canApproveApps(principal);
     if (
@@ -269,6 +341,7 @@ export class PluginService {
       connectedAgents,
       creator,
       skillFileItemIds,
+      packageData,
     );
   }
 
@@ -430,7 +503,19 @@ export class PluginService {
         await this.itemRepo.replaceSkillFiles(item.id, storedFiles, now);
       }
 
-      const [install, favorites, detail, skillFileItemIds] = await Promise.all([
+      await this.syncPackageSkillAndFiles({
+        item,
+        contentBody: nextContentBody,
+        files: storedFiles,
+        now,
+      });
+      await this.syncPackageMcpServer({
+        item,
+        manifest,
+        now,
+      });
+
+      const [install, favorites, detail, skillFileItemIds, packageData] = await Promise.all([
         this.appRepo.findInstallation({
           catalogItemId: item.id,
           scope: "org",
@@ -439,6 +524,7 @@ export class PluginService {
         this.appRepo.listFavoritesForUser(principal.userId),
         this.catalogQuery.findDetailByCanonicalKey(item.canonicalKey),
         this.fetchSkillFileItemIdSet(item.itemType),
+        this.loadPackageMaps([item.id]),
       ]);
 
       return {
@@ -448,6 +534,7 @@ export class PluginService {
         favorited: favorites.some((f) => f.catalogItemId === item.id),
         detail,
         skillFileItemIds,
+        packageData,
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -473,6 +560,7 @@ export class PluginService {
       connectedAgents,
       creator,
       writeResult.skillFileItemIds,
+      writeResult.packageData,
     );
 
     await this.auditFacade.record({
@@ -671,6 +759,11 @@ export class PluginService {
           now,
         );
         await this.itemRepo.save(item);
+        await this.syncPackageSkillAndFiles({
+          item,
+          contentBody: normalizedText,
+          now,
+        });
         return item;
       });
 
@@ -706,6 +799,12 @@ export class PluginService {
       }
 
       await this.itemRepo.upsertSkillFile(item.id, storedFile!, now);
+      if (this.packageRepo) {
+        const syncedSkill = await this.ensurePackageSkillForItem(item, item.contentBody ?? "", now);
+        if (syncedSkill) {
+          await this.packageRepo.upsertSkillFile(syncedSkill.id, storedFile!, now);
+        }
+      }
 
       if (item.itemType === "app" && manifest && !manifest.capabilities.includes("skill")) {
         const nextCaps: AppCapability[] = [...manifest.capabilities, "skill"];
@@ -770,10 +869,23 @@ export class PluginService {
       if (normalizedPath === PluginService.SKILL_DOC_PATH) {
         item.update({ contentBody: null, contextTokenEstimate: null }, principal.userId, now);
         await this.itemRepo.save(item);
+        if (this.packageRepo) {
+          const existingSkill = await this.packageRepo.findSkill(item.id, item.slug);
+          if (existingSkill) {
+            existingSkill.update({ contentBody: "" }, now);
+            await this.packageRepo.saveSkill(existingSkill);
+          }
+        }
         return;
       }
 
       const deleted = await this.itemRepo.deleteSkillFile(item.id, normalizedPath);
+      if (this.packageRepo) {
+        const existingSkill = await this.packageRepo.findSkill(item.id, item.slug);
+        if (existingSkill) {
+          await this.packageRepo.deleteSkillFile(existingSkill.id, normalizedPath);
+        }
+      }
       if (!deleted) {
         throw new BusinessException(CatalogErrorCode.SKILL_FILE_NOT_FOUND);
       }
@@ -860,10 +972,11 @@ export class PluginService {
         await this.appRepo.saveInstallation(created);
       }
 
-      const [favorites, detail, skillFileItemIds] = await Promise.all([
+      const [favorites, detail, skillFileItemIds, packageData] = await Promise.all([
         this.appRepo.listFavoritesForUser(principal.userId),
         this.catalogQuery.findDetailByCanonicalKey(item.canonicalKey),
         this.fetchSkillFileItemIdSet(item.itemType),
+        this.loadPackageMaps([item.id]),
       ]);
 
       return {
@@ -872,6 +985,7 @@ export class PluginService {
         favorited: favorites.some((f) => f.catalogItemId === item.id),
         detail,
         skillFileItemIds,
+        packageData,
         oauthCredentials: provisioned
           ? {
               clientId: provisioned.clientId,
@@ -897,6 +1011,7 @@ export class PluginService {
       connectedAgents,
       creator,
       result.skillFileItemIds,
+      result.packageData,
     );
 
     await this.auditFacade.record({
@@ -956,25 +1071,49 @@ export class PluginService {
     return this.tx.inReadTx(async () => {
       const resolved = await this.resolveItemAndManifest(slug, itemType);
       if (!resolved) return null;
-      const [install, detail] = await Promise.all([
+      const [install, detail, packageData] = await Promise.all([
         this.appRepo.findInstallation({
           catalogItemId: resolved.item.id,
           scope: "org",
           userId: null,
         }),
         this.catalogQuery.findDetailByCanonicalKey(resolved.item.canonicalKey),
+        this.loadPackageMaps([resolved.item.id]),
       ]);
       const installed =
         install !== null && resolved.manifest?.approvalStatus !== "pending_install";
       const mcpUrl = PluginService.resolveMcpUrl(resolved.item, resolved.manifest);
       const capabilities = PluginService.resolveCapabilities(resolved.item, resolved.manifest);
       const skillFileCount = detail?.files.length ?? 0;
+      const skills = PluginService.resolvePackageSkills({
+        item: resolved.item,
+        storedSkills: packageData.skillsByItemId.get(resolved.item.id) ?? [],
+        fileCountBySkillId: packageData.fileCountBySkillId,
+        hasSkillFiles: skillFileCount > 0,
+        fallbackFileCount: skillFileCount,
+        fallbackMembers: (detail?.bundleMembers ?? []).map((m) => ({
+          slug: m.slug,
+          itemType: m.itemType,
+          title: m.title,
+          description: m.description,
+          runtime: m.runtime,
+          contentBody: null,
+          hasSkillFiles: false,
+        })),
+      });
+      const mcpServers = PluginService.resolvePackageMcpServers({
+        item: resolved.item,
+        manifest: resolved.manifest,
+        storedServers: packageData.mcpServersByItemId.get(resolved.item.id) ?? [],
+      });
+      const stats = PluginService.computePackageStats(skills, mcpServers);
       const hasSkill =
         resolved.item.itemType === "skill" ||
         resolved.item.itemType === "guide" ||
         capabilities.includes("skill") ||
         Boolean(resolved.item.contentBody?.trim()) ||
-        skillFileCount > 0;
+        skillFileCount > 0 ||
+        skills.length > 0;
       return {
         id: resolved.item.id,
         slug: resolved.item.slug,
@@ -991,8 +1130,716 @@ export class PluginService {
         hasSkill,
         contentBody: resolved.item.contentBody,
         skillFileCount,
+        skills,
+        mcpServers,
+        agentConnectable: stats.agentConnectable,
         installed,
       };
+    });
+  }
+
+  async getPluginSkillDetail(
+    principal: AuthPrincipal,
+    pluginSlug: string,
+    skillSlug: string,
+    itemType?: CatalogItemType,
+  ): Promise<PluginSkillDetail> {
+    const detail = await this.findPluginSkillDetail(principal, pluginSlug, skillSlug, itemType);
+    if (!detail) {
+      throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND, "스킬을 찾을 수 없습니다.");
+    }
+    return detail;
+  }
+
+  async findPluginSkillDetail(
+    principal: AuthPrincipal,
+    pluginSlug: string,
+    skillSlug: string,
+    itemType?: CatalogItemType,
+  ): Promise<PluginSkillDetail | null> {
+    const normalizedSkillSlug = skillSlug.trim().toLowerCase();
+    if (!normalizedSkillSlug) return null;
+    const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
+
+    const resolvedState = await this.tx.inReadTx(async () => {
+      const resolved = await this.resolveItemAndManifest(pluginSlug, itemType);
+      if (!resolved) return null;
+
+      const storedSkill = this.packageRepo
+        ? await this.packageRepo.findSkill(resolved.item.id, normalizedSkillSlug)
+        : null;
+      if (storedSkill) {
+        const files = await this.packageRepo!.listSkillFiles(storedSkill.id);
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          detail: {
+            slug: storedSkill.slug,
+            title: storedSkill.title,
+            description: storedSkill.description,
+            runtime: storedSkill.runtime,
+            deliveryHint: storedSkill.deliveryHint,
+            descriptionTokenEstimate: storedSkill.descriptionTokenEstimate,
+            bodyTokenEstimate: storedSkill.bodyTokenEstimate,
+            fileCount: files.length,
+            pluginSlug: resolved.item.slug,
+            pluginCanonicalKey: resolved.item.canonicalKey,
+            contentBody: storedSkill.contentBody,
+            contentHash: storedSkill.contentHash,
+            files: files.map((file) => ({
+              relPath: file.relPath,
+              contentHash: file.contentHash,
+              blobSha256: file.blobSha256,
+              mimeType: file.mimeType,
+              sizeBytes: file.sizeBytes,
+              isBinary: file.isBinary,
+              executable: file.executable,
+              lineCount: file.lineCount,
+              downloadUrl: PluginService.buildNestedSkillRawUrl(
+                resolved.item.slug,
+                storedSkill.slug,
+                file.relPath,
+                resolved.item.itemType,
+              ),
+              updatedAt: file.updatedAt.toISOString(),
+            })),
+            updatedAt: storedSkill.updatedAt.toISOString(),
+          } satisfies PluginSkillDetail,
+        };
+      }
+
+      // 전환 기간 읽기 호환: plugin_skills 행이 없으면 단일 항목 또는 번들 구성품에서 폴백 조회합니다.
+      const pluginCatalogDetail = await this.catalogQuery.findDetailByCanonicalKey(
+        resolved.item.canonicalKey,
+      );
+      if (resolved.item.itemType === "bundle") {
+        const member = pluginCatalogDetail?.bundleMembers.find(
+          (m) => m.slug.toLowerCase() === normalizedSkillSlug,
+        );
+        if (!member) {
+          return { item: resolved.item, manifest: resolved.manifest, detail: null };
+        }
+        const memberDetail = await this.catalogQuery.findDetailByCanonicalKey(member.canonicalKey);
+        if (!memberDetail) {
+          return { item: resolved.item, manifest: resolved.manifest, detail: null };
+        }
+        const body = memberDetail.contentBody ?? "";
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          detail: {
+            slug: memberDetail.slug,
+            title: memberDetail.title,
+            description: memberDetail.description,
+            runtime: memberDetail.runtime,
+            deliveryHint: memberDetail.itemType === "guide" ? "agents_routed" : "skill",
+            descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
+              slug: memberDetail.slug,
+              title: memberDetail.title,
+              description: memberDetail.description,
+            }),
+            bodyTokenEstimate: TokenEstimatePolicy.estimateText(body),
+            fileCount: memberDetail.files.length,
+            pluginSlug: resolved.item.slug,
+            pluginCanonicalKey: resolved.item.canonicalKey,
+            contentBody: body,
+            contentHash: sha256Hex(body),
+            files: memberDetail.files.map((f) => ({
+              ...f,
+              downloadUrl: PluginService.buildNestedSkillRawUrl(
+                resolved.item.slug,
+                memberDetail.slug,
+                f.relPath,
+                resolved.item.itemType,
+              ),
+            })),
+            updatedAt: memberDetail.updatedAt,
+          } satisfies PluginSkillDetail,
+        };
+      }
+
+      const canFallbackSelf =
+        resolved.item.slug === normalizedSkillSlug &&
+        (resolved.item.itemType === "skill" ||
+          resolved.item.itemType === "guide" ||
+          Boolean(resolved.item.contentBody?.trim()) ||
+          (pluginCatalogDetail?.files.length ?? 0) > 0);
+      if (!canFallbackSelf) {
+        return { item: resolved.item, manifest: resolved.manifest, detail: null };
+      }
+      const body = resolved.item.contentBody ?? "";
+      const files = pluginCatalogDetail?.files ?? [];
+      return {
+        item: resolved.item,
+        manifest: resolved.manifest,
+        detail: {
+          slug: resolved.item.slug,
+          title: resolved.item.title,
+          description: resolved.item.description,
+          runtime: resolved.item.runtime,
+          deliveryHint: resolved.item.itemType === "guide" ? "agents_routed" : "skill",
+          descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
+            slug: resolved.item.slug,
+            title: resolved.item.title,
+            description: resolved.item.description,
+          }),
+          bodyTokenEstimate: TokenEstimatePolicy.estimateText(body),
+          fileCount: files.length,
+          pluginSlug: resolved.item.slug,
+          pluginCanonicalKey: resolved.item.canonicalKey,
+          contentBody: body,
+          contentHash: sha256Hex(body),
+          files: files.map((f) => ({
+            ...f,
+            downloadUrl: PluginService.buildNestedSkillRawUrl(
+              resolved.item.slug,
+              resolved.item.slug,
+              f.relPath,
+              resolved.item.itemType,
+            ),
+          })),
+          updatedAt: resolved.item.updatedAt.toISOString(),
+        } satisfies PluginSkillDetail,
+      };
+    });
+
+    if (!resolvedState) return null;
+    if (
+      resolvedState.item.itemType === "app" &&
+      resolvedState.manifest &&
+      !PluginService.canApproveApps(principal) &&
+      !resolvedState.manifest.isAccessibleTo(principal.role, userRoleIds)
+    ) {
+      throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
+    }
+    return resolvedState.detail;
+  }
+
+  async getPluginSkillFileBySkill(
+    principal: AuthPrincipal,
+    pluginSlug: string,
+    skillSlug: string,
+    relPath: string,
+    itemType?: CatalogItemType,
+  ): Promise<CatalogSkillFileDetail> {
+    const file = await this.findPluginSkillFileBySkill(
+      principal,
+      pluginSlug,
+      skillSlug,
+      relPath,
+      itemType,
+    );
+    if (!file) {
+      throw new BusinessException(CatalogErrorCode.SKILL_FILE_NOT_FOUND);
+    }
+    return file;
+  }
+
+  async findPluginSkillFileBySkill(
+    principal: AuthPrincipal,
+    pluginSlug: string,
+    skillSlug: string,
+    relPath: string,
+    itemType?: CatalogItemType,
+  ): Promise<CatalogSkillFileDetail | null> {
+    const normalizedPath = PluginService.normalizeSkillPath(relPath);
+    const normalizedSkillSlug = skillSlug.trim().toLowerCase();
+    const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
+
+    const state = await this.tx.inReadTx(async () => {
+      const resolved = await this.resolveItemAndManifest(pluginSlug, itemType);
+      if (!resolved) return null;
+
+      if (this.packageRepo) {
+        const storedSkill = await this.packageRepo.findSkill(resolved.item.id, normalizedSkillSlug);
+        if (storedSkill) {
+          if (normalizedPath === PluginService.SKILL_DOC_PATH) {
+            return {
+              item: resolved.item,
+              manifest: resolved.manifest,
+              file: PluginService.buildNestedSkillDocFileDetail(
+                resolved.item,
+                storedSkill.slug,
+                storedSkill.contentBody,
+                storedSkill.updatedAt,
+              ),
+              blobFile: null,
+            };
+          }
+          const storedFile = await this.packageRepo.findSkillFile(storedSkill.id, normalizedPath);
+          if (!storedFile) {
+            return { item: resolved.item, manifest: resolved.manifest, file: null, blobFile: null };
+          }
+          return {
+            item: resolved.item,
+            manifest: resolved.manifest,
+            file: null,
+            blobFile: { storedFile, skillSlug: storedSkill.slug },
+          };
+        }
+      }
+
+      // 폴백: 번들 멤버 또는 단일 플러그인에서 파일 조회
+      const pluginDetail = await this.catalogQuery.findDetailByCanonicalKey(
+        resolved.item.canonicalKey,
+      );
+      if (resolved.item.itemType === "bundle") {
+        const member = pluginDetail?.bundleMembers.find(
+          (m) => m.slug.toLowerCase() === normalizedSkillSlug,
+        );
+        if (!member) {
+          return { item: resolved.item, manifest: resolved.manifest, file: null, blobFile: null };
+        }
+        if (normalizedPath === PluginService.SKILL_DOC_PATH) {
+          const memberDetail = await this.catalogQuery.findDetailByCanonicalKey(member.canonicalKey);
+          return {
+            item: resolved.item,
+            manifest: resolved.manifest,
+            file: memberDetail
+              ? PluginService.buildNestedSkillDocFileDetail(
+                  resolved.item,
+                  memberDetail.slug,
+                  memberDetail.contentBody ?? "",
+                  new Date(memberDetail.updatedAt),
+                )
+              : null,
+            blobFile: null,
+          };
+        }
+        const fallbackFile = await this.catalogQuery.findSkillFile(member.slug, normalizedPath, {
+          itemType: member.itemType,
+        });
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          file: fallbackFile
+            ? {
+                ...fallbackFile,
+                downloadUrl: PluginService.buildNestedSkillRawUrl(
+                  resolved.item.slug,
+                  member.slug,
+                  fallbackFile.relPath,
+                  resolved.item.itemType,
+                ),
+              }
+            : null,
+          blobFile: null,
+        };
+      }
+
+      if (resolved.item.slug !== normalizedSkillSlug) {
+        return { item: resolved.item, manifest: resolved.manifest, file: null, blobFile: null };
+      }
+      if (normalizedPath === PluginService.SKILL_DOC_PATH) {
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          file: PluginService.buildNestedSkillDocFileDetail(
+            resolved.item,
+            resolved.item.slug,
+            resolved.item.contentBody ?? "",
+            resolved.item.updatedAt,
+          ),
+          blobFile: null,
+        };
+      }
+      const fallbackFile = await this.catalogQuery.findSkillFile(resolved.item.slug, normalizedPath, {
+        itemType: resolved.item.itemType,
+      });
+      return {
+        item: resolved.item,
+        manifest: resolved.manifest,
+        file: fallbackFile
+          ? {
+              ...fallbackFile,
+              downloadUrl: PluginService.buildNestedSkillRawUrl(
+                resolved.item.slug,
+                resolved.item.slug,
+                fallbackFile.relPath,
+                resolved.item.itemType,
+              ),
+            }
+          : null,
+        blobFile: null,
+      };
+    });
+
+    if (!state) return null;
+    if (
+      state.item.itemType === "app" &&
+      state.manifest &&
+      !PluginService.canApproveApps(principal) &&
+      !state.manifest.isAccessibleTo(principal.role, userRoleIds)
+    ) {
+      throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
+    }
+
+    if (state.blobFile) {
+      const { storedFile, skillSlug: resolvedSkillSlug } = state.blobFile;
+      let textContent: string | null = null;
+      if (!storedFile.isBinary) {
+        if (storedFile.blobSha256 && this.blobStorage) {
+          const loaded = await this.blobStorage.getBlob(storedFile.blobSha256);
+          textContent = loaded ? loaded.toString("utf8") : storedFile.content;
+        } else {
+          textContent = storedFile.content;
+        }
+      }
+      return {
+        relPath: storedFile.relPath,
+        content: textContent,
+        contentHash: storedFile.contentHash,
+        blobSha256: storedFile.blobSha256,
+        mimeType: storedFile.mimeType,
+        sizeBytes:
+          storedFile.sizeBytes > 0
+            ? storedFile.sizeBytes
+            : Buffer.byteLength(textContent ?? storedFile.content, "utf8"),
+        isBinary: storedFile.isBinary,
+        executable: storedFile.executable,
+        lineCount: storedFile.lineCount,
+        downloadUrl: PluginService.buildNestedSkillRawUrl(
+          state.item.slug,
+          resolvedSkillSlug,
+          storedFile.relPath,
+          state.item.itemType,
+        ),
+        updatedAt: storedFile.updatedAt.toISOString(),
+      };
+    }
+
+    return state.file;
+  }
+
+  async getPluginSkillFileRawBySkill(
+    principal: AuthPrincipal,
+    pluginSlug: string,
+    skillSlug: string,
+    relPath: string,
+    itemType?: CatalogItemType,
+  ): Promise<RawSkillFileResult> {
+    const normalizedPath = PluginService.normalizeSkillPath(relPath);
+    const normalizedSkillSlug = skillSlug.trim().toLowerCase();
+    const userRoleIds = await this.identityFacade.listUserRoleIds(principal.userId);
+
+    const state = await this.tx.inReadTx(async () => {
+      const resolved = await this.resolveItemAndManifest(pluginSlug, itemType);
+      if (!resolved) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      if (this.packageRepo) {
+        const storedSkill = await this.packageRepo.findSkill(resolved.item.id, normalizedSkillSlug);
+        if (storedSkill) {
+          if (normalizedPath === PluginService.SKILL_DOC_PATH) {
+            return {
+              item: resolved.item,
+              manifest: resolved.manifest,
+              docText: storedSkill.contentBody,
+              storedFile: null,
+              fallbackRaw: null,
+            };
+          }
+          const storedFile = await this.packageRepo.findSkillFile(storedSkill.id, normalizedPath);
+          return {
+            item: resolved.item,
+            manifest: resolved.manifest,
+            docText: null,
+            storedFile,
+            fallbackRaw: null,
+          };
+        }
+      }
+
+      const pluginDetail = await this.catalogQuery.findDetailByCanonicalKey(
+        resolved.item.canonicalKey,
+      );
+      if (resolved.item.itemType === "bundle") {
+        const member = pluginDetail?.bundleMembers.find(
+          (m) => m.slug.toLowerCase() === normalizedSkillSlug,
+        );
+        if (!member) {
+          return {
+            item: resolved.item,
+            manifest: resolved.manifest,
+            docText: null,
+            storedFile: null,
+            fallbackRaw: null,
+          };
+        }
+        if (normalizedPath === PluginService.SKILL_DOC_PATH) {
+          const memberDetail = await this.catalogQuery.findDetailByCanonicalKey(member.canonicalKey);
+          return {
+            item: resolved.item,
+            manifest: resolved.manifest,
+            docText: memberDetail?.contentBody ?? "",
+            storedFile: null,
+            fallbackRaw: null,
+          };
+        }
+        const fallbackRaw = await this.catalogQuery.findSkillFileRaw(member.slug, normalizedPath, {
+          itemType: member.itemType,
+        });
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          docText: null,
+          storedFile: null,
+          fallbackRaw,
+        };
+      }
+
+      if (resolved.item.slug !== normalizedSkillSlug) {
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          docText: null,
+          storedFile: null,
+          fallbackRaw: null,
+        };
+      }
+      if (normalizedPath === PluginService.SKILL_DOC_PATH) {
+        return {
+          item: resolved.item,
+          manifest: resolved.manifest,
+          docText: resolved.item.contentBody ?? "",
+          storedFile: null,
+          fallbackRaw: null,
+        };
+      }
+      const fallbackRaw = await this.catalogQuery.findSkillFileRaw(
+        resolved.item.slug,
+        normalizedPath,
+        { itemType: resolved.item.itemType },
+      );
+      return {
+        item: resolved.item,
+        manifest: resolved.manifest,
+        docText: null,
+        storedFile: null,
+        fallbackRaw,
+      };
+    });
+
+    if (
+      state.item.itemType === "app" &&
+      state.manifest &&
+      !PluginService.canApproveApps(principal) &&
+      !state.manifest.isAccessibleTo(principal.role, userRoleIds)
+    ) {
+      throw new BusinessException(CatalogErrorCode.APP_ACCESS_DENIED);
+    }
+
+    if (state.docText !== null) {
+      const buffer = Buffer.from(state.docText, "utf8");
+      return {
+        relPath: PluginService.SKILL_DOC_PATH,
+        mimeType: "text/markdown; charset=utf-8",
+        sizeBytes: buffer.length,
+        isBinary: false,
+        contentHash: sha256Hex(state.docText),
+        buffer,
+      };
+    }
+
+    if (state.storedFile) {
+      const sf = state.storedFile;
+      let buffer: Buffer | null = null;
+      if (sf.blobSha256 && this.blobStorage) {
+        buffer = await this.blobStorage.getBlob(sf.blobSha256);
+      }
+      if (!buffer && (!sf.isBinary || !sf.blobSha256)) {
+        buffer = Buffer.from(sf.content, "utf8");
+      }
+      if (!buffer) {
+        throw new BusinessException(CatalogErrorCode.SKILL_FILE_NOT_FOUND);
+      }
+      return {
+        relPath: sf.relPath,
+        mimeType: sf.mimeType,
+        sizeBytes: buffer.length,
+        isBinary: sf.isBinary,
+        contentHash: sf.contentHash,
+        buffer,
+      };
+    }
+
+    if (!state.fallbackRaw) {
+      throw new BusinessException(CatalogErrorCode.SKILL_FILE_NOT_FOUND);
+    }
+    return state.fallbackRaw;
+  }
+
+  async refreshMcpTools(
+    principal: AuthPrincipal,
+    slug: string,
+    query: RefreshPluginMcpToolsQuery,
+  ): Promise<RefreshPluginMcpToolsView> {
+    if (!PluginService.canRefreshMcpTools(principal)) {
+      throw new BusinessException(
+        CommonErrorCode.FORBIDDEN,
+        "MCP 도구 캐시 새로고침은 관리자(apps.approve 또는 agents.manage) 권한이 필요합니다.",
+      );
+    }
+
+    const now = this.clock.now();
+    const readState = await this.tx.inReadTx(async () => {
+      const resolved = await this.resolveItemAndManifest(slug, query.itemType);
+      if (!resolved) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      const storedServers = this.packageRepo
+        ? await this.packageRepo.listMcpServersByPluginItemId(resolved.item.id)
+        : [];
+      let allServers = storedServers;
+      if (allServers.length === 0) {
+        const legacyMcp = PluginService.buildFallbackMcpServerEntity(
+          resolved.item,
+          resolved.manifest,
+          now,
+        );
+        if (legacyMcp) {
+          allServers = [legacyMcp];
+        }
+      }
+      const normalizedKey = query.serverKey?.trim().toLowerCase();
+      const targetServers = normalizedKey
+        ? allServers.filter((s) => s.serverKey === normalizedKey)
+        : allServers;
+      if (normalizedKey && targetServers.length === 0) {
+        throw new BusinessException(
+          CatalogErrorCode.ITEM_NOT_FOUND,
+          `MCP 서버('${normalizedKey}')를 찾을 수 없습니다.`,
+        );
+      }
+      return { item: resolved.item, allServers, targetServers };
+    });
+
+    // 원격 MCP 네트워크 조회는 반드시 DB 트랜잭션 바깥에서 수행합니다.
+    const warnings: Array<{ serverKey: string; reason: string }> = [];
+    const updates: Array<{
+      server: PluginMcpServer;
+      snapshot: PluginMcpToolsCacheSnapshot;
+    }> = [];
+
+    for (const server of readState.targetServers) {
+      if (!this.mcpInspector) {
+        warnings.push({
+          serverKey: server.serverKey,
+          reason: "원격 MCP 도구 조회 어댑터가 구성되지 않았습니다.",
+        });
+        continue;
+      }
+      try {
+        const inspected = await this.mcpInspector.listTools({
+          mcpUrl: server.mcpUrl,
+          transport: server.transport,
+          headers: Object.keys(server.headers).length > 0 ? { ...server.headers } : undefined,
+        });
+        const cachedTools = inspected.tools.map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          tokenEstimate: TokenEstimatePolicy.estimateMcpTool({
+            name: tool.name,
+            description: tool.description,
+            inputJsonSchema: tool.inputJsonSchema,
+          }),
+        }));
+        const totalTokens = TokenEstimatePolicy.estimateMcpToolsTotal(cachedTools);
+        updates.push({
+          server,
+          snapshot: {
+            toolCount: cachedTools.length,
+            toolsTokenEstimate: totalTokens,
+            tools: cachedTools,
+            syncedAt: this.clock.now(),
+          },
+        });
+      } catch (err) {
+        warnings.push({
+          serverKey: server.serverKey,
+          reason: err instanceof Error ? err.message : "원격 MCP 도구 조회에 실패했습니다.",
+        });
+      }
+    }
+
+    const latestSummaries = await this.tx.inWriteTx(async () => {
+      if (this.packageRepo) {
+        for (const update of updates) {
+          update.server.applyToolsCache(update.snapshot, now);
+          await this.packageRepo.saveMcpServer(update.server);
+        }
+        const persisted = await this.packageRepo.listMcpServersByPluginItemId(readState.item.id);
+        return persisted.map((s) => PluginService.toPluginMcpServerSummary(s));
+      }
+      const updatedMap = new Map(updates.map((u) => [u.server.serverKey, u]));
+      return readState.allServers.map((server) => {
+        const found = updatedMap.get(server.serverKey);
+        if (found) {
+          server.applyToolsCache(found.snapshot, now);
+        }
+        return PluginService.toPluginMcpServerSummary(server);
+      });
+    });
+
+    const totalToolCount = latestSummaries.reduce((sum, s) => sum + s.cachedToolCount, 0);
+    const totalToolsTokenEstimate = latestSummaries.reduce(
+      (sum, s) => sum + s.cachedToolsTokenEstimate,
+      0,
+    );
+
+    await this.auditFacade.record({
+      actorUserId: principal.userId,
+      appSlug: readState.item.slug,
+      action: "plugin.mcp_tools_refreshed",
+      targetType: "plugin",
+      targetId: readState.item.id,
+      metadata: {
+        serverCount: readState.targetServers.length,
+        updatedCount: updates.length,
+        warningCount: warnings.length,
+        totalToolCount,
+        totalToolsTokenEstimate,
+      },
+    });
+
+    return {
+      slug: readState.item.slug,
+      itemType: readState.item.itemType,
+      canonicalKey: readState.item.canonicalKey,
+      mcpServers: latestSummaries,
+      totalToolCount,
+      totalToolsTokenEstimate,
+      warnings,
+      refreshedAt: this.clock.now().toISOString(),
+    };
+  }
+
+  async updatePluginMcpToolsCache(
+    pluginItemId: string,
+    serverKey: string,
+    snapshot: PluginMcpToolsCacheSnapshot,
+  ): Promise<PluginMcpServerSummary | null> {
+    if (!this.packageRepo) return null;
+    const normalizedKey = serverKey.trim().toLowerCase() || "default";
+    const now = this.clock.now();
+
+    return this.tx.inWriteTx(async () => {
+      let server = await this.packageRepo!.findMcpServer(pluginItemId, normalizedKey);
+      if (!server && normalizedKey === "default") {
+        const item = await this.itemRepo.findById(pluginItemId);
+        if (item) {
+          const appRec = item.itemType === "app" ? await this.appRepo.findAppBySlug(item.slug) : null;
+          server = PluginService.buildFallbackMcpServerEntity(
+            item,
+            appRec?.manifest ?? null,
+            now,
+          );
+        }
+      }
+      if (!server) return null;
+      server.applyToolsCache(snapshot, now);
+      await this.packageRepo!.saveMcpServer(server);
+      return PluginService.toPluginMcpServerSummary(server);
     });
   }
 
@@ -1310,6 +2157,363 @@ export class PluginService {
     }
   }
 
+  private async loadPackageMaps(itemIds: ReadonlyArray<string>): Promise<PluginPackageDataMaps> {
+    if (!this.packageRepo || itemIds.length === 0) {
+      return {
+        skillsByItemId: new Map(),
+        fileCountBySkillId: new Map(),
+        mcpServersByItemId: new Map(),
+      };
+    }
+    const [skillsByItemId, mcpServersByItemId] = await Promise.all([
+      this.packageRepo.listSkillsByPluginItemIds(itemIds),
+      this.packageRepo.listMcpServersByPluginItemIds(itemIds),
+    ]);
+    const allSkillIds: string[] = [];
+    for (const list of skillsByItemId.values()) {
+      for (const skill of list) {
+        allSkillIds.push(skill.id);
+      }
+    }
+    const fileCountBySkillId =
+      allSkillIds.length > 0
+        ? await this.packageRepo.countSkillFilesBySkillIds(allSkillIds)
+        : new Map<string, number>();
+    return { skillsByItemId, fileCountBySkillId, mcpServersByItemId };
+  }
+
+  private async ensurePackageSkillForItem(
+    item: CatalogItem,
+    contentBody: string,
+    now: Date,
+  ): Promise<PluginSkill | null> {
+    if (!this.packageRepo) return null;
+    if (item.itemType !== "app" && item.itemType !== "skill" && item.itemType !== "guide") {
+      return null;
+    }
+    const existing = await this.packageRepo.findSkill(item.id, item.slug);
+    const deliveryHint = item.itemType === "guide" ? "agents_routed" : "skill";
+    if (existing) {
+      existing.update(
+        {
+          title: item.title,
+          description: item.description,
+          runtime: item.runtime,
+          deliveryHint,
+          contentBody,
+        },
+        now,
+      );
+      await this.packageRepo.saveSkill(existing);
+      return existing;
+    }
+    const created = PluginSkill.create({
+      id: crypto.randomUUID(),
+      pluginItemId: item.id,
+      slug: item.slug,
+      title: item.title,
+      description: item.description,
+      runtime: item.runtime,
+      deliveryHint,
+      contentBody,
+      sortOrder: 0,
+      now,
+    });
+    await this.packageRepo.saveSkill(created);
+    return created;
+  }
+
+  private async syncPackageSkillAndFiles(params: {
+    item: CatalogItem;
+    contentBody: string | null;
+    files?: ReadonlyArray<SkillFileInput>;
+    now: Date;
+  }): Promise<void> {
+    if (!this.packageRepo) return;
+    if (
+      params.item.itemType !== "app" &&
+      params.item.itemType !== "skill" &&
+      params.item.itemType !== "guide"
+    ) {
+      return;
+    }
+    const body = params.contentBody ?? "";
+    const existing = await this.packageRepo.findSkill(params.item.id, params.item.slug);
+    const hasFiles = params.files !== undefined && params.files.length > 0;
+    if (!existing && !body.trim() && !hasFiles) {
+      return;
+    }
+    const skill = await this.ensurePackageSkillForItem(params.item, body, params.now);
+    if (skill && params.files !== undefined) {
+      await this.packageRepo.replaceSkillFiles(skill.id, params.files, params.now);
+    }
+  }
+
+  private async syncPackageMcpServer(params: {
+    item: CatalogItem;
+    manifest: AppManifest | null;
+    now: Date;
+  }): Promise<void> {
+    if (!this.packageRepo) return;
+    const mcpUrl = PluginService.resolveMcpUrl(params.item, params.manifest);
+    if (!mcpUrl || !/^https?:\/\//i.test(mcpUrl)) return;
+    if (params.item.itemType === "mcp") {
+      const rawTransport =
+        typeof params.item.spec.transport === "string"
+          ? params.item.spec.transport.trim().toLowerCase()
+          : "http";
+      if (rawTransport === "stdio") return;
+    }
+    const transport = PluginService.resolveMcpTransport(params.item);
+    const headers = PluginService.resolveMcpHeaders(params.item) ?? {};
+    const existing = await this.packageRepo.findMcpServer(params.item.id, "default");
+    if (existing) {
+      existing.updateConfig(
+        { title: params.item.title, transport, mcpUrl, headers },
+        params.now,
+      );
+      await this.packageRepo.saveMcpServer(existing);
+      return;
+    }
+    const created = PluginMcpServer.create({
+      id: crypto.randomUUID(),
+      pluginItemId: params.item.id,
+      serverKey: "default",
+      title: params.item.title,
+      transport,
+      mcpUrl,
+      headers,
+      now: params.now,
+    });
+    await this.packageRepo.saveMcpServer(created);
+  }
+
+  private static canRefreshMcpTools(principal: AuthPrincipal): boolean {
+    if (principal.role === "owner" || principal.role === "admin") {
+      return true;
+    }
+    const permissions = principal.permissions ?? [];
+    return permissions.includes("apps.approve") || permissions.includes("agents.manage");
+  }
+
+  private static buildNestedSkillRawUrl(
+    pluginSlug: string,
+    skillSlug: string,
+    relPath: string,
+    itemType: CatalogItemType,
+  ): string {
+    return `/api/v1/plugins/${encodeURIComponent(pluginSlug)}/skills/${encodeURIComponent(skillSlug)}/file/raw?path=${encodeURIComponent(relPath)}&itemType=${encodeURIComponent(itemType)}`;
+  }
+
+  private static buildNestedSkillDocFileDetail(
+    pluginItem: CatalogItem,
+    skillSlug: string,
+    content: string,
+    updatedAt: Date,
+  ): CatalogSkillFileDetail {
+    return {
+      relPath: PluginService.SKILL_DOC_PATH,
+      content,
+      contentHash: sha256Hex(content),
+      blobSha256: null,
+      mimeType: "text/markdown; charset=utf-8",
+      sizeBytes: Buffer.byteLength(content, "utf8"),
+      isBinary: false,
+      executable: false,
+      lineCount: content.length === 0 ? 0 : content.split("\n").length,
+      downloadUrl: PluginService.buildNestedSkillRawUrl(
+        pluginItem.slug,
+        skillSlug,
+        PluginService.SKILL_DOC_PATH,
+        pluginItem.itemType,
+      ),
+      updatedAt: updatedAt.toISOString(),
+    };
+  }
+
+  private static toPluginSkillSummary(skill: PluginSkill, fileCount: number): PluginSkillSummary {
+    return {
+      slug: skill.slug,
+      title: skill.title,
+      description: skill.description,
+      runtime: skill.runtime,
+      deliveryHint: skill.deliveryHint,
+      descriptionTokenEstimate: skill.descriptionTokenEstimate,
+      bodyTokenEstimate: skill.bodyTokenEstimate,
+      fileCount,
+    };
+  }
+
+  private static toPluginMcpServerSummary(server: PluginMcpServer): PluginMcpServerSummary {
+    return {
+      serverKey: server.serverKey,
+      title: server.title,
+      transport: server.transport,
+      mcpUrl: server.mcpUrl,
+      headers: { ...server.headers },
+      cachedToolCount: server.cachedToolCount,
+      cachedToolsTokenEstimate: server.cachedToolsTokenEstimate,
+      cachedTools: server.cachedTools.map((t) => ({ ...t })),
+      toolsSyncedAt: server.toolsSyncedAt?.toISOString() ?? null,
+    };
+  }
+
+  private static buildFallbackMcpServerEntity(
+    item: CatalogItem,
+    manifest: AppManifest | null,
+    now: Date,
+  ): PluginMcpServer | null {
+    const mcpUrl = PluginService.resolveMcpUrl(item, manifest);
+    if (!mcpUrl || !/^https?:\/\//i.test(mcpUrl)) return null;
+    if (item.itemType === "mcp") {
+      const rawTransport =
+        typeof item.spec.transport === "string" ? item.spec.transport.trim().toLowerCase() : "http";
+      if (rawTransport === "stdio") return null;
+    }
+    return PluginMcpServer.create({
+      id: crypto.randomUUID(),
+      pluginItemId: item.id,
+      serverKey: "default",
+      title: item.title,
+      transport: PluginService.resolveMcpTransport(item),
+      mcpUrl,
+      headers: PluginService.resolveMcpHeaders(item) ?? {},
+      now,
+    });
+  }
+
+  private static resolvePackageSkills(params: {
+    item: CatalogItem;
+    storedSkills: ReadonlyArray<PluginSkill>;
+    fileCountBySkillId: ReadonlyMap<string, number>;
+    hasSkillFiles: boolean;
+    fallbackFileCount?: number;
+    fallbackMembers?: ReadonlyArray<{
+      slug: string;
+      itemType: CatalogItemType;
+      title: string;
+      description: string;
+      runtime: CatalogItem["runtime"];
+      contentBody: string | null;
+      hasSkillFiles: boolean;
+    }>;
+  }): PluginSkillSummary[] {
+    if (params.storedSkills.length > 0) {
+      return params.storedSkills.map((skill) =>
+        PluginService.toPluginSkillSummary(skill, params.fileCountBySkillId.get(skill.id) ?? 0),
+      );
+    }
+
+    if (params.item.itemType === "bundle") {
+      const members = (params.fallbackMembers ?? []).filter(
+        (m) =>
+          m.itemType === "skill" ||
+          m.itemType === "guide" ||
+          Boolean(m.contentBody?.trim()) ||
+          m.hasSkillFiles,
+      );
+      return members
+        .sort((a, b) => {
+          const aGuide = a.itemType === "guide" ? 0 : 1;
+          const bGuide = b.itemType === "guide" ? 0 : 1;
+          if (aGuide !== bGuide) return aGuide - bGuide;
+          return a.slug.localeCompare(b.slug);
+        })
+        .map((m) => ({
+          slug: m.slug,
+          title: m.title,
+          description: m.description,
+          runtime: m.runtime,
+          deliveryHint: m.itemType === "guide" ? "agents_routed" : "skill",
+          descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
+            slug: m.slug,
+            title: m.title,
+            description: m.description,
+          }),
+          bodyTokenEstimate: TokenEstimatePolicy.estimateText(m.contentBody),
+          fileCount: m.hasSkillFiles ? 1 : 0,
+        }));
+    }
+
+    const hasSelfSkill =
+      (params.item.itemType === "app" ||
+        params.item.itemType === "skill" ||
+        params.item.itemType === "guide") &&
+      (Boolean(params.item.contentBody?.trim()) || params.hasSkillFiles);
+    if (!hasSelfSkill) {
+      return [];
+    }
+
+    return [
+      {
+        slug: params.item.slug,
+        title: params.item.title,
+        description: params.item.description,
+        runtime: params.item.runtime,
+        deliveryHint: params.item.itemType === "guide" ? "agents_routed" : "skill",
+        descriptionTokenEstimate: TokenEstimatePolicy.estimateSkillDescription({
+          slug: params.item.slug,
+          title: params.item.title,
+          description: params.item.description,
+        }),
+        bodyTokenEstimate: TokenEstimatePolicy.estimateText(params.item.contentBody),
+        fileCount: params.fallbackFileCount ?? (params.hasSkillFiles ? 1 : 0),
+      },
+    ];
+  }
+
+  private static resolvePackageMcpServers(params: {
+    item: CatalogItem;
+    manifest: AppManifest | null;
+    storedServers: ReadonlyArray<PluginMcpServer>;
+  }): PluginMcpServerSummary[] {
+    if (params.storedServers.length > 0) {
+      return params.storedServers.map((s) => PluginService.toPluginMcpServerSummary(s));
+    }
+    const mcpUrl = PluginService.resolveMcpUrl(params.item, params.manifest);
+    if (!mcpUrl || !/^https?:\/\//i.test(mcpUrl)) return [];
+    if (params.item.itemType === "mcp") {
+      const rawTransport =
+        typeof params.item.spec.transport === "string"
+          ? params.item.spec.transport.trim().toLowerCase()
+          : "http";
+      if (rawTransport === "stdio") return [];
+    }
+    return [
+      {
+        serverKey: "default",
+        title: params.item.title,
+        transport: PluginService.resolveMcpTransport(params.item),
+        mcpUrl,
+        headers: PluginService.resolveMcpHeaders(params.item) ?? {},
+        cachedToolCount: 0,
+        cachedToolsTokenEstimate: 0,
+        cachedTools: [],
+        toolsSyncedAt: null,
+      },
+    ];
+  }
+
+  private static computePackageStats(
+    skills: ReadonlyArray<PluginSkillSummary>,
+    mcpServers: ReadonlyArray<PluginMcpServerSummary>,
+  ): {
+    agentConnectable: boolean;
+    preloadTokenEstimate: number;
+    skillCount: number;
+    mcpToolCount: number;
+  } {
+    const agentCompatibleSkills = skills.filter((s) => s.runtime !== "workspace");
+    return {
+      agentConnectable: agentCompatibleSkills.length > 0 || mcpServers.length > 0,
+      preloadTokenEstimate:
+        agentCompatibleSkills.reduce((sum, s) => sum + s.descriptionTokenEstimate, 0) +
+        mcpServers.reduce((sum, m) => sum + m.cachedToolsTokenEstimate, 0),
+      skillCount: skills.length,
+      mcpToolCount: mcpServers.reduce((sum, m) => sum + m.cachedToolCount, 0),
+    };
+  }
+
   private static toSummaryView(
     item: CatalogItem,
     manifest: AppManifest | null,
@@ -1317,6 +2521,8 @@ export class PluginService {
     favorited: boolean,
     hasSkillFiles = false,
     memberCount = 0,
+    skills: PluginSkillSummary[] = [],
+    mcpServers: PluginMcpServerSummary[] = [],
   ): PluginSummaryView {
     const capabilities = PluginService.resolveCapabilities(item, manifest);
     const { installed, installStatus } = PluginService.resolveInstallState(
@@ -1331,8 +2537,10 @@ export class PluginService {
       item.itemType === "guide" ||
       capabilities.includes("skill") ||
       Boolean(item.contentBody?.trim()) ||
-      hasSkillFiles;
-    const hasMcp = capabilities.includes("mcp") || Boolean(mcpUrl);
+      hasSkillFiles ||
+      skills.length > 0;
+    const hasMcp = capabilities.includes("mcp") || Boolean(mcpUrl) || mcpServers.length > 0;
+    const stats = PluginService.computePackageStats(skills, mcpServers);
 
     return {
       id: item.id,
@@ -1351,6 +2559,12 @@ export class PluginService {
       capabilities,
       contextTokenEstimate: PluginService.resolveTokenEstimate(item),
       memberCount,
+      skills,
+      mcpServers,
+      agentConnectable: stats.agentConnectable,
+      preloadTokenEstimate: stats.preloadTokenEstimate,
+      skillCount: stats.skillCount,
+      mcpToolCount: stats.mcpToolCount,
       installed,
       installStatus,
       hasUi: capabilities.includes("ui") || Boolean(launchUrl),
@@ -1380,6 +2594,11 @@ export class PluginService {
     connectedAgents: PluginConnectedAgentSummary[] = [],
     creator: PluginCreatorSummary | null = null,
     skillFileItemIds: ReadonlySet<string> = new Set(),
+    packageData: PluginPackageDataMaps = {
+      skillsByItemId: new Map(),
+      fileCountBySkillId: new Map(),
+      mcpServersByItemId: new Map(),
+    },
   ): PluginDetailView {
     const files = detail?.files ?? [];
     const bundleMembers: PluginBundleMemberView[] = (detail?.bundleMembers ?? []).map(
@@ -1389,6 +2608,27 @@ export class PluginService {
       }),
     );
     const memberCount = item.itemType === "bundle" ? bundleMembers.length : 0;
+    const skills = PluginService.resolvePackageSkills({
+      item,
+      storedSkills: packageData.skillsByItemId.get(item.id) ?? [],
+      fileCountBySkillId: packageData.fileCountBySkillId,
+      hasSkillFiles: files.length > 0,
+      fallbackFileCount: files.length,
+      fallbackMembers: bundleMembers.map((m) => ({
+        slug: m.slug,
+        itemType: m.itemType,
+        title: m.title,
+        description: m.description,
+        runtime: m.runtime,
+        contentBody: null,
+        hasSkillFiles: m.hasSkillFiles,
+      })),
+    });
+    const mcpServers = PluginService.resolvePackageMcpServers({
+      item,
+      manifest,
+      storedServers: packageData.mcpServersByItemId.get(item.id) ?? [],
+    });
     const summary = PluginService.toSummaryView(
       item,
       manifest,
@@ -1396,6 +2636,8 @@ export class PluginService {
       favorited,
       files.length > 0,
       memberCount,
+      skills,
+      mcpServers,
     );
     const connectionSummary = PluginService.buildConnectionSummary(
       item,
@@ -1441,4 +2683,10 @@ export class PluginService {
       createdAt: item.createdAt.toISOString(),
     };
   }
+}
+
+interface PluginPackageDataMaps {
+  skillsByItemId: Map<string, PluginSkill[]>;
+  fileCountBySkillId: Map<string, number>;
+  mcpServersByItemId: Map<string, PluginMcpServer[]>;
 }

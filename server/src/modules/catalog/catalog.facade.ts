@@ -20,6 +20,53 @@ export type SkillTier = "core" | "domain" | "product";
 export type ContextBindingMode = "tracked" | "frozen";
 export type ContextDriftStatus = "up_to_date" | "outdated" | "drifted" | "frozen";
 export type CatalogProposalStatus = "pending" | "approved" | "rejected";
+export type PluginSkillDeliveryHint = "skill" | "agents_routed";
+export type PluginMcpTransport = "http" | "sse";
+
+export interface CachedMcpToolSummary {
+  name: string;
+  description: string;
+  tokenEstimate: number;
+}
+
+export interface PluginSkillSummary {
+  slug: string;
+  title: string;
+  description: string;
+  runtime: CatalogRuntime;
+  deliveryHint: PluginSkillDeliveryHint;
+  descriptionTokenEstimate: number;
+  bodyTokenEstimate: number;
+  fileCount: number;
+}
+
+export interface PluginSkillDetail extends PluginSkillSummary {
+  pluginSlug: string;
+  pluginCanonicalKey: string;
+  contentBody: string;
+  contentHash: string;
+  files: CatalogSkillFileSummary[];
+  updatedAt: string;
+}
+
+export interface PluginMcpServerSummary {
+  serverKey: string;
+  title: string;
+  transport: PluginMcpTransport;
+  mcpUrl: string;
+  headers: Record<string, string>;
+  cachedToolCount: number;
+  cachedToolsTokenEstimate: number;
+  cachedTools: CachedMcpToolSummary[];
+  toolsSyncedAt: string | null;
+}
+
+export interface PluginMcpToolsCacheSnapshot {
+  toolCount: number;
+  toolsTokenEstimate: number;
+  tools: CachedMcpToolSummary[];
+  syncedAt: Date;
+}
 
 export interface CatalogItemSummary {
   id: string;
@@ -222,6 +269,9 @@ export interface ResolvedPluginInfo {
   hasSkill?: boolean;
   contentBody?: string | null;
   skillFileCount?: number;
+  skills?: PluginSkillSummary[];
+  mcpServers?: PluginMcpServerSummary[];
+  agentConnectable?: boolean;
   installed: boolean;
 }
 
@@ -241,6 +291,22 @@ export interface CatalogFacade {
     principal: AuthPrincipal,
     itemType?: CatalogItemType,
   ): Promise<CatalogSkillFileDetail | null>;
+  getPluginSkillDetail(
+    pluginSlug: string,
+    skillSlug: string,
+    principal: AuthPrincipal,
+  ): Promise<PluginSkillDetail | null>;
+  getPluginSkillFile(
+    pluginSlug: string,
+    skillSlug: string,
+    relPath: string,
+    principal: AuthPrincipal,
+  ): Promise<CatalogSkillFileDetail | null>;
+  updatePluginMcpToolsCache(
+    pluginItemId: string,
+    serverKey: string,
+    snapshot: PluginMcpToolsCacheSnapshot,
+  ): Promise<PluginMcpServerSummary | null>;
   getMcpByKey(canonicalKey: string, principal: AuthPrincipal): Promise<CatalogItemDetail | null>;
   listApprovedMcps(principal: AuthPrincipal): Promise<CatalogItemDetail[]>;
   listBundles(principal: AuthPrincipal): Promise<CatalogItemSummary[]>;

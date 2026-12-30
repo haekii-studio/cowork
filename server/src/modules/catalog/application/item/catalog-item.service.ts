@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { scanSecretsInText } from "../../../../shared/domain/secret-scanner";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -21,6 +21,12 @@ import {
   type EntityRefInput,
   type SkillFileInput,
 } from "../../domain/item/catalog-item.repository";
+import { PluginMcpServer } from "../../domain/item/plugin-mcp-server";
+import {
+  PLUGIN_PACKAGE_REPOSITORY_TOKEN,
+  type PluginPackageRepository,
+} from "../../domain/item/plugin-package.repository";
+import { PluginSkill } from "../../domain/item/plugin-skill";
 import { lintSkillContent, validateMcpSpec } from "../../domain/item/skill-governance.policy";
 import {
   ARTIFACT_BLOB_STORAGE_TOKEN,
@@ -48,6 +54,9 @@ export class CatalogItemService {
     @Inject(ONTOLOGY_FACADE_TOKEN) private readonly ontologyFacade: OntologyFacade,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional()
+    @Inject(PLUGIN_PACKAGE_REPOSITORY_TOKEN)
+    private readonly packageRepo?: PluginPackageRepository,
   ) {}
 
   search(
@@ -179,6 +188,7 @@ export class CatalogItemService {
       await this.itemRepo.save(item);
       await this.itemRepo.replaceSkillFiles(item.id, skillFiles, now);
       await this.itemRepo.replaceEntityRefs(item.id, refs, now);
+      await this.syncPackageRecords(item, skillFiles, now);
 
       if (input.itemType === "bundle" && input.bundleMemberKeys) {
         await this.syncBundleMembers(item.id, input.bundleMemberKeys);
@@ -244,6 +254,7 @@ export class CatalogItemService {
       if (patch.files !== undefined) {
         await this.itemRepo.replaceSkillFiles(current.id, skillFiles, now);
       }
+      await this.syncPackageRecords(current, patch.files !== undefined ? skillFiles : undefined, now);
       if (patch.refs !== undefined || patch.spec !== undefined) {
         await this.itemRepo.replaceEntityRefs(current.id, refs, now);
       }
@@ -396,6 +407,85 @@ export class CatalogItemService {
     }
 
     return { warnings, refs: dedupedRefs, skillFiles };
+  }
+
+  private async syncPackageRecords(
+    item: CatalogItem,
+    files: ReadonlyArray<SkillFileInput> | undefined,
+    now: Date,
+  ): Promise<void> {
+    if (!this.packageRepo) return;
+
+    if (item.itemType === "skill" || item.itemType === "guide" || item.itemType === "app") {
+      const body = item.contentBody ?? "";
+      const existing = await this.packageRepo.findSkill(item.id, item.slug);
+      const hasFiles = files !== undefined && files.length > 0;
+      if (existing || body.trim() || hasFiles) {
+        const deliveryHint = item.itemType === "guide" ? "agents_routed" : "skill";
+        let skill: PluginSkill;
+        if (existing) {
+          existing.update(
+            {
+              title: item.title,
+              description: item.description,
+              runtime: item.runtime,
+              deliveryHint,
+              contentBody: body,
+            },
+            now,
+          );
+          skill = existing;
+        } else {
+          skill = PluginSkill.create({
+            id: crypto.randomUUID(),
+            pluginItemId: item.id,
+            slug: item.slug,
+            title: item.title,
+            description: item.description,
+            runtime: item.runtime,
+            deliveryHint,
+            contentBody: body,
+            sortOrder: 0,
+            now,
+          });
+        }
+        await this.packageRepo.saveSkill(skill);
+        if (files !== undefined) {
+          await this.packageRepo.replaceSkillFiles(skill.id, files, now);
+        }
+      }
+    }
+
+    if (item.itemType === "mcp" && typeof item.spec.url === "string") {
+      const mcpUrl = item.spec.url.trim();
+      const rawTransport =
+        typeof item.spec.transport === "string" ? item.spec.transport.trim().toLowerCase() : "http";
+      if (mcpUrl && /^https?:\/\//i.test(mcpUrl) && (rawTransport === "http" || rawTransport === "sse")) {
+        const headers: Record<string, string> = {};
+        if (item.spec.headers && typeof item.spec.headers === "object" && !Array.isArray(item.spec.headers)) {
+          for (const [k, v] of Object.entries(item.spec.headers as Record<string, unknown>)) {
+            if (typeof v === "string" && k.trim()) headers[k] = v;
+          }
+        }
+        const existing = await this.packageRepo.findMcpServer(item.id, "default");
+        if (existing) {
+          existing.updateConfig({ title: item.title, transport: rawTransport, mcpUrl, headers }, now);
+          await this.packageRepo.saveMcpServer(existing);
+        } else {
+          const created = PluginMcpServer.create({
+            id: crypto.randomUUID(),
+            pluginItemId: item.id,
+            serverKey: "default",
+            title: item.title,
+            transport: rawTransport,
+            mcpUrl,
+            headers,
+            now,
+          });
+          await this.packageRepo.saveMcpServer(created);
+        }
+      }
+    }
   }
 
   private async syncBundleMembers(
