@@ -5711,12 +5711,12 @@
   max-height: 280px;
 }
 
-/* 이미지 묶음 전체 ZIP 다운로드 행 */
-.cowork-att-archive {
+/* 이미지 묶음 전체 저장 행 */
+.cowork-att-save-all {
   max-width: 460px;
 }
 
-.cowork-att-archive .cowork-att-row {
+.cowork-att-save-all .cowork-att-row {
   width: 100%;
   border: 0;
   font: inherit;
@@ -5724,7 +5724,7 @@
   cursor: pointer;
 }
 
-.cowork-att-archive .cowork-att-row[aria-disabled="true"] {
+.cowork-att-save-all .cowork-att-row[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -5810,11 +5810,11 @@
 }
 
 /* 진행 표시로 바뀌어도 캡슐 폭이 흔들리지 않게 한다. */
-.cowork-lightbox-archive-btn {
+.cowork-lightbox-save-all {
   min-width: 80px;
 }
 
-.cowork-lightbox-archive-btn[aria-disabled="true"] {
+.cowork-lightbox-save-all[aria-disabled="true"] {
   cursor: default;
 }
 
