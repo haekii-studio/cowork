@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { keepPreviousData, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Badge,
   Button,
   DatePicker,
+  LoadMore,
+  Pagination,
   Select,
   Spinner,
   Table,
@@ -50,6 +52,9 @@ import { useTableColumnResize } from "@/shared/ui/use-table-column-resize";
 
 type KnowledgeTab = "items" | "history";
 
+const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
+const MOBILE_BATCH_SIZE = 25;
+
 export const Route = createFileRoute("/_app/knowledge")({
   component: KnowledgeBasePage,
 });
@@ -81,6 +86,7 @@ function KnowledgeBasePage() {
   });
   const [supersedeSource, setSupersedeSource] = useState<OntologyEntityDetail | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<OntologyEntityDetail | null>(null);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   const debouncedSearch = useDebouncedValue(search, 250);
   const itemsTableScrollRef = useTableColumnResize<HTMLDivElement>(!isMobile && tab === "items");
@@ -94,7 +100,7 @@ function KnowledgeBasePage() {
   }, [branding.name, setTopbarMeta]);
 
   const filterParams = useMemo(() => buildFilterQueryParams(itemFilter), [itemFilter]);
-  const listParams = useMemo(
+  const baseFilterParams = useMemo(
     () => ({
       q: debouncedSearch.trim() || undefined,
       domainGroup: domainFilter === "all" ? undefined : domainFilter,
@@ -102,9 +108,33 @@ function KnowledgeBasePage() {
       asOf: asOfDate || undefined,
       validity: filterParams.validity,
       status: filterParams.status,
-      size: 60,
     }),
     [asOfDate, debouncedSearch, domainFilter, filterParams, pinnedOnly],
+  );
+
+  const filterKey = useMemo(
+    () => JSON.stringify({ ...baseFilterParams, pageSize }),
+    [baseFilterParams, pageSize],
+  );
+  const [paginationState, setPaginationState] = useState<{
+    filterKey: string;
+    cursorStack: Array<string | undefined>;
+  }>({
+    filterKey,
+    cursorStack: [undefined],
+  });
+  const activeCursorStack =
+    paginationState.filterKey === filterKey ? paginationState.cursorStack : [undefined];
+  const currentPage = activeCursorStack.length;
+  const currentCursor = activeCursorStack[activeCursorStack.length - 1];
+
+  const desktopListParams = useMemo(
+    () => ({
+      ...baseFilterParams,
+      cursor: currentCursor,
+      size: pageSize,
+    }),
+    [baseFilterParams, currentCursor, pageSize],
   );
 
   const statsQuery = useQuery({
@@ -114,10 +144,23 @@ function KnowledgeBasePage() {
   });
 
   const listQuery = useQuery({
-    queryKey: knowledgeQueryKeys.list(listParams),
-    queryFn: () => coworkApi.ontology.list(listParams),
+    queryKey: knowledgeQueryKeys.list(desktopListParams),
+    queryFn: () => coworkApi.ontology.list(desktopListParams),
     placeholderData: keepPreviousData,
-    enabled: tab === "items",
+    enabled: !isMobile && tab === "items",
+  });
+
+  const mobileListQuery = useInfiniteQuery({
+    queryKey: [...knowledgeQueryKeys.list({ ...baseFilterParams, size: MOBILE_BATCH_SIZE }), "infinite"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      coworkApi.ontology.list({
+        ...baseFilterParams,
+        cursor: pageParam,
+        size: MOBILE_BATCH_SIZE,
+      }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: isMobile && tab === "items",
   });
 
   const pinnedSummaryQuery = useQuery({
@@ -285,7 +328,12 @@ function KnowledgeBasePage() {
     rollbackMutation.isPending ||
     deleteMutation.isPending;
 
-  const items = listQuery.data?.items ?? [];
+  const desktopItems = listQuery.data?.items ?? [];
+  const mobileItems = useMemo(
+    () => mobileListQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [mobileListQuery.data],
+  );
+  const items = isMobile ? mobileItems : desktopItems;
   const stats = statsQuery.data;
   const pinnedSummary = pinnedSummaryQuery.data;
   const reviewReport = reviewQuery.data;
@@ -311,6 +359,44 @@ function KnowledgeBasePage() {
   };
 
   const hasSearchFilter = Boolean(search.trim() || domainFilter !== "all" || pinnedOnly || asOfDate);
+
+  const unfilteredTotalCount = useMemo(() => {
+    if (hasSearchFilter || !stats) return undefined;
+    if (itemFilter === "needs-review") return stats.byStatus["needs-review"];
+    if (itemFilter === "scheduled") return stats.byValidity?.scheduled;
+    if (itemFilter === "expired") return stats.byValidity?.expired;
+    return stats.byValidity?.active;
+  }, [hasSearchFilter, itemFilter, stats]);
+
+  const desktopRangeStart = desktopItems.length > 0 ? (currentPage - 1) * pageSize + 1 : 0;
+  const desktopRangeEnd = desktopRangeStart > 0 ? desktopRangeStart + desktopItems.length - 1 : 0;
+  const desktopPaginationSummary =
+    desktopItems.length === 0
+      ? "0건"
+      : typeof unfilteredTotalCount === "number"
+        ? `${desktopRangeStart}–${desktopRangeEnd} / 전체 ${unfilteredTotalCount.toLocaleString("ko-KR")}건`
+        : `${desktopRangeStart}–${desktopRangeEnd}건 표시 중`;
+
+  const handlePreviousPage = () => {
+    if (activeCursorStack.length <= 1) return;
+    setPaginationState({
+      filterKey,
+      cursorStack: activeCursorStack.slice(0, -1),
+    });
+  };
+
+  const handleNextPage = () => {
+    const nextCursor = listQuery.data?.nextCursor;
+    if (!nextCursor) return;
+    setPaginationState({
+      filterKey,
+      cursorStack: [...activeCursorStack, nextCursor],
+    });
+  };
+
+  const handlePageSizeChange = (nextSize: number) => {
+    setPageSize(nextSize);
+  };
 
   const openEditFromRow = async (item: OntologyEntitySummary) => {
     try {
@@ -387,7 +473,7 @@ function KnowledgeBasePage() {
 
   const renderStatusBadge = (status: OntologyEntitySummary["status"]) => (
     <Badge
-      color={status === "verified" ? "success" : status === "inferred" ? "brand" : "warning"}
+      color={status === "verified" ? "success" : status === "inferred" ? "info" : "warning"}
       variant="filled"
       size="xs"
     >
@@ -504,7 +590,7 @@ function KnowledgeBasePage() {
           </div>
 
           {tab === "items" ? (
-            listQuery.isLoading ? (
+            mobileListQuery.isLoading ? (
               <div className="py-16 flex justify-center">
                 <Spinner size="s" label="지식베이스 불러오는 중" />
               </div>
@@ -570,6 +656,19 @@ function KnowledgeBasePage() {
                     </div>
                   );
                 })}
+                <div className="px-5 pt-4 pb-6">
+                  <LoadMore
+                    size="m"
+                    align="stretch"
+                    hasMore={Boolean(mobileListQuery.hasNextPage)}
+                    loading={mobileListQuery.isFetchingNextPage}
+                    loadedCount={mobileItems.length}
+                    totalCount={unfilteredTotalCount}
+                    batchSize={MOBILE_BATCH_SIZE}
+                    endLabel="모든 항목을 불러왔어요"
+                    onLoadMore={() => void mobileListQuery.fetchNextPage()}
+                  />
+                </div>
               </div>
             )
           ) : historyQuery.isLoading ? (
@@ -934,6 +1033,7 @@ function KnowledgeBasePage() {
                 }
               />
             ) : (
+              <>
               <div ref={itemsTableScrollRef}>
               <Table
                 className="cowork-table"
@@ -946,10 +1046,10 @@ function KnowledgeBasePage() {
                   <tr>
                     <th>항목</th>
                     <th className="w-[74px]">유형</th>
-                    <th className="w-[84px]">상태</th>
+                    <th className="w-[88px]">상태</th>
                     <th className="w-[118px] hidden xl:table-cell">유효 기간</th>
                     <th className="w-[76px] hidden lg:table-cell">수정</th>
-                    <th className="w-[112px] text-right">작업</th>
+                    <th className="w-[156px] text-right">작업</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1021,14 +1121,15 @@ function KnowledgeBasePage() {
                             {formatRelativeDate(item.updatedAt)}
                           </span>
                         </td>
-                        <td className="text-right whitespace-nowrap">
+                        <td className="w-[156px] text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1">
                             {canWrite && item.status !== "verified" ? (
                               <Button
                                 type="button"
-                                variant="filled"
-                                color="success"
+                                variant="outlined"
+                                color="neutral"
                                 size="xs"
+                                className="whitespace-nowrap shrink-0"
                                 disabled={busy}
                                 onClick={() => approveMutation.mutate(item.entityKey)}
                               >
@@ -1078,6 +1179,22 @@ function KnowledgeBasePage() {
                 </tbody>
               </Table>
               </div>
+              <Pagination
+                mode="cursor"
+                size="m"
+                border="top"
+                pageSize={pageSize}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
+                loadedCount={desktopItems.length}
+                hasPrevious={activeCursorStack.length > 1}
+                hasNext={Boolean(listQuery.data?.nextCursor)}
+                disabled={listQuery.isFetching}
+                summary={desktopPaginationSummary}
+                onPrevious={handlePreviousPage}
+                onNext={handleNextPage}
+                onPageSizeChange={handlePageSizeChange}
+              />
+              </>
             )}
           </>
         ) : historyQuery.isLoading ? (
