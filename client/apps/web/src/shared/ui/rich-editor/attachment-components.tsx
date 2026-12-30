@@ -440,23 +440,23 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
             {/* 양 끝에서도 키보드 초점을 잃지 않도록 disabled 대신 aria-disabled를 씁니다. */}
             <button
               type="button"
-              className="cowork-lightbox-nav"
+              className="cowork-liquid-glass-btn cowork-lightbox-nav"
               data-side="prev"
               aria-label="이전 이미지"
               aria-disabled={index === 0}
               onClick={() => goTo(index - 1)}
             >
-              <Icon name="chevron-left" size={20} />
+              <Icon name="chevron-left" size={17} />
             </button>
             <button
               type="button"
-              className="cowork-lightbox-nav"
+              className="cowork-liquid-glass-btn cowork-lightbox-nav"
               data-side="next"
               aria-label="다음 이미지"
               aria-disabled={index === images.length - 1}
               onClick={() => goTo(index + 1)}
             >
-              <Icon name="chevron-right" size={20} />
+              <Icon name="chevron-right" size={17} />
             </button>
           </>
         ) : null}
