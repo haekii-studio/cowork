@@ -116,9 +116,9 @@ export function KnowledgeDetailDialog({
           <Button
             type="button"
             variant="plain"
-            size="s"
+            size="m"
             aria-label="닫기"
-            className="w-8 h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+            className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
             onClick={onClose}
           >
             <Icon name="close" size={16} />

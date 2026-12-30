@@ -162,10 +162,10 @@ export function CalendarEventDetailDialog({
 
           <Button
             variant="plain"
-            size="xs"
+            size="m"
             aria-label="닫기"
             onClick={handleClose}
-            className="!w-8 !h-8 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+            className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           >
             <Icon name="close" size={15} />
           </Button>

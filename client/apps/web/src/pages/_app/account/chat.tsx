@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
+import { Button, SegmentedControl, useToast } from "@haekii-studio/ui-react";
 import {
   extractChatPrefs,
   useMyPreferencesQuery,
@@ -246,13 +246,14 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
                     {grant.scopeLabel} · {grant.grantedDate} 허용
                   </span>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="outlined"
+                  color="danger"
                   onClick={() => revokeToolGrant(grant.id, grant.toolName)}
-                  className="cowork-btn-secondary h-8 px-3 text-danger shrink-0"
+                  className="shrink-0"
                 >
                   철회
-                </button>
+                </Button>
               </div>
             ))}
           </div>

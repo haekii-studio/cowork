@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SegmentedControl, useToast } from "@haekii-studio/ui-react";
+import { Button, SegmentedControl, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   generateBrandingIconPack,
@@ -400,16 +400,15 @@ function AdminBrandingPage() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="outlined"
+              start={<Icon name="upload" size={15} />}
               onClick={() => fileInputRef.current?.click()}
-              className="cowork-btn-secondary h-9 px-3.5"
             >
-              <Icon name="upload" size={15} />
-              <span>로고 변경</span>
-            </button>
-            <button
-              type="button"
+              로고 변경
+            </Button>
+            <Button
+              variant="plain"
               disabled={(!branding.hasCustomLogo && !selectedFile) || resetLogoMutation.isPending}
               onClick={() => {
                 if (selectedFile && !branding.hasCustomLogo) {
@@ -420,10 +419,9 @@ function AdminBrandingPage() {
                 }
                 resetLogoMutation.mutate();
               }}
-              className="inline-flex items-center h-9 px-2.5 rounded-field text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               기본 복원
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -519,13 +517,12 @@ function AdminBrandingPage() {
               {name.length} / 40
             </span>
           </div>
-          <input
+          <TextField
             id="ws-name"
             type="text"
             maxLength={40}
             value={name}
             onChange={(e) => setNameDraft(e.target.value)}
-            className="cowork-input"
           />
         </div>
 
@@ -538,13 +535,12 @@ function AdminBrandingPage() {
               {tagline.length} / 120
             </span>
           </div>
-          <input
+          <TextField
             id="ws-tagline"
             type="text"
             maxLength={120}
             value={tagline}
             onChange={(e) => setTaglineDraft(e.target.value)}
-            className="cowork-input"
           />
           <span className="text-[12px] leading-4 text-quiet">
             로그인 화면과 브라우저 탭 부제로 표시돼요.
@@ -589,7 +585,7 @@ function AdminBrandingPage() {
                 );
               })}
             </div>
-            <input
+            <TextField
               type="text"
               maxLength={7}
               value={themeInputVal}
@@ -601,7 +597,7 @@ function AdminBrandingPage() {
                   setThemeColorDraft(val);
                 }
               }}
-              className="cowork-input !w-[100px] md:!w-[92px] !h-10 md:!h-9 !px-2.5 font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),12.5px)]"
+              className="!w-[100px] md:!w-[92px] font-mono"
             />
           </div>
         </div>

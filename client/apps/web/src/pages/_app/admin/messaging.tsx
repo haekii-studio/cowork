@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Select, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -330,7 +330,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[13px] text-quiet">$</span>
-              <input
+              <TextField
                 type="number"
                 min={10}
                 max={10000}
@@ -341,7 +341,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
                     monthlyBudgetUsd: Math.max(10, Number(e.target.value) || 0),
                   }))
                 }
-                className="cowork-input !h-10 md:!h-9 w-[120px] md:w-[110px] font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+                className="!w-[120px] md:!w-[110px] font-mono"
                 aria-label="월간 토큰 예산 상한 (달러)"
               />
               <span className="text-[12.5px] text-quiet">/ 월</span>

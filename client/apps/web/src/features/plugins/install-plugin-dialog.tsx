@@ -267,9 +267,9 @@ export function InstallPluginDialog({
             </div>
             <Button
               variant="plain"
-              size="xs"
+              size="s"
               aria-label="창 닫기"
-              className="!w-7 !h-7 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+              className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
               onClick={resetAndClose}
             >
               <Icon name="close" size={15} />

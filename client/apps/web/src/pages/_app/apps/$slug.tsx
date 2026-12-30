@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Spinner } from "@haekii-studio/ui-react";
+import { Button, Spinner } from "@haekii-studio/ui-react";
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import {
   buildAppIframeAllow,
@@ -279,9 +279,9 @@ function ExternalAppFullbleedPage() {
               title="외부 제품을 불러오지 못했어요"
               description="제품이 등록되어 있는지, 접근 권한이 있는지 확인해 주세요."
               actions={
-                <Link to="/plugins" className="cowork-btn-secondary">
+                <Button variant="outlined" render={<Link to="/plugins" />}>
                   플러그인 목록으로 이동
-                </Link>
+                </Button>
               }
             />
           </div>

@@ -247,119 +247,6 @@
   }
 }
 
-/* v2 기본 입력/선택 스타일(3단계 명암: #FAFAFA 편집 · #FFFFFF 보조 버튼 · #F4F4F5 읽기 전용/비활성) */
-.cowork-input,
-.cowork-select {
-  width: 100%;
-  height: calc(2.5rem * var(--hkui-sys-scale-field, 1));
-  padding: 0 12px;
-  border-radius: var(--hkui-sys-radius-field);
-  border: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 85%, transparent);
-  background-color: light-dark(#fafafa, #1c1e24);
-  color: var(--hkui-sys-color-text-normal);
-  font: inherit;
-  font-size: max(var(--hkui-sys-font-size-input-min, 0px), 14px);
-  line-height: 1.5;
-  transition:
-    background-color 150ms ease-out,
-    border-color 150ms ease-out,
-    box-shadow 150ms ease-out;
-}
-
-@media (max-width: 767px) {
-  .cowork-input,
-  .cowork-select {
-    font-size: max(var(--hkui-sys-font-size-input-min, 1rem), 16px);
-  }
-}
-
-.cowork-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-inline-end: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.5 6.25L8 9.75L11.5 6.25' stroke='%2380808a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 11px center;
-  background-size: 15px 15px;
-}
-
-.cowork-input::placeholder {
-  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 70%, transparent);
-}
-
-.cowork-input:hover:not(:disabled):not(:read-only),
-.cowork-select:hover:not(:disabled) {
-  border-color: light-dark(#d1d1d6, #4a4f5c);
-}
-
-.cowork-input:focus:not(:disabled):not(:read-only),
-.cowork-select:focus:not(:disabled) {
-  outline: none;
-  background-color: var(--hkui-sys-color-surface-default);
-  border-color: color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 70%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--hkui-sys-color-brand-fill-loud) 22%, transparent);
-}
-
-.cowork-input:read-only {
-  background-color: var(--hkui-sys-color-surface-lowered);
-  border-color: transparent;
-}
-
-.cowork-input:disabled,
-.cowork-select:disabled {
-  background-color: var(--hkui-sys-color-surface-lowered);
-  border-style: dashed;
-  border-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 85%, transparent);
-  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 58%, transparent);
-  cursor: not-allowed;
-}
-
-.cowork-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: calc(2.25rem * var(--hkui-sys-scale-field, 1));
-  padding: 0 14px;
-  border-radius: var(--hkui-sys-radius-field);
-  border: 1px solid light-dark(#dfdfe4, #3b3f4a);
-  background-color: var(--hkui-sys-color-surface-default);
-  color: var(--hkui-sys-color-text-normal);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out;
-}
-
-@media (pointer: coarse) and (not (any-pointer: fine)) {
-  .cowork-btn-secondary {
-    font-size: 13px;
-  }
-}
-
-.cowork-btn-secondary:hover:not(:disabled) {
-  background-image: linear-gradient(var(--hkui-sys-color-surface-hover), var(--hkui-sys-color-surface-hover));
-  border-color: color-mix(in oklab, light-dark(#dfdfe4, #3b3f4a), var(--hkui-sys-color-text-normal) 20%);
-}
-
-.cowork-btn-secondary:active:not(:disabled) {
-  background-image: linear-gradient(var(--hkui-sys-color-surface-active), var(--hkui-sys-color-surface-active));
-}
-
-.cowork-btn-secondary:focus-visible {
-  outline: 2px solid var(--hkui-sys-color-brand-fill-loud);
-  outline-offset: 2px;
-}
-
-.cowork-btn-secondary:disabled {
-  background-color: var(--hkui-sys-color-surface-lowered);
-  border-color: color-mix(in oklch, var(--hkui-sys-color-surface-border) 65%, transparent);
-  color: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 65%, transparent);
-  cursor: not-allowed;
-}
-
 /* 3단계 재질 접근성 폴백 */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .cowork-liquid-glass-btn,
@@ -2458,7 +2345,6 @@ html[data-hkui-depth],
 
 /* 소형 베벨/강조 요소 (하단 프로필 독은 제외) */
 :is(
-  .cowork-btn-secondary:not(:disabled),
   .cowork-rich-mode-btn[data-active],
   .cowork-studio-bot-item[data-active],
   .cowork-att-thumb-remove

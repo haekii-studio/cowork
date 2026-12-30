@@ -188,7 +188,7 @@ function BuilderPluginsPage() {
                         size="xs"
                         aria-label="검색어 지우기"
                         onClick={() => setQueryInput("")}
-                        className="!w-6 !h-6 !rounded-full"
+                        className="!rounded-full"
                       >
                         <Icon name="close" size={12} />
                       </Button>
@@ -336,11 +336,11 @@ function BuilderPluginsPage() {
                       {isAdmin && hasGitSource ? (
                         <Button
                           variant="plain"
-                          size="xs"
+                          size="s"
                           loading={syncingThis}
                           aria-label={`${plugin.title} 지금 동기화`}
                           title="지금 동기화"
-                          className="!w-7 !h-7 !p-0 text-quiet hover:text-normal"
+                          className="text-quiet hover:text-normal"
                           onClick={() => syncMutation.mutate(plugin)}
                         >
                           <Icon name="refresh" size={14} />
@@ -350,12 +350,12 @@ function BuilderPluginsPage() {
                       <div className="relative" data-builder-row-menu="">
                         <Button
                           variant="plain"
-                          size="xs"
+                          size="s"
                           aria-label={`${plugin.title} 메뉴`}
                           aria-haspopup="menu"
                           aria-expanded={menuOpen}
                           onClick={() => setOpenMenuKey(menuOpen ? null : rowKey)}
-                          className="!w-7 !h-7 !p-0 text-quiet hover:text-normal"
+                          className="text-quiet hover:text-normal"
                         >
                           <Icon name="menu-dots-vertical" variant="solid" size={15} />
                         </Button>

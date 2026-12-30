@@ -107,9 +107,9 @@ export function CalendarMobileView({
           <div className="flex items-center gap-0.5 min-w-0">
             <Button
               variant="plain"
-              size="xs"
+              size="s"
               aria-label="이전 달"
-              className="!w-7 !h-7 !p-0 text-quiet shrink-0"
+              className="text-quiet shrink-0"
               onClick={onPrevMonth}
             >
               <Icon name="chevron-left" size={16} />
@@ -123,9 +123,9 @@ export function CalendarMobileView({
             </button>
             <Button
               variant="plain"
-              size="xs"
+              size="s"
               aria-label="다음 달"
-              className="!w-7 !h-7 !p-0 text-quiet shrink-0"
+              className="text-quiet shrink-0"
               onClick={onNextMonth}
             >
               <Icon name="chevron-right" size={16} />
@@ -292,9 +292,9 @@ export function CalendarMobileView({
                     {deepLink ? (
                       <Button
                         variant="plain"
-                        size="xs"
+                        size="m"
                         aria-label="관련 앱 열기"
-                        className="!w-8 !h-8 !p-0 text-quiet shrink-0"
+                        className="text-quiet shrink-0"
                         onClick={() => {
                           if (deepLink.kind === "app") {
                             void navigate({
@@ -332,10 +332,10 @@ export function CalendarMobileView({
             <h2 className="m-0 text-[18px] font-semibold text-normal">레이어 · 보기 설정</h2>
             <Button
               variant="plain"
-              size="xs"
+              size="m"
               aria-label="닫기"
               onClick={() => setLayerSheetOpen(false)}
-              className="!w-8 !h-8 !p-0 rounded-selector bg-surface-lowered text-quiet"
+              className="rounded-selector bg-surface-lowered text-quiet"
             >
               <Icon name="close" size={16} />
             </Button>
@@ -370,9 +370,9 @@ export function CalendarMobileView({
                         {canEditCalendar ? (
                           <Button
                             variant="plain"
-                            size="xs"
+                            size="s"
                             aria-label={`${cal.name} 설정`}
-                            className="!w-7 !h-7 !p-0 text-quiet hover:text-normal shrink-0"
+                            className="text-quiet hover:text-normal shrink-0"
                             onClick={() => {
                               setLayerSheetOpen(false);
                               onOpenEditCalendar(cal);

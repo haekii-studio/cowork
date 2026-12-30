@@ -133,10 +133,10 @@ function AccountDisplayPage() {
           aria-label="재질 및 입체감 미리보기"
         >
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="accent" size="s">
+            <Button variant="accent" size="m">
               주요 버튼
             </Button>
-            <Button variant="outlined" size="s">
+            <Button variant="outlined" size="m">
               보조 버튼
             </Button>
             <div className="cowork-liquid-glass-capsule px-2.5 gap-1.5">

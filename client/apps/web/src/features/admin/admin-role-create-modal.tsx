@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RadioGroup, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Button, RadioGroup, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PermissionKey, RoleView } from "@/shared/api/types";
@@ -140,14 +140,15 @@ export function AdminRoleCreateModal({
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
             새 역할 만들기
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="plain"
+            size="m"
             aria-label="닫기"
             onClick={onClose}
-            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+            className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           >
             <Icon name="close" size={16} />
-          </button>
+          </Button>
         </header>
       )}
 
@@ -175,19 +176,18 @@ export function AdminRoleCreateModal({
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-normal">역할 이름</span>
-          <input
+          <TextField
             type="text"
             value={name}
             onChange={(e) => handleNameChange(e.target.value)}
             placeholder="예: 프로젝트 매니저"
-            className="cowork-input h-11 md:h-10"
             autoFocus={!isMobile}
           />
         </label>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-normal">슬러그</span>
-          <input
+          <TextField
             type="text"
             value={slug}
             onChange={(e) => {
@@ -195,7 +195,7 @@ export function AdminRoleCreateModal({
               setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
             }}
             placeholder="project-manager"
-            className="cowork-input h-11 md:h-10 font-mono text-[13px]"
+            className="font-mono"
           />
         </label>
 
@@ -237,16 +237,18 @@ export function AdminRoleCreateModal({
             : "px-0 pt-3 pb-0 border-t border-surface/80 flex items-center justify-end gap-2"
         }
       >
-        <button type="button" onClick={onClose} className="cowork-btn-secondary h-11 md:h-9 px-4">
+        <Button variant="outlined" onClick={onClose}>
           취소
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
+          variant="accent"
+          color="brand"
           disabled={createMutation.isPending}
-          className="flex-1 md:flex-none inline-flex items-center justify-center h-11 md:h-9 px-4 rounded-field bg-brand text-brand-on-loud text-[13px] font-medium hover:opacity-90 disabled:opacity-55 transition-opacity"
+          className="flex-1 md:flex-none"
         >
           {createMutation.isPending ? "만드는 중..." : "역할 만들기"}
-        </button>
+        </Button>
       </footer>
     </form>
   );

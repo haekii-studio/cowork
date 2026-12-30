@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Callout, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -123,9 +123,9 @@ function InviteAcceptPage() {
                 : "만료되었거나 유효하지 않은 초대 링크예요."}
             </p>
           </Callout>
-          <Link to="/login" className="cowork-btn-secondary h-11 w-full text-[14px]">
+          <Button variant="outlined" size="l" className="w-full" render={<Link to="/login" />}>
             로그인 화면으로 이동
-          </Link>
+          </Button>
         </div>
       ) : (
         <form className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(e)}>
@@ -144,9 +144,9 @@ function InviteAcceptPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium text-normal">이름</span>
-            <input
+            <TextField
               type="text"
-              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+              size="l"
               placeholder="예: 이서연"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -156,12 +156,12 @@ function InviteAcceptPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium text-normal">비밀번호</span>
-            <input
+            <TextField
               type="password"
               minLength={PASSWORD_MIN_LENGTH}
               maxLength={PASSWORD_MAX_LENGTH}
               autoComplete="new-password"
-              className="cowork-input h-12 md:h-11 px-4 md:px-3.5"
+              size="l"
               placeholder={PASSWORD_PLACEHOLDER}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -170,13 +170,16 @@ function InviteAcceptPage() {
           </label>
 
           <div className="flex flex-col gap-3 pt-1">
-            <button
+            <Button
               type="submit"
+              variant="accent"
+              color="brand"
+              size="l"
               disabled={submitting}
-              className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="w-full"
             >
               {submitting ? "가입하는 중..." : "계정 만들고 시작하기"}
-            </button>
+            </Button>
 
             <p className="text-[12px] text-quiet text-center break-keep">
               이미 계정이 있나요?{" "}

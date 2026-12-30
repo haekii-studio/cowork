@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Popover, SegmentedControl, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Button, Popover, SegmentedControl, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import {
   buildPermissionsFromDomainLevels,
   deriveDomainLevels,
@@ -599,7 +599,6 @@ function RoleDetailEditor({
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
                       placeholder="멤버 검색"
-                      className="h-9"
                       start={<Icon name="search" size={16} className="text-quiet" />}
                       end={
                         memberSearch ? (
@@ -649,31 +648,31 @@ function RoleDetailEditor({
             </div>
 
             {isOwnerRole && isMeOwner ? (
-              <button
-                type="button"
+              <Button
+                variant="outlined"
+                start={<Icon name="refresh" size={14} />}
                 onClick={() => {
                   setTransferTargetId("");
                   setTransferNextRoleId("");
                   setTransferOpen(true);
                 }}
-                className="cowork-btn-secondary h-9 px-2.5 md:px-3 shrink-0"
+                className="shrink-0"
               >
-                <Icon name="refresh" size={14} />
-                <span>소유자 이전</span>
-              </button>
+                소유자 이전
+              </Button>
             ) : canManage && !isOwnerRole ? (
-              <button
-                type="button"
+              <Button
+                variant="outlined"
+                start={<Icon name="plus" size={14} />}
                 onClick={() => {
                   setAssignSearch("");
                   setAssignOpen(true);
                 }}
-                className="cowork-btn-secondary h-9 px-2.5 md:px-3 shrink-0"
+                className="shrink-0"
               >
-                <Icon name="plus" size={14} />
                 <span className="md:hidden">배정</span>
                 <span className="hidden md:inline">멤버 배정</span>
-              </button>
+              </Button>
             ) : null}
           </div>
 
@@ -912,8 +911,8 @@ function RoleDetailEditor({
                         ) : null}
                       </div>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="outlined"
                       disabled={membersMutation.isPending || assignBlocked}
                       onClick={() => {
                         const nextIds = Array.from(new Set([...role.memberIds, u.id]));
@@ -926,10 +925,10 @@ function RoleDetailEditor({
                           },
                         });
                       }}
-                      className="cowork-btn-secondary h-8 px-3 shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+                      className="shrink-0"
                     >
                       {assignBlocked ? "이동 불가" : "배정"}
-                    </button>
+                    </Button>
                   </li>
                   );
                 })}

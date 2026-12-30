@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { SegmentedControl, TextField, TimePicker, useToast } from "@haekii-studio/ui-react";
+import { Button, SegmentedControl, TextField, TimePicker, useToast } from "@haekii-studio/ui-react";
 import {
   extractChatPrefs,
   extractNotifyPrefs,
@@ -352,14 +352,14 @@ function AccountNotificationsEditor({
               }
             }}
           />
-          <button
-            type="button"
+          <Button
+            variant="outlined"
             onClick={addKeyword}
             disabled={!keywordInput.trim()}
-            className="cowork-btn-secondary px-3.5 shrink-0 disabled:opacity-50"
+            className="shrink-0"
           >
             + 추가
-          </button>
+          </Button>
         </div>
       </section>
     </SettingsPageFrame>

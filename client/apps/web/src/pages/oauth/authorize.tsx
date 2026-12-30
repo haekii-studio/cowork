@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Callout, Spinner } from "@haekii-studio/ui-react";
+import { Button, Callout, Spinner } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -252,22 +252,25 @@ function OAuthAuthorizePage() {
           </div>
 
           <div className="flex items-center gap-2.5 pt-1">
-            <button
-              type="button"
+            <Button
+              variant="filled"
+              size="l"
               disabled={submitting}
               onClick={handleDeny}
-              className="flex-1 h-11 px-4 rounded-field bg-surface-lowered text-normal text-[14px] font-medium inline-flex items-center justify-center hover:bg-surface-hover active:bg-surface-active transition-colors disabled:opacity-55"
+              className="flex-1"
             >
               거절
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="accent"
+              color="brand"
+              size="l"
               disabled={submitting || requestedScopes.length === 0}
               onClick={() => void handleApprove()}
-              className="flex-1 h-11 px-4 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-55"
+              className="flex-1"
             >
               {submitting ? "연결 중..." : "연결 허용"}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

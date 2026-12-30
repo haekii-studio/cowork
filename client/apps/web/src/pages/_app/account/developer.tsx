@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Callout, Checkbox, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Checkbox, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -262,23 +262,22 @@ function AccountSecurityDeveloperPage() {
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              className="cowork-btn-secondary h-9 px-3.5"
+            <Button
+              variant="outlined"
               onClick={() => {
                 setPasswordError(null);
                 setPasswordOpen(true);
               }}
             >
               비밀번호 변경
-            </button>
-            <button
-              type="button"
-              className="cowork-btn-secondary h-9 px-3.5 text-danger"
+            </Button>
+            <Button
+              variant="outlined"
+              color="danger"
               onClick={() => void handleLogout()}
             >
               로그아웃
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -328,14 +327,15 @@ function AccountSecurityDeveloperPage() {
                       현재
                     </span>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outlined"
+                      color="danger"
                       disabled={revokeSessionMutation.isPending}
                       onClick={() => revokeSessionMutation.mutate(sess.id)}
-                      className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 text-danger shrink-0"
+                      className="shrink-0"
                     >
                       로그아웃
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
@@ -365,9 +365,9 @@ function AccountSecurityDeveloperPage() {
         ) : grants.length === 0 ? (
           <div className="py-3 flex items-center justify-between gap-4">
             <span className="text-[13px] text-quiet">연결된 외부 제품이 아직 없어요.</span>
-            <Link to="/plugins" className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 shrink-0">
+            <Button variant="outlined" className="shrink-0" render={<Link to="/plugins" />}>
               플러그인 보기
-            </Link>
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col divide-y divide-surface">
@@ -384,14 +384,15 @@ function AccountSecurityDeveloperPage() {
                     스코프
                   </span>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="outlined"
+                  color="danger"
                   disabled={revokeGrantMutation.isPending}
                   onClick={() => revokeGrantMutation.mutate(grant.clientId)}
-                  className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 text-danger shrink-0"
+                  className="shrink-0"
                 >
                   연결 해제
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -412,16 +413,18 @@ function AccountSecurityDeveloperPage() {
               Claude Code · Codex · Cursor에서 Cowork MCP에 연결할 때 써요.
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="accent"
+            color="brand"
+            start={<Icon name="plus" size={14} />}
             onClick={() => {
               setTokenFormError(null);
               setCreateTokenOpen(true);
             }}
-            className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium shrink-0"
+            className="shrink-0"
           >
-            + 토큰 발급
-          </button>
+            토큰 발급
+          </Button>
         </div>
 
         {issuedRawToken ? (
@@ -466,13 +469,14 @@ function AccountSecurityDeveloperPage() {
                   </span>
                 </div>
                 {!t.revokedAt ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="outlined"
+                    color="danger"
                     onClick={() => setPendingRevokePat(t)}
-                    className="cowork-btn-secondary min-h-9 md:min-h-0 h-9 md:h-8 px-3 text-danger shrink-0"
+                    className="shrink-0"
                   >
                     폐기
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             ))}
@@ -496,14 +500,15 @@ function AccountSecurityDeveloperPage() {
         <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-3.5 p-5 md:p-0">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-normal m-0">비밀번호 변경</h2>
-            <button
-              type="button"
-              className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
+            <Button
+              variant="plain"
+              size="s"
+              className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
               aria-label="닫기"
               onClick={() => setPasswordOpen(false)}
             >
               <Icon name="close" size={14} />
-            </button>
+            </Button>
           </div>
           {passwordError ? (
             <Callout color="danger" size="s" role="alert">
@@ -546,20 +551,20 @@ function AccountSecurityDeveloperPage() {
             />
           </label>
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
-            <button
-              type="button"
-              className="cowork-btn-secondary h-9 px-3.5"
+            <Button
+              variant="outlined"
               onClick={() => setPasswordOpen(false)}
             >
               취소
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="accent"
+              color="brand"
               disabled={changePasswordMutation.isPending}
-              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {changePasswordMutation.isPending ? "저장 중..." : "저장"}
-            </button>
+            </Button>
           </div>
         </form>
       </ResponsiveFormDialog>
@@ -574,14 +579,15 @@ function AccountSecurityDeveloperPage() {
         <form onSubmit={handleTokenSubmit} className="flex flex-col gap-3.5 p-5 md:p-0">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-normal m-0">새 액세스 토큰 발급</h2>
-            <button
-              type="button"
-              className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
+            <Button
+              variant="plain"
+              size="s"
+              className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
               aria-label="닫기"
               onClick={() => setCreateTokenOpen(false)}
             >
               <Icon name="close" size={14} />
-            </button>
+            </Button>
           </div>
           {tokenFormError ? (
             <Callout color="danger" size="s" role="alert">
@@ -629,20 +635,20 @@ function AccountSecurityDeveloperPage() {
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
-            <button
-              type="button"
-              className="cowork-btn-secondary h-9 px-3.5"
+            <Button
+              variant="outlined"
               onClick={() => setCreateTokenOpen(false)}
             >
               취소
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="accent"
+              color="brand"
               disabled={createTokenMutation.isPending || selectedScopes.length === 0 || !tokenName.trim()}
-              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {createTokenMutation.isPending ? "발급 중..." : "토큰 발급"}
-            </button>
+            </Button>
           </div>
         </form>
       </ResponsiveFormDialog>

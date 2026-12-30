@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@haekii-studio/ui-react";
+import { Button, useToast } from "@haekii-studio/ui-react";
 import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
 import { useMyPresence } from "@/features/workspace";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
@@ -597,22 +597,23 @@ export const MessageItemRow = memo(function MessageItemRow({
                           Enter 저장 · Shift+Enter 줄바꿈 · Esc 취소
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
+                          <Button
+                            variant="outlined"
+                            size="s"
                             disabled={savingEdit}
-                            className="cowork-btn-secondary h-7 px-2.5 text-[12px]"
                             onClick={cancelEdit}
                           >
                             취소
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            variant="accent"
+                            color="brand"
+                            size="s"
                             disabled={savingEdit}
-                            className="h-7 px-3 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[12px] font-medium disabled:opacity-50 inline-flex items-center gap-1"
                             onClick={() => void submitEdit()}
                           >
                             {savingEdit ? "저장 중..." : "저장"}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -695,22 +696,21 @@ export const MessageItemRow = memo(function MessageItemRow({
                             <div className="flex items-center gap-2 pt-2 border-t border-surface/65">
                               {canDecide ? (
                                 <>
-                                  <button
-                                    type="button"
+                                  <Button
+                                    variant="accent"
+                                    color="brand"
                                     disabled={approvalBusyId === approval.id}
-                                    className="h-8 px-3.5 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[12px] font-medium disabled:opacity-50"
                                     onClick={() => onDecideApproval(approval.id, "approve")}
                                   >
                                     승인 및 실행
-                                  </button>
-                                  <button
-                                    type="button"
+                                  </Button>
+                                  <Button
+                                    variant="outlined"
                                     disabled={approvalBusyId === approval.id}
-                                    className="cowork-btn-secondary h-8 px-3 text-[12px]"
                                     onClick={() => onDecideApproval(approval.id, "reject")}
                                   >
                                     거절
-                                  </button>
+                                  </Button>
                                 </>
                               ) : (
                                 <span className="text-[12px] text-quiet">

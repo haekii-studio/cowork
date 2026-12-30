@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Combobox, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Button, Combobox, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import {
   normalizeTeamSlug,
@@ -154,14 +154,15 @@ export function AdminTeamCreateModal({
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
             새 팀 만들기
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="plain"
+            size="m"
             aria-label="닫기"
             onClick={onClose}
-            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+            className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           >
             <Icon name="close" size={16} />
-          </button>
+          </Button>
         </header>
       )}
 
@@ -185,7 +186,7 @@ export function AdminTeamCreateModal({
               aria-label="컬러 및 아이콘 선택"
               aria-expanded={pickerOpen}
               onClick={() => setPickerOpen((prev) => !prev)}
-              className="w-11 h-11 md:w-10 md:h-10 rounded-[10px] inline-flex items-center justify-center shrink-0 border border-surface/75 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-[calc(2rem*var(--hkui-sys-scale-field))] h-[calc(2rem*var(--hkui-sys-scale-field))] rounded-[8px] inline-flex items-center justify-center shrink-0 border border-surface/75 transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               style={{ backgroundColor: colorStyle.bg }}
             >
               {icon ? (
@@ -198,12 +199,12 @@ export function AdminTeamCreateModal({
                 />
               )}
             </button>
-            <input
+            <TextField
               type="text"
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="예: 개발팀"
-              className="cowork-input h-11 md:h-10 flex-1 min-w-0"
+              className="flex-1 min-w-0"
               autoFocus={!isMobile}
             />
           </div>
@@ -238,19 +239,17 @@ export function AdminTeamCreateModal({
               @{previewSlug}
             </span>
           </div>
-          <div className="flex items-center h-11 md:h-10 px-3 rounded-field bg-surface-raised border border-surface/85 hover:border-neutral-normal focus-within:bg-surface focus-within:border-brand/70 focus-within:ring-2 focus-within:ring-brand/20 transition-colors">
-            <span className="text-[13px] text-quiet select-none">@</span>
-            <input
-              type="text"
-              value={slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
-              }}
-              placeholder="engineering"
-              className="w-full bg-transparent border-0 p-0 text-[13px] text-normal focus:ring-0 focus:outline-none"
-            />
-          </div>
+          <TextField
+            type="text"
+            aria-label="슬러그"
+            start={<span className="text-quiet select-none">@</span>}
+            value={slug}
+            onChange={(e) => {
+              setSlugTouched(true);
+              setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+            }}
+            placeholder="engineering"
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 md:gap-3">
@@ -299,20 +298,18 @@ export function AdminTeamCreateModal({
       </div>
 
       <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface/80 flex items-center gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface/80 flex items-center justify-end gap-2"}>
-        <button
-          type="button"
-          onClick={onClose}
-          className="cowork-btn-secondary h-11 md:h-9 px-4"
-        >
+        <Button variant="outlined" onClick={onClose}>
           취소
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
+          variant="accent"
+          color="brand"
           disabled={createMutation.isPending}
-          className="flex-1 md:flex-none inline-flex items-center justify-center h-11 md:h-9 px-5 rounded-field bg-brand text-brand-on-loud text-[13px] font-medium hover:opacity-90 disabled:opacity-55 transition-opacity"
+          className="flex-1 md:flex-none"
         >
           {createMutation.isPending ? "만드는 중..." : "팀 만들기"}
-        </button>
+        </Button>
       </footer>
     </form>
   );

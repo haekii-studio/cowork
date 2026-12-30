@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
@@ -177,7 +177,7 @@ function InitialSetupPage() {
           <span className="text-[13px] font-medium text-normal">워크스페이스 이름</span>
           <TextField
             type="text"
-            className="h-12 md:h-11 px-4 md:px-3.5"
+            size="l"
             placeholder="예: 해키스튜디오"
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
@@ -189,7 +189,7 @@ function InitialSetupPage() {
           <span className="text-[13px] font-medium text-normal">이름</span>
           <TextField
             type="text"
-            className="h-12 md:h-11 px-4 md:px-3.5"
+            size="l"
             placeholder="예: 김도윤"
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
@@ -203,7 +203,7 @@ function InitialSetupPage() {
             type="email"
             inputMode="email"
             autoComplete="email"
-            className="h-12 md:h-11 px-4 md:px-3.5"
+            size="l"
             placeholder="name@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -218,7 +218,7 @@ function InitialSetupPage() {
             minLength={PASSWORD_MIN_LENGTH}
             maxLength={PASSWORD_MAX_LENGTH}
             autoComplete="new-password"
-            className="h-12 md:h-11 px-4 md:px-3.5"
+            size="l"
             placeholder={PASSWORD_PLACEHOLDER}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -227,13 +227,16 @@ function InitialSetupPage() {
         </label>
 
         <div className="pt-1.5 md:pt-1">
-          <button
+          <Button
             type="submit"
+            variant="accent"
+            color="brand"
+            size="l"
             disabled={submitting}
-            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            className="w-full"
           >
             {submitting ? "시작하는 중..." : "시작하기"}
-          </button>
+          </Button>
         </div>
       </form>
     </EntryStageShell>

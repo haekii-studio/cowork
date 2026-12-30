@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Button,
   Callout,
   Combobox,
   DatePicker,
@@ -613,23 +614,24 @@ function MemberDetailEditor({
               </span>
             </div>
             {member.isActive ? (
-              <button
-                type="button"
+              <Button
+                variant="filled"
+                color="danger"
                 disabled={isSoleActiveOwner}
                 onClick={() => setRemoveOpen(true)}
-                className="w-full md:w-auto inline-flex items-center justify-center h-10 md:h-9 px-3.5 rounded-field bg-danger-quiet text-danger-on-quiet hover:opacity-90 text-[13px] font-medium transition-opacity shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+                className="w-full md:w-auto shrink-0"
               >
                 탈퇴시키기
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="outlined"
                 disabled={reactivateMutation.isPending}
                 onClick={() => reactivateMutation.mutate()}
-                className="cowork-btn-secondary w-full md:w-auto h-10 md:h-9 px-3.5 shrink-0"
+                className="w-full md:w-auto shrink-0"
               >
                 {reactivateMutation.isPending ? "처리 중..." : "다시 활성화"}
-              </button>
+              </Button>
             )}
           </div>
         </section>

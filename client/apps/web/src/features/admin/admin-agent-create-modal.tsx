@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@haekii-studio/ui-react";
+import { Button, TextField, useToast } from "@haekii-studio/ui-react";
 import {
   createDefaultAgentExtras,
   normalizeAgentHandle,
@@ -132,14 +132,15 @@ export function AdminAgentCreateModal({
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
             새 에이전트
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="plain"
+            size="m"
             aria-label="닫기"
             onClick={handleClose}
-            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+            className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           >
             <Icon name="close" size={16} />
-          </button>
+          </Button>
         </header>
       )}
 
@@ -164,13 +165,12 @@ export function AdminAgentCreateModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">이름</span>
-            <input
+            <TextField
               type="text"
               autoFocus={!isMobile}
               placeholder="예: 온보딩 도우미"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="cowork-input h-11 md:h-10"
               required
             />
           </label>
@@ -179,12 +179,11 @@ export function AdminAgentCreateModal({
               <span className="text-[13px] font-medium text-normal">핸들</span>
               <span className="text-[11px] text-quiet">선택</span>
             </div>
-            <input
+            <TextField
               type="text"
               placeholder="@onboarding"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
-              className="cowork-input h-11 md:h-10 text-[13px]"
             />
           </label>
         </div>
@@ -194,31 +193,28 @@ export function AdminAgentCreateModal({
             <span className="text-[13px] font-medium text-normal">소개</span>
             <span className="text-[11px] text-quiet">선택</span>
           </div>
-          <input
+          <TextField
             type="text"
             placeholder="예: 문서를 찾아 질문에 답해요."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="cowork-input h-11 md:h-10"
           />
         </label>
       </div>
 
       <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface flex items-center justify-end gap-2"}>
-        <button
-          type="button"
-          onClick={handleClose}
-          className="cowork-btn-secondary h-11 md:h-9 px-4"
-        >
+        <Button variant="outlined" onClick={handleClose}>
           취소
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
+          variant="accent"
+          color="brand"
           disabled={createMutation.isPending}
-          className="flex-1 md:flex-none inline-flex items-center justify-center h-11 md:h-9 px-4 rounded-field bg-brand text-brand-on-loud hover:opacity-90 text-[13px] font-medium transition-opacity disabled:opacity-55"
+          className="flex-1 md:flex-none"
         >
           {createMutation.isPending ? "만드는 중..." : "에이전트 만들기"}
-        </button>
+        </Button>
       </footer>
     </form>
   );

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Spinner, Table, useToast } from "@haekii-studio/ui-react";
+import { Button, Spinner, Table, TextField, useToast } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin";
 import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin";
@@ -291,20 +291,14 @@ function OrgDirectoryPage() {
 
         <div className="flex-1 overflow-y-auto pt-[calc(62px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-            <div className="relative">
-              <Icon
-                name="search"
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet"
-              />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="이름, @핸들, 팀 검색"
-                className="cowork-input pl-9"
-              />
-            </div>
+            <TextField
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="이름, @핸들, 팀 검색"
+              aria-label="이름, 핸들, 팀 검색"
+              start={<Icon name="search" size={15} className="text-quiet" />}
+            />
 
             <div className="flex items-center gap-1.5" role="tablist" aria-label="멤버 구분">
               {(
@@ -598,18 +592,14 @@ function OrgDirectoryPage() {
             })}
           </div>
 
-          <div className="relative w-[260px] mb-2">
-            <Icon
-              name="search"
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet pointer-events-none"
-            />
-            <input
+          <div className="w-[260px] mb-2">
+            <TextField
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름, @핸들, 팀 검색"
-              className="w-full h-9 pl-9 pr-3 rounded-[8px] bg-surface-raised border border-surface/85 text-[13px] text-normal placeholder:text-quiet/70 focus:bg-surface focus:border-brand focus:outline-none"
+              aria-label="이름, 핸들, 팀 검색"
+              start={<Icon name="search" size={15} className="text-quiet" />}
             />
           </div>
         </div>
@@ -631,13 +621,12 @@ function OrgDirectoryPage() {
               }
               actions={
                 search.trim() ? (
-                  <button
-                    type="button"
-                    className="cowork-btn-secondary"
+                  <Button
+                    variant="outlined"
                     onClick={() => setSearch("")}
                   >
                     검색 초기화
-                  </button>
+                  </Button>
                 ) : undefined
               }
             />
@@ -782,9 +771,8 @@ function OrgDirectoryPage() {
                         {row.id === me.id ? (
                           <span className="text-[12px] text-quiet">나</span>
                         ) : (
-                          <button
-                            type="button"
-                            className="cowork-btn-secondary h-8 px-3"
+                          <Button
+                            variant="outlined"
                             disabled={startChatMutation.isPending}
                             onClick={() =>
                               startChatMutation.mutate({ kind: "dm", targetUserId: row.id })
@@ -792,7 +780,7 @@ function OrgDirectoryPage() {
                           >
                             <Icon name="chat-round" size={14} className="text-quiet" />
                             <span>대화 시작</span>
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -895,9 +883,8 @@ function OrgDirectoryPage() {
                         </span>
                       </td>
                       <td className="text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          className="cowork-btn-secondary h-8 px-3"
+                        <Button
+                          variant="outlined"
                           disabled={startChatMutation.isPending}
                           onClick={() =>
                             startChatMutation.mutate({ kind: "bot_dm", targetBotId: bot.id })
@@ -905,7 +892,7 @@ function OrgDirectoryPage() {
                         >
                           <Icon name="chat-round" size={14} className="text-quiet" />
                           <span>대화 시작</span>
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   );
@@ -974,14 +961,14 @@ function OrgDirectoryPage() {
                       </span>
                     </td>
                     <td className="text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        className="cowork-btn-secondary h-8 px-3 max-w-full"
+                      <Button
+                        variant="outlined"
+                        start={<Icon name="hashtag" size={13} className="text-quiet shrink-0" />}
+                        className="max-w-full"
                         onClick={() => openTeamRoom(team)}
                       >
-                        <Icon name="hashtag" size={13} className="text-quiet shrink-0" />
                         <span className="truncate">{team.name}</span>
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 );

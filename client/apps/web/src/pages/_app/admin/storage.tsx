@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -417,14 +417,14 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   저장된 키로 버킷 읽기·쓰기 권한을 확인해요.
                 </p>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="outlined"
                 disabled={testMutation.isPending}
                 onClick={() => testMutation.mutate()}
-                className="cowork-btn-secondary h-10 px-4 shrink-0 disabled:opacity-55"
+                className="shrink-0"
               >
                 {testMutation.isPending ? "확인 중..." : "연결 테스트"}
-              </button>
+              </Button>
             </div>
             {testFeedback ? (
               <p

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { TextField } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import {
   getPendingUpdateSummary,
@@ -147,13 +148,12 @@ export function UserDock({
           <label htmlFor="cowork-dock-status-input" className="text-[11px] font-medium text-quiet px-0.5">
             상태 메시지
           </label>
-          <input
+          <TextField
             id="cowork-dock-status-input"
             type="text"
             value={draftMessage}
             placeholder="예: 집중 작업 중"
             onChange={(e) => setDraftMessage(e.target.value)}
-            className="w-full h-8 px-2.5 rounded-[7px] bg-surface-raised border border-surface text-[12px] text-normal focus:outline-none focus:border-brand"
           />
           <div className="flex items-center justify-between text-[11px] text-quiet px-0.5">
             <span>{presence.clearLabel}</span>

@@ -616,10 +616,10 @@ function PluginDetailContent({
 
                 <Button
                   variant="plain"
-                  size="xs"
+                  size="m"
                   popoverTarget={headerMenuId}
                   aria-label="플러그인 메뉴"
-                  className="!w-8 !h-8 !p-0 text-quiet hover:text-normal shrink-0"
+                  className="text-quiet hover:text-normal shrink-0"
                 >
                   <Icon name="menu-dots-vertical" variant="solid" size={15} />
                 </Button>

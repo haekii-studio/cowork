@@ -617,18 +617,18 @@ function CalendarPage() {
             <div className="flex items-center gap-0.5 shrink-0">
               <Button
                 variant="plain"
-                size="xs"
+                size="m"
                 aria-label="이전 기간"
-                className="!w-7 !h-7 !p-0 text-quiet hover:text-normal"
+                className="text-quiet hover:text-normal"
                 onClick={handlePrev}
               >
                 <Icon name="chevron-left" size={16} />
               </Button>
               <Button
                 variant="plain"
-                size="xs"
+                size="m"
                 aria-label="다음 기간"
-                className="!w-7 !h-7 !p-0 text-quiet hover:text-normal"
+                className="text-quiet hover:text-normal"
                 onClick={handleNext}
               >
                 <Icon name="chevron-right" size={16} />
@@ -766,7 +766,7 @@ function CalendarPage() {
                                   size="xs"
                                   aria-label={`${cal.name} 설정`}
                                   title={`${cal.name} 설정`}
-                                  className="!w-6 !h-6 !p-0 text-quiet hover:text-normal shrink-0"
+                                  className="text-quiet hover:text-normal shrink-0"
                                   onClick={() =>
                                     setCalendarDialogState({ open: true, editing: cal })
                                   }

@@ -237,7 +237,7 @@ export function StructuredAttributesEditor({
                   <Button
                     type="button"
                     variant="plain"
-                    size="xs"
+                    size="s"
                     className="cowork-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
@@ -273,7 +273,7 @@ export function StructuredAttributesEditor({
                   <Button
                     type="button"
                     variant="plain"
-                    size="xs"
+                    size="m"
                     className="cowork-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
@@ -317,7 +317,7 @@ export function StructuredAttributesEditor({
                   <Button
                     type="button"
                     variant="plain"
-                    size="xs"
+                    size="m"
                     className="cowork-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
@@ -349,7 +349,7 @@ export function StructuredAttributesEditor({
                 <Button
                   type="button"
                   variant="plain"
-                  size="xs"
+                  size="m"
                   className="cowork-attr-del-btn"
                   aria-label={`${label} 항목 삭제`}
                   onClick={() => removeKey(key)}

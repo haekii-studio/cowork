@@ -1140,8 +1140,8 @@ function KnowledgeBasePage() {
                               <Button
                                 type="button"
                                 variant="plain"
-                                size="xs"
-                                className="w-7 h-7 !p-0 text-quiet hover:text-normal"
+                                size="s"
+                                className="text-quiet hover:text-normal"
                                 aria-label={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
                                 title={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
                                 onClick={() =>
@@ -1162,8 +1162,8 @@ function KnowledgeBasePage() {
                               <Button
                                 type="button"
                                 variant="plain"
-                                size="xs"
-                                className="w-7 h-7 !p-0 text-quiet hover:text-normal"
+                                size="s"
+                                className="text-quiet hover:text-normal"
                                 aria-label={`${item.title} 수정`}
                                 title="수정"
                                 onClick={() => void openEditFromRow(item)}

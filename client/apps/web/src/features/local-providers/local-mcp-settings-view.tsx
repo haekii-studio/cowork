@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Callout, SegmentedControl, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, SegmentedControl, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import type {
   DiscoveredLocalMcpServer,
   LocalMcpKeyValue,
@@ -229,23 +229,22 @@ export function LocalMcpSettingsView() {
       description="Claude · Codex · Antigravity 설정 파일에서 MCP 서버를 읽기 전용으로 스캔해 가져와요."
       headerAction={
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            className="cowork-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
+          <Button
+            variant="outlined"
+            start={<Icon name="refresh" size={14} className={scanning ? "animate-spin" : undefined} />}
             disabled={scanning}
             onClick={() => void loadAll(true)}
           >
-            <Icon name="refresh" size={14} className={scanning ? "animate-spin" : undefined} />
-            <span>다시 스캔</span>
-          </button>
-          <button
-            type="button"
-            className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium inline-flex items-center gap-1.5"
+            다시 스캔
+          </Button>
+          <Button
+            variant="accent"
+            color="brand"
+            start={<Icon name="plus" size={14} />}
             onClick={() => setAddOpen(true)}
           >
-            <Icon name="plus" size={14} />
-            <span>직접 추가</span>
-          </button>
+            직접 추가
+          </Button>
         </div>
       }
     >
@@ -382,13 +381,12 @@ export function LocalMcpSettingsView() {
                   ) : srv.unsupported ? (
                     <span className="text-[12px] text-quiet">가져오기 불가</span>
                   ) : (
-                    <button
-                      type="button"
-                      className="cowork-btn-secondary h-8 px-3"
+                    <Button
+                      variant="outlined"
                       onClick={() => handleImportClick(srv)}
                     >
                       추가
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -417,14 +415,15 @@ export function LocalMcpSettingsView() {
                   또는 새 값을 입력해 주세요.
                 </p>
               </div>
-              <button
-                type="button"
-                className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
+              <Button
+                variant="plain"
+                size="s"
+                className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
                 aria-label="닫기"
                 onClick={() => setSecretDraftServer(null)}
               >
                 <Icon name="close" size={14} />
-              </button>
+              </Button>
             </div>
 
             {Object.keys(secretValues).map((keyName) => (
@@ -443,20 +442,19 @@ export function LocalMcpSettingsView() {
             ))}
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
-              <button
-                type="button"
-                className="cowork-btn-secondary h-9 px-3.5"
+              <Button
+                variant="outlined"
                 onClick={() => setSecretDraftServer(null)}
               >
                 취소
-              </button>
-              <button
-                type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer"
+              </Button>
+              <Button
+                variant="accent"
+                color="brand"
                 onClick={() => void commitImport(secretDraftServer, secretValues)}
               >
                 저장 및 추가
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -473,14 +471,15 @@ export function LocalMcpSettingsView() {
         <div className="flex flex-col gap-3.5 p-5 md:p-0">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-normal m-0">MCP 서버 추가</h2>
-            <button
-              type="button"
-              className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active hover:text-normal text-quiet inline-flex items-center justify-center transition-colors cursor-pointer"
+            <Button
+              variant="plain"
+              size="s"
+              className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
               aria-label="닫기"
               onClick={() => setAddOpen(false)}
             >
               <Icon name="close" size={14} />
-            </button>
+            </Button>
           </div>
 
           <SegmentedControl
@@ -542,16 +541,15 @@ export function LocalMcpSettingsView() {
           )}
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface">
-            <button
-              type="button"
-              className="cowork-btn-secondary h-9 px-3.5"
+            <Button
+              variant="outlined"
               onClick={() => setAddOpen(false)}
             >
               취소
-            </button>
-            <button
-              type="button"
-              className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            </Button>
+            <Button
+              variant="accent"
+              color="brand"
               disabled={
                 !manualName.trim() ||
                 (manualType === "stdio" ? !manualCommand.trim() : !manualUrl.trim())
@@ -559,7 +557,7 @@ export function LocalMcpSettingsView() {
               onClick={() => void handleManualAdd()}
             >
               추가
-            </button>
+            </Button>
           </div>
         </div>
       </ResponsiveFormDialog>

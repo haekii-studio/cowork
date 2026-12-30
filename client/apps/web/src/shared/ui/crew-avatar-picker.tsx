@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
 import { coworkApi } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { BotAvatar } from "./bot-avatar";
@@ -250,15 +250,14 @@ export function CrewAvatarPicker({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outlined"
               disabled={uploading}
+              start={<Icon name="upload" size={14} />}
               onClick={() => fileInputRef.current?.click()}
-              className="cowork-btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
             >
-              <Icon name="upload" size={14} />
-              <span>{isCustomPhoto ? "사진 변경" : "사진 업로드"}</span>
-            </button>
+              {isCustomPhoto ? "사진 변경" : "사진 업로드"}
+            </Button>
 
             {isCustomPhoto ? (
               <>
@@ -274,8 +273,8 @@ export function CrewAvatarPicker({
                     {value.dominantColor ? `대표색 ${value.dominantColor}` : "직접 올린 사진"}
                   </span>
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   disabled={uploading}
                   onClick={() =>
                     onChange({
@@ -284,10 +283,9 @@ export function CrewAvatarPicker({
                       dominantColor: null,
                     })
                   }
-                  className="h-8 px-2.5 rounded-field text-[12px] font-medium text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active transition-colors"
                 >
                   기본 캐릭터로 초기화
-                </button>
+                </Button>
               </>
             ) : (
               <span className="text-[11.5px] text-quiet">

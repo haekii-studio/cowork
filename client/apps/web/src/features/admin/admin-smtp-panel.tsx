@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
@@ -433,13 +433,14 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             onChange={(e) => setTestRecipient(e.target.value)}
             className="sm:flex-1 min-w-0 font-mono"
           />
-          <button
+          <Button
             type="submit"
+            variant="outlined"
             disabled={!enabled || !testRecipient.trim() || testMutation.isPending}
-            className="cowork-btn-secondary h-10 px-4 shrink-0"
+            className="shrink-0"
           >
             {testMutation.isPending ? "발송 중..." : "테스트 발송"}
-          </button>
+          </Button>
         </form>
 
         {!enabled ? (

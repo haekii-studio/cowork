@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
   getActiveHostProfile,
@@ -348,13 +348,16 @@ function LoginPage() {
             })}
           </div>
 
-          <button
+          <Button
             type="submit"
+            variant="accent"
+            color="brand"
+            size="l"
             disabled={!selectedRevokeId || submitting}
-            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed"
+            className="w-full"
           >
             {submitting ? "처리 중..." : "선택한 기기 해제하고 로그인"}
-          </button>
+          </Button>
 
           <button
             type="button"
@@ -389,21 +392,25 @@ function LoginPage() {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
+              size="l"
               placeholder="6자리 숫자 코드"
-              className="h-12 md:h-11 px-4 font-mono tracking-[0.14em]"
+              className="font-mono tracking-[0.14em]"
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               required
             />
           </label>
 
-          <button
+          <Button
             type="submit"
+            variant="accent"
+            color="brand"
+            size="l"
             disabled={submitting}
-            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed"
+            className="w-full"
           >
             {submitting ? "확인 중..." : "인증하고 로그인"}
-          </button>
+          </Button>
 
           <div className="flex items-center justify-between gap-2 text-[12.5px]">
             <button
@@ -444,8 +451,8 @@ function LoginPage() {
               inputMode="email"
               autoComplete="email"
               aria-label="이메일"
+              size="l"
               placeholder="name@company.com"
-              className="h-12 md:h-11 px-4 md:px-3.5"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -458,8 +465,8 @@ function LoginPage() {
               type="password"
               autoComplete="current-password"
               aria-label="비밀번호"
+              size="l"
               placeholder="비밀번호"
-              className="h-12 md:h-11 px-4 md:px-3.5"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -467,13 +474,16 @@ function LoginPage() {
           </label>
 
           <div className="flex flex-col gap-3 pt-1.5 md:pt-1">
-            <button
+            <Button
               type="submit"
+              variant="accent"
+              color="brand"
+              size="l"
               disabled={submitting}
-              className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="w-full"
             >
               {submitting ? "로그인 중..." : "계속하기"}
-            </button>
+            </Button>
 
             <p className="text-[12px] text-quiet text-center break-keep">
               계정 문의는 관리자에게 해주세요.

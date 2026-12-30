@@ -235,20 +235,18 @@ export function PersonalSidebarPrefsDialog({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Button
                       variant="plain"
-                      size="xs"
+                      size="s"
                       aria-label={`${app.title} 위로 이동`}
                       disabled={index === 0}
-                      className="!w-7 !h-7 !p-0"
                       onClick={() => move(index, -1)}
                     >
                       <Icon name="chevron-up" size={14} />
                     </Button>
                     <Button
                       variant="plain"
-                      size="xs"
+                      size="s"
                       aria-label={`${app.title} 아래로 이동`}
                       disabled={index === rows.length - 1}
-                      className="!w-7 !h-7 !p-0"
                       onClick={() => move(index, 1)}
                     >
                       <Icon name="chevron-down" size={14} />
@@ -445,20 +443,18 @@ export function TeamSidebarDefaultsDialog({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Button
                       variant="plain"
-                      size="xs"
+                      size="s"
                       aria-label={`${app.title} 위로 이동`}
                       disabled={index === 0}
-                      className="!w-7 !h-7 !p-0"
                       onClick={() => move(index, -1)}
                     >
                       <Icon name="chevron-up" size={14} />
                     </Button>
                     <Button
                       variant="plain"
-                      size="xs"
+                      size="s"
                       aria-label={`${app.title} 아래로 이동`}
                       disabled={index === rows.length - 1}
-                      className="!w-7 !h-7 !p-0"
                       onClick={() => move(index, 1)}
                     >
                       <Icon name="chevron-down" size={14} />

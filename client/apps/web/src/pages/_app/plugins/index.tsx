@@ -490,11 +490,11 @@ function PluginsListPage() {
           <div className="relative shrink-0" data-plugin-row-menu="">
             <Button
               variant="plain"
-              size="xs"
+              size="s"
               aria-label={`${plugin.title} 메뉴`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="!w-7 !h-7 !p-0 text-quiet hover:text-normal shrink-0"
+              className="text-quiet hover:text-normal shrink-0"
               onClick={() => setOpenMenuKey(menuOpen ? null : rowKey)}
             >
               <Icon name="menu-dots-vertical" variant="solid" size={15} />
@@ -579,10 +579,10 @@ function PluginsListPage() {
         ) : (
           <Button
             variant="plain"
-            size="xs"
+            size="s"
             loading={isInstalling}
             aria-label={`${plugin.title} 추가`}
-            className="!w-7 !h-7 !p-0 text-quiet hover:text-normal shrink-0"
+            className="text-quiet hover:text-normal shrink-0"
             onClick={() => handleRowPlusClick(plugin)}
           >
             <Icon name="plus" size={16} />
@@ -691,7 +691,7 @@ function PluginsListPage() {
                       variant="plain"
                       size="xs"
                       aria-label="검색어 지우기"
-                      className="!w-6 !h-6 !rounded-full !p-0"
+                      className="!rounded-full"
                       onClick={() => setQueryInput("")}
                     >
                       <Icon name="close" size={12} />
@@ -707,7 +707,7 @@ function PluginsListPage() {
                 size="m"
                 popoverTarget="plugins-filter-popover"
                 aria-label="필터"
-                className={`relative !w-10 !h-10 !rounded-full !p-0 border-surface hover:border-surface shrink-0 ${
+                className={`relative !rounded-full border-surface hover:border-surface shrink-0 ${
                   activeFilterCount > 0 ? "bg-surface-selected text-normal" : "text-quiet"
                 }`}
               >

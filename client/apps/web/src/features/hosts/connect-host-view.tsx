@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Callout, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import {
   normalizeServerUrl,
   type HostProbeBranding,
@@ -207,9 +207,8 @@ export function ConnectHostView() {
 
           <label className="flex flex-col gap-1">
             <span className="text-[12px] font-medium text-quiet">앱에서 표시할 이름</span>
-            <input
+            <TextField
               type="text"
-              className="cowork-input h-10 px-3"
               value={labelDraft}
               maxLength={120}
               onChange={(e) => setLabelDraft(e.target.value)}
@@ -245,36 +244,37 @@ export function ConnectHostView() {
           </p>
 
           <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
+            <Button
+              variant="accent"
+              color="brand"
               disabled={saving}
               onClick={() => void handleSaveAndContinue()}
-              className="flex-1 h-10 px-4 rounded-field bg-brand text-brand-on-loud text-[13.5px] font-medium inline-flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-55"
+              className="flex-1"
             >
               {saving ? "연결 중..." : "이 서버로 계속하기"}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outlined"
               onClick={() => {
                 setPreview(null);
                 setErrorMessage(null);
               }}
-              className="h-10 px-3 rounded-field bg-surface text-[13px] text-quiet hover:text-normal border border-[var(--hkui-sys-color-surface-border)]"
             >
               다시 입력
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e) => void handleProbe(e)}>
           <label className="flex flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-normal">Cowork 서버 주소</span>
-            <input
+            <TextField
               type="text"
               inputMode="url"
               autoComplete="url"
+              size="l"
               placeholder="https://cowork.company.com 또는 localhost:3000"
-              className="cowork-input h-12 md:h-11 px-4 md:px-3.5 font-mono text-[13px]"
+              className="font-mono"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               required
@@ -286,14 +286,17 @@ export function ConnectHostView() {
             ) : null}
           </label>
 
-          <button
+          <Button
             type="submit"
+            variant="accent"
+            color="brand"
+            size="l"
             disabled={probing || !urlInput.trim()}
-            className="w-full h-12 md:h-11 px-5 rounded-field bg-brand text-brand-on-loud text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-55 disabled:cursor-not-allowed"
+            start={<Icon name="server" size={16} />}
+            className="w-full"
           >
-            <Icon name="server" size={16} />
-            <span>{probing ? "서버 확인 중..." : "연결 확인"}</span>
-          </button>
+            {probing ? "서버 확인 중..." : "연결 확인"}
+          </Button>
         </form>
       )}
 

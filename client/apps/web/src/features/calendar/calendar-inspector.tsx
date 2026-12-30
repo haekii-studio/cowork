@@ -95,10 +95,10 @@ export function CalendarInspector({
 
         <Button
           variant="plain"
-          size="xs"
+          size="m"
           aria-label="우측 패널 닫기"
           onClick={onClose}
-          className="!w-7 !h-7 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+          className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
         >
           <Icon name="close" size={14} />
         </Button>
@@ -160,7 +160,7 @@ export function CalendarInspector({
                         size="xs"
                         aria-label={`${ev.sourceAppSlug ?? "관련 앱"}에서 열기`}
                         title={`${ev.sourceAppSlug ?? "관련 앱"}에서 열기`}
-                        className="!w-6 !h-6 !p-0 text-quiet hover:text-normal shrink-0"
+                        className="text-quiet hover:text-normal shrink-0"
                         onClick={() => {
                           if (deepLink.kind === "app") {
                             void navigate({

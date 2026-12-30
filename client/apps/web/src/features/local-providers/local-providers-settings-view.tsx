@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Callout, Select, Spinner, Tabs, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, Select, Spinner, Tabs, TextField, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderAuthMethod, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getActiveHostProfile } from "@/features/hosts";
 import {
@@ -154,23 +154,22 @@ export function LocalProvidersSettingsView() {
       description="PC에 설치된 Claude · Codex · Antigravity CLI 에이전트와 다중 계정을 연결하고 관리해요."
       headerAction={
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            className="cowork-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
+          <Button
+            variant="outlined"
+            start={<Icon name="refresh" size={14} className={refreshing ? "animate-spin" : undefined} />}
             disabled={refreshing}
             onClick={() => void handleRefresh()}
           >
-            <Icon name="refresh" size={14} className={refreshing ? "animate-spin" : undefined} />
-            <span>{refreshing ? "점검 중" : "새로고침"}</span>
-          </button>
-          <button
-            type="button"
-            className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium inline-flex items-center gap-1.5"
+            {refreshing ? "점검 중" : "새로고침"}
+          </Button>
+          <Button
+            variant="accent"
+            color="brand"
+            start={<Icon name="plus" size={14} />}
             onClick={() => setWizardOpen(true)}
           >
-            <Icon name="plus" size={14} />
-            <span>제공자 추가</span>
-          </button>
+            제공자 추가
+          </Button>
         </div>
       }
     >
@@ -492,33 +491,25 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             (updateItem.status === "update_available" ||
               updateItem.status === "updating" ||
               provider.status === "outdated") ? (
-              <button
-                type="button"
-                className="cowork-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
+              <Button
+                variant="outlined"
+                loading={updateItem.status === "updating"}
+                start={updateItem.status === "updating" ? undefined : <Icon name="download" size={13} />}
                 disabled={updateItem.status === "updating"}
                 onClick={() => void updateLocalProviderCli(provider.kind)}
               >
-                {updateItem.status === "updating" ? (
-                  <Spinner size="s" label="업데이트 중" />
-                ) : (
-                  <Icon name="download" size={13} />
-                )}
-                <span>{updateItem.status === "updating" ? "업데이트 중" : "업데이트"}</span>
-              </button>
+                {updateItem.status === "updating" ? "업데이트 중" : "업데이트"}
+              </Button>
             ) : null}
             {provider.status === "unauthenticated" || provider.status === "ready" ? (
-              <button
-                type="button"
-                className={
-                  provider.status === "unauthenticated"
-                    ? "h-8 px-3 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12.5px] font-medium"
-                    : "cowork-btn-secondary h-8 px-3"
-                }
+              <Button
+                variant={provider.status === "unauthenticated" ? "accent" : "outlined"}
+                color={provider.status === "unauthenticated" ? "brand" : "neutral"}
                 disabled={Boolean(loginActive)}
                 onClick={() => void handleStartLogin()}
               >
                 {provider.status === "ready" ? "다시 로그인" : "로그인"}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
@@ -567,14 +558,14 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             </div>
 
             {loginState.authorizationUrl ? (
-              <button
-                type="button"
-                className="cowork-btn-secondary h-8 px-3 self-start inline-flex items-center gap-1.5"
+              <Button
+                variant="outlined"
+                start={<Icon name="external-link" size={13} />}
+                className="self-start"
                 onClick={() => void openExternalUrl(loginState.authorizationUrl!)}
               >
-                <Icon name="external-link" size={13} />
-                <span>브라우저에서 로그인 페이지 열기</span>
-              </button>
+                브라우저에서 로그인 페이지 열기
+              </Button>
             ) : null}
 
             {loginState.phase === "waiting_code" ? (
@@ -585,16 +576,17 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
                   onChange={(e) => setLoginCodeInput(e.target.value)}
                   placeholder={loginState.promptLabel ?? "인증 코드 입력"}
                   aria-label={loginState.promptLabel ?? "인증 코드 입력"}
-                  className="flex-1 font-mono"
+                  className="flex-1 min-w-0 font-mono"
                 />
-                <button
-                  type="button"
-                  className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[12.5px] font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                <Button
+                  variant="accent"
+                  color="brand"
                   disabled={!loginCodeInput.trim()}
+                  className="shrink-0"
                   onClick={() => void handleSubmitLoginCode()}
                 >
                   확인
-                </button>
+                </Button>
               </div>
             ) : null}
           </div>
@@ -690,9 +682,9 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium disabled:opacity-45"
+          <Button
+            variant="accent"
+            color="brand"
             disabled={!isDirty || saving}
             onClick={() =>
               void patchProvider(
@@ -710,7 +702,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             }
           >
             {saving ? "저장 중..." : "구성 저장"}
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -766,9 +758,9 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             placeholder="값 입력"
             className="flex-1 font-mono"
           />
-          <button
-            type="button"
-            className="cowork-btn-secondary h-10 px-3.5 shrink-0"
+          <Button
+            variant="outlined"
+            className="shrink-0"
             disabled={!envKey.trim() || !envValue.trim() || saving}
             onClick={() => {
               const key = envKey.trim();
@@ -783,7 +775,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
             }}
           >
             추가
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -842,14 +834,14 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               }
             }}
           />
-          <button
-            type="button"
-            className="cowork-btn-secondary h-10 px-3.5 shrink-0"
+          <Button
+            variant="outlined"
+            className="shrink-0"
             disabled={!customModelInput.trim() || saving}
             onClick={handleAddCustomModel}
           >
             모델 추가
-          </button>
+          </Button>
         </div>
 
         {hiddenModels.length > 0 ? (
@@ -893,13 +885,14 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
               Cowork 앱에 저장된 이 인스턴스 설정만 삭제되며 CLI 자체 파일은 유지돼요.
             </span>
           </div>
-          <button
-            type="button"
-            className="cowork-btn-secondary h-9 px-3.5 text-danger shrink-0"
+          <Button
+            variant="outlined"
+            color="danger"
+            className="shrink-0"
             onClick={() => setConfirmRemove(true)}
           >
             삭제
-          </button>
+          </Button>
         </section>
       ) : null}
 

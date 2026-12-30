@@ -3,9 +3,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BottomSheet,
+  Button,
   DatePicker,
   Select,
   Spinner,
+  TextField,
   Textarea,
   TimePicker,
   useToast,
@@ -192,27 +194,28 @@ export function ParticipantsPanel({
           <span className="text-[13.5px] font-semibold text-normal">참여자</span>
           <span className="text-[12px] text-quiet tabular-nums">{room.members.length}</span>
         </div>
-        <button
-          type="button"
-          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center shrink-0"
+        <Button
+          variant="plain"
+          size="m"
+          className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
           aria-label="참여자 패널 닫기"
           onClick={onClose}
         >
           <Icon name="close" size={14} />
-        </button>
+        </Button>
       </div>
 
       <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-4 flex flex-col gap-5">
         {room.kind === "group" && (invitableUsers.length > 0 || invitableBots.length > 0) ? (
           <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              className="cowork-btn-secondary h-8 w-full"
+            <Button
+              variant="outlined"
+              start={<Icon name="user-plus" size={14} className="text-quiet" />}
+              className="w-full"
               onClick={() => setInviteOpen((v) => !v)}
             >
-              <Icon name="user-plus" size={14} className="text-quiet" />
-              <span>멤버 · 에이전트 초대</span>
-            </button>
+              멤버 · 에이전트 초대
+            </Button>
             {inviteOpen ? (
               <div className="flex flex-col gap-2 p-2.5 rounded-[8px] bg-surface-raised border border-surface/80">
                 {invitableUsers.length > 0 ? (
@@ -334,7 +337,7 @@ export function ParticipantsPanel({
                         </div>
                       </div>
                     </ProfileCard>
-                    <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
+                    <span className="w-[calc(2rem*var(--hkui-sys-scale-field))] h-[calc(2rem*var(--hkui-sys-scale-field))] inline-flex items-center justify-center shrink-0">
                       <span className="w-2 h-2 rounded-full bg-success" aria-label="활성" />
                     </span>
                   </div>
@@ -409,7 +412,7 @@ export function ParticipantsPanel({
                       </div>
                     </div>
                   </ProfileCard>
-                  <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
+                  <span className="w-[calc(2rem*var(--hkui-sys-scale-field))] h-[calc(2rem*var(--hkui-sys-scale-field))] inline-flex items-center justify-center shrink-0">
                     <span className="w-2 h-2 rounded-full bg-success" aria-label="온라인" />
                   </span>
                 </div>
@@ -537,14 +540,15 @@ export function ThreadPanel({
             답글 {replies.length}개
           </span>
         </div>
-        <button
-          type="button"
-          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
+        <Button
+          variant="plain"
+          size="m"
+          className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
           aria-label="스레드 닫기"
           onClick={onClose}
         >
           <Icon name="close" size={14} />
-        </button>
+        </Button>
       </div>
 
       <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-4 flex flex-col gap-4">
@@ -648,21 +652,24 @@ export function ThreadPanel({
         onSubmit={(e) => void handleSubmit(e)}
         className="p-3 border-t border-surface flex items-center gap-2 shrink-0"
       >
-        <input
+        <TextField
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="스레드에 답글 쓰기"
-          className="cowork-input !h-9 flex-1 text-[13px]"
+          className="flex-1 min-w-0"
         />
-        <button
+        <Button
           type="submit"
+          variant="accent"
+          color="brand"
+          size="m"
           disabled={!draft.trim() || sending}
-          className="w-9 h-9 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud inline-flex items-center justify-center shrink-0 disabled:opacity-45"
+          className="shrink-0"
           aria-label="답글 전송"
         >
           <Icon name="send" size={15} />
-        </button>
+        </Button>
       </form>
     </aside>
     </>
@@ -833,14 +840,15 @@ export function SearchPinsPanel({
       />
       <div className="h-14 px-4 border-b border-surface flex items-center justify-between shrink-0">
         <span className="text-[13.5px] font-semibold text-normal">대화 도구</span>
-        <button
-          type="button"
-          className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
+        <Button
+          variant="plain"
+          size="m"
+          className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
           aria-label="패널 닫기"
           onClick={onClose}
         >
           <Icon name="close" size={14} />
-        </button>
+        </Button>
       </div>
 
       <div
@@ -879,20 +887,14 @@ export function SearchPinsPanel({
       <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3 flex flex-col gap-3">
         {tab === "search" ? (
           <>
-            <div className="relative">
-              <Icon
-                name="search"
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-quiet"
-              />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="대화 내용 · 작성자 검색"
-                className="cowork-input !h-9 pl-8 text-[13px]"
-              />
-            </div>
+            <TextField
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="대화 내용 · 작성자 검색"
+              aria-label="대화 내용 · 작성자 검색"
+              start={<Icon name="search" size={14} className="text-quiet" />}
+            />
             <div className="flex flex-col divide-y divide-surface/70">
               {searchResults.length === 0 ? (
                 <p className="text-[12.5px] text-quiet text-center py-8 m-0">
@@ -998,14 +1000,14 @@ export function SearchPinsPanel({
               </p>
             ) : (
               <>
-                <button
-                  type="button"
-                  className="cowork-btn-secondary h-8 w-full"
+                <Button
+                  variant="outlined"
+                  start={<Icon name="clock" size={14} className="text-quiet" />}
+                  className="w-full"
                   onClick={() => setSchedFormOpen((v) => !v)}
                 >
-                  <Icon name="clock" size={14} className="text-quiet" />
-                  <span>{schedFormOpen ? "입력 닫기" : "새 예약 작업 등록"}</span>
-                </button>
+                  {schedFormOpen ? "입력 닫기" : "새 예약 작업 등록"}
+                </Button>
                 {schedFormOpen ? (
                   <form
                     className="flex flex-col gap-2.5 p-3 rounded-[9px] bg-surface-raised border border-surface/80"
@@ -1015,9 +1017,8 @@ export function SearchPinsPanel({
                       createScheduleMutation.mutate();
                     }}
                   >
-                    <input
+                    <TextField
                       type="text"
-                      className="cowork-input !h-8 text-[12.5px]"
                       placeholder="예약 제목"
                       value={schedTitle}
                       onChange={(e) => setSchedTitle(e.target.value)}
@@ -1057,9 +1058,9 @@ export function SearchPinsPanel({
                           ))}
                           <option value="__custom">직접 입력</option>
                         </Select>
-                        <input
+                        <TextField
                           type="text"
-                          className="cowork-input !h-8 text-[12px] font-mono"
+                          className="font-mono"
                           value={schedCron}
                           onChange={(e) => setSchedCron(e.target.value)}
                           placeholder="0 9 * * 1-5"
@@ -1256,9 +1257,10 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            className="w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
+          <Button
+            variant="plain"
+            size="m"
+            className="rounded-[6px] text-quiet hover:text-normal"
             aria-label="복사"
             onClick={() => {
               void navigator.clipboard.writeText(artifact.content);
@@ -1266,15 +1268,16 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
             }}
           >
             <Icon name="copy" size={14} />
-          </button>
-          <button
-            type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered hover:bg-surface-hover active:bg-surface-active text-quiet inline-flex items-center justify-center"
+          </Button>
+          <Button
+            variant="plain"
+            size="m"
+            className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal"
             aria-label="아티팩트 닫기"
             onClick={onClose}
           >
             <Icon name="close" size={14} />
-          </button>
+          </Button>
         </div>
       </div>
 

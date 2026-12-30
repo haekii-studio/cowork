@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Combobox, Select, useToast } from "@haekii-studio/ui-react";
+import { Button, Combobox, Select, TextField, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { DiscoveredLlmModelView, LlmProviderType } from "@/shared/api/types";
@@ -155,14 +155,15 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
           <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
             AI 키 연결
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="plain"
+            size="m"
             aria-label="닫기"
             onClick={handleClose}
-            className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+            className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           >
             <Icon name="close" size={16} />
-          </button>
+          </Button>
         </header>
       )}
 
@@ -199,13 +200,12 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">키 이름</span>
-            <input
+            <TextField
               type="text"
               autoFocus={!isMobile}
               placeholder="예: 팀 공용 OpenAI"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="cowork-input h-11 md:h-10"
               required
             />
           </label>
@@ -214,17 +214,17 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         <label className="flex flex-col gap-1.5 min-w-0">
           <span className="text-[13px] font-medium text-normal">API 키</span>
           <div className="flex items-center gap-2">
-            <input
+            <TextField
               type="password"
               autoComplete="new-password"
               placeholder="API 키 입력"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="cowork-input h-11 md:h-10 font-mono text-[13px] flex-1 min-w-0"
+              className="font-mono flex-1 min-w-0"
               required
             />
-            <button
-              type="button"
+            <Button
+              variant="outlined"
               disabled={
                 discoverMutation.isPending ||
                 !apiKey.trim() ||
@@ -238,10 +238,10 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
                   baseUrl: baseUrl.trim() || null,
                 });
               }}
-              className="cowork-btn-secondary h-11 md:h-10 px-3 shrink-0 whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed"
+              className="shrink-0"
             >
               {discoverMutation.isPending ? "확인 중..." : "연결 확인 · 모델 불러오기"}
-            </button>
+            </Button>
           </div>
           <span className="text-[12px] leading-4 text-quiet">
             {discoverStatus
@@ -285,14 +285,13 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
               }}
             />
           ) : (
-            <input
+            <TextField
               id="llm-model-input"
               type="text"
               aria-label="기본 모델"
               placeholder="예: gemini-2.5-flash 또는 gpt-4.1-mini"
               value={customModel}
               onChange={(e) => setCustomModel(e.target.value)}
-              className="cowork-input h-11 md:h-10 text-[13px]"
               required
             />
           )}
@@ -301,12 +300,12 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         {needsBaseUrl ? (
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="text-[13px] font-medium text-normal">API 주소</span>
-            <input
+            <TextField
               type="url"
               placeholder="https://openrouter.ai/api/v1"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              className="cowork-input h-11 md:h-10 font-mono text-[13px]"
+              className="font-mono"
               required={providerType === "openai_compatible"}
             />
           </label>
@@ -343,20 +342,18 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
         </div>
 
         <div className="flex flex-1 md:flex-none items-center justify-end gap-2.5 md:gap-2">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="cowork-btn-secondary h-11 md:h-9 px-4"
-          >
+          <Button variant="outlined" onClick={handleClose}>
             취소
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="accent"
+            color="brand"
             disabled={createMutation.isPending}
-            className="flex-1 md:flex-none inline-flex items-center justify-center h-11 md:h-9 px-4 rounded-field bg-brand text-brand-on-loud hover:opacity-90 text-[13px] font-medium transition-opacity disabled:opacity-55 disabled:cursor-not-allowed"
+            className="flex-1 md:flex-none"
           >
             {createMutation.isPending ? "연결 중..." : "연결"}
-          </button>
+          </Button>
         </div>
       </footer>
     </form>

@@ -292,9 +292,9 @@ export function AgentConnectPluginModal({
         </div>
         <Button
           variant="plain"
-          size="xs"
+          size="s"
           aria-label="모달 닫기"
-          className="!w-7 !h-7 !p-0 rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
+          className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
           onClick={handleClose}
         >
           <Icon name="close" size={15} />
@@ -318,7 +318,6 @@ export function AgentConnectPluginModal({
                 variant="plain"
                 size="xs"
                 aria-label="검색어 지우기"
-                className="!w-6 !h-6 !p-0"
                 onClick={() => setQuery("")}
               >
                 <Icon name="close" size={12} />

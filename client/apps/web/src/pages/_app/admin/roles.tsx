@@ -498,14 +498,13 @@ function AdminRolesPage() {
                     }
                     description="다른 역할 이름이나 슬러그로 다시 찾아보세요."
                     actions={
-                      <button
-                        type="button"
+                      <Button
+                        variant="outlined"
+                        start={<Icon name="refresh" size={14} />}
                         onClick={() => setSearchText("")}
-                        className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                       >
-                        <Icon name="refresh" size={14} />
-                        <span>검색어 초기화</span>
-                      </button>
+                        검색어 초기화
+                      </Button>
                     }
                   />
                 </div>
@@ -535,14 +534,13 @@ function AdminRolesPage() {
                   }
                   description="다른 역할 이름이나 슬러그로 다시 찾아보세요."
                   actions={
-                    <button
-                      type="button"
+                    <Button
+                      variant="outlined"
+                      start={<Icon name="refresh" size={14} />}
                       onClick={() => setSearchText("")}
-                      className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                     >
-                      <Icon name="refresh" size={14} />
-                      <span>검색어 초기화</span>
-                    </button>
+                      검색어 초기화
+                    </Button>
                   }
                 />
               </div>

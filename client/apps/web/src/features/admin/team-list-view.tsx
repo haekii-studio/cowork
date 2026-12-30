@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { Button } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
@@ -71,14 +72,13 @@ export function TeamListView({
       }
       description="다른 팀 이름, 슬러그, 리더 이름으로 다시 찾아보세요."
       actions={
-        <button
-          type="button"
+        <Button
+          variant="outlined"
+          start={<Icon name="refresh" size={14} />}
           onClick={onClearSearch}
-          className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
         >
-          <Icon name="refresh" size={14} />
-          <span>검색어 초기화</span>
-        </button>
+          검색어 초기화
+        </Button>
       }
     />
   );

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, Spinner, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import type {
@@ -699,13 +699,12 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
               title="대화방을 선택해 보세요"
               description="왼쪽 사이드바에서 채널, 그룹 또는 다이렉트 메시지를 선택하거나 새 대화를 시작할 수 있어요."
               actions={
-                <button
-                  type="button"
-                  className="cowork-btn-secondary h-9"
+                <Button
+                  variant="outlined"
                   onClick={() => openNewRoom("channel")}
                 >
                   새 대화 시작
-                </button>
+                </Button>
               }
             />
           )}

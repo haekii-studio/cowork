@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BottomSheet, Combobox, ModalDialog, SegmentedControl, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
+import { BottomSheet, Button, Combobox, ModalDialog, SegmentedControl, Spinner, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   buildTeamComboboxOptions,
   buildUserComboboxOptions,
@@ -300,10 +300,9 @@ function AdminTeamDetailPage() {
       <div className="cowork-v2-page px-5 md:px-10 pt-20 md:pt-12 pb-16 flex flex-col items-start gap-4">
         <h1 className="text-[20px] font-semibold text-normal">팀을 찾을 수 없어요</h1>
         <p className="text-[13.5px] text-quiet">삭제되었거나 주소가 잘못된 팀이에요.</p>
-        <Link to="/admin/teams" className="cowork-btn-secondary h-9 px-4">
-          <Icon name="arrow-left" size={14} />
-          <span>팀 목록으로</span>
-        </Link>
+        <Button variant="outlined" start={<Icon name="arrow-left" size={14} />} render={<Link to="/admin/teams" />}>
+          팀 목록으로
+        </Button>
       </div>
     );
   }
@@ -338,21 +337,15 @@ function AdminTeamDetailPage() {
         </button>
       </header>
       <div className="px-0 pb-3">
-        <label className="relative block">
-          <Icon
-            name="search"
-            size={16}
-            className="text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            type="text"
-            autoFocus={!isMobile}
-            value={memberSearch}
-            onChange={(e) => setMemberSearch(e.target.value)}
-            placeholder="이름 또는 이메일 검색"
-            className="cowork-input h-10 pl-9"
-          />
-        </label>
+        <TextField
+          type="text"
+          autoFocus={!isMobile}
+          value={memberSearch}
+          onChange={(e) => setMemberSearch(e.target.value)}
+          placeholder="이름 또는 이메일 검색"
+          aria-label="이름 또는 이메일 검색"
+          start={<Icon name="search" size={16} className="text-quiet" />}
+        />
       </div>
       <div className="px-0 pb-1 max-h-[320px] overflow-y-auto flex flex-col divide-y divide-surface/70">
         {availableMembers.length === 0 ? (
@@ -379,14 +372,14 @@ function AdminTeamDetailPage() {
                   <span className="text-[12px] text-quiet truncate">{user.email}</span>
                 </div>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="outlined"
                 disabled={membersMutation.isPending}
                 onClick={() => handleAddMember(user)}
-                className="cowork-btn-secondary h-8 px-3 shrink-0"
+                className="shrink-0"
               >
                 추가
-              </button>
+              </Button>
             </div>
           ))
         )}
@@ -538,27 +531,23 @@ function AdminTeamDetailPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">팀 이름</span>
-              <input
+              <TextField
                 type="text"
                 value={draft.name}
                 onChange={(e) =>
                   setDraft((prev) => (prev ? { ...prev, name: e.target.value } : prev))
                 }
-                className="cowork-input h-10"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
               <span className="text-[12.5px] md:text-[13px] font-medium text-normal">슬러그</span>
-              <div className="flex items-center h-10 px-3 rounded-field bg-surface-lowered border border-transparent">
-                <span className="text-[13px] text-quiet select-none">@</span>
-                <input
-                  type="text"
-                  value={team.slug}
-                  readOnly
-                  className="w-full bg-transparent border-0 p-0 text-[13px] text-quiet focus:ring-0 focus:outline-none cursor-default"
-                />
-              </div>
+              <TextField
+                type="text"
+                value={team.slug}
+                readOnly
+                start={<span className="text-quiet select-none">@</span>}
+              />
             </label>
           </div>
 
@@ -628,15 +617,15 @@ function AdminTeamDetailPage() {
               </h2>
               <span className="text-[12px] text-quiet tabular-nums">{team.members.length}명</span>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="outlined"
+              start={<Icon name="plus" size={13} />}
               onClick={() => setAddMemberOpen(true)}
-              className="cowork-btn-secondary h-8 px-2.5 md:px-3 shrink-0"
+              className="shrink-0"
             >
-              <Icon name="plus" size={13} />
               <span className="md:hidden">추가</span>
               <span className="hidden md:inline">멤버 추가</span>
-            </button>
+            </Button>
           </div>
 
           {team.members.length === 0 ? (
@@ -732,14 +721,14 @@ function AdminTeamDetailPage() {
               </h2>
               <span className="text-[12px] text-quiet tabular-nums">{childTeams.length}개</span>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="outlined"
+              start={<Icon name="plus" size={13} />}
               onClick={() => setCreateSubOpen(true)}
-              className="cowork-btn-secondary h-8 px-2.5 md:px-3 shrink-0"
+              className="shrink-0"
             >
-              <Icon name="plus" size={13} />
-              <span>하위 팀 추가</span>
-            </button>
+              하위 팀 추가
+            </Button>
           </div>
 
           {childTeams.length === 0 ? (

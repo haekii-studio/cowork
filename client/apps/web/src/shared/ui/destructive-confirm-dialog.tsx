@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BottomSheet, ModalDialog } from "@haekii-studio/ui-react";
+import { BottomSheet, Button, ModalDialog, TextField } from "@haekii-studio/ui-react";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
 
@@ -71,14 +71,15 @@ export function DestructiveConfirmDialog({
         <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal">
           {title}
         </h2>
-        <button
-          type="button"
+        <Button
+          variant="plain"
+          size="m"
           aria-label="닫기"
           onClick={handleClose}
-          className="w-8 h-8 rounded-selector bg-surface-lowered text-quiet hover:text-normal inline-flex items-center justify-center shrink-0 transition-colors"
+          className="rounded-selector bg-surface-lowered text-quiet hover:text-normal shrink-0"
         >
           <Icon name="close" size={16} />
-        </button>
+        </Button>
       </div>
 
       {summary ? <div>{summary}</div> : null}
@@ -91,29 +92,28 @@ export function DestructiveConfirmDialog({
         <span className="text-[13px] font-medium text-normal">
           확인을 위해 <strong className="font-semibold text-danger">{confirmWord}</strong>{particle} 입력해 주세요
         </span>
-        <input
+        <TextField
           type="text"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           placeholder={confirmWord}
-          className="cowork-input"
           autoComplete="off"
           autoFocus={!isMobile}
         />
       </label>
 
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={handleClose} className="cowork-btn-secondary h-10 px-4">
+        <Button variant="outlined" onClick={handleClose}>
           취소
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="accent"
+          color="danger"
           disabled={!matched || busy || confirmDisabled}
           onClick={onConfirm}
-          className="inline-flex items-center justify-center h-10 px-4 rounded-field bg-danger text-danger-on-loud text-[13px] font-medium transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
         >
           {busy ? "처리 중..." : confirmLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );

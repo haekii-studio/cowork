@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Callout, ProgressBar, SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, ProgressBar, SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
 import type {
   AppUpdateState,
   DesktopPlatformInfo,
@@ -182,29 +182,24 @@ export function DesktopUpdatesSettingsView() {
       }
       headerAction={
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            className="cowork-btn-secondary h-9 px-3 inline-flex items-center gap-1.5"
+          <Button
+            variant="outlined"
+            start={<Icon name="refresh" size={14} className={checkingAll ? "animate-spin" : undefined} />}
             disabled={checkingAll || Boolean(snapshot?.updatingAll)}
             onClick={() => void handleCheckAll()}
           >
-            <Icon name="refresh" size={14} className={checkingAll ? "animate-spin" : undefined} />
-            <span>
-              {checkingAll ? "확인 중" : showLocalProviders ? "모두 확인" : "업데이트 확인"}
-            </span>
-          </button>
+            {checkingAll ? "확인 중" : showLocalProviders ? "모두 확인" : "업데이트 확인"}
+          </Button>
           {canRunUpdateAll ? (
-            <button
-              type="button"
-              className="h-9 px-3.5 rounded-[8px] bg-brand hover:opacity-90 text-brand-on-loud text-[13px] font-medium inline-flex items-center gap-1.5"
+            <Button
+              variant="accent"
+              color="brand"
+              start={<Icon name="download" size={14} />}
               disabled={Boolean(snapshot?.updatingAll)}
               onClick={() => void handleUpdateAll()}
             >
-              <Icon name="download" size={14} />
-              <span>
-                {snapshot?.updatingAll ? "업데이트 중..." : `모두 업데이트 (${updateAllCount})`}
-              </span>
-            </button>
+              {snapshot?.updatingAll ? "업데이트 중..." : `모두 업데이트 (${updateAllCount})`}
+            </Button>
           ) : null}
         </div>
       }
@@ -257,30 +252,29 @@ export function DesktopUpdatesSettingsView() {
 
               <div className="flex items-center gap-2 shrink-0">
                 {appState.status === "downloaded" && appState.canAutoInstall ? (
-                  <button
-                    type="button"
-                    className="h-8 px-3.5 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12.5px] font-medium"
+                  <Button
+                    variant="accent"
+                    color="brand"
                     onClick={() => void installAppUpdate()}
                   >
                     지금 재시작하여 설치
-                  </button>
+                  </Button>
                 ) : appState.status === "available" && appState.canAutoInstall ? (
-                  <button
-                    type="button"
-                    className="h-8 px-3.5 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12.5px] font-medium"
+                  <Button
+                    variant="accent"
+                    color="brand"
                     onClick={() => void downloadAppUpdate()}
                   >
                     다운로드
-                  </button>
+                  </Button>
                 ) : appState.releaseUrl && !appState.canAutoInstall ? (
-                  <button
-                    type="button"
-                    className="cowork-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
+                  <Button
+                    variant="outlined"
+                    start={<Icon name="external-link" size={13} />}
                     onClick={() => void openExternalUrl(appState.releaseUrl!)}
                   >
-                    <Icon name="external-link" size={13} />
-                    <span>GitHub 릴리스 열기</span>
-                  </button>
+                    GitHub 릴리스 열기
+                  </Button>
                 ) : null}
               </div>
             </div>
@@ -388,29 +382,20 @@ export function DesktopUpdatesSettingsView() {
 
                   <div className="flex items-center gap-2 shrink-0">
                     {showUpdateBtn ? (
-                      <button
-                        type="button"
-                        className={
-                          item.status === "update_available"
-                            ? "h-8 px-3 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12.5px] font-medium inline-flex items-center gap-1.5"
-                            : "cowork-btn-secondary h-8 px-3 inline-flex items-center gap-1.5"
-                        }
+                      <Button
+                        variant={item.status === "update_available" ? "accent" : "outlined"}
+                        color={item.status === "update_available" ? "brand" : "neutral"}
+                        loading={item.status === "updating"}
+                        start={item.status === "updating" ? undefined : <Icon name="download" size={13} />}
                         disabled={isBusy || Boolean(snapshot?.updatingAll)}
                         onClick={() => void updateLocalProviderCli(kind)}
                       >
-                        {item.status === "updating" ? (
-                          <Spinner size="s" label={`${item.label} 업데이트 중`} />
-                        ) : (
-                          <Icon name="download" size={13} />
-                        )}
-                        <span>
-                          {item.status === "updating"
-                            ? "업데이트 중..."
-                            : item.status === "self_managed"
-                              ? "업데이트 실행"
-                              : "업데이트"}
-                        </span>
-                      </button>
+                        {item.status === "updating"
+                          ? "업데이트 중..."
+                          : item.status === "self_managed"
+                            ? "업데이트 실행"
+                            : "업데이트"}
+                      </Button>
                     ) : null}
                   </div>
                 </div>

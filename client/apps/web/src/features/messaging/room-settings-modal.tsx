@@ -416,8 +416,8 @@ function RoomSettingsModalInner({
             </div>
             <Button
               variant="plain"
-              size="xs"
-              className="!w-7 !h-7 !p-0 rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
+              size="s"
+              className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
               aria-label="닫기"
               onClick={onClose}
             >

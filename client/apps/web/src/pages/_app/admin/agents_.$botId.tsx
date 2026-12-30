@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Callout, Combobox, Popover, SegmentedControl, Select, Spinner, Textarea, useToast } from "@haekii-studio/ui-react";
+import { Badge, Button, Callout, Combobox, Popover, SegmentedControl, Select, Spinner, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
 import {
   AGENT_ENGINE_META,
   normalizeAgentHandle,
@@ -611,20 +611,18 @@ function AgentStudioEditor({
               <div className="grid grid-cols-2 gap-2 md:gap-3">
                 <label className="flex flex-col gap-1.5 min-w-0">
                   <span className="text-[12px] md:text-[13px] font-medium text-normal">이름</span>
-                  <input
+                  <TextField
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="cowork-input h-9 md:h-10"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 min-w-0">
                   <span className="text-[12px] md:text-[13px] font-medium text-normal">핸들</span>
-                  <input
+                  <TextField
                     type="text"
                     value={handle}
                     onChange={(e) => setHandle(e.target.value)}
-                    className="cowork-input h-9 md:h-10 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
                   />
                 </label>
               </div>
@@ -769,7 +767,7 @@ function AgentStudioEditor({
                   <span className="text-[12.5px] font-medium text-normal">
                     {engine === "custom_acp" ? "ACP 서버 주소" : "외부 러너 식별자"}
                   </span>
-                  <input
+                  <TextField
                     type="text"
                     placeholder={
                       engine === "custom_acp"
@@ -778,7 +776,7 @@ function AgentStudioEditor({
                     }
                     value={acpEndpoint}
                     onChange={(e) => setAcpEndpoint(e.target.value)}
-                    className="cowork-input font-mono text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+                    className="font-mono"
                   />
                 </label>
               ) : null}
@@ -846,7 +844,7 @@ function AgentStudioEditor({
                     <div className="md:w-[280px] shrink-0 flex flex-col gap-2">
                       <div className="flex items-center gap-1.5">
                         {useCustomModel || modelChoices.length === 0 ? (
-                          <input
+                          <TextField
                             id="studio-model-input"
                             type="text"
                             aria-label="모델 ID 직접 입력"
@@ -856,7 +854,7 @@ function AgentStudioEditor({
                               if (useCustomModel) setCustomModel(e.target.value);
                               else setModel(e.target.value);
                             }}
-                            className="cowork-input flex-1 min-w-0 h-10 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13px)]"
+                            className="flex-1 min-w-0"
                           />
                         ) : (
                           <div className="flex-1 min-w-0">
@@ -872,20 +870,21 @@ function AgentStudioEditor({
                             />
                           </div>
                         )}
-                        <button
-                          type="button"
+                        <Button
+                          variant="outlined"
+                          size="m"
                           aria-label="모델 목록 새로고침"
                           title="모델 목록 새로고침"
                           disabled={providerModelsQuery.isFetching || !selectedProviderId}
                           onClick={() => void handleRefreshModels()}
-                          className="cowork-btn-secondary h-10 w-10 px-0 shrink-0 inline-flex items-center justify-center"
+                          className="shrink-0"
                         >
                           <Icon
                             name="refresh"
                             size={15}
                             className={providerModelsQuery.isFetching ? "animate-spin" : undefined}
                           />
-                        </button>
+                        </Button>
                       </div>
                       {modelChoices.length > 0 ? (
                         <button
@@ -1162,10 +1161,10 @@ function AgentStudioEditor({
                           />
                           <Button
                             variant="plain"
-                            size="xs"
+                            size="m"
                             popoverTarget={menuId}
                             aria-label={`${plugin.title} 메뉴`}
-                            className="!w-8 !h-8 !p-0 text-quiet hover:text-normal shrink-0"
+                            className="text-quiet hover:text-normal shrink-0"
                           >
                             <Icon name="menu-dots-vertical" variant="solid" size={15} />
                           </Button>

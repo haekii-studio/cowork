@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Select, Textarea, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Select, Textarea, TextField, useToast } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { CrewAvatarPicker, type CrewAvatarValue } from "@/shared/ui/crew-avatar-picker";
 import { resolveUserAvatarSpec } from "@/shared/ui/crew-avatars";
@@ -388,14 +388,14 @@ function AccountProfileStatusEditor({
                 ) : null}
               </div>
             </div>
-            <button
-              type="button"
-              className="cowork-btn-secondary h-9 px-3.5 shrink-0"
+            <Button
+              variant="outlined"
+              className="shrink-0"
               aria-expanded={avatarPickerOpen}
               onClick={() => setAvatarPickerOpen((prev) => !prev)}
             >
               {avatarPickerOpen ? "아바타 편집 닫기" : "아바타 꾸미기"}
-            </button>
+            </Button>
           </div>
 
           {avatarPickerOpen ? (
@@ -544,14 +544,14 @@ function AccountProfileStatusEditor({
               </option>
             ))}
           </Select>
-          <button
-            type="button"
+          <Button
+            variant="outlined"
             onClick={handleAddPreset}
             disabled={!newPresetLabel.trim()}
-            className="cowork-btn-secondary h-10 px-4 shrink-0 disabled:opacity-50"
+            className="shrink-0"
           >
             추가
-          </button>
+          </Button>
         </div>
       </section>
     </SettingsPageFrame>

@@ -185,13 +185,12 @@ export function RoomListPane({
               title="아직 대화가 없어요"
               description="오른쪽 위 + 버튼으로 첫 채널이나 다이렉트 메시지를 시작해 보세요."
               actions={
-                <button
-                  type="button"
-                  className="cowork-btn-secondary h-8"
+                <Button
+                  variant="outlined"
                   onClick={() => onOpenNewRoom("channel")}
                 >
                   새 대화 시작
-                </button>
+                </Button>
               }
             />
           </div>
@@ -219,8 +218,8 @@ export function RoomListPane({
               <Button
                 type="button"
                 variant="plain"
-                size="xs"
-                className="w-7 h-7 !p-0 text-quiet hover:text-normal shrink-0"
+                size="s"
+                className="text-quiet hover:text-normal shrink-0"
                 aria-label="채널 또는 그룹 만들기"
                 onClick={() => onOpenNewRoom("channel")}
               >
@@ -324,8 +323,8 @@ export function RoomListPane({
               <Button
                 type="button"
                 variant="plain"
-                size="xs"
-                className="w-7 h-7 !p-0 text-quiet hover:text-normal shrink-0"
+                size="s"
+                className="text-quiet hover:text-normal shrink-0"
                 aria-label="새 메시지 시작"
                 onClick={() => onOpenNewRoom("dm")}
               >

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useDropzone } from "react-dropzone";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
-import { Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
+import { Button, Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
 import { ChatMarkdown } from "@/shared/ui/markdown/chat-markdown";
 // 코드 분할 보존: initLocalProvidersBridge가 초기 index 번들에 묶이므로 ComposerModelPicker만 직접 import합니다.
 import { ComposerModelPicker } from "@/features/local-providers/composer-model-picker";
@@ -707,59 +707,55 @@ export function RoomConversationPane({
 
         <div className="flex items-center gap-1 shrink-0">
           <Tooltip content="대화 검색 · 고정 · 파일">
-            <button
-              type="button"
-              className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
-                searchOpen
-                  ? "bg-neutral-quiet text-normal"
-                  : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
-              }`}
+            <Button
+              variant="plain"
+              size="m"
+              className={searchOpen ? "bg-neutral-quiet text-normal" : "text-quiet hover:text-normal"}
               aria-label="대화 검색 및 고정"
               aria-pressed={searchOpen}
               onClick={onToggleSearch}
             >
               <Icon name="search" variant={searchOpen ? "duotone" : "linear"} size={17} />
-            </button>
+            </Button>
           </Tooltip>
 
           {hasBot ? (
             <Tooltip content="문맥 초기화">
-              <button
-                type="button"
-                className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal transition-colors"
+              <Button
+                variant="plain"
+                size="m"
+                className="text-quiet hover:text-normal"
                 aria-label="문맥 초기화"
                 onClick={onResetContext}
               >
                 <Icon name="refresh" size={16} />
-              </button>
+              </Button>
             </Tooltip>
           ) : null}
 
           <Tooltip content={participantsOpen ? "참여자 패널 닫기" : "참여자 보기"}>
-            <button
-              type="button"
-              className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center transition-colors ${
-                participantsOpen
-                  ? "bg-neutral-quiet text-normal"
-                  : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
-              }`}
+            <Button
+              variant="plain"
+              size="m"
+              className={participantsOpen ? "bg-neutral-quiet text-normal" : "text-quiet hover:text-normal"}
               aria-label="참여자 패널"
               aria-pressed={participantsOpen}
               onClick={onToggleParticipants}
             >
               <Icon name="users" variant={participantsOpen ? "duotone" : "linear"} size={17} />
-            </button>
+            </Button>
           </Tooltip>
 
           <Tooltip content="대화 설정">
-            <button
-              type="button"
-              className="w-8 h-8 rounded-[7px] inline-flex items-center justify-center text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal transition-colors"
+            <Button
+              variant="plain"
+              size="m"
+              className="text-quiet hover:text-normal"
               aria-label="대화 설정"
               onClick={onOpenSettings}
             >
               <Icon name="settings" size={16} />
-            </button>
+            </Button>
           </Tooltip>
         </div>
       </header>
@@ -792,14 +788,13 @@ export function RoomConversationPane({
         <div className="max-w-[720px] mx-auto w-full">
           {hasMoreBefore ? (
             <div className="flex justify-center mb-3">
-              <button
-                type="button"
-                className="cowork-btn-secondary h-8"
+              <Button
+                variant="outlined"
                 disabled={loadingMoreBefore}
                 onClick={() => void handleLoadOlder()}
               >
                 {loadingMoreBefore ? "불러오는 중..." : "이전 메시지 더 보기"}
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -982,9 +977,10 @@ export function RoomConversationPane({
                       </pre>
                     ) : null}
                     <div className="flex items-center gap-2 pt-1 flex-wrap">
-                      <button
-                        type="button"
-                        className="h-7 px-3 rounded-[7px] bg-brand hover:opacity-90 text-brand-on-loud text-[12px] font-medium"
+                      <Button
+                        variant="accent"
+                        color="brand"
+                        size="s"
                         onClick={() =>
                           onRespondLocalApproval?.(
                             localStream.pendingApproval!.runId,
@@ -994,11 +990,11 @@ export function RoomConversationPane({
                         }
                       >
                         허용
-                      </button>
+                      </Button>
                       {localStream.pendingApproval.allowSession ? (
-                        <button
-                          type="button"
-                          className="cowork-btn-secondary h-7 px-3 text-[12px]"
+                        <Button
+                          variant="outlined"
+                          size="s"
                           onClick={() =>
                             onRespondLocalApproval?.(
                               localStream.pendingApproval!.runId,
@@ -1008,11 +1004,12 @@ export function RoomConversationPane({
                           }
                         >
                           이번 대화 허용
-                        </button>
+                        </Button>
                       ) : null}
-                      <button
-                        type="button"
-                        className="cowork-btn-secondary h-7 px-3 text-[12px] text-danger"
+                      <Button
+                        variant="outlined"
+                        color="danger"
+                        size="s"
                         onClick={() =>
                           onRespondLocalApproval?.(
                             localStream.pendingApproval!.runId,
@@ -1022,7 +1019,7 @@ export function RoomConversationPane({
                         }
                       >
                         거절
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : null}
@@ -1059,13 +1056,14 @@ export function RoomConversationPane({
                     호스트 스레드 동기화 실패 ({item.providerLabel} · {item.modelId})
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="cowork-btn-secondary h-7 px-2.5 text-[11.5px] shrink-0"
+                <Button
+                  variant="outlined"
+                  size="s"
+                  className="shrink-0"
                   onClick={() => onRetryLocalSync?.(item)}
                 >
                   다시 시도
-                </button>
+                </Button>
               </div>
             ))}
           </div>

@@ -1,3 +1,5 @@
+import { Button } from "@haekii-studio/ui-react";
+
 export interface DirtyActionBarProps {
   dirty: boolean;
   saving?: boolean;
@@ -30,22 +32,23 @@ export function DirtyActionBar({
         <span className="text-[13px] font-medium text-normal truncate">{message}</span>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           disabled={saving}
           onClick={onReset}
-          className="inline-flex items-center justify-center h-9 px-3.5 rounded-full text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[13px] font-medium transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="!rounded-full"
         >
           {resetLabel}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="accent"
+          color="brand"
           disabled={saving}
           onClick={onSave}
-          className="inline-flex items-center justify-center h-9 px-5 rounded-full bg-brand text-brand-on-loud hover:opacity-90 text-[13px] font-medium transition-opacity disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 shrink-0"
+          className="!rounded-full shrink-0"
         >
           {saving ? "저장 중..." : saveLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -486,7 +486,7 @@ export function PluginSkillsExplorer({
                     variant="plain"
                     size="xs"
                     aria-label="검색어 지우기"
-                    className="!w-6 !h-6 !rounded-full !p-0"
+                    className="!rounded-full"
                     onClick={() => setSkillSearch("")}
                   >
                     <Icon name="close" size={12} />
@@ -603,9 +603,9 @@ export function PluginSkillsExplorer({
           {showBack ? (
             <Button
               variant="plain"
-              size="xs"
+              size="s"
               aria-label="상위로 이동"
-              className="!w-7 !h-7 !p-0 shrink-0 text-quiet hover:text-normal"
+              className="shrink-0 text-quiet hover:text-normal"
               onClick={handleBackFromDir}
             >
               <Icon name="arrow-left" size={16} />
@@ -921,9 +921,9 @@ export function PluginSkillsExplorer({
           {canBackFromFile ? (
             <Button
               variant="plain"
-              size="xs"
+              size="s"
               aria-label="폴더 목록으로 돌아가기"
-              className="!w-7 !h-7 !p-0 shrink-0 text-quiet hover:text-normal"
+              className="shrink-0 text-quiet hover:text-normal"
               onClick={() =>
                 navigateDrill(
                   {

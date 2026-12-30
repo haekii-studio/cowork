@@ -8,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Link } from "@tanstack/react-router";
+import { Button } from "@haekii-studio/ui-react";
 import type {
   LocalProviderModelOption,
   LocalProviderSummary,
@@ -676,13 +677,19 @@ export function ComposerModelPicker({
                     <p className="text-[12px] text-quiet m-0 leading-relaxed">
                       {activeRailProvider.statusMessage ?? "인증 또는 설치 상태를 확인해 주세요."}
                     </p>
-                    <Link
-                      to="/account/local-providers"
-                      onClick={() => setOpen(false)}
-                      className="cowork-btn-secondary h-7 px-2.5 self-start text-[11.5px] mt-0.5"
+                    <Button
+                      variant="outlined"
+                      size="s"
+                      className="self-start mt-0.5"
+                      render={
+                        <Link
+                          to="/account/local-providers"
+                          onClick={() => setOpen(false)}
+                        />
+                      }
                     >
                       설정 열기 →
-                    </Link>
+                    </Button>
                   </div>
                 ) : displayEntries.length === 0 ? (
                   <p className="text-[12.5px] text-quiet px-3 py-6 text-center m-0">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Spinner, useToast } from "@haekii-studio/ui-react";
+import { Button, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { AdminAgentCreateModal } from "@/features/admin/admin-agent-create-modal";
 import { AdminLlmConnectModal } from "@/features/admin/admin-llm-connect-modal";
 import {
@@ -517,43 +517,42 @@ function AdminAgentsPage() {
                   </>
                 }
                 actions={
-                  <button
-                    type="button"
+                  <Button
+                    variant="accent"
+                    color="brand"
+                    start={<Icon name="plus" size={15} />}
                     onClick={() => setCreateBotOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-field bg-brand text-brand-on-loud hover:opacity-90 text-[13px] font-medium transition-opacity"
                   >
-                    <Icon name="plus" size={15} />
-                    <span>첫 에이전트 만들기</span>
-                  </button>
+                    첫 에이전트 만들기
+                  </Button>
                 }
               />
             </div>
           ) : (
             <>
               <div className="flex items-center gap-3 shrink-0">
-                <label className="relative w-[220px] shrink-0">
-                  <span className="inline-flex items-center justify-center w-4 h-4 text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <Icon name="search" size={16} />
-                  </span>
-                  <input
+                <div className="w-[220px] shrink-0">
+                  <TextField
                     type="search"
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="검색"
                     aria-label="에이전트 검색"
-                    className="cowork-input h-9 pl-9 pr-8 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13.5px)]"
+                    start={<Icon name="search" size={15} className="text-quiet" />}
+                    end={
+                      searchText ? (
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          aria-label="검색어 지우기"
+                          onClick={() => setSearchText("")}
+                        >
+                          <Icon name="close" size={12} />
+                        </Button>
+                      ) : undefined
+                    }
                   />
-                  {searchText ? (
-                    <button
-                      type="button"
-                      aria-label="검색어 지우기"
-                      onClick={() => setSearchText("")}
-                      className="w-6 h-6 rounded-selector inline-flex items-center justify-center text-quiet hover:text-normal absolute right-1.5 top-1/2 -translate-y-1/2"
-                    >
-                      <Icon name="close" size={13} />
-                    </button>
-                  ) : null}
-                </label>
+                </div>
 
                 <div role="group" aria-label="실행 엔진 필터" className="inline-flex items-center gap-1 shrink-0">
                   {(
@@ -565,19 +564,16 @@ function AdminAgentsPage() {
                   ).map((opt) => {
                     const active = engineFilter === opt.id;
                     return (
-                      <button
+                      <Button
                         key={opt.id}
-                        type="button"
+                        variant={active ? "filled" : "plain"}
+                        size="m"
                         aria-pressed={active}
                         onClick={() => setEngineFilter(opt.id)}
-                        className={
-                          active
-                            ? "h-8 px-3 rounded-full bg-neutral-quiet text-normal text-[12px] font-medium transition-colors"
-                            : "h-8 px-3 rounded-full text-quiet hover:text-normal hover:bg-surface-hover active:bg-surface-active text-[12px] font-medium transition-colors"
-                        }
+                        className="!rounded-full"
                       >
                         {opt.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -777,17 +773,16 @@ function AdminAgentsPage() {
                       }
                       description="검색어나 실행 엔진 필터를 바꿔 다시 찾아보세요."
                       actions={
-                        <button
-                          type="button"
+                        <Button
+                          variant="outlined"
+                          start={<Icon name="refresh" size={14} />}
                           onClick={() => {
                             setSearchText("");
                             setEngineFilter("all");
                           }}
-                          className="cowork-btn-secondary h-9 px-3.5 text-[13px]"
                         >
-                          <Icon name="refresh" size={14} />
-                          <span>검색 · 필터 초기화</span>
-                        </button>
+                          검색 · 필터 초기화
+                        </Button>
                       }
                     />
                   </div>
@@ -1027,14 +1022,14 @@ function AdminAgentsPage() {
                   </>
                 }
                 actions={
-                  <button
-                    type="button"
+                  <Button
+                    variant="accent"
+                    color="brand"
+                    start={<Icon name="plus" size={15} />}
                     onClick={() => setCreateBotOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-field bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity cursor-pointer"
                   >
-                    <Icon name="plus" size={15} />
-                    <span>첫 에이전트 만들기</span>
-                  </button>
+                    첫 에이전트 만들기
+                  </Button>
                 }
               />
             </div>
@@ -1042,31 +1037,28 @@ function AdminAgentsPage() {
             <>
               <div className="px-5 pt-2 pb-2 border-b border-surface/70 flex flex-col gap-2">
                 {mobileShowSearch ? (
-                  <label className="relative w-full">
-                    <span className="inline-flex items-center justify-center w-4 h-4 text-quiet absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <Icon name="search" size={16} />
-                    </span>
-                    <input
-                      ref={mobileSearchInputRef}
-                      type="search"
-                      value={searchText}
-                      onChange={(e) => setSearchText(e.target.value)}
-                      placeholder="검색"
-                      aria-label="에이전트 검색"
-                      className="cowork-input h-10 pl-9 pr-9 text-base md:text-[length:max(var(--hkui-sys-font-size-input-min,0px),13.5px)]"
-                    />
-                    <button
-                      type="button"
-                      aria-label="검색어 지우기"
-                      onClick={() => {
-                        setSearchText("");
-                        setMobileSearchOpen(false);
-                      }}
-                      className="w-8 h-8 rounded-selector inline-flex items-center justify-center text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active transition-colors cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2"
-                    >
-                      <Icon name="close" size={13} />
-                    </button>
-                  </label>
+                  <TextField
+                    ref={mobileSearchInputRef}
+                    type="search"
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    placeholder="검색"
+                    aria-label="에이전트 검색"
+                    start={<Icon name="search" size={15} className="text-quiet" />}
+                    end={
+                      <Button
+                        variant="plain"
+                        size="xs"
+                        aria-label="검색어 지우기"
+                        onClick={() => {
+                          setSearchText("");
+                          setMobileSearchOpen(false);
+                        }}
+                      >
+                        <Icon name="close" size={12} />
+                      </Button>
+                    }
+                  />
                 ) : null}
 
                 <div className="flex items-center justify-between gap-2">

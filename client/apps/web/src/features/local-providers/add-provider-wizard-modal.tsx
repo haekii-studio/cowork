@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Callout, TextField, useToast } from "@haekii-studio/ui-react";
+import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
 import type { LocalProviderKind, LocalProviderSummary } from "@cowork/desktop-contract";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
@@ -174,14 +174,15 @@ export function AddProviderWizardModal({
               이 기기에 설치된 CLI 에이전트 인스턴스를 추가하고 계정을 분리해 관리해요.
             </p>
           </div>
-          <button
-            type="button"
-            className="w-7 h-7 rounded-[6px] bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active inline-flex items-center justify-center shrink-0 transition-colors"
+          <Button
+            variant="plain"
+            size="s"
+            className="rounded-[6px] bg-surface-lowered text-quiet hover:text-normal shrink-0"
             aria-label="닫기"
             onClick={resetAndClose}
           >
             <Icon name="close" size={14} />
-          </button>
+          </Button>
         </div>
 
         {/* 단계 표시 바 */}
@@ -259,22 +260,21 @@ export function AddProviderWizardModal({
             </Callout>
 
             <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-surface">
-              <button
-                type="button"
-                className="cowork-btn-secondary h-9 px-3.5"
+              <Button
+                variant="outlined"
                 onClick={() => setStep(2)}
                 disabled={submitting}
               >
                 직접 구성
-              </button>
-              <button
-                type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity disabled:opacity-50"
+              </Button>
+              <Button
+                variant="accent"
+                color="brand"
                 disabled={submitting}
                 onClick={() => void submitCreate(true)}
               >
                 {submitting ? "추가 중..." : `${selectedCard.name}에 로그인`}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -335,20 +335,19 @@ export function AddProviderWizardModal({
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-surface">
-              <button
-                type="button"
-                className="cowork-btn-secondary h-9 px-3.5"
+              <Button
+                variant="outlined"
                 onClick={() => setStep(1)}
               >
                 이전
-              </button>
-              <button
-                type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity"
+              </Button>
+              <Button
+                variant="accent"
+                color="brand"
                 onClick={() => setStep(3)}
               >
                 다음
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -412,22 +411,21 @@ export function AddProviderWizardModal({
             </label>
 
             <div className="flex items-center justify-between pt-2 border-t border-surface">
-              <button
-                type="button"
-                className="cowork-btn-secondary h-9 px-3.5"
+              <Button
+                variant="outlined"
                 onClick={() => setStep(2)}
                 disabled={submitting}
               >
                 이전
-              </button>
-              <button
-                type="button"
-                className="h-9 px-4 rounded-[8px] bg-brand hover:opacity-90 active:opacity-80 text-brand-on-loud text-[13px] font-medium transition-opacity disabled:opacity-50"
+              </Button>
+              <Button
+                variant="accent"
+                color="brand"
                 disabled={submitting}
                 onClick={() => void submitCreate(false)}
               >
                 {submitting ? "추가 중..." : "인스턴스 추가"}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
