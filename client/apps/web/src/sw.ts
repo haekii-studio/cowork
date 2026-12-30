@@ -310,10 +310,12 @@ swSelf.addEventListener("pushsubscriptionchange", (event) => {
         };
         if (!config.enabled || !config.vapidPublicKey) return;
 
-        const subscription = await swSelf.registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey),
-        });
+        const subscription =
+          event.newSubscription ??
+          (await swSelf.registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey),
+          }));
 
         await fetch("/api/v1/notifications/push/subscriptions", {
           method: "PUT",

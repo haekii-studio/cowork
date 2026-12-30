@@ -128,8 +128,8 @@ export function NotificationRuntimeSync({
       const swOwnsOsPush = !desktop && hasActiveLocalWebPushSubscription();
       const windowActive = isWindowFocusedAndVisible();
 
-      if (ev.type === "message.created") {
-        if (ev.message.senderUserId === user.id) return;
+      if (ev.type === "message.created" || ev.type === "bot.done") {
+        if (ev.type === "message.created" && ev.message.senderUserId === user.id) return;
         const room = roomsRef.current.find((r) => r.id === ev.roomId);
         const isDirectMessage = room?.kind === "dm" || room?.kind === "bot_dm";
         const isMention = ev.message.mentions.some((m) => m.kind === "user" && m.id === user.id);

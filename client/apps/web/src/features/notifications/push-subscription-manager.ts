@@ -252,6 +252,8 @@ export async function unsubscribeCurrentBrowserPushOnLogout(): Promise<void> {
     // 실패해도 로그아웃은 정상 진행합니다.
   } finally {
     setCachedLocalPushState(false, null);
+    // 재로그인 직후 쿨다운 때문에 서버 revoked 상태가 최대 6시간 방치되지 않도록 즉시 초기화합니다.
+    setHostStorageItem(PUSH_LAST_SYNC_KEY, "0");
   }
 }
 

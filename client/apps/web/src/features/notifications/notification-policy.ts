@@ -131,6 +131,10 @@ export function evaluateNotificationDelivery({
   const inDnd = isWithinDnd(prefs, timezone, now);
   const matchedKeyword = matchesNotificationKeyword(bodyText, prefs.keywords);
 
+  if (prefs.globalLevel === "off") {
+    return { shouldNotify: false, shouldPlaySound: false, inDnd, matchedKeyword };
+  }
+
   if (isApproval) {
     const bypassDnd = prefs.approvalPriorityEnabled;
     const allowedByDnd = !inDnd || bypassDnd;
@@ -146,16 +150,10 @@ export function evaluateNotificationDelivery({
     return { shouldNotify: false, shouldPlaySound: false, inDnd, matchedKeyword };
   }
 
-  if (prefs.globalLevel === "off") {
-    return { shouldNotify: false, shouldPlaySound: false, inDnd, matchedKeyword };
-  }
-
   let matchesRule = false;
   if (matchedKeyword || isDirectMessage || isMention) {
     matchesRule = true;
-  } else if (roomNotifyMode === "all") {
-    matchesRule = true;
-  } else if (prefs.globalLevel === "all" && roomNotifyMode !== "mentions") {
+  } else if (roomNotifyMode === "all" || prefs.globalLevel === "all") {
     matchesRule = true;
   }
 
