@@ -3,6 +3,7 @@ import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract/channels";
 import type {
   ConnectionCatalogDocument,
   DesktopBridge,
+  DesktopClearRoomNotificationsRequest,
   DesktopNotificationActivated,
   DesktopPlatformInfo,
   DesktopSetBadgeCountRequest,
@@ -127,6 +128,8 @@ const bridge: DesktopBridge = {
       ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.notificationsShow, input) as Promise<void>,
     setBadgeCount: (input: DesktopSetBadgeCountRequest) =>
       ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.notificationsSetBadgeCount, input) as Promise<void>,
+    clearRoom: (input: DesktopClearRoomNotificationsRequest) =>
+      ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.notificationsClearRoom, input) as Promise<void>,
     onActivated: (listener) => {
       const handler = (_event: IpcRendererEvent, payload: unknown) => {
         if (typeof payload === "object" && payload !== null && "deepLinkPath" in payload) {

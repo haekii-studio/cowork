@@ -1365,6 +1365,8 @@ export type ComposerSendKey = "enter" | "ctrl_enter";
 export type TimelineDensity = "comfortable" | "compact";
 export type ClockFormat = "24h" | "12h";
 
+export type MobilePushDelaySeconds = 0 | 15 | 30 | 60;
+
 export interface UserPreferencesView {
   bio: string;
   timezone: string;
@@ -1380,6 +1382,7 @@ export interface UserPreferencesView {
     approvalPriorityEnabled: boolean;
     soundEnabled: boolean;
     keywords: string[];
+    mobilePushDelaySeconds?: MobilePushDelaySeconds;
   };
   chatPrefs: {
     sendKey: ComposerSendKey;

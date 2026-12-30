@@ -220,6 +220,14 @@ export const DesktopSetBadgeCountRequestSchema = z.object({
 
 export type DesktopSetBadgeCountRequest = z.infer<typeof DesktopSetBadgeCountRequestSchema>;
 
+export const DesktopClearRoomNotificationsRequestSchema = z.object({
+  roomId: z.string().trim().min(1).max(160),
+});
+
+export type DesktopClearRoomNotificationsRequest = z.infer<
+  typeof DesktopClearRoomNotificationsRequestSchema
+>;
+
 export const DesktopNotificationActivatedSchema = z.object({
   deepLinkPath: z.string().nullable(),
 });

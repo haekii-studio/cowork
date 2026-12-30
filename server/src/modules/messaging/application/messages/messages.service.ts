@@ -4,6 +4,7 @@ import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import { emitUserRoomAcknowledged } from "../../../../shared/security/presence-tracker";
 import type { AuthPrincipal } from "../../../identity";
 import {
   NOTIFICATIONS_FACADE_TOKEN,
@@ -283,6 +284,8 @@ export class MessagesService {
       (m) => m.memberType === "user" && m.userId,
     );
     const memberUserIds = activeUserMembers.map((m) => m.userId!);
+
+    emitUserRoomAcknowledged(principal.userId, resolvedRoomId);
 
     this.broker.publishToUsers(memberUserIds, {
       type: "message.created",

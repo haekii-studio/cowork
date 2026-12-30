@@ -345,4 +345,38 @@ describe("DesktopNotificationController", () => {
     controller.setInactiveBadgeCount(3);
     assert.deepEqual(badgeChanges, [2, 5]);
   });
+
+  it("clearRoomNotifications(roomId)는 일치하는 방 알림만 닫고 다른 방·일반 알림은 유지한다", () => {
+    const { created, createNotification } = createFakeNotificationFactory();
+    const controller = new DesktopNotificationController({
+      getMainWindow: () => null,
+      createNotification,
+      isNotificationSupported: () => true,
+      platform: "win32",
+    });
+
+    controller.showActiveNotification({
+      title: "방 A",
+      body: "메시지 A",
+      tag: "cowork:room:room-a",
+    });
+    controller.showActiveNotification({
+      title: "방 B",
+      body: "메시지 B",
+      tag: "cowork:room:room-b",
+    });
+    controller.showActiveNotification({
+      title: "승인 요청",
+      body: "유지 대상",
+      tag: "cowork:notif:n-1",
+    });
+
+    controller.clearRoomNotifications("room-a");
+    // 중복 호출해도 예외 없이 무시된다.
+    controller.clearRoomNotifications("room-a");
+
+    assert.equal(created[0]?.closed, true);
+    assert.equal(created[1]?.closed, false);
+    assert.equal(created[2]?.closed, false);
+  });
 });

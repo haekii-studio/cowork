@@ -14,6 +14,7 @@ function makePrefs(overrides: Partial<DeliveryNotificationPrefs> = {}): Delivery
     pushEnabled: true,
     approvalPriorityEnabled: true,
     keywords: ["장애", "배포", "긴급", "Hotfix"],
+    mobilePushDelaySeconds: 15,
     ...overrides,
   };
 }
@@ -231,5 +232,31 @@ describe("NotificationDeliveryPolicy", () => {
         bodyText: "음소거 방은 차단",
       }),
     ).toBe(false);
+  });
+
+  it("연타 채팅 푸시를 단일 요약과 120자 제한(최신 본문 보존)으로 포맷한다", () => {
+    expect(
+      NotificationDeliveryPolicy.formatCoalescedChatPush([
+        { title: "민지", body: "잠시만요" },
+      ]),
+    ).toEqual({ title: "민지", body: "잠시만요" });
+
+    expect(
+      NotificationDeliveryPolicy.formatCoalescedChatPush([
+        { title: "민지", body: "첫째" },
+        { title: "민지", body: "잠시만요" },
+        { title: "민지", body: "확인 부탁드려요" },
+      ]),
+    ).toEqual({ title: "민지 (3)", body: "잠시만요 / 확인 부탁드려요" });
+
+    const longPrev = "가".repeat(100);
+    const shortLatest = "배포 승인 부탁해요";
+    const formatted = NotificationDeliveryPolicy.formatCoalescedChatPush([
+      { title: "민지", body: longPrev },
+      { title: "민지", body: shortLatest },
+    ]);
+    expect(formatted.title).toBe("민지 (2)");
+    expect(formatted.body.length).toBeLessThanOrEqual(120);
+    expect(formatted.body.endsWith(shortLatest)).toBe(true);
   });
 });

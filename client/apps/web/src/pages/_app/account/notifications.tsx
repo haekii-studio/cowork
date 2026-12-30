@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { TextField, TimePicker, useToast } from "@haekii-studio/ui-react";
+import { SegmentedControl, TextField, TimePicker, useToast } from "@haekii-studio/ui-react";
 import {
   extractChatPrefs,
   extractNotifyPrefs,
@@ -9,6 +9,7 @@ import {
   type AccountNotificationPrefs,
   type ClockFormat,
   type GlobalNotifyLevel,
+  type MobilePushDelaySeconds,
 } from "@/features/account";
 import { PushDevicesSection } from "@/features/notifications";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
@@ -233,6 +234,33 @@ function AccountNotificationsEditor({
             checked={draft.pushEnabled}
             ariaLabel="데스크톱 및 모바일 푸시 알림"
             onChange={(next) => setDraft((prev) => ({ ...prev, pushEnabled: next }))}
+          />
+        </div>
+
+        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-[13.5px] font-medium text-normal">PC 사용 중 모바일 알림 지연</span>
+            <span className="text-[12.5px] text-quiet">
+              PC를 활발히 쓰는 동안 다른 방 알림을 잠시 보류해요. 그 안에 확인하면 모바일 푸시를 생략해요.
+            </span>
+          </div>
+          <SegmentedControl
+            label="PC 사용 중 모바일 알림 지연"
+            size="m"
+            fit="content"
+            value={String(draft.mobilePushDelaySeconds)}
+            onValueChange={(next) =>
+              setDraft((prev) => ({
+                ...prev,
+                mobilePushDelaySeconds: Number(next) as MobilePushDelaySeconds,
+              }))
+            }
+            options={[
+              { value: "0", label: "즉시(0초)" },
+              { value: "15", label: "15초(권장)" },
+              { value: "30", label: "30초" },
+              { value: "60", label: "1분" },
+            ]}
           />
         </div>
 

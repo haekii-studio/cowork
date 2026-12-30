@@ -1324,6 +1324,7 @@ export const userPreferences = pgTable("user_preferences", {
       approvalPriorityEnabled: boolean;
       soundEnabled: boolean;
       keywords: string[];
+      mobilePushDelaySeconds?: 0 | 15 | 30 | 60;
     }>()
     .notNull()
     .default({

@@ -27,6 +27,11 @@ export interface MessagingRealtimeContextValue {
   socketStatus: MessagingSocketStatus;
   sendTyping: (roomId: string, isTyping: boolean) => void;
   sendRead: (roomId: string, seq: number) => void;
+  sendActivity: (payload: {
+    activeRoomId: string | null;
+    active: boolean;
+    deviceKind: "desktop" | "mobile";
+  }) => void;
   subscribe: (listener: MessagingEventListener) => () => void;
   subscribeReconnect: (listener: MessagingReconnectListener) => () => void;
 }
@@ -147,7 +152,7 @@ export function MessagingRealtimeProvider({
     void navigate({ to: "/login" });
   }, [navigate, queryClient, toast]);
 
-  const { status: socketStatus, sendTyping, sendRead } = useMessagingSocket({
+  const { status: socketStatus, sendTyping, sendRead, sendActivity } = useMessagingSocket({
     enabled,
     onEvent: handleWsEvent,
     onReconnect: handleWsReconnect,
@@ -173,10 +178,11 @@ export function MessagingRealtimeProvider({
       socketStatus,
       sendTyping,
       sendRead,
+      sendActivity,
       subscribe,
       subscribeReconnect,
     }),
-    [socketStatus, sendTyping, sendRead, subscribe, subscribeReconnect],
+    [socketStatus, sendTyping, sendRead, sendActivity, subscribe, subscribeReconnect],
   );
 
   return (

@@ -31,6 +31,9 @@ export class UpdateMyPreferencesRequest extends createZodDto(
         approvalPriorityEnabled: z.boolean().optional(),
         soundEnabled: z.boolean().optional(),
         keywords: z.array(z.string().trim().min(1).max(32)).max(30).optional(),
+        mobilePushDelaySeconds: z
+          .union([z.literal(0), z.literal(15), z.literal(30), z.literal(60)])
+          .optional(),
       })
       .optional(),
     chatPrefs: z

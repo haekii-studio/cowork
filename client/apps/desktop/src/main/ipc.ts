@@ -2,6 +2,7 @@ import { app, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from
 import {
   ConnectionCatalogDocumentSchema,
   DESKTOP_IPC_CHANNELS,
+  DesktopClearRoomNotificationsRequestSchema,
   DesktopPlatformInfoSchema,
   DesktopSetBadgeCountRequestSchema,
   DesktopShowNotificationRequestSchema,
@@ -199,6 +200,12 @@ export function registerIpcHandlers(options: {
     requireWindow(event);
     const { count } = DesktopSetBadgeCountRequestSchema.parse(rawInput);
     options.notificationController.setActiveBadgeCount(count);
+  });
+
+  ipcMain.handle(DESKTOP_IPC_CHANNELS.notificationsClearRoom, (event, rawInput: unknown) => {
+    requireWindow(event);
+    const { roomId } = DesktopClearRoomNotificationsRequestSchema.parse(rawInput);
+    options.notificationController.clearRoomNotifications(roomId);
   });
 
   ipcMain.handle(DESKTOP_IPC_CHANNELS.providersList, async (event) => {

@@ -4,6 +4,7 @@ import { FoundationNotificationsController } from "./application/notification/fo
 import { NotificationController } from "./application/notification/notification.controller";
 import { NotificationService } from "./application/notification/notification.service";
 import { NotificationsFacadeImpl } from "./application/notifications.facade.impl";
+import { ChatPushCoalescer } from "./application/push/chat-push-coalescer";
 import { PushDispatcher } from "./application/push/push-dispatcher";
 import { PushSessionRevocationListener } from "./application/push/push-session-revocation.listener";
 import { PushController } from "./application/push/push.controller";
@@ -30,6 +31,7 @@ import { NOTIFICATIONS_FACADE_TOKEN } from "./notifications.facade";
     { provide: PUSH_CONFIG_REPOSITORY_TOKEN, useExisting: DrizzlePushConfigRepository },
     WebPushGateway,
     { provide: WEB_PUSH_GATEWAY_TOKEN, useExisting: WebPushGateway },
+    ChatPushCoalescer,
     PushDispatcher,
     PushSessionRevocationListener,
     NotificationService,

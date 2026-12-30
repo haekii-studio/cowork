@@ -8,12 +8,16 @@ import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { subscribeNotificationCreated } from "../../../../shared/security/notification-event.bus";
 import {
+  clearConnectionActivity,
   disposePresenceTracker,
+  emitUserRoomAcknowledged,
   markUserConnectionAdded,
   markUserConnectionRemoved,
   resolveEffectivePresence,
   subscribePresenceConnectivity,
   subscribePresencePreferenceChanged,
+  updateConnectionActivity,
+  type ClientDeviceKind,
 } from "../../../../shared/security/presence-tracker";
 import { subscribeSessionRevoked } from "../../../../shared/security/session-revocation.bus";
 import {
@@ -165,6 +169,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
           if (cleanedUp) return;
           cleanedUp = true;
           this.activeConnections.delete(connectionId);
+          clearConnectionActivity(connectionId);
           this.broker.unregisterConnection(principal.userId, connectionId);
           markUserConnectionRemoved(principal.userId);
         };
@@ -198,11 +203,13 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
 
         socket.on("message", (raw: RawData) => {
           connectionEntry.lastActivityMs = Date.now();
-          void this.handleClientFrame(principal, socket, raw, typingState).catch((err: unknown) => {
-            this.logger.warn(
-              `WebSocket 프레임 처리 오류 (${connectionId}): ${err instanceof Error ? err.message : String(err)}`,
-            );
-          });
+          void this.handleClientFrame(connectionId, principal, socket, raw, typingState).catch(
+            (err: unknown) => {
+              this.logger.warn(
+                `WebSocket 프레임 처리 오류 (${connectionId}): ${err instanceof Error ? err.message : String(err)}`,
+              );
+            },
+          );
         });
 
         socket.on("close", cleanup);
@@ -246,6 +253,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
   }
 
   private async handleClientFrame(
+    connectionId: string,
     principal: AuthPrincipal,
     socket: WebSocket,
     raw: RawData,
@@ -268,6 +276,27 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
           JSON.stringify({ type: "pong", serverTime: this.clock.now().toISOString() }),
         );
       }
+      return;
+    }
+
+    if (type === "presence.activity") {
+      const rawRoomId = parsed.activeRoomId;
+      let activeRoomId: string | null = null;
+      if (typeof rawRoomId === "string" && rawRoomId.trim()) {
+        const trimmed = rawRoomId.trim();
+        if (!MessagingWsGateway.UUID_REGEX.test(trimmed)) return;
+        activeRoomId = trimmed;
+      }
+      const deviceKind: ClientDeviceKind =
+        parsed.deviceKind === "mobile" ? "mobile" : "desktop";
+      updateConnectionActivity({
+        connectionId,
+        userId: principal.userId,
+        deviceKind,
+        viewingRoomId: activeRoomId,
+        active: Boolean(parsed.active),
+        nowMs: this.clock.now().getTime(),
+      });
       return;
     }
 
@@ -320,6 +349,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
         return { lastReadSeq: member.lastReadSeq, userIds };
       });
       if (updated) {
+        emitUserRoomAcknowledged(principal.userId, roomId);
         this.broker.publishToUsers(updated.userIds, {
           type: "read.updated",
           roomId,

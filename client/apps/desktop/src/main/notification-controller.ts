@@ -144,6 +144,23 @@ export class DesktopNotificationController {
     this.safeFlashFrame(win, false);
   }
 
+  /**
+   * 사용자가 특정 대화방에 진입하거나 읽음 처리할 때 해당 방의 기존 OS 알림 카드만 닫습니다.
+   */
+  clearRoomNotifications(roomId: string): void {
+    const trimmed = roomId.trim();
+    if (!trimmed) return;
+    const tag = `cowork:room:${trimmed}`;
+    const existing = this.activeNotificationsByTag.get(tag);
+    if (!existing) return;
+    try {
+      existing.close?.();
+    } catch {
+      // 이미 닫힌 알림 정리 실패는 무시합니다.
+    }
+    this.activeNotificationsByTag.delete(tag);
+  }
+
   triggerAttentionIfUnfocused(): void {
     const win = this.getLiveWindow();
     if (win && win.isFocused()) return;

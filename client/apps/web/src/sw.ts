@@ -155,13 +155,6 @@ function sanitizeDeepLinkPath(raw: string | null | undefined, fallback = "/inbox
   return trimmed;
 }
 
-function isViewingRoomPath(pathname: string, roomId?: string | null, roomPublicId?: string | null): boolean {
-  const normalized = pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
-  if (roomId && normalized === `/messages/${roomId}`) return true;
-  if (roomPublicId && normalized === `/messages/${roomPublicId}`) return true;
-  return false;
-}
-
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -198,9 +191,48 @@ async function applyAppBadge(unreadCount: number | undefined): Promise<void> {
 }
 
 swSelf.addEventListener("message", (event) => {
-  const data = event.data as { type?: string } | null;
-  if (data && data.type === "SKIP_WAITING") {
+  const data = event.data as {
+    type?: string;
+    roomId?: string | null;
+    roomPublicId?: string | null;
+  } | null;
+  if (!data) return;
+  if (data.type === "SKIP_WAITING") {
     void swSelf.skipWaiting();
+    return;
+  }
+  if (data.type === "cowork:close-room-notifications") {
+    const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
+    const roomPublicId = typeof data.roomPublicId === "string" ? data.roomPublicId.trim() : "";
+    if (!roomId && !roomPublicId) return;
+    if (typeof swSelf.registration.getNotifications !== "function") return;
+    event.waitUntil(
+      (async () => {
+        try {
+          const notifications = await swSelf.registration.getNotifications();
+          for (const notification of notifications) {
+            const tag = typeof notification.tag === "string" ? notification.tag : "";
+            // 승인 요청 알림(cowork:notif:*)은 방을 열어도 알림센터에 유지합니다.
+            if (tag.startsWith("cowork:notif:")) continue;
+            const notifData = notification.data as
+              | { roomId?: string | null; roomPublicId?: string | null }
+              | undefined;
+            const matchTag =
+              (roomId && tag === `cowork:room:${roomId}`) ||
+              (roomPublicId && tag === `cowork:room:${roomPublicId}`);
+            const matchData =
+              (roomId && (notifData?.roomId === roomId || notifData?.roomPublicId === roomId)) ||
+              (roomPublicId &&
+                (notifData?.roomPublicId === roomPublicId || notifData?.roomId === roomPublicId));
+            if (matchTag || matchData) {
+              notification.close();
+            }
+          }
+        } catch {
+          // 알림센터 조회·정리 실패는 무시합니다.
+        }
+      })(),
+    );
   }
 });
 
@@ -223,52 +255,13 @@ swSelf.addEventListener("push", (event) => {
   const tag = payload.tag?.trim() || undefined;
   const deepLinkPath = sanitizeDeepLinkPath(payload.deepLinkPath);
   const icon = payload.icon ?? "/brand/default-icon-192.png";
+  const silent = Boolean(payload.silent);
+  const renotify = silent ? false : (payload.renotify ?? true);
 
+  // 서버가 활성 열람 억제와 연타 묶음을 이미 수행하므로 userVisibleOnly 규격에 따라 항상 1회 표시합니다.
   event.waitUntil(
     (async () => {
-      const windowClients = await swSelf.clients.matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      });
-
-      const isRoomFocused = windowClients.some((client) => {
-        if (!client.focused || client.visibilityState !== "visible") return false;
-        try {
-          const url = new URL(client.url);
-          if (url.origin !== swSelf.location.origin) return false;
-          return isViewingRoomPath(url.pathname, payload.roomId, payload.roomPublicId);
-        } catch {
-          return false;
-        }
-      });
-
-      if (isRoomFocused) {
-        return;
-      }
-
-      let nextCount = 1;
-      if (tag && payload.kind === "chat_message" && typeof swSelf.registration.getNotifications === "function") {
-        try {
-          const existing = await swSelf.registration.getNotifications({ tag });
-          if (existing.length > 0) {
-            const prevData = existing[0]?.data as { coalescedCount?: unknown } | undefined;
-            const prevCount =
-              typeof prevData?.coalescedCount === "number" && Number.isFinite(prevData.coalescedCount)
-                ? Math.max(1, Math.floor(prevData.coalescedCount))
-                : 1;
-            nextCount = prevCount + 1;
-          }
-        } catch {
-          // 기존 알림 조회 실패 시 단일 건으로 표시합니다.
-        }
-      }
-
-      const displayTitle =
-        payload.kind === "chat_message" && nextCount > 1 ? `${title} (${nextCount})` : title;
-      const silent = Boolean(payload.silent);
-      const renotify = silent ? false : (payload.renotify ?? true);
-
-      await swSelf.registration.showNotification(displayTitle, {
+      await swSelf.registration.showNotification(title, {
         body,
         tag,
         icon,
@@ -278,7 +271,6 @@ swSelf.addEventListener("push", (event) => {
           deepLinkPath,
           roomId: payload.roomId ?? null,
           roomPublicId: payload.roomPublicId ?? null,
-          coalescedCount: nextCount,
         },
       } as ExtendedNotificationOptions);
 

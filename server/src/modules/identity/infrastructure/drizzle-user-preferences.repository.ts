@@ -100,7 +100,16 @@ export class DrizzleUserPreferencesRepository implements UserPreferencesReposito
       bio: row.bio,
       timezone: row.timezone,
       statusPresets: row.statusPresetsJson,
-      notificationPrefs: row.notificationPrefsJson,
+      notificationPrefs: {
+        ...UserPreferences.DEFAULT_NOTIFICATION_PREFS,
+        ...row.notificationPrefsJson,
+        mobilePushDelaySeconds: UserPreferences.normalizeMobilePushDelay(
+          row.notificationPrefsJson?.mobilePushDelaySeconds,
+        ),
+        keywords: Array.isArray(row.notificationPrefsJson?.keywords)
+          ? [...row.notificationPrefsJson.keywords]
+          : [...UserPreferences.DEFAULT_NOTIFICATION_PREFS.keywords],
+      },
       chatPrefs: row.chatPrefsJson,
       presenceStatus: row.presenceStatus,
       statusMessage: row.statusMessage,

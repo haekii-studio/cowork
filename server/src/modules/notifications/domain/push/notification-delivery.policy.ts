@@ -161,6 +161,60 @@ export class NotificationDeliveryPolicy {
     }
     return NotificationDeliveryPolicy.matchesKeyword(params.bodyText, params.prefs.keywords);
   }
+
+  /**
+   * 묶인 일반 채팅 푸시 목록을 단일 알림 제목·본문(최대 120자)으로 요약합니다.
+   * 최신 본문이 잘려 핵심 내용을 놓치지 않도록 앞선 메시지에 남은 길이만 할당합니다.
+   */
+  static formatCoalescedChatPush(
+    items: ReadonlyArray<{ readonly title: string; readonly body: string }>,
+  ): { title: string; body: string } {
+    if (items.length === 0) {
+      return { title: "", body: "" };
+    }
+    const first = items[0]!;
+    if (items.length === 1) {
+      return { title: first.title, body: first.body };
+    }
+
+    const latest = items[items.length - 1]!;
+    const title = `${latest.title} (${items.length})`;
+    const nonEmptyBodies = items.map((item) => item.body.trim()).filter(Boolean);
+    if (nonEmptyBodies.length === 0) {
+      return { title, body: "" };
+    }
+    const maxLen = NotificationDeliveryPolicy.MAX_COALESCED_BODY_LENGTH;
+    const latestBody = nonEmptyBodies[nonEmptyBodies.length - 1]!;
+    if (nonEmptyBodies.length === 1) {
+      return { title, body: NotificationDeliveryPolicy.truncateText(latestBody, maxLen) };
+    }
+
+    const prevBody = nonEmptyBodies[nonEmptyBodies.length - 2]!;
+    const sep = " / ";
+    const combined = `${prevBody}${sep}${latestBody}`;
+    if (combined.length <= maxLen) {
+      return { title, body: combined };
+    }
+    if (latestBody.length >= maxLen) {
+      return { title, body: NotificationDeliveryPolicy.truncateText(latestBody, maxLen) };
+    }
+    const maxPrev = maxLen - sep.length - latestBody.length;
+    if (maxPrev >= 6) {
+      return {
+        title,
+        body: `${NotificationDeliveryPolicy.truncateText(prevBody, maxPrev)}${sep}${latestBody}`,
+      };
+    }
+    return { title, body: latestBody };
+  }
+
+  private static readonly MAX_COALESCED_BODY_LENGTH = 120;
+
+  private static truncateText(text: string, maxLen: number): string {
+    if (text.length <= maxLen) return text;
+    if (maxLen <= 3) return text.slice(0, maxLen);
+    return `${text.slice(0, maxLen - 3)}...`;
+  }
 }
 
 export interface DeliveryNotificationPrefs {
@@ -172,4 +226,5 @@ export interface DeliveryNotificationPrefs {
   readonly pushEnabled: boolean;
   readonly approvalPriorityEnabled: boolean;
   readonly keywords: ReadonlyArray<string>;
+  readonly mobilePushDelaySeconds: 0 | 15 | 30 | 60;
 }
