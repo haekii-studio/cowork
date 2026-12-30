@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Spinner } from "@haekii-studio/ui-react";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatAttachmentView } from "@/shared/api/types";
@@ -243,9 +243,17 @@ export function AttachmentUploadQueue({
   );
 }
 
+/** 확대 보기에서 앞뒤로 넘겨 볼 이미지 묶음과 현재 위치 */
+export interface ImageGallery {
+  images: ReadonlyArray<ChatAttachmentView>;
+  index: number;
+}
+
+export type OnPreviewImage = (gallery: ImageGallery) => void;
+
 interface AttachmentCardListProps {
   attachments: ReadonlyArray<ChatAttachmentView>;
-  onPreviewImage?: (attachment: ChatAttachmentView) => void;
+  onPreviewImage?: OnPreviewImage;
 }
 
 export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCardListProps) {
@@ -259,14 +267,14 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
     <div className="cowork-attach-list">
       {images.length > 0 ? (
         <div className="cowork-attach-img-grid" data-count={Math.min(images.length, 3)}>
-          {images.map((img) => {
+          {images.map((img, index) => {
             const thumbSrc = img.thumbnailUrl ?? img.url;
             return (
               <button
                 key={img.id}
                 type="button"
                 className="cowork-attach-img-btn"
-                onClick={() => onPreviewImage?.(img)}
+                onClick={() => onPreviewImage?.({ images, index })}
                 aria-label={`${img.fileName} 크게 보기`}
               >
                 <SmoothImage
@@ -325,24 +333,64 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
 }
 
 interface ImageLightboxProps {
-  attachment: ChatAttachmentView | null;
+  gallery: ImageGallery | null;
+  onNavigate: OnPreviewImage;
   onClose: () => void;
 }
 
-export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
+/**
+ * 이미지 확대 보기.
+ * 묶음에 이미지가 2장 이상이면 좌우 방향키와 이전 · 다음 버튼으로 넘기며, 양 끝에서는 순환하지 않고 멈춥니다.
+ */
+export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isOpen = gallery !== null;
+
+  // 방향키 · Enter가 뒤쪽 화면의 썸네일이나 입력창에 전달되지 않도록 열릴 때 초점을 옮기고, 닫히면 되돌립니다.
   useEffect(() => {
-    if (!attachment) return;
+    if (!isOpen) return;
+    const previousFocus = document.activeElement;
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+
+  const goTo = useCallback(
+    (index: number) => {
+      if (!gallery || index < 0 || index >= gallery.images.length) return;
+      onNavigate({ images: gallery.images, index });
+    },
+    [gallery, onNavigate],
+  );
+
+  useEffect(() => {
+    if (!gallery) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      // Alt+← 같은 브라우저 · OS 단축키는 가로채지 않습니다.
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      goTo(gallery.index + (e.key === "ArrowLeft" ? -1 : 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [attachment, onClose]);
+  }, [gallery, goTo, onClose]);
 
-  if (!attachment) return null;
+  const attachment = gallery?.images[gallery.index];
+  if (!gallery || !attachment) return null;
+
+  const { images, index } = gallery;
+  const hasMultiple = images.length > 1;
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="cowork-lightbox-backdrop"
       role="dialog"
       aria-modal="true"
@@ -353,6 +401,11 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
         <div className="cowork-lightbox-meta">
           <strong>{attachment.fileName}</strong>
           <span>{formatFileSize(attachment.sizeBytes)}</span>
+          {hasMultiple ? (
+            <span className="cowork-tabular" aria-live="polite">
+              {index + 1} / {images.length}
+            </span>
+          ) : null}
         </div>
         <div className="cowork-row" style={{ gap: "6px" }}>
           <Button
@@ -370,6 +423,7 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
       </div>
       <div className="cowork-lightbox-stage" onClick={(e) => e.stopPropagation()}>
         <SmoothImage
+          key={attachment.id}
           src={attachment.displayUrl ?? attachment.url}
           fallbackSrc={attachment.displayUrl ? attachment.url : undefined}
           alt={attachment.fileName}
@@ -381,6 +435,31 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
           className="cowork-lightbox-img-frame"
           imgClassName="cowork-lightbox-img"
         />
+        {hasMultiple ? (
+          <>
+            {/* 양 끝에서도 키보드 초점을 잃지 않도록 disabled 대신 aria-disabled를 씁니다. */}
+            <button
+              type="button"
+              className="cowork-liquid-glass-btn cowork-lightbox-nav"
+              data-side="prev"
+              aria-label="이전 이미지"
+              aria-disabled={index === 0}
+              onClick={() => goTo(index - 1)}
+            >
+              <Icon name="chevron-left" size={17} />
+            </button>
+            <button
+              type="button"
+              className="cowork-liquid-glass-btn cowork-lightbox-nav"
+              data-side="next"
+              aria-label="다음 이미지"
+              aria-disabled={index === images.length - 1}
+              onClick={() => goTo(index + 1)}
+            >
+              <Icon name="chevron-right" size={17} />
+            </button>
+          </>
+        ) : null}
       </div>
     </div>
   );

@@ -5770,6 +5770,32 @@
   box-shadow: var(--hkui-sys-shadow-l);
 }
 
+/* 이전 · 다음 버튼 위치. 생김새는 .cowork-liquid-glass-btn이 맡고, 이미지 폭이 바뀌어도 움직이지 않도록 백드롭(화면) 기준으로 고정한다. */
+.cowork-lightbox-nav {
+  /* 반투명 호버 색은 어두운 백드롭 위에서 아이콘이 묻히므로 불투명 면에 섞는다. */
+  --hkui-sys-color-surface-hover: color-mix(
+    in oklch,
+    var(--hkui-sys-color-text-normal) 8%,
+    var(--hkui-sys-color-surface-raised)
+  );
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.cowork-lightbox-nav[data-side="prev"] {
+  left: var(--hkui-sys-space-l);
+}
+
+.cowork-lightbox-nav[data-side="next"] {
+  right: var(--hkui-sys-space-l);
+}
+
+.cowork-lightbox-nav[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .cowork-lightbox-img {
   max-width: 100%;
   max-height: calc(100dvh - 104px);

@@ -8,13 +8,12 @@ import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
 import type {
   AvatarArtStyle,
   ChatApprovalView,
-  ChatAttachmentView,
   ChatMessageView,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
-import { AttachmentCardList } from "@/shared/ui/rich-editor/attachment-components";
+import { AttachmentCardList, type OnPreviewImage } from "@/shared/ui/rich-editor/attachment-components";
 import { CoworkRichMessageView } from "@/shared/ui/rich-editor/cowork-rich-message-view";
 import { MessageContextMenu } from "./message-context-menu";
 
@@ -134,7 +133,7 @@ interface MessageItemRowProps {
   onEdit: (messageId: string, bodyText: string) => Promise<ChatMessageView>;
   onDelete: (messageId: string) => void;
   onDecideApproval: (approvalId: string, decision: "approve" | "reject") => void;
-  onPreviewImage: (attachment: ChatAttachmentView) => void;
+  onPreviewImage: OnPreviewImage;
 }
 
 export const MessageItemRow = memo(function MessageItemRow({
