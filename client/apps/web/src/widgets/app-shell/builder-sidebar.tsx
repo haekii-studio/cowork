@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Divider } from "@haekii-studio/ui-react";
-import { Icon, type IconName } from "@/shared/ui/icon";
+import { BUILDER_DOC_GROUPS, normalizeDocSectionId } from "@/features/builder";
+import { Icon } from "@/shared/ui/icon";
 import { PluginGridIcon } from "@/shared/ui/shell-icons";
 
 interface BuilderSidebarProps {
@@ -8,20 +9,9 @@ interface BuilderSidebarProps {
   searchStr: string;
 }
 
-const GUIDE_LINKS: ReadonlyArray<{
-  section: "getting-started" | "local-agents" | "build-plugin" | "reference";
-  label: string;
-  icon: IconName;
-}> = [
-  { section: "getting-started", label: "시작하기", icon: "sparkles" },
-  { section: "local-agents", label: "로컬 에이전트 연결", icon: "plug" },
-  { section: "build-plugin", label: "플러그인 만들기", icon: "layers" },
-  { section: "reference", label: "규격 레퍼런스", icon: "document" },
-];
-
 /**
  * 에이전틱 빌더 전용 좌측 사이드바 (268px).
- * 하단 UserDock 및 리사이저는 AppShell이 공통으로 렌더링합니다.
+ * 가이드 영역을 4개 계층 그룹(시작하기 · 로컬 에이전트 · 플러그인 만들기 · 레퍼런스)으로 구성합니다.
  */
 export function BuilderSidebar({ pathname, searchStr }: BuilderSidebarProps) {
   const isHomeActive = pathname === "/builder" || pathname === "/builder/";
@@ -31,7 +21,7 @@ export function BuilderSidebar({ pathname, searchStr }: BuilderSidebarProps) {
     pathname === "/builder/tester" || pathname.startsWith("/builder/tester/");
   const isDocsRoute = pathname === "/builder/docs" || pathname.startsWith("/builder/docs/");
   const activeDocSection = isDocsRoute
-    ? new URLSearchParams(searchStr).get("section") || "local-agents"
+    ? normalizeDocSectionId(new URLSearchParams(searchStr).get("section"))
     : null;
 
   return (
@@ -101,34 +91,32 @@ export function BuilderSidebar({ pathname, searchStr }: BuilderSidebarProps) {
           <Divider />
         </div>
 
-        <div className="flex flex-col gap-0.5" aria-label="가이드 메뉴">
-          <div className="h-[26px] px-2.5 mb-0.5 flex items-center text-[12px] font-medium text-quiet">
-            가이드
-          </div>
-          {GUIDE_LINKS.map((item) => {
-            const active = activeDocSection === item.section;
-            return (
-              <Link
-                key={item.section}
-                to="/builder/docs/local-agents"
-                search={{ section: item.section }}
-                className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
-                  active
-                    ? "bg-surface-selected text-normal font-semibold"
-                    : "text-quiet font-medium"
-                }`}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon
-                  name={item.icon}
-                  variant={active ? "duotone" : "linear"}
-                  size={16}
-                  className="shrink-0"
-                />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
+        <div className="flex flex-col gap-3 pb-3" aria-label="가이드 메뉴">
+          {BUILDER_DOC_GROUPS.map((group) => (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              <div className="h-[24px] px-2.5 flex items-center text-[11.5px] font-semibold text-quiet">
+                {group.label}
+              </div>
+              {group.items.map((item) => {
+                const active = activeDocSection === item.id;
+                return (
+                  <Link
+                    key={item.id}
+                    to="/builder/docs/local-agents"
+                    search={item.id === "local-agents" ? {} : { section: item.id }}
+                    className={`cowork-sb-nav-item h-[30px] px-2.5 rounded-[8px] flex items-center text-[12.5px] transition-colors ${
+                      active
+                        ? "bg-surface-selected text-normal font-semibold"
+                        : "text-quiet font-medium"
+                    }`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </nav>

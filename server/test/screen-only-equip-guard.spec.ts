@@ -22,7 +22,7 @@ import type { FeedFacade } from "../src/modules/feed";
 import type { AuthPrincipal } from "../src/modules/identity";
 import type { OntologyFacade } from "../src/modules/ontology";
 
-describe("ADR-0018 Slice 2: 화면 전용 플러그인 연결 422 차단 및 inputTokenLimit 수집", () => {
+describe("ADR-0020: 기능 0개 플러그인 422 차단·역량 기반 자격 분리·inputTokenLimit 수집", () => {
   const fixedNow = new Date("2026-12-30T10:00:00.000Z");
   const clock = { now: () => fixedNow };
   const tx: TxManager = {
@@ -166,14 +166,14 @@ describe("ADR-0018 Slice 2: 화면 전용 플러그인 연결 422 차단 및 inp
     return { assistantService, bindingService, bot, equipments };
   }
 
-  it("화면 전용 플러그인은 equipBotItem과 updatePluginAgentBinding(enabled=true)에서 422 EQUIPMENT_UNSUPPORTED로 거부된다", async () => {
+  it("스킬·MCP가 모두 0개인 플러그인은 equipBotItem과 updatePluginAgentBinding(enabled=true)에서 422로 거부되며 화면 전용 용어를 쓰지 않는다", async () => {
     const h = createHarness({
-      "screen-only": {
-        id: "app-screen",
-        slug: "screen-only",
+      "no-func-app": {
+        id: "app-empty",
+        slug: "no-func-app",
         itemType: "app",
-        canonicalKey: "app.screen-only",
-        title: "화면 전용 앱",
+        canonicalKey: "app.no-func-app",
+        title: "UI 앱",
         launchUrl: "https://screen.example.org/",
         mcpUrl: null,
         capabilities: ["ui"],
@@ -188,29 +188,186 @@ describe("ADR-0018 Slice 2: 화면 전용 플러그인 연결 422 차단 및 inp
     await expect(
       h.assistantService.equipBotItem(adminPrincipal, h.bot.id, {
         itemType: "app",
-        slug: "screen-only",
+        slug: "no-func-app",
       }),
     ).rejects.toMatchObject({
       constructor: BusinessException,
       errorCode: { code: "ASSISTANT_EQUIPMENT_UNSUPPORTED", httpStatus: 422 },
+      message:
+        "등록된 스킬이나 원격 MCP가 없어 에이전트에 연결할 수 없습니다. 구성 요소에서 스킬이나 MCP를 추가해 보세요.",
     });
 
     await expect(
-      h.bindingService.updatePluginAgentBinding("screen-only", h.bot.id, {
+      h.bindingService.updatePluginAgentBinding("no-func-app", h.bot.id, {
         itemType: "app",
         enabled: true,
       }),
     ).rejects.toMatchObject({
       constructor: BusinessException,
       errorCode: { code: "ASSISTANT_EQUIPMENT_UNSUPPORTED", httpStatus: 422 },
+      message:
+        "등록된 스킬이나 원격 MCP가 없어 에이전트에 연결할 수 없습니다. 구성 요소에서 스킬이나 MCP를 추가해 보세요.",
     });
 
     // 레거시 바인딩의 비활성 해제(enabled=false)는 허용된다.
-    const disabled = await h.bindingService.updatePluginAgentBinding("screen-only", h.bot.id, {
+    const disabled = await h.bindingService.updatePluginAgentBinding("no-func-app", h.bot.id, {
       itemType: "app",
       enabled: false,
     });
     expect(disabled.enabled).toBe(false);
+  });
+
+  it("workspace 전용 스킬만 있어도 연결은 허용되고, 혼합 requires 패키지는 자격 충족 스킬만 선로드·예산 합산되며 MCP 추가 시 자동 활성화된다", async () => {
+    const h = createHarness({
+      "mixed-pack": {
+        id: "pkg-mixed",
+        slug: "mixed-pack",
+        itemType: "bundle",
+        canonicalKey: "bundle.mixed-pack",
+        title: "혼합 패키지",
+        description: "지식 + 로컬 + MCP 스킬 혼합",
+        mcpUrl: null,
+        capabilities: ["skill"],
+        hasSkill: true,
+        skills: [
+          {
+            slug: "erd-to-ddd",
+            title: "ERD 설계",
+            description: "순수 지식 스킬",
+            runtime: "universal",
+            requires: ["none"],
+            deliveryHint: "skill",
+            descriptionTokenEstimate: 20,
+            bodyTokenEstimate: 200,
+            fileCount: 0,
+          },
+          {
+            slug: "vibe",
+            title: "바이브 코딩",
+            description: "로컬 파일·셸·Git 필요",
+            runtime: "workspace",
+            requires: ["filesystem", "shell", "git"],
+            deliveryHint: "skill",
+            descriptionTokenEstimate: 30,
+            bodyTokenEstimate: 300,
+            fileCount: 0,
+          },
+          {
+            slug: "cloudflare-site-connect",
+            title: "클라우드플레어 연결",
+            description: "Cloudflare MCP 필요",
+            runtime: "workspace",
+            requires: ["mcp:cloudflare"],
+            deliveryHint: "skill",
+            descriptionTokenEstimate: 40,
+            bodyTokenEstimate: 400,
+            fileCount: 0,
+          },
+        ],
+        mcpServers: [],
+        agentConnectable: true,
+        installed: true,
+      },
+      cloudflare: {
+        id: "mcp-cf",
+        slug: "cloudflare",
+        itemType: "mcp",
+        canonicalKey: "mcp.cloudflare",
+        title: "Cloudflare MCP",
+        mcpUrl: "https://cf-mcp.example.org/mcp",
+        capabilities: ["mcp"],
+        hasSkill: false,
+        skills: [],
+        mcpServers: [
+          {
+            serverKey: "cloudflare",
+            title: "Cloudflare MCP",
+            transport: "http",
+            mcpUrl: "https://cf-mcp.example.org/mcp",
+            headers: {},
+            cachedToolCount: 2,
+            cachedToolsTokenEstimate: 100,
+            cachedTools: [],
+            toolsSyncedAt: fixedNow.toISOString(),
+          },
+        ],
+        agentConnectable: true,
+        installed: true,
+      },
+    });
+
+    await h.assistantService.equipBotItem(adminPrincipal, h.bot.id, {
+      itemType: "bundle",
+      slug: "mixed-pack",
+    });
+
+    const bindingsBefore = await h.bindingService.listPluginAgents(adminPrincipal, "mixed-pack", "bundle");
+    expect(bindingsBefore.agentConnectable).toBe(true);
+    expect(bindingsBefore.hasSkill).toBe(true);
+    expect(bindingsBefore.hasMcp).toBe(false);
+    expect(bindingsBefore.agents[0]).toMatchObject({
+      agentCapabilities: ["cowork-core"],
+      eligibleSkillCount: 1,
+      totalSkillCount: 3,
+      ineligibleSkills: [
+        {
+          slug: "vibe",
+          title: "바이브 코딩",
+          requires: ["filesystem", "git", "shell"],
+          missing: ["filesystem", "git", "shell"],
+        },
+        {
+          slug: "cloudflare-site-connect",
+          title: "클라우드플레어 연결",
+          requires: ["mcp:cloudflare"],
+          missing: ["mcp:cloudflare"],
+        },
+      ],
+    });
+
+    const runBefore = await (
+      h.assistantService as unknown as {
+        resolveEquipmentsForRun: (
+          items: ReadonlyArray<StoredAssistantEquipment>,
+          principal: AuthPrincipal,
+        ) => Promise<{ equippedSkills: Array<{ slug: string }> }>;
+      }
+    ).resolveEquipmentsForRun(h.equipments, adminPrincipal);
+    expect(runBefore.equippedSkills.map((s) => s.slug)).toEqual(["erd-to-ddd"]);
+
+    const budgetBefore = await h.assistantService.getBotContextBudget(adminPrincipal, h.bot.id);
+    expect(budgetBefore.groups.skills.totalTokens).toBe(20);
+
+    // Cloudflare 원격 MCP를 연결하면 재연결 없이 cloudflare-site-connect가 자동 활성화된다.
+    await h.assistantService.equipBotItem(adminPrincipal, h.bot.id, {
+      itemType: "mcp",
+      slug: "cloudflare",
+    });
+
+    const bindingsAfter = await h.bindingService.listPluginAgents(adminPrincipal, "mixed-pack", "bundle");
+    expect(bindingsAfter.agents[0]).toMatchObject({
+      agentCapabilities: ["cowork-core", "mcp:cloudflare"],
+      eligibleSkillCount: 2,
+      totalSkillCount: 3,
+    });
+    expect(bindingsAfter.agents[0]?.ineligibleSkills.map((s) => s.slug)).toEqual(["vibe"]);
+
+    const runAfter = await (
+      h.assistantService as unknown as {
+        resolveEquipmentsForRun: (
+          items: ReadonlyArray<StoredAssistantEquipment>,
+          principal: AuthPrincipal,
+        ) => Promise<{ equippedSkills: Array<{ slug: string }> }>;
+      }
+    ).resolveEquipmentsForRun(h.equipments, adminPrincipal);
+    expect(runAfter.equippedSkills.map((s) => s.slug)).toEqual([
+      "erd-to-ddd",
+      "cloudflare-site-connect",
+    ]);
+
+    const budgetAfter = await h.assistantService.getBotContextBudget(adminPrincipal, h.bot.id);
+    expect(budgetAfter.groups.skills.totalTokens).toBe(60);
+    expect(budgetAfter.groups.mcpTools.totalTokens).toBe(100);
   });
 
   it("화면 + 스킬 조합 플러그인은 정상 연결되고, launchUrl 메타를 스킬 요약에 담아 반환한다", async () => {
@@ -232,6 +389,7 @@ describe("ADR-0018 Slice 2: 화면 전용 플러그인 연결 422 차단 및 inp
             title: "디자인 토큰",
             description: "토큰 사용 기준",
             runtime: "universal",
+            requires: ["none"],
             deliveryHint: "skill",
             descriptionTokenEstimate: 18,
             bodyTokenEstimate: 400,

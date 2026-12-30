@@ -1,4 +1,5 @@
-import { Button, Card, useToast } from "@haekii-studio/ui-react";
+import { Button, useToast } from "@haekii-studio/ui-react";
+import { Icon } from "@/shared/ui/icon";
 
 interface CodeSnippetProps {
   title: string;
@@ -13,13 +14,13 @@ export function CodeSnippet({ title, description, code }: CodeSnippetProps) {
     try {
       await navigator.clipboard.writeText(code);
       toast.show({
-        title: "클립보드에 복사했습니다.",
+        title: "클립보드에 복사했어요.",
         description: title,
         color: "success",
       });
     } catch {
       toast.show({
-        title: "복사에 실패했습니다.",
+        title: "복사에 실패했어요.",
         description: "직접 선택해 복사해 주세요.",
         color: "warning",
       });
@@ -27,22 +28,27 @@ export function CodeSnippet({ title, description, code }: CodeSnippetProps) {
   };
 
   return (
-    <Card
-      variant="outlined"
-      size="m"
-      header={
-        <div className="cowork-row-between">
-          <div>
-            <strong>{title}</strong>
-            {description ? <div className="cowork-muted">{description}</div> : null}
-          </div>
-          <Button variant="outlined" size="s" onClick={() => void handleCopy()}>
-            복사
-          </Button>
+    <div className="rounded-field border border-surface bg-surface-lowered/40 overflow-hidden min-w-0">
+      <div className="px-3.5 py-2 border-b border-surface bg-surface-lowered/60 flex items-center justify-between gap-2 min-w-0">
+        <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
+          <span className="font-mono text-[12px] font-medium text-normal truncate">{title}</span>
+          {description ? (
+            <span className="text-[12px] text-quiet truncate">{description}</span>
+          ) : null}
         </div>
-      }
-    >
-      <pre className="cowork-code">{code}</pre>
-    </Card>
+        <Button
+          variant="plain"
+          size="xs"
+          start={<Icon name="copy" size={13} />}
+          className="shrink-0 text-quiet hover:text-normal"
+          onClick={() => void handleCopy()}
+        >
+          복사
+        </Button>
+      </div>
+      <pre className="cowork-code !m-0 !border-0 !rounded-none !bg-transparent overflow-x-auto">
+        {code}
+      </pre>
+    </div>
   );
 }

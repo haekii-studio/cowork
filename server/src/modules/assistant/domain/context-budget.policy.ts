@@ -317,9 +317,9 @@ export class ContextBudgetPolicy {
       const appLines = input.equippedApps.map((app) => {
         const urlNote = app.launchUrl ? ` · 주소: ${app.launchUrl}` : "";
         const descNote = app.description ? ` — ${app.description}` : "";
-        return `- ${app.canonicalKey}: ${app.title}${descNote}${urlNote} (화면 전용 앱: 현재 내장 에이전트는 외부 URL 본문을 직접 읽지 못하므로, 세부 문서·규칙이 필요하면 스킬·가이드 또는 MCP 연결이 필요함을 사실대로 안내)`;
+        return `- ${app.canonicalKey}: ${app.title}${descNote}${urlNote} (인앱 화면 플러그인: 현재 내장 에이전트는 외부 URL 본문을 직접 읽지 못하므로, 세부 문서·규칙이 필요하면 스킬 또는 MCP 연결이 필요함을 사실대로 안내)`;
       });
-      sections.push(`## 장착된 앱 플러그인 (화면 전용)\n${appLines.join("\n")}`);
+      sections.push(`## 장착된 앱 플러그인 (인앱 화면)\n${appLines.join("\n")}`);
     }
 
     if (input.memories.length > 0) {

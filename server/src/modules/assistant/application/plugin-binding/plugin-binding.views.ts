@@ -1,4 +1,4 @@
-import type { CatalogItemType } from "../../../catalog";
+import type { CatalogItemType, IneligibleSkillDetail } from "../../../catalog";
 import type { AssistantPermissionMode } from "../../assistant.facade";
 
 export interface PluginAgentBindingView {
@@ -14,6 +14,10 @@ export interface PluginAgentBindingView {
   enabled: boolean;
   permissionMode: AssistantPermissionMode;
   updatedAt: string | null;
+  agentCapabilities: string[];
+  eligibleSkillCount: number;
+  totalSkillCount: number;
+  ineligibleSkills: IneligibleSkillDetail[];
 }
 
 export interface PluginAgentBindingsView {
@@ -21,5 +25,8 @@ export interface PluginAgentBindingsView {
   canonicalKey: string;
   itemType: CatalogItemType;
   canManage: boolean;
+  agentConnectable: boolean;
+  hasSkill: boolean;
+  hasMcp: boolean;
   agents: PluginAgentBindingView[];
 }

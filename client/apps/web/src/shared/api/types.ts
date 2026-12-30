@@ -1876,6 +1876,7 @@ export interface PluginSkillSummary {
   title: string;
   description: string;
   runtime: CatalogRuntime;
+  requires?: string[];
   deliveryHint: PluginSkillDeliveryHint;
   descriptionTokenEstimate: number;
   bodyTokenEstimate: number;
@@ -2084,6 +2085,13 @@ export interface InstallPluginResultView {
 
 export type UpdatePluginResultView = InstallPluginResultView;
 
+export interface PluginIneligibleSkill {
+  slug: string;
+  title: string;
+  requires: string[];
+  missing: string[];
+}
+
 export interface PluginAgentBindingView {
   agentId: string;
   name: string;
@@ -2096,6 +2104,10 @@ export interface PluginAgentBindingView {
   avatarDominantColor: string | null;
   enabled: boolean;
   permissionMode: PluginPermissionMode;
+  agentCapabilities?: string[];
+  eligibleSkillCount?: number;
+  totalSkillCount?: number;
+  ineligibleSkills?: PluginIneligibleSkill[];
   updatedAt: string | null;
 }
 
@@ -2104,6 +2116,9 @@ export interface PluginAgentBindingsView {
   canonicalKey: string;
   itemType: CatalogItemType;
   canManage: boolean;
+  agentConnectable?: boolean;
+  hasSkill?: boolean;
+  hasMcp?: boolean;
   agents: PluginAgentBindingView[];
 }
 

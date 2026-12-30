@@ -14,8 +14,10 @@ import { decryptSecret } from "../../../../shared/security/secret-box";
 import { AUDIT_FACADE_TOKEN, type AuditFacade } from "../../../audit";
 import {
   CATALOG_FACADE_TOKEN,
+  SkillEligibilityPolicy,
   type CatalogFacade,
   type CatalogItemDetail,
+  type CatalogRuntime,
   type ResolvedPluginInfo,
 } from "../../../catalog";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
@@ -388,7 +390,7 @@ export class AssistantService {
       if (!AssistantService.isPluginConnectable(plugin)) {
         throw new BusinessException(
           AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
-          "스킬이나 원격 MCP가 없는 화면 전용 플러그인은 에이전트에 연결할 수 없습니다.",
+          AssistantErrorCode.EQUIPMENT_UNSUPPORTED.defaultMessage,
         );
       }
       if (plugin.itemType === "app" && !plugin.installed) {
@@ -422,13 +424,6 @@ export class AssistantService {
 
       if (!detail) {
         throw new BusinessException(AssistantErrorCode.EQUIPMENT_NOT_FOUND);
-      }
-
-      if (body.itemType === "skill" && detail.runtime === "workspace") {
-        throw new BusinessException(
-          AssistantErrorCode.EQUIPMENT_UNSUPPORTED,
-          "코딩 에이전트 전용 스킬은 워크스페이스 에이전트에 연결할 수 없습니다. 프로젝트 Git에 설치해 사용하세요.",
-        );
       }
 
       if (body.itemType === "mcp") {
@@ -619,29 +614,61 @@ export class AssistantService {
     const connectedPlugins: ContextBudgetConnectedPluginView[] = [];
     let hasActiveRemoteMcp = false;
 
-    for (const eq of equipments) {
-      const slug = eq.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
-      const plugin =
-        typeof this.catalog.resolvePluginBySlug === "function"
-          ? await this.catalog.resolvePluginBySlug(slug, eq.itemType)
-          : null;
+    const resolvedPlugins = await Promise.all(
+      equipments.map(async (eq) => {
+        const slug = eq.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
+        const plugin =
+          typeof this.catalog.resolvePluginBySlug === "function"
+            ? await this.catalog.resolvePluginBySlug(slug, eq.itemType)
+            : null;
+        return { eq, slug, plugin };
+      }),
+    );
 
+    const equippedMcpRefs: string[] = [];
+    for (const { eq, slug, plugin } of resolvedPlugins) {
+      if (!eq.enabled) continue;
       if (plugin) {
-        const compatibleSkills =
+        if (plugin.itemType === "app" && !plugin.installed) continue;
+        equippedMcpRefs.push(...AssistantService.extractPluginMcpRefs(plugin));
+      } else if (eq.itemType === "mcp") {
+        equippedMcpRefs.push(slug);
+      }
+    }
+    const baseAgentCaps = SkillEligibilityPolicy.buildAgentCapabilities({ equippedMcpRefs });
+
+    for (const { eq, slug, plugin } of resolvedPlugins) {
+      if (plugin) {
+        const pluginAgentCaps = SkillEligibilityPolicy.buildAgentCapabilities({
+          equippedMcpRefs,
+          targetPluginMcpRefs: AssistantService.extractPluginMcpRefs(plugin),
+        });
+        const allSkills =
           plugin.skills !== undefined
-            ? plugin.skills.filter((s) => s.runtime !== "workspace")
+            ? plugin.skills
             : plugin.hasSkill
               ? [
                   {
                     slug: plugin.slug,
                     title: plugin.title,
                     description: plugin.description ?? "",
+                    runtime: undefined as CatalogRuntime | undefined,
+                    requires: SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+                      plugin.contentBody,
+                      undefined,
+                      plugin.slug,
+                    ),
                     descriptionTokenEstimate: estimateTextTokens(
                       `- ${plugin.slug} (${plugin.title}): ${plugin.description ?? ""}`,
                     ),
                   },
                 ]
               : [];
+
+        const evalCaps = eq.enabled ? baseAgentCaps : pluginAgentCaps;
+        const compatibleSkills = allSkills.filter((s) =>
+          AssistantService.isSkillEligibleForCaps(s, evalCaps),
+        );
 
         const mcpServers =
           plugin.mcpServers && plugin.mcpServers.length > 0
@@ -684,7 +711,7 @@ export class AssistantService {
           enabled: eq.enabled,
           permissionMode: eq.permissionMode,
           agentConnectable: connectable,
-          skillCount: plugin.skills ? plugin.skills.length : compatibleSkills.length,
+          skillCount: plugin.skills ? plugin.skills.length : allSkills.length,
           mcpServerCount: mcpServers.length,
           mcpToolCount,
           skillsTokenEstimate,
@@ -692,7 +719,7 @@ export class AssistantService {
           totalPreloadTokens: skillsTokenEstimate + mcpToolsTokenEstimate,
           toolsSyncedAt,
           hasUi: Boolean(plugin.launchUrl || plugin.capabilities?.includes("ui")),
-          hasSkill: Boolean(plugin.hasSkill || compatibleSkills.length > 0),
+          hasSkill: Boolean(plugin.hasSkill || allSkills.length > 0),
           hasMcp: mcpServers.length > 0,
           updatedAt: eq.updatedAt.toISOString(),
         });
@@ -740,9 +767,16 @@ export class AssistantService {
             : null;
       const title = fallbackDetail?.title ?? eq.canonicalKey;
       const description = fallbackDetail?.description ?? "";
-      const isSkill = eq.itemType === "skill" && fallbackDetail?.runtime !== "workspace";
+      const fallbackRequires = SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+        fallbackDetail?.contentBody,
+        fallbackDetail?.runtime,
+        slug,
+      );
+      const isSkill = eq.itemType === "skill";
+      const isEligibleSkill =
+        isSkill && SkillEligibilityPolicy.evaluateSkillEligibility(fallbackRequires, baseAgentCaps).eligible;
       const isMcp = eq.itemType === "mcp";
-      const skillsTokenEstimate = isSkill
+      const skillsTokenEstimate = isEligibleSkill
         ? estimateTextTokens(`- ${slug} (${title}): ${description}`)
         : 0;
 
@@ -769,7 +803,7 @@ export class AssistantService {
         updatedAt: eq.updatedAt.toISOString(),
       });
 
-      if (eq.enabled && isSkill) {
+      if (eq.enabled && isEligibleSkill) {
         skillItems.push({
           id: `${eq.canonicalKey}:skill:${slug}`,
           label: title,
@@ -2097,19 +2131,44 @@ export class AssistantService {
     const mcpSummaries: Array<{ canonicalKey: string; title: string; status: string }> = [];
     const mcpCacheMeta: McpServerCacheMeta[] = [];
 
+    // 1차 패스: 활성(및 설치된) 장비에서 보유 MCP 역량을 먼저 수집해 역량 기반 스킬 자격을 일관 판정합니다.
+    const pluginCache = new Map<string, ResolvedPluginInfo | null>();
+    const resolveCachedPlugin = async (
+      slug: string,
+      itemType: AssistantEquipmentType,
+    ): Promise<ResolvedPluginInfo | null> => {
+      if (typeof this.catalog.resolvePluginBySlug !== "function") return null;
+      const key = `${itemType}:${slug}`;
+      if (pluginCache.has(key)) return pluginCache.get(key) ?? null;
+      const resolved = await this.catalog.resolvePluginBySlug(slug, itemType);
+      pluginCache.set(key, resolved);
+      return resolved;
+    };
+
+    const equippedMcpRefs: string[] = [];
+    for (const item of equipments) {
+      if (!item.enabled) continue;
+      const slug = item.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
+      const plugin = await resolveCachedPlugin(slug, item.itemType);
+      if (plugin) {
+        if (plugin.itemType === "app" && !plugin.installed) continue;
+        equippedMcpRefs.push(...AssistantService.extractPluginMcpRefs(plugin));
+      } else if (item.itemType === "mcp") {
+        equippedMcpRefs.push(slug);
+      }
+    }
+    const agentCaps = SkillEligibilityPolicy.buildAgentCapabilities({ equippedMcpRefs });
+
     for (const item of equipments) {
       if (!item.enabled) continue;
       const slug = item.canonicalKey.replace(/^(skill|mcp|app|guide|bundle)\./, "");
       const modeLabel = AssistantService.permissionModeLabel(item.permissionMode);
 
       if (item.itemType === "skill") {
-        const plugin =
-          typeof this.catalog.resolvePluginBySlug === "function"
-            ? await this.catalog.resolvePluginBySlug(slug, "skill")
-            : null;
+        const plugin = await resolveCachedPlugin(slug, "skill");
         if (plugin?.skills !== undefined) {
           for (const skill of plugin.skills) {
-            if (skill.runtime === "workspace") continue;
+            if (!AssistantService.isSkillEligibleForCaps(skill, agentCaps)) continue;
             equippedSkills.push({
               canonicalKey: plugin.canonicalKey,
               pluginSlug: plugin.slug,
@@ -2125,6 +2184,14 @@ export class AssistantService {
         }
         const detail = await this.catalog.getSkillDetail(slug, principal);
         if (detail) {
+          const requires = SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+            detail.contentBody,
+            detail.runtime,
+            detail.slug,
+          );
+          if (!SkillEligibilityPolicy.evaluateSkillEligibility(requires, agentCaps).eligible) {
+            continue;
+          }
           equippedSkills.push({
             canonicalKey: detail.canonicalKey,
             slug: detail.slug,
@@ -2133,10 +2200,7 @@ export class AssistantService {
           });
         }
       } else if (item.itemType === "mcp") {
-        const plugin =
-          typeof this.catalog.resolvePluginBySlug === "function"
-            ? await this.catalog.resolvePluginBySlug(slug, "mcp")
-            : null;
+        const plugin = await resolveCachedPlugin(slug, "mcp");
         if (plugin?.mcpServers && plugin.mcpServers.length > 0) {
           for (const server of plugin.mcpServers) {
             const headers =
@@ -2196,14 +2260,14 @@ export class AssistantService {
           });
         }
       } else if (item.itemType === "app") {
-        const plugin = await this.catalog.resolvePluginBySlug(slug, "app");
+        const plugin = await resolveCachedPlugin(slug, "app");
         // 워크스페이스에 승인·설치된 앱만 컨텍스트·런타임 도구로 노출해 미승인 앱 노출을 차단합니다.
         if (!plugin || !plugin.installed) continue;
         const hasPackageSkills = plugin.skills !== undefined;
         let appendedSkill = false;
         if (hasPackageSkills) {
           for (const skill of plugin.skills!) {
-            if (skill.runtime === "workspace") continue;
+            if (!AssistantService.isSkillEligibleForCaps(skill, agentCaps)) continue;
             appendedSkill = true;
             equippedSkills.push({
               canonicalKey: plugin.canonicalKey,
@@ -2217,14 +2281,21 @@ export class AssistantService {
             });
           }
         } else if (plugin.hasSkill) {
-          appendedSkill = true;
-          equippedSkills.push({
-            canonicalKey: plugin.canonicalKey,
-            slug: plugin.slug,
-            title: plugin.title,
-            description: `${plugin.description ?? ""} [권한: ${modeLabel}]`.trim(),
-            launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
-          });
+          const fallbackRequires = SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+            plugin.contentBody,
+            undefined,
+            plugin.slug,
+          );
+          if (SkillEligibilityPolicy.evaluateSkillEligibility(fallbackRequires, agentCaps).eligible) {
+            appendedSkill = true;
+            equippedSkills.push({
+              canonicalKey: plugin.canonicalKey,
+              slug: plugin.slug,
+              title: plugin.title,
+              description: `${plugin.description ?? ""} [권한: ${modeLabel}]`.trim(),
+              launchUrl: plugin.launchUrl ?? plugin.homepageUrl ?? null,
+            });
+          }
         }
 
         const hasPackageMcps = Boolean(plugin.mcpServers && plugin.mcpServers.length > 0);
@@ -2278,7 +2349,7 @@ export class AssistantService {
             cachedToolsTokenEstimate: 0,
             toolsSyncedAt: null,
           });
-        } else if (!appendedSkill) {
+        } else if (!appendedSkill && !hasPackageSkills && !plugin.hasSkill) {
           equippedApps.push({
             canonicalKey: plugin.canonicalKey,
             slug: plugin.slug,
@@ -2288,11 +2359,11 @@ export class AssistantService {
           });
         }
       } else {
-        const plugin = await this.catalog.resolvePluginBySlug(slug, item.itemType);
+        const plugin = await resolveCachedPlugin(slug, item.itemType);
         if (!plugin) continue;
         if (plugin.skills !== undefined) {
           for (const skill of plugin.skills) {
-            if (skill.runtime === "workspace") continue;
+            if (!AssistantService.isSkillEligibleForCaps(skill, agentCaps)) continue;
             equippedSkills.push({
               canonicalKey: plugin.canonicalKey,
               pluginSlug: plugin.slug,
@@ -2519,13 +2590,46 @@ export class AssistantService {
     }
   }
 
+  private static extractPluginMcpRefs(plugin: ResolvedPluginInfo): string[] {
+    const refs: string[] = [];
+    if (plugin.mcpServers && plugin.mcpServers.length > 0) {
+      refs.push(plugin.slug);
+      for (const server of plugin.mcpServers) {
+        if (server.serverKey) refs.push(server.serverKey);
+      }
+      return refs;
+    }
+    if (plugin.mcpUrl || plugin.itemType === "mcp") {
+      refs.push(plugin.slug);
+    }
+    return refs;
+  }
+
+  private static isSkillEligibleForCaps(
+    skill: { slug: string; runtime?: CatalogRuntime; requires?: ReadonlyArray<string> },
+    agentCaps: ReadonlyArray<string>,
+  ): boolean {
+    const requires =
+      skill.requires && skill.requires.length > 0
+        ? SkillEligibilityPolicy.normalizeRequires(skill.requires)
+        : SkillEligibilityPolicy.parseRequiresFromFrontmatter(
+            undefined,
+            skill.runtime,
+            skill.slug,
+          );
+    return SkillEligibilityPolicy.evaluateSkillEligibility(requires, agentCaps).eligible;
+  }
+
   private static isPluginConnectable(plugin: ResolvedPluginInfo): boolean {
     if (typeof plugin.agentConnectable === "boolean") {
       return plugin.agentConnectable;
     }
-    if (plugin.mcpServers && plugin.mcpServers.length > 0) return true;
-    if (plugin.skills && plugin.skills.some((s) => s.runtime !== "workspace")) return true;
-    return Boolean(plugin.hasSkill || plugin.mcpUrl);
+    const hasSkills = plugin.skills
+      ? plugin.skills.length > 0 || Boolean(plugin.hasSkill)
+      : Boolean(plugin.hasSkill);
+    const hasMcps =
+      plugin.mcpServers && plugin.mcpServers.length > 0 ? true : Boolean(plugin.mcpUrl);
+    return hasSkills || hasMcps;
   }
 
   private static permissionModeLabel(mode: AssistantPermissionMode): string {

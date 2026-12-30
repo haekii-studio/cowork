@@ -75,7 +75,12 @@ function isPluginConnectable(plugin: PluginSummaryView): boolean {
   if (typeof plugin.agentConnectable === "boolean") {
     return plugin.agentConnectable;
   }
-  return plugin.hasSkill || plugin.hasMcp;
+  return (
+    resolvePluginSkillCount(plugin) > 0 ||
+    (plugin.mcpServers?.length ?? 0) > 0 ||
+    plugin.hasSkill ||
+    plugin.hasMcp
+  );
 }
 
 function resolvePluginPreloadTokens(plugin: PluginSummaryView): number {
@@ -111,7 +116,7 @@ function defaultPermissionForPlugin(plugin: PluginSummaryView): PluginPermission
 
 /**
  * 4-I2B-Modal. 에이전트 상세 · 연결 탭의 다중 플러그인 연결 모달입니다.
- * 검색, 스킬/MCP 필터, 권한 모드 선택, 화면 전용 비활성, 하단 실시간 예산 미리보기를 제공합니다.
+ * 검색, 스킬/MCP 필터, 권한 모드 선택, 스킬·MCP 미등록 플러그인 비활성, 하단 실시간 예산 미리보기를 제공합니다.
  */
 export function AgentConnectPluginModal({
   open,
@@ -406,13 +411,13 @@ export function AgentConnectPluginModal({
                         </Badge>
                       ) : !connectable ? (
                         <Badge color="neutral" variant="filled" size="xs" shape="rounded">
-                          화면 전용
+                          스킬 · MCP 없음
                         </Badge>
                       ) : null}
                     </div>
                     {!connectable && !alreadyEquipped ? (
                       <span className="text-[11.5px] leading-4 text-quiet truncate">
-                        스킬이나 MCP가 없어 에이전트에 연결할 수 없어요.
+                        등록된 스킬이나 MCP가 아직 없어요.
                       </span>
                     ) : (
                       <div className="flex items-center gap-1.5 flex-wrap">

@@ -42,4 +42,11 @@ export {
   PluginAgentRegistry,
   type PluginAgentContributor,
 } from "./plugin-agent.registry";
+export {
+  SkillEligibilityPolicy,
+  type IneligibleSkillDetail,
+  type PluginAgentEligibilityResult,
+  type SkillEligibilityInput,
+  type SkillEligibilityResult,
+} from "./domain/item/skill-eligibility.policy";
 export { CatalogModule } from "./catalog.module";

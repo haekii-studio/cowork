@@ -60,10 +60,7 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailWithBundle) {
   const agentConnectable =
     typeof plugin.agentConnectable === "boolean"
       ? plugin.agentConnectable
-      : packageSkills.some((s) => s.runtime !== "workspace") ||
-        mcpServerCount > 0 ||
-        hasMcp ||
-        (hasSkill && plugin.runtime !== "workspace");
+      : skillCount > 0 || mcpServerCount > 0 || hasMcp || hasSkill;
   const connectedEnabledCount = (plugin.connectedAgents ?? []).filter(
     (agent) => agent.enabled,
   ).length;
@@ -85,10 +82,10 @@ export function resolvePluginCapabilitiesFlags(plugin: PluginDetailWithBundle) {
 }
 
 /**
- * 단일 패키지 플러그인(ADR-0018)의 기능에 따라 상세 화면 탭을 동적으로 구성합니다.
+ * 단일 패키지 플러그인(ADR-0018 · ADR-0020)의 기능에 따라 상세 화면 탭을 동적으로 구성합니다.
  * - 구 `구성품` 탭은 폐지하고 `스킬` 탭 안에서 모든 소속 스킬 폴더를 탐색합니다.
  * - 스킬이 0개면 `스킬` 탭을 숨깁니다.
- * - `agentConnectable === false`(화면 전용)면 `연결된 에이전트` 탭을 숨깁니다.
+ * - 등록된 스킬과 MCP가 모두 0개인 경우에만 `연결된 에이전트` 탭을 숨깁니다.
  */
 export function buildPluginDetailTabs(
   plugin: PluginDetailWithBundle,
