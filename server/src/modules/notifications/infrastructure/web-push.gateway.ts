@@ -1,5 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import * as webPush from "web-push";
+import {
+  assertPublicHttpTarget,
+  parseAndValidatePublicUrl,
+  SsrfGuardError,
+} from "../../../shared/security/ssrf-guard";
 import type {
   VapidCredentials,
   VapidKeyPair,
@@ -34,6 +39,35 @@ export class WebPushGateway implements WebPushGatewayPort {
     payload: WebPushPayload;
     vapid: VapidCredentials;
   }): Promise<WebPushSendResult> {
+    try {
+      // 등록 이후 DNS 리바인딩·사설망 전환을 통한 SSRF를 차단하기 위해 발송 직전 재검증합니다.
+      const parsed = parseAndValidatePublicUrl(params.subscription.endpoint);
+      if (parsed.protocol !== "https:") {
+        return {
+          ok: false,
+          expired: false,
+          statusCode: null,
+          error: "Web Push 엔드포인트는 HTTPS URL만 허용됩니다.",
+        };
+      }
+      await assertPublicHttpTarget(parsed);
+    } catch (err: unknown) {
+      if (err instanceof SsrfGuardError) {
+        return {
+          ok: false,
+          expired: false,
+          statusCode: null,
+          error: err.message,
+        };
+      }
+      return {
+        ok: false,
+        expired: false,
+        statusCode: null,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+
     try {
       await webPush.sendNotification(
         {

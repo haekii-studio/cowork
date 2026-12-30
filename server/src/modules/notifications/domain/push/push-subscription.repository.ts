@@ -6,6 +6,7 @@ export interface PushSubscriptionRepository {
   listByUser(userId: string): Promise<PushSubscription[]>;
   listActiveByUserIds(userIds: ReadonlyArray<string>): Promise<PushSubscription[]>;
   save(subscription: PushSubscription): Promise<void>;
+  upsertByEndpoint(subscription: PushSubscription): Promise<PushSubscription>;
   revokeBySession(userId: string, sessionId: string | null, now: Date): Promise<number>;
 }
 

@@ -1,8 +1,14 @@
 import crypto from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
+import { BusinessException } from "../../../../shared/error/business-exception";
+import { CommonErrorCode } from "../../../../shared/error/error-code";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
+import {
+  parseAndValidatePublicUrl,
+  SsrfGuardError,
+} from "../../../../shared/security/ssrf-guard";
 import type { AuthPrincipal } from "../../../identity";
 import { PushSubscription } from "../../domain/push/push-subscription";
 import {
@@ -52,37 +58,42 @@ export class PushService {
     principal: AuthPrincipal,
     body: UpsertPushSubscriptionRequest,
   ): Promise<PushSubscriptionView> {
-    const now = this.clock.now();
-    const saved = await this.tx.inWriteTx(async () => {
-      const existing = await this.repo.findByEndpoint(body.endpoint.trim());
-      if (existing) {
-        existing.refresh({
-          userId: principal.userId,
-          sessionId: principal.sessionId ?? null,
-          provider: body.provider,
-          p256dh: body.p256dh ?? null,
-          auth: body.auth ?? null,
-          deviceLabel: body.deviceLabel,
-          now,
-        });
-        await this.repo.save(existing);
-        return existing;
+    if (body.provider === "web_push") {
+      try {
+        const parsed = parseAndValidatePublicUrl(body.endpoint);
+        if (parsed.protocol !== "https:") {
+          throw new BusinessException(
+            CommonErrorCode.INVALID_REQUEST,
+            "Web Push 엔드포인트는 HTTPS URL만 허용됩니다.",
+            [{ field: "endpoint", message: "https:// 형식의 푸시 엔드포인트를 입력하세요." }],
+          );
+        }
+      } catch (err: unknown) {
+        if (err instanceof BusinessException) {
+          throw err;
+        }
+        if (err instanceof SsrfGuardError) {
+          throw new BusinessException(CommonErrorCode.INVALID_REQUEST, err.message, [
+            { field: "endpoint", message: err.message },
+          ]);
+        }
+        throw err;
       }
+    }
 
-      const created = PushSubscription.create({
-        id: crypto.randomUUID(),
-        userId: principal.userId,
-        sessionId: principal.sessionId ?? null,
-        provider: body.provider,
-        endpoint: body.endpoint,
-        p256dh: body.p256dh ?? null,
-        auth: body.auth ?? null,
-        deviceLabel: body.deviceLabel,
-        now,
-      });
-      await this.repo.save(created);
-      return created;
+    const now = this.clock.now();
+    const candidate = PushSubscription.create({
+      id: crypto.randomUUID(),
+      userId: principal.userId,
+      sessionId: principal.sessionId ?? null,
+      provider: body.provider,
+      endpoint: body.endpoint,
+      p256dh: body.p256dh ?? null,
+      auth: body.auth ?? null,
+      deviceLabel: body.deviceLabel,
+      now,
     });
+    const saved = await this.tx.inWriteTx(() => this.repo.upsertByEndpoint(candidate));
 
     return PushService.toView(saved);
   }
@@ -146,7 +157,7 @@ export class PushService {
           title: "Cowork 테스트 알림",
           body: "웹 푸시 알림이 정상적으로 연결되었습니다.",
           tag: `cowork:push-test:${now.getTime()}`,
-          deepLinkPath: "/settings",
+          deepLinkPath: "/account/notifications",
           kind: "test",
           icon: null,
         },

@@ -94,6 +94,49 @@ export class DrizzlePushSubscriptionRepository implements PushSubscriptionReposi
       });
   }
 
+  async upsertByEndpoint(subscription: PushSubscription): Promise<PushSubscription> {
+    // 다중 탭·포커스 재동기화가 동일 endpoint로 동시에 PUT해도 UNIQUE 제약 충돌 없이 단일 행으로 수렴시킵니다.
+    const rows = await this.tx
+      .current()
+      .insert(pushSubscriptions)
+      .values({
+        id: subscription.id,
+        userId: subscription.userId,
+        sessionId: subscription.sessionId,
+        provider: subscription.provider,
+        endpoint: subscription.endpoint,
+        p256dh: subscription.p256dh,
+        auth: subscription.auth,
+        deviceLabel: subscription.deviceLabel,
+        status: "active",
+        failureCount: 0,
+        lastError: null,
+        lastSeenAt: subscription.lastSeenAt,
+        lastPushedAt: subscription.lastPushedAt,
+        createdAt: subscription.createdAt,
+        updatedAt: subscription.updatedAt,
+      })
+      .onConflictDoUpdate({
+        target: pushSubscriptions.endpoint,
+        set: {
+          userId: subscription.userId,
+          sessionId: subscription.sessionId,
+          provider: subscription.provider,
+          p256dh: subscription.p256dh,
+          auth: subscription.auth,
+          deviceLabel: subscription.deviceLabel,
+          status: "active",
+          failureCount: 0,
+          lastError: null,
+          lastSeenAt: subscription.lastSeenAt,
+          updatedAt: subscription.updatedAt,
+        },
+      })
+      .returning();
+    const row = rows[0];
+    return row ? DrizzlePushSubscriptionRepository.toDomain(row) : subscription;
+  }
+
   async revokeBySession(userId: string, sessionId: string | null, now: Date): Promise<number> {
     const condition = sessionId
       ? and(

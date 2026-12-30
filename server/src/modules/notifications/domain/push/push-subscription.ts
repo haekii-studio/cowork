@@ -178,13 +178,18 @@ export class PushSubscription {
       try {
         parsed = new URL(endpoint);
       } catch {
-        throw new DomainRuleViolation("Web Push 엔드포인트는 올바른 URL이어야 합니다.", [
+        throw new DomainRuleViolation("Web Push 엔드포인트는 올바른 HTTPS URL이어야 합니다.", [
           { field: "endpoint", message: "https:// 형식의 푸시 엔드포인트를 입력하세요." },
         ]);
       }
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        throw new DomainRuleViolation("Web Push 엔드포인트는 HTTP(S) URL이어야 합니다.", [
+      if (parsed.protocol !== "https:") {
+        throw new DomainRuleViolation("Web Push 엔드포인트는 HTTPS URL만 허용됩니다.", [
           { field: "endpoint", message: "https:// 형식의 푸시 엔드포인트를 입력하세요." },
+        ]);
+      }
+      if (parsed.username || parsed.password) {
+        throw new DomainRuleViolation("인증 정보가 포함된 푸시 엔드포인트는 허용되지 않습니다.", [
+          { field: "endpoint", message: "사용자명·비밀번호 없는 URL을 입력하세요." },
         ]);
       }
     }
