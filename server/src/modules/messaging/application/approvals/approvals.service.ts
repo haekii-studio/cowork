@@ -108,7 +108,12 @@ export class ApprovalsService {
         attributesPatch,
         reason,
         actorId: principal.userId,
+        directApply: false,
+        sourceChannel: "assistant",
       });
+      if (res.proposalId) {
+        return `${res.entityKey} 변경 제안 등록 완료 (제안 ID: ${res.proposalId}, 원본 ${res.status} 유지)`;
+      }
       return `${res.entityKey} 리비전 #${res.revisionNo} (${res.status}) 초안 등록 완료`;
     }
 
@@ -355,6 +360,7 @@ export class ApprovalsService {
           email: principal.email,
           displayName: principal.displayName,
           role: principal.role,
+          permissions: principal.permissions,
         },
         approval.toolName,
         args,

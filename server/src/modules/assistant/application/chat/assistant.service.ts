@@ -1771,6 +1771,7 @@ export class AssistantService {
       email: string;
       displayName: string;
       role: "owner" | "admin" | "member";
+      permissions?: readonly string[];
     },
     toolName: string,
     toolArgs: Record<string, unknown>,
@@ -1782,6 +1783,7 @@ export class AssistantService {
       role: actor.role,
       authType: "session",
       scopes: [],
+      permissions: actor.permissions as AuthPrincipal["permissions"],
       allowedProjectIds: null,
     };
     return this.toolBuilder.executeApprovedToolByName(principal, toolName, toolArgs);

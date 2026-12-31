@@ -168,7 +168,14 @@ describe("Phase 3 빌더 연결 테스터 API (BuilderTesterService)", () => {
     const ontologySearch = list.tools.find((t) => t.name === "ontology_search")!;
     expect(ontologySearch.sampleArgs).toEqual({
       q: "",
-      namespace: "infra",
+      namespace: "",
+      domainGroup: "",
+      status: "verified",
+      pinned: false,
+      asOf: "",
+      includeExpired: false,
+      includeScheduled: false,
+      validity: "active",
       size: 1,
     });
 

@@ -99,6 +99,7 @@ export class AssistantFacadeImpl implements AssistantFacade {
       email: string;
       displayName: string;
       role: "owner" | "admin" | "member";
+      permissions?: readonly string[];
     },
     toolName: string,
     toolArgs: Record<string, unknown>,
