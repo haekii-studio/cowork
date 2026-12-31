@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { usePwaInstallState } from "@/shared/platform/pwa-install-store";
-import { useOverlayBackClose } from "@/shared/platform/overlay-back-stack";
+import { useOverlayBackClose, suppressNextOverlayBack } from "@/shared/platform/overlay-back-stack";
 import { Icon } from "@/shared/ui/icon";
 import { PluginGridIcon } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
@@ -133,7 +133,15 @@ export function PhoneBar({
           type="button"
           className="cowork-phone-more-backdrop"
           aria-label="더보기 메뉴 닫기"
-          onClick={() => setMoreOpen(false)}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setMoreOpen(false);
+          }}
         />
       ) : null}
 
@@ -174,7 +182,7 @@ export function PhoneBar({
                     </span>
                   ) : null}
                 </span>
-                <span className="text-[10.5px] leading-[13px] font-medium">
+                <span className="text-[11.5px] leading-[14px] font-medium">
                   {tab.label}
                 </span>
               </Link>
@@ -228,7 +236,10 @@ export function PhoneBar({
             <Link
               to="/account"
               className="cowork-phone-more-profile"
-              onClick={() => setMoreOpen(false)}
+              onClick={() => {
+                if (pathname !== "/account") suppressNextOverlayBack();
+                setMoreOpen(false);
+              }}
             >
               <UserAvatar
                 seed={userId}
@@ -263,7 +274,10 @@ export function PhoneBar({
                   to="/admin"
                   className="cowork-phone-more-item"
                   role="menuitem"
-                  onClick={() => setMoreOpen(false)}
+                  onClick={() => {
+                    if (pathname !== "/admin") suppressNextOverlayBack();
+                    setMoreOpen(false);
+                  }}
                 >
                   <Icon
                     name="shield-lock"
@@ -283,7 +297,10 @@ export function PhoneBar({
                 to="/plugins"
                 className="cowork-phone-more-item"
                 role="menuitem"
-                onClick={() => setMoreOpen(false)}
+                onClick={() => {
+                  if (pathname !== "/plugins") suppressNextOverlayBack();
+                  setMoreOpen(false);
+                }}
               >
                 <Icon
                   name="widget-4"
@@ -302,7 +319,10 @@ export function PhoneBar({
                 to="/builder"
                 className="cowork-phone-more-item"
                 role="menuitem"
-                onClick={() => setMoreOpen(false)}
+                onClick={() => {
+                  if (pathname !== "/builder") suppressNextOverlayBack();
+                  setMoreOpen(false);
+                }}
               >
                 <Icon
                   name="layers"
@@ -322,7 +342,10 @@ export function PhoneBar({
                   to="/install"
                   className="cowork-phone-more-item"
                   role="menuitem"
-                  onClick={() => setMoreOpen(false)}
+                  onClick={() => {
+                    if (pathname !== "/install") suppressNextOverlayBack();
+                    setMoreOpen(false);
+                  }}
                 >
                   <Icon
                     name="smartphone"
@@ -343,7 +366,10 @@ export function PhoneBar({
                   to="/account/updates"
                   className="cowork-phone-more-item"
                   role="menuitem"
-                  onClick={() => setMoreOpen(false)}
+                  onClick={() => {
+                    if (pathname !== "/account/updates") suppressNextOverlayBack();
+                    setMoreOpen(false);
+                  }}
                 >
                   <Icon
                     name="download"

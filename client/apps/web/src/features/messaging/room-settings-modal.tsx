@@ -1020,7 +1020,8 @@ function RoomSettingsModalInner({
                   <SegmentedControl
                     label="추론 강도"
                     size="m"
-                    fit="content"
+                    fit="equal"
+                    className="w-full"
                     value={overrideThinking}
                     onValueChange={(next) =>
                       setOverrideThinking(next as "꺼짐" | "낮음" | "보통" | "높음")

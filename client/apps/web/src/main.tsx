@@ -12,6 +12,7 @@ import { registerCoworkPwa } from "@/app/pwa/register-pwa";
 import { initDesktopHostCatalog } from "@/features/hosts";
 import { initPwaInstallStore } from "@/shared/platform/pwa-install-store";
 import { initPwaShellRuntime } from "@/shared/platform/pwa-shell";
+import { installMobileBackdropGuard } from "@/shared/platform/mobile-backdrop-guard";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "@fontsource-variable/jetbrains-mono";
@@ -44,6 +45,7 @@ function mountApp() {
 if (isDesktopRuntime()) {
   void initDesktopHostCatalog().finally(mountApp);
 } else {
+  installMobileBackdropGuard();
   initPwaShellRuntime();
   initPwaInstallStore();
   registerCoworkPwa((path) => {

@@ -7,6 +7,7 @@ import type { PushProvider, PushSubscriptionStatus, PushSubscriptionView } from 
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import {
   getBrowserNotificationPermission,
+  isSecureWebContext,
   isWebPushSupported,
 } from "@/shared/platform/notification-adapter";
 import { getPwaDeviceKind, isIosBrowserTab } from "@/shared/platform/pwa-install-store";
@@ -64,6 +65,12 @@ const STATUS_META: Record<
     color: "neutral",
     description: "관리자 서버에서 웹 푸시(VAPID) 설정이 아직 꺼져 있어요.",
   },
+  insecure_context: {
+    label: "HTTPS 연결 필요",
+    color: "warning",
+    description:
+      "현재 HTTP 주소로 접속 중이에요. 브라우저 보안 정책상 웹 푸시는 HTTPS(또는 localhost)에서만 사용할 수 있어요.",
+  },
   ios_install_required: {
     label: "앱 설치 필요",
     color: "brand",
@@ -71,10 +78,10 @@ const STATUS_META: Record<
       "아이폰·아이패드에서는 홈 화면에 앱으로 설치한 뒤 열어야 푸시 알림을 받을 수 있어요.",
   },
   unsupported: {
-    label: "미지원 브라우저",
+    label: "웹 푸시 제한 환경",
     color: "neutral",
     description:
-      "현재 브라우저 환경은 웹 푸시를 지원하지 않아요. 최신 Chrome · Edge · Safari(HTTPS) 또는 데스크톱 앱을 이용해 주세요.",
+      "현재 열린 인앱 브라우저나 환경에서는 웹 푸시 API를 쓸 수 없어요. 기본 브라우저(Chrome · Edge · Safari) 또는 설치된 앱에서 열어 주세요.",
   },
 };
 
@@ -254,6 +261,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
   const { status, matchedSubscription } = resolveLocalPushDeviceStatus({
     supported,
     permission,
+    secureContext: isSecureWebContext(),
     iosInstallRequired: isIosBrowserTab(),
     config: configQuery.data,
     subscriptions,
@@ -339,10 +347,18 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
         </Callout>
       ) : null}
 
+      {status === "insecure_context" ? (
+        <Callout color="warning" icon={<Icon name="shield-lock" variant="duotone" size={18} />}>
+          <span className="text-[12.5px] text-normal break-keep">
+            HTTPS 보안 주소(예: 배포 도메인)나 localhost에서 접속하면 Chrome에서도 바로 웹 푸시 알림을 켤 수 있어요.
+          </span>
+        </Callout>
+      ) : null}
+
       {status === "unsupported" ? (
         <Callout color="neutral" icon={<Icon name="info" variant="duotone" size={18} />}>
-          <span className="text-[12.5px] text-normal">
-            현재 브라우저에서는 웹 푸시를 지원하지 않아요. 최신 Chrome · Edge · Safari 환경에서 이용해 주세요.
+          <span className="text-[12.5px] text-normal break-keep">
+            현재 환경에서는 웹 푸시 API가 비활성화되어 있어요. 기본 브라우저 또는 홈 화면에 설치한 앱에서 이용해 주세요.
           </span>
         </Callout>
       ) : null}

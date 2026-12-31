@@ -1144,25 +1144,25 @@ export function RoomConversationPane({
               <Tooltip content="파일 · 이미지 첨부">
                 <button
                   type="button"
-                  className="w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="w-10 h-10 md:w-8 md:h-8 rounded-[8px] md:rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="파일 첨부"
                   onClick={openFilePicker}
                 >
-                  <Icon name="paperclip" size={16} />
+                  <Icon name="paperclip" size={18} className="md:w-4 md:h-4" />
                 </button>
               </Tooltip>
               <button
                 type="button"
-                className="md:hidden w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="md:hidden w-10 h-10 rounded-[8px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="사진 · 동영상 첨부"
                 onClick={() => mediaInputRef.current?.click()}
               >
-                <Icon name="image" size={16} />
+                <Icon name="image" size={18} />
               </button>
               <Tooltip content={showFormatBar ? "서식 도구 숨기기" : "서식 도구 보기"}>
                 <button
                   type="button"
-                  className={`w-8 h-8 rounded-[7px] text-[12px] font-semibold inline-flex items-center justify-center ${
+                  className={`w-10 h-10 md:w-8 md:h-8 rounded-[8px] md:rounded-[7px] text-[13.5px] md:text-[12px] font-semibold inline-flex items-center justify-center ${
                     showFormatBar
                       ? "bg-neutral-quiet text-normal"
                       : "text-quiet hover:bg-surface-hover active:bg-surface-active hover:text-normal"
@@ -1177,22 +1177,22 @@ export function RoomConversationPane({
                 <Tooltip content="멘션 (@)">
                   <button
                     type="button"
-                    className="w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                    className="w-10 h-10 md:w-8 md:h-8 rounded-[8px] md:rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                     aria-label="멘션 삽입"
                     onClick={() => composerRef.current?.insertTrigger("@")}
                   >
-                    <Icon name="mention" size={16} />
+                    <Icon name="mention" size={18} className="md:w-4 md:h-4" />
                   </button>
                 </Tooltip>
               ) : null}
               <Tooltip content="슬래시 명령어 (/)">
                 <button
                   type="button"
-                  className="w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="w-10 h-10 md:w-8 md:h-8 rounded-[8px] md:rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="슬래시 명령어"
                   onClick={() => composerRef.current?.insertTrigger("/")}
                 >
-                  <Icon name="slash" size={16} />
+                  <Icon name="slash" size={18} className="md:w-4 md:h-4" />
                 </button>
               </Tooltip>
             </div>
@@ -1216,21 +1216,21 @@ export function RoomConversationPane({
               {localStream ? (
                 <button
                   type="button"
-                  className="w-8 h-8 rounded-full bg-danger-quiet hover:opacity-90 text-danger inline-flex items-center justify-center transition-colors shrink-0"
+                  className="w-10 h-10 md:w-8 md:h-8 rounded-full bg-danger-quiet hover:opacity-90 text-danger inline-flex items-center justify-center transition-colors shrink-0"
                   aria-label="응답 중지"
                   onClick={() => onCancelLocalTurn?.(localStream.runId)}
                 >
-                  <Icon name="stop" size={14} />
+                  <Icon name="stop" size={16} className="md:w-3.5 md:h-3.5" />
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="w-8 h-8 rounded-full bg-brand hover:opacity-90 text-brand-on-loud inline-flex items-center justify-center disabled:opacity-35 transition-colors shrink-0"
+                  className="w-10 h-10 md:w-8 md:h-8 rounded-full bg-brand hover:opacity-90 text-brand-on-loud inline-flex items-center justify-center disabled:opacity-35 transition-colors shrink-0"
                   aria-label="메시지 전송"
                   disabled={!canSend}
                   onClick={() => composerRef.current?.submit()}
                 >
-                  <Icon name="send" size={15} />
+                  <Icon name="send" size={17} className="md:w-[15px] md:h-[15px]" />
                 </button>
               )}
             </div>

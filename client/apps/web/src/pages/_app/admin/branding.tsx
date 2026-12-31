@@ -14,6 +14,7 @@ import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
+import { SettingRow } from "@/shared/ui/setting-row";
 import { CoworkBrandMark } from "@/shared/ui/shell-icons";
 
 export const Route = createFileRoute("/_app/admin/branding")({
@@ -461,41 +462,38 @@ function AdminBrandingPage() {
             </div>
           </div>
 
-          <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13px] font-medium text-normal">아이콘 여백</span>
-              <span className="text-[12.5px] leading-4 text-quiet">
-                모바일 앱 아이콘 안쪽 로고 비율
-              </span>
-            </div>
-            <div className="w-full sm:w-[240px] shrink-0">
-              <SegmentedControl
-                label="아이콘 여백"
-                size="m"
-                value={String(paddingRatio)}
-                onValueChange={(next) => setPaddingRatio(Number(next))}
-                options={PADDING_PRESETS.map((preset) => ({
-                  value: String(preset.value),
-                  label: preset.label,
-                }))}
-                style={{ width: "100%" }}
-              />
-            </div>
-          </div>
+          <SettingRow
+            layout="stack"
+            title="아이콘 여백"
+            description="모바일 앱 아이콘 안쪽 로고 비율"
+            control={
+              <div className="w-full sm:w-[240px]">
+                <SegmentedControl
+                  label="아이콘 여백"
+                  size="m"
+                  value={String(paddingRatio)}
+                  onValueChange={(next) => setPaddingRatio(Number(next))}
+                  options={PADDING_PRESETS.map((preset) => ({
+                    value: String(preset.value),
+                    label: preset.label,
+                  }))}
+                  style={{ width: "100%" }}
+                />
+              </div>
+            }
+          />
 
-          <div className="py-3 flex items-center justify-between gap-6">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13px] font-medium text-normal">파비콘 투명 배경</span>
-              <span className="text-[12.5px] leading-4 text-quiet">
-                브라우저 탭 아이콘을 배경 없이 투명하게 유지해요.
-              </span>
-            </div>
-            <CoworkToggle
-              checked={transparentFavicon}
-              ariaLabel="파비콘 투명 배경"
-              onChange={setTransparentFavicon}
-            />
-          </div>
+          <SettingRow
+            title="파비콘 투명 배경"
+            description="브라우저 탭 아이콘을 배경 없이 투명하게 유지해요."
+            control={
+              <CoworkToggle
+                checked={transparentFavicon}
+                ariaLabel="파비콘 투명 배경"
+                onChange={setTransparentFavicon}
+              />
+            }
+          />
         </div>
       </section>
 

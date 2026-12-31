@@ -12,6 +12,7 @@ import {
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
+import { SettingRow } from "@/shared/ui/setting-row";
 
 export const Route = createFileRoute("/_app/account/display")({
   component: AccountDisplayPage,
@@ -50,67 +51,61 @@ function AccountDisplayPage() {
       description="밝기 모드, 화면 배치, 크기와 재질 · 입체감을 원하는 대로 맞출 수 있어요."
     >
       <section aria-label="화면 모드" className="flex flex-col divide-y divide-surface">
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">화면 모드</span>
-            <span className="text-[12.5px] text-quiet">
-              기기 설정을 따르거나 라이트 · 다크 모드로 고정해요.
-            </span>
-          </div>
-          <SegmentedControl
-            label="화면 모드"
-            size="m"
-            fit="content"
-            value={scheme}
-            onValueChange={(value) => setScheme(value as CoworkColorScheme)}
-            options={[
-              { value: "system", label: "시스템" },
-              { value: "light", label: "라이트" },
-              { value: "dark", label: "다크" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          title="화면 모드"
+          description="기기 설정 또는 라이트 · 다크 고정"
+          control={
+            <SegmentedControl
+              label="화면 모드"
+              size="m"
+              fit="content"
+              value={scheme}
+              onValueChange={(value) => setScheme(value as CoworkColorScheme)}
+              options={[
+                { value: "system", label: "시스템" },
+                { value: "light", label: "라이트" },
+                { value: "dark", label: "다크" },
+              ]}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">레이아웃</span>
-            <span className="text-[12.5px] text-quiet">
-              워크스페이스와 빌더 화면의 배치를 선택해요. 설정 화면은 항상 Flat으로 표시돼요.
-            </span>
-          </div>
-          <SegmentedControl
-            label="레이아웃"
-            size="m"
-            fit="content"
-            value={layout}
-            onValueChange={(value) => setLayout(value as CoworkShellLayout)}
-            options={[
-              { value: "inset", label: "Inset" },
-              { value: "flat", label: "Flat" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          title="레이아웃"
+          description="워크스페이스 · 빌더 배치 (설정은 항상 Flat)"
+          control={
+            <SegmentedControl
+              label="레이아웃"
+              size="m"
+              fit="content"
+              value={layout}
+              onValueChange={(value) => setLayout(value as CoworkShellLayout)}
+              options={[
+                { value: "inset", label: "Inset" },
+                { value: "flat", label: "Flat" },
+              ]}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">화면 크기</span>
-            <span className="text-[12.5px] text-quiet">
-              버튼과 여백의 크기를 취향에 맞게 조절해요.
-            </span>
-          </div>
-          <SegmentedControl
-            label="화면 크기"
-            size="m"
-            fit="content"
-            value={scale}
-            onValueChange={(value) => setScale(value as CoworkScale)}
-            options={[
-              { value: "95", label: "작게" },
-              { value: "100", label: "기본" },
-              { value: "105", label: "크게" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          title="화면 크기"
+          description="버튼과 여백 크기를 조절해요."
+          control={
+            <SegmentedControl
+              label="화면 크기"
+              size="m"
+              fit="content"
+              value={scale}
+              onValueChange={(value) => setScale(value as CoworkScale)}
+              options={[
+                { value: "95", label: "작게" },
+                { value: "100", label: "기본" },
+                { value: "105", label: "크게" },
+              ]}
+            />
+          }
+        />
       </section>
 
       <section aria-label="재질 · 입체감" className="border-t border-surface pt-6 flex flex-col gap-3">
@@ -156,45 +151,41 @@ function AccountDisplayPage() {
         </div>
 
         <div className="flex flex-col divide-y divide-surface">
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">재질</span>
-              <span className="text-[12.5px] text-quiet">
-                기본은 불투명한 솔리드이며, 프로스트를 고르면 떠 있는 창과 헤더에 반투명 배경 흐림이 적용돼요.
-              </span>
-            </div>
-            <SegmentedControl
-              label="재질"
-              size="m"
-              fit="content"
-              value={material}
-              onValueChange={(value) => setMaterial(value as CoworkMaterial)}
-              options={[
-                { value: "solid", label: "솔리드" },
-                { value: "frost", label: "프로스트" },
-              ]}
-            />
-          </div>
+          <SettingRow
+            title="재질"
+            description="프로스트는 떠 있는 창과 헤더에 반투명 흐림을 적용해요."
+            control={
+              <SegmentedControl
+                label="재질"
+                size="m"
+                fit="content"
+                value={material}
+                onValueChange={(value) => setMaterial(value as CoworkMaterial)}
+                options={[
+                  { value: "solid", label: "솔리드" },
+                  { value: "frost", label: "프로스트" },
+                ]}
+              />
+            }
+          />
 
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">입체감</span>
-              <span className="text-[12.5px] text-quiet">
-                기본은 그림자가 없는 면이며, 입체를 고르면 상단 림과 은은한 외곽 그림자가 적용돼요.
-              </span>
-            </div>
-            <SegmentedControl
-              label="입체감"
-              size="m"
-              fit="content"
-              value={depth}
-              onValueChange={(value) => setDepth(value as CoworkDepth)}
-              options={[
-                { value: "flat", label: "면" },
-                { value: "raised", label: "입체" },
-              ]}
-            />
-          </div>
+          <SettingRow
+            title="입체감"
+            description="입체는 상단 림과 은은한 외곽 그림자를 더해요."
+            control={
+              <SegmentedControl
+                label="입체감"
+                size="m"
+                fit="content"
+                value={depth}
+                onValueChange={(value) => setDepth(value as CoworkDepth)}
+                options={[
+                  { value: "flat", label: "면" },
+                  { value: "raised", label: "입체" },
+                ]}
+              />
+            }
+          />
         </div>
       </section>
 
@@ -203,40 +194,38 @@ function AccountDisplayPage() {
           화면 효과
         </h2>
         <div className="flex flex-col divide-y divide-surface">
-          <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">아트워크 디더링 스타일</span>
-              <span className="text-[12.5px] text-quiet">
-                로그인 배경 아트워크의 디더링 질감을 선택해요.
-              </span>
-            </div>
-            <SegmentedControl
-              label="아트워크 디더링 스타일"
-              size="m"
-              fit="content"
-              value={artworkDitherStyle}
-              onValueChange={(value) => setArtworkDitherStyle(value as CoworkArtworkDitherStyle)}
-              options={[
-                { value: "bayer", label: "베이어" },
-                { value: "halftone", label: "컬러 도트" },
-                { value: "palette", label: "10색 팔레트" },
-              ]}
-            />
-          </div>
+          <SettingRow
+            layout="stack"
+            title="아트워크 디더링 스타일"
+            description="로그인 배경 아트워크의 디더링 질감을 선택해요."
+            control={
+              <SegmentedControl
+                label="아트워크 디더링 스타일"
+                size="m"
+                fit="equal"
+                className="w-full sm:w-auto"
+                value={artworkDitherStyle}
+                onValueChange={(value) => setArtworkDitherStyle(value as CoworkArtworkDitherStyle)}
+                options={[
+                  { value: "bayer", label: "베이어" },
+                  { value: "halftone", label: "컬러 도트" },
+                  { value: "palette", label: "10색 팔레트" },
+                ]}
+              />
+            }
+          />
 
-          <div className="py-3.5 flex items-center justify-between gap-6">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">배경 아트워크 물결 쉬머</span>
-              <span className="text-[12.5px] text-quiet">
-                로그인 배경에 천천히 빛이 흔들리는 효과를 켜요. 모션 축소 설정이 켜져 있으면 멈춰요.
-              </span>
-            </div>
-            <CoworkToggle
-              checked={artworkShimmer}
-              ariaLabel="배경 아트워크 물결 쉬머"
-              onChange={setArtworkShimmer}
-            />
-          </div>
+          <SettingRow
+            title="배경 아트워크 물결 쉬머"
+            description="로그인 배경에 천천히 빛이 흔들리는 효과를 켜요. 모션 축소 설정이 켜져 있으면 멈춰요."
+            control={
+              <CoworkToggle
+                checked={artworkShimmer}
+                ariaLabel="배경 아트워크 물결 쉬머"
+                onChange={setArtworkShimmer}
+              />
+            }
+          />
         </div>
       </section>
     </SettingsPageFrame>

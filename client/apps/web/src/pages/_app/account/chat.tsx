@@ -12,6 +12,7 @@ import { prefetchQuiet } from "@/shared/api/prefetch";
 import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
+import { SettingRow } from "@/shared/ui/setting-row";
 
 export const Route = createFileRoute("/_app/account/chat")({
   loader: ({ context }) =>
@@ -79,88 +80,82 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
     >
       {/* 1. 메시지 작성 · 타임라인 */}
       <section aria-label="메시지 작성 및 타임라인" className="flex flex-col divide-y divide-surface">
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">메시지 전송 키</span>
-            <span className="text-[12.5px] text-quiet">
-              긴 에이전트 지시문을 자주 쓴다면 Ctrl+Enter가 안전해요.
-            </span>
-          </div>
-          <SegmentedControl
-            label="메시지 전송 키"
-            size="m"
-            fit="content"
-            value={draft.sendKey}
-            onValueChange={(next) =>
-              setDraft((prev) => ({ ...prev, sendKey: next as AccountChatPrefs["sendKey"] }))
-            }
-            options={[
-              { value: "enter", label: "Enter" },
-              { value: "ctrl_enter", label: "Ctrl+Enter" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          title="메시지 전송 키"
+          description="긴 지시문은 Ctrl+Enter가 안전해요."
+          control={
+            <SegmentedControl
+              label="메시지 전송 키"
+              size="m"
+              fit="content"
+              value={draft.sendKey}
+              onValueChange={(next) =>
+                setDraft((prev) => ({ ...prev, sendKey: next as AccountChatPrefs["sendKey"] }))
+              }
+              options={[
+                { value: "enter", label: "Enter" },
+                { value: "ctrl_enter", label: "Ctrl+Enter" },
+              ]}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">대화 타임라인 밀도</span>
-            <span className="text-[12.5px] text-quiet">
-              여백을 줄여 한 화면에 더 많은 대화를 보여 줘요.
-            </span>
-          </div>
-          <SegmentedControl
-            label="대화 타임라인 밀도"
-            size="m"
-            fit="content"
-            value={draft.density}
-            onValueChange={(next) =>
-              setDraft((prev) => ({ ...prev, density: next as AccountChatPrefs["density"] }))
-            }
-            options={[
-              { value: "comfortable", label: "편안하게" },
-              { value: "compact", label: "컴팩트" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          title="대화 타임라인 밀도"
+          description="여백을 줄여 더 많은 대화를 보여 줘요."
+          control={
+            <SegmentedControl
+              label="대화 타임라인 밀도"
+              size="m"
+              fit="content"
+              value={draft.density}
+              onValueChange={(next) =>
+                setDraft((prev) => ({ ...prev, density: next as AccountChatPrefs["density"] }))
+              }
+              options={[
+                { value: "comfortable", label: "편안하게" },
+                { value: "compact", label: "컴팩트" },
+              ]}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">시간 표기</span>
-            <span className="text-[12.5px] text-quiet">메시지 타임스탬프 표시 형식을 골라요.</span>
-          </div>
-          <SegmentedControl
-            label="시간 표기"
-            size="m"
-            fit="content"
-            value={draft.clockFormat}
-            onValueChange={(next) =>
-              setDraft((prev) => ({
-                ...prev,
-                clockFormat: next as AccountChatPrefs["clockFormat"],
-              }))
-            }
-            options={[
-              { value: "24h", label: "24시간" },
-              { value: "12h", label: "12시간" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          title="시간 표기"
+          description="메시지 타임스탬프 표시 형식"
+          control={
+            <SegmentedControl
+              label="시간 표기"
+              size="m"
+              fit="content"
+              value={draft.clockFormat}
+              onValueChange={(next) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  clockFormat: next as AccountChatPrefs["clockFormat"],
+                }))
+              }
+              options={[
+                { value: "24h", label: "24시간" },
+                { value: "12h", label: "12시간" },
+              ]}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex items-center justify-between gap-6">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">링크 미리보기 · 코드 줄바꿈</span>
-            <span className="text-[12.5px] text-quiet">
-              공유한 링크 카드와 긴 코드 블록의 자동 줄바꿈을 표시해요.
-            </span>
-          </div>
-          <CoworkToggle
-            checked={draft.linkPreviews && draft.codeWrap}
-            ariaLabel="링크 미리보기 및 코드 줄바꿈"
-            onChange={(next) =>
-              setDraft((prev) => ({ ...prev, linkPreviews: next, codeWrap: next }))
-            }
-          />
-        </div>
+        <SettingRow
+          title="링크 미리보기 · 코드 줄바꿈"
+          description="공유한 링크 카드와 긴 코드 블록의 자동 줄바꿈을 표시해요."
+          control={
+            <CoworkToggle
+              checked={draft.linkPreviews && draft.codeWrap}
+              ariaLabel="링크 미리보기 및 코드 줄바꿈"
+              onChange={(next) =>
+                setDraft((prev) => ({ ...prev, linkPreviews: next, codeWrap: next }))
+              }
+            />
+          }
+        />
       </section>
 
       {/* 2. 에이전트 표시 선호 */}
@@ -172,47 +167,41 @@ function AccountChatAgentEditor({ saved }: { saved: AccountChatPrefs }) {
           에이전트 표시 선호
         </h2>
         <div className="flex flex-col divide-y divide-surface">
-          <div className="py-3.5 flex items-center justify-between gap-6">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">생각 과정 기본 펼침</span>
-              <span className="text-[12.5px] text-quiet">
-                끄면 1줄 요약으로 접혀서 깔끔하게 보여요.
-              </span>
-            </div>
-            <CoworkToggle
-              checked={draft.expandThinking}
-              ariaLabel="생각 과정 기본 펼침"
-              onChange={(next) => setDraft((prev) => ({ ...prev, expandThinking: next }))}
-            />
-          </div>
+          <SettingRow
+            title="생각 과정 기본 펼침"
+            description="끄면 1줄 요약으로 접혀서 깔끔하게 보여요."
+            control={
+              <CoworkToggle
+                checked={draft.expandThinking}
+                ariaLabel="생각 과정 기본 펼침"
+                onChange={(next) => setDraft((prev) => ({ ...prev, expandThinking: next }))}
+              />
+            }
+          />
 
-          <div className="py-3.5 flex items-center justify-between gap-6">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">도구 입출력 상세 표시</span>
-              <span className="text-[12.5px] text-quiet">
-                에이전트가 호출한 인자와 결과 미리보기를 표시해요.
-              </span>
-            </div>
-            <CoworkToggle
-              checked={draft.showToolPayload}
-              ariaLabel="도구 입출력 상세 표시"
-              onChange={(next) => setDraft((prev) => ({ ...prev, showToolPayload: next }))}
-            />
-          </div>
+          <SettingRow
+            title="도구 입출력 상세 표시"
+            description="에이전트가 호출한 인자와 결과 미리보기를 표시해요."
+            control={
+              <CoworkToggle
+                checked={draft.showToolPayload}
+                ariaLabel="도구 입출력 상세 표시"
+                onChange={(next) => setDraft((prev) => ({ ...prev, showToolPayload: next }))}
+              />
+            }
+          />
 
-          <div className="py-3.5 flex items-center justify-between gap-6">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-[13.5px] font-medium text-normal">모델 · 소요 시간 메타 표시</span>
-              <span className="text-[12.5px] text-quiet">
-                응답 하단에 사용한 모델 이름과 응답 시간을 함께 보여 줘요.
-              </span>
-            </div>
-            <CoworkToggle
-              checked={draft.showModelMeta}
-              ariaLabel="모델 및 소요 시간 메타 표시"
-              onChange={(next) => setDraft((prev) => ({ ...prev, showModelMeta: next }))}
-            />
-          </div>
+          <SettingRow
+            title="모델 · 소요 시간 메타 표시"
+            description="응답 하단에 사용한 모델 이름과 응답 시간을 함께 보여 줘요."
+            control={
+              <CoworkToggle
+                checked={draft.showModelMeta}
+                ariaLabel="모델 및 소요 시간 메타 표시"
+                onChange={(next) => setDraft((prev) => ({ ...prev, showModelMeta: next }))}
+              />
+            }
+          />
         </div>
       </section>
 

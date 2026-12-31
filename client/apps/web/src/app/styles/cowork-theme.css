@@ -225,25 +225,26 @@
     0 0 0 4px var(--hkui-sys-color-brand-fill-loud);
 }
 
-@media (pointer: coarse) and (not (any-pointer: fine)) {
+@media (max-width: 767px), (pointer: coarse) {
   .cowork-toggle {
-    width: 42px;
-    height: 24px;
+    width: 50px;
+    height: 30px;
+    padding: 3px;
   }
 
   .cowork-toggle::after {
     content: "";
     position: absolute;
-    inset: -10px -4px;
+    inset: -8px -4px;
   }
 
   .cowork-toggle-thumb {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
   }
 
   .cowork-toggle[aria-checked="true"] .cowork-toggle-thumb {
-    transform: translateX(18px);
+    transform: translateX(20px);
   }
 }
 
@@ -1361,11 +1362,32 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
   transition: opacity 150ms ease-out;
 }
 
-.cowork-msg-row:hover .cowork-msg-toolbar,
 .cowork-msg-row:focus-within .cowork-msg-toolbar,
 .cowork-msg-row[data-actions-open] .cowork-msg-toolbar {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cowork-msg-row:hover .cowork-msg-toolbar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .cowork-msg-row .cowork-msg-toolbar {
+    top: -36px;
+    right: 4px;
+    height: 36px;
+    padding-inline: 4px;
+  }
+
+  .cowork-msg-row .cowork-msg-action-btn,
+  .cowork-msg-row .cowork-msg-action-btn-danger {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .cowork-msg-action-btn:hover:not(:disabled) {
@@ -1485,6 +1507,7 @@ html[data-cowork-desktop="linux"]:not([data-cowork-fullscreen="true"]) .cowork-t
   padding: 0;
   background-color: light-dark(rgba(20, 22, 27, 0.22), rgba(0, 0, 0, 0.52));
   pointer-events: auto;
+  touch-action: none;
   cursor: default;
   animation: cowork-phone-fade-in 150ms ease-out both;
 }
@@ -2475,4 +2498,77 @@ html[data-hkui-material="frost"] .hkui-toast:not([data-material]):not([data-colo
 
 .cowork-toggle:active:not(:disabled) {
   opacity: 0.82;
+}
+
+/* ============================================================================
+ * 모바일 화면(<= 767px) 터치 타겟 · 타이포그래피 보정
+ * - Android(S펜 등 any-pointer: fine 보고 기기)에서도 터치 확대가 빠지지 않도록
+ *   뷰포트 기준으로 --hkui-sys-scale-pointer(1.3125 -> 기본 42px)와
+ *   --hkui-sys-scale-font-size(1.125 -> 본문 15.75px · 컨트롤 14.6px)를 일괄 보정합니다.
+ * - 사용자의 화면 크기 설정(--hkui-sys-scale: 90~110%)은 그대로 곱해 존중합니다.
+ * ============================================================================ */
+@media (max-width: 767px) {
+  :root,
+  [data-hkui-theme],
+  [data-hkui-scale],
+  [data-hkui-pointer] {
+    --hkui-sys-scale-pointer: 1.3125;
+    --hkui-sys-scale-field: calc(
+      var(--hkui-sys-scale, 1) * var(--hkui-thm-scale-field, 1) * var(--hkui-sys-scale-pointer)
+    );
+    --hkui-sys-scale-selector: calc(
+      var(--hkui-sys-scale, 1) * var(--hkui-thm-scale-selector, 1) * var(--hkui-sys-scale-pointer)
+    );
+    --hkui-sys-scale-font-size: calc(var(--hkui-sys-scale, 1) * 1.125);
+    --hkui-sys-font-size-2xs: calc(0.6875rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-xs: calc(0.75rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-s: calc(0.875rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-m: calc(1rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-l: calc(1.125rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-xl: calc(1.25rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-2xl: calc(1.5rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-3xl: calc(1.875rem * var(--hkui-sys-scale-font-size));
+    --hkui-sys-font-size-4xl: calc(2.25rem * var(--hkui-sys-scale-font-size));
+  }
+
+  /* 모바일 플로팅 상단 헤더 바를 42px 원형 버튼에 맞춰 여유 있게 확보 */
+  .cowork-mobile-bar {
+    min-height: 60px;
+  }
+
+  .cowork-liquid-primary-pill {
+    font-size: var(--hkui-sys-font-size-s);
+  }
+
+  /* 모바일 세그먼트 컨트롤은 트랙 높이(42px) 안에서 내부 탭 여백을 얇게 유지해 터치 높이를 키움 */
+  .hkui-segmented-control {
+    --_track-pad: 3px;
+  }
+
+  /* content 모드에서 세로 flex(stretch) 부모 안에 놓여도 빈 트랙이 생기지 않도록 고정 */
+  .hkui-segmented-control[data-fit="content"] {
+    width: fit-content;
+  }
+
+  .hkui-segmented-control[data-fit="content"] > label {
+    padding-inline: 10px;
+  }
+
+  /* Haekii UI Switch도 모바일에서 Antigravity·iOS 규격(50×30px)에 맞춰 여유 있게 확대 */
+  .hkui-switch {
+    --_width: 2.38rem;
+    --_height: 1.43rem;
+    --_gap: 0.145rem;
+  }
+
+  /* 채팅 본문 가독성(Antigravity 모바일 수준) · 컴포저 입력 여유 확보 */
+  .cowork-msg-prose {
+    line-height: 1.65;
+  }
+
+  .cowork-composer-prosemirror {
+    min-height: 46px;
+    padding: 12px 14px 6px;
+    line-height: 1.55;
+  }
 }

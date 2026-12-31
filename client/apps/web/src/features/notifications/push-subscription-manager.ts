@@ -310,6 +310,7 @@ export async function syncPushSubscriptionQuietly(pushEnabled: boolean): Promise
 }
 
 export type LocalPushDeviceStatus =
+  | "insecure_context"
   | "unsupported"
   | "ios_install_required"
   | "server_disabled"
@@ -322,6 +323,7 @@ export type LocalPushDeviceStatus =
 export function resolveLocalPushDeviceStatus(params: {
   supported: boolean;
   permission: NotificationPermission | "unsupported";
+  secureContext?: boolean;
   iosInstallRequired?: boolean;
   config?: PushConfigView;
   subscriptions?: ReadonlyArray<PushSubscriptionView>;
@@ -331,6 +333,9 @@ export function resolveLocalPushDeviceStatus(params: {
   matchedSubscription: PushSubscriptionView | null;
 } {
   if (!params.supported || params.permission === "unsupported") {
+    if (params.secureContext === false) {
+      return { status: "insecure_context", matchedSubscription: null };
+    }
     if (params.iosInstallRequired) {
       return { status: "ios_install_required", matchedSubscription: null };
     }

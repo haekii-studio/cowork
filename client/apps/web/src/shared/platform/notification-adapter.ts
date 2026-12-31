@@ -134,6 +134,12 @@ export async function requestBrowserNotificationPermission(): Promise<
   }
 }
 
+/** 현재 웹 페이지가 HTTPS 또는 localhost 보안 컨텍스트인지 판별합니다. */
+export function isSecureWebContext(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(window.isSecureContext);
+}
+
 export function isWebPushSupported(): boolean {
   if (typeof window === "undefined" || isDesktopRuntime()) return false;
   return (

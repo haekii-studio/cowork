@@ -485,7 +485,8 @@ export function LocalMcpSettingsView() {
           <SegmentedControl
             label="MCP 연결 방식"
             size="m"
-            fit="content"
+            fit="equal"
+            className="w-full"
             value={manualType}
             onValueChange={(next) => setManualType(next as "stdio" | "http")}
             options={[

@@ -18,6 +18,7 @@ import { CoworkToggle } from "@/shared/ui/cowork-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
+import { SettingRow } from "@/shared/ui/setting-row";
 
 export const Route = createFileRoute("/_app/account/notifications")({
   loader: ({ context }) =>
@@ -170,10 +171,10 @@ function AccountNotificationsEditor({
 
       {/* 2. 방해 금지 예약 */}
       <section aria-label="방해 금지 예약" className="border-t border-surface pt-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-6">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <h2 className="text-[13.5px] font-medium text-normal">방해 금지 예약</h2>
-            <p className="text-[12.5px] text-quiet">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1 pr-1 break-keep">
+            <h2 className="text-[14px] md:text-[13.5px] font-medium text-normal">방해 금지 예약</h2>
+            <p className="text-[12.5px] leading-[1.45] text-quiet m-0">
               정한 시간 동안은 멘션과 메시지 알림을 조용히 모아 두어요.
             </p>
           </div>
@@ -186,31 +187,33 @@ function AccountNotificationsEditor({
 
         {draft.dndEnabled ? (
           <div className="flex flex-col gap-3 pl-0 md:pl-1">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[13px] font-medium text-normal w-[108px] shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+              <span className="text-[13.5px] md:text-[13px] font-medium text-normal sm:w-[108px] shrink-0">
                 평일 무음 시간
               </span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <TimePicker
                   value={draft.dndStart}
                   onValueChange={(next) => setDraft((prev) => ({ ...prev, dndStart: next }))}
                   hourCycle={clockFormat === "24h" ? "24" : "12"}
                   label="방해 금지 시작 시간"
-                  className="w-[152px] shrink-0"
+                  className="flex-1 min-w-[120px] sm:flex-none sm:w-[152px]"
                 />
-                <span className="text-quiet text-[13px]">~</span>
+                <span className="text-quiet text-[13px] shrink-0">~</span>
                 <TimePicker
                   value={draft.dndEnd}
                   onValueChange={(next) => setDraft((prev) => ({ ...prev, dndEnd: next }))}
                   hourCycle={clockFormat === "24h" ? "24" : "12"}
                   label="방해 금지 종료 시간"
-                  className="w-[152px] shrink-0"
+                  className="flex-1 min-w-[120px] sm:flex-none sm:w-[152px]"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-6 py-1">
-              <span className="text-[13px] font-medium text-normal">주말(토 · 일) 전체 무음</span>
+            <div className="flex items-center justify-between gap-4 py-1">
+              <span className="text-[14px] md:text-[13px] font-medium text-normal min-w-0 flex-1 pr-1 break-keep">
+                주말(토 · 일) 전체 무음
+              </span>
               <CoworkToggle
                 checked={draft.dndWeekends}
                 ariaLabel="주말 전체 무음"
@@ -223,88 +226,80 @@ function AccountNotificationsEditor({
 
       {/* 3. 수신 채널 · 우선순위 */}
       <section aria-label="수신 채널" className="border-t border-surface pt-6 flex flex-col divide-y divide-surface">
-        <div className="py-3.5 flex items-center justify-between gap-6">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">데스크톱 · 모바일 푸시 알림</span>
-            <span className="text-[12.5px] text-quiet">
-              창이 닫혀 있을 때도 멘션과 DM을 받아요.
-            </span>
-          </div>
-          <CoworkToggle
-            checked={draft.pushEnabled}
-            ariaLabel="데스크톱 및 모바일 푸시 알림"
-            onChange={(next) => setDraft((prev) => ({ ...prev, pushEnabled: next }))}
-          />
-        </div>
+        <SettingRow
+          title="데스크톱 · 모바일 푸시 알림"
+          description="창이 닫혀 있을 때도 멘션과 DM을 받아요."
+          control={
+            <CoworkToggle
+              checked={draft.pushEnabled}
+              ariaLabel="데스크톱 및 모바일 푸시 알림"
+              onChange={(next) => setDraft((prev) => ({ ...prev, pushEnabled: next }))}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">PC 사용 중 모바일 알림 지연</span>
-            <span className="text-[12.5px] text-quiet">
-              PC를 활발히 쓰는 동안 다른 방 알림을 잠시 보류해요. 그 안에 확인하면 모바일 푸시를 생략해요.
-            </span>
-          </div>
-          <SegmentedControl
-            label="PC 사용 중 모바일 알림 지연"
-            size="m"
-            fit="content"
-            value={String(draft.mobilePushDelaySeconds)}
-            onValueChange={(next) =>
-              setDraft((prev) => ({
-                ...prev,
-                mobilePushDelaySeconds: Number(next) as MobilePushDelaySeconds,
-              }))
-            }
-            options={[
-              { value: "0", label: "즉시(0초)" },
-              { value: "15", label: "15초(권장)" },
-              { value: "30", label: "30초" },
-              { value: "60", label: "1분" },
-            ]}
-          />
-        </div>
+        <SettingRow
+          layout="stack"
+          title="PC 사용 중 모바일 알림 지연"
+          description="PC를 활발히 쓰는 동안 다른 방 알림을 잠시 보류해요. 그 안에 확인하면 모바일 푸시를 생략해요."
+          control={
+            <SegmentedControl
+              label="PC 사용 중 모바일 알림 지연"
+              size="m"
+              fit="equal"
+              className="w-full sm:w-auto"
+              value={String(draft.mobilePushDelaySeconds)}
+              onValueChange={(next) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  mobilePushDelaySeconds: Number(next) as MobilePushDelaySeconds,
+                }))
+              }
+              options={[
+                { value: "0", label: "즉시" },
+                { value: "15", label: "15초" },
+                { value: "30", label: "30초" },
+                { value: "60", label: "1분" },
+              ]}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex items-center justify-between gap-6">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">오프라인 이메일 요약</span>
-            <span className="text-[12.5px] text-quiet">
-              30분 이상 읽지 않은 멘션만 메일로 모아서 보내요.
-            </span>
-          </div>
-          <CoworkToggle
-            checked={draft.emailDigestEnabled}
-            ariaLabel="오프라인 이메일 요약"
-            onChange={(next) => setDraft((prev) => ({ ...prev, emailDigestEnabled: next }))}
-          />
-        </div>
+        <SettingRow
+          title="오프라인 이메일 요약"
+          description="30분 이상 읽지 않은 멘션만 메일로 모아서 보내요."
+          control={
+            <CoworkToggle
+              checked={draft.emailDigestEnabled}
+              ariaLabel="오프라인 이메일 요약"
+              onChange={(next) => setDraft((prev) => ({ ...prev, emailDigestEnabled: next }))}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex items-center justify-between gap-6">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">에이전트 승인 요청 우선 알림</span>
-            <span className="text-[12.5px] text-quiet">
-              방해 금지 중에도 쓰기 승인 요청은 즉시 알려요.
-            </span>
-          </div>
-          <CoworkToggle
-            checked={draft.approvalPriorityEnabled}
-            ariaLabel="에이전트 승인 요청 우선 알림"
-            onChange={(next) => setDraft((prev) => ({ ...prev, approvalPriorityEnabled: next }))}
-          />
-        </div>
+        <SettingRow
+          title="에이전트 승인 요청 우선 알림"
+          description="방해 금지 중에도 쓰기 승인 요청은 즉시 알려요."
+          control={
+            <CoworkToggle
+              checked={draft.approvalPriorityEnabled}
+              ariaLabel="에이전트 승인 요청 우선 알림"
+              onChange={(next) => setDraft((prev) => ({ ...prev, approvalPriorityEnabled: next }))}
+            />
+          }
+        />
 
-        <div className="py-3.5 flex items-center justify-between gap-6">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[13.5px] font-medium text-normal">알림음 재생</span>
-            <span className="text-[12.5px] text-quiet">
-              새 멘션이나 승인 요청이 도착할 때 짧은 효과음을 재생해요.
-            </span>
-          </div>
-          <CoworkToggle
-            checked={draft.soundEnabled}
-            ariaLabel="알림음 재생"
-            onChange={(next) => setDraft((prev) => ({ ...prev, soundEnabled: next }))}
-          />
-        </div>
+        <SettingRow
+          title="알림음 재생"
+          description="새 멘션이나 승인 요청이 도착할 때 짧은 효과음을 재생해요."
+          control={
+            <CoworkToggle
+              checked={draft.soundEnabled}
+              ariaLabel="알림음 재생"
+              onChange={(next) => setDraft((prev) => ({ ...prev, soundEnabled: next }))}
+            />
+          }
+        />
       </section>
 
       {/* 5. 키워드 알림 */}
