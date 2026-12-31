@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Callout, Spinner } from "@haekii-studio/ui-react";
+import { Button, Callout, Checkbox, SegmentedControl, Spinner } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
@@ -69,6 +69,8 @@ function OAuthAuthorizePage() {
   const branding = useWorkspaceBranding();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [projectScopeMode, setProjectScopeMode] = useState<"all" | "selected">("all");
+  const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([]);
 
   const validationError = useMemo(() => {
     if (search.response_type !== "code") {
@@ -122,11 +124,35 @@ function OAuthAuthorizePage() {
       : null;
   }, [clientQuery.data, search.scope]);
 
+  const needsProjectScope = requestedScopes.includes("mcp:read");
+
+  const projectsQuery = useQuery({
+    queryKey: ["oauth", "projects-scope"],
+    queryFn: () => coworkApi.projects.list(),
+    enabled: !validationError && Boolean(clientQuery.data) && needsProjectScope,
+    retry: false,
+  });
+
+  const toggleProjectId = (projectId: string) => {
+    setSelectedProjectIds((prev) =>
+      prev.includes(projectId) ? prev.filter((id) => id !== projectId) : [...prev, projectId],
+    );
+  };
+
+  const projectScopeInvalid =
+    needsProjectScope &&
+    (projectsQuery.data?.length ?? 0) > 0 &&
+    projectScopeMode === "selected" &&
+    selectedProjectIds.length === 0;
+
   const handleApprove = async () => {
     if (!search.client_id || !search.redirect_uri || !search.code_challenge) return;
+    if (projectScopeInvalid) return;
     setActionError(null);
     setSubmitting(true);
     try {
+      const allowedProjectIds =
+        needsProjectScope && projectScopeMode === "selected" ? selectedProjectIds : null;
       const res = await coworkApi.oauth.authorizeDecide({
         clientId: search.client_id,
         scopes: requestedScopes,
@@ -134,6 +160,7 @@ function OAuthAuthorizePage() {
         codeChallengeMethod: "S256",
         redirectUri: search.redirect_uri,
         resource: search.resource,
+        allowedProjectIds,
         approve: true,
       });
       if (res.status !== "authorized" || !res.code) {
@@ -251,6 +278,47 @@ function OAuthAuthorizePage() {
             </ul>
           </div>
 
+          {needsProjectScope && projectsQuery.data && projectsQuery.data.length > 0 ? (
+            <div className="flex flex-col gap-2.5">
+              <span className="text-[12.5px] font-medium text-quiet">접근 허용 프로젝트</span>
+              <SegmentedControl
+                label="접근 허용 프로젝트 범위"
+                size="s"
+                fit="equal"
+                value={projectScopeMode}
+                onValueChange={(next) => setProjectScopeMode(next as "all" | "selected")}
+                options={[
+                  { value: "all", label: "모든 허용 프로젝트" },
+                  { value: "selected", label: "선택한 프로젝트만" },
+                ]}
+              />
+              {projectScopeMode === "selected" ? (
+                <div className="flex flex-col gap-2 rounded-field bg-surface-lowered px-3.5 py-2.5 max-h-48 overflow-y-auto">
+                  {projectsQuery.data.map((project) => (
+                    <label
+                      key={project.id}
+                      className="flex items-center gap-2.5 text-[13px] text-normal cursor-pointer min-w-0"
+                    >
+                      <Checkbox
+                        checked={selectedProjectIds.includes(project.id)}
+                        onChange={() => toggleProjectId(project.id)}
+                      />
+                      <span className="truncate font-medium">{project.name}</span>
+                      <span className="text-[12px] font-mono text-quiet shrink-0">
+                        {project.slug}
+                      </span>
+                    </label>
+                  ))}
+                  {selectedProjectIds.length === 0 ? (
+                    <p className="text-[12px] text-danger pt-1">
+                      최소 1개 이상의 프로젝트를 선택해 주세요.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="flex items-center gap-2.5 pt-1">
             <Button
               variant="filled"
@@ -265,7 +333,7 @@ function OAuthAuthorizePage() {
               variant="accent"
               color="brand"
               size="l"
-              disabled={submitting || requestedScopes.length === 0}
+              disabled={submitting || requestedScopes.length === 0 || projectScopeInvalid}
               onClick={() => void handleApprove()}
               className="flex-1"
             >

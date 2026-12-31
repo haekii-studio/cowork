@@ -53,7 +53,6 @@ export class DrizzleProjectRepository implements ProjectRepository {
         name: project.name,
         repoSlug: project.repoSlug,
         ontologyProductKey: project.ontologyProductKey,
-        markerToken: project.markerToken,
         visibility: project.visibility,
         isActive: project.isActive,
         createdAt: project.createdAt,
@@ -66,7 +65,6 @@ export class DrizzleProjectRepository implements ProjectRepository {
           name: project.name,
           repoSlug: project.repoSlug,
           ontologyProductKey: project.ontologyProductKey,
-          markerToken: project.markerToken,
           visibility: project.visibility,
           isActive: project.isActive,
           updatedAt: project.updatedAt,
@@ -107,5 +105,22 @@ export class DrizzleProjectRepository implements ProjectRepository {
       .from(projectMembers)
       .where(eq(projectMembers.projectId, projectId));
     return rows[0]?.total ?? 0;
+  }
+
+  async listMemberProjectIds(userId: string): Promise<string[]> {
+    const rows = await this.tx
+      .current()
+      .select({ projectId: projectMembers.projectId })
+      .from(projectMembers)
+      .where(eq(projectMembers.userId, userId));
+    return rows.map((row) => row.projectId);
+  }
+
+  async listProjectIdsWithMembers(): Promise<string[]> {
+    const rows = await this.tx
+      .current()
+      .selectDistinct({ projectId: projectMembers.projectId })
+      .from(projectMembers);
+    return rows.map((row) => row.projectId);
   }
 }

@@ -71,7 +71,7 @@ codex mcp add cowork https://cowork.example.com/mcp \
 | `ontology:propose` | 지식베이스 신규·수정 초안 제안(`needs-review`) |
 | `ontology:write` | 지식베이스 즉시 생성·수정·교체 (`knowledge.write` 권한 동시 필요) |
 | `projects:write` | `cowork_init_project` 신규 프로젝트 자동 등록 |
-| `catalog:read` / `catalog:write` | 플러그인·스킬 조회 및 스냅샷 배포(`publish`) |
+| `catalog:read` | 플러그인·스킬 카탈로그 조회 (원본 배포는 Git 호스팅 `/builder/sources` 동기화 사용) |
 
 ## 3. 멀티 워크스페이스 격리 규칙
 
@@ -85,15 +85,15 @@ codex mcp add cowork https://cowork.example.com/mcp \
 
 ## 4. 전역 MCP 연결 2차 가드 (`project_context`)
 
-프로젝트 로컬 `.mcp.json`을 지원하지 않는 도구에서 전역 MCP로 연결했다면, 프로젝트 파일 동기화 도구(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`) 호출 시 저장소 루트의 `.cowork-project.json`에서 읽은 `project_context`를 함께 전달합니다.
+프로젝트 로컬 `.mcp.json`을 지원하지 않는 도구에서 전역 MCP로 연결했다면, 프로젝트 파일 동기화 도구(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`) 호출 시 저장소 루트의 `.cowork-project.json` 또는 `.agents/context.lock.json`에서 읽은 비비밀 `project_context`를 함께 전달합니다.
 
 ```json
 {
   "project_context": {
-    "project": "my-app",
-    "markerToken": "<MARKER_TOKEN_FROM_PROJECT_FILE>"
+    "project": "my-app"
   }
 }
 ```
 
-- 마커 파일이 없는 개인·외부 프로젝트에서는 Cowork 동기화 도구를 호출하지 않습니다.
+- 표식 파일이 없는 개인·외부 프로젝트에서는 Cowork 동기화 도구를 호출하지 않습니다.
+- 실제 접근 권한은 서버의 OAuth/PAT 프로젝트 범위 및 멤버 권한으로 강제되므로, `.cowork-project.json`에는 비밀 토큰을 넣지 않습니다.

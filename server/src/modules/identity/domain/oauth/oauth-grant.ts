@@ -6,6 +6,7 @@ export class OAuthGrant {
   readonly userId!: string;
   readonly clientId!: string;
   readonly approvedScopes!: readonly OAuthScope[];
+  readonly allowedProjectIds!: readonly string[] | null;
   readonly createdAt!: Date;
   readonly updatedAt!: Date;
   readonly revokedAt!: Date | null;
@@ -14,6 +15,10 @@ export class OAuthGrant {
     Object.assign(this, {
       ...data,
       approvedScopes: Object.freeze([...data.approvedScopes]),
+      allowedProjectIds:
+        data.allowedProjectIds === null || data.allowedProjectIds === undefined
+          ? null
+          : Object.freeze([...data.allowedProjectIds]),
     });
   }
 
@@ -22,6 +27,7 @@ export class OAuthGrant {
     userId: string;
     clientId: string;
     approvedScopes: ReadonlyArray<OAuthScope>;
+    allowedProjectIds?: ReadonlyArray<string> | null;
     now: Date;
   }): OAuthGrant {
     return new OAuthGrant({
@@ -29,6 +35,10 @@ export class OAuthGrant {
       userId: params.userId,
       clientId: params.clientId,
       approvedScopes: Array.from(new Set(params.approvedScopes)),
+      allowedProjectIds:
+        params.allowedProjectIds === undefined || params.allowedProjectIds === null
+          ? null
+          : Array.from(new Set(params.allowedProjectIds)),
       createdAt: params.now,
       updatedAt: params.now,
       revokedAt: null,
@@ -51,6 +61,25 @@ export class OAuthGrant {
     const merged = Array.from(new Set([...this.approvedScopes, ...nextScopes]));
     this.assign({
       approvedScopes: Object.freeze(merged),
+      updatedAt: now,
+    });
+  }
+
+  hasSameAllowedProjects(candidate: ReadonlyArray<string> | null): boolean {
+    if (candidate === null) return this.allowedProjectIds === null;
+    if (this.allowedProjectIds === null) return false;
+    const a = Array.from(new Set(this.allowedProjectIds)).sort();
+    const b = Array.from(new Set(candidate)).sort();
+    if (a.length !== b.length) return false;
+    return a.every((val, idx) => val === b[idx]);
+  }
+
+  updateAllowedProjects(allowedProjectIds: ReadonlyArray<string> | null, now: Date): void {
+    this.assign({
+      allowedProjectIds:
+        allowedProjectIds === null
+          ? null
+          : Object.freeze(Array.from(new Set(allowedProjectIds))),
       updatedAt: now,
     });
   }

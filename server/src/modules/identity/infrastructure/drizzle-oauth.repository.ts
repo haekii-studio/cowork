@@ -127,6 +127,7 @@ export class DrizzleOAuthRepository implements OAuthRepository {
         userId: grant.userId,
         clientId: grant.clientId,
         approvedScopes: [...grant.approvedScopes],
+        allowedProjectIds: grant.allowedProjectIds ? [...grant.allowedProjectIds] : null,
         createdAt: grant.createdAt,
         updatedAt: grant.updatedAt,
         revokedAt: grant.revokedAt,
@@ -135,6 +136,7 @@ export class DrizzleOAuthRepository implements OAuthRepository {
         target: oauthGrants.id,
         set: {
           approvedScopes: [...grant.approvedScopes],
+          allowedProjectIds: grant.allowedProjectIds ? [...grant.allowedProjectIds] : null,
           updatedAt: grant.updatedAt,
           revokedAt: grant.revokedAt,
         },
@@ -220,6 +222,7 @@ export class DrizzleOAuthRepository implements OAuthRepository {
     return OAuthGrant.reconstitute({
       ...row,
       approvedScopes: row.approvedScopes as OAuthScope[],
+      allowedProjectIds: row.allowedProjectIds ?? null,
     });
   }
 

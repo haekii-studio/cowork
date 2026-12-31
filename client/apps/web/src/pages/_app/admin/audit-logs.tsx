@@ -36,8 +36,9 @@ const AUDIT_STATUS_LABELS: Record<McpAuditStatus, string> = {
 
 const GUARD_MODE_LABELS: Record<McpGuardMode, string> = {
   project_query: "프로젝트 쿼리",
-  marker_verified: "마커 검증",
+  marker_verified: "폴더 표식 검증",
   initialize_open: "초기화",
+  pat_org_open: "조직 기본 허용",
   rejected: "거부됨",
 };
 

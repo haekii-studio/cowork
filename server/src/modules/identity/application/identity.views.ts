@@ -287,6 +287,7 @@ export interface OAuthGrantView {
   appSlug: string;
   appName: string;
   approvedScopes: OAuthScope[];
+  allowedProjectIds: string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -404,7 +405,6 @@ export interface ProjectView {
   name: string;
   repoSlug: string | null;
   ontologyProductKey: string | null;
-  markerToken: string;
   visibility: ProjectVisibility;
   isActive: boolean;
   createdAt: string;
@@ -416,6 +416,5 @@ export interface ProjectSnippetsView {
   markerJson: {
     schemaVersion: 1;
     project: string;
-    markerToken: string;
   };
 }

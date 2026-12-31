@@ -11,13 +11,13 @@ description: "Cowork 워크스페이스 Remote MCP(/mcp) 연결, 프로젝트 �
 
 1. 현재 프로젝트에 `.mcp.json`(프로젝트 로컬 MCP) 또는 전역 Cowork MCP 연결이 있는지 확인합니다.
 2. 기본 인증은 **OAuth 2.1 원클릭 브라우저 로그인**입니다. 에이전틱 빌더에게 PAT 발급, 환경 변수 등록, 터미널 명령어 복붙을 기본으로 요구하지 않습니다.
-3. `.agents/context.lock.json` 또는 `.cowork-project.json`이 있으면 해당 `project` 슬러그와 `markerToken`을 `project_context` 인자로 전달합니다.
+3. `.agents/context.lock.json` 또는 `.cowork-project.json`이 있으면 해당 비비밀 `project` 슬러그를 `project_context` 인자로 전달합니다.
 4. 연결 정보가 없으면 [connection-setup.md](references/connection-setup.md)를 열고, 토큰 없는 OAuth 2.1 URL만 설정한 뒤 브라우저 로그인 승인을 안내합니다.
 
 ## 1. 프로젝트 폴더 격리 4원칙
 
 1. **폴더별 파일 격리**: `.mcp.json`, `AGENTS.md`, `.agents/`를 현재 프로젝트 폴더 안에만 둡니다.
-2. **Git 제외 보호**: `.gitignore`에 `.mcp.json`, `.cowork-project.json`, 도구별 스킬 심링크(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`)를 반드시 추가합니다.
+2. **Git 제외 보호**: `.gitignore`에 `.mcp.json`과 도구별 스킬 심링크(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`)를 반드시 추가합니다. 비비밀 폴더 표식인 `.cowork-project.json`(`{ "schemaVersion": 1, "project": "<slug>" }`)은 사내 저장소에 커밋할 수 있습니다.
 3. **무토큰 기본 · 시크릿 비저장**: 기본 연결은 OAuth 2.1 URL만 기록합니다. CI·헤드리스 등 예외로 PAT를 쓸 때도 파일·답변·커밋에 토큰 원문을 절대 적지 않고 환경변수 이름(`${COWORK_TOKEN}`)만 사용합니다.
 4. **자동 호출 금지**: 사용자가 명시적으로 `"Cowork로 온보딩해 줘"`라고 요청하기 전에는 개인·외부 저장소에서 `cowork_init_project`를 호출하지 않습니다.
 

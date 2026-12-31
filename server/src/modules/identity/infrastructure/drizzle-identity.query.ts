@@ -327,7 +327,6 @@ export class DrizzleIdentityQuery implements IdentityQuery {
       name: row.name,
       repoSlug: row.repoSlug,
       ontologyProductKey: row.ontologyProductKey,
-      markerToken: row.markerToken,
       visibility: row.visibility,
       isActive: row.isActive,
       createdAt: row.createdAt.toISOString(),

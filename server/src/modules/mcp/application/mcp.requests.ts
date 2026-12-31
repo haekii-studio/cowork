@@ -14,14 +14,16 @@ export const projectContextArgSchema = z
       .string()
       .min(2)
       .max(64)
-      .describe("저장소 .agents/context.lock.json (또는 하위 호환 .den-project.json)의 project 슬러그"),
+      .describe(
+        "저장소 .cowork-project.json 또는 .agents/context.lock.json (하위 호환 .den-project.json)의 비비밀 project 슬러그",
+      ),
     markerToken: z
       .string()
-      .min(8)
-      .describe("전역 MCP 연결 시 2차 격리 가드용 markerToken"),
+      .optional()
+      .describe("(deprecated, 무시됨) 기존 클라이언트 호환용 선택 필드"),
   })
   .optional()
-  .describe("전역 MCP 연결 시 2차 격리 가드용 프로젝트 마커 정보");
+  .describe("전역 MCP 연결 시 2차 격리 가드용 비비밀 프로젝트 폴더 표식 정보");
 
 const ontologyDomainGroupSchema = z.enum([
   "domains",

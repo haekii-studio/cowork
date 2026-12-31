@@ -316,4 +316,19 @@ describe("백엔드 아키텍처 의존 경계 검사", () => {
 
     expect(violations).toEqual([]);
   });
+
+  it("schema.ts의 모든 pgTable 정의는 export const schema 객체에 포함된다", () => {
+    const schemaPath = path.join(SRC_ROOT, "shared", "persistence", "schema.ts");
+    const content = fs.readFileSync(schemaPath, "utf8");
+    const tableDefs = Array.from(content.matchAll(/export const (\w+)\s*=\s*pgTable\(/g)).map(
+      (match) => match[1]!,
+    );
+    const schemaObjMatch = content.match(/export const schema = \{([\s\S]*?)\};/);
+    expect(schemaObjMatch).toBeTruthy();
+    const exportedNames = new Set(
+      Array.from(schemaObjMatch![1]!.matchAll(/\b(\w+)\b/g)).map((match) => match[1]!),
+    );
+    const missing = tableDefs.filter((name) => !exportedNames.has(name));
+    expect(missing).toEqual([]);
+  });
 });

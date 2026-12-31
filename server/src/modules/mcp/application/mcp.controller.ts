@@ -37,9 +37,6 @@ export class McpController {
         headerProjectSlug: McpController.firstHeader(
           req.headers["x-cowork-project"] ?? req.headers["x-den-project"],
         ),
-        headerMarkerToken: McpController.firstHeader(
-          req.headers["x-cowork-project-marker"] ?? req.headers["x-den-project-marker"],
-        ),
       });
     } catch (err) {
       if (err instanceof BusinessException && err.errorCode.httpStatus === 401) {

@@ -32,14 +32,20 @@ export class ProjectController {
 
   @Get(":slug")
   @ApiOperation({ summary: "프로젝트 단건 상세 조회" })
-  getOne(@Param("slug") slug: string): Promise<ProjectView> {
-    return this.projectService.getProjectBySlug(slug);
+  getOne(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+  ): Promise<ProjectView> {
+    return this.projectService.getProjectBySlug(principal, slug);
   }
 
   @Get(":slug/snippets")
-  @ApiOperation({ summary: "로컬 .mcp.json 및 2중 격리용 .cowork-project.json 스니펫 생성" })
-  getSnippets(@Param("slug") slug: string): Promise<ProjectSnippetsView> {
-    return this.projectService.getSnippets(slug);
+  @ApiOperation({ summary: "로컬 .mcp.json 및 비비밀 .cowork-project.json 폴더 표식 스니펫 생성" })
+  getSnippets(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+  ): Promise<ProjectSnippetsView> {
+    return this.projectService.getSnippets(principal, slug);
   }
 
   @Post()
@@ -64,15 +70,6 @@ export class ProjectController {
     @ValidatedBody(UpdateProjectRequest) body: UpdateProjectRequest,
   ): Promise<ProjectView> {
     return this.projectService.updateProject(slug, body);
-  }
-
-  @Post(":slug/rotate-marker")
-  @HttpCode(200)
-  @RequirePermissions("settings.manage")
-  @RequireScope("projects:write")
-  @ApiOperation({ summary: "프로젝트 루트 마커 토큰 회전" })
-  rotateMarker(@Param("slug") slug: string): Promise<ProjectView> {
-    return this.projectService.rotateMarkerToken(slug);
   }
 
   @Delete(":slug")

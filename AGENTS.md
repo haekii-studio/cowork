@@ -17,15 +17,15 @@
 
 | 작업 대상 | 먼저 읽을 문서 |
 | --- | --- |
-| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/0001-architecture-baseline.md`, `docs/adr/0002-phase1-core-design.md`, `docs/adr/0003-phase2-personal-assistant.md`, `docs/adr/0004-managed-context-delivery.md`, `docs/adr/0005-skill-runtime-and-cas-storage.md`, `docs/adr/0006-bot-studio-and-org-bots.md`, `docs/adr/0007-in-app-platform-and-foundation.md`, `docs/adr/0008-unified-messaging-and-rich-editor.md`, `docs/adr/0009-coop-git-first-rearchitecture.md`, `docs/adr/0010-ui-v2-and-admin-ia.md`, `docs/adr/0011-domain-level-rbac-and-mobile-forms.md`, `docs/adr/0012-desktop-app-and-local-providers.md`, `docs/adr/0013-cowork-rebrand.md` |
+| 전체 아키텍처 · 스택 · 로드맵 확인 | `docs/adr/` (관련 결정기록 — 작업 전 최신 목록 직접 확인) |
 | UI v2 디자인 시스템 · 화면 규약 | `docs/design/DESIGN.md` (Google Stitch V2 `9142113608756845957` 1:1 동기화) |
-| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/desktop-app/{spec,design}.md`, `docs/specs/messaging/{spec,design}.md`, `docs/specs/in-app-platform/{spec,design}.md`, `docs/specs/personal-assistant/{spec,design}.md`, `docs/specs/context-delivery/{spec,design}.md`, `docs/specs/skill-runtime-cas/{spec,design}.md` |
+| 기능 명세 · 설계 (Use-Case 3.0) | `docs/specs/<feature>/{spec,design}.md` (Use-Case 3.0 기능별 명세) |
 | 이슈 생성 · 조회 · 트리아지 | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 
 ## 모노레포 경계와 스택
 
 - **`client/`**: 멀티 플랫폼 클라이언트 `pnpm workspace` (단일 락파일 · `catalog:` 버전 고정).
-  - **`client/apps/web/`**: React 19 + TypeScript + Vite + **Tailwind CSS v4** + `vite-plugin-pwa`(웹 빌드 전용) + **`@haekii-studio/ui` · `@haekii-studio/ui-react`** (`^0.10.0`, 단일 기본 테마 `neutral` · 잉크 블랙 `#14161B` · `solid`/`flat` 기본 + `frost`/`glass` 3단계 사다리 · `@haekii-studio/ui/tailwind.css` · Bite Crew 기본 / Glyph Crew 전환 자산) + **Solar 아이콘**(`@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, v2 40종 포함).
+  - **`client/apps/web/`**: React 19 + TypeScript + Vite + **Tailwind CSS v4** + `vite-plugin-pwa`(웹 빌드 전용) + **`@haekii-studio/ui` · `@haekii-studio/ui-react`** (단일 원본 `client/package.json` · 단일 기본 테마 `neutral` · 잉크 블랙 `#14161B` · `solid`/`flat` 기본 + `frost`/`glass` 3단계 사다리 · `@haekii-studio/ui/tailwind.css` · Bite Crew 기본 / Glyph Crew 전환 자산) + **Solar 아이콘**(`@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`).
   - **`client/apps/desktop/`**: Electron 셸(`cowork://app`, `sandbox: true`, `safeStorage`, `isTrustedSender` IPC, 자동 업데이터, 로컬 프로바이더 3종 Claude · Codex · Antigravity).
   - **`client/packages/desktop-contract/`**: 순수 TS + Zod v4 IPC 계약(Node · Electron 의존성 0).
 - **`server/`**: Node.js 24 + TypeScript + **NestJS 12 (Fastify 5)** + **Drizzle ORM** + **PostgreSQL 17 (`pgvector`)** + `@modelcontextprotocol/sdk`(Streamable HTTP `/mcp`) + `AgentRuntimePort`(기본 구현체 Vercel AI SDK `ai` · `@ai-sdk/mcp`). 빌드·락파일을 `server/` 내부에 고립합니다.
@@ -36,6 +36,7 @@
 
 1. **오픈소스 청결성**: 공개(Public) 오픈소스 저장소입니다. 사내 내부 기밀, 실제 API 키·토큰·비밀번호, 개인 실명을 절대 커밋하지 않습니다.
 2. **코어 직접 호출 vs 외부 Remote MCP 분리**: 플랫폼 내부 채팅 비서는 온톨로지·마켓·기억 기능을 NestJS 내부 `*Facade`로 직접 호출합니다. 외부 로컬 개발자 에이전트(Claude Code · Codex · Antigravity · Cursor · Pi · Hermes)만 `/mcp`로 연결합니다.
-3. **프로젝트 격리 2중 가드**: 외부 개발자 `/mcp` 연결은 프로젝트 로컬 `.mcp.json`을 기본으로 하고, 전역 MCP만 지원하는 클라이언트를 위해 루트 마커 파일 + 서버 프로젝트 화이트리스트 검증을 함께 둡니다.
-4. **Haekii UI 우선 원칙**: `client/apps/web/` UI는 `docs/design/DESIGN.md`(UI v2, `ADR-0010` · `ADR-0011`)와 `@haekii-studio/ui-react` 컴포넌트, `--hkui-thm-*` / `--hkui-sys-*` / `data-hkui-*` 토큰으로 조합합니다. 앱 아이콘은 빌드 시 추출한 Solar 아이콘(`@/shared/ui/icon`, `duotone` 활성 / `linear` 비활성)으로 통일하며 다른 외부 아이콘 라이브러리를 임의로 추가하거나 하드코딩 색·임시 CSS 패치로 덮어쓰지 않습니다.
+3. **프로젝트 격리 2중 가드 (`ADR-0023`)**: 외부 `/mcp` 연결은 무토큰 프로젝트 로컬 `.mcp.json?project=<slug>` + OAuth 2.1 브라우저 로그인을 기본으로 합니다. 전역 MCP 폴백은 비비밀 폴더 표식(`.cowork-project.json` 또는 `.agents/context.lock.json`)으로 오작동만 방지하고, 실제 접근 통제는 서버의 프로젝트 멤버·`allowedProjectIds` 권한 검증으로 강제합니다.
+4. **Haekii UI 우선 원칙**: `client/apps/web/` UI는 `docs/design/DESIGN.md`(UI v2)와 `@haekii-studio/ui-react` 컴포넌트, `--hkui-thm-*` / `--hkui-sys-*` / `data-hkui-*` 토큰으로 조합합니다. 앱 아이콘은 빌드 시 추출한 Solar 아이콘(`@/shared/ui/icon`, `duotone` 활성 / `linear` 비활성)으로 통일하며 다른 외부 아이콘 라이브러리를 임의로 추가하거나 하드코딩 색·임시 CSS 패치로 덮어쓰지 않습니다.
 5. **순수 `domain/` 유지**: `server/`의 각 바운디드 컨텍스트 `domain/` 계층에 NestJS 데코레이터나 Drizzle/ORM 의존을 넣지 않습니다. 스키마 변경은 버전 관리 SQL 마이그레이션으로만 수행합니다.
+6. **신규 도메인 모듈의 내부 비서 도구 연동**: 새 업무 도메인 모듈을 추가할 때 내부 비서가 사용할 핵심 조회·작업 도구를 함께 연동합니다. `AssistantModule` 하위 Foundation 모듈은 `AssistantModule`이 Facade를 주입받아 연결하고, `AssistantModule` 상위 모듈은 `AssistantToolRegistry` SPI로 `onModuleInit()`에 등록합니다.

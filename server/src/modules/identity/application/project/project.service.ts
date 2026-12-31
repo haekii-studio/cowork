@@ -34,20 +34,39 @@ export class ProjectService {
   ) {}
 
   async listProjects(principal: AuthPrincipal): Promise<ProjectView[]> {
-    const all = await this.tx.inReadTx(() => this.identityQuery.listProjects());
-    if (principal.allowedProjectIds === null) {
-      return all;
-    }
-    const allowedSet = new Set(principal.allowedProjectIds);
-    return all.filter((p) => allowedSet.has(p.id));
+    return this.tx.inReadTx(async () => {
+      const all = await this.identityQuery.listProjects();
+      const allowedSet =
+        principal.allowedProjectIds === null ? null : new Set(principal.allowedProjectIds);
+      const filteredByToken = allowedSet ? all.filter((p) => allowedSet.has(p.id)) : all;
+
+      if (principal.role !== "member") {
+        return filteredByToken;
+      }
+
+      const [memberIds, idsWithMembers] = await Promise.all([
+        this.projectRepo.listMemberProjectIds(principal.userId),
+        this.projectRepo.listProjectIdsWithMembers(),
+      ]);
+      const memberSet = new Set(memberIds);
+      const hasMembersSet = new Set(idsWithMembers);
+      return filteredByToken.filter((p) => {
+        if (p.visibility !== "private") return true;
+        if (!hasMembersSet.has(p.id)) return true;
+        return memberSet.has(p.id);
+      });
+    });
   }
 
-  async getProjectBySlug(slug: string): Promise<ProjectView> {
-    const project = await this.tx.inReadTx(() => this.identityQuery.findProjectBySlug(slug));
-    if (!project) {
-      throw new BusinessException(IdentityErrorCode.PROJECT_NOT_FOUND);
-    }
-    return project;
+  async getProjectBySlug(principal: AuthPrincipal, slug: string): Promise<ProjectView> {
+    return this.tx.inReadTx(async () => {
+      const project = await this.projectRepo.findBySlug(slug);
+      if (!project) {
+        throw new BusinessException(IdentityErrorCode.PROJECT_NOT_FOUND);
+      }
+      await this.assertProjectAccessible(principal, project);
+      return this.toView(project);
+    });
   }
 
   async createProject(
@@ -97,37 +116,17 @@ export class ProjectService {
       this.tx.inWriteTx(async () => {
         const existing = await this.projectRepo.findBySlug(normalizedSlug);
         if (existing) {
-          if (!existing.isActive) {
-            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-          }
-          if (
-            params.principal.allowedProjectIds !== null &&
-            !params.principal.allowedProjectIds.includes(existing.id)
-          ) {
-            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-          }
-          if (params.principal.role === "member") {
-            const memberCount = await this.projectRepo.countMembers(existing.id);
-            if (memberCount > 0) {
-              const isMember = await this.projectRepo.hasMember(
-                existing.id,
-                params.principal.userId,
-              );
-              if (!isMember && existing.visibility === "private") {
-                throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-              }
-            }
-          }
+          await this.assertProjectAccessible(params.principal, existing);
           return { created: false, project: existing };
         }
 
         if (
-          params.principal.authType === "pat" &&
+          (params.principal.authType === "pat" || params.principal.authType === "oauth") &&
           !params.principal.scopes.includes("projects:write")
         ) {
           throw new BusinessException(
             CommonErrorCode.FORBIDDEN,
-            "새 프로젝트를 자동 온보딩하려면 PAT에 'projects:write' 스코프가 필요합니다.",
+            "새 프로젝트를 자동 온보딩하려면 토큰에 'projects:write' 스코프가 필요합니다.",
           );
         }
 
@@ -162,7 +161,6 @@ export class ProjectService {
     return {
       created,
       project: summary,
-      markerToken: project.markerToken,
       mcpJson: {
         mcpServers: {
           cowork: {
@@ -174,7 +172,6 @@ export class ProjectService {
       markerJson: {
         schemaVersion: 1,
         project: project.slug,
-        markerToken: project.markerToken,
       },
     };
   }
@@ -191,18 +188,6 @@ export class ProjectService {
     });
   }
 
-  async rotateMarkerToken(slug: string): Promise<ProjectView> {
-    return this.tx.inWriteTx(async () => {
-      const project = await this.projectRepo.findBySlug(slug);
-      if (!project) {
-        throw new BusinessException(IdentityErrorCode.PROJECT_NOT_FOUND);
-      }
-      project.rotateMarkerToken(this.clock.now());
-      await this.projectRepo.save(project);
-      return this.toView(project);
-    });
-  }
-
   async deleteProject(slug: string): Promise<void> {
     await this.tx.inWriteTx(async () => {
       const project = await this.projectRepo.findBySlug(slug);
@@ -214,8 +199,8 @@ export class ProjectService {
     });
   }
 
-  async getSnippets(slug: string): Promise<ProjectSnippetsView> {
-    const project = await this.getProjectBySlug(slug);
+  async getSnippets(principal: AuthPrincipal, slug: string): Promise<ProjectSnippetsView> {
+    const project = await this.getProjectBySlug(principal, slug);
     const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
 
     return {
@@ -230,7 +215,6 @@ export class ProjectService {
       markerJson: {
         schemaVersion: 1,
         project: project.slug,
-        markerToken: project.markerToken,
       },
     };
   }
@@ -238,8 +222,7 @@ export class ProjectService {
   async resolveAuthorizedProject(params: {
     principal: AuthPrincipal;
     projectSlug: string;
-    markerToken?: string;
-    requireMarkerVerification: boolean;
+    guardMode?: "project_query" | "marker_verified";
   }): Promise<ProjectAccessContext> {
     return this.tx.inReadTx(async () => {
       const project = await this.projectRepo.findBySlug(params.projectSlug);
@@ -247,35 +230,7 @@ export class ProjectService {
         throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
       }
 
-      if (
-        params.principal.allowedProjectIds !== null &&
-        !params.principal.allowedProjectIds.includes(project.id)
-      ) {
-        throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-      }
-
-      if (params.principal.role === "member") {
-        const memberCount = await this.projectRepo.countMembers(project.id);
-        if (memberCount > 0) {
-          const isMember = await this.projectRepo.hasMember(project.id, params.principal.userId);
-          if (!isMember && project.visibility === "private") {
-            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-          }
-        }
-      }
-
-      let guardMode: "project_query" | "marker_verified" = "project_query";
-      if (params.requireMarkerVerification) {
-        if (!params.markerToken || !project.matchesMarkerToken(params.markerToken)) {
-          throw new BusinessException(IdentityErrorCode.PROJECT_MARKER_INVALID);
-        }
-        guardMode = "marker_verified";
-      } else if (params.markerToken) {
-        if (!project.matchesMarkerToken(params.markerToken)) {
-          throw new BusinessException(IdentityErrorCode.PROJECT_MARKER_INVALID);
-        }
-        guardMode = "marker_verified";
-      }
+      await this.assertProjectAccessible(params.principal, project);
 
       const summary: ProjectSummary = {
         id: project.id,
@@ -288,8 +243,29 @@ export class ProjectService {
         isActive: project.isActive,
       };
 
-      return { project: summary, guardMode };
+      return { project: summary, guardMode: params.guardMode ?? "project_query" };
     });
+  }
+
+  private async assertProjectAccessible(
+    principal: AuthPrincipal,
+    project: Project,
+  ): Promise<void> {
+    if (!project.isActive) {
+      throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+    }
+    if (principal.allowedProjectIds !== null && !principal.allowedProjectIds.includes(project.id)) {
+      throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+    }
+    if (principal.role === "member" && project.visibility === "private") {
+      const memberCount = await this.projectRepo.countMembers(project.id);
+      if (memberCount > 0) {
+        const isMember = await this.projectRepo.hasMember(project.id, principal.userId);
+        if (!isMember) {
+          throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+        }
+      }
+    }
   }
 
   private toView(project: Project): ProjectView {
@@ -300,7 +276,6 @@ export class ProjectService {
       name: project.name,
       repoSlug: project.repoSlug,
       ontologyProductKey: project.ontologyProductKey,
-      markerToken: project.markerToken,
       visibility: project.visibility,
       isActive: project.isActive,
       createdAt: project.createdAt.toISOString(),

@@ -24,6 +24,7 @@ export class OAuthAuthorizeDecideRequest extends createZodDto(
     codeChallengeMethod: z.literal("S256").default("S256"),
     redirectUri: z.string().trim().min(1).max(500).optional(),
     resource: z.string().trim().max(500).optional(),
+    allowedProjectIds: z.array(z.string().uuid()).nullable().optional(),
     approve: z.boolean().default(false),
   }),
 ) {}

@@ -93,6 +93,7 @@ export interface OAuthAccessContext {
   /** @deprecated roles 별칭입니다. 하위 호환용으로 유지됩니다. */
   groups: ReadonlyArray<string>;
   scopes: ReadonlyArray<OAuthScope>;
+  allowedProjectIds: ReadonlyArray<string> | null;
 }
 
 export interface ProvisionedOAuthClient {
@@ -182,9 +183,11 @@ export interface ProjectAccessContext {
 export interface OnboardedProjectResult {
   created: boolean;
   project: ProjectSummary;
-  markerToken: string;
   mcpJson: Record<string, unknown>;
-  markerJson: Record<string, unknown>;
+  markerJson: {
+    schemaVersion: 1;
+    project: string;
+  };
 }
 
 export interface IdentityFacade {
@@ -232,8 +235,7 @@ export interface IdentityFacade {
   resolveAuthorizedProject(params: {
     principal: AuthPrincipal;
     projectSlug: string;
-    markerToken?: string;
-    requireMarkerVerification: boolean;
+    guardMode?: "project_query" | "marker_verified";
   }): Promise<ProjectAccessContext>;
   ensureProjectForOnboarding(params: {
     principal: AuthPrincipal;

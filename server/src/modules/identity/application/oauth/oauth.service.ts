@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { getEnv } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { BusinessException } from "../../../../shared/error/business-exception";
@@ -21,6 +21,10 @@ import {
   derivePrimarySystemRole,
   type PermissionKey,
 } from "../../domain/role/permission-key";
+import {
+  PROJECT_REPOSITORY_TOKEN,
+  type ProjectRepository,
+} from "../../domain/project/project.repository";
 import { ROLE_REPOSITORY_TOKEN, type RoleRepository } from "../../domain/role/role.repository";
 import { TEAM_REPOSITORY_TOKEN, type TeamRepository } from "../../domain/team/team.repository";
 import { USER_REPOSITORY_TOKEN, type UserRepository } from "../../domain/user/user.repository";
@@ -58,6 +62,7 @@ export class OAuthService {
     @Inject(TEAM_REPOSITORY_TOKEN) private readonly teamRepo: TeamRepository,
     @Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager,
     @Inject(CLOCK_TOKEN) private readonly clock: Clock,
+    @Optional() @Inject(PROJECT_REPOSITORY_TOKEN) private readonly projectRepo?: ProjectRepository,
   ) {}
 
   async provisionClient(params: {
@@ -227,8 +232,41 @@ export class OAuthService {
         }
       }
 
+      const normalizedAllowedProjectIds =
+        input.allowedProjectIds === undefined
+          ? undefined
+          : input.allowedProjectIds === null
+            ? null
+            : Array.from(new Set(input.allowedProjectIds));
+
+      if (normalizedAllowedProjectIds && normalizedAllowedProjectIds.length > 0 && this.projectRepo) {
+        for (const projectId of normalizedAllowedProjectIds) {
+          const project = await this.projectRepo.findById(projectId);
+          if (!project || !project.isActive) {
+            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+          }
+          if (principal.allowedProjectIds !== null && !principal.allowedProjectIds.includes(project.id)) {
+            throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+          }
+          if (principal.role === "member" && project.visibility === "private") {
+            const memberCount = await this.projectRepo.countMembers(project.id);
+            if (memberCount > 0) {
+              const isMember = await this.projectRepo.hasMember(project.id, principal.userId);
+              if (!isMember) {
+                throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
+              }
+            }
+          }
+        }
+      }
+
       let grant = await this.oauthRepo.findActiveGrant(principal.userId, client.clientId);
-      const alreadyCovered = grant?.coversScopes(requestedScopes) ?? false;
+      const scopesCovered = grant?.coversScopes(requestedScopes) ?? false;
+      const projectsChanged =
+        normalizedAllowedProjectIds !== undefined &&
+        grant !== null &&
+        !grant.hasSameAllowedProjects(normalizedAllowedProjectIds);
+      const alreadyCovered = scopesCovered && !projectsChanged;
 
       if (!alreadyCovered && !input.approve) {
         return {
@@ -247,11 +285,17 @@ export class OAuthService {
           userId: principal.userId,
           clientId: client.clientId,
           approvedScopes: requestedScopes,
+          allowedProjectIds: normalizedAllowedProjectIds ?? null,
           now,
         });
         await this.oauthRepo.saveGrant(grant);
       } else if (!alreadyCovered) {
-        grant.mergeScopes(requestedScopes, now);
+        if (!scopesCovered) {
+          grant.mergeScopes(requestedScopes, now);
+        }
+        if (projectsChanged && normalizedAllowedProjectIds !== undefined) {
+          grant.updateAllowedProjects(normalizedAllowedProjectIds, now);
+        }
         await this.oauthRepo.saveGrant(grant);
       }
 
@@ -444,6 +488,7 @@ export class OAuthService {
         teamIds: validMemberships.map((m) => m.teamId),
         groups: roleSlugs,
         scopes: [...token.scopes],
+        allowedProjectIds: grant.allowedProjectIds ? [...grant.allowedProjectIds] : null,
       };
     });
   }
@@ -484,6 +529,7 @@ export class OAuthService {
           appSlug: client.appSlug,
           appName: client.name,
           approvedScopes: [...grant.approvedScopes],
+          allowedProjectIds: grant.allowedProjectIds ? [...grant.allowedProjectIds] : null,
           createdAt: grant.createdAt.toISOString(),
           updatedAt: grant.updatedAt.toISOString(),
         });

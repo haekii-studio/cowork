@@ -36,7 +36,6 @@ export class McpGuardService {
     authHeader?: string;
     queryProjectSlug?: string;
     headerProjectSlug?: string;
-    headerMarkerToken?: string;
   }): Promise<McpRequestContext> {
     const rawToken = this.extractBearerToken(params.authHeader);
     if (!rawToken) {
@@ -78,7 +77,7 @@ export class McpGuardService {
           authType: "oauth",
           oauthClientId: oauth.clientId,
           scopes: mappedScopes,
-          allowedProjectIds: null,
+          allowedProjectIds: oauth.allowedProjectIds ? [...oauth.allowedProjectIds] : null,
         };
       }
     }
@@ -102,11 +101,10 @@ export class McpGuardService {
 
     const projectSlug = (params.queryProjectSlug || params.headerProjectSlug || "").trim();
     if (!projectSlug) {
-      // 전역 연결: initialize만 허용하고, 도구·리소스 실행 시 2차 방어(마커 검증)를 강제합니다.
+      // 전역 연결: initialize만 허용하고, 프로젝트 범위 도구·리소스 실행 시 2차 방어(폴더 표식)를 강제합니다.
       return {
         principal,
         boundProject: null,
-        headerMarkerToken: params.headerMarkerToken,
       };
     }
 
@@ -114,13 +112,11 @@ export class McpGuardService {
       const boundProject = await this.identity.resolveAuthorizedProject({
         principal,
         projectSlug,
-        markerToken: params.headerMarkerToken,
-        requireMarkerVerification: false,
+        guardMode: "project_query",
       });
       return {
         principal,
         boundProject,
-        headerMarkerToken: params.headerMarkerToken,
       };
     } catch (err) {
       await this.safeAudit({
@@ -138,31 +134,29 @@ export class McpGuardService {
   }
 
   /**
-   * 도구·리소스 실행 직전 2중 격리 가드를 최종 검증합니다.
+   * 도구·리소스 실행 직전 2중 격리 가드(비비밀 폴더 표식 + 서버 프로젝트 권한)를 검증합니다.
    */
   async enforceProjectGuard(
     ctx: McpRequestContext,
-    override?: { project?: string; markerToken?: string },
+    override?: { project?: string },
   ): Promise<ProjectAccessContext> {
     if (ctx.boundProject && !override?.project) {
       return ctx.boundProject;
     }
 
     const projectSlug = (override?.project ?? ctx.boundProject?.project.slug ?? "").trim();
-    const markerToken = (override?.markerToken ?? ctx.headerMarkerToken ?? "").trim();
 
-    if (!projectSlug || !markerToken) {
+    if (!projectSlug) {
       throw new BusinessException(
         CommonErrorCode.FORBIDDEN,
-        "COWORK_PROJECT_GUARD_REQUIRED: 전역 MCP 연결에서는 현재 저장소 루트의 .cowork-project.json(하위 호환 .den-project.json)을 확인한 뒤 project와 markerToken을 전달해야 합니다. 마커 파일이 없는 개인·외부 프로젝트에서는 Cowork 도구를 호출하지 마세요.",
+        "COWORK_PROJECT_GUARD_REQUIRED: 전역 MCP 연결에서는 현재 저장소 루트의 .cowork-project.json 또는 .agents/context.lock.json(하위 호환 .den-project.json)을 확인한 뒤 project 슬러그를 전달해야 합니다. 표식 파일이 없는 개인·외부 프로젝트에서는 Cowork 동기화 도구를 호출하지 마세요.",
       );
     }
 
     return this.identity.resolveAuthorizedProject({
       principal: ctx.principal,
       projectSlug,
-      markerToken,
-      requireMarkerVerification: true,
+      guardMode: ctx.boundProject ? ctx.boundProject.guardMode : "marker_verified",
     });
   }
 
@@ -208,8 +202,7 @@ export interface McpRequestContext {
   principal: AuthPrincipal;
   /**
    * 1차 방어(?project=<slug> 또는 X-Cowork-Project / 하위 호환 X-Den-Project)로 요청 시작 시점에 확정된 프로젝트 문맥입니다.
-   * 전역 연결(?project 없음)인 경우 null이며, 각 도구·리소스 호출 시 2차 방어(.cowork-project.json 마커)가 강제됩니다.
+   * 전역 연결(?project 없음)인 경우 null이며, 프로젝트 범위 도구·리소스 호출 시 2차 방어(비비밀 폴더 표식 + 서버 권한 검증)가 강제됩니다.
    */
   boundProject: ProjectAccessContext | null;
-  headerMarkerToken?: string;
 }

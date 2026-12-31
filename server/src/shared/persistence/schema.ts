@@ -116,7 +116,6 @@ export const projects = pgTable(
     name: text("name").notNull(),
     repoSlug: text("repo_slug"),
     ontologyProductKey: text("ontology_product_key"),
-    markerToken: text("marker_token").notNull(),
     visibility: text("visibility")
       .notNull()
       .default("private")
@@ -311,6 +310,7 @@ export const oauthGrants = pgTable(
       .notNull()
       .references(() => oauthClients.clientId, { onDelete: "cascade" }),
     approvedScopes: text("approved_scopes").array().notNull().default(sql`'{}'::text[]`),
+    allowedProjectIds: uuid("allowed_project_ids").array(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
@@ -2173,6 +2173,7 @@ export const calendarLayerPrefs = pgTable(
 
 export const schema = {
   users,
+  userSessions,
   personalAccessTokens,
   projects,
   projectMembers,
@@ -2198,9 +2199,13 @@ export const schema = {
   catalogItemRevisions,
   projectContextBindings,
   catalogProposals,
+  pluginSkills,
+  pluginSkillFiles,
+  pluginMcpServers,
   appManifests,
   appInstallations,
   userAppFavorites,
+  userPluginSidebarPrefs,
   mcpAuditLogs,
   feedPosts,
   feedReactions,

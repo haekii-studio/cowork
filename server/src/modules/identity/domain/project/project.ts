@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { DomainRuleViolation } from "../../../../shared/domain/domain-rule-violation";
 import type { EntityData } from "../../../../shared/domain/entity-data";
 import { generatePublicId, isPublicId } from "../../../../shared/domain/public-id";
@@ -15,7 +14,6 @@ export class Project {
   readonly name!: string;
   readonly repoSlug!: string | null;
   readonly ontologyProductKey!: string | null;
-  readonly markerToken!: string;
   readonly visibility!: ProjectVisibility;
   readonly isActive!: boolean;
   readonly createdAt!: Date;
@@ -24,10 +22,6 @@ export class Project {
 
   private constructor(data: EntityData<Project>) {
     Object.assign(this, data);
-  }
-
-  static generateMarkerToken(): string {
-    return `proj_mk_${crypto.randomBytes(18).toString("base64url")}`;
   }
 
   static create(params: {
@@ -39,7 +33,6 @@ export class Project {
     ontologyProductKey: string | null;
     visibility: ProjectVisibility;
     now: Date;
-    markerToken?: string;
   }): Project {
     const normalized = {
       slug: params.slug.trim().toLowerCase(),
@@ -56,7 +49,6 @@ export class Project {
       id: params.id,
       publicId,
       ...normalized,
-      markerToken: params.markerToken ?? Project.generateMarkerToken(),
       visibility: params.visibility,
       isActive: true,
       createdAt: params.now,
@@ -67,13 +59,6 @@ export class Project {
 
   static reconstitute(row: EntityData<Project>): Project {
     return new Project(row);
-  }
-
-  matchesMarkerToken(candidate: string): boolean {
-    const expected = Buffer.from(this.markerToken, "utf8");
-    const actual = Buffer.from(candidate, "utf8");
-    if (expected.length !== actual.length) return false;
-    return crypto.timingSafeEqual(expected, actual);
   }
 
   update(
@@ -104,10 +89,6 @@ export class Project {
       isActive: patch.isActive ?? this.isActive,
       updatedAt: now,
     });
-  }
-
-  rotateMarkerToken(now: Date): void {
-    this.assign({ markerToken: Project.generateMarkerToken(), updatedAt: now });
   }
 
   softDelete(now: Date): void {

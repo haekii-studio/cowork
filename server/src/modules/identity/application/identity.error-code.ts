@@ -152,9 +152,4 @@ export const IdentityErrorCode = {
     httpStatus: 403,
     defaultMessage: "화이트리스트에 없거나 접근이 허용되지 않은 프로젝트입니다.",
   },
-  PROJECT_MARKER_INVALID: {
-    code: "IDENTITY_PROJECT_MARKER_INVALID",
-    httpStatus: 403,
-    defaultMessage: "프로젝트 루트 마커 토큰(.cowork-project.json / 하위 호환 .cowork-project.json)이 누락되었거나 일치하지 않습니다.",
-  },
 } as const satisfies Record<string, ErrorCode>;

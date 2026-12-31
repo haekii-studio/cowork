@@ -46,7 +46,7 @@ export class McpServerFactory {
       return [
         "Cowork Remote MCP 서버에 전역 모드로 연결되었습니다.",
         "1. 회사 공통 지식베이스·플러그인 조회 및 제안·생성(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_create`, `ontology_propose_change`, `ontology_supersede`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 OAuth 2.1 브라우저 로그인 또는 PAT 토큰으로 즉시 호출할 수 있습니다.",
-        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
+        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project }`가 필요합니다.",
         "3. 사용자가 명시적으로 'Cowork로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `cowork_init_project`를 호출하세요.",
       ].join("\n") + pinnedBlock;
     }
@@ -72,7 +72,7 @@ export class McpServerFactory {
   private async runOrgTool<T>(
     ctx: McpRequestContext,
     toolName: string,
-    projectContextArg: { project: string; markerToken: string } | undefined,
+    projectContextArg: { project: string; markerToken?: string } | undefined,
     handler: () => Promise<T>,
   ) {
     const started = Date.now();
@@ -115,7 +115,7 @@ export class McpServerFactory {
   private async runGuardedTool<T>(
     ctx: McpRequestContext,
     toolName: string,
-    projectContextArg: { project: string; markerToken: string } | undefined,
+    projectContextArg: { project: string; markerToken?: string } | undefined,
     handler: (access: ProjectAccessContext) => Promise<T>,
   ) {
     const started = Date.now();
@@ -155,7 +155,7 @@ export class McpServerFactory {
       {
         title: "새·기존 저장소를 Cowork에 원클릭 온보딩 (자동 등록 + 추천)",
         description:
-          "사용자가 명시적으로 현재 저장소를 Cowork 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 2차 가드 project_context(markerToken), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
+          "사용자가 명시적으로 현재 저장소를 Cowork 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 비비밀 폴더 표식 project_context(project), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
         inputSchema: mcpToolSchemas.coworkInitProject,
       },
       async ({ slug, name, repo_slug, visibility, stacks, files, keywords }) => {
@@ -187,8 +187,8 @@ export class McpServerFactory {
             project: onboarded.project,
             projectContext: {
               project: onboarded.project.slug,
-              markerToken: onboarded.markerToken,
             },
+            markerJson: onboarded.markerJson,
             mcpJson: onboarded.mcpJson,
             recommendations: recommended.recommendations,
             symlinkGuide: {
@@ -667,9 +667,7 @@ export class McpServerFactory {
     const ensureResourceGuard = async (uri: string, slugHint?: string) => {
       const access = await this.guardService.enforceProjectGuard(
         ctx,
-        slugHint && ctx.headerMarkerToken
-          ? { project: slugHint, markerToken: ctx.headerMarkerToken }
-          : undefined,
+        slugHint ? { project: slugHint } : undefined,
       );
       await this.guardService.safeAudit({
         userId: ctx.principal.userId,

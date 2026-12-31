@@ -330,7 +330,6 @@ export interface ProjectView {
   name: string;
   repoSlug: string | null;
   ontologyProductKey: string | null;
-  markerToken: string;
   visibility: "public" | "private" | "internal";
   isActive: boolean;
   createdAt: string;
@@ -342,7 +341,6 @@ export interface ProjectSnippets {
   markerJson: {
     schemaVersion: 1;
     project: string;
-    markerToken: string;
   };
 }
 
@@ -600,7 +598,12 @@ export interface SyncFeedResult {
   warnings: string[];
 }
 
-export type McpGuardMode = "project_query" | "marker_verified" | "initialize_open" | "rejected";
+export type McpGuardMode =
+  | "project_query"
+  | "marker_verified"
+  | "initialize_open"
+  | "pat_org_open"
+  | "rejected";
 export type McpAuditStatus = "ok" | "denied" | "error";
 
 export interface McpAuditLogView {
@@ -1212,6 +1215,7 @@ export interface OAuthAuthorizeDecidePayload {
   codeChallengeMethod?: "S256";
   redirectUri?: string;
   resource?: string;
+  allowedProjectIds?: string[] | null;
   approve: boolean;
 }
 
@@ -1240,6 +1244,7 @@ export interface OAuthGrantView {
   appSlug: string;
   appName: string;
   approvedScopes: OAuthScope[];
+  allowedProjectIds: string[] | null;
   createdAt: string;
   updatedAt: string;
 }

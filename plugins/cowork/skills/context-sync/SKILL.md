@@ -9,7 +9,7 @@ description: "프로젝트의 .agents/context.lock.json 기준으로 팀 가이�
 
 ## 0. 2차 격리 가드 확인
 
-전역 MCP로 연결된 경우 저장소 루트의 `.cowork-project.json`에서 `project_context: { project, markerToken }`를 읽어 아래 모든 도구 호출에 함께 전달합니다. 마커 파일이 없는 개인·외부 저장소에서는 호출하지 않습니다.
+전역 MCP로 연결된 경우 저장소 루트의 `.cowork-project.json` 또는 `.agents/context.lock.json`에서 비비밀 `project_context: { project }`를 읽어 아래 모든 도구 호출에 함께 전달합니다. 표식 파일이 없는 개인·외부 저장소에서는 호출하지 않습니다.
 
 ## 1. 작업별 호출 순서
 

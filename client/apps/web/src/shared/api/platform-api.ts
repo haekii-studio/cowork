@@ -218,10 +218,6 @@ export const projectsApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  rotateMarker: (slug: string) =>
-    apiRequest<ProjectView>(`/api/v1/projects/${encodeURIComponent(slug)}/rotate-marker`, {
-      method: "POST",
-    }),
   remove: (slug: string) =>
     apiRequest<void>(`/api/v1/projects/${encodeURIComponent(slug)}`, {
       method: "DELETE",

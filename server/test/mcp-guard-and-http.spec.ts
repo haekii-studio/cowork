@@ -5,7 +5,7 @@ import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fa
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FixedClock, CLOCK_TOKEN } from "../src/shared/domain/clock";
 import { BusinessException } from "../src/shared/error/business-exception";
-import { TX_MANAGER_TOKEN } from "../src/shared/persistence/database.tokens";
+import { PG_POOL_TOKEN, TX_MANAGER_TOKEN } from "../src/shared/persistence/database.tokens";
 import type { TxManager } from "../src/shared/persistence/tx-manager";
 import { HealthController } from "../src/shared/web/health.controller";
 import { ProblemDetailsExceptionFilter } from "../src/shared/web/problem-details.filter";
@@ -34,10 +34,10 @@ import {
 } from "../src/modules/ontology";
 
 const TEST_PAT = "cowork_pat_test_token_1234567890abcdef";
-const TEST_MARKER = "proj_mk_valid_marker_token";
 
 describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스트", () => {
   let app: NestFastifyApplication;
+  let dbHealthy = true;
   const auditLogs: McpAuditRecord[] = [];
 
   beforeAll(async () => {
@@ -90,16 +90,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       consumeAiQuotaAlert: async () => null,
       listAdminUserIds: async () => [],
       findUserNotificationPrefsByIds: async () => new Map(),
-      resolveAuthorizedProject: async ({
-        projectSlug,
-        markerToken,
-        requireMarkerVerification,
-      }) => {
+      resolveAuthorizedProject: async ({ projectSlug, guardMode }) => {
         if (projectSlug !== "den") {
           throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-        }
-        if (requireMarkerVerification && markerToken !== TEST_MARKER) {
-          throw new BusinessException(IdentityErrorCode.PROJECT_MARKER_INVALID);
         }
         return {
           project: {
@@ -111,7 +104,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
             visibility: "private",
             isActive: true,
           },
-          guardMode: requireMarkerVerification ? "marker_verified" : "project_query",
+          guardMode: guardMode ?? "project_query",
         };
       },
       ensureProjectForOnboarding: async ({ slug, name, repoSlug, visibility }) => ({
@@ -125,7 +118,6 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
           visibility: visibility ?? "private",
           isActive: true,
         },
-        markerToken: TEST_MARKER,
         mcpJson: {
           mcpServers: {
             cowork: {
@@ -137,7 +129,6 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         markerJson: {
           schemaVersion: 1,
           project: slug,
-          markerToken: TEST_MARKER,
         },
       }),
       findUsersByIds: async () => new Map(),
@@ -311,6 +302,15 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       controllers: [HealthController, McpController],
       providers: [
         { provide: CLOCK_TOKEN, useValue: new FixedClock(new Date("2026-12-17T00:00:00Z")) },
+        {
+          provide: PG_POOL_TOKEN,
+          useValue: {
+            query: async () => {
+              if (!dbHealthy) throw new Error("DB down");
+              return { rows: [{ "?column?": 1 }] };
+            },
+          },
+        },
         { provide: TX_MANAGER_TOKEN, useValue: fakeTx },
         { provide: IDENTITY_FACADE_TOKEN, useValue: identityFacade },
         { provide: ONTOLOGY_FACADE_TOKEN, useValue: ontologyFacade },
@@ -334,11 +334,19 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     await app.close();
   });
 
-  it("GET /api/v1/health는 { status: UP }과 X-Trace-Id 헤더를 반환한다", async () => {
+  it("GET /api/v1/health는 { status: UP }과 X-Trace-Id 헤더를 반환하고 DB 장애 시 503을 반환한다", async () => {
     const res = await app.inject({ method: "GET", url: "/api/v1/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "UP" });
     expect(res.headers["x-trace-id"]).toBeTruthy();
+
+    dbHealthy = false;
+    try {
+      const failRes = await app.inject({ method: "GET", url: "/api/v1/health" });
+      expect(failRes.statusCode).toBe(503);
+    } finally {
+      dbHealthy = true;
+    }
   });
 
   it("PAT 없이 /mcp를 호출하면 RFC 9457 Problem Details 401을 반환한다", async () => {
@@ -483,7 +491,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         params: {
           name: "cowork_project_context",
           arguments: {
-            project_context: { project: "den", markerToken: TEST_MARKER },
+            project_context: { project: "den" },
           },
         },
       },
@@ -524,7 +532,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     const payload = JSON.parse(initJson.result.content[0].text) as {
       created: boolean;
       project: { slug: string };
-      projectContext: { project: string; markerToken: string };
+      projectContext: { project: string; markerToken?: string };
+      markerJson: { schemaVersion: number; project: string };
       mcpJson: { mcpServers: { cowork: { url: string } } };
       symlinkGuide: {
         canonicalSourceDir: string;
@@ -535,7 +544,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     };
     expect(payload.created).toBe(true);
     expect(payload.project.slug).toBe("new-app");
-    expect(payload.projectContext.markerToken).toBe(TEST_MARKER);
+    expect(payload.projectContext.project).toBe("new-app");
+    expect(payload.projectContext.markerToken).toBeUndefined();
+    expect(payload.markerJson).toEqual({ schemaVersion: 1, project: "new-app" });
     expect(payload.mcpJson.mcpServers.cowork.url).toContain("?project=new-app");
     expect((payload.mcpJson.mcpServers.cowork as { headers?: unknown }).headers).toBeUndefined();
     expect(payload.symlinkGuide.canonicalSourceDir).toBe(".agents/skills");

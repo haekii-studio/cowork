@@ -75,25 +75,23 @@ describe("identity 도메인 정책", () => {
     expect(pat.isUsableAt(now)).toBe(false);
   });
 
-  it("프로젝트 마커 토큰을 상수 시간 비교로 검증한다", () => {
+  it("프로젝트 슬러그·정보 수정 및 소프트 삭제 규칙을 검증한다", () => {
     const now = new Date("2026-12-17T00:00:00Z");
-    const marker = Project.generateMarkerToken();
     const project = Project.create({
       id: "00000000-0000-4000-8000-000000000010",
       slug: "sample-project",
       name: "Sample Project",
       repoSlug: "example-org/sample-project",
       ontologyProductKey: "product.sample-project",
-      markerToken: marker,
       visibility: "private",
       now,
     });
 
-    expect(project.matchesMarkerToken(marker)).toBe(true);
-    expect(project.matchesMarkerToken("proj_mk_wrong_value")).toBe(false);
-
-    project.rotateMarkerToken(now);
-    expect(project.matchesMarkerToken(marker)).toBe(false);
+    expect(project.slug).toBe("sample-project");
+    expect(project.isActive).toBe(true);
+    project.update({ name: "Renamed Project", visibility: "internal" }, now);
+    expect(project.name).toBe("Renamed Project");
+    expect(project.visibility).toBe("internal");
     project.softDelete(now);
     expect(project.isActive).toBe(false);
     expect(project.deletedAt).toEqual(now);

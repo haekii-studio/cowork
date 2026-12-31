@@ -140,8 +140,7 @@ export class IdentityFacadeImpl implements IdentityFacade {
   resolveAuthorizedProject(params: {
     principal: AuthPrincipal;
     projectSlug: string;
-    markerToken?: string;
-    requireMarkerVerification: boolean;
+    guardMode?: "project_query" | "marker_verified";
   }): Promise<ProjectAccessContext> {
     return this.projectService.resolveAuthorizedProject(params);
   }

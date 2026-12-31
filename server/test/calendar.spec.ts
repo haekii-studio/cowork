@@ -90,6 +90,7 @@ function makeOAuthContext(appSlug: string, scopes: OAuthAccessContext["scopes"])
     teamIds: [TEAM_DEV_ID],
     groups: [],
     scopes,
+    allowedProjectIds: null,
   };
 }
 

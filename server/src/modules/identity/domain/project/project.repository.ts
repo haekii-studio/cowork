@@ -11,6 +11,8 @@ export interface ProjectRepository {
   ): Promise<void>;
   hasMember(projectId: string, userId: string): Promise<boolean>;
   countMembers(projectId: string): Promise<number>;
+  listMemberProjectIds(userId: string): Promise<string[]>;
+  listProjectIdsWithMembers(): Promise<string[]>;
 }
 
 export const PROJECT_REPOSITORY_TOKEN = Symbol("PROJECT_REPOSITORY");

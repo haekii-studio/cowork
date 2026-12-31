@@ -284,7 +284,6 @@ describe("identity 애그리거트·리포지토리·서비스 public_id 및 UUI
       name: "Cowork",
       repoSlug: null,
       ontologyProductKey: null,
-      markerToken: "proj_mk_test",
       visibility: "private" as const,
       isActive: true,
       createdAt: NOW,
@@ -406,6 +405,8 @@ describe("identity 애그리거트·리포지토리·서비스 public_id 및 UUI
       addMember: async () => {},
       hasMember: async () => true,
       countMembers: async () => 1,
+      listMemberProjectIds: async () => [],
+      listProjectIdsWithMembers: async () => [],
     };
 
     const identityQuery: IdentityQuery = {
