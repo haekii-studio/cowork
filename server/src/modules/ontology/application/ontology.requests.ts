@@ -1,19 +1,11 @@
 import { z } from "zod";
 import { createZodDto } from "../../../shared/web/zod-validation";
 
-const namespaceSchema = z.enum(["infra", "secret", "product", "policy", "role", "glossary", "hr"]);
-const domainGroupSchema = z.enum([
-  "domains",
-  "accounts",
-  "secrets",
-  "products",
-  "policies",
-  "roles",
-  "glossary",
-  "hr",
-]);
+const namespaceSchema = z.string().trim().min(2).max(33);
+const domainGroupSchema = z.string().trim().min(2).max(49);
 const statusSchema = z.enum(["verified", "inferred", "needs-review"]);
 const validityFilterSchema = z.enum(["active", "scheduled", "expired", "all"]);
+const sourceChannelSchema = z.enum(["web", "mcp", "assistant", "system"]);
 const nullableIsoDateSchema = z.string().trim().max(40).nullable().optional();
 const booleanQuerySchema = z
   .union([z.boolean(), z.enum(["true", "false", "1", "0"])])
@@ -46,7 +38,7 @@ export class PinnedSummaryQuery extends createZodDto(
 export class ReviewCandidatesQuery extends createZodDto(
   z.object({
     asOf: z.string().trim().max(40).optional(),
-    expiringWithinDays: z.coerce.number().int().min(1).max(90).default(14),
+    expiringWithinDays: z.coerce.number().int().min(1).max(90).optional(),
   }),
 ) {}
 
@@ -68,6 +60,7 @@ export class CreateOntologyRequest extends createZodDto(
     validTo: nullableIsoDateSchema,
     attributes: z.record(z.string(), z.unknown()),
     reason: z.string().trim().max(500).optional(),
+    sourceChannel: sourceChannelSchema.optional(),
   }),
 ) {}
 
@@ -81,6 +74,7 @@ export class UpdateOntologyRequest extends createZodDto(
     validTo: nullableIsoDateSchema,
     attributes: z.record(z.string(), z.unknown()).optional(),
     reason: z.string().trim().max(500).optional(),
+    sourceChannel: sourceChannelSchema.optional(),
   }),
 ) {}
 
@@ -95,6 +89,7 @@ export class SupersedeOntologyRequest extends createZodDto(
     validTo: nullableIsoDateSchema,
     pinned: z.boolean().optional(),
     reason: z.string().trim().max(500).optional(),
+    sourceChannel: sourceChannelSchema.optional(),
   }),
 ) {}
 
@@ -102,19 +97,5 @@ export class RollbackOntologyRequest extends createZodDto(
   z.object({
     revisionNo: z.number().int().min(1),
     reason: z.string().trim().max(500).optional(),
-  }),
-) {}
-
-export class ImportYamlRequest extends createZodDto(
-  z.object({
-    files: z
-      .array(
-        z.object({
-          filename: z.string().trim().min(1).max(200),
-          content: z.string().min(1).max(1_000_000),
-        }),
-      )
-      .min(1)
-      .max(50),
   }),
 ) {}

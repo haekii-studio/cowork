@@ -1,7 +1,11 @@
 import type { CursorSlice } from "../../../shared/persistence/cursor";
 import type { ReviewEntityRecord } from "../domain/ontology-temporal.policy";
+import type { RelationEdgeDigest } from "../domain/schema/kb-constraint.policy";
 import type {
   ImpactNode,
+  KnowledgeProposalStatus,
+  KnowledgeProposalView,
+  KnowledgeSchemaView,
   OntologyEntityDetail,
   OntologyEntitySummary,
   OntologySearchParams,
@@ -23,6 +27,14 @@ export interface OntologyQuery {
     limit: number,
   ): Promise<{ items: PinnedKnowledgeIndexItem[]; totalPinnedCount: number }>;
   listAllActiveForReview(): Promise<ReviewEntityRecord[]>;
+  listAllActiveRelationDigests(): Promise<RelationEdgeDigest[]>;
+  getSchema(): Promise<KnowledgeSchemaView>;
+  listProposals(params?: {
+    status?: KnowledgeProposalStatus;
+    entityKey?: string;
+    limit?: number;
+  }): Promise<KnowledgeProposalView[]>;
+  findProposalViewById(id: string): Promise<KnowledgeProposalView | null>;
 }
 
 export const ONTOLOGY_QUERY_TOKEN = Symbol("ONTOLOGY_QUERY");

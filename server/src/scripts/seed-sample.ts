@@ -6,80 +6,87 @@ import { CreateCatalogItemRequest } from "../modules/catalog/application/item/ca
 import { CatalogItemService } from "../modules/catalog/application/item/catalog-item.service";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../modules/feed";
 import { FEED_QUERY, type FeedQuery } from "../modules/feed/application/feed.query";
-import { OntologyService } from "../modules/ontology/application/ontology.service";
+import { ONTOLOGY_FACADE_TOKEN, type CreateOntologyEntityInput, type OntologyFacade } from "../modules/ontology";
 
 /**
  * 오픈소스 데모·로컬 개발 확인용 가상 시드 데이터를 삽입합니다.
  * 사내 실제 기밀·도메인·키를 절대 포함하지 않습니다.
  */
-const SAMPLE_INFRA_YAML = `
-domains:
-  - id: infra.domain.example
-    domain: example.org
-    provider: Cloudflare
-    subdomain_rule: "<product>.example.org"
-    status: verified
-
-accounts:
-  - id: infra.email.ops
-    email: ops@example.org
-    purpose: 공용 인프라 알림 및 도메인 관리
-    status: verified
-
-secrets:
-  - id: secret.github-token
-    env: GITHUB_TOKEN
-    stored_in:
-      - 1Password / Engineering Vault
-    scope: 저장소 읽기 및 PR 자동화
-    status: verified
-`;
-
-const SAMPLE_ROLES_YAML = `
-roles:
-  - id: role.platform-owner
-    name: 플랫폼 오너
-    email_ref: infra.email.ops
-    approves:
-      - 레이어 1 온톨로지 verified 승인
-      - 승인 MCP 레지스트리 등록
-    status: verified
-`;
-
-const SAMPLE_POLICIES_YAML = `
-policies:
-  - id: policy.no-secrets-in-git
-    title: Git 저장소 및 온톨로지 실물 시크릿 금지
-    scope: all-repos
-    rule: 실제 API 키, 토큰, 비밀번호는 금고에만 보관하고 저장소와 온톨로지에는 환경변수 이름표만 기록합니다.
-    status: verified
-`;
-
-const SAMPLE_PRODUCTS_YAML = `
-products:
-  - id: product.sample-app
-    name: Sample App
-    repo: example-org/sample-app
-    visibility: public
-    site: https://app.example.org
-    hosting:
-      site: Docker Compose
-      dns: infra.domain.example
-    owner: role.platform-owner
-    policies:
-      - policy.no-secrets-in-git
-    status: verified
-`;
-
-const SAMPLE_GLOSSARY_YAML = `
-terms:
-  - id: glossary.layer-1
-    term: 레이어 1
-    meaning: 조직의 인프라, 시크릿 위치표, 제품, 정책, 역할, 용어집의 단일 진실 저장소입니다.
-    aliases:
-      - 온톨로지 DB
-    status: verified
-`;
+const SAMPLE_ONTOLOGY_ENTITIES: ReadonlyArray<Omit<CreateOntologyEntityInput, "actorId" | "directApply" | "sourceChannel">> = [
+  {
+    entityKey: "infra.domain.example",
+    domainGroup: "domains",
+    attributes: {
+      domain: "example.org",
+      provider: "Cloudflare",
+      subdomain_rule: "<product>.example.org",
+    },
+    status: "verified",
+  },
+  {
+    entityKey: "infra.email.ops",
+    domainGroup: "accounts",
+    attributes: {
+      email: "ops@example.org",
+      purpose: "공용 인프라 알림 및 도메인 관리",
+    },
+    status: "verified",
+  },
+  {
+    entityKey: "secret.github-token",
+    domainGroup: "secrets",
+    attributes: {
+      env: "GITHUB_TOKEN",
+      stored_in: ["1Password / Engineering Vault"],
+      scope: "저장소 읽기 및 PR 자동화",
+    },
+    status: "verified",
+  },
+  {
+    entityKey: "role.platform-owner",
+    domainGroup: "roles",
+    attributes: {
+      name: "플랫폼 오너",
+      email_ref: "infra.email.ops",
+      approves: ["지식베이스 verified 승인", "승인 MCP 레지스트리 등록"],
+    },
+    status: "verified",
+  },
+  {
+    entityKey: "policy.no-secrets-in-git",
+    domainGroup: "policies",
+    attributes: {
+      title: "Git 저장소 및 지식베이스 실물 시크릿 금지",
+      scope: "all-repos",
+      rule: "실제 API 키, 토큰, 비밀번호는 금고에만 보관하고 저장소와 지식베이스에는 환경변수 이름표만 기록합니다.",
+    },
+    status: "verified",
+  },
+  {
+    entityKey: "product.sample-app",
+    domainGroup: "products",
+    attributes: {
+      name: "Sample App",
+      repo: "example-org/sample-app",
+      visibility: "public",
+      site: "https://app.example.org",
+      hosting: { site: "Docker Compose", dns: "infra.domain.example" },
+      owner: "role.platform-owner",
+      policies: ["policy.no-secrets-in-git"],
+    },
+    status: "verified",
+  },
+  {
+    entityKey: "glossary.layer-1",
+    domainGroup: "glossary",
+    attributes: {
+      term: "레이어 1",
+      meaning: "조직의 인프라, 시크릿 위치표, 제품, 정책, 역할, 용어집의 단일 진실 저장소입니다.",
+      aliases: ["지식베이스", "온톨로지 DB"],
+    },
+    status: "verified",
+  },
+];
 
 async function main(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -89,23 +96,29 @@ async function main(): Promise<void> {
   );
 
   try {
-    const ontology = app.get(OntologyService);
+    const ontology = app.get<OntologyFacade>(ONTOLOGY_FACADE_TOKEN);
     const catalog = app.get(CatalogItemService);
     const feedFacade = app.get<FeedFacade>(FEED_FACADE_TOKEN);
     const feedQuery = app.get<FeedQuery>(FEED_QUERY);
 
-    const yamlResult = await ontology.importSeedYaml(
-      [
-        { filename: "map/infra.yaml", content: SAMPLE_INFRA_YAML },
-        { filename: "map/roles.yaml", content: SAMPLE_ROLES_YAML },
-        { filename: "map/policies.yaml", content: SAMPLE_POLICIES_YAML },
-        { filename: "map/products.yaml", content: SAMPLE_PRODUCTS_YAML },
-        { filename: "map/glossary.yaml", content: SAMPLE_GLOSSARY_YAML },
-      ],
-      null,
-    );
+    let created = 0;
+    let skipped = 0;
+    for (const item of SAMPLE_ONTOLOGY_ENTITIES) {
+      const existing = await ontology.getEntityByKey(item.entityKey);
+      if (existing) {
+        skipped++;
+        continue;
+      }
+      await ontology.createEntity({
+        ...item,
+        actorId: null,
+        directApply: true,
+        sourceChannel: "system",
+      });
+      created++;
+    }
     console.log(
-      `[cowork:seed:sample] 레이어 1 시드 완료 — 생성 ${yamlResult.created}건, 갱신 ${yamlResult.updated}건`,
+      `[cowork:seed:sample] 레이어 1 시드 완료 — 생성 ${created}건, 건너뜀 ${skipped}건`,
     );
 
     try {

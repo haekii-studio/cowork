@@ -33,7 +33,6 @@ import type {
 import {
   CreateOntologyRequest,
   GlobalRevisionsQuery,
-  ImportYamlRequest,
   PinnedSummaryQuery,
   ReviewCandidatesQuery,
   RollbackOntologyRequest,
@@ -46,7 +45,6 @@ import type {
   GlobalRevisionView,
   OntologyStatsView,
   RevisionView,
-  YamlImportView,
 } from "./ontology.views";
 
 @ApiTags("ontology")
@@ -214,6 +212,7 @@ export class OntologyController {
       validTo: body.validTo,
       pinned: body.pinned,
       reason: body.reason,
+      sourceChannel: body.sourceChannel ?? (principal.authType === "session" ? "web" : "mcp"),
       actorId: principal.userId,
       directApply: true,
     });
@@ -262,18 +261,6 @@ export class OntologyController {
     @Param("entityKey") entityKey: string,
   ): Promise<void> {
     await this.service.deleteEntity(entityKey, principal.userId);
-  }
-
-  @Post("import/yaml")
-  @HttpCode(200)
-  @RequirePermissions("knowledge.write")
-  @RequireScope("ontology:write")
-  @ApiOperation({ summary: "YAML 시드 일괄 임포트" })
-  importYaml(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @ValidatedBody(ImportYamlRequest) body: ImportYamlRequest,
-  ): Promise<YamlImportView> {
-    return this.service.importSeedYaml(body.files, principal.userId);
   }
 
   private static hasWritePermission(principal: AuthPrincipal): boolean {

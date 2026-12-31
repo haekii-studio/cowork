@@ -353,14 +353,8 @@ export const ontologyEntities = pgTable(
   {
     id: uuid("id").primaryKey(),
     entityKey: text("entity_key").notNull(),
-    namespace: text("namespace")
-      .notNull()
-      .$type<"infra" | "secret" | "product" | "policy" | "role" | "glossary" | "hr">(),
-    domainGroup: text("domain_group")
-      .notNull()
-      .$type<
-        "domains" | "accounts" | "secrets" | "products" | "policies" | "roles" | "glossary" | "hr"
-      >(),
+    namespace: text("namespace").notNull().$type<string>(),
+    domainGroup: text("domain_group").notNull().$type<string>(),
     title: text("title").notNull(),
     summary: text("summary").notNull().default(""),
     status: text("status")
@@ -374,6 +368,10 @@ export const ontologyEntities = pgTable(
     validFrom: timestamp("valid_from", { withTimezone: true }),
     validTo: timestamp("valid_to", { withTimezone: true }),
     pinned: boolean("pinned").notNull().default(false),
+    sourceChannel: text("source_channel")
+      .notNull()
+      .default("web")
+      .$type<"web" | "mcp" | "assistant" | "system">(),
     createdBy: uuid("created_by"),
     updatedBy: uuid("updated_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -448,9 +446,86 @@ export const ontologyRevisions = pgTable(
     actorId: uuid("actor_id"),
     approvedBy: uuid("approved_by"),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
+    sourceChannel: text("source_channel")
+      .notNull()
+      .default("web")
+      .$type<"web" | "mcp" | "assistant" | "system">(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("uq_ontology_revisions_entity_rev").on(t.entityId, t.revisionNo)],
+);
+
+export const kbEntityTypes = pgTable("kb_entity_types", {
+  slug: text("slug").primaryKey(),
+  namespace: text("namespace").notNull(),
+  label: text("label").notNull(),
+  keyPrefix: text("key_prefix").notNull(),
+  icon: text("icon").notNull().default("solar:document-text-linear"),
+  description: text("description").notNull().default(""),
+  isCore: boolean("is_core").notNull().default(false),
+  requiredFields: jsonb("required_fields").$type<string[]>().notNull().default([]),
+  optionalFields: jsonb("optional_fields").$type<string[]>().notNull().default([]),
+  defaultTemplate: jsonb("default_template").$type<Record<string, unknown>>().notNull().default({}),
+  invariantCode: text("invariant_code"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const kbRelationTypes = pgTable("kb_relation_types", {
+  key: text("key").primaryKey(),
+  label: text("label").notNull(),
+  inverseLabel: text("inverse_label").notNull(),
+  fromTypes: jsonb("from_types").$type<string[]>().notNull().default([]),
+  toTypes: jsonb("to_types").$type<string[]>().notNull().default([]),
+  description: text("description").notNull().default(""),
+  isCore: boolean("is_core").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const kbConstraints = pgTable("kb_constraints", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  label: text("label").notNull(),
+  targetType: text("target_type").notNull(),
+  ruleKind: text("rule_kind")
+    .notNull()
+    .$type<"no_raw_secret" | "required_relation" | "required_field" | "orphan_warning" | "expiring_soon">(),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
+  isLocked: boolean("is_locked").notNull().default(false),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const kbProposals = pgTable(
+  "kb_proposals",
+  {
+    id: uuid("id").primaryKey(),
+    entityKey: text("entity_key").notNull(),
+    domainGroup: text("domain_group").notNull(),
+    kind: text("kind").notNull().$type<"create" | "update" | "supersede">(),
+    status: text("status")
+      .notNull()
+      .default("pending")
+      .$type<"pending" | "approved" | "rejected">(),
+    beforeSnapshot: jsonb("before_snapshot").$type<Record<string, unknown> | null>(),
+    afterPatch: jsonb("after_patch").$type<Record<string, unknown>>().notNull().default({}),
+    reason: text("reason").notNull().default(""),
+    sourceChannel: text("source_channel")
+      .notNull()
+      .default("web")
+      .$type<"web" | "mcp" | "assistant" | "system">(),
+    proposedBy: uuid("proposed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewNote: text("review_note"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_kb_proposals_status_created").on(t.status, t.createdAt),
+    index("idx_kb_proposals_entity_status").on(t.entityKey, t.status),
+  ],
 );
 
 // ============================================================================
@@ -2189,6 +2264,10 @@ export const schema = {
   ontologyEntities,
   ontologyRelations,
   ontologyRevisions,
+  kbEntityTypes,
+  kbRelationTypes,
+  kbConstraints,
+  kbProposals,
   gitConnections,
   gitConnectionRepos,
   feedSources,

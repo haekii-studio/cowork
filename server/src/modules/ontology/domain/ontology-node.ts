@@ -1,5 +1,6 @@
 import type { EntityData } from "../../../shared/domain/entity-data";
 import type {
+  KnowledgeSourceChannel,
   OntologyDomainGroup,
   OntologyNamespace,
   OntologyStatus,
@@ -10,6 +11,7 @@ import {
   extractRelationsFromAttributes,
   inferNamespaceFromKey,
   validateOntologyAttributes,
+  type EntityTypeConstraintMeta,
   type ExtractedRelation,
 } from "./ontology-schema.policy";
 import { assertValidDateRange, isEntityValidAt } from "./ontology-temporal.policy";
@@ -28,6 +30,7 @@ export class OntologyNode {
   readonly validFrom!: Date | null;
   readonly validTo!: Date | null;
   readonly pinned!: boolean;
+  readonly sourceChannel!: KnowledgeSourceChannel;
   readonly createdBy!: string | null;
   readonly updatedBy!: string | null;
   readonly createdAt!: Date;
@@ -52,6 +55,8 @@ export class OntologyNode {
     validFrom?: Date | null;
     validTo?: Date | null;
     pinned?: boolean;
+    sourceChannel?: KnowledgeSourceChannel;
+    entityTypeMeta?: EntityTypeConstraintMeta | null;
     actorId: string | null;
     now: Date;
   }): OntologyNode {
@@ -60,6 +65,7 @@ export class OntologyNode {
       entityKey,
       domainGroup: params.domainGroup,
       attributes: params.attributes,
+      entityTypeMeta: params.entityTypeMeta,
     });
     const validFrom = params.validFrom ?? null;
     const validTo = params.validTo ?? null;
@@ -88,6 +94,7 @@ export class OntologyNode {
       validFrom,
       validTo,
       pinned: params.pinned ?? false,
+      sourceChannel: params.sourceChannel ?? "web",
       createdBy: params.actorId,
       updatedBy: params.actorId,
       createdAt: params.now,
@@ -105,8 +112,12 @@ export class OntologyNode {
     return isEntityValidAt(this.validFrom, this.validTo, asOf);
   }
 
-  extractRelations(): ExtractedRelation[] {
-    return extractRelationsFromAttributes(this.domainGroup, this.attributes as Record<string, unknown>);
+  extractRelations(allowedRelationTypes?: ReadonlySet<string>): ExtractedRelation[] {
+    return extractRelationsFromAttributes(
+      this.domainGroup,
+      this.attributes as Record<string, unknown>,
+      allowedRelationTypes,
+    );
   }
 
   update(params: {
@@ -117,6 +128,8 @@ export class OntologyNode {
     validFrom?: Date | null;
     validTo?: Date | null;
     pinned?: boolean;
+    sourceChannel?: KnowledgeSourceChannel;
+    entityTypeMeta?: EntityTypeConstraintMeta | null;
     actorId: string | null;
     now: Date;
   }): void {
@@ -126,6 +139,7 @@ export class OntologyNode {
       entityKey: this.entityKey,
       domainGroup: this.domainGroup,
       attributes: nextAttributes,
+      entityTypeMeta: params.entityTypeMeta,
     });
     const nextValidFrom = params.validFrom === undefined ? this.validFrom : params.validFrom;
     const nextValidTo = params.validTo === undefined ? this.validTo : params.validTo;
@@ -147,15 +161,17 @@ export class OntologyNode {
       validFrom: nextValidFrom,
       validTo: nextValidTo,
       pinned: params.pinned ?? this.pinned,
+      sourceChannel: params.sourceChannel ?? this.sourceChannel,
       currentRevisionNo: this.currentRevisionNo + 1,
       updatedBy: params.actorId,
       updatedAt: params.now,
     });
   }
 
-  softDelete(actorId: string | null, now: Date): void {
+  softDelete(actorId: string | null, now: Date, sourceChannel?: KnowledgeSourceChannel): void {
     this.assign({
       pinned: false,
+      sourceChannel: sourceChannel ?? this.sourceChannel,
       currentRevisionNo: this.currentRevisionNo + 1,
       updatedBy: actorId,
       updatedAt: now,

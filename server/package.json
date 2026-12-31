@@ -9,7 +9,6 @@
     "start": "node dist/main.js",
     "migrate": "tsx src/shared/persistence/migrate.ts",
     "seed:sample": "tsx src/scripts/seed-sample.ts",
-    "import:hq": "tsx src/scripts/import-hq-yaml.ts",
     "openapi:export": "tsx src/scripts/export-openapi.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",

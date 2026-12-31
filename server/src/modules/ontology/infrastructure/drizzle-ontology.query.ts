@@ -5,20 +5,29 @@ import { buildCursorSlice, decodeCursor, type CursorSlice } from "../../../share
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import { escapeLikePattern } from "../../../shared/persistence/escape-like";
 import {
+  kbConstraints,
+  kbEntityTypes,
+  kbProposals,
+  kbRelationTypes,
   ontologyEntities,
   ontologyRelations,
   ontologyRevisions,
+  users,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { OntologyQuery } from "../application/ontology.query";
 import type { GlobalRevisionView, OntologyStatsView, RevisionView } from "../application/ontology.views";
 import { parseIsoDateOrNull, type ReviewEntityRecord } from "../domain/ontology-temporal.policy";
+import type { RelationEdgeDigest } from "../domain/schema/kb-constraint.policy";
 import type {
   ImpactNode,
+  KnowledgeActorSummary,
+  KnowledgeProposalStatus,
+  KnowledgeProposalView,
+  KnowledgeSchemaView,
   OntologyDomainGroup,
   OntologyEntityDetail,
   OntologyEntitySummary,
-  OntologyNamespace,
   OntologyRelationEdge,
   OntologySearchParams,
   OntologyStatus,
@@ -30,6 +39,25 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   private static readonly SORT_KEY = "entity_key_asc";
 
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
+
+  private static mapActor(row: {
+    id: string | null;
+    displayName: string | null;
+    avatarUrl: string | null;
+    avatarStyle: "3d" | "2d" | "pixel" | null;
+    avatarMember: string | null;
+    avatarBgColor: string | null;
+  }): KnowledgeActorSummary | null {
+    if (!row.id || !row.displayName) return null;
+    return {
+      id: row.id,
+      displayName: row.displayName,
+      avatarUrl: row.avatarUrl,
+      avatarStyle: row.avatarStyle ?? "3d",
+      avatarMember: row.avatarMember,
+      avatarBgColor: row.avatarBgColor,
+    };
+  }
 
   async search(params: OntologySearchParams): Promise<CursorSlice<OntologyEntitySummary>> {
     const size = Math.min(Math.max(1, params.size ?? 25), 100);
@@ -101,6 +129,10 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       );
     }
 
+    // 작성자·수정자 프로필 표시를 위한 읽기 전용 users 테이블 LEFT JOIN (ADR-0024)
+    const creator = alias(users, "kb_creator");
+    const updater = alias(users, "kb_updater");
+
     const rows = await this.tx
       .current()
       .select({
@@ -115,9 +147,24 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         validFrom: ontologyEntities.validFrom,
         validTo: ontologyEntities.validTo,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
+        sourceChannel: ontologyEntities.sourceChannel,
         updatedAt: ontologyEntities.updatedAt,
+        creatorId: creator.id,
+        creatorName: creator.displayName,
+        creatorAvatarUrl: creator.avatarUrl,
+        creatorAvatarStyle: creator.avatarStyle,
+        creatorAvatarMember: creator.avatarMember,
+        creatorAvatarBgColor: creator.avatarBgColor,
+        updaterId: updater.id,
+        updaterName: updater.displayName,
+        updaterAvatarUrl: updater.avatarUrl,
+        updaterAvatarStyle: updater.avatarStyle,
+        updaterAvatarMember: updater.avatarMember,
+        updaterAvatarBgColor: updater.avatarBgColor,
       })
       .from(ontologyEntities)
+      .leftJoin(creator, eq(ontologyEntities.createdBy, creator.id))
+      .leftJoin(updater, eq(ontologyEntities.updatedBy, updater.id))
       .where(and(...conditions))
       .orderBy(asc(ontologyEntities.entityKey), asc(ontologyEntities.id))
       .limit(size + 1);
@@ -134,6 +181,23 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       validFrom: row.validFrom?.toISOString() ?? null,
       validTo: row.validTo?.toISOString() ?? null,
       currentRevisionNo: row.currentRevisionNo,
+      sourceChannel: row.sourceChannel,
+      createdBy: DrizzleOntologyQuery.mapActor({
+        id: row.creatorId,
+        displayName: row.creatorName,
+        avatarUrl: row.creatorAvatarUrl,
+        avatarStyle: row.creatorAvatarStyle,
+        avatarMember: row.creatorAvatarMember,
+        avatarBgColor: row.creatorAvatarBgColor,
+      }),
+      updatedBy: DrizzleOntologyQuery.mapActor({
+        id: row.updaterId,
+        displayName: row.updaterName,
+        avatarUrl: row.updaterAvatarUrl,
+        avatarStyle: row.updaterAvatarStyle,
+        avatarMember: row.updaterAvatarMember,
+        avatarBgColor: row.updaterAvatarBgColor,
+      }),
       updatedAt: row.updatedAt.toISOString(),
     }));
 
@@ -144,10 +208,43 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   }
 
   async findDetailByKey(entityKey: string): Promise<OntologyEntityDetail | null> {
+    const creator = alias(users, "kb_detail_creator");
+    const updater = alias(users, "kb_detail_updater");
+
     const rows = await this.tx
       .current()
-      .select()
+      .select({
+        id: ontologyEntities.id,
+        entityKey: ontologyEntities.entityKey,
+        namespace: ontologyEntities.namespace,
+        domainGroup: ontologyEntities.domainGroup,
+        title: ontologyEntities.title,
+        summary: ontologyEntities.summary,
+        status: ontologyEntities.status,
+        pinned: ontologyEntities.pinned,
+        validFrom: ontologyEntities.validFrom,
+        validTo: ontologyEntities.validTo,
+        attributes: ontologyEntities.attributes,
+        currentRevisionNo: ontologyEntities.currentRevisionNo,
+        sourceChannel: ontologyEntities.sourceChannel,
+        createdAt: ontologyEntities.createdAt,
+        updatedAt: ontologyEntities.updatedAt,
+        creatorId: creator.id,
+        creatorName: creator.displayName,
+        creatorAvatarUrl: creator.avatarUrl,
+        creatorAvatarStyle: creator.avatarStyle,
+        creatorAvatarMember: creator.avatarMember,
+        creatorAvatarBgColor: creator.avatarBgColor,
+        updaterId: updater.id,
+        updaterName: updater.displayName,
+        updaterAvatarUrl: updater.avatarUrl,
+        updaterAvatarStyle: updater.avatarStyle,
+        updaterAvatarMember: updater.avatarMember,
+        updaterAvatarBgColor: updater.avatarBgColor,
+      })
       .from(ontologyEntities)
+      .leftJoin(creator, eq(ontologyEntities.createdBy, creator.id))
+      .leftJoin(updater, eq(ontologyEntities.updatedBy, updater.id))
       .where(and(eq(ontologyEntities.entityKey, entityKey.trim()), isNull(ontologyEntities.deletedAt)))
       .limit(1);
 
@@ -213,6 +310,23 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       validTo: row.validTo?.toISOString() ?? null,
       attributes: row.attributes,
       currentRevisionNo: row.currentRevisionNo,
+      sourceChannel: row.sourceChannel,
+      createdBy: DrizzleOntologyQuery.mapActor({
+        id: row.creatorId,
+        displayName: row.creatorName,
+        avatarUrl: row.creatorAvatarUrl,
+        avatarStyle: row.creatorAvatarStyle,
+        avatarMember: row.creatorAvatarMember,
+        avatarBgColor: row.creatorAvatarBgColor,
+      }),
+      updatedBy: DrizzleOntologyQuery.mapActor({
+        id: row.updaterId,
+        displayName: row.updaterName,
+        avatarUrl: row.updaterAvatarUrl,
+        avatarStyle: row.updaterAvatarStyle,
+        avatarMember: row.updaterAvatarMember,
+        avatarBgColor: row.updaterAvatarBgColor,
+      }),
       outgoingRelations: outgoingRows as OntologyRelationEdge[],
       incomingRelations: incomingRows as OntologyRelationEdge[],
       createdAt: row.createdAt.toISOString(),
@@ -225,6 +339,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   ): Promise<Map<string, OntologyEntitySummary>> {
     const unique = [...new Set(keys.filter((k) => k.length > 0))];
     if (unique.length === 0) return new Map();
+
+    const creator = alias(users, "kb_sum_creator");
+    const updater = alias(users, "kb_sum_updater");
 
     const rows = await this.tx
       .current()
@@ -240,17 +357,57 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         validFrom: ontologyEntities.validFrom,
         validTo: ontologyEntities.validTo,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
+        sourceChannel: ontologyEntities.sourceChannel,
         updatedAt: ontologyEntities.updatedAt,
+        creatorId: creator.id,
+        creatorName: creator.displayName,
+        creatorAvatarUrl: creator.avatarUrl,
+        creatorAvatarStyle: creator.avatarStyle,
+        creatorAvatarMember: creator.avatarMember,
+        creatorAvatarBgColor: creator.avatarBgColor,
+        updaterId: updater.id,
+        updaterName: updater.displayName,
+        updaterAvatarUrl: updater.avatarUrl,
+        updaterAvatarStyle: updater.avatarStyle,
+        updaterAvatarMember: updater.avatarMember,
+        updaterAvatarBgColor: updater.avatarBgColor,
       })
       .from(ontologyEntities)
+      .leftJoin(creator, eq(ontologyEntities.createdBy, creator.id))
+      .leftJoin(updater, eq(ontologyEntities.updatedBy, updater.id))
       .where(and(inArray(ontologyEntities.entityKey, unique), isNull(ontologyEntities.deletedAt)));
 
     const map = new Map<string, OntologyEntitySummary>();
     for (const row of rows) {
       map.set(row.entityKey, {
-        ...row,
+        id: row.id,
+        entityKey: row.entityKey,
+        namespace: row.namespace,
+        domainGroup: row.domainGroup,
+        title: row.title,
+        summary: row.summary,
+        status: row.status,
+        pinned: row.pinned,
         validFrom: row.validFrom?.toISOString() ?? null,
         validTo: row.validTo?.toISOString() ?? null,
+        currentRevisionNo: row.currentRevisionNo,
+        sourceChannel: row.sourceChannel,
+        createdBy: DrizzleOntologyQuery.mapActor({
+          id: row.creatorId,
+          displayName: row.creatorName,
+          avatarUrl: row.creatorAvatarUrl,
+          avatarStyle: row.creatorAvatarStyle,
+          avatarMember: row.creatorAvatarMember,
+          avatarBgColor: row.creatorAvatarBgColor,
+        }),
+        updatedBy: DrizzleOntologyQuery.mapActor({
+          id: row.updaterId,
+          displayName: row.updaterName,
+          avatarUrl: row.updaterAvatarUrl,
+          avatarStyle: row.updaterAvatarStyle,
+          avatarMember: row.updaterAvatarMember,
+          avatarBgColor: row.updaterAvatarBgColor,
+        }),
         updatedAt: row.updatedAt.toISOString(),
       });
     }
@@ -258,30 +415,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   }
 
   async listRevisions(entityId: string): Promise<RevisionView[]> {
-    const rows = await this.tx
-      .current()
-      .select()
-      .from(ontologyRevisions)
-      .where(eq(ontologyRevisions.entityId, entityId))
-      .orderBy(desc(ontologyRevisions.revisionNo));
+    const actorUser = alias(users, "kb_rev_actor");
+    const approverUser = alias(users, "kb_rev_approver");
 
-    return rows.map((row) => ({
-      id: row.id,
-      revisionNo: row.revisionNo,
-      changeType: row.changeType,
-      statusSnapshot: row.statusSnapshot,
-      attributesSnapshot: row.attributesSnapshot,
-      diffSummary: row.diffSummary,
-      reason: row.reason,
-      actorId: row.actorId,
-      approvedBy: row.approvedBy,
-      approvedAt: row.approvedAt?.toISOString() ?? null,
-      createdAt: row.createdAt.toISOString(),
-    }));
-  }
-
-  async listGlobalRevisions(limit: number): Promise<GlobalRevisionView[]> {
-    const bounded = Math.min(Math.max(1, limit), 100);
     const rows = await this.tx
       .current()
       .select({
@@ -295,14 +431,100 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         actorId: ontologyRevisions.actorId,
         approvedBy: ontologyRevisions.approvedBy,
         approvedAt: ontologyRevisions.approvedAt,
+        sourceChannel: ontologyRevisions.sourceChannel,
+        createdAt: ontologyRevisions.createdAt,
+        actorUserId: actorUser.id,
+        actorName: actorUser.displayName,
+        actorAvatarUrl: actorUser.avatarUrl,
+        actorAvatarStyle: actorUser.avatarStyle,
+        actorAvatarMember: actorUser.avatarMember,
+        actorAvatarBgColor: actorUser.avatarBgColor,
+        approverUserId: approverUser.id,
+        approverName: approverUser.displayName,
+        approverAvatarUrl: approverUser.avatarUrl,
+        approverAvatarStyle: approverUser.avatarStyle,
+        approverAvatarMember: approverUser.avatarMember,
+        approverAvatarBgColor: approverUser.avatarBgColor,
+      })
+      .from(ontologyRevisions)
+      .leftJoin(actorUser, eq(ontologyRevisions.actorId, actorUser.id))
+      .leftJoin(approverUser, eq(ontologyRevisions.approvedBy, approverUser.id))
+      .where(eq(ontologyRevisions.entityId, entityId))
+      .orderBy(desc(ontologyRevisions.revisionNo));
+
+    return rows.map((row) => ({
+      id: row.id,
+      revisionNo: row.revisionNo,
+      changeType: row.changeType,
+      statusSnapshot: row.statusSnapshot,
+      attributesSnapshot: row.attributesSnapshot,
+      diffSummary: row.diffSummary,
+      reason: row.reason,
+      actorId: row.actorId,
+      actor: DrizzleOntologyQuery.mapActor({
+        id: row.actorUserId,
+        displayName: row.actorName,
+        avatarUrl: row.actorAvatarUrl,
+        avatarStyle: row.actorAvatarStyle,
+        avatarMember: row.actorAvatarMember,
+        avatarBgColor: row.actorAvatarBgColor,
+      }),
+      approvedBy: row.approvedBy,
+      approver: DrizzleOntologyQuery.mapActor({
+        id: row.approverUserId,
+        displayName: row.approverName,
+        avatarUrl: row.approverAvatarUrl,
+        avatarStyle: row.approverAvatarStyle,
+        avatarMember: row.approverAvatarMember,
+        avatarBgColor: row.approverAvatarBgColor,
+      }),
+      approvedAt: row.approvedAt?.toISOString() ?? null,
+      sourceChannel: row.sourceChannel,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async listGlobalRevisions(limit: number): Promise<GlobalRevisionView[]> {
+    const bounded = Math.min(Math.max(1, limit), 100);
+    const actorUser = alias(users, "kb_grev_actor");
+    const approverUser = alias(users, "kb_grev_approver");
+
+    const rows = await this.tx
+      .current()
+      .select({
+        id: ontologyRevisions.id,
+        revisionNo: ontologyRevisions.revisionNo,
+        changeType: ontologyRevisions.changeType,
+        statusSnapshot: ontologyRevisions.statusSnapshot,
+        attributesSnapshot: ontologyRevisions.attributesSnapshot,
+        diffSummary: ontologyRevisions.diffSummary,
+        reason: ontologyRevisions.reason,
+        actorId: ontologyRevisions.actorId,
+        approvedBy: ontologyRevisions.approvedBy,
+        approvedAt: ontologyRevisions.approvedAt,
+        sourceChannel: ontologyRevisions.sourceChannel,
         createdAt: ontologyRevisions.createdAt,
         entityKey: ontologyEntities.entityKey,
         entityTitle: ontologyEntities.title,
         domainGroup: ontologyEntities.domainGroup,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
+        actorUserId: actorUser.id,
+        actorName: actorUser.displayName,
+        actorAvatarUrl: actorUser.avatarUrl,
+        actorAvatarStyle: actorUser.avatarStyle,
+        actorAvatarMember: actorUser.avatarMember,
+        actorAvatarBgColor: actorUser.avatarBgColor,
+        approverUserId: approverUser.id,
+        approverName: approverUser.displayName,
+        approverAvatarUrl: approverUser.avatarUrl,
+        approverAvatarStyle: approverUser.avatarStyle,
+        approverAvatarMember: approverUser.avatarMember,
+        approverAvatarBgColor: approverUser.avatarBgColor,
       })
       .from(ontologyRevisions)
       .innerJoin(ontologyEntities, eq(ontologyRevisions.entityId, ontologyEntities.id))
+      .leftJoin(actorUser, eq(ontologyRevisions.actorId, actorUser.id))
+      .leftJoin(approverUser, eq(ontologyRevisions.approvedBy, approverUser.id))
       .orderBy(desc(ontologyRevisions.createdAt), desc(ontologyRevisions.revisionNo))
       .limit(bounded);
 
@@ -315,8 +537,25 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       diffSummary: row.diffSummary,
       reason: row.reason,
       actorId: row.actorId,
+      actor: DrizzleOntologyQuery.mapActor({
+        id: row.actorUserId,
+        displayName: row.actorName,
+        avatarUrl: row.actorAvatarUrl,
+        avatarStyle: row.actorAvatarStyle,
+        avatarMember: row.actorAvatarMember,
+        avatarBgColor: row.actorAvatarBgColor,
+      }),
       approvedBy: row.approvedBy,
+      approver: DrizzleOntologyQuery.mapActor({
+        id: row.approverUserId,
+        displayName: row.approverName,
+        avatarUrl: row.approverAvatarUrl,
+        avatarStyle: row.approverAvatarStyle,
+        avatarMember: row.approverAvatarMember,
+        avatarBgColor: row.approverAvatarBgColor,
+      }),
       approvedAt: row.approvedAt?.toISOString() ?? null,
+      sourceChannel: row.sourceChannel,
       createdAt: row.createdAt.toISOString(),
       entityKey: row.entityKey,
       entityTitle: row.entityTitle,
@@ -326,8 +565,8 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   }
 
   /**
-   * PostgreSQL WITH RECURSIVE로 특정 엔티티를 직·간접적으로 참조하는 모든 상위 레이어 1 엔티티를 탐색합니다.
-   * visited_ids 배열로 순환 참조 무한 루프를 차단합니다.
+   * PostgreSQL WITH RECURSIVE로 특정 엔티티를 직·간접적으로 참조하는 모든 상위 엔티티를 탐색하고
+   * kb_relation_types의 한글 라벨을 함께 반환합니다.
    */
   async findImpactNodes(rootEntityId: string, maxDepth: number): Promise<ImpactNode[]> {
     const result = await this.tx.current().execute<{
@@ -337,6 +576,7 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       status: OntologyStatus;
       depth: number;
       via_relation_type: string;
+      relation_label: string;
       via_source_field: string;
       path_keys: string[];
     }>(sql`
@@ -375,10 +615,12 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         e.status,
         t.depth,
         t.via_relation_type,
+        COALESCE(rt.label, t.via_relation_type) AS relation_label,
         t.via_source_field,
         t.path_keys
       FROM impact_tree t
       INNER JOIN ontology_entities e ON e.id = t.entity_id AND e.deleted_at IS NULL
+      LEFT JOIN kb_relation_types rt ON rt.key = t.via_relation_type
       ORDER BY e.id, t.depth ASC
     `);
 
@@ -390,6 +632,7 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         status: row.status,
         depth: Number(row.depth),
         viaRelationType: row.via_relation_type,
+        relationLabel: row.relation_label || row.via_relation_type,
         viaSourceField: row.via_source_field,
         path: row.path_keys,
       }))
@@ -461,6 +704,9 @@ export class DrizzleOntologyQuery implements OntologyQuery {
   }
 
   async listAllByNamespace(namespace: string, asOf: Date): Promise<OntologyEntitySummary[]> {
+    const creator = alias(users, "kb_ns_creator");
+    const updater = alias(users, "kb_ns_updater");
+
     const rows = await this.tx
       .current()
       .select({
@@ -475,12 +721,27 @@ export class DrizzleOntologyQuery implements OntologyQuery {
         validFrom: ontologyEntities.validFrom,
         validTo: ontologyEntities.validTo,
         currentRevisionNo: ontologyEntities.currentRevisionNo,
+        sourceChannel: ontologyEntities.sourceChannel,
         updatedAt: ontologyEntities.updatedAt,
+        creatorId: creator.id,
+        creatorName: creator.displayName,
+        creatorAvatarUrl: creator.avatarUrl,
+        creatorAvatarStyle: creator.avatarStyle,
+        creatorAvatarMember: creator.avatarMember,
+        creatorAvatarBgColor: creator.avatarBgColor,
+        updaterId: updater.id,
+        updaterName: updater.displayName,
+        updaterAvatarUrl: updater.avatarUrl,
+        updaterAvatarStyle: updater.avatarStyle,
+        updaterAvatarMember: updater.avatarMember,
+        updaterAvatarBgColor: updater.avatarBgColor,
       })
       .from(ontologyEntities)
+      .leftJoin(creator, eq(ontologyEntities.createdBy, creator.id))
+      .leftJoin(updater, eq(ontologyEntities.updatedBy, updater.id))
       .where(
         and(
-          eq(ontologyEntities.namespace, namespace as OntologyNamespace),
+          eq(ontologyEntities.namespace, namespace),
           isNull(ontologyEntities.deletedAt),
           or(isNull(ontologyEntities.validFrom), lte(ontologyEntities.validFrom, asOf))!,
           or(isNull(ontologyEntities.validTo), gte(ontologyEntities.validTo, asOf))!,
@@ -489,9 +750,34 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       .orderBy(asc(ontologyEntities.entityKey));
 
     return rows.map((row) => ({
-      ...row,
+      id: row.id,
+      entityKey: row.entityKey,
+      namespace: row.namespace,
+      domainGroup: row.domainGroup,
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      pinned: row.pinned,
       validFrom: row.validFrom?.toISOString() ?? null,
       validTo: row.validTo?.toISOString() ?? null,
+      currentRevisionNo: row.currentRevisionNo,
+      sourceChannel: row.sourceChannel,
+      createdBy: DrizzleOntologyQuery.mapActor({
+        id: row.creatorId,
+        displayName: row.creatorName,
+        avatarUrl: row.creatorAvatarUrl,
+        avatarStyle: row.creatorAvatarStyle,
+        avatarMember: row.creatorAvatarMember,
+        avatarBgColor: row.creatorAvatarBgColor,
+      }),
+      updatedBy: DrizzleOntologyQuery.mapActor({
+        id: row.updaterId,
+        displayName: row.updaterName,
+        avatarUrl: row.updaterAvatarUrl,
+        avatarStyle: row.updaterAvatarStyle,
+        avatarMember: row.updaterAvatarMember,
+        avatarBgColor: row.updaterAvatarBgColor,
+      }),
       updatedAt: row.updatedAt.toISOString(),
     }));
   }
@@ -593,5 +879,245 @@ export class DrizzleOntologyQuery implements OntologyQuery {
       .orderBy(asc(ontologyEntities.domainGroup), asc(ontologyEntities.entityKey));
 
     return rows;
+  }
+
+  async listAllActiveRelationDigests(): Promise<RelationEdgeDigest[]> {
+    const fromE = alias(ontologyEntities, "rev_rel_from");
+    const toE = alias(ontologyEntities, "rev_rel_to");
+
+    const rows = await this.tx
+      .current()
+      .select({
+        fromEntityKey: fromE.entityKey,
+        toEntityKey: toE.entityKey,
+        relationType: ontologyRelations.relationType,
+      })
+      .from(ontologyRelations)
+      .innerJoin(fromE, eq(ontologyRelations.fromEntityId, fromE.id))
+      .innerJoin(toE, eq(ontologyRelations.toEntityId, toE.id))
+      .where(and(isNull(fromE.deletedAt), isNull(toE.deletedAt)));
+
+    return rows;
+  }
+
+  async getSchema(): Promise<KnowledgeSchemaView> {
+    const [entityTypeRows, relationTypeRows, constraintRows] = await Promise.all([
+      this.tx
+        .current()
+        .select()
+        .from(kbEntityTypes)
+        .orderBy(desc(kbEntityTypes.isCore), asc(kbEntityTypes.slug)),
+      this.tx
+        .current()
+        .select()
+        .from(kbRelationTypes)
+        .orderBy(desc(kbRelationTypes.isCore), asc(kbRelationTypes.key)),
+      this.tx
+        .current()
+        .select()
+        .from(kbConstraints)
+        .orderBy(desc(kbConstraints.isLocked), asc(kbConstraints.code)),
+    ]);
+
+    return {
+      entityTypes: entityTypeRows.map((row) => ({
+        slug: row.slug,
+        namespace: row.namespace,
+        label: row.label,
+        keyPrefix: row.keyPrefix,
+        icon: row.icon,
+        description: row.description,
+        isCore: row.isCore,
+        requiredFields: row.requiredFields,
+        optionalFields: row.optionalFields,
+        defaultTemplate: row.defaultTemplate,
+        invariantCode: row.invariantCode,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      relationTypes: relationTypeRows.map((row) => ({
+        key: row.key,
+        label: row.label,
+        inverseLabel: row.inverseLabel,
+        fromTypes: row.fromTypes,
+        toTypes: row.toTypes,
+        description: row.description,
+        isCore: row.isCore,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      constraints: constraintRows.map((row) => ({
+        id: row.id,
+        code: row.code,
+        label: row.label,
+        targetType: row.targetType,
+        ruleKind: row.ruleKind,
+        config: row.config,
+        isLocked: row.isLocked,
+        enabled: row.enabled,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+    };
+  }
+
+  async listProposals(params?: {
+    status?: KnowledgeProposalStatus;
+    entityKey?: string;
+    limit?: number;
+  }): Promise<KnowledgeProposalView[]> {
+    const bounded = Math.min(Math.max(1, params?.limit ?? 50), 200);
+    const conditions = [];
+    if (params?.status) {
+      conditions.push(eq(kbProposals.status, params.status));
+    }
+    if (params?.entityKey?.trim()) {
+      conditions.push(eq(kbProposals.entityKey, params.entityKey.trim()));
+    }
+
+    const proposer = alias(users, "kb_prop_proposer");
+    const reviewer = alias(users, "kb_prop_reviewer");
+
+    const rows = await this.tx
+      .current()
+      .select({
+        id: kbProposals.id,
+        entityKey: kbProposals.entityKey,
+        domainGroup: kbProposals.domainGroup,
+        kind: kbProposals.kind,
+        status: kbProposals.status,
+        beforeSnapshot: kbProposals.beforeSnapshot,
+        afterPatch: kbProposals.afterPatch,
+        reason: kbProposals.reason,
+        sourceChannel: kbProposals.sourceChannel,
+        reviewNote: kbProposals.reviewNote,
+        reviewedAt: kbProposals.reviewedAt,
+        createdAt: kbProposals.createdAt,
+        updatedAt: kbProposals.updatedAt,
+        proposerId: proposer.id,
+        proposerName: proposer.displayName,
+        proposerAvatarUrl: proposer.avatarUrl,
+        proposerAvatarStyle: proposer.avatarStyle,
+        proposerAvatarMember: proposer.avatarMember,
+        proposerAvatarBgColor: proposer.avatarBgColor,
+        reviewerId: reviewer.id,
+        reviewerName: reviewer.displayName,
+        reviewerAvatarUrl: reviewer.avatarUrl,
+        reviewerAvatarStyle: reviewer.avatarStyle,
+        reviewerAvatarMember: reviewer.avatarMember,
+        reviewerAvatarBgColor: reviewer.avatarBgColor,
+      })
+      .from(kbProposals)
+      .leftJoin(proposer, eq(kbProposals.proposedBy, proposer.id))
+      .leftJoin(reviewer, eq(kbProposals.reviewedBy, reviewer.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(kbProposals.createdAt))
+      .limit(bounded);
+
+    return rows.map((row) => ({
+      id: row.id,
+      entityKey: row.entityKey,
+      domainGroup: row.domainGroup,
+      kind: row.kind,
+      status: row.status,
+      beforeSnapshot: row.beforeSnapshot,
+      afterPatch: row.afterPatch,
+      reason: row.reason,
+      sourceChannel: row.sourceChannel,
+      proposedBy: DrizzleOntologyQuery.mapActor({
+        id: row.proposerId,
+        displayName: row.proposerName,
+        avatarUrl: row.proposerAvatarUrl,
+        avatarStyle: row.proposerAvatarStyle,
+        avatarMember: row.proposerAvatarMember,
+        avatarBgColor: row.proposerAvatarBgColor,
+      }),
+      reviewedBy: DrizzleOntologyQuery.mapActor({
+        id: row.reviewerId,
+        displayName: row.reviewerName,
+        avatarUrl: row.reviewerAvatarUrl,
+        avatarStyle: row.reviewerAvatarStyle,
+        avatarMember: row.reviewerAvatarMember,
+        avatarBgColor: row.reviewerAvatarBgColor,
+      }),
+      reviewNote: row.reviewNote,
+      reviewedAt: row.reviewedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+
+  async findProposalViewById(id: string): Promise<KnowledgeProposalView | null> {
+    const proposer = alias(users, "kb_prop_one_proposer");
+    const reviewer = alias(users, "kb_prop_one_reviewer");
+
+    const rows = await this.tx
+      .current()
+      .select({
+        id: kbProposals.id,
+        entityKey: kbProposals.entityKey,
+        domainGroup: kbProposals.domainGroup,
+        kind: kbProposals.kind,
+        status: kbProposals.status,
+        beforeSnapshot: kbProposals.beforeSnapshot,
+        afterPatch: kbProposals.afterPatch,
+        reason: kbProposals.reason,
+        sourceChannel: kbProposals.sourceChannel,
+        reviewNote: kbProposals.reviewNote,
+        reviewedAt: kbProposals.reviewedAt,
+        createdAt: kbProposals.createdAt,
+        updatedAt: kbProposals.updatedAt,
+        proposerId: proposer.id,
+        proposerName: proposer.displayName,
+        proposerAvatarUrl: proposer.avatarUrl,
+        proposerAvatarStyle: proposer.avatarStyle,
+        proposerAvatarMember: proposer.avatarMember,
+        proposerAvatarBgColor: proposer.avatarBgColor,
+        reviewerId: reviewer.id,
+        reviewerName: reviewer.displayName,
+        reviewerAvatarUrl: reviewer.avatarUrl,
+        reviewerAvatarStyle: reviewer.avatarStyle,
+        reviewerAvatarMember: reviewer.avatarMember,
+        reviewerAvatarBgColor: reviewer.avatarBgColor,
+      })
+      .from(kbProposals)
+      .leftJoin(proposer, eq(kbProposals.proposedBy, proposer.id))
+      .leftJoin(reviewer, eq(kbProposals.reviewedBy, reviewer.id))
+      .where(eq(kbProposals.id, id))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      entityKey: row.entityKey,
+      domainGroup: row.domainGroup,
+      kind: row.kind,
+      status: row.status,
+      beforeSnapshot: row.beforeSnapshot,
+      afterPatch: row.afterPatch,
+      reason: row.reason,
+      sourceChannel: row.sourceChannel,
+      proposedBy: DrizzleOntologyQuery.mapActor({
+        id: row.proposerId,
+        displayName: row.proposerName,
+        avatarUrl: row.proposerAvatarUrl,
+        avatarStyle: row.proposerAvatarStyle,
+        avatarMember: row.proposerAvatarMember,
+        avatarBgColor: row.proposerAvatarBgColor,
+      }),
+      reviewedBy: DrizzleOntologyQuery.mapActor({
+        id: row.reviewerId,
+        displayName: row.reviewerName,
+        avatarUrl: row.reviewerAvatarUrl,
+        avatarStyle: row.reviewerAvatarStyle,
+        avatarMember: row.reviewerAvatarMember,
+        avatarBgColor: row.reviewerAvatarBgColor,
+      }),
+      reviewNote: row.reviewNote,
+      reviewedAt: row.reviewedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
   }
 }

@@ -1,4 +1,4 @@
-import type { OntologyStatus } from "../ontology.facade";
+import type { KnowledgeSourceChannel, OntologyStatus } from "../ontology.facade";
 import type { OntologyNode } from "./ontology-node";
 
 export interface RevisionInsertInput {
@@ -20,6 +20,7 @@ export interface RevisionInsertInput {
   actorId: string | null;
   approvedBy: string | null;
   approvedAt: Date | null;
+  sourceChannel?: KnowledgeSourceChannel;
   createdAt: Date;
 }
 

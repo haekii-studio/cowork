@@ -6,9 +6,18 @@ import type {
   OntologyStatus,
 } from "../ontology.facade";
 
-const LAYER1_KEY_REGEX = /^(infra|secret|product|policy|role|glossary|hr)\.[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+const LAYER1_KEY_REGEX = /^[a-z][a-z0-9-]*\.[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+const RELATION_TYPE_REGEX = /^[a-z][a-z0-9_]{1,63}$/;
 const ENV_VAR_REGEX = /^[A-Z][A-Z0-9_]+$/;
 const REPO_SLUG_REGEX = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
+
+const FORBIDDEN_SECRET_FIELDS = [
+  "value",
+  "secretValue",
+  "plainValue",
+  "rawToken",
+  "password",
+] as const;
 
 export interface ExtractedRelation {
   toEntityKey: string;
@@ -16,7 +25,17 @@ export interface ExtractedRelation {
   sourceField: string;
 }
 
-const NAMESPACE_FOR_GROUP: Record<OntologyDomainGroup, OntologyNamespace> = {
+export interface EntityTypeConstraintMeta {
+  slug: string;
+  namespace: string;
+  keyPrefix: string;
+  requiredFields: ReadonlyArray<string>;
+  invariantCode: string | null;
+}
+
+const NAMESPACE_FOR_CORE_GROUP: Record<string, OntologyNamespace> = {
+  hosts: "infra",
+  services: "service",
   domains: "infra",
   accounts: "infra",
   secrets: "secret",
@@ -25,15 +44,16 @@ const NAMESPACE_FOR_GROUP: Record<OntologyDomainGroup, OntologyNamespace> = {
   roles: "role",
   glossary: "glossary",
   hr: "hr",
+  vendors: "vendor",
 };
 
 export function inferNamespaceFromKey(entityKey: string): OntologyNamespace {
-  const match = LAYER1_KEY_REGEX.exec(entityKey);
+  const match = /^([a-z][a-z0-9-]*)\.[a-z0-9-]+(\.[a-z0-9-]+)*$/.exec(entityKey);
   if (!match || !match[1]) {
-    throw new DomainRuleViolation(`레이어 1 ID 형식이 올바르지 않습니다: '${entityKey}'`, [
+    throw new DomainRuleViolation(`지식베이스 ID 형식이 올바르지 않습니다: '${entityKey}'`, [
       {
         field: "entityKey",
-        message: "infra|secret|product|policy|role|glossary|hr.<slug> 형식이어야 합니다.",
+        message: "<namespace>.<slug> 형식(영문 소문자·숫자·하이픈)이어야 합니다.",
       },
     ]);
   }
@@ -44,21 +64,28 @@ export function validateOntologyAttributes(params: {
   entityKey: string;
   domainGroup: OntologyDomainGroup;
   attributes: Record<string, unknown>;
+  entityTypeMeta?: EntityTypeConstraintMeta | null;
 }): void {
   const namespace = inferNamespaceFromKey(params.entityKey);
-  const expectedNs = NAMESPACE_FOR_GROUP[params.domainGroup];
-  if (namespace !== expectedNs) {
+  const expectedNs = params.entityTypeMeta?.namespace ?? NAMESPACE_FOR_CORE_GROUP[params.domainGroup];
+  if (expectedNs && namespace !== expectedNs) {
     throw new DomainRuleViolation(
-      `도메인 그룹 '${params.domainGroup}'은(는) '${expectedNs}.*' 네임스페이스여야 합니다.`,
+      `유형 '${params.domainGroup}'은(는) '${expectedNs}.*' 네임스페이스여야 합니다.`,
       [{ field: "entityKey", message: `'${expectedNs}.'로 시작하는 ID를 사용하세요.` }],
     );
   }
+  if (params.entityTypeMeta?.keyPrefix && !params.entityKey.startsWith(params.entityTypeMeta.keyPrefix)) {
+    throw new DomainRuleViolation(
+      `유형 '${params.domainGroup}'의 ID는 '${params.entityTypeMeta.keyPrefix}' 접두어로 시작해야 합니다.`,
+      [{ field: "entityKey", message: `'${params.entityTypeMeta.keyPrefix}<slug>' 형식을 사용하세요.` }],
+    );
+  }
 
-  // 시크릿 실물 유출 차단 스캔
+  // 시크릿 실물 유출 차단 스캔은 커스텀 설정과 무관하게 항상 강제합니다.
   const secretFindings = scanSecretsInValue(params.attributes);
   if (secretFindings.length > 0) {
     throw new DomainRuleViolation(
-      "온톨로지 속성에 실제 시크릿 값으로 의심되는 문자열이 포함되어 저장을 차단했습니다.",
+      "지식베이스 속성에 실제 시크릿 값으로 의심되는 문자열이 포함되어 저장을 차단했습니다.",
       secretFindings.map((f) => ({ field: "attributes", message: f.message })),
     );
   }
@@ -66,7 +93,70 @@ export function validateOntologyAttributes(params: {
   const attrs = params.attributes;
   const errors: Array<{ field: string; message: string }> = [];
 
+  const enforceNoRawSecret =
+    params.domainGroup === "secrets" ||
+    params.entityTypeMeta?.invariantCode === "secret_no_raw_value";
+
+  if (enforceNoRawSecret) {
+    for (const forbidden of FORBIDDEN_SECRET_FIELDS) {
+      if (forbidden in attrs) {
+        errors.push({
+          field: `attributes.${forbidden}`,
+          message: "실제 시크릿 값 필드는 구조적으로 저장할 수 없습니다.",
+        });
+      }
+    }
+  }
+
+  // 명시적 1급 관계 배열(attributes.relations) 형식 검증
+  if (attrs.relations !== undefined) {
+    if (!Array.isArray(attrs.relations)) {
+      errors.push({
+        field: "attributes.relations",
+        message: "관계 목록(relations)은 { relationType, toEntityKey } 배열이어야 합니다.",
+      });
+    } else {
+      for (const item of attrs.relations) {
+        if (!item || typeof item !== "object") {
+          errors.push({
+            field: "attributes.relations",
+            message: "관계 항목은 객체여야 합니다.",
+          });
+          continue;
+        }
+        const entry = item as Record<string, unknown>;
+        if (typeof entry.relationType !== "string" || !RELATION_TYPE_REGEX.test(entry.relationType)) {
+          errors.push({
+            field: "attributes.relations",
+            message: `관계 유형 키 형식이 올바르지 않습니다: '${String(entry.relationType ?? "")}'`,
+          });
+        }
+        if (typeof entry.toEntityKey !== "string" || !LAYER1_KEY_REGEX.test(entry.toEntityKey)) {
+          errors.push({
+            field: "attributes.relations",
+            message: `관계 대상 ID 형식이 올바르지 않습니다: '${String(entry.toEntityKey ?? "")}'`,
+          });
+        }
+      }
+    }
+  }
+
   switch (params.domainGroup) {
+    case "hosts": {
+      if (!params.entityKey.startsWith("infra.host.")) {
+        errors.push({ field: "entityKey", message: "서버 ID는 'infra.host.<slug>' 형식이어야 합니다." });
+      }
+      if (typeof attrs.hostname !== "string" || attrs.hostname.trim().length === 0) {
+        errors.push({ field: "attributes.hostname", message: "호스트명(hostname)이 필요합니다." });
+      }
+      break;
+    }
+    case "services": {
+      if (typeof attrs.name !== "string" || attrs.name.trim().length === 0) {
+        errors.push({ field: "attributes.name", message: "서비스 이름(name)이 필요합니다." });
+      }
+      break;
+    }
     case "domains": {
       if (!params.entityKey.startsWith("infra.domain.")) {
         errors.push({ field: "entityKey", message: "도메인 ID는 'infra.domain.<slug>' 형식이어야 합니다." });
@@ -97,14 +187,6 @@ export function validateOntologyAttributes(params: {
         !attrs.stored_in.every((v) => typeof v === "string" && v.trim().length > 0)
       ) {
         errors.push({ field: "attributes.stored_in", message: "시크릿 보관 금고 위치 목록(stored_in)이 필요합니다." });
-      }
-      for (const forbidden of ["value", "secretValue", "plainValue", "rawToken", "password"]) {
-        if (forbidden in attrs) {
-          errors.push({
-            field: `attributes.${forbidden}`,
-            message: "실제 시크릿 값 필드는 구조적으로 저장할 수 없습니다.",
-          });
-        }
       }
       break;
     }
@@ -148,13 +230,32 @@ export function validateOntologyAttributes(params: {
       break;
     }
     case "hr": {
-      // HR 네임스페이스는 유연한 확장 구조 허용
+      break;
+    }
+    default: {
+      // 동적 TBox 유형의 필수 필드 검증
+      if (params.entityTypeMeta) {
+        for (const field of params.entityTypeMeta.requiredFields) {
+          const val = attrs[field];
+          const isEmpty =
+            val === undefined ||
+            val === null ||
+            (typeof val === "string" && val.trim().length === 0) ||
+            (Array.isArray(val) && val.length === 0);
+          if (isEmpty) {
+            errors.push({
+              field: `attributes.${field}`,
+              message: `'${params.domainGroup}' 유형의 필수 속성 '${field}' 값이 필요합니다.`,
+            });
+          }
+        }
+      }
       break;
     }
   }
 
   if (errors.length > 0) {
-    throw new DomainRuleViolation("온톨로지 도메인 스키마 검증에 실패했습니다.", errors);
+    throw new DomainRuleViolation("지식베이스 도메인 스키마 검증에 실패했습니다.", errors);
   }
 }
 
@@ -167,7 +268,9 @@ export function deriveTitleAndSummary(
 ): { title: string; summary: string } {
   let title = explicitTitle?.trim() || "";
   if (!title) {
-    if (domainGroup === "domains") title = String(attributes.domain ?? entityKey);
+    if (domainGroup === "hosts") title = String(attributes.hostname ?? attributes.name ?? entityKey);
+    else if (domainGroup === "services") title = String(attributes.name ?? entityKey);
+    else if (domainGroup === "domains") title = String(attributes.domain ?? entityKey);
     else if (domainGroup === "accounts")
       title = String(attributes.email ?? attributes.org ?? entityKey);
     else if (domainGroup === "secrets") title = String(attributes.env ?? entityKey);
@@ -175,7 +278,7 @@ export function deriveTitleAndSummary(
     else if (domainGroup === "policies") title = String(attributes.title ?? entityKey);
     else if (domainGroup === "roles") title = String(attributes.name ?? entityKey);
     else if (domainGroup === "glossary") title = String(attributes.term ?? entityKey);
-    else title = String(attributes.title ?? attributes.name ?? entityKey);
+    else title = String(attributes.title ?? attributes.name ?? attributes.term ?? entityKey);
   }
 
   let summary = explicitSummary?.trim() || "";
@@ -187,6 +290,7 @@ export function deriveTitleAndSummary(
       attributes.scope ??
       attributes.note ??
       attributes.repo ??
+      attributes.runtime ??
       attributes.provider ??
       "";
     summary = String(candidate).trim().slice(0, 300);
@@ -198,12 +302,16 @@ export function deriveTitleAndSummary(
 export function extractRelationsFromAttributes(
   domainGroup: OntologyDomainGroup,
   attributes: Record<string, unknown>,
+  allowedRelationTypes?: ReadonlySet<string>,
 ): ExtractedRelation[] {
   const relations: ExtractedRelation[] = [];
   const seen = new Set<string>();
 
   const push = (toEntityKey: unknown, relationType: string, sourceField: string) => {
     if (typeof toEntityKey !== "string" || !LAYER1_KEY_REGEX.test(toEntityKey)) return;
+    if (allowedRelationTypes && allowedRelationTypes.size > 0 && !allowedRelationTypes.has(relationType)) {
+      return;
+    }
     const dedupe = `${toEntityKey}|${relationType}|${sourceField}`;
     if (seen.has(dedupe)) return;
     seen.add(dedupe);
@@ -221,6 +329,38 @@ export function extractRelationsFromAttributes(
         push(policyId, "governed_by_policy", "policies");
       }
     }
+    if (Array.isArray(attributes.secrets)) {
+      for (const secretId of attributes.secrets) {
+        push(secretId, "authenticates_with", "secrets");
+      }
+    }
+    push(attributes.host, "hosted_on", "host");
+    if (Array.isArray(attributes.depends_on)) {
+      for (const target of attributes.depends_on) {
+        push(target, "depends_on", "depends_on");
+      }
+    }
+  }
+
+  if (domainGroup === "services") {
+    push(attributes.host, "hosted_on", "host");
+    push(attributes.owner, "owned_by", "owner");
+    push(attributes.dns ?? attributes.domain, "exposes_domain", "dns");
+    if (Array.isArray(attributes.secrets)) {
+      for (const secretId of attributes.secrets) {
+        push(secretId, "authenticates_with", "secrets");
+      }
+    }
+    if (Array.isArray(attributes.policies)) {
+      for (const policyId of attributes.policies) {
+        push(policyId, "governed_by_policy", "policies");
+      }
+    }
+    if (Array.isArray(attributes.depends_on)) {
+      for (const target of attributes.depends_on) {
+        push(target, "depends_on", "depends_on");
+      }
+    }
   }
 
   if (domainGroup === "roles") {
@@ -230,6 +370,33 @@ export function extractRelationsFromAttributes(
   if (Array.isArray(attributes.refs)) {
     for (const refId of attributes.refs) {
       push(refId, "references", "refs");
+    }
+  }
+
+  // 1급 명시 관계 배열: attributes.relations = [{ relationType, toEntityKey }]
+  if (Array.isArray(attributes.relations)) {
+    for (const item of attributes.relations) {
+      if (!item || typeof item !== "object") continue;
+      const entry = item as Record<string, unknown>;
+      if (typeof entry.relationType !== "string" || !RELATION_TYPE_REGEX.test(entry.relationType)) {
+        continue;
+      }
+      if (
+        allowedRelationTypes &&
+        allowedRelationTypes.size > 0 &&
+        !allowedRelationTypes.has(entry.relationType)
+      ) {
+        throw new DomainRuleViolation(
+          `등록되지 않은 관계 유형입니다: '${entry.relationType}'`,
+          [
+            {
+              field: "attributes.relations",
+              message: "유형 · 규칙 탭의 관계 사전에 등록된 관계 키를 사용하세요.",
+            },
+          ],
+        );
+      }
+      push(entry.toEntityKey, entry.relationType, "relations");
     }
   }
 
