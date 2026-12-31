@@ -50,7 +50,7 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         footer={
           isAdmin && pendingReviewCount > 0 ? (
             <Button
-              render={<Link to="/ontology" />}
+              render={<Link to="/knowledge" />}
               variant="plain"
               size="xs"
               end={<Icon name="arrow-right" size={13} />}
@@ -111,12 +111,12 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
         }
         footer={
           <Button
-            render={<Link to="/ontology" />}
+            render={<Link to="/knowledge" />}
             variant="plain"
             size="xs"
             end={<Icon name="arrow-right" size={13} />}
           >
-            지식 허브 전체 보기
+            지식베이스 전체 보기
           </Button>
         }
       >
@@ -126,8 +126,8 @@ export function FeedSideRail({ isAdmin }: FeedSideRailProps) {
               <div key={item.id} className="cowork-row-between">
                 <div style={{ minWidth: 0 }}>
                   <Link
-                    to="/ontology/$entityKey"
-                    params={{ entityKey: item.entityKey }}
+                    to="/knowledge"
+                    search={{ key: item.entityKey }}
                     style={{
                       color: "var(--hkui-sys-color-text-link)",
                       fontWeight: 600,

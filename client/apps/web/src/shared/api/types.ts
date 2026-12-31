@@ -110,6 +110,10 @@ export type OntologyDomainGroup =
   | "roles"
   | "glossary"
   | "hr";
+/** TBox 동적 커스텀 유형을 허용하는 확장 슬러그 타입입니다. */
+export type KnowledgeNamespace = OntologyNamespace | (string & {});
+export type KnowledgeDomainGroup = OntologyDomainGroup | (string & {});
+export type KnowledgeSourceChannel = "web" | "mcp" | "assistant" | "system";
 export type OntologyStatus = "verified" | "inferred" | "needs-review";
 export type CatalogItemType = "guide" | "skill" | "mcp" | "bundle" | "app";
 export type CatalogRuntime = "workspace" | "assistant" | "universal";
@@ -360,11 +364,20 @@ export interface OntologyStatsView {
   byNamespace: Record<string, number>;
 }
 
+export interface KnowledgeActorSummary {
+  id: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  avatarStyle?: AvatarArtStyle | string | null;
+  avatarMember?: string | null;
+  avatarBgColor?: string | null;
+}
+
 export interface OntologyEntitySummary {
   id: string;
   entityKey: string;
-  namespace: OntologyNamespace;
-  domainGroup: OntologyDomainGroup;
+  namespace: KnowledgeNamespace;
+  domainGroup: KnowledgeDomainGroup;
   title: string;
   summary: string;
   status: OntologyStatus;
@@ -372,15 +385,19 @@ export interface OntologyEntitySummary {
   validFrom?: string | null;
   validTo?: string | null;
   currentRevisionNo: number;
+  sourceChannel?: KnowledgeSourceChannel;
+  createdBy?: KnowledgeActorSummary | null;
+  updatedBy?: KnowledgeActorSummary | null;
   updatedAt: string;
 }
 
 export interface OntologyRelationEdge {
   fromEntityKey: string;
-  fromDomainGroup: OntologyDomainGroup;
+  fromDomainGroup: KnowledgeDomainGroup;
   toEntityKey: string;
-  toDomainGroup: OntologyDomainGroup;
+  toDomainGroup: KnowledgeDomainGroup;
   relationType: string;
+  relationLabel?: string;
   sourceField: string;
 }
 
@@ -399,8 +416,11 @@ export interface RevisionView {
   attributesSnapshot: Record<string, unknown>;
   diffSummary: string | null;
   reason: string | null;
+  sourceChannel?: KnowledgeSourceChannel;
   actorId: string | null;
+  actor?: KnowledgeActorSummary | null;
   approvedBy: string | null;
+  approver?: KnowledgeActorSummary | null;
   approvedAt: string | null;
   createdAt: string;
 }
@@ -408,15 +428,15 @@ export interface RevisionView {
 export interface GlobalRevisionView extends RevisionView {
   entityKey: string;
   entityTitle: string;
-  domainGroup: OntologyDomainGroup;
+  domainGroup: KnowledgeDomainGroup;
   currentRevisionNo: number;
 }
 
 export interface PinnedKnowledgeIndexItem {
   entityKey: string;
   title: string;
-  domainGroup: OntologyDomainGroup;
-  namespace: OntologyNamespace;
+  domainGroup: KnowledgeDomainGroup;
+  namespace: KnowledgeNamespace;
   status: OntologyStatus;
   validFrom: string | null;
   validTo: string | null;
@@ -431,8 +451,13 @@ export interface PinnedKnowledgeSummary {
   truncated: boolean;
 }
 
+export type KnowledgeViolationKind =
+  | "missing_required_relation"
+  | "missing_required_field"
+  | "orphan_secret";
+
 export interface KnowledgeReviewCandidate {
-  kind: "duplicate" | "conflict" | "expiring_soon";
+  kind: "duplicate" | "conflict" | "expiring_soon" | KnowledgeViolationKind;
   severity: "info" | "warning";
   entityKeys: string[];
   title: string;
@@ -446,6 +471,7 @@ export interface KnowledgeReviewReport {
   duplicates: KnowledgeReviewCandidate[];
   conflicts: KnowledgeReviewCandidate[];
   expiringSoon: KnowledgeReviewCandidate[];
+  constraintViolations: KnowledgeReviewCandidate[];
   totalCount: number;
 }
 
@@ -455,29 +481,23 @@ export interface SupersedeEntityResult {
   createdEntity: OntologyEntityDetail;
 }
 
+export interface ImpactNode {
+  entityKey: string;
+  title: string;
+  domainGroup: KnowledgeDomainGroup;
+  status: OntologyStatus;
+  depth: number;
+  viaRelationType: string;
+  relationLabel?: string;
+  viaSourceField: string;
+  path: string[];
+}
+
 export interface ImpactReport {
   rootEntityKey: string;
   rootTitle: string;
-  directEntities: Array<{
-    entityKey: string;
-    title: string;
-    domainGroup: OntologyDomainGroup;
-    status: OntologyStatus;
-    depth: number;
-    viaRelationType: string;
-    viaSourceField: string;
-    path: string[];
-  }>;
-  transitiveEntities: Array<{
-    entityKey: string;
-    title: string;
-    domainGroup: OntologyDomainGroup;
-    status: OntologyStatus;
-    depth: number;
-    viaRelationType: string;
-    viaSourceField: string;
-    path: string[];
-  }>;
+  directEntities: ImpactNode[];
+  transitiveEntities: ImpactNode[];
   impactedAssets: Array<{
     assetType: "guide" | "skill" | "mcp" | "bundle" | "app" | "feed_source";
     canonicalKey: string;
@@ -488,11 +508,86 @@ export interface ImpactReport {
   }>;
 }
 
-export interface YamlImportResult {
-  created: number;
-  updated: number;
-  warnings: string[];
-  entityKeys: string[];
+export interface KnowledgeEntityTypeView {
+  slug: string;
+  namespace: string;
+  label: string;
+  keyPrefix: string;
+  icon: string;
+  description: string;
+  isCore: boolean;
+  requiredFields: string[];
+  optionalFields: string[];
+  defaultTemplate: Record<string, unknown>;
+  invariantCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KnowledgeRelationTypeView {
+  key: string;
+  label: string;
+  inverseLabel: string;
+  fromTypes: string[];
+  toTypes: string[];
+  description: string;
+  isCore: boolean;
+  createdAt: string;
+}
+
+export type KnowledgeConstraintRuleKind =
+  | "no_raw_secret"
+  | "required_relation"
+  | "required_field"
+  | "orphan_warning"
+  | "expiring_soon";
+
+export interface KnowledgeConstraintView {
+  id: string;
+  code: string;
+  label: string;
+  targetType: string;
+  ruleKind: KnowledgeConstraintRuleKind;
+  config: Record<string, unknown>;
+  isLocked: boolean;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KnowledgeSchemaView {
+  entityTypes: KnowledgeEntityTypeView[];
+  relationTypes: KnowledgeRelationTypeView[];
+  constraints: KnowledgeConstraintView[];
+}
+
+export type KnowledgeProposalKind = "create" | "update" | "supersede";
+export type KnowledgeProposalStatus = "pending" | "approved" | "rejected";
+
+export interface KnowledgeProposalView {
+  id: string;
+  entityKey: string;
+  domainGroup: KnowledgeDomainGroup;
+  kind: KnowledgeProposalKind;
+  status: KnowledgeProposalStatus;
+  beforeSnapshot: Record<string, unknown> | null;
+  afterPatch: Record<string, unknown>;
+  reason: string;
+  sourceChannel: KnowledgeSourceChannel;
+  proposedBy: KnowledgeActorSummary | null;
+  reviewedBy: KnowledgeActorSummary | null;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApproveProposalResult {
+  proposal: KnowledgeProposalView;
+  mode: "apply" | "supersede";
+  entity: OntologyEntityDetail;
+  supersededEntityKey?: string;
+  supersededValidTo?: string;
 }
 
 export interface CatalogItemSummary {

@@ -34,13 +34,14 @@ const ATTRIBUTE_LABELS: Record<string, string> = {
   notes: "비고",
 };
 
-const ENTITY_KEY_RE = /^(?:infra|secret|product|policy|role|glossary|hr)\.[a-z0-9.-]+$/;
+/** 스키마 미지정 시 사용하는 기본 식별자(prefix.name) 패턴입니다. */
+const DEFAULT_ENTITY_KEY_RE = /^[a-z][a-z0-9_-]*\.[a-z0-9._-]+$/;
 
 function labelForKey(key: string): string {
   return ATTRIBUTE_LABELS[key] ?? key;
 }
 
-function renderValue(value: unknown) {
+function renderValue(value: unknown, entityKeyRegex: RegExp) {
   if (value === null || value === undefined || value === "") {
     return <span className="cowork-muted">-</span>;
   }
@@ -52,9 +53,9 @@ function renderValue(value: unknown) {
     );
   }
   if (typeof value === "string") {
-    if (ENTITY_KEY_RE.test(value)) {
+    if (entityKeyRegex.test(value)) {
       return (
-        <Link to="/ontology/$entityKey" params={{ entityKey: value }} className="cowork-feed-entity-chip">
+        <Link to="/knowledge" search={{ key: value }} className="cowork-feed-entity-chip">
           <Icon name="layers" variant="duotone" size={12} />
           <span className="cowork-mono">{value}</span>
         </Link>
@@ -75,12 +76,12 @@ function renderValue(value: unknown) {
         <div className="cowork-feed-chips">
           {value.map((item, idx) => {
             const text = String(item);
-            if (ENTITY_KEY_RE.test(text)) {
+            if (entityKeyRegex.test(text)) {
               return (
                 <Link
                   key={`${text}-${idx}`}
-                  to="/ontology/$entityKey"
-                  params={{ entityKey: text }}
+                  to="/knowledge"
+                  search={{ key: text }}
                   className="cowork-feed-entity-chip"
                 >
                   <Icon name="layers" variant="duotone" size={12} />
@@ -103,15 +104,17 @@ function renderValue(value: unknown) {
 }
 
 /**
- * 온톨로지 속성(JSONB)을 비개발자도 읽기 쉬운 항목 목록으로 렌더링하고,
+ * 지식베이스 속성(JSONB)을 비개발자도 읽기 쉬운 항목 목록으로 렌더링하고,
  * 필요 시 하단에서 원본 JSON을 접어 볼 수 있습니다.
  */
 export function StructuredAttributesView({
   attributes,
   excludeKeys = [],
+  entityKeyRegex = DEFAULT_ENTITY_KEY_RE,
 }: {
   attributes: Record<string, unknown>;
   excludeKeys?: readonly string[];
+  entityKeyRegex?: RegExp;
 }) {
   const excluded = new Set(excludeKeys);
   const entries = Object.entries(attributes).filter(([key]) => !excluded.has(key));
@@ -128,7 +131,7 @@ export function StructuredAttributesView({
                 <span>{labelForKey(key)}</span>
                 {ATTRIBUTE_LABELS[key] ? <span className="cowork-mono cowork-muted">{key}</span> : null}
               </dt>
-              <dd className="cowork-attr-val">{renderValue(value)}</dd>
+              <dd className="cowork-attr-val">{renderValue(value, entityKeyRegex)}</dd>
             </div>
           ))}
         </dl>
@@ -148,10 +151,11 @@ interface StructuredAttributesEditorProps {
   jsonText: string;
   onJsonChange: (nextJson: string) => void;
   rows?: number;
+  entityKeyRegex?: RegExp;
 }
 
 /**
- * 폼 편집(기본)과 JSON 직접 편집(보조)을 전환하는 온톨로지 속성 편집기.
+ * 폼 편집(기본)과 JSON 직접 편집(보조)을 전환하는 지식베이스 속성 편집기.
  * 단순 문자열·목록·불리언 필드를 코드 없이 수정할 수 있습니다.
  */
 export function StructuredAttributesEditor({

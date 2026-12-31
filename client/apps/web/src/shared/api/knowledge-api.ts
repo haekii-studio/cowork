@@ -1,5 +1,6 @@
 import { apiRequest, buildQueryString } from "./http";
 import type {
+  ApproveProposalResult,
   CatalogItemDetail,
   CatalogItemSummary,
   CatalogItemType,
@@ -22,11 +23,20 @@ import type {
   GlobalRevisionView,
   ImpactReport,
   IncomingSkillFileInput,
+  KnowledgeConstraintRuleKind,
+  KnowledgeConstraintView,
+  KnowledgeDomainGroup,
+  KnowledgeEntityTypeView,
+  KnowledgeNamespace,
+  KnowledgeProposalKind,
+  KnowledgeProposalStatus,
+  KnowledgeProposalView,
+  KnowledgeRelationTypeView,
   KnowledgeReviewReport,
-  OntologyDomainGroup,
+  KnowledgeSchemaView,
+  KnowledgeSourceChannel,
   OntologyEntityDetail,
   OntologyEntitySummary,
-  OntologyNamespace,
   OntologyStatsView,
   OntologyStatus,
   OntologyValidityFilter,
@@ -36,7 +46,6 @@ import type {
   SupersedeEntityResult,
   SyncFeedResult,
   UploadedMediaView,
-  YamlImportResult,
 } from "./types";
 
 /** 지식베이스 · 카탈로그 · 피드 API 묶음입니다. */
@@ -55,8 +64,8 @@ export const ontologyApi = {
     apiRequest<GlobalRevisionView[]>(`/api/v1/ontology/revisions${buildQueryString({ limit })}`),
   list: (params: {
     q?: string;
-    namespace?: OntologyNamespace;
-    domainGroup?: OntologyDomainGroup;
+    namespace?: KnowledgeNamespace;
+    domainGroup?: KnowledgeDomainGroup;
     status?: OntologyStatus;
     pinned?: boolean;
     asOf?: string;
@@ -80,7 +89,7 @@ export const ontologyApi = {
     apiRequest<OntologyEntityDetail>(`/api/v1/ontology/entities/${encodeURIComponent(entityKey)}`),
   create: (payload: {
     entityKey: string;
-    domainGroup: OntologyDomainGroup;
+    domainGroup: KnowledgeDomainGroup;
     title?: string;
     summary?: string;
     status?: OntologyStatus;
@@ -89,6 +98,7 @@ export const ontologyApi = {
     validTo?: string | null;
     attributes: Record<string, unknown>;
     reason?: string;
+    sourceChannel?: KnowledgeSourceChannel;
   }) =>
     apiRequest<OntologyEntityDetail>("/api/v1/ontology/entities", {
       method: "POST",
@@ -105,6 +115,7 @@ export const ontologyApi = {
       validTo?: string | null;
       attributes?: Record<string, unknown>;
       reason?: string;
+      sourceChannel?: KnowledgeSourceChannel;
     },
   ) =>
     apiRequest<OntologyEntityDetail>(
@@ -123,7 +134,7 @@ export const ontologyApi = {
     entityKey: string,
     payload: {
       newEntityKey: string;
-      domainGroup?: OntologyDomainGroup;
+      domainGroup?: KnowledgeDomainGroup;
       title?: string;
       summary?: string;
       attributes: Record<string, unknown>;
@@ -131,6 +142,7 @@ export const ontologyApi = {
       validTo?: string | null;
       pinned?: boolean;
       reason?: string;
+      sourceChannel?: KnowledgeSourceChannel;
     },
   ) =>
     apiRequest<SupersedeEntityResult>(
@@ -160,11 +172,128 @@ export const ontologyApi = {
     apiRequest<void>(`/api/v1/ontology/entities/${encodeURIComponent(entityKey)}`, {
       method: "DELETE",
     }),
-  importYaml: (files: Array<{ filename: string; content: string }>) =>
-    apiRequest<YamlImportResult>("/api/v1/ontology/import/yaml", {
+  /** TBox 동적 스키마 조회 · 관리 (ADR-0024) */
+  schema: () => apiRequest<KnowledgeSchemaView>("/api/v1/ontology/schema"),
+  createEntityType: (payload: {
+    slug: string;
+    namespace: string;
+    label: string;
+    keyPrefix: string;
+    icon?: string;
+    description?: string;
+    requiredFields?: string[];
+    optionalFields?: string[];
+    defaultTemplate?: Record<string, unknown>;
+    invariantCode?: string | null;
+  }) =>
+    apiRequest<KnowledgeEntityTypeView>("/api/v1/ontology/schema/entity-types", {
       method: "POST",
-      body: JSON.stringify({ files }),
+      body: JSON.stringify(payload),
     }),
+  updateEntityType: (
+    slug: string,
+    payload: {
+      label?: string;
+      icon?: string;
+      description?: string;
+      requiredFields?: string[];
+      optionalFields?: string[];
+      defaultTemplate?: Record<string, unknown>;
+    },
+  ) =>
+    apiRequest<KnowledgeEntityTypeView>(
+      `/api/v1/ontology/schema/entity-types/${encodeURIComponent(slug)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    ),
+  deleteEntityType: (slug: string) =>
+    apiRequest<void>(`/api/v1/ontology/schema/entity-types/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+    }),
+  createRelationType: (payload: {
+    key: string;
+    label: string;
+    inverseLabel: string;
+    fromTypes?: string[];
+    toTypes?: string[];
+    description?: string;
+  }) =>
+    apiRequest<KnowledgeRelationTypeView>("/api/v1/ontology/schema/relation-types", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteRelationType: (key: string) =>
+    apiRequest<void>(`/api/v1/ontology/schema/relation-types/${encodeURIComponent(key)}`, {
+      method: "DELETE",
+    }),
+  createConstraint: (payload: {
+    code: string;
+    label: string;
+    targetType: string;
+    ruleKind: KnowledgeConstraintRuleKind;
+    config?: Record<string, unknown>;
+    enabled?: boolean;
+  }) =>
+    apiRequest<KnowledgeConstraintView>("/api/v1/ontology/schema/constraints", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateConstraint: (
+    id: string,
+    payload: {
+      label?: string;
+      enabled?: boolean;
+      config?: Record<string, unknown>;
+    },
+  ) =>
+    apiRequest<KnowledgeConstraintView>(
+      `/api/v1/ontology/schema/constraints/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    ),
+  /** 원본 비파괴 변경 제안 큐 (ADR-0024) */
+  listProposals: (params?: { status?: KnowledgeProposalStatus; entityKey?: string; limit?: number }) =>
+    apiRequest<KnowledgeProposalView[]>(
+      `/api/v1/ontology/proposals${buildQueryString(params ?? {})}`,
+    ),
+  createProposal: (payload: {
+    entityKey: string;
+    domainGroup: KnowledgeDomainGroup;
+    kind: KnowledgeProposalKind;
+    afterPatch: Record<string, unknown>;
+    reason?: string;
+    sourceChannel?: KnowledgeSourceChannel;
+  }) =>
+    apiRequest<KnowledgeProposalView>("/api/v1/ontology/proposals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  approveProposal: (
+    id: string,
+    payload?: {
+      mode?: "apply" | "supersede";
+      reviewNote?: string;
+    },
+  ) =>
+    apiRequest<ApproveProposalResult>(
+      `/api/v1/ontology/proposals/${encodeURIComponent(id)}/approve`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload ?? { mode: "apply" }),
+      },
+    ),
+  rejectProposal: (id: string, payload?: { reviewNote?: string }) =>
+    apiRequest<KnowledgeProposalView>(
+      `/api/v1/ontology/proposals/${encodeURIComponent(id)}/reject`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload ?? {}),
+      },
+    ),
 };
 
 export const catalogApi = {
