@@ -346,17 +346,82 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       save: async () => undefined,
     };
 
-    const proposeChangeSpy = vi.fn().mockResolvedValue({
-      entityKey: "product.sample-app",
-      revisionNo: 2,
-      status: "needs-review",
+    const searchEntitiesSpy = vi.fn().mockResolvedValue({ items: [], nextCursor: null });
+    const getPinnedSummarySpy = vi.fn().mockResolvedValue({
+      asOf: now.toISOString(),
+      markdown: "[TBox] 유형 2개 · 관계 1개 · 제약 1개\n- 핵심 목차",
+      items: [],
+      totalPinnedCount: 0,
+      truncated: false,
     });
+    const createEntitySpy = vi.fn().mockImplementation(async (input) => ({
+      id: "00000000-0000-4000-8000-000000000399",
+      entityKey: input.entityKey,
+      namespace: input.entityKey.split(".")[0],
+      domainGroup: input.domainGroup,
+      title: input.title ?? input.entityKey,
+      summary: input.summary ?? "",
+      status: input.directApply ? (input.status ?? "verified") : "needs-review",
+      pinned: Boolean(input.pinned),
+      validFrom: input.validFrom ?? null,
+      validTo: input.validTo ?? null,
+      currentRevisionNo: 1,
+      sourceChannel: input.sourceChannel ?? "web",
+      createdBy: null,
+      updatedBy: null,
+      attributes: input.attributes,
+      outgoingRelations: [],
+      incomingRelations: [],
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    }));
+    const proposeChangeSpy = vi.fn().mockImplementation(async (input) => {
+      if (input.directApply) {
+        return {
+          entityKey: input.entityKey,
+          revisionNo: 2,
+          status: "verified",
+        };
+      }
+      return {
+        entityKey: input.entityKey,
+        revisionNo: 1,
+        status: "verified",
+        proposalId: "00000000-0000-4000-8000-000000000888",
+        proposalStatus: "pending",
+      };
+    });
+    const supersedeEntitySpy = vi.fn().mockImplementation(async (input) => ({
+      supersededEntityKey: input.oldEntityKey,
+      supersededValidTo: "2026-12-17T09:59:59.999Z",
+      createdEntity: {
+        id: "00000000-0000-4000-8000-000000000400",
+        entityKey: input.newEntityKey,
+        namespace: input.newEntityKey.split(".")[0],
+        domainGroup: input.domainGroup ?? "products",
+        title: input.title ?? input.newEntityKey,
+        summary: input.summary ?? "",
+        status: "verified",
+        pinned: Boolean(input.pinned),
+        validFrom: input.effectiveFrom ?? now.toISOString(),
+        validTo: input.validTo ?? null,
+        currentRevisionNo: 1,
+        sourceChannel: input.sourceChannel ?? "web",
+        createdBy: null,
+        updatedBy: null,
+        attributes: input.attributes,
+        outgoingRelations: [],
+        incomingRelations: [],
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      },
+    }));
 
     const ontology: OntologyFacade = {
       getEntityByKey: async () => null,
       getEntitiesByKeys: async () => new Map(),
       getEntityAttributesByKey: async () => null,
-      searchEntities: async () => ({ items: [], nextCursor: null }),
+      searchEntities: searchEntitiesSpy,
       analyzeImpact: async () => ({
         rootEntityKey: "product.sample-app",
         rootTitle: "Sample App",
@@ -370,29 +435,51 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
         relatedDomains: [],
         relatedSecrets: [],
       }),
-      getPinnedSummary: async () => ({
-        asOf: now.toISOString(),
-        markdown: "",
-        items: [],
-        totalPinnedCount: 0,
-        truncated: false,
-      }),
+      getPinnedSummary: getPinnedSummarySpy,
       getReviewCandidates: async () => ({
         asOf: now.toISOString(),
         expiringWithinDays: 14,
+        constraintViolations: [],
         duplicates: [],
         conflicts: [],
         expiringSoon: [],
         totalCount: 0,
       }),
-      createEntity: async () => {
+      getSchema: async () => ({
+        entityTypes: [],
+        relationTypes: [],
+        constraints: [],
+      }),
+      createEntityType: async () => {
         throw new Error("not used in test");
       },
+      updateEntityType: async () => {
+        throw new Error("not used in test");
+      },
+      deleteEntityType: async () => undefined,
+      createRelationType: async () => {
+        throw new Error("not used in test");
+      },
+      deleteRelationType: async () => undefined,
+      createConstraint: async () => {
+        throw new Error("not used in test");
+      },
+      updateConstraint: async () => {
+        throw new Error("not used in test");
+      },
+      listProposals: async () => [],
+      createProposal: async () => {
+        throw new Error("not used in test");
+      },
+      approveProposal: async () => {
+        throw new Error("not used in test");
+      },
+      rejectProposal: async () => {
+        throw new Error("not used in test");
+      },
+      createEntity: createEntitySpy,
       proposeChange: proposeChangeSpy,
-      supersedeEntity: async () => {
-        throw new Error("not used in test");
-      },
-      syncFromGitYaml: async () => ({ created: 0, updated: 0, warnings: [], entityKeys: [] }),
+      supersedeEntity: supersedeEntitySpy,
     };
 
     const catalog: CatalogFacade = {
@@ -575,7 +662,16 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       clock,
     );
 
-    return { service, proposeChangeSpy, publishSystemPostSpy };
+    return {
+      service,
+      toolBuilder,
+      searchEntitiesSpy,
+      getPinnedSummarySpy,
+      createEntitySpy,
+      proposeChangeSpy,
+      supersedeEntitySpy,
+      publishSystemPostSpy,
+    };
   }
 
   it("쓰기 도구 호출 시 승인 카드를 생성하고 토큰·비용 텔레메트리를 기록한다", async () => {
@@ -607,7 +703,171 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
 
     const decided = await service.decideApproval(userA, approvalId, { decision: "approve" });
     expect(decided.status).toBe("executed");
+    expect(decided.resultSummary).toContain("00000000-0000-4000-8000-000000000888");
+    expect(decided.resultSummary).toContain("verified 유지");
     expect(proposeChangeSpy).toHaveBeenCalledTimes(1);
+    expect(proposeChangeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityKey: "product.sample-app",
+        directApply: false,
+        sourceChannel: "assistant",
+      }),
+    );
+  });
+
+  it("내부 비서는 외부 MCP와 동일한 7개 지식베이스 도구·시간축 필터·sourceChannel='assistant'를 제공한다", async () => {
+    const {
+      toolBuilder,
+      searchEntitiesSpy,
+      getPinnedSummarySpy,
+      createEntitySpy,
+      proposeChangeSpy,
+      supersedeEntitySpy,
+    } = createHarness();
+
+    const fullTools = toolBuilder.buildCoreTools({
+      principal: adminUser,
+      threadId: "thread-kb-7",
+      onApprovalCreated: () => undefined,
+    });
+    const ontologyToolNames = fullTools
+      .filter((t) => t.name.startsWith("ontology_"))
+      .map((t) => t.name)
+      .sort();
+    expect(ontologyToolNames).toEqual([
+      "ontology_create",
+      "ontology_get",
+      "ontology_impact",
+      "ontology_pinned_summary",
+      "ontology_propose_change",
+      "ontology_search",
+      "ontology_supersede",
+    ]);
+
+    const readOnlyTools = toolBuilder.buildCoreTools({
+      principal: adminUser,
+      threadId: "thread-kb-ro",
+      includeWriteApprovalTools: false,
+      onApprovalCreated: () => undefined,
+    });
+    expect(
+      readOnlyTools.filter((t) => t.name.startsWith("ontology_")).map((t) => t.name).sort(),
+    ).toEqual([
+      "ontology_get",
+      "ontology_impact",
+      "ontology_pinned_summary",
+      "ontology_search",
+    ]);
+
+    const searchTool = fullTools.find((t) => t.name === "ontology_search")!;
+    await searchTool.execute({
+      q: "api",
+      namespace: "service",
+      domainGroup: "services",
+      asOf: "2026-12-01T00:00:00Z",
+      includeExpired: true,
+      includeScheduled: true,
+      validity: "all",
+      size: 5,
+    });
+    expect(searchEntitiesSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        q: "api",
+        namespace: "service",
+        domainGroup: "services",
+        asOf: "2026-12-01T00:00:00Z",
+        includeExpired: true,
+        includeScheduled: true,
+        validity: "all",
+        size: 5,
+      }),
+    );
+
+    const pinnedTool = fullTools.find((t) => t.name === "ontology_pinned_summary")!;
+    await pinnedTool.execute({ asOf: "2026-12-01T00:00:00Z", limit: 15 });
+    expect(getPinnedSummarySpy).toHaveBeenCalledWith({
+      asOf: "2026-12-01T00:00:00Z",
+      limit: 15,
+    });
+
+    const createTool = fullTools.find((t) => t.name === "ontology_create")!;
+    await createTool.execute({
+      entityKey: "service.gateway",
+      domainGroup: "services",
+      attributes: { name: "Gateway" },
+      reason: "직접 등록",
+      directApply: true,
+    });
+    expect(createEntitySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityKey: "service.gateway",
+        domainGroup: "services",
+        directApply: true,
+        sourceChannel: "assistant",
+      }),
+    );
+
+    const proposeTool = fullTools.find((t) => t.name === "ontology_propose_change")!;
+    await proposeTool.execute({
+      entityKey: "product.sample-app",
+      attributesPatch: { tier: "core" },
+      reason: "직접 수정",
+      directApply: true,
+    });
+    expect(proposeChangeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityKey: "product.sample-app",
+        directApply: true,
+        sourceChannel: "assistant",
+      }),
+    );
+
+    const supersedeTool = fullTools.find((t) => t.name === "ontology_supersede")!;
+    await supersedeTool.execute({
+      oldEntityKey: "product.old",
+      newEntityKey: "product.new",
+      domainGroup: "products",
+      attributes: { name: "New" },
+      reason: "직접 교체",
+      directApply: true,
+    });
+    expect(supersedeEntitySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        oldEntityKey: "product.old",
+        newEntityKey: "product.new",
+        directApply: true,
+        sourceChannel: "assistant",
+      }),
+    );
+
+    const memberTools = toolBuilder.buildCoreTools({
+      principal: userA,
+      threadId: "thread-kb-member",
+      onApprovalCreated: () => undefined,
+    });
+    const memberCreate = memberTools.find((t) => t.name === "ontology_create")!;
+    const createCountBefore = createEntitySpy.mock.calls.length;
+    const memberCreateRes = (await memberCreate.execute({
+      entityKey: "service.blocked",
+      domainGroup: "services",
+      attributes: { name: "Blocked" },
+      reason: "일반 멤버 즉시 반영 시도",
+      directApply: true,
+    })) as { __coworkApprovalRequired?: boolean };
+    expect(memberCreateRes.__coworkApprovalRequired).toBe(true);
+    expect(createEntitySpy.mock.calls.length).toBe(createCountBefore);
+
+    const memberSupersede = memberTools.find((t) => t.name === "ontology_supersede")!;
+    const supersedeCountBefore = supersedeEntitySpy.mock.calls.length;
+    const memberSupersedeRes = (await memberSupersede.execute({
+      oldEntityKey: "product.old",
+      newEntityKey: "product.blocked",
+      attributes: { name: "Blocked" },
+      reason: "일반 멤버 교체 시도",
+      directApply: true,
+    })) as { __coworkApprovalRequired?: boolean };
+    expect(memberSupersedeRes.__coworkApprovalRequired).toBe(true);
+    expect(supersedeEntitySpy.mock.calls.length).toBe(supersedeCountBefore);
   });
 
   it("조직 봇은 관리자만 생성·편집하고 모든 팀원이 조회할 수 있으며, 개인 멀티 봇은 본인에게만 격리된다", async () => {

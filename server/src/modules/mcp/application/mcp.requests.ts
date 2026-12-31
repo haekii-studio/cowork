@@ -14,25 +14,24 @@ export const projectContextArgSchema = z
       .string()
       .min(2)
       .max(64)
-      .describe("저장소 .agents/context.lock.json (또는 하위 호환 .den-project.json)의 project 슬러그"),
+      .describe(
+        "저장소 .cowork-project.json 또는 .agents/context.lock.json (하위 호환 .den-project.json)의 비비밀 project 슬러그",
+      ),
     markerToken: z
       .string()
-      .min(8)
-      .describe("전역 MCP 연결 시 2차 격리 가드용 markerToken"),
+      .optional()
+      .describe("(deprecated, 무시됨) 기존 클라이언트 호환용 선택 필드"),
   })
   .optional()
-  .describe("전역 MCP 연결 시 2차 격리 가드용 프로젝트 마커 정보");
+  .describe("전역 MCP 연결 시 2차 격리 가드용 비비밀 프로젝트 폴더 표식 정보");
 
-const ontologyDomainGroupSchema = z.enum([
-  "domains",
-  "accounts",
-  "secrets",
-  "products",
-  "policies",
-  "roles",
-  "glossary",
-  "hr",
-]);
+const ontologyDomainGroupSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(64)
+  .regex(/^[a-z0-9][a-z0-9_-]*$/)
+  .describe("도메인 그룹 슬러그 (TBox 유형 사전 기준, 예: hosts, services, domains, products, policies 또는 사용자 정의 유형)");
 
 export const mcpToolSchemas = {
   coworkInitProject: {
@@ -71,9 +70,13 @@ export const mcpToolSchemas = {
   ontologySearch: {
     q: z.string().trim().max(200).optional().describe("검색어"),
     namespace: z
-      .enum(["infra", "secret", "product", "policy", "role", "glossary", "hr"])
+      .string()
+      .trim()
+      .min(2)
+      .max(64)
       .optional()
-      .describe("네임스페이스 필터"),
+      .describe("네임스페이스 필터 (예: infra, service, secret, product, policy, role, glossary, hr, vendor 등)"),
+    domain_group: ontologyDomainGroupSchema.optional().describe("TBox 도메인 그룹 슬러그 필터"),
     status: z.enum(["verified", "inferred", "needs-review"]).optional(),
     pinned: z.boolean().optional().describe("핵심(pinned) 항목만 필터링"),
     as_of: z.string().trim().max(40).optional().describe("기준 시점(ISO 8601, 생략 시 현재)"),
@@ -89,6 +92,20 @@ export const mcpToolSchemas = {
   ontologyPinnedSummary: {
     as_of: z.string().trim().max(40).optional().describe("기준 시점(ISO 8601, 생략 시 현재)"),
     limit: z.number().int().min(1).max(20).default(20),
+    project_context: projectContextArgSchema,
+  },
+  ontologySchema: {
+    project_context: projectContextArgSchema,
+  },
+  ontologyCheck: {
+    as_of: z.string().trim().max(40).optional().describe("기준 시점(ISO 8601, 생략 시 현재)"),
+    expiring_within_days: z
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(14)
+      .describe("만료 임박 점검 기준 일수 (기본 14)"),
     project_context: projectContextArgSchema,
   },
   ontologyGet: {
@@ -151,7 +168,9 @@ export const mcpToolSchemas = {
     direct_apply: z
       .boolean()
       .optional()
-      .describe("ontology:write 스코프와 knowledge.write 권한 동시 보유 시 true로 즉시 반영 (기본 false)"),
+      .describe(
+        "기본 false(검토 대기 needs-review 초안으로 등록). ontology:write 스코프와 knowledge.write 권한 동시 보유 시에만 true로 즉시 반영",
+      ),
     reason: z.string().trim().min(2).max(500).describe("신규 등록 사유"),
     project_context: projectContextArgSchema,
   },
@@ -167,7 +186,9 @@ export const mcpToolSchemas = {
     direct_apply: z
       .boolean()
       .optional()
-      .describe("ontology:write 스코프와 knowledge.write 권한 동시 보유 시 true로 즉시 반영 (기본 false)"),
+      .describe(
+        "기본 false(원본 비파괴 kb_proposals 대기 큐 저장, 원본 verified 유지 및 proposalId 반환). ontology:write 스코프와 knowledge.write 권한 동시 보유 시에만 true로 즉시 반영",
+      ),
     project_context: projectContextArgSchema,
   },
   ontologySupersede: {

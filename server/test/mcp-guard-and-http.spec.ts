@@ -2,10 +2,10 @@ import "reflect-metadata";
 import fastifyCookie from "@fastify/cookie";
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FixedClock, CLOCK_TOKEN } from "../src/shared/domain/clock";
 import { BusinessException } from "../src/shared/error/business-exception";
-import { TX_MANAGER_TOKEN } from "../src/shared/persistence/database.tokens";
+import { PG_POOL_TOKEN, TX_MANAGER_TOKEN } from "../src/shared/persistence/database.tokens";
 import type { TxManager } from "../src/shared/persistence/tx-manager";
 import { HealthController } from "../src/shared/web/health.controller";
 import { ProblemDetailsExceptionFilter } from "../src/shared/web/problem-details.filter";
@@ -34,11 +34,14 @@ import {
 } from "../src/modules/ontology";
 
 const TEST_PAT = "cowork_pat_test_token_1234567890abcdef";
-const TEST_MARKER = "proj_mk_valid_marker_token";
+const TEST_PAT_WRITE = "cowork_pat_write_token_1234567890abcdef";
 
 describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스트", () => {
   let app: NestFastifyApplication;
   const auditLogs: McpAuditRecord[] = [];
+  const createEntitySpy = vi.fn();
+  const proposeChangeSpy = vi.fn();
+  const supersedeEntitySpy = vi.fn();
 
   beforeAll(async () => {
     const testPrincipal: AuthPrincipal = {
@@ -52,9 +55,25 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       allowedProjectIds: null,
     };
 
+    const writePrincipal: AuthPrincipal = {
+      ...testPrincipal,
+      patId: "00000000-0000-4000-8000-000000000102",
+      scopes: [
+        "mcp:read",
+        "ontology:read",
+        "ontology:propose",
+        "ontology:write",
+        "catalog:read",
+        "projects:write",
+      ],
+      permissions: ["knowledge.write"],
+    };
+
     const identityFacade: IdentityFacade = {
-      authenticatePat: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
-      authenticateBearerToken: async (raw) => (raw === TEST_PAT ? testPrincipal : null),
+      authenticatePat: async (raw) =>
+        raw === TEST_PAT ? testPrincipal : raw === TEST_PAT_WRITE ? writePrincipal : null,
+      authenticateBearerToken: async (raw) =>
+        raw === TEST_PAT ? testPrincipal : raw === TEST_PAT_WRITE ? writePrincipal : null,
       authenticateSessionToken: async () => null,
       consumeWsTicket: async () => null,
       verifyOAuthAccessToken: async () => null,
@@ -90,16 +109,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       consumeAiQuotaAlert: async () => null,
       listAdminUserIds: async () => [],
       findUserNotificationPrefsByIds: async () => new Map(),
-      resolveAuthorizedProject: async ({
-        projectSlug,
-        markerToken,
-        requireMarkerVerification,
-      }) => {
+      resolveAuthorizedProject: async ({ projectSlug, guardMode }) => {
         if (projectSlug !== "den") {
           throw new BusinessException(IdentityErrorCode.PROJECT_NOT_ALLOWED);
-        }
-        if (requireMarkerVerification && markerToken !== TEST_MARKER) {
-          throw new BusinessException(IdentityErrorCode.PROJECT_MARKER_INVALID);
         }
         return {
           project: {
@@ -111,7 +123,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
             visibility: "private",
             isActive: true,
           },
-          guardMode: requireMarkerVerification ? "marker_verified" : "project_query",
+          guardMode: guardMode ?? "project_query",
         };
       },
       ensureProjectForOnboarding: async ({ slug, name, repoSlug, visibility }) => ({
@@ -125,7 +137,6 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
           visibility: visibility ?? "private",
           isActive: true,
         },
-        markerToken: TEST_MARKER,
         mcpJson: {
           mcpServers: {
             cowork: {
@@ -137,7 +148,6 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         markerJson: {
           schemaVersion: 1,
           project: slug,
-          markerToken: TEST_MARKER,
         },
       }),
       findUsersByIds: async () => new Map(),
@@ -162,6 +172,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
               validTo: null,
               attributes: { name: "Den", repo: "example-org/den", visibility: "public" },
               currentRevisionNo: 1,
+              sourceChannel: "web",
+              createdBy: null,
+              updatedBy: null,
               outgoingRelations: [],
               incomingRelations: [],
               createdAt: "2026-12-17T00:00:00.000Z",
@@ -193,6 +206,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
             validFrom: null,
             validTo: null,
             currentRevisionNo: 1,
+            sourceChannel: "web",
+            createdBy: null,
+            updatedBy: null,
             updatedAt: "2026-12-17T00:00:00.000Z",
           },
         ],
@@ -201,7 +217,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       }),
       getPinnedSummary: async () => ({
         asOf: "2026-12-29T00:00:00.000Z",
-        markdown: "## 핵심 지식베이스 목차 (1건 · 기준 2026-12-29)\n- `policy.no-secrets` [정책] 실물 시크릿 금지",
+        markdown:
+          "[TBox] 유형 2개 · 관계 1개 · 제약 1개\n- 기본 유형: products, policies\n## 핵심 지식베이스 목차 (1건 · 기준 2026-12-29)\n- `policy.no-secrets` [정책] 실물 시크릿 금지",
         items: [
           {
             entityKey: "policy.no-secrets",
@@ -220,38 +237,121 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       getReviewCandidates: async () => ({
         asOf: "2026-12-29T00:00:00.000Z",
         expiringWithinDays: 14,
+        constraintViolations: [
+          {
+            kind: "orphan_secret",
+            severity: "warning",
+            entityKeys: ["secret.orphan"],
+            title: "고아 시크릿",
+            summary: "어느 항목도 참조하지 않는 시크릿입니다.",
+          },
+        ],
         duplicates: [],
         conflicts: [],
         expiringSoon: [],
-        totalCount: 0,
+        totalCount: 1,
       }),
-      createEntity: async (input) => ({
-        id: "00000000-0000-4000-8000-000000000399",
-        entityKey: input.entityKey,
-        namespace: input.entityKey.split(".")[0] as "product",
-        domainGroup: input.domainGroup,
-        title: input.title ?? input.entityKey,
-        summary: input.summary ?? "",
-        status: input.directApply ? (input.status ?? "verified") : "needs-review",
-        pinned: Boolean(input.pinned),
-        validFrom: input.validFrom ?? null,
-        validTo: input.validTo ?? null,
-        currentRevisionNo: 1,
-        attributes: input.attributes,
-        outgoingRelations: [],
-        incomingRelations: [],
-        createdAt: "2026-12-29T00:00:00.000Z",
-        updatedAt: "2026-12-29T00:00:00.000Z",
+      getSchema: async () => ({
+        entityTypes: [],
+        relationTypes: [],
+        constraints: [],
       }),
-      proposeChange: async ({ entityKey, directApply }) => ({
-        entityKey,
-        revisionNo: 2,
-        status: directApply ? "verified" : "needs-review",
-      }),
-      supersedeEntity: async ({ oldEntityKey, newEntityKey }) => {
-        throw new Error(`stub ${oldEntityKey} -> ${newEntityKey}`);
+      createEntityType: async () => {
+        throw new Error("not used in test");
       },
-      syncFromGitYaml: async () => ({ created: 0, updated: 0, warnings: [], entityKeys: [] }),
+      updateEntityType: async () => {
+        throw new Error("not used in test");
+      },
+      deleteEntityType: async () => undefined,
+      createRelationType: async () => {
+        throw new Error("not used in test");
+      },
+      deleteRelationType: async () => undefined,
+      createConstraint: async () => {
+        throw new Error("not used in test");
+      },
+      updateConstraint: async () => {
+        throw new Error("not used in test");
+      },
+      listProposals: async () => [],
+      createProposal: async () => {
+        throw new Error("not used in test");
+      },
+      approveProposal: async () => {
+        throw new Error("not used in test");
+      },
+      rejectProposal: async () => {
+        throw new Error("not used in test");
+      },
+      createEntity: async (input) => {
+        createEntitySpy(input);
+        return {
+          id: "00000000-0000-4000-8000-000000000399",
+          entityKey: input.entityKey,
+          namespace: input.entityKey.split(".")[0] as "product",
+          domainGroup: input.domainGroup,
+          title: input.title ?? input.entityKey,
+          summary: input.summary ?? "",
+          status: input.directApply ? (input.status ?? "verified") : "needs-review",
+          pinned: Boolean(input.pinned),
+          validFrom: input.validFrom ?? null,
+          validTo: input.validTo ?? null,
+          currentRevisionNo: 1,
+          sourceChannel: input.sourceChannel ?? "web",
+          createdBy: null,
+          updatedBy: null,
+          attributes: input.attributes,
+          outgoingRelations: [],
+          incomingRelations: [],
+          createdAt: "2026-12-29T00:00:00.000Z",
+          updatedAt: "2026-12-29T00:00:00.000Z",
+        };
+      },
+      proposeChange: async (input) => {
+        proposeChangeSpy(input);
+        if (input.directApply) {
+          return {
+            entityKey: input.entityKey,
+            revisionNo: 2,
+            status: "verified",
+          };
+        }
+        return {
+          entityKey: input.entityKey,
+          revisionNo: 1,
+          status: "verified",
+          proposalId: "00000000-0000-4000-8000-000000000777",
+          proposalStatus: "pending",
+        };
+      },
+      supersedeEntity: async (input) => {
+        supersedeEntitySpy(input);
+        return {
+          supersededEntityKey: input.oldEntityKey,
+          supersededValidTo: "2026-12-28T23:59:59.999Z",
+          createdEntity: {
+            id: "00000000-0000-4000-8000-000000000400",
+            entityKey: input.newEntityKey,
+            namespace: input.newEntityKey.split(".")[0] as "product",
+            domainGroup: input.domainGroup ?? "products",
+            title: input.title ?? input.newEntityKey,
+            summary: input.summary ?? "",
+            status: "verified",
+            pinned: Boolean(input.pinned),
+            validFrom: input.effectiveFrom ?? "2026-12-29T00:00:00.000Z",
+            validTo: input.validTo ?? null,
+            currentRevisionNo: 1,
+            sourceChannel: input.sourceChannel ?? "web",
+            createdBy: null,
+            updatedBy: null,
+            attributes: input.attributes,
+            outgoingRelations: [],
+            incomingRelations: [],
+            createdAt: "2026-12-29T00:00:00.000Z",
+            updatedAt: "2026-12-29T00:00:00.000Z",
+          },
+        };
+      },
     };
 
     const catalogFacade: CatalogFacade = {
@@ -311,6 +411,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       controllers: [HealthController, McpController],
       providers: [
         { provide: CLOCK_TOKEN, useValue: new FixedClock(new Date("2026-12-17T00:00:00Z")) },
+        { provide: PG_POOL_TOKEN, useValue: { query: async () => ({ rows: [{ ok: 1 }] }) } },
         { provide: TX_MANAGER_TOKEN, useValue: fakeTx },
         { provide: IDENTITY_FACADE_TOKEN, useValue: identityFacade },
         { provide: ONTOLOGY_FACADE_TOKEN, useValue: ontologyFacade },
@@ -331,7 +432,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it("GET /api/v1/health는 { status: UP }과 X-Trace-Id 헤더를 반환한다", async () => {
@@ -398,6 +499,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     });
     expect(initRes.statusCode).toBe(200);
     const initJson = initRes.json();
+    expect(initJson.result.instructions).toContain("[TBox]");
     expect(initJson.result.instructions).toContain("policy.no-secrets");
 
     const callRes = await app.inject({
@@ -483,7 +585,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         params: {
           name: "cowork_project_context",
           arguments: {
-            project_context: { project: "den", markerToken: TEST_MARKER },
+            project_context: { project: "den" },
           },
         },
       },
@@ -524,7 +626,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     const payload = JSON.parse(initJson.result.content[0].text) as {
       created: boolean;
       project: { slug: string };
-      projectContext: { project: string; markerToken: string };
+      projectContext: { project: string };
+      markerJson: { schemaVersion: number; project: string };
       mcpJson: { mcpServers: { cowork: { url: string } } };
       symlinkGuide: {
         canonicalSourceDir: string;
@@ -535,7 +638,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     };
     expect(payload.created).toBe(true);
     expect(payload.project.slug).toBe("new-app");
-    expect(payload.projectContext.markerToken).toBe(TEST_MARKER);
+    expect(payload.projectContext.project).toBe("new-app");
+    expect(payload.markerJson).toEqual({ schemaVersion: 1, project: "new-app" });
     expect(payload.mcpJson.mcpServers.cowork.url).toContain("?project=new-app");
     expect((payload.mcpJson.mcpServers.cowork as { headers?: unknown }).headers).toBeUndefined();
     expect(payload.symlinkGuide.canonicalSourceDir).toBe(".agents/skills");
@@ -597,6 +701,12 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     const createDraftJson = createDraftRes.json();
     expect(createDraftJson.result.isError).toBeFalsy();
     expect(JSON.parse(createDraftJson.result.content[0].text).status).toBe("needs-review");
+    expect(createEntitySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityKey: "product.sample-app",
+        sourceChannel: "mcp",
+      }),
+    );
 
     const createDirectDenied = await app.inject({
       method: "POST",
@@ -652,7 +762,23 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       },
     });
     expect(proposeDraftRes.statusCode).toBe(200);
-    expect(proposeDraftRes.json().result.isError).toBeFalsy();
+    const proposeDraftJson = proposeDraftRes.json();
+    expect(proposeDraftJson.result.isError).toBeFalsy();
+    const proposeDraftPayload = JSON.parse(proposeDraftJson.result.content[0].text) as {
+      status: string;
+      proposalId: string;
+      proposalStatus: string;
+    };
+    expect(proposeDraftPayload.status).toBe("verified");
+    expect(proposeDraftPayload.proposalId).toBe("00000000-0000-4000-8000-000000000777");
+    expect(proposeDraftPayload.proposalStatus).toBe("pending");
+    expect(proposeChangeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityKey: "product.den",
+        directApply: false,
+        sourceChannel: "mcp",
+      }),
+    );
 
     const proposeDirectDenied = await app.inject({
       method: "POST",
@@ -705,5 +831,82 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(supersedeDenied.statusCode).toBe(200);
     expect(supersedeDenied.json().result.isError).toBe(true);
     expect(supersedeDenied.json().result.content[0].text).toContain("ontology:write");
+
+    const supersedeOk = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT_WRITE}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 25,
+        method: "tools/call",
+        params: {
+          name: "ontology_supersede",
+          arguments: {
+            old_entity_key: "product.den",
+            new_entity_key: "product.cowork",
+            domain_group: "services",
+            attributes: { name: "Cowork", repo: "example/cowork", visibility: "public" },
+            reason: "권한자 교체 반영",
+          },
+        },
+      },
+    });
+    expect(supersedeOk.statusCode).toBe(200);
+    expect(supersedeOk.json().result.isError).toBeFalsy();
+    expect(supersedeEntitySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        oldEntityKey: "product.den",
+        newEntityKey: "product.cowork",
+        domainGroup: "services",
+        sourceChannel: "mcp",
+      }),
+    );
+
+    const schemaRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 26,
+        method: "tools/call",
+        params: { name: "ontology_schema", arguments: {} },
+      },
+    });
+    expect(schemaRes.statusCode).toBe(200);
+    expect(schemaRes.json().result.isError).toBeFalsy();
+    expect(JSON.parse(schemaRes.json().result.content[0].text)).toEqual({
+      entityTypes: [],
+      relationTypes: [],
+      constraints: [],
+    });
+
+    const checkRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 27,
+        method: "tools/call",
+        params: { name: "ontology_check", arguments: { expiring_within_days: 7 } },
+      },
+    });
+    expect(checkRes.statusCode).toBe(200);
+    expect(checkRes.json().result.isError).toBeFalsy();
+    expect(
+      (JSON.parse(checkRes.json().result.content[0].text) as { constraintViolations: unknown[] })
+        .constraintViolations,
+    ).toHaveLength(1);
   });
 });

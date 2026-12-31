@@ -45,8 +45,8 @@ export class McpServerFactory {
     if (!ctx.boundProject) {
       return [
         "Cowork Remote MCP 서버에 전역 모드로 연결되었습니다.",
-        "1. 회사 공통 지식베이스·플러그인 조회 및 제안·생성(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_create`, `ontology_propose_change`, `ontology_supersede`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 OAuth 2.1 브라우저 로그인 또는 PAT 토큰으로 즉시 호출할 수 있습니다.",
-        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project, markerToken }`가 필요합니다.",
+        "1. 회사 공통 지식베이스·플러그인 조회 및 제안·생성(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_schema`, `ontology_check`, `ontology_create`, `ontology_propose_change`, `ontology_supersede`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 OAuth 2.1 브라우저 로그인 또는 PAT 토큰으로 즉시 호출할 수 있습니다.",
+        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project }`가 필요합니다.",
         "3. 사용자가 명시적으로 'Cowork로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `cowork_init_project`를 호출하세요.",
       ].join("\n") + pinnedBlock;
     }
@@ -72,7 +72,7 @@ export class McpServerFactory {
   private async runOrgTool<T>(
     ctx: McpRequestContext,
     toolName: string,
-    projectContextArg: { project: string; markerToken: string } | undefined,
+    projectContextArg: { project: string; markerToken?: string } | undefined,
     handler: () => Promise<T>,
   ) {
     const started = Date.now();
@@ -115,7 +115,7 @@ export class McpServerFactory {
   private async runGuardedTool<T>(
     ctx: McpRequestContext,
     toolName: string,
-    projectContextArg: { project: string; markerToken: string } | undefined,
+    projectContextArg: { project: string; markerToken?: string } | undefined,
     handler: (access: ProjectAccessContext) => Promise<T>,
   ) {
     const started = Date.now();
@@ -155,7 +155,7 @@ export class McpServerFactory {
       {
         title: "새·기존 저장소를 Cowork에 원클릭 온보딩 (자동 등록 + 추천)",
         description:
-          "사용자가 명시적으로 현재 저장소를 Cowork 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 2차 가드 project_context(markerToken), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
+          "사용자가 명시적으로 현재 저장소를 Cowork 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 비비밀 폴더 표식 project_context(project), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
         inputSchema: mcpToolSchemas.coworkInitProject,
       },
       async ({ slug, name, repo_slug, visibility, stacks, files, keywords }) => {
@@ -187,8 +187,8 @@ export class McpServerFactory {
             project: onboarded.project,
             projectContext: {
               project: onboarded.project.slug,
-              markerToken: onboarded.markerToken,
             },
+            markerJson: onboarded.markerJson,
             mcpJson: onboarded.mcpJson,
             recommendations: recommended.recommendations,
             symlinkGuide: {
@@ -261,6 +261,7 @@ export class McpServerFactory {
       async ({
         q,
         namespace,
+        domain_group,
         status,
         pinned,
         as_of,
@@ -274,6 +275,7 @@ export class McpServerFactory {
           this.ontology.searchEntities({
             q,
             namespace,
+            domainGroup: domain_group,
             status,
             pinned,
             asOf: as_of,
@@ -290,12 +292,43 @@ export class McpServerFactory {
       {
         title: "핵심(pinned) 지식베이스 요약 지도 조회",
         description:
-          "유효한 핵심(pinned=true) 항목 10~20줄 목차(키·이름·유형·핵심 관계)를 반환합니다.",
+          "TBox 헤더와 유효한 핵심(pinned=true) 항목 10~20줄 목차(키·이름·유형·핵심 관계)를 반환합니다.",
         inputSchema: mcpToolSchemas.ontologyPinnedSummary,
       },
       async ({ as_of, limit, project_context }) =>
         this.runOrgTool(ctx, "ontology_pinned_summary", project_context, () =>
           this.ontology.getPinnedSummary({ asOf: as_of, limit }),
+        ),
+    );
+
+    server.registerTool(
+      "ontology_schema",
+      {
+        title: "지식베이스 TBox 스키마(유형·관계·규칙) 조회",
+        description:
+          "등록된 지식베이스 유형 사전(entityTypes), 의미 관계 사전(relationTypes), 점검 규칙(constraints)을 조회합니다.",
+        inputSchema: mcpToolSchemas.ontologySchema,
+      },
+      async ({ project_context }) =>
+        this.runOrgTool(ctx, "ontology_schema", project_context, () =>
+          this.ontology.getSchema(),
+        ),
+    );
+
+    server.registerTool(
+      "ontology_check",
+      {
+        title: "지식베이스 점검 위반·후보 조회",
+        description:
+          "필수 관계·필드 누락 및 고아 시크릿 위반(constraintViolations)과 중복·상충·만료 임박 후보를 조회합니다(자동 삭제 없음).",
+        inputSchema: mcpToolSchemas.ontologyCheck,
+      },
+      async ({ as_of, expiring_within_days, project_context }) =>
+        this.runOrgTool(ctx, "ontology_check", project_context, () =>
+          this.ontology.getReviewCandidates({
+            asOf: as_of,
+            expiringWithinDays: expiring_within_days,
+          }),
         ),
     );
 
@@ -460,6 +493,7 @@ export class McpServerFactory {
             actorId: ctx.principal.userId,
             directApply: Boolean(direct_apply),
             status,
+            sourceChannel: "mcp",
           });
         }),
     );
@@ -469,7 +503,7 @@ export class McpServerFactory {
       {
         title: "레이어 1 지식베이스 변경 제안 · 수정",
         description:
-          "기존 지식베이스 항목의 속성·제목·요약·핵심 고정(pinned)·유효 기간 변경을 제안합니다. 기본값은 needs-review 초안이며, ontology:write 스코프와 knowledge.write 권한을 모두 가진 경우에만 direct_apply=true로 즉시 반영할 수 있습니다.",
+          "기존 지식베이스 항목의 속성·제목·요약·핵심 고정(pinned)·유효 기간 변경을 제안합니다. 기본값(direct_apply=false)은 원본 verified 항목을 덮어쓰거나 강등하지 않고 kb_proposals 대기 큐에 저장해 proposalId를 반환하며, ontology:write 스코프와 knowledge.write 권한을 모두 가진 경우에만 direct_apply=true로 즉시 반영할 수 있습니다.",
         inputSchema: mcpToolSchemas.ontologyProposeChange,
       },
       async ({
@@ -504,6 +538,7 @@ export class McpServerFactory {
             pinned,
             validFrom: valid_from,
             validTo: valid_to,
+            sourceChannel: "mcp",
           });
         }),
     );
@@ -549,6 +584,7 @@ export class McpServerFactory {
             reason,
             actorId: ctx.principal.userId,
             directApply: direct_apply ?? true,
+            sourceChannel: "mcp",
           });
         }),
     );
@@ -667,9 +703,7 @@ export class McpServerFactory {
     const ensureResourceGuard = async (uri: string, slugHint?: string) => {
       const access = await this.guardService.enforceProjectGuard(
         ctx,
-        slugHint && ctx.headerMarkerToken
-          ? { project: slugHint, markerToken: ctx.headerMarkerToken }
-          : undefined,
+        slugHint ? { project: slugHint } : undefined,
       );
       await this.guardService.safeAudit({
         userId: ctx.principal.userId,
