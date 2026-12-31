@@ -1001,4 +1001,61 @@ describe("OntologyController · KbSchemaController · KbProposalController 권�
     });
     expect(created.status).toBe("needs-review");
   });
+
+  it("기존 레거시 시드 키는 update 시 keyPrefix 검사를 완화하고 create 시에는 계속 차단한다", () => {
+    const accountsTypeMeta = {
+      slug: "accounts",
+      namespace: "infra",
+      keyPrefix: "infra.account.",
+      requiredFields: [],
+      invariantCode: null,
+    };
+
+    expect(() =>
+      OntologyNode.create({
+        id: "00000000-0000-4000-8000-000000000201",
+        entityKey: "infra.github.org",
+        domainGroup: "accounts",
+        attributes: { org: "haekii-studio" },
+        entityTypeMeta: accountsTypeMeta,
+        actorId: "user-admin",
+        now: BASE_NOW,
+      }),
+    ).toThrow(DomainRuleViolation);
+
+    const legacy = OntologyNode.reconstitute({
+      id: "00000000-0000-4000-8000-000000000202",
+      entityKey: "infra.github.org",
+      namespace: "infra",
+      domainGroup: "accounts",
+      title: "GitHub haekii-studio",
+      summary: "기존 계정 시드",
+      status: "verified",
+      attributes: { org: "haekii-studio" },
+      searchText: "infra.github.org GitHub haekii-studio",
+      currentRevisionNo: 1,
+      validFrom: null,
+      validTo: null,
+      pinned: false,
+      sourceChannel: "web",
+      createdBy: "user-admin",
+      updatedBy: "user-admin",
+      createdAt: BASE_NOW,
+      updatedAt: BASE_NOW,
+      deletedAt: null,
+    });
+
+    expect(() =>
+      legacy.update({
+        attributes: {
+          org: "haekii-studio",
+          note: "레거시 시드 키 유지 수정",
+        },
+        entityTypeMeta: accountsTypeMeta,
+        actorId: "user-admin",
+        now: BASE_NOW,
+      }),
+    ).not.toThrow();
+    expect(legacy.attributes.note).toBe("레거시 시드 키 유지 수정");
+  });
 });

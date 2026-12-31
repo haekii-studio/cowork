@@ -364,7 +364,7 @@ export function KnowledgeDetailDialog({
                   ) : (
                     <Table
                       size="s"
-                      data-layout="fixed"
+                      layout="fixed"
                       aria-label="영향받는 지식 항목 목록"
                     >
                       <thead>
@@ -441,7 +441,7 @@ export function KnowledgeDetailDialog({
                   ) : (
                     <Table
                       size="s"
-                      data-layout="fixed"
+                      layout="fixed"
                       aria-label="영향받는 레이어 2 플러그인 목록"
                     >
                       <thead>

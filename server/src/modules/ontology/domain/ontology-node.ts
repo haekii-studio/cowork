@@ -140,6 +140,7 @@ export class OntologyNode {
       domainGroup: this.domainGroup,
       attributes: nextAttributes,
       entityTypeMeta: params.entityTypeMeta,
+      skipKeyPrefixCheck: true,
     });
     const nextValidFrom = params.validFrom === undefined ? this.validFrom : params.validFrom;
     const nextValidTo = params.validTo === undefined ? this.validTo : params.validTo;

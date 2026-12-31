@@ -65,6 +65,7 @@ export function validateOntologyAttributes(params: {
   domainGroup: OntologyDomainGroup;
   attributes: Record<string, unknown>;
   entityTypeMeta?: EntityTypeConstraintMeta | null;
+  skipKeyPrefixCheck?: boolean;
 }): void {
   const namespace = inferNamespaceFromKey(params.entityKey);
   const expectedNs = params.entityTypeMeta?.namespace ?? NAMESPACE_FOR_CORE_GROUP[params.domainGroup];
@@ -74,7 +75,11 @@ export function validateOntologyAttributes(params: {
       [{ field: "entityKey", message: `'${expectedNs}.'로 시작하는 ID를 사용하세요.` }],
     );
   }
-  if (params.entityTypeMeta?.keyPrefix && !params.entityKey.startsWith(params.entityTypeMeta.keyPrefix)) {
+  if (
+    !params.skipKeyPrefixCheck &&
+    params.entityTypeMeta?.keyPrefix &&
+    !params.entityKey.startsWith(params.entityTypeMeta.keyPrefix)
+  ) {
     throw new DomainRuleViolation(
       `유형 '${params.domainGroup}'의 ID는 '${params.entityTypeMeta.keyPrefix}' 접두어로 시작해야 합니다.`,
       [{ field: "entityKey", message: `'${params.entityTypeMeta.keyPrefix}<slug>' 형식을 사용하세요.` }],

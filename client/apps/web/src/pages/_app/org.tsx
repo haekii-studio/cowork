@@ -631,7 +631,7 @@ function OrgDirectoryPage() {
               }
             />
           ) : (
-            <Table className="cowork-table" size="m" data-layout="fixed" aria-label="멤버 목록">
+            <Table className="cowork-table" size="m" layout="fixed" aria-label="멤버 목록">
               <thead>
                 <tr>
                   <th>
@@ -798,7 +798,7 @@ function OrgDirectoryPage() {
               description="워크스페이스 에이전트가 등록되면 이곳에서 바로 대화를 시작할 수 있어요."
             />
           ) : (
-            <Table className="cowork-table" size="m" data-layout="fixed" aria-label="에이전트 목록">
+            <Table className="cowork-table" size="m" layout="fixed" aria-label="에이전트 목록">
               <thead>
                 <tr>
                   <th>에이전트</th>
@@ -908,7 +908,7 @@ function OrgDirectoryPage() {
             description="관리자 설정에서 팀을 만들면 이곳에서 구성을 확인할 수 있어요."
           />
         ) : (
-          <Table className="cowork-table" size="m" data-layout="fixed" aria-label="팀 목록">
+          <Table className="cowork-table" size="m" layout="fixed" aria-label="팀 목록">
             <thead>
               <tr>
                 <th className="w-[220px]">팀</th>

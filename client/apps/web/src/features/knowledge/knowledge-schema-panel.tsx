@@ -146,7 +146,7 @@ export function KnowledgeSchemaPanel({
           ) : null}
         </div>
 
-        <Table size="s" data-layout="fixed" aria-label="유형 사전">
+        <Table size="s" layout="fixed" aria-label="유형 사전">
           <thead>
             <tr>
               <th className="w-[160px]">유형</th>
@@ -241,7 +241,7 @@ export function KnowledgeSchemaPanel({
           ) : null}
         </div>
 
-        <Table size="s" data-layout="fixed" aria-label="의미 관계 사전">
+        <Table size="s" layout="fixed" aria-label="의미 관계 사전">
           <thead>
             <tr>
               <th className="w-[170px]">관계 키</th>
@@ -323,7 +323,7 @@ export function KnowledgeSchemaPanel({
           ) : null}
         </div>
 
-        <Table size="s" data-layout="fixed" aria-label="점검 규칙">
+        <Table size="s" layout="fixed" aria-label="점검 규칙">
           <thead>
             <tr>
               <th>규칙</th>

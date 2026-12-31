@@ -11,6 +11,8 @@ import {
 import {
   Badge,
   Button,
+  Combobox,
+  type ComboboxOption,
   DatePicker,
   LoadMore,
   Pagination,
@@ -57,7 +59,6 @@ import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
-import { useTableColumnResize } from "@/shared/ui/use-table-column-resize";
 
 type KnowledgeTab = "items" | "proposals" | "checks" | "schema";
 
@@ -67,6 +68,7 @@ interface KnowledgeSearchParams {
 }
 
 const VALID_TABS = new Set<KnowledgeTab>(["items", "proposals", "checks", "schema"]);
+const ALL_DOMAIN_VALUE = "__all__";
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 const MOBILE_BATCH_SIZE = 25;
 
@@ -98,6 +100,7 @@ function KnowledgeBasePage() {
   const tab: KnowledgeTab = routeSearch.tab ?? "items";
   const [itemFilter, setItemFilter] = useState<KnowledgeItemFilter>("active");
   const [domainFilter, setDomainFilter] = useState<KnowledgeDomainGroup | "all">("all");
+  const [typeComboboxResetSeq, setTypeComboboxResetSeq] = useState(0);
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [asOfDate, setAsOfDate] = useState("");
   const [search, setSearch] = useState("");
@@ -113,7 +116,6 @@ function KnowledgeBasePage() {
   const [pageSize, setPageSize] = useState<number>(25);
 
   const debouncedSearch = useDebouncedValue(search, 250);
-  const itemsTableScrollRef = useTableColumnResize<HTMLDivElement>(!isMobile && tab === "items");
 
   const setDetailKey = (nextKey: string | null) => {
     void navigate({
@@ -411,7 +413,26 @@ function KnowledgeBasePage() {
     deleteMutation.isPending;
 
   const schema = schemaQuery.data;
-  const entityTypes = schema?.entityTypes ?? [];
+  const entityTypes = useMemo(() => schema?.entityTypes ?? [], [schema?.entityTypes]);
+  const domainTypeOptions = useMemo<ComboboxOption[]>(() => {
+    const options: ComboboxOption[] = [];
+    if (domainFilter !== "all") {
+      options.push({ value: ALL_DOMAIN_VALUE, label: "전체 유형" });
+    }
+    for (const et of entityTypes) {
+      options.push({ value: et.slug, label: et.label });
+    }
+    return options;
+  }, [domainFilter, entityTypes]);
+
+  const handleDomainFilterChange = (next: string | null) => {
+    if (!next || next === ALL_DOMAIN_VALUE) {
+      setDomainFilter("all");
+      setTypeComboboxResetSeq((prev) => prev + 1);
+      return;
+    }
+    setDomainFilter(next as KnowledgeDomainGroup);
+  };
   const desktopItems = listQuery.data?.items ?? [];
   const mobileItems = useMemo(
     () => mobileListQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -463,6 +484,7 @@ function KnowledgeBasePage() {
   const handleResetFilters = () => {
     setSearch("");
     setDomainFilter("all");
+    setTypeComboboxResetSeq((prev) => prev + 1);
     setPinnedOnly(false);
     setAsOfDate("");
     setItemFilter("active");
@@ -591,48 +613,6 @@ function KnowledgeBasePage() {
     </>
   );
 
-  const renderTypeFilterRail = () => (
-    <div className="cowork-pill-filter-rail" aria-label="유형 필터">
-      <Button
-        type="button"
-        variant={domainFilter === "all" ? "filled" : "plain"}
-        color={domainFilter === "all" ? "brand" : "neutral"}
-        size="s"
-        className={`rounded-full shrink-0 whitespace-nowrap ${
-          domainFilter === "all" ? "" : "bg-surface-lowered text-quiet hover:text-normal"
-        }`}
-        onClick={() => setDomainFilter("all")}
-      >
-        전체
-      </Button>
-      {entityTypes.map((et) => {
-        const active = domainFilter === et.slug;
-        return (
-          <Button
-            key={et.slug}
-            type="button"
-            variant={active ? "filled" : "plain"}
-            color={active ? "brand" : "neutral"}
-            size="s"
-            className={`rounded-full shrink-0 whitespace-nowrap ${
-              active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
-            }`}
-            start={
-              <Icon
-                name={resolveSafeIconName(et.icon)}
-                variant={active ? "duotone" : "linear"}
-                size={13}
-              />
-            }
-            onClick={() => setDomainFilter(et.slug)}
-          >
-            {et.label}
-          </Button>
-        );
-      })}
-    </div>
-  );
-
   if (isMobile) {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
@@ -705,7 +685,16 @@ function KnowledgeBasePage() {
                   aria-label="지식베이스 검색"
                   start={<Icon name="search" size={15} aria-hidden="true" />}
                 />
-                {renderTypeFilterRail()}
+                <Combobox
+                  key={`kb-type-mobile-${entityTypes.length > 0 ? "ready" : "loading"}-${typeComboboxResetSeq}`}
+                  variant="filled"
+                  size="m"
+                  label="유형 필터"
+                  placeholder="전체 유형"
+                  value={domainFilter === "all" ? null : domainFilter}
+                  options={domainTypeOptions}
+                  onValueChange={handleDomainFilterChange}
+                />
                 <div className="cowork-pill-filter-rail pb-0.5">
                   {validityFilterChips.map((chip) => {
                     const active = itemFilter === chip.id;
@@ -960,9 +949,9 @@ function KnowledgeBasePage() {
         {tab === "items" ? (
           <>
             <div className="flex flex-col gap-2.5 mb-4">
-              {/* 1줄: 검색 + 기준 날짜 */}
-              <div className="flex flex-nowrap items-center gap-2 min-w-0">
-                <div className="flex-1 min-w-0 max-w-[380px]">
+              {/* 1줄: 검색 + 유형 콤보박스 + 기준 날짜 */}
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
+                <div className="flex-1 min-w-[200px] max-w-[340px]">
                   <TextField
                     type="search"
                     variant="filled"
@@ -972,6 +961,19 @@ function KnowledgeBasePage() {
                     placeholder="제목, 식별자 검색"
                     aria-label="지식베이스 검색"
                     start={<Icon name="search" size={15} aria-hidden="true" />}
+                  />
+                </div>
+
+                <div className="w-[180px] shrink-0">
+                  <Combobox
+                    key={`kb-type-desktop-${entityTypes.length > 0 ? "ready" : "loading"}-${typeComboboxResetSeq}`}
+                    variant="filled"
+                    size="s"
+                    label="유형 필터"
+                    placeholder="전체 유형"
+                    value={domainFilter === "all" ? null : domainFilter}
+                    options={domainTypeOptions}
+                    onValueChange={handleDomainFilterChange}
                   />
                 </div>
 
@@ -999,10 +1001,7 @@ function KnowledgeBasePage() {
                 </div>
               </div>
 
-              {/* 2줄: 동적 TBox 유형 필터 칩 레일 */}
-              {renderTypeFilterRail()}
-
-              {/* 3줄: 유효 상태 칩 + 핵심 필터 */}
+              {/* 2줄: 유효 상태 칩 + 핵심 필터 */}
               <div className="cowork-pill-filter-rail">
                 {validityFilterChips.map((chip) => {
                   const active = itemFilter === chip.id;
@@ -1093,25 +1092,24 @@ function KnowledgeBasePage() {
               />
             ) : (
               <>
-                <div ref={itemsTableScrollRef}>
-                  <Table
-                    className="cowork-table"
-                    size="m"
-                    aria-label="지식베이스 항목 목록"
-                    data-layout="fixed"
-                    data-resizable=""
-                  >
-                    <thead>
-                      <tr>
-                        <th>항목</th>
-                        <th className="w-[82px]">유형</th>
-                        <th className="w-[84px]">상태</th>
-                        <th className="w-[186px] hidden lg:table-cell">작성 · 경로</th>
-                        <th className="w-[116px] hidden xl:table-cell">유효 기간</th>
-                        <th className="w-[74px] hidden md:table-cell">수정</th>
-                        <th className="w-[132px] text-right">작업</th>
-                      </tr>
-                    </thead>
+                <Table
+                  className="cowork-table"
+                  size="m"
+                  layout="fixed"
+                  resizable
+                  aria-label="지식베이스 항목 목록"
+                >
+                  <thead>
+                    <tr>
+                      <th>항목</th>
+                      <th className="w-[82px]">유형</th>
+                      <th className="w-[84px]">상태</th>
+                      <th className="w-[176px] hidden lg:table-cell">작성 · 경로</th>
+                      <th className="w-[116px] hidden xl:table-cell">유효 기간</th>
+                      <th className="w-[74px] hidden md:table-cell">수정</th>
+                      <th className="w-[132px] text-right">작업</th>
+                    </tr>
+                  </thead>
                     <tbody>
                       {items.map((item) => {
                         const typeMeta = resolveEntityTypeMeta(schema, item.domainGroup);
@@ -1166,6 +1164,7 @@ function KnowledgeBasePage() {
                                 actor={item.updatedBy ?? item.createdBy}
                                 sourceChannel={item.sourceChannel}
                                 avatarSize={18}
+                                nowrap
                               />
                             </td>
                             <td className="whitespace-nowrap hidden xl:table-cell">
@@ -1245,7 +1244,6 @@ function KnowledgeBasePage() {
                       })}
                     </tbody>
                   </Table>
-                </div>
                 <Pagination
                   mode="cursor"
                   size="m"

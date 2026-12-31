@@ -86,14 +86,22 @@ export function KnowledgeProvenanceMeta({
   sourceChannel,
   avatarSize = 18,
   fallbackLabel = "시스템",
+  nowrap = false,
 }: {
   actor?: KnowledgeActorSummary | null;
   sourceChannel?: KnowledgeSourceChannel | null;
   avatarSize?: number;
   fallbackLabel?: string;
+  nowrap?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 min-w-0 flex-wrap">
+    <span
+      className={
+        nowrap
+          ? "inline-flex items-center gap-1.5 min-w-0 max-w-full flex-nowrap overflow-hidden"
+          : "inline-flex items-center gap-1.5 min-w-0 flex-wrap"
+      }
+    >
       <KnowledgeActorInline actor={actor} fallbackLabel={fallbackLabel} avatarSize={avatarSize} />
       <KnowledgeChannelBadge channel={sourceChannel} />
     </span>
