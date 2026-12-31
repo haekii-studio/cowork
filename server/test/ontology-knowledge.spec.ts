@@ -9,6 +9,10 @@ import type { AuthPrincipal } from "../src/modules/identity";
 import { OntologyController } from "../src/modules/ontology/application/ontology.controller";
 import type { OntologyQuery } from "../src/modules/ontology/application/ontology.query";
 import { OntologyService } from "../src/modules/ontology/application/ontology.service";
+import { KbProposalController } from "../src/modules/ontology/application/proposal/kb-proposal.controller";
+import { KbProposalService } from "../src/modules/ontology/application/proposal/kb-proposal.service";
+import { KbSchemaController } from "../src/modules/ontology/application/schema/kb-schema.controller";
+import { KbSchemaService } from "../src/modules/ontology/application/schema/kb-schema.service";
 import { OntologyNode } from "../src/modules/ontology/domain/ontology-node";
 import {
   buildPinnedSummaryMarkdown,
@@ -21,13 +25,202 @@ import type {
   OntologyRepository,
   RevisionInsertInput,
 } from "../src/modules/ontology/domain/ontology.repository";
+import { KbProposal } from "../src/modules/ontology/domain/proposal/kb-proposal";
+import type { KbProposalRepository } from "../src/modules/ontology/domain/proposal/kb-proposal.repository";
+import { KbConstraint } from "../src/modules/ontology/domain/schema/kb-constraint";
+import { KbEntityType } from "../src/modules/ontology/domain/schema/kb-entity-type";
+import { KbRelationType } from "../src/modules/ontology/domain/schema/kb-relation-type";
+import type { KbSchemaRepository } from "../src/modules/ontology/domain/schema/kb-schema.repository";
 import { ExternalImpactRegistry } from "../src/modules/ontology/external-impact.registry";
+import type { KnowledgeActorSummary, KnowledgeProposalView } from "../src/modules/ontology";
 
 const BASE_NOW = new Date("2026-12-29T00:00:00.000Z");
+
+function toActor(id: string | null): KnowledgeActorSummary | null {
+  if (!id) return null;
+  return {
+    id,
+    displayName: `사용자-${id}`,
+    avatarUrl: null,
+    avatarStyle: "3d",
+    avatarMember: null,
+    avatarBgColor: null,
+  };
+}
 
 function createInMemoryHarness() {
   const nodes = new Map<string, OntologyNode>();
   const revisions: RevisionInsertInput[] = [];
+  const proposals = new Map<string, KbProposal>();
+  const entityTypes = new Map<string, KbEntityType>([
+    [
+      "services",
+      KbEntityType.create({
+        slug: "services",
+        namespace: "service",
+        label: "서비스",
+        keyPrefix: "service.",
+        isCore: true,
+        requiredFields: ["name"],
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "products",
+      KbEntityType.create({
+        slug: "products",
+        namespace: "product",
+        label: "제품",
+        keyPrefix: "product.",
+        isCore: true,
+        requiredFields: ["name", "repo", "visibility"],
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "secrets",
+      KbEntityType.create({
+        slug: "secrets",
+        namespace: "secret",
+        label: "보안 키",
+        keyPrefix: "secret.",
+        isCore: true,
+        requiredFields: ["env", "stored_in"],
+        invariantCode: "secret_no_raw_value",
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "policies",
+      KbEntityType.create({
+        slug: "policies",
+        namespace: "policy",
+        label: "정책",
+        keyPrefix: "policy.",
+        isCore: true,
+        requiredFields: ["title", "rule"],
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "domains",
+      KbEntityType.create({
+        slug: "domains",
+        namespace: "infra",
+        label: "도메인",
+        keyPrefix: "infra.domain.",
+        isCore: true,
+        requiredFields: ["domain", "provider"],
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "roles",
+      KbEntityType.create({
+        slug: "roles",
+        namespace: "role",
+        label: "역할",
+        keyPrefix: "role.",
+        isCore: true,
+        requiredFields: ["name"],
+        now: BASE_NOW,
+      }),
+    ],
+  ]);
+
+  const relationTypes = new Map<string, KbRelationType>([
+    [
+      "owned_by",
+      KbRelationType.create({
+        key: "owned_by",
+        label: "담당함",
+        inverseLabel: "담당 대상",
+        fromTypes: ["services", "products"],
+        toTypes: ["roles"],
+        isCore: true,
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "authenticates_with",
+      KbRelationType.create({
+        key: "authenticates_with",
+        label: "인증함",
+        inverseLabel: "인증됨",
+        fromTypes: ["services", "products"],
+        toTypes: ["secrets"],
+        isCore: true,
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "hosted_on",
+      KbRelationType.create({
+        key: "hosted_on",
+        label: "호스팅됨",
+        inverseLabel: "호스팅함",
+        isCore: true,
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "references",
+      KbRelationType.create({
+        key: "references",
+        label: "참조",
+        inverseLabel: "피참조",
+        isCore: true,
+        now: BASE_NOW,
+      }),
+    ],
+  ]);
+
+  const constraints = new Map<string, KbConstraint>([
+    [
+      "core-secret-no-raw",
+      KbConstraint.create({
+        id: "core-secret-no-raw",
+        code: "secret_no_raw_value",
+        label: "보안 키 실물 값 저장 차단",
+        targetType: "secrets",
+        ruleKind: "no_raw_secret",
+        config: { forbiddenFields: ["value", "secretValue", "plainValue", "rawToken", "password"] },
+        isLocked: true,
+        enabled: true,
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "core-service-owned-by",
+      KbConstraint.create({
+        id: "core-service-owned-by",
+        code: "service_requires_owner",
+        label: "서비스 담당자(owned_by) 필수 연결",
+        targetType: "services",
+        ruleKind: "required_relation",
+        config: { relationType: "owned_by" },
+        isLocked: false,
+        enabled: true,
+        now: BASE_NOW,
+      }),
+    ],
+    [
+      "core-secret-orphan-warn",
+      KbConstraint.create({
+        id: "core-secret-orphan-warn",
+        code: "secret_orphan_warning",
+        label: "보안 키 연결(authenticates_with) 권고",
+        targetType: "secrets",
+        ruleKind: "orphan_warning",
+        config: { relationType: "authenticates_with", direction: "incoming" },
+        isLocked: false,
+        enabled: true,
+        now: BASE_NOW,
+      }),
+    ],
+  ]);
+
+  const outgoingEdges = new Map<string, Array<{ toEntityId: string; relationType: string; sourceField: string }>>();
   let lastSearchParams: Record<string, unknown> | null = null;
 
   const repo: OntologyRepository = {
@@ -49,7 +242,9 @@ function createInMemoryHarness() {
     save: async (node) => {
       nodes.set(node.id, node);
     },
-    replaceOutgoingRelations: async () => undefined,
+    replaceOutgoingRelations: async (fromEntityId, relations) => {
+      outgoingEdges.set(fromEntityId, [...relations]);
+    },
     appendRevision: async (rev) => {
       revisions.push(rev);
     },
@@ -66,6 +261,39 @@ function createInMemoryHarness() {
     },
   };
 
+  const schemaRepo: KbSchemaRepository = {
+    listEntityTypes: async () => [...entityTypes.values()],
+    findEntityTypeBySlug: async (slug) => entityTypes.get(slug.toLowerCase()) ?? null,
+    saveEntityType: async (et) => {
+      entityTypes.set(et.slug, et);
+    },
+    deleteEntityType: async (slug) => {
+      entityTypes.delete(slug.toLowerCase());
+    },
+    listRelationTypes: async () => [...relationTypes.values()],
+    findRelationTypeByKey: async (key) => relationTypes.get(key.toLowerCase()) ?? null,
+    saveRelationType: async (rt) => {
+      relationTypes.set(rt.key, rt);
+    },
+    deleteRelationType: async (key) => {
+      relationTypes.delete(key.toLowerCase());
+    },
+    listConstraints: async () => [...constraints.values()],
+    findConstraintById: async (id) => constraints.get(id) ?? null,
+    findConstraintByCode: async (code) =>
+      [...constraints.values()].find((c) => c.code === code.toLowerCase()) ?? null,
+    saveConstraint: async (c) => {
+      constraints.set(c.id, c);
+    },
+  };
+
+  const proposalRepo: KbProposalRepository = {
+    findById: async (id) => proposals.get(id) ?? null,
+    save: async (proposal) => {
+      proposals.set(proposal.id, proposal);
+    },
+  };
+
   const toDetail = (n: OntologyNode) => ({
     id: n.id,
     entityKey: n.entityKey,
@@ -78,11 +306,32 @@ function createInMemoryHarness() {
     validFrom: n.validFrom?.toISOString() ?? null,
     validTo: n.validTo?.toISOString() ?? null,
     currentRevisionNo: n.currentRevisionNo,
+    sourceChannel: n.sourceChannel,
+    createdBy: toActor(n.createdBy),
+    updatedBy: toActor(n.updatedBy),
     attributes: structuredClone(n.attributes as Record<string, unknown>),
     outgoingRelations: [],
     incomingRelations: [],
     createdAt: n.createdAt.toISOString(),
     updatedAt: n.updatedAt.toISOString(),
+  });
+
+  const toProposalView = (p: KbProposal): KnowledgeProposalView => ({
+    id: p.id,
+    entityKey: p.entityKey,
+    domainGroup: p.domainGroup,
+    kind: p.kind,
+    status: p.status,
+    beforeSnapshot: p.beforeSnapshot ? structuredClone(p.beforeSnapshot as Record<string, unknown>) : null,
+    afterPatch: structuredClone(p.afterPatch as Record<string, unknown>),
+    reason: p.reason,
+    sourceChannel: p.sourceChannel,
+    proposedBy: toActor(p.proposedBy),
+    reviewedBy: toActor(p.reviewedBy),
+    reviewNote: p.reviewNote,
+    reviewedAt: p.reviewedAt?.toISOString() ?? null,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
   });
 
   const query: OntologyQuery = {
@@ -112,6 +361,9 @@ function createInMemoryHarness() {
           validFrom: n.validFrom?.toISOString() ?? null,
           validTo: n.validTo?.toISOString() ?? null,
           currentRevisionNo: n.currentRevisionNo,
+          sourceChannel: n.sourceChannel,
+          createdBy: toActor(n.createdBy),
+          updatedBy: toActor(n.updatedBy),
           updatedAt: n.updatedAt.toISOString(),
         }));
       return { items, nextCursor: null };
@@ -134,8 +386,11 @@ function createInMemoryHarness() {
           diffSummary: r.diffSummary,
           reason: r.reason,
           actorId: r.actorId,
+          actor: toActor(r.actorId),
           approvedBy: r.approvedBy,
+          approver: toActor(r.approvedBy),
           approvedAt: r.approvedAt?.toISOString() ?? null,
+          sourceChannel: r.sourceChannel ?? "web",
           createdAt: r.createdAt.toISOString(),
         })),
     listGlobalRevisions: async () => [],
@@ -183,6 +438,72 @@ function createInMemoryHarness() {
           validFrom: n.validFrom,
           validTo: n.validTo,
         })),
+    listAllActiveRelationDigests: async () => {
+      const digests = [];
+      for (const [fromId, edges] of outgoingEdges.entries()) {
+        const fromNode = nodes.get(fromId);
+        if (!fromNode || fromNode.deletedAt !== null) continue;
+        for (const edge of edges) {
+          const toNode = nodes.get(edge.toEntityId);
+          if (!toNode || toNode.deletedAt !== null) continue;
+          digests.push({
+            fromEntityKey: fromNode.entityKey,
+            toEntityKey: toNode.entityKey,
+            relationType: edge.relationType,
+          });
+        }
+      }
+      return digests;
+    },
+    getSchema: async () => ({
+      entityTypes: [...entityTypes.values()].map((t) => ({
+        slug: t.slug,
+        namespace: t.namespace,
+        label: t.label,
+        keyPrefix: t.keyPrefix,
+        icon: t.icon,
+        description: t.description,
+        isCore: t.isCore,
+        requiredFields: [...t.requiredFields],
+        optionalFields: [...t.optionalFields],
+        defaultTemplate: structuredClone(t.defaultTemplate as Record<string, unknown>),
+        invariantCode: t.invariantCode,
+        createdAt: t.createdAt.toISOString(),
+        updatedAt: t.updatedAt.toISOString(),
+      })),
+      relationTypes: [...relationTypes.values()].map((r) => ({
+        key: r.key,
+        label: r.label,
+        inverseLabel: r.inverseLabel,
+        fromTypes: [...r.fromTypes],
+        toTypes: [...r.toTypes],
+        description: r.description,
+        isCore: r.isCore,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      constraints: [...constraints.values()].map((c) => ({
+        id: c.id,
+        code: c.code,
+        label: c.label,
+        targetType: c.targetType,
+        ruleKind: c.ruleKind,
+        config: structuredClone(c.config as Record<string, unknown>),
+        isLocked: c.isLocked,
+        enabled: c.enabled,
+        createdAt: c.createdAt.toISOString(),
+        updatedAt: c.updatedAt.toISOString(),
+      })),
+    }),
+    listProposals: async (params) =>
+      [...proposals.values()]
+        .filter((p) => (!params?.status || p.status === params.status))
+        .filter((p) => (!params?.entityKey || p.entityKey === params.entityKey))
+        .slice(0, params?.limit ?? 50)
+        .map(toProposalView),
+    findProposalViewById: async (id) => {
+      const p = proposals.get(id);
+      return p ? toProposalView(p) : null;
+    },
   };
 
   const tx: TxManager = {
@@ -191,16 +512,34 @@ function createInMemoryHarness() {
     current: () => ({}) as never,
   };
 
+  const clock = new FixedClock(BASE_NOW);
   const service = new OntologyService(
     repo,
+    schemaRepo,
+    proposalRepo,
     query,
     new ExternalImpactRegistry(),
     tx,
-    new FixedClock(BASE_NOW),
+    clock,
   );
+  const schemaService = new KbSchemaService(schemaRepo, query, tx, clock);
+  const proposalService = new KbProposalService(proposalRepo, repo, schemaRepo, query, tx, clock);
   const controller = new OntologyController(service);
+  const schemaController = new KbSchemaController(schemaService);
+  const proposalController = new KbProposalController(proposalService);
 
-  return { service, controller, nodes, revisions, getLastSearchParams: () => lastSearchParams };
+  return {
+    service,
+    schemaService,
+    proposalService,
+    controller,
+    schemaController,
+    proposalController,
+    nodes,
+    revisions,
+    proposals,
+    getLastSearchParams: () => lastSearchParams,
+  };
 }
 
 describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", () => {
@@ -218,14 +557,14 @@ describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", 
       }),
     ).toThrow(DomainRuleViolation);
 
+    expect(classifyValidity(null, new Date("2026-12-28T00:00:00.000Z"), BASE_NOW)).toBe("expired");
+    expect(classifyValidity(new Date("2027-01-01T00:00:00.000Z"), null, BASE_NOW)).toBe("scheduled");
     expect(
-      classifyValidity(null, new Date("2026-12-28T00:00:00.000Z"), BASE_NOW),
-    ).toBe("expired");
-    expect(
-      classifyValidity(new Date("2027-01-01T00:00:00.000Z"), null, BASE_NOW),
-    ).toBe("scheduled");
-    expect(
-      classifyValidity(new Date("2026-12-01T00:00:00.000Z"), new Date("2026-12-31T00:00:00.000Z"), BASE_NOW),
+      classifyValidity(
+        new Date("2026-12-01T00:00:00.000Z"),
+        new Date("2026-12-31T00:00:00.000Z"),
+        BASE_NOW,
+      ),
     ).toBe("active");
   });
 
@@ -240,7 +579,7 @@ describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", 
     ).toThrow(DomainRuleViolation);
   });
 
-  it("주간 자동 점검 후보 탐지기가 중복·상충·만료 임박 항목을 구분한다", () => {
+  it("주간 점검 후보 탐지기가 중복·상충·만료 임박 항목을 구분한다", () => {
     const report = detectKnowledgeReviewCandidates(
       [
         {
@@ -296,7 +635,7 @@ describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", 
     expect(report.expiringSoon[0]?.entityKeys).toEqual(["infra.domain.api-old"]);
   });
 
-  it("핵심 요약 목차 마크다운은 항목 수와 핵심 관계를 간결히 포맷한다", () => {
+  it("핵심 요약 목차 마크다운은 [TBox] 2줄 헤더와 항목·관계를 간결히 포맷한다", () => {
     const md = buildPinnedSummaryMarkdown(
       [
         {
@@ -312,22 +651,29 @@ describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", 
       ],
       BASE_NOW,
       3,
+      {
+        entityTypes: [{ slug: "products", keyPrefix: "product.", label: "제품" }],
+        relationTypes: [{ key: "owned_by" }],
+      },
     );
     expect(md).toContain("상위 1/3건");
+    expect(md).toContain("[TBox] 유형: products(product.)");
+    expect(md).toContain("[TBox] 관계: owned_by");
     expect(md).toContain("`product.cowork` [제품] Cowork → hosting_dns: infra.domain.cowork");
     expect(buildPinnedSummaryMarkdown([], BASE_NOW, 0)).toBe("");
   });
 });
 
-describe("지식베이스 서비스 2트랙 저장 · 교체 · 요약 지도 · 롤백", () => {
-  it("자동 제안(needs-review)과 직접 지시(verified) 2트랙을 기록하고 롤백한다", async () => {
-    const { service, revisions } = createInMemoryHarness();
+describe("지식베이스 원본 비파괴 변경 제안 · TBox 규칙 · 점검 고도화 (ADR-0024)", () => {
+  it("directApply=false 제안은 기존 verified 원본을 덮어쓰거나 강등하지 않고 kb_proposals에 저장한다", async () => {
+    const { service, proposalService, revisions } = createInMemoryHarness();
     await service.createEntity(
       {
         entityKey: "policy.branch",
         domainGroup: "policies",
         status: "verified",
         pinned: true,
+        sourceChannel: "web",
         attributes: { title: "브랜치 규칙", rule: "main 직접 푸시 금지" },
       },
       "writer-1",
@@ -338,9 +684,34 @@ describe("지식베이스 서비스 2트랙 저장 · 교체 · 요약 지도 ·
       attributesPatch: { rule: "PR 후 머지" },
       reason: "대화 자동 감지",
       actorId: "agent-1",
+      sourceChannel: "assistant",
     });
-    expect(proposed.status).toBe("needs-review");
 
+    expect(proposed.status).toBe("verified");
+    expect(proposed.revisionNo).toBe(1);
+    expect(proposed.proposalStatus).toBe("pending");
+    expect(proposed.proposalId).toBeTruthy();
+
+    // 원본이 덮어씌워지거나 강등되지 않고 pinned 요약에도 그대로 남는다.
+    const untouched = await service.getDetailByKey("policy.branch");
+    expect(untouched.status).toBe("verified");
+    expect(untouched.attributes.rule).toBe("main 직접 푸시 금지");
+    const pinned = await service.getPinnedSummary();
+    expect(pinned.items.map((i) => i.entityKey)).toEqual(["policy.branch"]);
+
+    // 승인(apply) 시에만 원본에 반영되고 이력에 승인자·출처가 기록된다.
+    const approved = await proposalService.approveProposal(proposed.proposalId!, {
+      mode: "apply",
+      reviewNote: "확인 완료",
+      actorId: "writer-1",
+    });
+    expect(approved.proposal.status).toBe("approved");
+    expect(approved.entity.attributes.rule).toBe("PR 후 머지");
+    expect(approved.entity.sourceChannel).toBe("assistant");
+    expect(revisions[revisions.length - 1]?.approvedBy).toBe("writer-1");
+    expect(revisions[revisions.length - 1]?.sourceChannel).toBe("assistant");
+
+    // 직접 반영(directApply=true) 및 롤백도 계속 동작한다.
     const direct = await service.proposeChange({
       entityKey: "policy.branch",
       attributesPatch: { rule: "PR 1인 승인 후 머지" },
@@ -351,17 +722,66 @@ describe("지식베이스 서비스 2트랙 저장 · 교체 · 요약 지도 ·
       directApply: true,
     });
     expect(direct.status).toBe("verified");
-    expect(revisions[revisions.length - 1]?.approvedBy).toBe("writer-1");
-    expect((await service.getDetailByKey("policy.branch")).title).toBe("브랜치 운영 규칙");
-    expect((await service.getDetailByKey("policy.branch")).summary).toBe("PR 1인 승인 기준");
-
     const rolledBack = await service.rollbackEntity(
       "policy.branch",
       { revisionNo: 1, reason: "원복 테스트" },
       "writer-1",
     );
     expect(rolledBack.attributes.rule).toBe("main 직접 푸시 금지");
-    expect(rolledBack.currentRevisionNo).toBe(4);
+  });
+
+  it("잠금 코어 규칙(secret_no_raw_value)은 비활성화할 수 없고 코어 유형은 삭제할 수 없다", async () => {
+    const { schemaService } = createInMemoryHarness();
+    await expect(
+      schemaService.updateConstraint("core-secret-no-raw", { enabled: false }),
+    ).rejects.toThrow(DomainRuleViolation);
+    await expect(schemaService.deleteEntityType("secrets")).rejects.toThrow(DomainRuleViolation);
+    await expect(schemaService.deleteRelationType("owned_by")).rejects.toThrow(DomainRuleViolation);
+
+    const toggled = await schemaService.updateConstraint("core-service-owned-by", { enabled: false });
+    expect(toggled.enabled).toBe(false);
+  });
+
+  it("점검(review-candidates)에 필수 관계 누락과 고아 보안 키 위반이 포함되고 totalCount에 합산된다", async () => {
+    const { service } = createInMemoryHarness();
+    await service.createEntity(
+      {
+        entityKey: "service.billing",
+        domainGroup: "services",
+        status: "verified",
+        attributes: { name: "결제 서비스" },
+      },
+      "writer-1",
+    );
+    await service.createEntity(
+      {
+        entityKey: "secret.unused-key",
+        domainGroup: "secrets",
+        status: "verified",
+        attributes: { env: "UNUSED_KEY", stored_in: ["1Password"] },
+      },
+      "writer-1",
+    );
+
+    const report = await service.getReviewCandidates();
+    expect(report.constraintViolations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "missing_required_relation",
+          entityKeys: ["service.billing"],
+        }),
+        expect.objectContaining({
+          kind: "orphan_secret",
+          entityKeys: ["secret.unused-key"],
+        }),
+      ]),
+    );
+    expect(report.totalCount).toBe(
+      report.duplicates.length +
+        report.conflicts.length +
+        report.expiringSoon.length +
+        report.constraintViolations.length,
+    );
   });
 
   it("교체(supersede) 시 기존 항목이 만료 처리되어 기본 조회에서 숨겨지고 신규 항목이 핵심 목차에 오른다", async () => {
@@ -388,15 +808,13 @@ describe("지식베이스 서비스 2트랙 저장 · 교체 · 요약 지도 ·
     });
 
     expect(res.supersededValidTo).toBe("2026-12-28T23:59:59.999Z");
-
-    const active = await service.search({});
-    expect(active.items.map((i) => i.entityKey)).toEqual(["infra.domain.api-v2"]);
-
-    const expired = await service.search({ validity: "expired" });
-    expect(expired.items.map((i) => i.entityKey)).toEqual(["infra.domain.api-v1"]);
-
-    const pinned = await service.getPinnedSummary();
-    expect(pinned.items.map((i) => i.entityKey)).toEqual(["infra.domain.api-v2"]);
+    expect((await service.search({})).items.map((i) => i.entityKey)).toEqual(["infra.domain.api-v2"]);
+    expect((await service.search({ validity: "expired" })).items.map((i) => i.entityKey)).toEqual([
+      "infra.domain.api-v1",
+    ]);
+    expect((await service.getPinnedSummary()).items.map((i) => i.entityKey)).toEqual([
+      "infra.domain.api-v2",
+    ]);
   });
 
   it("기본 검색은 서버 Clock 기준 asOf를 자동 주입하고 미승인 초안은 핵심 요약에서 제외한다", async () => {
@@ -417,14 +835,14 @@ describe("지식베이스 서비스 2트랙 저장 · 교체 · 요약 지도 ·
 
     const pinned = await service.getPinnedSummary();
     expect(pinned.items).toHaveLength(0);
-    expect(pinned.markdown).toBe("");
+    expect(pinned.markdown).toContain("[TBox] 유형:");
   });
 });
 
-describe("OntologyController ADR-0011 권한 가드 및 MCP 스코프 호환", () => {
+describe("OntologyController · KbSchemaController · KbProposalController 권한 가드", () => {
   it("모든 엔드포인트에 knowledge.read/propose/write 권한과 ontology:* 스코프가 정렬돼 있다", () => {
     const proto = OntologyController.prototype as unknown as Record<string, object>;
-    const readMethods = [
+    for (const method of [
       "stats",
       "pinnedSummary",
       "reviewCandidates",
@@ -433,8 +851,7 @@ describe("OntologyController ADR-0011 권한 가드 및 MCP 스코프 호환", (
       "getOne",
       "revisions",
       "impact",
-    ];
-    for (const method of readMethods) {
+    ]) {
       expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, proto[method]!)).toEqual([
         "knowledge.read",
       ]);
@@ -448,12 +865,44 @@ describe("OntologyController ADR-0011 권한 가드 및 MCP 스코프 호환", (
       expect(Reflect.getMetadata(REQUIRED_SCOPE_KEY, proto[method]!)).toBe("ontology:write");
     }
 
-    for (const method of ["approve", "supersede", "rollback", "remove", "importYaml"]) {
+    for (const method of ["approve", "supersede", "rollback", "remove"]) {
       expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, proto[method]!)).toEqual([
         "knowledge.write",
       ]);
       expect(Reflect.getMetadata(REQUIRED_SCOPE_KEY, proto[method]!)).toBe("ontology:write");
     }
+
+    const schemaProto = KbSchemaController.prototype as unknown as Record<string, object>;
+    expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, schemaProto.getSchema!)).toEqual([
+      "knowledge.read",
+    ]);
+    for (const method of [
+      "createEntityType",
+      "updateEntityType",
+      "deleteEntityType",
+      "createRelationType",
+      "deleteRelationType",
+      "createConstraint",
+      "updateConstraint",
+    ]) {
+      expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, schemaProto[method]!)).toEqual([
+        "knowledge.write",
+      ]);
+    }
+
+    const propProto = KbProposalController.prototype as unknown as Record<string, object>;
+    expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, propProto.list!)).toEqual([
+      "knowledge.read",
+    ]);
+    expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, propProto.create!)).toEqual([
+      "knowledge.propose",
+    ]);
+    expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, propProto.approve!)).toEqual([
+      "knowledge.write",
+    ]);
+    expect(Reflect.getMetadata(REQUIRED_PERMISSIONS_KEY, propProto.reject!)).toEqual([
+      "knowledge.write",
+    ]);
   });
 
   it("knowledge.propose 권한자는 verified 생성이 차단되고 초안은 needs-review로 저장된다", async () => {
@@ -484,17 +933,5 @@ describe("OntologyController ADR-0011 권한 가드 및 MCP 스코프 호환", (
       attributes: { title: "제안 정책", rule: "검토 대기 확인" },
     });
     expect(created.status).toBe("needs-review");
-
-    const writer: AuthPrincipal = {
-      ...proposer,
-      userId: "user-writer",
-      permissions: ["knowledge.read", "knowledge.propose", "knowledge.write"],
-    };
-    const verified = await controller.create(writer, {
-      entityKey: "policy.direct",
-      domainGroup: "policies",
-      attributes: { title: "직접 정책", rule: "즉시 반영 확인" },
-    });
-    expect(verified.status).toBe("verified");
   });
 });

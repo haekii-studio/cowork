@@ -1,4 +1,9 @@
-import type { OntologyDomainGroup, OntologyStatus } from "../ontology.facade";
+import type {
+  KnowledgeActorSummary,
+  KnowledgeSourceChannel,
+  OntologyDomainGroup,
+  OntologyStatus,
+} from "../ontology.facade";
 
 export interface RevisionView {
   id: string;
@@ -9,8 +14,11 @@ export interface RevisionView {
   diffSummary: string | null;
   reason: string | null;
   actorId: string | null;
+  actor: KnowledgeActorSummary | null;
   approvedBy: string | null;
+  approver: KnowledgeActorSummary | null;
   approvedAt: string | null;
+  sourceChannel: KnowledgeSourceChannel;
   createdAt: string;
 }
 
@@ -31,11 +39,4 @@ export interface OntologyStatsView {
     expired: number;
   };
   byNamespace: Record<string, number>;
-}
-
-export interface YamlImportView {
-  created: number;
-  updated: number;
-  warnings: string[];
-  entityKeys: string[];
 }

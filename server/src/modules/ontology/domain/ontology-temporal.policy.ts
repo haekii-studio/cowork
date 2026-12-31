@@ -6,7 +6,9 @@ import type {
   PinnedKnowledgeIndexItem,
 } from "../ontology.facade";
 
-const DOMAIN_GROUP_LABEL: Record<OntologyDomainGroup, string> = {
+const DOMAIN_GROUP_LABEL: Record<string, string> = {
+  hosts: "서버",
+  services: "서비스",
   domains: "도메인",
   accounts: "계정",
   secrets: "보안 키",
@@ -15,6 +17,7 @@ const DOMAIN_GROUP_LABEL: Record<OntologyDomainGroup, string> = {
   roles: "역할",
   glossary: "용어",
   hr: "인사",
+  vendors: "외부 벤더",
 };
 
 export interface ReviewEntityRecord {
@@ -219,25 +222,43 @@ export function detectKnowledgeReviewCandidates(
 
 /**
  * 에이전트 매 턴 상시 주입용 10~20줄 핵심(pinned) 요약 목차 마크다운을 생성합니다.
+ * TBox 메타가 주어지면 상단에 허용 유형·관계 2줄 헤더를 포함합니다.
  */
 export function buildPinnedSummaryMarkdown(
   items: ReadonlyArray<PinnedKnowledgeIndexItem>,
   asOf: Date,
   totalPinnedCount: number,
+  tboxSummary?: {
+    entityTypes: ReadonlyArray<{ slug: string; keyPrefix: string; label?: string }>;
+    relationTypes: ReadonlyArray<{ key: string }>;
+  },
 ): string {
-  if (items.length === 0) return "";
+  if (items.length === 0 && !tboxSummary) return "";
   const dateLabel = asOf.toISOString().slice(0, 10);
   const header =
     totalPinnedCount > items.length
       ? `## 핵심 지식베이스 목차 (상위 ${items.length}/${totalPinnedCount}건 · 기준 ${dateLabel})`
       : `## 핵심 지식베이스 목차 (${items.length}건 · 기준 ${dateLabel})`;
 
-  const lines = items.map((item) => {
-    const label = DOMAIN_GROUP_LABEL[item.domainGroup] ?? item.domainGroup;
+  const lines: string[] = [header];
+  if (tboxSummary && (tboxSummary.entityTypes.length > 0 || tboxSummary.relationTypes.length > 0)) {
+    const typeList = tboxSummary.entityTypes.map((t) => `${t.slug}(${t.keyPrefix})`).join(", ");
+    const relList = tboxSummary.relationTypes.map((r) => r.key).join(", ");
+    lines.push(`[TBox] 유형: ${typeList || "-"}`);
+    lines.push(`[TBox] 관계: ${relList || "-"}`);
+  }
+
+  const labelBySlug = new Map<string, string>();
+  for (const t of tboxSummary?.entityTypes ?? []) {
+    if (t.label) labelBySlug.set(t.slug, t.label);
+  }
+
+  for (const item of items) {
+    const label = labelBySlug.get(item.domainGroup) ?? DOMAIN_GROUP_LABEL[item.domainGroup] ?? item.domainGroup;
     const rels =
       item.keyRelations.length > 0 ? ` → ${item.keyRelations.slice(0, 3).join(", ")}` : "";
-    return `- \`${item.entityKey}\` [${label}] ${item.title}${rels}`;
-  });
+    lines.push(`- \`${item.entityKey}\` [${label}] ${item.title}${rels}`);
+  }
 
-  return [header, ...lines].join("\n");
+  return lines.join("\n");
 }

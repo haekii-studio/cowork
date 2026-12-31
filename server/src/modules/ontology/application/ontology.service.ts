@@ -6,6 +6,7 @@ import type { CursorSlice } from "../../../shared/persistence/cursor";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import { OntologyNode } from "../domain/ontology-node";
+import type { EntityTypeConstraintMeta } from "../domain/ontology-schema.policy";
 import {
   buildPinnedSummaryMarkdown,
   computeSupersedeWindow,
@@ -16,18 +17,29 @@ import {
   ONTOLOGY_REPOSITORY_TOKEN,
   type OntologyRepository,
 } from "../domain/ontology.repository";
-import { parseHqLayer1YamlDocuments } from "../domain/yaml-seed.parser";
+import { KbProposal } from "../domain/proposal/kb-proposal";
+import {
+  KB_PROPOSAL_REPOSITORY_TOKEN,
+  type KbProposalRepository,
+} from "../domain/proposal/kb-proposal.repository";
+import { evaluateConstraintViolations } from "../domain/schema/kb-constraint.policy";
+import {
+  KB_SCHEMA_REPOSITORY_TOKEN,
+  type KbSchemaRepository,
+} from "../domain/schema/kb-schema.repository";
 import type { ExternalImpactRegistry } from "../external-impact.registry";
 import {
   EXTERNAL_IMPACT_REGISTRY_TOKEN,
   type ImpactReport,
   type KnowledgeReviewReport,
+  type KnowledgeSourceChannel,
   type OntologyEntityDetail,
   type OntologyEntitySummary,
   type OntologySearchParams,
   type OntologyStatus,
   type PinnedKnowledgeSummary,
   type ProjectOntologyBundle,
+  type ProposeChangeResult,
   type SupersedeEntityInput,
   type SupersedeEntityResult,
 } from "../ontology.facade";
@@ -35,7 +47,6 @@ import { OntologyErrorCode } from "./ontology.error-code";
 import { ONTOLOGY_QUERY_TOKEN, type OntologyQuery } from "./ontology.query";
 import type {
   CreateOntologyRequest,
-  ImportYamlRequest,
   RollbackOntologyRequest,
   UpdateOntologyRequest,
 } from "./ontology.requests";
@@ -43,13 +54,14 @@ import type {
   GlobalRevisionView,
   OntologyStatsView,
   RevisionView,
-  YamlImportView,
 } from "./ontology.views";
 
 @Injectable()
 export class OntologyService {
   constructor(
     @Inject(ONTOLOGY_REPOSITORY_TOKEN) private readonly repo: OntologyRepository,
+    @Inject(KB_SCHEMA_REPOSITORY_TOKEN) private readonly schemaRepo: KbSchemaRepository,
+    @Inject(KB_PROPOSAL_REPOSITORY_TOKEN) private readonly proposalRepo: KbProposalRepository,
     @Inject(ONTOLOGY_QUERY_TOKEN) private readonly query: OntologyQuery,
     @Inject(EXTERNAL_IMPACT_REGISTRY_TOKEN)
     private readonly impactRegistry: ExternalImpactRegistry,
@@ -75,12 +87,19 @@ export class OntologyService {
   }): Promise<PinnedKnowledgeSummary> {
     const asOfDate = parseIsoDateOrNull(params?.asOf) ?? this.clock.now();
     const limit = Math.min(Math.max(1, params?.limit ?? 20), 20);
-    const { items, totalPinnedCount } = await this.tx.inReadTx(() =>
-      this.query.listPinnedValid(asOfDate, limit),
+    const [{ items, totalPinnedCount }, schema] = await this.tx.inReadTx(() =>
+      Promise.all([this.query.listPinnedValid(asOfDate, limit), this.query.getSchema()]),
     );
     return {
       asOf: asOfDate.toISOString(),
-      markdown: buildPinnedSummaryMarkdown(items, asOfDate, totalPinnedCount),
+      markdown: buildPinnedSummaryMarkdown(items, asOfDate, totalPinnedCount, {
+        entityTypes: schema.entityTypes.map((t) => ({
+          slug: t.slug,
+          keyPrefix: t.keyPrefix,
+          label: t.label,
+        })),
+        relationTypes: schema.relationTypes.map((r) => ({ key: r.key })),
+      }),
       items,
       totalPinnedCount,
       truncated: totalPinnedCount > items.length,
@@ -92,20 +111,47 @@ export class OntologyService {
     expiringWithinDays?: number;
   }): Promise<KnowledgeReviewReport> {
     const asOfDate = parseIsoDateOrNull(params?.asOf) ?? this.clock.now();
-    const expiringWithinDays = Math.min(Math.max(1, params?.expiringWithinDays ?? 14), 90);
-    const entries = await this.tx.inReadTx(() => this.query.listAllActiveForReview());
+    const [entries, relations, schema] = await this.tx.inReadTx(() =>
+      Promise.all([
+        this.query.listAllActiveForReview(),
+        this.query.listAllActiveRelationDigests(),
+        this.query.getSchema(),
+      ]),
+    );
+
+    const expiringRule = schema.constraints.find(
+      (c) => c.enabled && c.ruleKind === "expiring_soon",
+    );
+    const ruleDays =
+      expiringRule && typeof expiringRule.config.days === "number"
+        ? expiringRule.config.days
+        : 14;
+    const expiringWithinDays = Math.min(
+      Math.max(1, params?.expiringWithinDays ?? ruleDays),
+      90,
+    );
+
     const { duplicates, conflicts, expiringSoon } = detectKnowledgeReviewCandidates(
       entries,
       asOfDate,
       expiringWithinDays,
     );
+    const constraintViolations = evaluateConstraintViolations({
+      entries,
+      relations,
+      constraints: schema.constraints,
+      asOf: asOfDate,
+    });
+
     return {
       asOf: asOfDate.toISOString(),
       expiringWithinDays,
       duplicates,
       conflicts,
       expiringSoon,
-      totalCount: duplicates.length + conflicts.length + expiringSoon.length,
+      constraintViolations,
+      totalCount:
+        duplicates.length + conflicts.length + expiringSoon.length + constraintViolations.length,
     };
   }
 
@@ -151,12 +197,16 @@ export class OntologyService {
     const entityKey = input.entityKey.trim();
     const validFrom = parseIsoDateOrNull(input.validFrom);
     const validTo = parseIsoDateOrNull(input.validTo);
+    const sourceChannel: KnowledgeSourceChannel = input.sourceChannel ?? "web";
 
     await this.tx.inWriteTx(async () => {
       const existing = await this.repo.findByKey(entityKey);
       if (existing) {
         throw new BusinessException(OntologyErrorCode.ENTITY_ALREADY_EXISTS);
       }
+      const { entityTypeMeta, allowedRelationKeys } = await this.loadSchemaGuards(
+        input.domainGroup,
+      );
       const now = this.clock.now();
       const node = OntologyNode.create({
         id: crypto.randomUUID(),
@@ -169,12 +219,14 @@ export class OntologyService {
         validFrom,
         validTo,
         pinned: input.pinned ?? false,
+        sourceChannel,
+        entityTypeMeta,
         actorId,
         now,
       });
 
       await this.repo.save(node);
-      await this.syncRelationsStrict(node, now);
+      await this.syncRelationsStrict(node, allowedRelationKeys, now);
       await this.repo.appendRevision({
         id: crypto.randomUUID(),
         entityId: node.id,
@@ -182,11 +234,13 @@ export class OntologyService {
         changeType: "created",
         statusSnapshot: node.status,
         attributesSnapshot: node.attributes,
-        diffSummary: node.status === "verified" ? "초기 항목 생성 및 즉시 반영" : "초기 항목 생성 (검토 대기)",
+        diffSummary:
+          node.status === "verified" ? "초기 항목 생성 및 즉시 반영" : "초기 항목 생성 (검토 대기)",
         reason: input.reason ?? null,
         actorId,
         approvedBy: node.status === "verified" ? actorId : null,
         approvedAt: node.status === "verified" ? now : null,
+        sourceChannel,
         createdAt: now,
       });
     });
@@ -209,7 +263,11 @@ export class OntologyService {
       if (!existing) {
         throw new BusinessException(OntologyErrorCode.ENTITY_NOT_FOUND);
       }
+      const { entityTypeMeta, allowedRelationKeys } = await this.loadSchemaGuards(
+        existing.domainGroup,
+      );
       const now = this.clock.now();
+      const sourceChannel: KnowledgeSourceChannel = input.sourceChannel ?? existing.sourceChannel;
       const previousStatus = existing.status;
       const previousPinned = existing.pinned;
       existing.update({
@@ -220,12 +278,14 @@ export class OntologyService {
         validFrom: validFromPatch,
         validTo: validToPatch,
         pinned: input.pinned,
+        sourceChannel,
+        entityTypeMeta,
         actorId,
         now,
       });
 
       await this.repo.save(existing);
-      await this.syncRelationsStrict(existing, now);
+      await this.syncRelationsStrict(existing, allowedRelationKeys, now);
 
       const onlyStatusChanged =
         input.attributes === undefined &&
@@ -261,6 +321,7 @@ export class OntologyService {
         actorId,
         approvedBy: existing.status === "verified" ? actorId : null,
         approvedAt: existing.status === "verified" ? now : null,
+        sourceChannel,
         createdAt: now,
       });
     });
@@ -268,23 +329,28 @@ export class OntologyService {
     return this.getDetailByKey(entityKey);
   }
 
+  /**
+   * directApply !== true일 때 기존 verified 원본을 덮어쓰거나 강등하지 않고
+   * kb_proposals 큐에 pending 초안을 저장해 원본 무결성을 지킵니다(ADR-0024).
+   */
   async proposeChange(input: {
     entityKey: string;
     attributesPatch: Record<string, unknown>;
     reason: string;
     actorId: string;
+    sourceChannel?: KnowledgeSourceChannel;
     directApply?: boolean;
     title?: string;
     summary?: string;
     pinned?: boolean;
     validFrom?: string | null;
     validTo?: string | null;
-  }): Promise<{ entityKey: string; revisionNo: number; status: OntologyStatus }> {
+  }): Promise<ProposeChangeResult> {
     const validFromPatch =
       input.validFrom === undefined ? undefined : parseIsoDateOrNull(input.validFrom);
     const validToPatch =
       input.validTo === undefined ? undefined : parseIsoDateOrNull(input.validTo);
-    const targetStatus: OntologyStatus = input.directApply ? "verified" : "needs-review";
+    const sourceChannel: KnowledgeSourceChannel = input.sourceChannel ?? "web";
 
     return this.tx.inWriteTx(async () => {
       const existing = await this.repo.findByKey(input.entityKey);
@@ -292,6 +358,52 @@ export class OntologyService {
         throw new BusinessException(OntologyErrorCode.ENTITY_NOT_FOUND);
       }
       const now = this.clock.now();
+
+      if (input.directApply !== true) {
+        const proposalId = crypto.randomUUID();
+        const afterPatch: Record<string, unknown> = {
+          attributes: input.attributesPatch,
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.summary !== undefined ? { summary: input.summary } : {}),
+          ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
+          ...(input.validFrom !== undefined ? { validFrom: input.validFrom } : {}),
+          ...(input.validTo !== undefined ? { validTo: input.validTo } : {}),
+        };
+        const proposal = KbProposal.create({
+          id: proposalId,
+          entityKey: existing.entityKey,
+          domainGroup: existing.domainGroup,
+          kind: "update",
+          beforeSnapshot: {
+            entityKey: existing.entityKey,
+            domainGroup: existing.domainGroup,
+            title: existing.title,
+            summary: existing.summary,
+            status: existing.status,
+            pinned: existing.pinned,
+            validFrom: existing.validFrom?.toISOString() ?? null,
+            validTo: existing.validTo?.toISOString() ?? null,
+            attributes: structuredClone(existing.attributes as Record<string, unknown>),
+          },
+          afterPatch,
+          reason: input.reason,
+          sourceChannel,
+          proposedBy: input.actorId,
+          now,
+        });
+        await this.proposalRepo.save(proposal);
+        return {
+          entityKey: existing.entityKey,
+          revisionNo: existing.currentRevisionNo,
+          status: existing.status,
+          proposalId,
+          proposalStatus: proposal.status,
+        };
+      }
+
+      const { entityTypeMeta, allowedRelationKeys } = await this.loadSchemaGuards(
+        existing.domainGroup,
+      );
       const mergedAttrs = {
         ...existing.attributes,
         ...input.attributesPatch,
@@ -299,11 +411,13 @@ export class OntologyService {
       existing.update({
         title: input.title,
         summary: input.summary,
-        status: targetStatus,
+        status: "verified",
         attributes: mergedAttrs,
         validFrom: validFromPatch,
         validTo: validToPatch,
         pinned: input.pinned,
+        sourceChannel,
+        entityTypeMeta,
         actorId: input.actorId,
         now,
       });
@@ -319,21 +433,20 @@ export class OntologyService {
       const changeSummary = changedFields.join(", ") || "속성·메타데이터 갱신";
 
       await this.repo.save(existing);
-      await this.syncRelationsStrict(existing, now);
+      await this.syncRelationsStrict(existing, allowedRelationKeys, now);
       await this.repo.appendRevision({
         id: crypto.randomUUID(),
         entityId: existing.id,
         revisionNo: existing.currentRevisionNo,
-        changeType: input.directApply ? "updated" : "proposed",
-        statusSnapshot: targetStatus,
+        changeType: "updated",
+        statusSnapshot: "verified",
         attributesSnapshot: existing.attributes,
-        diffSummary: input.directApply
-          ? `직접 지시 즉시 반영: ${changeSummary}`
-          : `자동 감지 변경 제안 (검토 대기): ${changeSummary}`,
+        diffSummary: `직접 지시 즉시 반영: ${changeSummary}`,
         reason: input.reason,
         actorId: input.actorId,
-        approvedBy: input.directApply ? input.actorId : null,
-        approvedAt: input.directApply ? now : null,
+        approvedBy: input.actorId,
+        approvedAt: now,
+        sourceChannel,
         createdAt: now,
       });
 
@@ -353,6 +466,7 @@ export class OntologyService {
     const newKey = input.newEntityKey.trim();
     const explicitEffective = parseIsoDateOrNull(input.effectiveFrom);
     const newValidTo = parseIsoDateOrNull(input.validTo);
+    const sourceChannel: KnowledgeSourceChannel = input.sourceChannel ?? "web";
 
     const supersededValidTo = await this.tx.inWriteTx(async () => {
       const oldNode = await this.repo.findByKey(oldKey);
@@ -364,6 +478,8 @@ export class OntologyService {
         throw new BusinessException(OntologyErrorCode.ENTITY_ALREADY_EXISTS);
       }
 
+      const targetGroup = input.domainGroup ?? oldNode.domainGroup;
+      const { entityTypeMeta, allowedRelationKeys } = await this.loadSchemaGuards(targetGroup);
       const now = this.clock.now();
       const effectiveAt = explicitEffective ?? now;
       const { oldValidTo, newValidFrom } = computeSupersedeWindow(oldNode.validFrom, effectiveAt);
@@ -372,7 +488,7 @@ export class OntologyService {
       const newNode = OntologyNode.create({
         id: crypto.randomUUID(),
         entityKey: newKey,
-        domainGroup: input.domainGroup ?? oldNode.domainGroup,
+        domainGroup: targetGroup,
         title: input.title ?? oldNode.title,
         summary: input.summary ?? oldNode.summary,
         status: newStatus,
@@ -380,6 +496,8 @@ export class OntologyService {
         validFrom: newValidFrom,
         validTo: newValidTo,
         pinned: input.pinned ?? oldNode.pinned,
+        sourceChannel,
+        entityTypeMeta,
         actorId: input.actorId,
         now,
       });
@@ -387,13 +505,14 @@ export class OntologyService {
       oldNode.update({
         validTo: oldValidTo,
         pinned: false,
+        sourceChannel,
         actorId: input.actorId,
         now,
       });
 
       await this.repo.save(oldNode);
       await this.repo.save(newNode);
-      await this.syncRelationsStrict(newNode, now);
+      await this.syncRelationsStrict(newNode, allowedRelationKeys, now);
 
       const reasonText = input.reason?.trim() || `${oldKey} -> ${newKey} 교체`;
       await this.repo.appendRevision({
@@ -408,6 +527,7 @@ export class OntologyService {
         actorId: input.actorId,
         approvedBy: newStatus === "verified" ? input.actorId : null,
         approvedAt: newStatus === "verified" ? now : null,
+        sourceChannel,
         createdAt: now,
       });
 
@@ -423,6 +543,7 @@ export class OntologyService {
         actorId: input.actorId,
         approvedBy: newNode.status === "verified" ? input.actorId : null,
         approvedAt: newNode.status === "verified" ? now : null,
+        sourceChannel,
         createdAt: now,
       });
 
@@ -459,16 +580,20 @@ export class OntologyService {
       if (!targetRev) {
         throw new BusinessException(OntologyErrorCode.REVISION_NOT_FOUND);
       }
+      const { entityTypeMeta, allowedRelationKeys } = await this.loadSchemaGuards(
+        existing.domainGroup,
+      );
       const now = this.clock.now();
       existing.update({
         status: targetRev.statusSnapshot,
         attributes: targetRev.attributesSnapshot,
+        entityTypeMeta,
         actorId,
         now,
       });
 
       await this.repo.save(existing);
-      await this.syncRelationsStrict(existing, now);
+      await this.syncRelationsStrict(existing, allowedRelationKeys, now);
       await this.repo.appendRevision({
         id: crypto.randomUUID(),
         entityId: existing.id,
@@ -481,6 +606,7 @@ export class OntologyService {
         actorId,
         approvedBy: existing.status === "verified" ? actorId : null,
         approvedAt: existing.status === "verified" ? now : null,
+        sourceChannel: "web",
         createdAt: now,
       });
     });
@@ -510,6 +636,7 @@ export class OntologyService {
         actorId,
         approvedBy: null,
         approvedAt: null,
+        sourceChannel: existing.sourceChannel,
         createdAt: now,
       });
     });
@@ -560,7 +687,7 @@ export class OntologyService {
       );
       const relatedDomainKeys = new Set(
         product?.outgoingRelations
-          .filter((r) => r.relationType === "hosting_dns")
+          .filter((r) => r.relationType === "hosting_dns" || r.relationType === "exposes_domain")
           .map((r) => r.toEntityKey) ?? [],
       );
 
@@ -584,112 +711,35 @@ export class OntologyService {
     });
   }
 
-  async importSeedYaml(
-    files: ImportYamlRequest["files"],
-    actorId: string | null,
-  ): Promise<YamlImportView> {
-    const parsedItems = parseHqLayer1YamlDocuments(files);
-    const warnings: string[] = [];
-
-    return this.tx.inWriteTx(async () => {
-      const now = this.clock.now();
-      let created = 0;
-      let updated = 0;
-      const savedNodes: OntologyNode[] = [];
-
-      for (const item of parsedItems) {
-        const existing = await this.repo.findByKey(item.entityKey);
-        if (!existing) {
-          const node = OntologyNode.create({
-            id: crypto.randomUUID(),
-            entityKey: item.entityKey,
-            domainGroup: item.domainGroup,
-            status: item.status,
-            attributes: item.attributes,
-            actorId,
-            now,
-          });
-          await this.repo.save(node);
-          await this.repo.appendRevision({
-            id: crypto.randomUUID(),
-            entityId: node.id,
-            revisionNo: node.currentRevisionNo,
-            changeType: "imported",
-            statusSnapshot: node.status,
-            attributesSnapshot: node.attributes,
-            diffSummary: "YAML 시드 임포트(신규)",
-            reason: "YAML 시드 임포트",
-            actorId,
-            approvedBy: node.status === "verified" ? actorId : null,
-            approvedAt: node.status === "verified" ? now : null,
-            createdAt: now,
-          });
-          savedNodes.push(node);
-          created++;
-        } else {
-          existing.update({
-            status: item.status,
-            attributes: item.attributes,
-            actorId,
-            now,
-          });
-          await this.repo.save(existing);
-          await this.repo.appendRevision({
-            id: crypto.randomUUID(),
-            entityId: existing.id,
-            revisionNo: existing.currentRevisionNo,
-            changeType: "imported",
-            statusSnapshot: existing.status,
-            attributesSnapshot: existing.attributes,
-            diffSummary: "YAML 시드 임포트(갱신)",
-            reason: "YAML 시드 임포트",
-            actorId,
-            approvedBy: existing.status === "verified" ? actorId : null,
-            approvedAt: existing.status === "verified" ? now : null,
-            createdAt: now,
-          });
-          savedNodes.push(existing);
-          updated++;
+  private async loadSchemaGuards(domainGroup: string): Promise<{
+    entityTypeMeta: EntityTypeConstraintMeta | null;
+    allowedRelationKeys: ReadonlySet<string>;
+  }> {
+    const [entityType, relationTypes] = await Promise.all([
+      this.schemaRepo.findEntityTypeBySlug(domainGroup),
+      this.schemaRepo.listRelationTypes(),
+    ]);
+    const entityTypeMeta: EntityTypeConstraintMeta | null = entityType
+      ? {
+          slug: entityType.slug,
+          namespace: entityType.namespace,
+          keyPrefix: entityType.keyPrefix,
+          requiredFields: entityType.requiredFields,
+          invariantCode: entityType.invariantCode,
         }
-      }
-
-      const allTargetKeys = [
-        ...new Set(savedNodes.flatMap((n) => n.extractRelations().map((r) => r.toEntityKey))),
-      ];
-      const targetIdMap = await this.repo.findIdMapByKeys(allTargetKeys);
-
-      for (const node of savedNodes) {
-        const extracted = node.extractRelations();
-        const resolved: Array<{ toEntityId: string; relationType: string; sourceField: string }> =
-          [];
-        for (const rel of extracted) {
-          const toEntityId = targetIdMap.get(rel.toEntityKey);
-          if (!toEntityId) {
-            warnings.push(
-              `[미해소 참조] ${node.entityKey} (${rel.sourceField}) -> '${rel.toEntityKey}' 대상이 DB에 없습니다.`,
-            );
-            continue;
-          }
-          resolved.push({
-            toEntityId,
-            relationType: rel.relationType,
-            sourceField: rel.sourceField,
-          });
-        }
-        await this.repo.replaceOutgoingRelations(node.id, resolved, now);
-      }
-
-      return {
-        created,
-        updated,
-        warnings,
-        entityKeys: savedNodes.map((n) => n.entityKey),
-      };
-    });
+      : null;
+    return {
+      entityTypeMeta,
+      allowedRelationKeys: new Set(relationTypes.map((r) => r.key)),
+    };
   }
 
-  private async syncRelationsStrict(node: OntologyNode, now: Date): Promise<void> {
-    const extracted = node.extractRelations();
+  private async syncRelationsStrict(
+    node: OntologyNode,
+    allowedRelationKeys: ReadonlySet<string>,
+    now: Date,
+  ): Promise<void> {
+    const extracted = node.extractRelations(allowedRelationKeys);
     if (extracted.length === 0) {
       await this.repo.replaceOutgoingRelations(node.id, [], now);
       return;
@@ -701,8 +751,8 @@ export class OntologyService {
     if (missing.length > 0) {
       throw new BusinessException(
         OntologyErrorCode.BROKEN_REFERENCE,
-        `참조 대상 회사 지식이 존재하지 않습니다: ${missing.join(", ")}`,
-        missing.map((k) => ({ field: "attributes", message: `'${k}' 엔티티를 찾을 수 없습니다.` })),
+        `참조 대상 지식베이스 항목이 존재하지 않습니다: ${missing.join(", ")}`,
+        missing.map((k) => ({ field: "attributes", message: `'${k}' 항목을 찾을 수 없습니다.` })),
       );
     }
 

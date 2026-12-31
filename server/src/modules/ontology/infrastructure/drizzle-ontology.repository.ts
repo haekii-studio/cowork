@@ -78,6 +78,7 @@ export class DrizzleOntologyRepository implements OntologyRepository {
         validFrom: node.validFrom,
         validTo: node.validTo,
         pinned: node.pinned,
+        sourceChannel: node.sourceChannel,
         createdBy: node.createdBy,
         updatedBy: node.updatedBy,
         createdAt: node.createdAt,
@@ -96,6 +97,7 @@ export class DrizzleOntologyRepository implements OntologyRepository {
           validFrom: node.validFrom,
           validTo: node.validTo,
           pinned: node.pinned,
+          sourceChannel: node.sourceChannel,
           updatedBy: node.updatedBy,
           updatedAt: node.updatedAt,
           deletedAt: node.deletedAt,
@@ -147,6 +149,7 @@ export class DrizzleOntologyRepository implements OntologyRepository {
       actorId: revision.actorId,
       approvedBy: revision.approvedBy,
       approvedAt: revision.approvedAt,
+      sourceChannel: revision.sourceChannel ?? "web",
       createdAt: revision.createdAt,
     });
   }

@@ -7,7 +7,6 @@ import { Project } from "../src/modules/identity/domain/project/project";
 import { PasswordPolicy } from "../src/modules/identity/domain/user/password.policy";
 import { newPasswordSchema } from "../src/modules/identity/application/password.schema";
 import { OntologyNode } from "../src/modules/ontology/domain/ontology-node";
-import { parseHqLayer1YamlDocuments } from "../src/modules/ontology/domain/yaml-seed.parser";
 import {
   lintSkillContent,
   parseSkillMarkdown,
@@ -75,33 +74,30 @@ describe("identity 도메인 정책", () => {
     expect(pat.isUsableAt(now)).toBe(false);
   });
 
-  it("프로젝트 마커 토큰을 상수 시간 비교로 검증한다", () => {
+  it("프로젝트 생성·수정·소프트 삭제 정책을 검증한다 (ADR-0023 비비밀 표식 전환)", () => {
     const now = new Date("2026-12-17T00:00:00Z");
-    const marker = Project.generateMarkerToken();
     const project = Project.create({
       id: "00000000-0000-4000-8000-000000000010",
       slug: "sample-project",
       name: "Sample Project",
       repoSlug: "example-org/sample-project",
       ontologyProductKey: "product.sample-project",
-      markerToken: marker,
       visibility: "private",
       now,
     });
 
-    expect(project.matchesMarkerToken(marker)).toBe(true);
-    expect(project.matchesMarkerToken("proj_mk_wrong_value")).toBe(false);
-
-    project.rotateMarkerToken(now);
-    expect(project.matchesMarkerToken(marker)).toBe(false);
+    expect(project.slug).toBe("sample-project");
+    expect(project.isActive).toBe(true);
+    project.update({ visibility: "public" }, now);
+    expect(project.visibility).toBe("public");
     project.softDelete(now);
     expect(project.isActive).toBe(false);
     expect(project.deletedAt).toEqual(now);
   });
 });
 
-describe("ontology 레이어 1 도메인 정책 및 YAML 시드 파서", () => {
-  it("제품 엔티티에서 hosting.dns, owner, policies 관계를 자동 추출한다", () => {
+describe("ontology 레이어 1 도메인 정책 및 1급 관계 추출", () => {
+  it("제품 엔티티에서 hosting.dns, owner, policies 및 명시적 relations를 추출한다", () => {
     const now = new Date("2026-12-17T00:00:00Z");
     const entity = OntologyNode.create({
       id: "00000000-0000-4000-8000-000000000020",
@@ -115,6 +111,7 @@ describe("ontology 레이어 1 도메인 정책 및 YAML 시드 파서", () => {
         hosting: { dns: "infra.domain.example" },
         owner: "role.platform-owner",
         policies: ["policy.no-secrets"],
+        relations: [{ relationType: "authenticates_with", toEntityKey: "secret.github-token" }],
       },
       actorId: null,
       now,
@@ -125,6 +122,7 @@ describe("ontology 레이어 1 도메인 정책 및 YAML 시드 파서", () => {
       { toEntityKey: "infra.domain.example", relationType: "hosting_dns", sourceField: "hosting.dns" },
       { toEntityKey: "role.platform-owner", relationType: "owned_by", sourceField: "owner" },
       { toEntityKey: "policy.no-secrets", relationType: "governed_by_policy", sourceField: "policies" },
+      { toEntityKey: "secret.github-token", relationType: "authenticates_with", sourceField: "relations" },
     ]);
   });
 
@@ -144,33 +142,6 @@ describe("ontology 레이어 1 도메인 정책 및 YAML 시드 파서", () => {
         now,
       }),
     ).toThrow(DomainRuleViolation);
-  });
-
-  it("hq map/*.yaml 포맷 문서를 일괄 정규화한다", () => {
-    const items = parseHqLayer1YamlDocuments([
-      {
-        filename: "map/infra.yaml",
-        content: `
-domains:
-  - id: infra.domain.example
-    domain: example.org
-    provider: Cloudflare
-    status: verified
-secrets:
-  - id: secret.api-key
-    env: SAMPLE_API_KEY
-    stored_in:
-      - Vault
-    status: verified
-`,
-      },
-    ]);
-
-    expect(items).toHaveLength(2);
-    expect(items[0]?.entityKey).toBe("infra.domain.example");
-    expect(items[0]?.domainGroup).toBe("domains");
-    expect(items[1]?.entityKey).toBe("secret.api-key");
-    expect(items[1]?.domainGroup).toBe("secrets");
   });
 });
 
