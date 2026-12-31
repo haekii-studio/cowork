@@ -34,10 +34,7 @@ import {
 } from "../src/modules/ontology";
 
 const TEST_PAT = "cowork_pat_test_token_1234567890abcdef";
-<<<<<<< HEAD
-=======
 const TEST_PAT_WRITE = "cowork_pat_write_token_1234567890abcdef";
->>>>>>> swarm-backend-agents-a5790c36-cowork
 
 describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스트", () => {
   let app: NestFastifyApplication;
