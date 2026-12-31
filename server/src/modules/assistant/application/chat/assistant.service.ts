@@ -910,10 +910,15 @@ export class AssistantService {
           profileId: profile.id,
           profileScope: profile.scope,
           includeLegacyUnscoped: profile.scope === "personal" && profile.isDefault,
+          includeWriteApprovalTools: false,
           onApprovalCreated: () => undefined,
         })
         .filter(
-          (t) => t.name !== "ontology_propose_change" && t.name !== "feed_publish_post",
+          (t) =>
+            t.name !== "ontology_create" &&
+            t.name !== "ontology_propose_change" &&
+            t.name !== "ontology_supersede" &&
+            t.name !== "feed_publish_post",
         );
 
       const { mergedTools, instructions } = this.applyRuntimeContextProtection({

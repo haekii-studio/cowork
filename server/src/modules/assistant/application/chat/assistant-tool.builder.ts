@@ -122,7 +122,8 @@ export class AssistantToolBuilder {
       },
       {
         name: "ontology_search",
-        description: "회사 레이어 1 온톨로지(제품·인프라·정책·역할·용어·시크릿 위치표)를 키워드나 네임스페이스로 검색합니다.",
+        description:
+          "회사 지식베이스(제품·서버·서비스·인프라·정책·역할·용어·시크릿 위치표 등)를 검색합니다. 기본값은 현재 유효한 항목만 반환하며 asOf/includeExpired/includeScheduled/validity로 시간축 필터가 가능합니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -130,7 +131,25 @@ export class AssistantToolBuilder {
             q: { type: "string", description: "검색 키워드" },
             namespace: {
               type: "string",
-              enum: ["infra", "secret", "product", "policy", "role", "glossary", "hr"],
+              description: "네임스페이스 필터 (예: infra, service, secret, product, policy, role, glossary, hr, vendor 등)",
+            },
+            domainGroup: {
+              type: "string",
+              description: "TBox 도메인 그룹 슬러그 필터 (예: hosts, services, domains, products, policies 등)",
+            },
+            status: {
+              type: "string",
+              enum: ["verified", "inferred", "needs-review"],
+              description: "검증 상태 필터",
+            },
+            pinned: { type: "boolean", description: "핵심(pinned) 항목만 필터링" },
+            asOf: { type: "string", description: "기준 시점(ISO 8601, 생략 시 현재)" },
+            includeExpired: { type: "boolean", description: "만료된 과거 기록 포함 여부 (기본 false)" },
+            includeScheduled: { type: "boolean", description: "미래 예약 항목 포함 여부 (기본 false)" },
+            validity: {
+              type: "string",
+              enum: ["active", "scheduled", "expired", "all"],
+              description: "유효 기간 구분 필터 (기본 현재 유효 항목만)",
             },
             size: { type: "number", minimum: 1, maximum: 20 },
           },
@@ -139,6 +158,14 @@ export class AssistantToolBuilder {
           const result = await this.ontology.searchEntities({
             q: typeof args.q === "string" ? args.q : undefined,
             namespace: AssistantToolBuilder.asNamespace(args.namespace),
+            domainGroup: AssistantToolBuilder.asSlug(args.domainGroup),
+            status: AssistantToolBuilder.asOntologyStatus(args.status),
+            pinned: typeof args.pinned === "boolean" ? args.pinned : undefined,
+            asOf: typeof args.asOf === "string" && args.asOf.trim() ? args.asOf.trim() : undefined,
+            includeExpired: typeof args.includeExpired === "boolean" ? args.includeExpired : undefined,
+            includeScheduled:
+              typeof args.includeScheduled === "boolean" ? args.includeScheduled : undefined,
+            validity: AssistantToolBuilder.asValidityFilter(args.validity),
             size: typeof args.size === "number" ? Math.min(20, Math.max(1, args.size)) : 10,
           });
           return result.items.map((item) => ({
@@ -147,7 +174,30 @@ export class AssistantToolBuilder {
             summary: item.summary,
             status: item.status,
             domainGroup: item.domainGroup,
+            pinned: item.pinned,
+            validFrom: item.validFrom,
+            validTo: item.validTo,
+            sourceChannel: item.sourceChannel,
           }));
+        },
+      },
+      {
+        name: "ontology_pinned_summary",
+        description: "TBox 헤더와 유효한 핵심(pinned=true) 지식베이스 항목 10~20줄 요약 지도를 조회합니다.",
+        source: "core",
+        inputJsonSchema: {
+          type: "object",
+          properties: {
+            asOf: { type: "string", description: "기준 시점(ISO 8601, 생략 시 현재)" },
+            limit: { type: "number", minimum: 1, maximum: 20, description: "최대 항목 수 (기본 20)" },
+          },
+        },
+        execute: async (args) => {
+          const asOf =
+            typeof args.asOf === "string" && args.asOf.trim() ? args.asOf.trim() : undefined;
+          const limit =
+            typeof args.limit === "number" ? Math.min(20, Math.max(1, Math.floor(args.limit))) : 20;
+          return this.ontology.getPinnedSummary({ asOf, limit });
         },
       },
       {
@@ -173,6 +223,11 @@ export class AssistantToolBuilder {
             title: detail.title,
             summary: detail.summary,
             status: detail.status,
+            domainGroup: detail.domainGroup,
+            pinned: detail.pinned,
+            validFrom: detail.validFrom,
+            validTo: detail.validTo,
+            sourceChannel: detail.sourceChannel,
             attributes: detail.attributes,
             outgoingRelations: detail.outgoingRelations,
             incomingRelations: detail.incomingRelations,
@@ -438,35 +493,51 @@ export class AssistantToolBuilder {
       principal.role === "owner" || Boolean(principal.permissions?.includes("knowledge.write"));
     const writeTools: AgentRuntimeTool[] = [
       {
-        name: "ontology_propose_change",
+        name: "ontology_create",
         description: canDirectKnowledgeWrite
-          ? "지식베이스 항목의 변경을 제안합니다. 자동 감지한 내용은 directApply=false(검토 대기 needs-review)로 제출하고, knowledge.write 권한자가 직접 저장·수정을 지시한 경우에만 directApply=true로 즉시 반영할 수 있습니다(이력·롤백 동일 기록)."
-          : "지식베이스 항목의 변경 초안(needs-review)을 제안합니다. 즉시 반영되지 않고 사용자 승인 카드가 생성됩니다.",
+          ? "새 지식베이스 항목(제품·서버·서비스·도메인·계정·시크릿 이름표·정책·역할·용어 등)을 생성·제안합니다. 자동 감지한 내용은 directApply=false(검토 대기 needs-review 초안 승인 카드)로 제출하고, knowledge.write 권한자가 직접 저장을 지시한 경우에만 directApply=true로 즉시 반영할 수 있습니다."
+          : "새 지식베이스 항목의 검토 대기(needs-review) 초안을 제안합니다. 즉시 반영되지 않고 사용자 승인 카드가 생성됩니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
           properties: {
-            entityKey: { type: "string", description: "수정 제안할 엔티티 키" },
-            attributesPatch: { type: "object", description: "변경할 속성 키-값 패치" },
-            reason: { type: "string", description: "변경 사유" },
+            entityKey: { type: "string", description: "신규 식별자 (예: product.my-app, policy.docs)" },
+            domainGroup: {
+              type: "string",
+              description: "TBox 도메인 그룹 슬러그 (예: hosts, services, domains, products, policies 등)",
+            },
+            attributes: {
+              type: "object",
+              description: "도메인 스키마 속성 (시크릿 항목은 이름표만 허용, 실물 값 금지)",
+            },
+            title: { type: "string", description: "표시 제목 (선택)" },
+            summary: { type: "string", description: "한 줄 요약 (선택)" },
+            pinned: { type: "boolean", description: "핵심 요약 지도 고정 여부 (선택)" },
+            validFrom: { type: "string", description: "적용 시작일 ISO 8601 (선택)" },
+            validTo: { type: "string", description: "만료일 ISO 8601 (선택)" },
+            status: {
+              type: "string",
+              enum: ["verified", "inferred", "needs-review"],
+              description: "즉시 반영 시 지정할 상태 (권한 없을 시 needs-review만 허용)",
+            },
             directApply: {
               type: "boolean",
-              description:
-                "knowledge.write 권한자가 직접 저장·수정을 명시적으로 지시했을 때만 true (기본 false)",
+              description: "knowledge.write 권한자가 직접 저장을 명시적으로 지시했을 때만 true (기본 false)",
             },
-            pinned: { type: "boolean", description: "핵심 요약 지도 고정 여부 (선택)" },
-            validFrom: { type: "string", description: "적용 시작일 ISO 문자열 (선택)" },
-            validTo: { type: "string", description: "만료일 ISO 문자열 (선택)" },
+            reason: { type: "string", description: "신규 등록 사유" },
           },
-          required: ["entityKey", "attributesPatch", "reason"],
+          required: ["entityKey", "domainGroup", "attributes", "reason"],
         },
         execute: async (args) => {
           const entityKey = String(args.entityKey ?? "").trim();
+          const domainGroup = String(args.domainGroup ?? "").trim();
           const reason = String(args.reason ?? "").trim();
-          const attributesPatch =
-            typeof args.attributesPatch === "object" && args.attributesPatch !== null
-              ? (args.attributesPatch as Record<string, unknown>)
+          const attributes =
+            typeof args.attributes === "object" && args.attributes !== null && !Array.isArray(args.attributes)
+              ? (args.attributes as Record<string, unknown>)
               : {};
+          const title = typeof args.title === "string" ? args.title.trim() : undefined;
+          const summary = typeof args.summary === "string" ? args.summary.trim() : undefined;
           const pinned = typeof args.pinned === "boolean" ? args.pinned : undefined;
           const validFrom =
             typeof args.validFrom === "string" || args.validFrom === null
@@ -476,32 +547,47 @@ export class AssistantToolBuilder {
             typeof args.validTo === "string" || args.validTo === null
               ? args.validTo
               : undefined;
+          const status = AssistantToolBuilder.asOntologyStatus(args.status);
 
           if (args.directApply === true && canDirectKnowledgeWrite) {
-            const applied = await this.ontology.proposeChange({
+            const created = await this.ontology.createEntity({
               entityKey,
-              attributesPatch,
-              reason: reason || "직접 지시 즉시 반영",
-              actorId: principal.userId,
-              directApply: true,
+              domainGroup,
+              title,
+              summary,
+              attributes,
               pinned,
               validFrom,
               validTo,
+              reason: reason || "직접 지시 즉시 등록",
+              actorId: principal.userId,
+              directApply: true,
+              status,
+              sourceChannel: "assistant",
             });
             return {
               applied: true,
-              entityKey: applied.entityKey,
-              revisionNo: applied.revisionNo,
-              status: applied.status,
-              message: `${applied.entityKey} 항목을 즉시 반영했습니다 (리비전 #${applied.revisionNo}, 롤백 가능).`,
+              entityKey: created.entityKey,
+              status: created.status,
+              message: `${created.entityKey} 항목을 즉시 등록했습니다 (${created.status}).`,
             };
           }
 
           const proposal = {
-            toolName: "ontology_propose_change",
-            title: `지식베이스 초안 제안: ${entityKey}`,
-            summary: reason || `${entityKey} 속성을 검토 대기(needs-review) 초안으로 제안합니다.`,
-            toolArgs: { entityKey, attributesPatch, reason, pinned, validFrom, validTo },
+            toolName: "ontology_create",
+            title: `지식베이스 신규 제안: ${entityKey}`,
+            summary: reason || `${entityKey} 항목을 검토 대기(needs-review) 초안으로 제안합니다.`,
+            toolArgs: {
+              entityKey,
+              domainGroup,
+              title,
+              summary,
+              attributes,
+              pinned,
+              validFrom,
+              validTo,
+              reason,
+            },
           };
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
@@ -509,7 +595,7 @@ export class AssistantToolBuilder {
               __coworkApprovalRequired: true,
               approvalId,
               message:
-                "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인 버튼을 누르면 needs-review 초안이 등록됩니다.",
+                "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인하면 needs-review 초안으로 등록됩니다.",
             };
           }
           const approval = AssistantApproval.createPending({
@@ -530,7 +616,244 @@ export class AssistantToolBuilder {
             __coworkApprovalRequired: true,
             approvalId: approval.id,
             message:
-              "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인 버튼을 누르면 needs-review 초안이 등록됩니다.",
+              "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인하면 needs-review 초안으로 등록됩니다.",
+          };
+        },
+      },
+      {
+        name: "ontology_propose_change",
+        description: canDirectKnowledgeWrite
+          ? "지식베이스 항목의 변경을 제안합니다. 기본값(directApply=false)은 원본 verified 항목을 덮어쓰거나 강등하지 않고 kb_proposals 대기 큐에 저장할 승인 카드를 생성하며, knowledge.write 권한자가 직접 저장·수정을 지시한 경우에만 directApply=true로 즉시 반영할 수 있습니다(이력·롤백 동일 기록)."
+          : "지식베이스 항목의 변경을 kb_proposals 대기 큐에 제안합니다. 원본 verified 항목은 유지되며 사용자 승인 카드가 생성됩니다.",
+        source: "core",
+        inputJsonSchema: {
+          type: "object",
+          properties: {
+            entityKey: { type: "string", description: "수정 제안할 엔티티 키" },
+            attributesPatch: { type: "object", description: "변경할 속성 키-값 패치" },
+            reason: { type: "string", description: "변경 사유" },
+            title: { type: "string", description: "표시 제목 수정 (선택)" },
+            summary: { type: "string", description: "한 줄 요약 수정 (선택)" },
+            directApply: {
+              type: "boolean",
+              description:
+                "knowledge.write 권한자가 직접 저장·수정을 명시적으로 지시했을 때만 true (기본 false, 원본 비파괴 제안)",
+            },
+            pinned: { type: "boolean", description: "핵심 요약 지도 고정 여부 (선택)" },
+            validFrom: { type: "string", description: "적용 시작일 ISO 문자열 (선택)" },
+            validTo: { type: "string", description: "만료일 ISO 문자열 (선택)" },
+          },
+          required: ["entityKey", "attributesPatch", "reason"],
+        },
+        execute: async (args) => {
+          const entityKey = String(args.entityKey ?? "").trim();
+          const reason = String(args.reason ?? "").trim();
+          const attributesPatch =
+            typeof args.attributesPatch === "object" && args.attributesPatch !== null
+              ? (args.attributesPatch as Record<string, unknown>)
+              : {};
+          const title = typeof args.title === "string" ? args.title.trim() : undefined;
+          const summary = typeof args.summary === "string" ? args.summary.trim() : undefined;
+          const pinned = typeof args.pinned === "boolean" ? args.pinned : undefined;
+          const validFrom =
+            typeof args.validFrom === "string" || args.validFrom === null
+              ? args.validFrom
+              : undefined;
+          const validTo =
+            typeof args.validTo === "string" || args.validTo === null
+              ? args.validTo
+              : undefined;
+
+          if (args.directApply === true && canDirectKnowledgeWrite) {
+            const applied = await this.ontology.proposeChange({
+              entityKey,
+              attributesPatch,
+              reason: reason || "직접 지시 즉시 반영",
+              actorId: principal.userId,
+              directApply: true,
+              title,
+              summary,
+              pinned,
+              validFrom,
+              validTo,
+              sourceChannel: "assistant",
+            });
+            return {
+              applied: true,
+              entityKey: applied.entityKey,
+              revisionNo: applied.revisionNo,
+              status: applied.status,
+              proposalId: applied.proposalId,
+              proposalStatus: applied.proposalStatus,
+              message: `${applied.entityKey} 항목을 즉시 반영했습니다 (리비전 #${applied.revisionNo}, 롤백 가능).`,
+            };
+          }
+
+          const proposal = {
+            toolName: "ontology_propose_change",
+            title: `지식베이스 변경 제안: ${entityKey}`,
+            summary:
+              reason ||
+              `${entityKey} 변경안을 대기 큐(kb_proposals)에 제안합니다. 원본은 유지됩니다.`,
+            toolArgs: {
+              entityKey,
+              attributesPatch,
+              reason,
+              title,
+              summary,
+              pinned,
+              validFrom,
+              validTo,
+            },
+          };
+          if (createExternalApproval) {
+            const approvalId = await createExternalApproval(proposal);
+            return {
+              __coworkApprovalRequired: true,
+              approvalId,
+              message:
+                "사용자 승인 대기 카드를 생성했습니다. 승인하면 원본을 유지한 채 변경 제안 큐(kb_proposals)에 등록됩니다.",
+            };
+          }
+          const approval = AssistantApproval.createPending({
+            id: crypto.randomUUID(),
+            ownerUserId: principal.userId,
+            threadId,
+            toolName: proposal.toolName,
+            title: proposal.title,
+            summary: proposal.summary,
+            toolArgs: proposal.toolArgs,
+            now: this.clock.now(),
+          });
+          await this.tx.inWriteTx(async () => {
+            await this.repo.saveApproval(approval);
+          });
+          onApprovalCreated(approval);
+          return {
+            __coworkApprovalRequired: true,
+            approvalId: approval.id,
+            message:
+              "사용자 승인 대기 카드를 생성했습니다. 승인하면 원본을 유지한 채 변경 제안 큐(kb_proposals)에 등록됩니다.",
+          };
+        },
+      },
+      {
+        name: "ontology_supersede",
+        description: canDirectKnowledgeWrite
+          ? "기존 지식베이스 항목을 덮어쓰지 않고 만료일(validTo)로 마감한 뒤 신규 항목(validFrom)으로 무중단 교체합니다. knowledge.write 권한자가 직접 교체를 지시한 경우 directApply=true로 즉시 반영하며, 기본값은 승인 카드를 생성합니다."
+          : "기존 지식베이스 항목의 무중단 교체를 요청합니다. knowledge.write 권한이 필요하며 즉시 반영되지 않고 승인 카드가 생성됩니다.",
+        source: "core",
+        inputJsonSchema: {
+          type: "object",
+          properties: {
+            oldEntityKey: { type: "string", description: "만료 마감할 기존 항목 식별자" },
+            newEntityKey: { type: "string", description: "새로 연결할 항목 식별자" },
+            domainGroup: { type: "string", description: "생략 시 기존 항목 도메인 그룹 상속" },
+            title: { type: "string", description: "신규 항목 표시 제목 (선택)" },
+            summary: { type: "string", description: "신규 항목 요약 (선택)" },
+            attributes: { type: "object", description: "신규 항목 속성" },
+            effectiveFrom: { type: "string", description: "교체 적용일 ISO 8601 (생략 시 현재)" },
+            validTo: { type: "string", description: "신규 항목 만료일 ISO 8601 (선택)" },
+            pinned: { type: "boolean", description: "신규 항목 핵심 고정 여부 (생략 시 기존 값 상속)" },
+            directApply: {
+              type: "boolean",
+              description: "knowledge.write 권한자가 직접 교체를 명시적으로 지시했을 때만 true (기본 false)",
+            },
+            reason: { type: "string", description: "교체 사유" },
+          },
+          required: ["oldEntityKey", "newEntityKey", "attributes", "reason"],
+        },
+        execute: async (args) => {
+          const oldEntityKey = String(args.oldEntityKey ?? "").trim();
+          const newEntityKey = String(args.newEntityKey ?? "").trim();
+          const domainGroup = AssistantToolBuilder.asSlug(args.domainGroup);
+          const title = typeof args.title === "string" ? args.title.trim() : undefined;
+          const summary = typeof args.summary === "string" ? args.summary.trim() : undefined;
+          const attributes =
+            typeof args.attributes === "object" && args.attributes !== null && !Array.isArray(args.attributes)
+              ? (args.attributes as Record<string, unknown>)
+              : {};
+          const effectiveFrom =
+            typeof args.effectiveFrom === "string" && args.effectiveFrom.trim()
+              ? args.effectiveFrom.trim()
+              : undefined;
+          const validTo =
+            typeof args.validTo === "string" || args.validTo === null
+              ? args.validTo
+              : undefined;
+          const pinned = typeof args.pinned === "boolean" ? args.pinned : undefined;
+          const reason = String(args.reason ?? "").trim();
+
+          if (args.directApply === true && canDirectKnowledgeWrite) {
+            const superseded = await this.ontology.supersedeEntity({
+              oldEntityKey,
+              newEntityKey,
+              domainGroup,
+              title,
+              summary,
+              attributes,
+              effectiveFrom,
+              validTo,
+              pinned,
+              reason: reason || "직접 지시 무중단 교체",
+              actorId: principal.userId,
+              directApply: true,
+              sourceChannel: "assistant",
+            });
+            return {
+              applied: true,
+              supersededEntityKey: superseded.supersededEntityKey,
+              supersededValidTo: superseded.supersededValidTo,
+              createdEntity: superseded.createdEntity,
+              message: `${superseded.supersededEntityKey} 항목을 마감하고 ${superseded.createdEntity.entityKey} 항목으로 교체했습니다.`,
+            };
+          }
+
+          const proposal = {
+            toolName: "ontology_supersede",
+            title: `지식베이스 교체 요청: ${oldEntityKey} → ${newEntityKey}`,
+            summary: reason || `${oldEntityKey} 항목을 마감하고 ${newEntityKey} 항목으로 교체합니다.`,
+            toolArgs: {
+              oldEntityKey,
+              newEntityKey,
+              domainGroup,
+              title,
+              summary,
+              attributes,
+              effectiveFrom,
+              validTo,
+              pinned,
+              reason,
+            },
+          };
+          if (createExternalApproval) {
+            const approvalId = await createExternalApproval(proposal);
+            return {
+              __coworkApprovalRequired: true,
+              approvalId,
+              message:
+                "지식베이스 교체 승인 대기 카드를 생성했습니다. 권한자가 승인하면 기존 항목을 마감하고 신규 항목으로 교체합니다.",
+            };
+          }
+          const approval = AssistantApproval.createPending({
+            id: crypto.randomUUID(),
+            ownerUserId: principal.userId,
+            threadId,
+            toolName: proposal.toolName,
+            title: proposal.title,
+            summary: proposal.summary,
+            toolArgs: proposal.toolArgs,
+            now: this.clock.now(),
+          });
+          await this.tx.inWriteTx(async () => {
+            await this.repo.saveApproval(approval);
+          });
+          onApprovalCreated(approval);
+          return {
+            __coworkApprovalRequired: true,
+            approvalId: approval.id,
+            message:
+              "지식베이스 교체 승인 대기 카드를 생성했습니다. 권한자가 승인하면 기존 항목을 마감하고 신규 항목으로 교체합니다.",
           };
         },
       },
@@ -1107,6 +1430,37 @@ export class AssistantToolBuilder {
     toolName: string,
     args: Record<string, unknown>,
   ): Promise<string | null> {
+    if (toolName === "ontology_create") {
+      const entityKey = String(args.entityKey ?? "").trim();
+      const domainGroup = String(args.domainGroup ?? "").trim();
+      const reason = String(args.reason ?? "에이전트 승인 신규 제안").trim();
+      const attributes =
+        typeof args.attributes === "object" && args.attributes !== null && !Array.isArray(args.attributes)
+          ? (args.attributes as Record<string, unknown>)
+          : {};
+      const res = await this.ontology.createEntity({
+        entityKey,
+        domainGroup,
+        title: typeof args.title === "string" ? args.title : undefined,
+        summary: typeof args.summary === "string" ? args.summary : undefined,
+        attributes,
+        pinned: typeof args.pinned === "boolean" ? args.pinned : undefined,
+        validFrom:
+          typeof args.validFrom === "string" || args.validFrom === null
+            ? args.validFrom
+            : undefined,
+        validTo:
+          typeof args.validTo === "string" || args.validTo === null
+            ? args.validTo
+            : undefined,
+        reason,
+        actorId: principal.userId,
+        directApply: false,
+        sourceChannel: "assistant",
+      });
+      return `${res.entityKey} (${res.status}) 신규 초안 등록 완료`;
+    }
+
     if (toolName === "ontology_propose_change") {
       const entityKey = String(args.entityKey ?? "").trim();
       const reason = String(args.reason ?? "에이전트 승인 제안").trim();
@@ -1119,6 +1473,9 @@ export class AssistantToolBuilder {
         attributesPatch,
         reason,
         actorId: principal.userId,
+        directApply: false,
+        title: typeof args.title === "string" ? args.title : undefined,
+        summary: typeof args.summary === "string" ? args.summary : undefined,
         pinned: typeof args.pinned === "boolean" ? args.pinned : undefined,
         validFrom:
           typeof args.validFrom === "string" || args.validFrom === null
@@ -1128,8 +1485,45 @@ export class AssistantToolBuilder {
           typeof args.validTo === "string" || args.validTo === null
             ? args.validTo
             : undefined,
+        sourceChannel: "assistant",
       });
+      if (res.proposalId) {
+        return `${res.entityKey} 변경 제안 등록 완료 (제안 ID: ${res.proposalId}, 원본 ${res.status} 유지)`;
+      }
       return `${res.entityKey} 리비전 #${res.revisionNo} (${res.status}) 초안 등록 완료`;
+    }
+
+    if (toolName === "ontology_supersede") {
+      const canDirectKnowledgeWrite =
+        principal.role === "owner" || Boolean(principal.permissions?.includes("knowledge.write"));
+      if (!canDirectKnowledgeWrite) {
+        throw new Error("지식베이스 교체는 'knowledge.write' 권한이 있는 사용자만 승인할 수 있습니다.");
+      }
+      const oldEntityKey = String(args.oldEntityKey ?? "").trim();
+      const newEntityKey = String(args.newEntityKey ?? "").trim();
+      const attributes =
+        typeof args.attributes === "object" && args.attributes !== null && !Array.isArray(args.attributes)
+          ? (args.attributes as Record<string, unknown>)
+          : {};
+      const res = await this.ontology.supersedeEntity({
+        oldEntityKey,
+        newEntityKey,
+        domainGroup: AssistantToolBuilder.asSlug(args.domainGroup),
+        title: typeof args.title === "string" ? args.title : undefined,
+        summary: typeof args.summary === "string" ? args.summary : undefined,
+        attributes,
+        effectiveFrom: typeof args.effectiveFrom === "string" ? args.effectiveFrom : undefined,
+        validTo:
+          typeof args.validTo === "string" || args.validTo === null
+            ? args.validTo
+            : undefined,
+        pinned: typeof args.pinned === "boolean" ? args.pinned : undefined,
+        reason: String(args.reason ?? "에이전트 승인 교체").trim(),
+        actorId: principal.userId,
+        directApply: true,
+        sourceChannel: "assistant",
+      });
+      return `${res.supersededEntityKey} 마감 → ${res.createdEntity.entityKey} 교체 완료`;
     }
 
     if (toolName === "feed_publish_post") {
@@ -1235,13 +1629,32 @@ export class AssistantToolBuilder {
     return null;
   }
 
-  private static asNamespace(
+  private static asNamespace(value: unknown): string | undefined {
+    return AssistantToolBuilder.asSlug(value);
+  }
+
+  private static asSlug(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim().toLowerCase();
+    return /^[a-z0-9][a-z0-9_-]*$/.test(trimmed) ? trimmed : undefined;
+  }
+
+  private static asOntologyStatus(
     value: unknown,
-  ): "infra" | "secret" | "product" | "policy" | "role" | "glossary" | "hr" | undefined {
-    const valid = new Set(["infra", "secret", "product", "policy", "role", "glossary", "hr"]);
-    return typeof value === "string" && valid.has(value)
-      ? (value as "infra" | "secret" | "product" | "policy" | "role" | "glossary" | "hr")
-      : undefined;
+  ): "verified" | "inferred" | "needs-review" | undefined {
+    if (value === "verified" || value === "inferred" || value === "needs-review") {
+      return value;
+    }
+    return undefined;
+  }
+
+  private static asValidityFilter(
+    value: unknown,
+  ): "active" | "scheduled" | "expired" | "all" | undefined {
+    if (value === "active" || value === "scheduled" || value === "expired" || value === "all") {
+      return value;
+    }
+    return undefined;
   }
 
   private static asCatalogType(

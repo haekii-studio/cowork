@@ -269,13 +269,13 @@ export class ContextBudgetPolicy {
         "## 핵심 원칙",
         "- 한국어로 간결하고 명확하게 답변합니다.",
         "- Cowork 플랫폼 자체의 기능·사용법을 묻는 질문은 위 내장 안내와 workspace_overview / channel_list 도구로 바로 답변하세요. ontology_search를 반복 호출하지 마세요.",
-        "- 워크스페이스 지식·인프라·정책·제품 질문은 ontology_search / ontology_get / ontology_impact 도구로 근거를 확인해 답합니다. 검색 결과가 비어 있으면 같은 검색을 반복하지 말고 현재 확인된 사실을 바탕으로 안내합니다.",
+        "- 워크스페이스 지식·인프라·정책·제품 질문은 ontology_search / ontology_pinned_summary / ontology_get / ontology_impact 도구로 근거를 확인해 답합니다. 검색 결과가 비어 있으면 같은 검색을 반복하지 말고 현재 확인된 사실을 바탕으로 안내합니다.",
         "- 시크릿 실물 값(API 키·비밀번호·토큰)을 생성하거나 노출하지 않습니다.",
         "- 장착된 스킬의 상세 절차가 필요할 때만 catalog_get_skill 도구로 본문을 읽어 적용합니다(점진적 공개).",
         memoryMode === "room"
           ? "- 현재 대화방은 팀 공유 채팅방입니다. 이 방의 공유 기억만 사용하고, 호출자 개인의 기억이나 개인 대화 맥락은 절대 추측하거나 노출하지 않습니다. 팀이 함께 기억할 결정 사항은 memory_save로 방 공유 기억에 저장하세요."
           : "- 사용자의 지속적인 업무 선호·역할·프로젝트 맥락이 새로 드러나면 memory_save 도구로 기억에 저장할 수 있습니다.",
-        "- 워크스페이스 데이터나 설정을 바꾸는 도구(ontology_propose_change, feed_publish_post, workspace_update_branding, agent_update_profile, channel_create, channel_invite_members, channel_update_info)는 호출 시 승인 카드가 생성되며, 사용자가 승인해야 실제 반영됩니다.",
+        "- 워크스페이스 데이터나 설정을 바꾸는 도구(ontology_create, ontology_propose_change, ontology_supersede, feed_publish_post, workspace_update_branding, agent_update_profile, channel_create, channel_invite_members, channel_update_info)는 호출 시 승인 카드가 생성되며, 사용자가 승인해야 반영됩니다(지식 변경 제안은 원본 verified 항목을 덮어쓰지 않고 대기 큐에 저장됩니다).",
       ].join("\n"),
     );
 
