@@ -336,4 +336,24 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     expect(coworkEnv.COWORK_PUBLIC_URL).toBe("https://cowork.example.org");
     expect(coworkEnv.COWORK_LLM_MODEL).toBe("gpt-4.1");
   });
+
+  it("buildWebManifest는 id·launch_handler·shortcuts·share_target·maskable 전용 아이콘을 반환한다", async () => {
+    const repo = new InMemoryBrandingRepository();
+    const query = new InMemoryBrandingQuery(repo);
+    const storage = new InMemoryBrandingStorage();
+    const tx = new FakeTxManager();
+    const clock = new FixedClock(new Date("2026-12-31T00:00:00.000Z"));
+    const service = new BrandingService(tx, clock, query, repo, storage);
+
+    const manifest = await service.buildWebManifest();
+    expect(manifest.id).toBe("/");
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.launch_handler).toEqual({ client_mode: "focus-existing" });
+    expect(manifest.shortcuts.map((s) => s.url)).toEqual(["/inbox", "/search", "/plugins"]);
+    expect(manifest.share_target.action).toBe("/share-target");
+    expect(manifest.share_target.method).toBe("POST");
+    expect(manifest.icons.find((i) => i.purpose === "maskable")?.src).toBe(
+      "/brand/default-icon-512-maskable.png",
+    );
+  });
 });

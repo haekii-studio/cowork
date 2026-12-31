@@ -22,7 +22,7 @@ function supportsViewTransitionTypes(): boolean {
 }
 
 function isStandaloneAuthRoute(pathname: string): boolean {
-  return pathname === "/login" || pathname.startsWith("/invite/");
+  return pathname === "/login" || pathname === "/install" || pathname.startsWith("/invite/");
 }
 
 function hasBlockingOverlay(): boolean {

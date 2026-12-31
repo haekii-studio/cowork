@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Badge, ModalDialog, Spinner, TextField } from "@haekii-studio/ui-react";
 import { useCommandSearch, type SearchResultItem } from "@/shared/lib/use-command-search";
+import { useOverlayBackClose } from "@/shared/platform/overlay-back-stack";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
@@ -45,6 +46,8 @@ export function CommandSearchModal({ open, isAdmin, onClose }: CommandSearchModa
     setActiveIndex(0);
     onClose();
   };
+
+  useOverlayBackClose(open, handleDialogClose);
 
   const runSelection = async (item: SearchResultItem) => {
     handleDialogClose();

@@ -17,6 +17,7 @@ import type {
 } from "@/shared/api/types";
 import { generateUuid } from "@/shared/lib/random-uuid";
 import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
+import { useOverlayBackClose } from "@/shared/platform/overlay-back-stack";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -163,6 +164,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   );
 
   const isMobileHome = !isDesktop && !routeRoomId;
+  useOverlayBackClose(!isDesktop && rightPanel.kind !== "none", () => {
+    setRightPanel({ kind: "none" });
+  });
 
   // 디렉터리 목록은 모바일 홈 요약, 그룹 참여자 패널 초대 영역 또는 방 설정 모달이 열릴 때 조회합니다.
   const directoryQuery = useQuery({

@@ -15,6 +15,7 @@ import { registerGlobalMutationErrorHandler } from "@/shared/api/query-client";
 import { clearActiveHostCredential } from "@/features/hosts";
 import { MessagingRealtimeProvider, NewRoomDialog } from "@/features/messaging";
 import { unsubscribeCurrentBrowserPushOnLogout } from "@/features/notifications";
+import { PwaContextBanner } from "@/features/pwa";
 import {
   getPendingUpdateSummary,
   useDesktopUpdaterState,
@@ -455,6 +456,7 @@ export function AppShell({ user, children }: AppShellProps) {
                     onOpenRoomSettings={requestRoomSettings}
                   />
                 )}
+                <PwaContextBanner variant="sidebar" />
                 <UserDock
                   user={user}
                   unreadCount={unreadNotificationCount}

@@ -71,7 +71,7 @@ export function BrandingHeadSync() {
 
   useEffect(() => {
     setBaseDocumentTitle(branding.tagline ? `${branding.name} · ${branding.tagline}` : branding.name);
-    upsertHeadMeta("theme-color", branding.themeColor);
+    // 상·하단 시스템 바 theme-color는 라이트·다크 표면색에 맞춰 theme-store.ts가 동기화합니다.
     upsertHeadMeta("apple-mobile-web-app-title", branding.name);
     upsertHeadLink("icon", {
       type: branding.hasCustomLogo ? "image/png" : "image/svg+xml",
@@ -87,7 +87,6 @@ export function BrandingHeadSync() {
     branding.hasCustomLogo,
     branding.name,
     branding.tagline,
-    branding.themeColor,
   ]);
 
   // 실제 서버 응답이 도착한 경우에만 부트 캐시를 갱신해 기본값으로 커스텀 로고가 덮이지 않게 합니다.

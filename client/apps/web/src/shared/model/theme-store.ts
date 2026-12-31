@@ -174,7 +174,66 @@ function readInitialState(): CoworkAppearanceState {
 }
 
 let currentState: CoworkAppearanceState = readInitialState();
+let themeColorListenersBound = false;
 const listeners = new Set<() => void>();
+
+function normalizeCssColorToHex(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "transparent" || trimmed === "rgba(0, 0, 0, 0)") {
+    return null;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#000000";
+  ctx.fillStyle = trimmed;
+  const normalized = ctx.fillStyle;
+  if (typeof normalized === "string" && /^#[0-9a-f]{6}$/i.test(normalized)) {
+    return normalized;
+  }
+  ctx.fillRect(0, 0, 1, 1);
+  const data = ctx.getImageData(0, 0, 1, 1).data;
+  if (data[3] === 0) return null;
+  const toHex = (value: number) => value.toString(16).padStart(2, "0");
+  return `#${toHex(data[0] ?? 0)}${toHex(data[1] ?? 0)}${toHex(data[2] ?? 0)}`;
+}
+
+/**
+ * 현재 계산된 body 배경색을 읽어 `<meta name="theme-color">`에 동기화합니다.
+ * 모바일·데스크톱과 라이트·다크 표면색을 하드코딩 없이 그대로 반영합니다.
+ */
+export function syncThemeColorMeta(): void {
+  if (typeof document === "undefined" || !document.body) return;
+  const computed = window.getComputedStyle(document.body).backgroundColor;
+  const hex = normalizeCssColorToHex(computed);
+  if (!hex) return;
+  let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.content = hex;
+}
+
+function scheduleSyncThemeColorMeta(): void {
+  if (typeof window === "undefined") return;
+  window.requestAnimationFrame(() => {
+    syncThemeColorMeta();
+  });
+}
+
+function bindThemeColorMediaListeners(): void {
+  if (themeColorListenersBound || typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return;
+  }
+  themeColorListenersBound = true;
+  const handleMediaChange = () => scheduleSyncThemeColorMeta();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", handleMediaChange);
+  window.matchMedia("(max-width: 767px)").addEventListener("change", handleMediaChange);
+}
 
 function applyDomAttributes(state: CoworkAppearanceState): void {
   const root = document.documentElement;
@@ -200,6 +259,8 @@ function applyDomAttributes(state: CoworkAppearanceState): void {
   } else {
     root.setAttribute("data-hkui-scale", state.scale);
   }
+
+  scheduleSyncThemeColorMeta();
 }
 
 function updateState(patch: Partial<CoworkAppearanceState>): void {
@@ -231,6 +292,7 @@ function getSnapshot(): CoworkAppearanceState {
 
 export function initThemeOnBoot(): void {
   currentState = readInitialState();
+  bindThemeColorMediaListeners();
   applyDomAttributes(currentState);
 }
 

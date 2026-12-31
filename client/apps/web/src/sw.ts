@@ -57,6 +57,11 @@ interface SwExtendableMessageEvent extends SwExtendableEvent {
   data: unknown;
 }
 
+interface SwFetchEvent extends SwExtendableEvent {
+  request: Request;
+  respondWith(response: Response | Promise<Response>): void;
+}
+
 interface SwPushSubscriptionChangeEvent extends SwExtendableEvent {
   newSubscription?: PushSubscription | null;
   oldSubscription?: PushSubscription | null;
@@ -81,6 +86,7 @@ interface SwGlobalScope {
   };
   skipWaiting(): Promise<void>;
   addEventListener(type: "message", listener: (event: SwExtendableMessageEvent) => void): void;
+  addEventListener(type: "fetch", listener: (event: SwFetchEvent) => void): void;
   addEventListener(type: "push", listener: (event: SwPushEvent) => void): void;
   addEventListener(type: "notificationclick", listener: (event: SwNotificationEvent) => void): void;
   addEventListener(
@@ -104,6 +110,7 @@ registerRoute(
       /^\/\.well-known\//,
       /^\/oauth\/(token|register|revoke)$/,
       /^\/manifest\.webmanifest$/,
+      /^\/share-target$/,
     ],
   }),
 );
@@ -190,6 +197,93 @@ async function applyAppBadge(unreadCount: number | undefined): Promise<void> {
   }
 }
 
+const SHARE_TARGET_CACHE = "cowork-share-target-v1";
+const MAX_SHARED_FILES = 10;
+const MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_SHARED_TEXT_LEN = 4000;
+
+function createShareId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// Android 등 OS 공유 시트(share_target)에서 POST로 전달한 텍스트·파일을 임시 캐시에 보관 후 /share로 전환합니다.
+swSelf.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "POST") return;
+  let url: URL;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+  if (url.origin !== swSelf.location.origin || url.pathname !== "/share-target") return;
+
+  event.respondWith(
+    (async () => {
+      try {
+        const formData = await request.formData();
+        const title = String(formData.get("title") ?? "").trim().slice(0, MAX_SHARED_TEXT_LEN);
+        const text = String(formData.get("text") ?? "").trim().slice(0, MAX_SHARED_TEXT_LEN);
+        const sharedUrl = String(formData.get("url") ?? "").trim().slice(0, MAX_SHARED_TEXT_LEN);
+
+        const rawFiles = formData.getAll("files");
+        const acceptedFiles: File[] = [];
+        for (const item of rawFiles) {
+          if (acceptedFiles.length >= MAX_SHARED_FILES) break;
+          if (item instanceof File && item.size > 0 && item.size <= MAX_SHARED_FILE_BYTES) {
+            acceptedFiles.push(item);
+          }
+        }
+
+        const shareId = createShareId();
+        const cache = await caches.open(SHARE_TARGET_CACHE);
+        const filesMeta: Array<{ index: number; name: string; type: string; size: number }> = [];
+
+        for (let i = 0; i < acceptedFiles.length; i += 1) {
+          const file = acceptedFiles[i]!;
+          filesMeta.push({
+            index: i,
+            name: file.name || `shared-file-${i + 1}`,
+            type: file.type || "application/octet-stream",
+            size: file.size,
+          });
+          await cache.put(
+            `/__cowork_share_file/${shareId}/${i}`,
+            new Response(file, {
+              headers: {
+                "content-type": file.type || "application/octet-stream",
+              },
+            }),
+          );
+        }
+
+        await cache.put(
+          `/__cowork_share_meta/${shareId}`,
+          new Response(
+            JSON.stringify({
+              title,
+              text,
+              url: sharedUrl,
+              files: filesMeta,
+              createdAt: Date.now(),
+            }),
+            {
+              headers: { "content-type": "application/json; charset=utf-8" },
+            },
+          ),
+        );
+
+        return Response.redirect(`/share?shareId=${encodeURIComponent(shareId)}`, 303);
+      } catch {
+        return Response.redirect("/share", 303);
+      }
+    })(),
+  );
+});
+
 swSelf.addEventListener("message", (event) => {
   const data = event.data as {
     type?: string;
@@ -265,6 +359,7 @@ swSelf.addEventListener("push", (event) => {
         body,
         tag,
         icon,
+        badge: "/brand/default-badge-96.png",
         silent,
         renotify,
         data: {

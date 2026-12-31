@@ -9,6 +9,7 @@ import {
 } from "@/features/updater";
 import type { UserView } from "@/shared/api/types";
 import { isAdminRole } from "@/shared/lib/permissions";
+import { usePwaInstallState } from "@/shared/platform/pwa-install-store";
 import { Icon } from "@/shared/ui/icon";
 import {
   PRESENCE_META,
@@ -39,6 +40,9 @@ export function UserDock({
 }: UserDockProps) {
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
+  const installState = usePwaInstallState();
+  const showInstallLink =
+    !installState.desktop && !installState.standalone && !installState.installed;
   const presence = useMyPresence();
   const { updatePresence, isPending: isSyncingPresence } = useUpdateMyPresence();
   const isAdmin = isAdminRole(user.role);
@@ -175,6 +179,16 @@ export function UserDock({
             <Icon name="user-id" size={15} className="text-quiet" />
             <span>내 계정 설정</span>
           </Link>
+          {showInstallLink ? (
+            <Link
+              to="/install"
+              className="h-8 px-2 rounded-[7px] flex items-center gap-2 text-normal hover:bg-surface-hover active:bg-surface-active"
+              onClick={() => setPopoverOpen(false)}
+            >
+              <Icon name="smartphone" size={15} className="text-quiet" />
+              <span>앱으로 설치</span>
+            </Link>
+          ) : null}
           {pendingUpdates.appDownloaded ? (
             <button
               type="button"

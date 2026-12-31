@@ -5,6 +5,7 @@ import { BrandingHeadSync, useWorkspaceBranding } from "@/shared/model/branding-
 import { RouteProgressBar } from "@/app/router/route-progress-bar";
 import { DesktopHostBridgeSync } from "@/features/hosts";
 import { hasUsableActiveHost } from "@/features/hosts";
+import { PwaStatusBanners } from "@/features/pwa";
 import { brandingQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
@@ -38,6 +39,7 @@ function RootLayout() {
       <BrandingHeadSync />
       <DesktopHostBridgeSync />
       <RouteProgressBar />
+      <PwaStatusBanners />
       <Outlet />
     </ToastProvider>
   );

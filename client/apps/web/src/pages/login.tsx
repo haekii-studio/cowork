@@ -19,6 +19,7 @@ import type {
 } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
+import { PwaInstallLoginAction } from "@/features/pwa";
 import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
@@ -544,6 +545,8 @@ function LoginPage() {
             <p className="text-[12px] text-quiet text-center break-keep">
               계정 문의는 관리자에게 해주세요.
             </p>
+
+            <PwaInstallLoginAction />
           </div>
         </form>
       )}

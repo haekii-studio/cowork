@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ChatMessageView } from "@/shared/api/types";
+import { canNativeWebShare, shareContentViaOs } from "@/shared/platform/web-share";
 import { Icon } from "@/shared/ui/icon";
 
 const VIEWPORT_PADDING = 8;
@@ -146,6 +147,21 @@ export function MessageContextMenu({
         <Icon name="copy" size={15} className="text-quiet shrink-0" />
         <span>텍스트 복사</span>
       </button>
+
+      {hasText && canNativeWebShare() ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={itemClass}
+          onClick={() => {
+            void shareContentViaOs({ text: message.bodyText });
+            onClose();
+          }}
+        >
+          <Icon name="external-link" size={15} className="text-quiet shrink-0" />
+          <span>외부 앱으로 공유</span>
+        </button>
+      ) : null}
 
       <button
         type="button"

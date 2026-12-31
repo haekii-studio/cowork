@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './../../pages/__root'
 import { Route as AppRouteImport } from './../../pages/_app'
 import { Route as ConnectRouteImport } from './../../pages/connect'
+import { Route as InstallRouteImport } from './../../pages/install'
 import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as OnboardingRouteImport } from './../../pages/onboarding'
 import { Route as SetupRouteImport } from './../../pages/setup'
@@ -20,6 +21,7 @@ import { Route as AppInboxRouteImport } from './../../pages/_app/inbox'
 import { Route as AppKnowledgeRouteImport } from './../../pages/_app/knowledge'
 import { Route as AppOrgRouteImport } from './../../pages/_app/org'
 import { Route as AppSearchRouteImport } from './../../pages/_app/search'
+import { Route as AppShareRouteImport } from './../../pages/_app/share'
 import { Route as InviteTokenRouteImport } from './../../pages/invite/$token'
 import { Route as OauthAuthorizeRouteImport } from './../../pages/oauth/authorize'
 import { Route as AppAccountIndexRouteImport } from './../../pages/_app/account/index'
@@ -77,6 +79,11 @@ const ConnectRoute = ConnectRouteImport.update({
   path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InstallRoute = InstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -120,6 +127,11 @@ const AppOrgRoute = AppOrgRouteImport.update({
 const AppSearchRoute = AppSearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppShareRoute = AppShareRouteImport.update({
+  id: '/share',
+  path: '/share',
   getParentRoute: () => AppRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -363,6 +375,7 @@ const AppBuilderPluginsSlugRoute = AppBuilderPluginsSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/connect': typeof ConnectRoute
+  '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
@@ -371,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/knowledge': typeof AppKnowledgeRoute
   '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
+  '/share': typeof AppShareRoute
   '/invite/$token': typeof InviteTokenRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/account/bot': typeof AppAccountBotRoute
@@ -421,6 +435,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
+  '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
@@ -428,6 +443,7 @@ export interface FileRoutesByTo {
   '/knowledge': typeof AppKnowledgeRoute
   '/org': typeof AppOrgRoute
   '/search': typeof AppSearchRoute
+  '/share': typeof AppShareRoute
   '/invite/$token': typeof InviteTokenRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/': typeof AppIndexRoute
@@ -481,6 +497,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/connect': typeof ConnectRoute
+  '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
@@ -489,6 +506,7 @@ export interface FileRoutesById {
   '/_app/knowledge': typeof AppKnowledgeRoute
   '/_app/org': typeof AppOrgRoute
   '/_app/search': typeof AppSearchRoute
+  '/_app/share': typeof AppShareRoute
   '/invite/$token': typeof InviteTokenRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/_app/': typeof AppIndexRoute
@@ -543,6 +561,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/connect'
+    | '/install'
     | '/login'
     | '/onboarding'
     | '/setup'
@@ -551,6 +570,7 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/org'
     | '/search'
+    | '/share'
     | '/invite/$token'
     | '/oauth/authorize'
     | '/account/bot'
@@ -601,6 +621,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/connect'
+    | '/install'
     | '/login'
     | '/onboarding'
     | '/setup'
@@ -608,6 +629,7 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/org'
     | '/search'
+    | '/share'
     | '/invite/$token'
     | '/oauth/authorize'
     | '/'
@@ -660,6 +682,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/connect'
+    | '/install'
     | '/login'
     | '/onboarding'
     | '/setup'
@@ -668,6 +691,7 @@ export interface FileRouteTypes {
     | '/_app/knowledge'
     | '/_app/org'
     | '/_app/search'
+    | '/_app/share'
     | '/invite/$token'
     | '/oauth/authorize'
     | '/_app/'
@@ -721,6 +745,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   ConnectRoute: typeof ConnectRoute
+  InstallRoute: typeof InstallRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   SetupRoute: typeof SetupRoute
@@ -742,6 +767,13 @@ declare module '@tanstack/react-router' {
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/install': {
+      id: '/install'
+      path: '/install'
+      fullPath: '/install'
+      preLoaderRoute: typeof InstallRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -805,6 +837,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof AppSearchRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/share': {
+      id: '/_app/share'
+      path: '/share'
+      fullPath: '/share'
+      preLoaderRoute: typeof AppShareRouteImport
       parentRoute: typeof AppRoute
     }
     '/invite/$token': {
@@ -1197,6 +1236,7 @@ interface AppRouteChildren {
   AppKnowledgeRoute: typeof AppKnowledgeRoute
   AppOrgRoute: typeof AppOrgRoute
   AppSearchRoute: typeof AppSearchRoute
+  AppShareRoute: typeof AppShareRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAccountBotRoute: typeof AppAccountBotRoute
   AppAccountChatRoute: typeof AppAccountChatRoute
@@ -1230,6 +1270,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKnowledgeRoute: AppKnowledgeRoute,
   AppOrgRoute: AppOrgRoute,
   AppSearchRoute: AppSearchRoute,
+  AppShareRoute: AppShareRoute,
   AppIndexRoute: AppIndexRoute,
   AppAccountBotRoute: AppAccountBotRoute,
   AppAccountChatRoute: AppAccountChatRoute,
@@ -1262,6 +1303,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ConnectRoute: ConnectRoute,
+  InstallRoute: InstallRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   SetupRoute: SetupRoute,

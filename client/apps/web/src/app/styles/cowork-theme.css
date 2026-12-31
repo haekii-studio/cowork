@@ -1025,7 +1025,7 @@
 
 .cowork-ws-shell {
   width: 100%;
-  height: calc(100dvh - var(--cowork-titlebar-h, 0px));
+  height: calc(var(--cowork-vvh, 100dvh) - var(--cowork-titlebar-h, 0px));
   display: flex;
   flex-direction: column;
   overflow: hidden;

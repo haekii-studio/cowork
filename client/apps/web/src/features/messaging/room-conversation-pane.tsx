@@ -451,10 +451,13 @@ export function RoomConversationPane({
     });
   }, []);
 
+  const mediaInputRef = useRef<HTMLInputElement>(null);
+
   const { getRootProps, getInputProps, isDragActive, open: openFilePicker } = useDropzone({
     noClick: true,
     noKeyboard: true,
     noPaste: true,
+    useFsAccessApi: false,
     onDrop: (accepted) => {
       void enqueueFiles(accepted);
     },
@@ -588,6 +591,21 @@ export function RoomConversationPane({
       aria-label={`${room.title} 대화`}
     >
       <input {...getInputProps()} />
+      <input
+        ref={mediaInputRef}
+        type="file"
+        accept="image/*,video/*"
+        multiple
+        className="cowork-sr-only"
+        aria-label="사진 및 동영상 선택"
+        onChange={(e) => {
+          const picked = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (picked.length > 0) {
+            void enqueueFiles(picked);
+          }
+        }}
+      />
 
       {isDragActive ? (
         <div
@@ -1042,7 +1060,7 @@ export function RoomConversationPane({
       </div>
 
       {/* 하단 컴포저 (데스크톱 max-w-[720px] 중앙 정렬) */}
-      <div className="px-3 md:px-6 pb-4 md:pb-5 pt-2 shrink-0 bg-surface">
+      <div className="cowork-msg-composer-wrap px-3 md:px-6 pb-4 md:pb-5 pt-2 shrink-0 bg-surface">
         {failedLocalSyncs && failedLocalSyncs.length > 0 ? (
           <div className="max-w-[720px] mx-auto w-full mb-2 flex flex-col gap-1.5">
             {failedLocalSyncs.map((item) => (
@@ -1133,6 +1151,14 @@ export function RoomConversationPane({
                   <Icon name="paperclip" size={16} />
                 </button>
               </Tooltip>
+              <button
+                type="button"
+                className="md:hidden w-8 h-8 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                aria-label="사진 · 동영상 첨부"
+                onClick={() => mediaInputRef.current?.click()}
+              >
+                <Icon name="image" size={16} />
+              </button>
               <Tooltip content={showFormatBar ? "서식 도구 숨기기" : "서식 도구 보기"}>
                 <button
                   type="button"

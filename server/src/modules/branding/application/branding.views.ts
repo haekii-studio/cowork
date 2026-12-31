@@ -7,7 +7,34 @@ export interface WebAppManifestIcon {
   purpose: string;
 }
 
+export interface WebAppManifestShortcut {
+  name: string;
+  short_name?: string;
+  url: string;
+  icons?: Array<{
+    src: string;
+    sizes: string;
+    type: string;
+  }>;
+}
+
+export interface WebAppManifestShareTarget {
+  action: string;
+  method: "GET" | "POST";
+  enctype?: string;
+  params: {
+    title?: string;
+    text?: string;
+    url?: string;
+    files?: Array<{
+      name: string;
+      accept: string[];
+    }>;
+  };
+}
+
 export interface WebAppManifestView {
+  id: string;
   name: string;
   short_name: string;
   description: string;
@@ -16,5 +43,10 @@ export interface WebAppManifestView {
   display: "standalone";
   start_url: string;
   scope: string;
+  launch_handler: {
+    client_mode: "focus-existing";
+  };
   icons: WebAppManifestIcon[];
+  shortcuts: WebAppManifestShortcut[];
+  share_target: WebAppManifestShareTarget;
 }

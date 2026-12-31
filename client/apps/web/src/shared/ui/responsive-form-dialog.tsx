@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ModalDialog } from "@haekii-studio/ui-react";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
+import { useOverlayBackClose } from "@/shared/platform/overlay-back-stack";
 
 export interface ResponsiveFormDialogProps {
   id: string;
@@ -31,6 +32,8 @@ export function ResponsiveFormDialog({
   const isMobile = useIsMobile();
   const modalRef = useRef<HTMLDialogElement>(null);
   const fullPageRef = useRef<HTMLDialogElement>(null);
+
+  useOverlayBackClose(open, onClose);
 
   useEffect(() => {
     const dialog = isMobile ? fullPageRef.current : modalRef.current;

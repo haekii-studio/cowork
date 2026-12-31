@@ -16,6 +16,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  @media (max-width: 767px) {
+    html,
+    body,
+    #root {
+      background-color: var(--hkui-sys-color-surface-default);
+    }
+  }
+
   * {
     box-sizing: border-box;
   }
@@ -6133,7 +6141,7 @@
   .cowork-msg-conv-pane {
     --cowork-header-ctrl-h: 44px;
     flex: 1;
-    height: calc(100dvh - var(--cowork-titlebar-h, 0px));
+    height: calc(var(--cowork-vvh, 100dvh) - var(--cowork-titlebar-h, 0px));
   }
 
   .cowork-msg-conv-head-left {
@@ -6406,4 +6414,144 @@
   .cowork-drill-back {
     animation: none;
   }
+}
+
+/* ============================================================================
+ * PWA 스탠드얼론 셸 · 가상 키보드 · 터치 마감 · 업데이트/오프라인 배너 (ADR-0022)
+ * ============================================================================ */
+
+html[data-cowork-keyboard="open"] .cowork-phone-bar-wrap {
+  display: none;
+}
+
+html[data-cowork-keyboard="open"] .cowork-msg-jump-bottom {
+  bottom: 88px;
+}
+
+@media (max-width: 767px) {
+  .cowork-msg-composer-wrap {
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-cowork-keyboard="open"] .cowork-msg-composer-wrap {
+    padding-bottom: 12px;
+  }
+}
+
+html[data-cowork-standalone="true"] .cowork-topbar,
+html[data-cowork-standalone="true"] .cowork-ws-left-cluster,
+html[data-cowork-standalone="true"] .cowork-phone-bar-wrap,
+html[data-cowork-standalone="true"] .cowork-mobile-bar,
+html[data-cowork-standalone="true"] .cowork-msg-conv-head,
+html[data-cowork-standalone="true"] .cowork-settings-nav {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cowork-pwa-offline-banner {
+  position: fixed;
+  top: calc(var(--cowork-titlebar-h, 0px) + max(8px, env(safe-area-inset-top, 0px)));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  max-width: calc(100vw - 24px);
+  padding: 6px 12px;
+  border-radius: var(--hkui-sys-radius-circle);
+  border: 1px solid var(--hkui-sys-color-warning-border-normal);
+  background-color: var(--hkui-sys-color-warning-fill-quiet);
+  color: var(--hkui-sys-color-warning-on-quiet);
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.cowork-pwa-update-banner {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  max-width: calc(100vw - 32px);
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--hkui-sys-radius-overlay);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-raised);
+  color: var(--hkui-sys-color-text-normal);
+  box-shadow: var(--hkui-sys-shadow-l);
+}
+
+.cowork-pwa-update-banner-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cowork-pwa-update-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-2xs);
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .cowork-pwa-update-banner {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-cowork-keyboard="open"] .cowork-pwa-update-banner {
+    bottom: calc(16px + var(--cowork-keyboard-inset, 0px));
+  }
+}
+
+.cowork-pwa-context-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-xs);
+  padding: 10px 12px;
+  border-radius: var(--hkui-sys-radius-box);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.cowork-pwa-context-banner[data-variant="sidebar"] {
+  margin: 0 8px 8px;
+}
+
+.cowork-pwa-context-banner[data-variant="mobile-home"] {
+  margin: 0 16px 12px;
+  background-color: var(--hkui-sys-color-surface-lowered);
+}
+
+.cowork-pwa-context-banner-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  min-width: 0;
+}
+
+.cowork-pwa-context-banner-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--hkui-sys-radius-field);
+  background-color: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }

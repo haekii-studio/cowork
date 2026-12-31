@@ -422,7 +422,7 @@ function BuilderPluginDiagnosticContent({
                   variant="plain"
                   size="s"
                   render={
-                    <a href={plugin.sourceWebUrl} target="_blank" rel="noreferrer" />
+                    <a href={plugin.sourceWebUrl} target="_blank" rel="noopener noreferrer" />
                   }
                   start={<Icon name="external-link" size={14} />}
                 >

@@ -5,6 +5,7 @@ import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatRoomSummaryView, PublicBrandingView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { PRESENCE_META } from "@/features/workspace";
+import { PwaContextBanner } from "@/features/pwa";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
@@ -133,7 +134,8 @@ export function RoomListPane({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto pt-[64px] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
+      <div className="flex-1 overflow-y-auto pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
+        <PwaContextBanner variant="mobile-home" />
         {/* 상단 워크스페이스 메뉴 (캘린더 · 멤버) */}
         <div className="mx-4 mb-4 rounded-[12px] bg-surface-lowered overflow-hidden divide-y divide-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_70%,transparent)]">
           <Link

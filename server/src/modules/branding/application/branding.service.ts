@@ -30,6 +30,7 @@ export class BrandingService {
     appleTouchIcon: "/brand/default-apple-touch-icon.png",
     icon192: "/brand/default-icon-192.png",
     icon512: "/brand/default-icon-512.png",
+    icon512Maskable: "/brand/default-icon-512-maskable.png",
   } as const;
 
   private static readonly VALID_SLOTS = new Set<BrandingAssetSlot>([
@@ -181,7 +182,11 @@ export class BrandingService {
   async buildWebManifest(): Promise<WebAppManifestView> {
     const view = await this.getPublicBranding();
     const shortName = view.name.length > 16 ? view.name.slice(0, 16).trim() : view.name;
+    const maskableIconSrc = view.hasCustomLogo
+      ? view.icon512Url
+      : BrandingService.DEFAULT_URLS.icon512Maskable;
     return {
+      id: "/",
       name: view.name,
       short_name: shortName || WorkspaceBranding.DEFAULT_NAME,
       description: view.tagline || WorkspaceBranding.DEFAULT_TAGLINE,
@@ -190,6 +195,9 @@ export class BrandingService {
       display: "standalone",
       start_url: "/",
       scope: "/",
+      launch_handler: {
+        client_mode: "focus-existing",
+      },
       icons: [
         {
           src: view.icon192Url,
@@ -204,12 +212,55 @@ export class BrandingService {
           purpose: "any",
         },
         {
-          src: view.icon512Url,
+          src: maskableIconSrc,
           sizes: "512x512",
           type: "image/png",
           purpose: "maskable",
         },
       ],
+      shortcuts: [
+        {
+          name: "받은함",
+          short_name: "받은함",
+          url: "/inbox",
+          icons: [{ src: view.icon192Url, sizes: "192x192", type: "image/png" }],
+        },
+        {
+          name: "빠른 검색",
+          short_name: "검색",
+          url: "/search",
+          icons: [{ src: view.icon192Url, sizes: "192x192", type: "image/png" }],
+        },
+        {
+          name: "플러그인",
+          short_name: "플러그인",
+          url: "/plugins",
+          icons: [{ src: view.icon192Url, sizes: "192x192", type: "image/png" }],
+        },
+      ],
+      share_target: {
+        action: "/share-target",
+        method: "POST",
+        enctype: "multipart/form-data",
+        params: {
+          title: "title",
+          text: "text",
+          url: "url",
+          files: [
+            {
+              name: "files",
+              accept: [
+                "image/*",
+                "video/*",
+                "audio/*",
+                "application/pdf",
+                "text/*",
+                "*/*",
+              ],
+            },
+          ],
+        },
+      },
     };
   }
 

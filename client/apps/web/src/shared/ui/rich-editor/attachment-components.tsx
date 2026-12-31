@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@haekii-studio/ui-react";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { ChatAttachmentView } from "@/shared/api/types";
-import { usesShareSheet } from "@/shared/lib/save-images";
+import { fetchImageFiles, shareImageFiles, usesShareSheet } from "@/shared/lib/save-images";
+import { useOverlayBackClose } from "@/shared/platform/overlay-back-stack";
+import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { SmoothImage } from "@/shared/ui/smooth-image";
 import { formatFileSize } from "./file-utils";
@@ -384,9 +386,38 @@ function LightboxSaveCapsule({ gallery }: { gallery: ImageGallery }) {
   const single = useMemo(() => images.slice(index, index + 1), [images, index]);
   const one = useImageSave(single);
   const all = useImageSave(images);
+  const [sharingOs, setSharingOs] = useState(false);
   const attachment = images[index];
   if (!attachment) return null;
   const canSaveAll = Boolean(gallery.canSaveAll) && images.length > 1;
+  const showOsShareBtn =
+    !isDesktopRuntime() &&
+    !usesShareSheet() &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function";
+
+  const handleOsShare = async () => {
+    if (sharingOs) return;
+    setSharingOs(true);
+    try {
+      const files = await fetchImageFiles(
+        [
+          {
+            url: resolveHostAssetUrl(attachment.url),
+            fileName: attachment.fileName,
+            mimeType: attachment.mimeType,
+          },
+        ],
+        () => {},
+      );
+      await shareImageFiles(files);
+    } catch {
+      // 공유 취소 또는 미지원 파일은 조용히 무시합니다.
+    } finally {
+      setSharingOs(false);
+    }
+  };
 
   return (
     <div className="cowork-liquid-glass-capsule cowork-lightbox-actions">
@@ -409,6 +440,21 @@ function LightboxSaveCapsule({ gallery }: { gallery: ImageGallery }) {
           {one.state.status === "ready" ? "눌러서 저장" : canSaveAll ? "이 이미지" : "저장"}
         </span>
       </a>
+      {showOsShareBtn ? (
+        <>
+          <span className="cowork-att-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="cowork-lightbox-save-all"
+            aria-label={`${attachment.fileName} 공유`}
+            aria-disabled={sharingOs}
+            onClick={() => void handleOsShare()}
+          >
+            {sharingOs ? <Spinner size="s" label="준비 중" /> : <Icon name="external-link" size={14} />}
+            <span>공유</span>
+          </button>
+        </>
+      ) : null}
       {canSaveAll ? (
         <>
           <span className="cowork-att-sep" aria-hidden="true" />
@@ -449,6 +495,8 @@ interface ImageLightboxProps {
 export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const isOpen = gallery !== null;
+
+  useOverlayBackClose(isOpen, onClose);
 
   // 방향키 · Enter가 뒤쪽 화면의 썸네일이나 입력창에 전달되지 않도록 열릴 때 초점을 옮기고, 닫히면 되돌립니다.
   useEffect(() => {

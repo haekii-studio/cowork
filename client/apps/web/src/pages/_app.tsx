@@ -9,7 +9,7 @@ import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { AppShell } from "@/widgets/app-shell";
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     if (isDesktopRuntime() && !hasUsableActiveHost()) {
       throw redirect({ to: "/connect" });
     }
@@ -26,7 +26,22 @@ export const Route = createFileRoute("/_app")({
     } catch {
       // 서버 일시 오류 시 로그인 화면으로 폴백합니다.
     }
-    throw redirect({ to: needsSetup ? "/setup" : "/login" });
+    if (needsSetup) {
+      throw redirect({ to: "/setup" });
+    }
+    const returnTo = `${location.pathname}${location.searchStr}`;
+    const safeRedirect =
+      returnTo &&
+      returnTo !== "/" &&
+      returnTo.startsWith("/") &&
+      !returnTo.startsWith("//") &&
+      !returnTo.includes("\\")
+        ? returnTo
+        : undefined;
+    throw redirect({
+      to: "/login",
+      search: safeRedirect ? { redirect: safeRedirect } : {},
+    });
   },
   // 초기 진입은 index.html 부트 스플래시가 덮고, 페이지 전환은 직전 화면을 유지하므로 별도 스피너를 두지 않습니다.
   pendingComponent: () => null,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField } from "@haekii-studio/ui-react";
 import { meQueryOptions } from "@/shared/api/cowork-api";
@@ -9,6 +9,7 @@ import {
   useCommandSearch,
   type SearchScope,
 } from "@/shared/lib/use-command-search";
+import { useSafeBack } from "@/shared/platform/pwa-navigation";
 import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
@@ -35,7 +36,6 @@ function MobileSearchPage() {
   const { q: initialQ, scope: initialScope } = Route.useSearch();
   const { data: user } = useSuspenseQuery(meQueryOptions());
   const isAdmin = isAdminRole(user.role);
-  const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [query, setQuery] = useState(initialQ ?? "");
@@ -54,13 +54,7 @@ function MobileSearchPage() {
     limitPerGroup: 12,
   });
 
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      window.history.back();
-      return;
-    }
-    void navigate({ to: "/" });
-  };
+  const handleBack = useSafeBack("/");
 
   return (
     <div className="cowork-search-page">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Callout, Spinner, useToast } from "@haekii-studio/ui-react";
 import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
@@ -8,6 +9,8 @@ import {
   getBrowserNotificationPermission,
   isWebPushSupported,
 } from "@/shared/platform/notification-adapter";
+import { getPwaDeviceKind, isIosBrowserTab } from "@/shared/platform/pwa-install-store";
+import { isStandaloneMode } from "@/shared/platform/pwa-shell";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -61,6 +64,12 @@ const STATUS_META: Record<
     color: "neutral",
     description: "관리자 서버에서 웹 푸시(VAPID) 설정이 아직 꺼져 있어요.",
   },
+  ios_install_required: {
+    label: "앱 설치 필요",
+    color: "brand",
+    description:
+      "아이폰·아이패드에서는 홈 화면에 앱으로 설치한 뒤 열어야 푸시 알림을 받을 수 있어요.",
+  },
   unsupported: {
     label: "미지원 브라우저",
     color: "neutral",
@@ -68,6 +77,20 @@ const STATUS_META: Record<
       "현재 브라우저 환경은 웹 푸시를 지원하지 않아요. 최신 Chrome · Edge · Safari(HTTPS) 또는 데스크톱 앱을 이용해 주세요.",
   },
 };
+
+function getDeniedPushRecoveryMessage(): string {
+  const deviceKind = getPwaDeviceKind();
+  if (deviceKind === "ios") {
+    return "아이폰·아이패드의 '설정 → 알림'에서 이 앱의 알림 허용을 켠 뒤 다시 열어 주세요.";
+  }
+  if (deviceKind === "android" && isStandaloneMode()) {
+    return "홈 화면 앱 아이콘을 길게 눌러 '앱 정보 → 알림'을 허용하거나, Chrome 사이트 설정에서 알림을 허용해 주세요.";
+  }
+  if (deviceKind === "android") {
+    return "브라우저 주소창 왼쪽 설정 아이콘 → 권한에서 알림을 허용한 뒤 새로고침해 주세요.";
+  }
+  return "브라우저 주소창 왼쪽의 사이트 설정 아이콘에서 알림 권한을 '허용'으로 바꾼 뒤 새로고침해 주세요.";
+}
 
 function getSubscriptionBadge(status: PushSubscriptionStatus): {
   label: string;
@@ -231,6 +254,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
   const { status, matchedSubscription } = resolveLocalPushDeviceStatus({
     supported,
     permission,
+    iosInstallRequired: isIosBrowserTab(),
     config: configQuery.data,
     subscriptions,
     localEndpoint,
@@ -240,7 +264,8 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
     supported &&
     permission !== "denied" &&
     (!configQuery.data || configQuery.data.enabled) &&
-    status !== "active";
+    status !== "active" &&
+    status !== "ios_install_required";
   const canReconnect = status === "expired" || status === "unsubscribed";
 
   const handleConnect = async () => {
@@ -301,7 +326,15 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
       {status === "denied" ? (
         <Callout color="danger" icon={<Icon name="info" variant="duotone" size={18} />}>
           <span className="text-[12.5px] text-normal">
-            브라우저 알림이 차단되어 있어요. Chrome · Edge는 주소창 왼쪽 자물쇠/설정 아이콘에서 알림을 허용하고, Safari는 사이트 설정에서 허용한 뒤 페이지를 새로고침해 주세요.
+            {getDeniedPushRecoveryMessage()}
+          </span>
+        </Callout>
+      ) : null}
+
+      {status === "ios_install_required" ? (
+        <Callout color="info" icon={<Icon name="smartphone" variant="duotone" size={18} />}>
+          <span className="text-[12.5px] text-normal">
+            Safari 공유 버튼 → &lsquo;홈 화면에 추가&rsquo;로 설치한 뒤 홈 화면 아이콘으로 열면 웹 푸시 알림을 켤 수 있어요.
           </span>
         </Callout>
       ) : null}
@@ -309,12 +342,24 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
       {status === "unsupported" ? (
         <Callout color="neutral" icon={<Icon name="info" variant="duotone" size={18} />}>
           <span className="text-[12.5px] text-normal">
-            iOS Safari에서는 &ldquo;홈 화면에 추가&rdquo;로 설치한 뒤 열면 웹 푸시 알림을 받을 수 있어요.
+            현재 브라우저에서는 웹 푸시를 지원하지 않아요. 최신 Chrome · Edge · Safari 환경에서 이용해 주세요.
           </span>
         </Callout>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
+        {status === "ios_install_required" ? (
+          <Button
+            color="brand"
+            variant="accent"
+            size="s"
+            render={<Link to="/install" />}
+            start={<Icon name="smartphone" size={15} />}
+          >
+            설치 방법 보기
+          </Button>
+        ) : null}
+
         {canConnect ? (
           <Button
             color="brand"

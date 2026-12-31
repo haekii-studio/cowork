@@ -13,6 +13,7 @@ import {
 import { useCoworkTheme } from "@/shared/model/theme-store";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, PublicBrandingView } from "@/shared/api/types";
+import { useSafeBack } from "@/shared/platform/pwa-navigation";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -63,6 +64,7 @@ export function UnifiedTopBar({
   onLogout,
 }: UnifiedTopBarProps) {
   const desktop = isDesktopRuntime();
+  const handleBack = useSafeBack("/");
   const { layout, setLayout } = useCoworkTheme();
   const { catalog, backgroundState } = useHostCatalogState();
   const updaterSnapshot = useDesktopUpdaterState();
@@ -327,7 +329,7 @@ export function UnifiedTopBar({
             className="cowork-topbar-icon-btn"
             aria-label="뒤로"
             title="뒤로"
-            onClick={() => window.history.back()}
+            onClick={handleBack}
           >
             <Icon name="chevron-left" size={15} />
           </button>
