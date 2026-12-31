@@ -42,6 +42,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
   const createEntitySpy = vi.fn();
   const proposeChangeSpy = vi.fn();
   const supersedeEntitySpy = vi.fn();
+  const getReviewCandidatesSpy = vi.fn();
 
   beforeAll(async () => {
     const testPrincipal: AuthPrincipal = {
@@ -234,23 +235,26 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         totalPinnedCount: 1,
         truncated: false,
       }),
-      getReviewCandidates: async () => ({
-        asOf: "2026-12-29T00:00:00.000Z",
-        expiringWithinDays: 14,
-        constraintViolations: [
-          {
-            kind: "orphan_secret",
-            severity: "warning",
-            entityKeys: ["secret.orphan"],
-            title: "고아 시크릿",
-            summary: "어느 항목도 참조하지 않는 시크릿입니다.",
-          },
-        ],
-        duplicates: [],
-        conflicts: [],
-        expiringSoon: [],
-        totalCount: 1,
-      }),
+      getReviewCandidates: async (params) => {
+        getReviewCandidatesSpy(params);
+        return {
+          asOf: "2026-12-29T00:00:00.000Z",
+          expiringWithinDays: params?.expiringWithinDays ?? 14,
+          constraintViolations: [
+            {
+              kind: "orphan_secret",
+              severity: "warning",
+              entityKeys: ["secret.orphan"],
+              title: "고아 시크릿",
+              summary: "어느 항목도 참조하지 않는 시크릿입니다.",
+            },
+          ],
+          duplicates: [],
+          conflicts: [],
+          expiringSoon: [],
+          totalCount: 1,
+        };
+      },
       getSchema: async () => ({
         entityTypes: [],
         relationTypes: [],
@@ -805,6 +809,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(proposeDirectDenied.statusCode).toBe(200);
     expect(proposeDirectDenied.json().result.isError).toBe(true);
     expect(proposeDirectDenied.json().result.content[0].text).toContain("ontology:write");
+    expect(proposeDirectDenied.json().result.content[0].text).toContain("kb_proposals");
 
     const supersedeDenied = await app.inject({
       method: "POST",
@@ -908,5 +913,24 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       (JSON.parse(checkRes.json().result.content[0].text) as { constraintViolations: unknown[] })
         .constraintViolations,
     ).toHaveLength(1);
+    const checkDefaultRes = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: {
+        authorization: `Bearer ${TEST_PAT}`,
+        accept: "application/json, text/event-stream",
+      },
+      payload: {
+        jsonrpc: "2.0",
+        id: 28,
+        method: "tools/call",
+        params: { name: "ontology_check", arguments: {} },
+      },
+    });
+    expect(checkDefaultRes.statusCode).toBe(200);
+    expect(checkDefaultRes.json().result.isError).toBeFalsy();
+    expect(getReviewCandidatesSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ expiringWithinDays: undefined }),
+    );
   });
 });

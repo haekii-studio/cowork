@@ -524,7 +524,7 @@ export class McpServerFactory {
           }
           if (direct_apply === true && !McpServerFactory.canDirectOntologyWrite(ctx.principal)) {
             throw new Error(
-              "지식베이스 즉시 반영(direct_apply)에는 'ontology:write' 스코프와 'knowledge.write' 권한이 필요합니다. direct_apply 없이 검토 대기(needs-review) 초안으로 제안하세요.",
+              "지식베이스 즉시 반영(direct_apply)에는 'ontology:write' 스코프와 'knowledge.write' 권한이 필요합니다. direct_apply 없이 원본을 유지한 변경 제안(kb_proposals)으로 제안하세요.",
             );
           }
           return this.ontology.proposeChange({

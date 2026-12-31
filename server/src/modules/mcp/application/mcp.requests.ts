@@ -103,9 +103,9 @@ export const mcpToolSchemas = {
       .number()
       .int()
       .min(1)
-      .max(365)
-      .default(14)
-      .describe("만료 임박 점검 기준 일수 (기본 14)"),
+      .max(90)
+      .optional()
+      .describe("만료 임박 점검 기준 일수 (생략 시 TBox expiring_soon 규칙의 days 값 사용, 최대 90일)"),
     project_context: projectContextArgSchema,
   },
   ontologyGet: {
