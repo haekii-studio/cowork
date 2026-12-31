@@ -360,6 +360,7 @@ export class OntologyService {
       const now = this.clock.now();
 
       if (input.directApply !== true) {
+        const entityType = await this.schemaRepo.findEntityTypeBySlug(existing.domainGroup);
         const proposalId = crypto.randomUUID();
         const afterPatch: Record<string, unknown> = {
           attributes: input.attributesPatch,
@@ -388,6 +389,7 @@ export class OntologyService {
           afterPatch,
           reason: input.reason,
           sourceChannel,
+          enforceNoRawSecret: entityType?.invariantCode === "secret_no_raw_value",
           proposedBy: input.actorId,
           now,
         });

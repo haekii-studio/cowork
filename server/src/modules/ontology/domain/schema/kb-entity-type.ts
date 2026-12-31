@@ -68,6 +68,17 @@ export class KbEntityType {
         { field: "keyPrefix", message: "예: 'vendor.' 또는 'infra.host.'처럼 점(.)으로 끝나야 합니다." },
       ]);
     }
+    if (!keyPrefix.startsWith(`${namespace}.`)) {
+      throw new DomainRuleViolation(
+        `키 접두어('${keyPrefix}')는 네임스페이스('${namespace}.')로 시작해야 합니다.`,
+        [
+          {
+            field: "keyPrefix",
+            message: `'${namespace}.'로 시작하는 접두어를 지정하세요.`,
+          },
+        ],
+      );
+    }
 
     return new KbEntityType({
       slug,

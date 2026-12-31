@@ -73,15 +73,18 @@ export class KbProposalService {
           }
         : null;
 
+      const targetDomainGroup = existing?.domainGroup ?? input.domainGroup;
+      const entityType = await this.schemaRepo.findEntityTypeBySlug(targetDomainGroup);
       const proposal = KbProposal.create({
         id: proposalId,
         entityKey: input.entityKey,
-        domainGroup: existing?.domainGroup ?? input.domainGroup,
+        domainGroup: targetDomainGroup,
         kind: input.kind,
         beforeSnapshot,
         afterPatch: input.afterPatch,
         reason: input.reason,
         sourceChannel: input.sourceChannel ?? "web",
+        enforceNoRawSecret: entityType?.invariantCode === "secret_no_raw_value",
         proposedBy: input.actorId,
         now: this.clock.now(),
       });
@@ -202,10 +205,11 @@ export class KbProposalService {
           ) ?? now;
         const { oldValidTo, newValidFrom } = computeSupersedeWindow(existing.validFrom, effectiveAt);
 
+        // 부분 패치 제안(kind=update)을 무중단 교체로 승인할 때도 기존 필수·선택 속성이 유실되지 않도록 병합합니다.
         const nextAttrs =
-          patch.attributes && typeof patch.attributes === "object"
+          proposal.kind === "supersede" && patch.attributes && typeof patch.attributes === "object"
             ? (patch.attributes as Record<string, unknown>)
-            : { ...existing.attributes, ...patchAttrs };
+            : { ...(existing.attributes as Record<string, unknown>), ...patchAttrs };
         const replacement = OntologyNode.create({
           id: crypto.randomUUID(),
           entityKey: requestedNewKey,

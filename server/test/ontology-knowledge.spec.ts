@@ -730,6 +730,73 @@ describe("지식베이스 원본 비파괴 변경 제안 · TBox 규칙 · 점�
     expect(rolledBack.attributes.rule).toBe("main 직접 푸시 금지");
   });
 
+  it("부분 패치 제안을 supersede 모드로 승인할 때 기존 필수·선택 속성을 보존하며 병합한다", async () => {
+    const { service, proposalService } = createInMemoryHarness();
+    await service.createEntity(
+      {
+        entityKey: "infra.domain.old-host",
+        domainGroup: "domains",
+        status: "verified",
+        pinned: true,
+        attributes: {
+          domain: "old.example.org",
+          provider: "Cloudflare",
+          note: "보존되어야 할 설명",
+        },
+      },
+      "writer-1",
+    );
+
+    const proposed = await service.proposeChange({
+      entityKey: "infra.domain.old-host",
+      attributesPatch: { domain: "new.example.org" },
+      reason: "도메인 이전",
+      actorId: "agent-1",
+      sourceChannel: "mcp",
+    });
+
+    const approved = await proposalService.approveProposal(proposed.proposalId!, {
+      mode: "supersede",
+      reviewNote: "무중단 교체 승인",
+      actorId: "writer-1",
+    });
+    expect(approved.mode).toBe("supersede");
+    expect(approved.entity.attributes.domain).toBe("new.example.org");
+    expect(approved.entity.attributes.provider).toBe("Cloudflare");
+    expect(approved.entity.attributes.note).toBe("보존되어야 할 설명");
+    expect(approved.entity.sourceChannel).toBe("mcp");
+  });
+
+  it("네임스페이스와 키 접두어가 불일치하는 유형 생성과 커스텀 보안 불변식 유형의 실물 키 제안을 차단한다", async () => {
+    const { schemaService, proposalService } = createInMemoryHarness();
+    await expect(
+      schemaService.createEntityType({
+        slug: "clusters",
+        namespace: "infra",
+        label: "클러스터",
+        keyPrefix: "cluster.",
+      }),
+    ).rejects.toThrow(DomainRuleViolation);
+
+    await schemaService.createEntityType({
+      slug: "vault_keys",
+      namespace: "vault",
+      label: "볼트 키",
+      keyPrefix: "vault.",
+      invariantCode: "secret_no_raw_value",
+    });
+    await expect(
+      proposalService.createProposal({
+        entityKey: "vault.api-key",
+        domainGroup: "vault_keys",
+        kind: "create",
+        afterPatch: { password: "should-be-blocked-by-invariant" },
+        reason: "보안 테스트",
+        actorId: "user-1",
+      }),
+    ).rejects.toThrow(DomainRuleViolation);
+  });
+
   it("잠금 코어 규칙(secret_no_raw_value)은 비활성화할 수 없고 코어 유형은 삭제할 수 없다", async () => {
     const { schemaService } = createInMemoryHarness();
     await expect(

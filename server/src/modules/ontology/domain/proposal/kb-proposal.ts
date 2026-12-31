@@ -51,6 +51,7 @@ export class KbProposal {
     afterPatch: Record<string, unknown>;
     reason: string;
     sourceChannel?: KnowledgeSourceChannel;
+    enforceNoRawSecret?: boolean;
     proposedBy: string | null;
     now: Date;
   }): KbProposal {
@@ -69,9 +70,11 @@ export class KbProposal {
       );
     }
 
-    if (domainGroup === "secrets") {
+    if (domainGroup === "secrets" || params.enforceNoRawSecret === true) {
       const candidateAttrs =
-        params.afterPatch.attributes && typeof params.afterPatch.attributes === "object"
+        params.afterPatch.attributes &&
+        typeof params.afterPatch.attributes === "object" &&
+        !Array.isArray(params.afterPatch.attributes)
           ? (params.afterPatch.attributes as Record<string, unknown>)
           : params.afterPatch;
       const forbidden = KbProposal.FORBIDDEN_SECRET_FIELDS.filter((field) => field in candidateAttrs);

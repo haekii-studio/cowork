@@ -38,7 +38,7 @@ export class PinnedSummaryQuery extends createZodDto(
 export class ReviewCandidatesQuery extends createZodDto(
   z.object({
     asOf: z.string().trim().max(40).optional(),
-    expiringWithinDays: z.coerce.number().int().min(1).max(90).default(14),
+    expiringWithinDays: z.coerce.number().int().min(1).max(90).optional(),
   }),
 ) {}
 

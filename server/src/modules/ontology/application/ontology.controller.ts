@@ -212,6 +212,7 @@ export class OntologyController {
       validTo: body.validTo,
       pinned: body.pinned,
       reason: body.reason,
+      sourceChannel: body.sourceChannel ?? (principal.authType === "session" ? "web" : "mcp"),
       actorId: principal.userId,
       directApply: true,
     });
