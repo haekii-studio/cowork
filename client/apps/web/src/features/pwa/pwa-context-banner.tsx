@@ -56,9 +56,13 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
     return null;
   }
 
-  // 1단계: 일반 브라우저 탭 → 앱 설치 배너
+  // 1단계: 일반 브라우저 탭 → 앱 설치 배너 (이미 설치 감지 시 숨김)
   if (!installState.standalone) {
-    if (installState.installed || installState.installBannerDismissed) {
+    if (
+      installState.installed ||
+      installState.installedInBrowser ||
+      installState.installBannerDismissed
+    ) {
       return null;
     }
 
@@ -84,6 +88,43 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
       await navigate({ to: "/install" });
     };
 
+    if (variant === "mobile-home") {
+      return (
+        <div
+          className="cowork-pwa-context-banner"
+          data-variant="mobile-home"
+          role="region"
+          aria-label="앱 설치 안내"
+        >
+          <span className="cowork-pwa-context-banner-icon" aria-hidden="true">
+            <Icon name="smartphone" variant="duotone" size={15} />
+          </span>
+          <span className="text-[12.5px] leading-4 font-medium text-normal truncate flex-1 min-w-0">
+            앱으로 더 빠르게 쓰기
+          </span>
+          <Button
+            variant="accent"
+            color="brand"
+            size="s"
+            loading={busy}
+            className="shrink-0"
+            onClick={() => void handleInstallClick()}
+          >
+            {installState.canNativePrompt ? "바로 설치" : "설치"}
+          </Button>
+          <Button
+            variant="plain"
+            size="s"
+            className="shrink-0"
+            aria-label="설치 안내 닫기"
+            onClick={dismissInstallBanner}
+          >
+            <Icon name="close" size={13} />
+          </Button>
+        </div>
+      );
+    }
+
     return (
       <div
         className="cowork-pwa-context-banner"
@@ -102,7 +143,7 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
             <span className="text-[11.5px] leading-4 text-quiet truncate">
               {installState.canNativePrompt
                 ? "한 번 클릭으로 바로 설치해요"
-                : "기기별 2단계 설치 안내"}
+                : "기기별 설치 안내 보기"}
             </span>
           </div>
           <Button

@@ -33,6 +33,11 @@ export interface WebAppManifestShareTarget {
   };
 }
 
+export interface WebAppManifestRelatedApplication {
+  platform: "webapp";
+  url: string;
+}
+
 export interface WebAppManifestView {
   id: string;
   name: string;
@@ -49,4 +54,5 @@ export interface WebAppManifestView {
   icons: WebAppManifestIcon[];
   shortcuts: WebAppManifestShortcut[];
   share_target: WebAppManifestShareTarget;
+  related_applications?: WebAppManifestRelatedApplication[];
 }

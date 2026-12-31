@@ -337,13 +337,18 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     expect(coworkEnv.COWORK_LLM_MODEL).toBe("gpt-4.1");
   });
 
-  it("buildWebManifest는 id·launch_handler·shortcuts·share_target·maskable 전용 아이콘을 반환한다", async () => {
+  it("buildWebManifest는 id·launch_handler·shortcuts·share_target·maskable·related_applications를 반환한다", async () => {
     const repo = new InMemoryBrandingRepository();
     const query = new InMemoryBrandingQuery(repo);
     const storage = new InMemoryBrandingStorage();
     const tx = new FakeTxManager();
     const clock = new FixedClock(new Date("2026-12-31T00:00:00.000Z"));
     const service = new BrandingService(tx, clock, query, repo, storage);
+
+    delete process.env.COWORK_PUBLIC_URL;
+    delete process.env.COOP_PUBLIC_URL;
+    delete process.env.DEN_PUBLIC_URL;
+    resetEnvCacheForTest();
 
     const manifest = await service.buildWebManifest();
     expect(manifest.id).toBe("/");
@@ -355,5 +360,22 @@ describe("WorkspaceBranding 도메인 · 서비스 · TxManager 가드", () => {
     expect(manifest.icons.find((i) => i.purpose === "maskable")?.src).toBe(
       "/brand/default-icon-512-maskable.png",
     );
+    expect(manifest.related_applications).toEqual([
+      {
+        platform: "webapp",
+        url: "http://localhost:3000/manifest.webmanifest",
+      },
+    ]);
+
+    process.env.COWORK_PUBLIC_URL = "https://cowork.example.org";
+    resetEnvCacheForTest();
+
+    const prodManifest = await service.buildWebManifest();
+    expect(prodManifest.related_applications).toEqual([
+      {
+        platform: "webapp",
+        url: "https://cowork.example.org/manifest.webmanifest",
+      },
+    ]);
   });
 });

@@ -1,11 +1,21 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Badge, Button, Callout, useToast } from "@haekii-studio/ui-react";
+import {
+  Badge,
+  Button,
+  Callout,
+  Tabs,
+  TabsList,
+  TabsTab,
+  useToast,
+} from "@haekii-studio/ui-react";
+import { PwaInstallAnimator, type InstallGuideScenario } from "@/features/pwa";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import {
+  buildAndroidChromeIntentUrl,
   triggerNativeInstallPrompt,
   usePwaInstallState,
-  type PwaInstallEnvironment,
+  type PwaInstallState,
 } from "@/shared/platform/pwa-install-store";
 import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon } from "@/shared/ui/icon";
@@ -14,37 +24,140 @@ export const Route = createFileRoute("/install")({
   component: InstallAppPage,
 });
 
-function getEnvironmentBadge(env: PwaInstallEnvironment): {
+type InstallTabKey = "ios" | "installed" | "android" | "inapp" | "desktop";
+
+const INSTALL_TAB_ITEMS: ReadonlyArray<{ value: InstallTabKey; label: string }> = [
+  { value: "ios", label: "iPhone · Safari" },
+  { value: "installed", label: "이미 설치됨" },
+  { value: "android", label: "Android" },
+  { value: "inapp", label: "인앱 브라우저" },
+  { value: "desktop", label: "PC" },
+];
+
+function resolveInitialTab(installState: PwaInstallState): InstallTabKey {
+  if (typeof window !== "undefined") {
+    const param = new URLSearchParams(window.location.search).get("device");
+    if (
+      param === "ios" ||
+      param === "installed" ||
+      param === "android" ||
+      param === "inapp" ||
+      param === "desktop"
+    ) {
+      return param;
+    }
+  }
+  switch (installState.environment) {
+    case "installed_in_browser":
+      return "installed";
+    case "in_app_browser":
+      return "inapp";
+    case "ios_safari":
+      return "ios";
+    case "prompt_ready":
+    case "manual_guide":
+      return installState.deviceKind === "desktop" ? "desktop" : "android";
+    case "standalone":
+      return "ios";
+  }
+}
+
+function getTabBadge(
+  tab: InstallTabKey,
+  installState: PwaInstallState,
+): {
   label: string;
   color: "success" | "brand" | "warning" | "neutral";
 } {
-  switch (env) {
-    case "standalone":
-      return { label: "설치 완료", color: "success" };
-    case "prompt_ready":
-      return { label: "바로 설치 가능", color: "brand" };
-    case "ios_safari":
+  if (installState.environment === "standalone" && tab !== "installed") {
+    return { label: "앱 실행 중", color: "success" };
+  }
+  switch (tab) {
+    case "ios":
       return { label: "iPhone · iPad 안내", color: "brand" };
-    case "in_app_browser":
+    case "installed":
+      return { label: "이 기기에 설치됨", color: "success" };
+    case "android":
+      return installState.canNativePrompt
+        ? { label: "바로 설치 가능", color: "brand" }
+        : { label: "브라우저 메뉴 설치", color: "neutral" };
+    case "inapp":
       return { label: "외부 브라우저 필요", color: "warning" };
-    case "unsupported":
-      return { label: "브라우저 설치 안내", color: "neutral" };
+    case "desktop":
+      return installState.canNativePrompt
+        ? { label: "바로 설치 가능", color: "brand" }
+        : { label: "데스크톱 설치 안내", color: "neutral" };
+  }
+}
+
+function getTabHeading(
+  tab: InstallTabKey,
+  workspaceName: string,
+  inAppBrowserName: string | null,
+): { title: string; subtitle: string } {
+  switch (tab) {
+    case "ios":
+      return {
+        title: `${workspaceName} iPhone 설치`,
+        subtitle: "아래 움직이는 화면을 그대로 따라 Safari에서 3번만 누르면 설치됩니다.",
+      };
+    case "installed":
+      return {
+        title: `이미 ${workspaceName} 앱이 설치되어 있어요`,
+        subtitle: "지금은 브라우저 탭으로 열려 있어요. 홈 화면 아이콘이나 메뉴에서 앱으로 열 수 있습니다.",
+      };
+    case "android":
+      return {
+        title: `${workspaceName} Android 설치`,
+        subtitle: "홈 화면에 추가하면 주소창 없이 더 넓고 빠르게 쓰고 푸시 알림도 받을 수 있어요.",
+      };
+    case "inapp":
+      return {
+        title: `${inAppBrowserName ?? "인앱"} 브라우저에서는 설치가 제한돼요`,
+        subtitle: "Chrome이나 Safari 같은 외부 브라우저로 열어야 앱 설치와 푸시 알림이 정상 동작합니다.",
+      };
+    case "desktop":
+      return {
+        title: `${workspaceName} PC 앱으로 설치`,
+        subtitle: "주소창 오른쪽 설치 아이콘을 누르면 작업표시줄이나 Dock에 고정됩니다.",
+      };
   }
 }
 
 /**
  * 로그인 없이 공유·접근 가능한 PWA 전용 설치 안내 페이지 (/install, ADR-0022).
- * 접속 환경을 4분류해 원클릭 설치, iOS 2단계 가이드, 인앱 브라우저 탈출 안내를 분기 표시합니다.
+ * 어느 기기에서도 iOS · 이미 설치됨 · Android · 인앱 · PC 애니메이션 가이드를 전환해 확인할 수 있으며,
+ * 주소 복사 버튼은 인앱 브라우저 탭에서만 노출합니다.
  */
 function InstallAppPage() {
   const branding = useWorkspaceBranding();
   const installState = usePwaInstallState();
   const toast = useToast();
-  const [installing, setInstalling] = useState(false);
 
-  const badge = getEnvironmentBadge(installState.environment);
+  const [selectedTab, setSelectedTab] = useState<InstallTabKey>(() =>
+    resolveInitialTab(installState),
+  );
+  const [installing, setInstalling] = useState(false);
+  const [stepOverride, setStepOverride] = useState<number | null>(null);
+  const [showReinstallHelp, setShowReinstallHelp] = useState(false);
+  const [showStandaloneGuides, setShowStandaloneGuides] = useState(false);
+
+  const handleTabChange = (next: string) => {
+    if (
+      next === "ios" ||
+      next === "installed" ||
+      next === "android" ||
+      next === "inapp" ||
+      next === "desktop"
+    ) {
+      setSelectedTab(next);
+      setStepOverride(null);
+      setShowReinstallHelp(false);
+    }
+  };
 
   const handleNativeInstall = async () => {
+    setStepOverride(1);
     setInstalling(true);
     try {
       const outcome = await triggerNativeInstallPrompt();
@@ -57,7 +170,7 @@ function InstallAppPage() {
       } else if (outcome === "unavailable") {
         toast.show({
           title: "브라우저 메뉴에서 설치해 주세요",
-          description: "주소창 오른쪽 설치 아이콘 또는 브라우저 메뉴를 이용해 주세요.",
+          description: "아래 애니메이션의 ‘앱 설치’ 또는 주소창 설치 아이콘을 이용해 주세요.",
           color: "neutral",
         });
       }
@@ -71,7 +184,11 @@ function InstallAppPage() {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      toast.show({ title: "설치 페이지 주소를 복사했어요", color: "success" });
+      toast.show({
+        title: "주소를 복사했어요",
+        description: "Chrome이나 Safari 주소창에 붙여넣어 열어 주세요.",
+        color: "success",
+      });
     } catch {
       toast.show({
         title: "주소를 복사하지 못했어요",
@@ -80,6 +197,28 @@ function InstallAppPage() {
       });
     }
   };
+
+  const currentUrl = typeof window !== "undefined" ? window.location.href : "";
+  const chromeIntentUrl =
+    installState.deviceKind === "android" && currentUrl
+      ? buildAndroidChromeIntentUrl(currentUrl)
+      : null;
+
+  const activeScenario: InstallGuideScenario =
+    selectedTab === "ios"
+      ? "ios"
+      : selectedTab === "installed"
+        ? "installed_in_browser"
+        : selectedTab === "inapp"
+          ? "inapp"
+          : selectedTab === "desktop"
+            ? "desktop"
+            : installState.canNativePrompt
+              ? "android_prompt"
+              : "android_manual";
+
+  const badge = getTabBadge(selectedTab, installState);
+  const heading = getTabHeading(selectedTab, branding.name, installState.inAppBrowserName);
 
   const footer = (
     <>
@@ -98,31 +237,178 @@ function InstallAppPage() {
     </>
   );
 
-  return (
-    <EntryStageShell
-      ariaLabel={`${branding.name} 앱 설치 안내`}
-      mobileBannerHeight={152}
-      centerContent
-      footer={footer}
-    >
-      <div className="flex flex-col gap-2">
+  const renderGuidePanel = () => (
+    <div className="flex flex-col gap-3.5">
+      <div className="overflow-x-auto -mx-1 px-1 pb-0.5">
+        <Tabs
+          value={selectedTab}
+          onValueChange={handleTabChange}
+          variant="filled"
+          size="s"
+          label="기기별 설치 안내"
+        >
+          <TabsList className="w-max min-w-full">
+            {INSTALL_TAB_ITEMS.map((item) => (
+              <TabsTab key={item.value} value={item.value} className="whitespace-nowrap">
+                {item.label}
+              </TabsTab>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge color={badge.color} size="s" variant="filled-outlined">
             {badge.label}
           </Badge>
         </div>
-        <h1 className="text-[22px] md:text-[24px] leading-tight font-semibold tracking-[-0.02em] text-normal m-0">
-          {branding.name} 앱으로 설치
-        </h1>
-        <p className="text-[13.5px] leading-5 text-quiet m-0 break-keep">
-          홈 화면에 추가하면 주소창 없이 더 넓고 빠르게 쓰고, 새 메시지 푸시 알림도 받을 수 있어요.
-        </p>
+        <h2 className="text-[19px] md:text-[21px] leading-tight font-semibold tracking-[-0.02em] text-normal m-0 break-keep">
+          {heading.title}
+        </h2>
+        <p className="text-[13px] leading-5 text-quiet m-0 break-keep">{heading.subtitle}</p>
       </div>
 
+      <PwaInstallAnimator
+        scenario={activeScenario}
+        workspaceName={branding.name}
+        inAppBrowserName={installState.inAppBrowserName}
+        activeStepOverride={stepOverride}
+        onStepChange={() => setStepOverride(null)}
+      />
+
+      {selectedTab === "ios" ? (
+        <Callout color="info" icon={<Icon name="bell" variant="duotone" size={18} />}>
+          <span className="text-[12.5px] text-normal break-keep">
+            홈 화면에 추가된 아이콘으로 앱을 열면 새 메시지 푸시 알림도 받을 수 있어요.
+          </span>
+        </Callout>
+      ) : null}
+
+      {selectedTab === "installed" ? (
+        <div className="flex flex-col gap-2">
+          <Button
+            color="brand"
+            variant="accent"
+            size="l"
+            render={<Link to="/" />}
+            className="w-full"
+          >
+            웹으로 계속 쓰기
+          </Button>
+          <Button
+            variant="plain"
+            size="s"
+            className="w-full"
+            onClick={() => setShowReinstallHelp((prev) => !prev)}
+          >
+            {showReinstallHelp ? "다시 설치 방법 접기" : "앱을 지우셨나요? 다시 설치 방법 보기"}
+          </Button>
+          {showReinstallHelp ? (
+            <Callout color="neutral" icon={<Icon name="info" variant="duotone" size={18} />}>
+              <span className="text-[12.5px] text-normal break-keep">
+                브라우저 오른쪽 위 <strong>⋮ → 앱 설치</strong> 또는 상단{" "}
+                <strong>Android</strong> 탭 안내를 따라 다시 설치해 주세요.
+              </span>
+            </Callout>
+          ) : null}
+        </div>
+      ) : null}
+
+      {selectedTab === "android" ? (
+        installState.canNativePrompt ? (
+          <Button
+            color="brand"
+            variant="accent"
+            size="l"
+            loading={installing}
+            className="w-full"
+            start={<Icon name="download" size={17} />}
+            onClick={() => void handleNativeInstall()}
+          >
+            앱 바로 설치하기
+          </Button>
+        ) : (
+          <Callout color="neutral" icon={<Icon name="check-circle" variant="duotone" size={18} />}>
+            <span className="text-[12.5px] text-normal break-keep">
+              브라우저 메뉴에 <strong>‘앱 열기’</strong>가 보인다면 이미 설치된 상태예요.
+            </span>
+          </Callout>
+        )
+      ) : null}
+
+      {selectedTab === "inapp" ? (
+        <div className="flex flex-col gap-2">
+          {chromeIntentUrl ? (
+            <Button
+              color="brand"
+              variant="accent"
+              size="l"
+              className="w-full"
+              href={chromeIntentUrl}
+              start={<Icon name="external-link" size={16} />}
+            >
+              Chrome으로 바로 열기
+            </Button>
+          ) : null}
+          <Button
+            variant={chromeIntentUrl ? "outlined" : "accent"}
+            color={chromeIntentUrl ? "neutral" : "brand"}
+            size="l"
+            className="w-full"
+            start={<Icon name="copy" size={16} />}
+            onClick={() => void handleCopyInstallUrl()}
+          >
+            주소 복사하기 (외부 브라우저 붙여넣기용)
+          </Button>
+        </div>
+      ) : null}
+
+      {selectedTab === "desktop" ? (
+        installState.canNativePrompt ? (
+          <Button
+            color="brand"
+            variant="accent"
+            size="l"
+            loading={installing}
+            className="w-full"
+            start={<Icon name="download" size={17} />}
+            onClick={() => void handleNativeInstall()}
+          >
+            앱 바로 설치하기
+          </Button>
+        ) : (
+          <Callout color="neutral" icon={<Icon name="info" variant="duotone" size={18} />}>
+            <span className="text-[12.5px] text-normal break-keep">
+              메뉴에 <strong>‘앱에서 열기’</strong>가 보이면 이미 설치된 상태예요. 최신 Chrome ·
+              Edge에서 가장 잘 동작해요.
+            </span>
+          </Callout>
+        )
+      ) : null}
+    </div>
+  );
+
+  return (
+    <EntryStageShell
+      ariaLabel={`${branding.name} 앱 설치 안내`}
+      mobileBannerHeight={152}
+      tall
+      centerContent
+      footer={footer}
+    >
       {installState.environment === "standalone" ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-1.5">
+            <Badge color="success" size="s" variant="filled-outlined" className="w-fit">
+              설치 완료
+            </Badge>
+            <h1 className="text-[22px] md:text-[24px] leading-tight font-semibold tracking-[-0.02em] text-normal m-0">
+              {branding.name} 앱으로 실행 중이에요
+            </h1>
+          </div>
           <Callout color="success" icon={<Icon name="check-circle" variant="duotone" size={18} />}>
-            <span className="text-[13px] text-normal">
+            <span className="text-[13px] text-normal break-keep">
               이미 설치된 앱으로 실행 중이에요. 바로 워크스페이스를 이용하세요.
             </span>
           </Callout>
@@ -135,129 +421,19 @@ function InstallAppPage() {
           >
             워크스페이스로 이동
           </Button>
-        </div>
-      ) : null}
-
-      {installState.environment === "in_app_browser" ? (
-        <div className="flex flex-col gap-4">
-          <Callout color="warning" icon={<Icon name="warning" variant="duotone" size={18} />}>
-            <span className="text-[13px] text-normal break-keep">
-              {installState.inAppBrowserName ?? "인앱"} 브라우저에서는 앱 설치가 제한돼요. 외부 브라우저로 열어 진행해 주세요.
-            </span>
-          </Callout>
-
-          <ol className="flex flex-col gap-2.5 m-0 p-0 list-none">
-            <li className="rounded-field border border-surface bg-surface-lowered px-3.5 py-3 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-brand text-brand-on-loud text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
-                1
-              </span>
-              <span className="text-[13px] leading-5 text-normal break-keep">
-                화면 메뉴에서 <strong>Chrome</strong> 또는 <strong>Safari로 열기</strong>를 선택해 주세요.
-              </span>
-            </li>
-            <li className="rounded-field border border-surface bg-surface-lowered px-3.5 py-3 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-brand text-brand-on-loud text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
-                2
-              </span>
-              <span className="text-[13px] leading-5 text-normal break-keep">
-                열린 브라우저에서 이 페이지를 다시 열고 설치 안내를 따라해 주세요.
-              </span>
-            </li>
-          </ol>
-
           <Button
-            color="brand"
-            variant="accent"
-            size="l"
+            variant="plain"
+            size="s"
             className="w-full"
-            start={<Icon name="copy" size={16} />}
-            onClick={() => void handleCopyInstallUrl()}
+            onClick={() => setShowStandaloneGuides((prev) => !prev)}
           >
-            설치 주소 복사
+            {showStandaloneGuides ? "다른 기기 설치 안내 접기" : "다른 기기 설치 안내 보기"}
           </Button>
+          {showStandaloneGuides ? renderGuidePanel() : null}
         </div>
-      ) : null}
-
-      {installState.environment === "prompt_ready" ? (
-        <div className="flex flex-col gap-4">
-          <div className="rounded-field border border-surface bg-surface-lowered px-4 py-3.5 flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-[13px] text-normal">
-              <Icon name="smartphone" variant="duotone" size={16} className="text-quiet shrink-0" />
-              <span>홈 화면 · 작업표시줄에서 한 번에 실행</span>
-            </div>
-            <div className="flex items-center gap-2 text-[13px] text-normal">
-              <Icon name="bell" variant="duotone" size={16} className="text-quiet shrink-0" />
-              <span>멘션 · DM · 승인 요청 실시간 푸시 알림</span>
-            </div>
-          </div>
-
-          <Button
-            color="brand"
-            variant="accent"
-            size="l"
-            loading={installing}
-            className="w-full"
-            start={<Icon name="download" size={17} />}
-            onClick={() => void handleNativeInstall()}
-          >
-            앱 바로 설치하기
-          </Button>
-        </div>
-      ) : null}
-
-      {installState.environment === "ios_safari" ? (
-        <div className="flex flex-col gap-4">
-          <ol className="flex flex-col gap-2.5 m-0 p-0 list-none">
-            <li className="rounded-field border border-surface bg-surface-lowered px-3.5 py-3 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-brand text-brand-on-loud text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
-                1
-              </span>
-              <span className="text-[13px] leading-5 text-normal break-keep flex items-center flex-wrap gap-1">
-                <span>Safari 하단(또는 상단)</span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-selector border border-surface bg-surface text-[12px] font-medium">
-                  <Icon name="external-link" size={13} />
-                  공유
-                </span>
-                <span>버튼을 눌러요.</span>
-              </span>
-            </li>
-            <li className="rounded-field border border-surface bg-surface-lowered px-3.5 py-3 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-brand text-brand-on-loud text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
-                2
-              </span>
-              <span className="text-[13px] leading-5 text-normal break-keep">
-                메뉴에서 <strong>&lsquo;홈 화면에 추가&rsquo;</strong>를 고른 뒤 오른쪽 위 <strong>추가</strong>를 눌러요.
-              </span>
-            </li>
-          </ol>
-
-          <Callout color="info" icon={<Icon name="bell" variant="duotone" size={18} />}>
-            <span className="text-[12.5px] text-normal break-keep">
-              홈 화면에 추가된 아이콘으로 앱을 열면 새 메시지 푸시 알림도 받을 수 있어요.
-            </span>
-          </Callout>
-        </div>
-      ) : null}
-
-      {installState.environment === "unsupported" ? (
-        <div className="flex flex-col gap-4">
-          <Callout color="neutral" icon={<Icon name="info" variant="duotone" size={18} />}>
-            <span className="text-[13px] text-normal break-keep">
-              주소창 오른쪽의 설치 아이콘이나 브라우저 메뉴에서 <strong>&lsquo;앱 설치&rsquo;</strong> 또는 <strong>&lsquo;홈 화면에 추가&rsquo;</strong>를 선택해 주세요. 최신 Chrome · Edge · Safari 환경에서 가장 잘 동작해요.
-            </span>
-          </Callout>
-
-          <Button
-            variant="outlined"
-            size="l"
-            className="w-full"
-            start={<Icon name="copy" size={16} />}
-            onClick={() => void handleCopyInstallUrl()}
-          >
-            설치 주소 복사
-          </Button>
-        </div>
-      ) : null}
+      ) : (
+        renderGuidePanel()
+      )}
     </EntryStageShell>
   );
 }

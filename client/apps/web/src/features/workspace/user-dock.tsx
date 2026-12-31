@@ -41,8 +41,10 @@ export function UserDock({
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
   const installState = usePwaInstallState();
-  const showInstallLink =
-    !installState.desktop && !installState.standalone && !installState.installed;
+  const showInstallLink = !installState.desktop && !installState.standalone;
+  const installMenuLabel = installState.installedInBrowser
+    ? "앱에서 열기 안내"
+    : "앱으로 설치";
   const presence = useMyPresence();
   const { updatePresence, isPending: isSyncingPresence } = useUpdateMyPresence();
   const isAdmin = isAdminRole(user.role);
@@ -186,7 +188,7 @@ export function UserDock({
               onClick={() => setPopoverOpen(false)}
             >
               <Icon name="smartphone" size={15} className="text-quiet" />
-              <span>앱으로 설치</span>
+              <span>{installMenuLabel}</span>
             </Link>
           ) : null}
           {pendingUpdates.appDownloaded ? (

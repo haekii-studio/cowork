@@ -7,19 +7,31 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
+interface RelatedApplication {
+  platform?: string;
+  url?: string;
+  id?: string;
+}
+
+type NavigatorWithRelatedApps = Navigator & {
+  getInstalledRelatedApps?: () => Promise<RelatedApplication[]>;
+};
+
 export type PwaDeviceKind = "ios" | "android" | "desktop";
 
 export type PwaInstallEnvironment =
   | "standalone"
+  | "installed_in_browser"
+  | "in_app_browser"
   | "prompt_ready"
   | "ios_safari"
-  | "in_app_browser"
-  | "unsupported";
+  | "manual_guide";
 
 export interface PwaInstallState {
   desktop: boolean;
   standalone: boolean;
   installed: boolean;
+  installedInBrowser: boolean;
   deviceKind: PwaDeviceKind;
   inAppBrowserName: string | null;
   environment: PwaInstallEnvironment;
@@ -45,6 +57,14 @@ function safeGetStorage(key: string): string | null {
 function safeSetStorage(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
+  } catch {
+    // 저장소가 차단된 프라이빗 모드 등에서는 조용히 무시합니다.
+  }
+}
+
+function safeRemoveStorage(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
   } catch {
     // 저장소가 차단된 프라이빗 모드 등에서는 조용히 무시합니다.
   }
@@ -94,13 +114,32 @@ export function isIosBrowserTab(): boolean {
   return detectIosDevice() && !isStandaloneMode();
 }
 
+/**
+ * Android 인앱 브라우저에서 Chrome 외부 브라우저로 현재 주소를 여는 intent URL을 생성합니다.
+ */
+export function buildAndroidChromeIntentUrl(targetUrl: string): string | null {
+  try {
+    const parsed = new URL(targetUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    const scheme = parsed.protocol.slice(0, -1);
+    const fallback = encodeURIComponent(parsed.toString());
+    return `intent://${parsed.host}${parsed.pathname}${parsed.search}${parsed.hash}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+  } catch {
+    return null;
+  }
+}
+
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let relatedAppInstalled = false;
 const listeners = new Set<() => void>();
 
 function computeSnapshot(): PwaInstallState {
   const desktop = isDesktopRuntime();
   const standalone = !desktop && isStandaloneMode();
-  const installed = standalone || (!desktop && typeof window !== "undefined" && safeGetStorage(STORAGE_KEY_INSTALLED) === "1");
+  const storedInstalled =
+    !desktop && typeof window !== "undefined" && safeGetStorage(STORAGE_KEY_INSTALLED) === "1";
   const deviceKind = getPwaDeviceKind();
   const inAppBrowserName = desktop ? null : detectInAppBrowserName();
   const canNativePrompt = !desktop && !standalone && Boolean(deferredPrompt);
@@ -112,16 +151,22 @@ function computeSnapshot(): PwaInstallState {
     environment = "in_app_browser";
   } else if (canNativePrompt) {
     environment = "prompt_ready";
+  } else if (relatedAppInstalled || storedInstalled) {
+    environment = "installed_in_browser";
   } else if (deviceKind === "ios") {
     environment = "ios_safari";
   } else {
-    environment = "unsupported";
+    environment = "manual_guide";
   }
+
+  const installedInBrowser = !desktop && !standalone && environment === "installed_in_browser";
+  const installed = standalone || installedInBrowser;
 
   return {
     desktop,
     standalone,
     installed,
+    installedInBrowser,
     deviceKind,
     inAppBrowserName,
     environment,
@@ -140,8 +185,32 @@ function notify(): void {
   }
 }
 
+async function checkInstalledRelatedApps(): Promise<void> {
+  if (typeof navigator === "undefined" || isDesktopRuntime() || isStandaloneMode()) {
+    return;
+  }
+  const nav = navigator as NavigatorWithRelatedApps;
+  if (typeof nav.getInstalledRelatedApps !== "function") {
+    return;
+  }
+  try {
+    const apps = await nav.getInstalledRelatedApps();
+    const hasInstalledWebApp =
+      Array.isArray(apps) &&
+      apps.some((app) => app?.platform === "webapp" || Boolean(app?.url || app?.id));
+    if (hasInstalledWebApp && !relatedAppInstalled) {
+      relatedAppInstalled = true;
+      safeSetStorage(STORAGE_KEY_INSTALLED, "1");
+      notify();
+    }
+  } catch {
+    // 지원되지 않거나 권한/보안 컨텍스트 제한이 있으면 조용히 무시합니다.
+  }
+}
+
 /**
- * 웹/PWA 런타임에서 설치 가능 이벤트(beforeinstallprompt)와 설치 완료(appinstalled)를 전역 보관합니다.
+ * 웹/PWA 런타임에서 설치 가능 이벤트(beforeinstallprompt), 설치 완료(appinstalled),
+ * 그리고 이미 설치된 웹 앱(getInstalledRelatedApps)을 전역 보관합니다.
  */
 export function initPwaInstallStore(): () => void {
   if (typeof window === "undefined" || isDesktopRuntime()) {
@@ -150,12 +219,16 @@ export function initPwaInstallStore(): () => void {
 
   const handleBeforeInstallPrompt = (event: Event) => {
     event.preventDefault();
+    // 브라우저가 재설치 가능 이벤트를 보냈다면 기존 설치 플래그를 해제합니다.
+    relatedAppInstalled = false;
+    safeRemoveStorage(STORAGE_KEY_INSTALLED);
     deferredPrompt = event as BeforeInstallPromptEvent;
     notify();
   };
 
   const handleAppInstalled = () => {
     deferredPrompt = null;
+    relatedAppInstalled = true;
     safeSetStorage(STORAGE_KEY_INSTALLED, "1");
     notify();
   };
@@ -170,6 +243,7 @@ export function initPwaInstallStore(): () => void {
   };
 
   notify();
+  void checkInstalledRelatedApps();
   window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
   window.addEventListener("appinstalled", handleAppInstalled);
   mediaQuery?.addEventListener("change", handleDisplayModeChange);
@@ -193,6 +267,7 @@ export async function triggerNativeInstallPrompt(): Promise<
     const { outcome } = await promptEvent.userChoice;
     deferredPrompt = null;
     if (outcome === "accepted") {
+      relatedAppInstalled = true;
       safeSetStorage(STORAGE_KEY_INSTALLED, "1");
     }
     notify();

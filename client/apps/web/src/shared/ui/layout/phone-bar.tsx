@@ -99,8 +99,10 @@ export function PhoneBar({
   const [trackedPathname, setTrackedPathname] = useState(pathname);
   useOverlayBackClose(moreOpen, () => setMoreOpen(false));
   const installState = usePwaInstallState();
-  const showInstallLink =
-    !installState.desktop && !installState.standalone && !installState.installed;
+  const showInstallLink = !installState.desktop && !installState.standalone;
+  const installMenuLabel = installState.installedInBrowser
+    ? "앱에서 열기 안내"
+    : "앱으로 설치";
 
   if (trackedPathname !== pathname) {
     setTrackedPathname(pathname);
@@ -200,27 +202,6 @@ export function PhoneBar({
                 presenceColor={presenceColor}
                 presenceBorderColor="var(--hkui-sys-color-surface-default)"
               />
-              {showInstallLink ? (
-                <Link
-                  to="/install"
-                  className="cowork-phone-more-item"
-                  role="menuitem"
-                  onClick={() => setMoreOpen(false)}
-                >
-                  <Icon
-                    name="smartphone"
-                    size={18}
-                    className="text-quiet shrink-0"
-                  />
-                  <span className="flex-1 min-w-0 truncate">앱으로 설치</span>
-                  <Icon
-                    name="chevron-right"
-                    size={15}
-                    className="text-quiet/75 shrink-0"
-                  />
-                </Link>
-              ) : null}
-
               {pendingUpdatesCount > 0 ? (
                 <span className="absolute -top-[1px] -right-[1px] w-[7px] h-[7px] rounded-full bg-brand ring-2 ring-[var(--hkui-sys-color-surface-default)]" />
               ) : null}
@@ -348,7 +329,7 @@ export function PhoneBar({
                     size={18}
                     className="text-quiet shrink-0"
                   />
-                  <span className="flex-1 min-w-0 truncate">앱으로 설치</span>
+                  <span className="flex-1 min-w-0 truncate">{installMenuLabel}</span>
                   <Icon
                     name="chevron-right"
                     size={15}

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { getEnv } from "../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
 import { BusinessException } from "../../../shared/error/business-exception";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
@@ -179,12 +180,30 @@ export class BrandingService {
     return loaded;
   }
 
-  async buildWebManifest(): Promise<WebAppManifestView> {
+  async buildWebManifest(publicOrigin?: string): Promise<WebAppManifestView> {
     const view = await this.getPublicBranding();
     const shortName = view.name.length > 16 ? view.name.slice(0, 16).trim() : view.name;
     const maskableIconSrc = view.hasCustomLogo
       ? view.icon512Url
       : BrandingService.DEFAULT_URLS.icon512Maskable;
+    const rawOrigin = (publicOrigin ?? getEnv().COWORK_PUBLIC_URL).trim().replace(/\/+$/, "");
+    const relatedApplications =
+      /^https?:\/\/[^/\s]+$/i.test(rawOrigin) || /^https?:\/\/[^/\s]+/i.test(rawOrigin)
+        ? (() => {
+            try {
+              const parsed = new URL(rawOrigin);
+              if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
+              return [
+                {
+                  platform: "webapp" as const,
+                  url: `${parsed.origin}/manifest.webmanifest`,
+                },
+              ];
+            } catch {
+              return undefined;
+            }
+          })()
+        : undefined;
     return {
       id: "/",
       name: view.name,
@@ -261,6 +280,7 @@ export class BrandingService {
           ],
         },
       },
+      ...(relatedApplications ? { related_applications: relatedApplications } : {}),
     };
   }
 

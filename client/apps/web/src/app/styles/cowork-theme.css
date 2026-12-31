@@ -387,22 +387,15 @@
 .cowork-mobile-bar::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
-  height: 100%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 1), rgba(20, 22, 27, 1))) 0%,
-    var(--cowork-mobile-fade-color, light-dark(rgba(255, 255, 255, 0.96), rgba(20, 22, 27, 0.96))) 58%,
-    var(--cowork-mobile-fade-mid, light-dark(rgba(255, 255, 255, 0.72), rgba(20, 22, 27, 0.72))) 82%,
-    transparent 100%
-  );
+  background-color: var(--cowork-mobile-bar-bg, var(--hkui-sys-color-surface-default));
+  border-bottom: 1px solid color-mix(in oklch, var(--hkui-sys-color-surface-border) 55%, transparent);
 }
 
 .cowork-mobile-bar[data-surface="lowered"] {
-  --cowork-mobile-fade-color: light-dark(rgba(244, 244, 246, 1), rgba(18, 20, 24, 1));
-  --cowork-mobile-fade-mid: light-dark(rgba(244, 244, 246, 0.85), rgba(18, 20, 24, 0.85));
+  --cowork-mobile-bar-bg: var(--hkui-sys-color-surface-lowered);
 }
 
 .cowork-mobile-bar[data-no-fade]::before {
