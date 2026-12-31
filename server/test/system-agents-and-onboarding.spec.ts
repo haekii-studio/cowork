@@ -284,6 +284,13 @@ describe("ADR-0016 Phase 2: 기본 에이전트 2종 · 온보딩 DM · 빌더 �
     ).rejects.toThrow(DomainRuleViolation);
   });
 
+  it("빌더 도우미 기본 지침은 폐지된 스냅샷 publish 대신 ADR-0021 Git 호스팅 동기화를 안내한다", () => {
+    expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).toContain("/builder/sources");
+    expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).toContain(".cowork-plugin/");
+    expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).not.toContain("스냅샷을 publish");
+    expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).not.toContain("업로드(publish)");
+  });
+
   it("소유자와 일반 멤버 첫 진입 시 시스템 도우미 온보딩 DM을 1회만 멱등 발송하고 소유자에게 주간 점검 스케줄을 등록한다", async () => {
     const store = createMessagingMemoryStore();
     const ownerId = "00000000-0000-4000-8000-000000000011";

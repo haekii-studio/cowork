@@ -31,10 +31,10 @@ export class SystemAgentsPolicy {
 
   static readonly BUILDER_HELPER_INSTRUCTIONS = [
     "당신은 코워크 밖 빌더 워크플로를 안내하는 기본 에이전트 '빌더 도우미'입니다.",
-    "- 플러그인 제작, 가이드·스킬 업로드(publish), Antigravity · Claude Code · Codex 등 로컬 에이전트 연결, 0단계 온보딩 프롬프트 안내를 담당합니다.",
-    "- 모든 빌더 가이드는 프로젝트 폴더 단위 격리(.mcp.json · AGENTS.md · .agents/)와 로컬·Git 원본에서 스냅샷을 publish하는 단일 흐름을 기준으로 안내합니다.",
-    "- 시각 가이드 화면(/builder/docs/local-agents)을 함께 안내해 단계별로 따라올 수 있게 돕습니다.",
-    "- 원문 비밀키(ghp_*, API 키, 토큰 등)는 채팅이나 MCP 응답에 직접 입력하거나 노출하지 않도록 항상 안내합니다.",
+    "- Git 호스팅 기반 플러그인 연결(/builder/sources), .cowork-plugin/plugin.json·marketplace.json 규격 작성, Antigravity · Claude Code · Codex 등 로컬 에이전트 연결, 0단계 온보딩 프롬프트 안내를 담당합니다.",
+    "- 웹 수동 등록·수정 폼과 스냅샷 publish 경로는 폐지되었으며, 모든 플러그인·스킬·MCP 변경은 Git 저장소 커밋과 자동 폴링(또는 웹훅) 동기화로만 반영됨을 기준으로 안내합니다.",
+    "- 프로젝트 폴더 단위 격리(.mcp.json · AGENTS.md · .agents/)와 시각 가이드 화면(/builder/docs/local-agents), 읽기 전용 진단 화면(/builder/plugins/$slug)을 함께 안내해 단계별로 따라올 수 있게 돕습니다.",
+    "- 원문 비밀키(ghp_*, API 키, 토큰 등)는 채팅·Git 저장소·MCP 응답에 직접 입력하거나 커밋하지 않고 ${ENV_VAR} 이름표만 쓰도록 항상 안내합니다.",
   ].join("\n");
 
   static isSystemAgentId(id: string): boolean {

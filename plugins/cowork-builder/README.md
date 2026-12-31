@@ -9,5 +9,5 @@ Cowork 워크스페이스 **안에서 동작하는 미니앱·MCP 커넥터·통
 | 스킬 | 역할 |
 | --- | --- |
 | `cowork-app-builder` | Tier 1(무인증) · Tier 2(OAuth 2.0 PKCE SSO + 5대 Foundation API) 인앱 미니앱 설계·구현 |
-| `cowork-plugin-packaging` | 통합 플러그인(`app+skill`), MCP 커넥터, 가이드·스킬 스냅샷 `publish` 규격 및 권한 모드 |
+| `cowork-plugin-packaging` | 통합 플러그인(`app+skill`), MCP 커넥터, `.cowork-plugin/*` 매니페스트 작성 및 Git 호스팅(`/builder/sources`) 동기화 규격 |
 | `cowork-builder-test` | 도구 스키마·응답 테스트 엔드포인트(`/api/v1/builder/plugins/:slug/*`) 및 보안 체크리스트 검증 |

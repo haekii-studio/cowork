@@ -14,7 +14,7 @@
 | `client/packages/desktop-contract/` | Electron Main ↔ Renderer IPC 계약 | 순수 TypeScript · Zod v4 |
 | `server/` | API · 온톨로지 · 마켓스토어 · Remote MCP | NestJS 12 · Fastify 5 · Node.js 24 · Drizzle ORM · PostgreSQL 17 (`pgvector`) |
 | `deploy/` | 셀프호스팅 Docker Compose 및 배포 템플릿 | Docker Compose 2컨테이너 (`cowork-app` + `postgres`) |
-| `docs/adr/` | 아키텍처 · 제품 결정 기록 | ADR 마크다운 (`0001`~`0013`) |
+| `docs/adr/` | 아키텍처 · 제품 결정 기록 | ADR 마크다운 (`docs/adr/NNNN-*.md`) |
 | `docs/guides/` | 저장소 전용 구현 가이드 | NestJS 12 + Fastify 5 기준 |
 | `.agents/skills/` | 프로젝트 로컬 에이전트 스킬 (`cowork-app-builder`, `haekii-ui` 등) | Agent Skills 표준 (`SKILL.md`) |
 
@@ -71,4 +71,4 @@ docker compose -f deploy/docker-compose.yml up -d --build
 2. **Phase 2 (v0.2 — 개인 비서 PWA)**: 웹/PWA 1:1 개인 비서 채팅 · 장기 기억 · 스킬/외부 MCP 장착 · 쓰기 작업 승인 카드
 3. **Phase 3 (v0.3 — 팀 협업 & 확장)**: 팀 채팅방(WebSocket) · `@hq` 공용 에이전트 · MCP OAuth 2.1 · 선택 외부 런타임 · Electron 데스크톱 앱
 
-자세한 결정 사항은 [ADR-0001](docs/adr/0001-architecture-baseline.md), [ADR-0012](docs/adr/0012-desktop-app-and-local-providers.md), [ADR-0013](docs/adr/0013-cowork-rebrand.md)을 참고하세요.
+자세한 결정 사항은 [docs/adr/](docs/adr/) 문서를 참고하세요.
