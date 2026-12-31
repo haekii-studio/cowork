@@ -1,3 +1,6 @@
+import type { AuthPrincipal } from "../identity";
+import type { NotificationListView, NotificationView } from "./application/notification.views";
+
 export type NotificationPriority = "normal" | "approval";
 
 export interface SendNotificationInput {
@@ -49,6 +52,12 @@ export interface DispatchChatPushResult {
 export interface NotificationsFacade {
   send(input: SendNotificationInput): Promise<SendNotificationResult>;
   dispatchChatPush(input: DispatchChatPushInput): Promise<DispatchChatPushResult>;
+  listForUser(
+    principal: AuthPrincipal,
+    query: { unreadOnly?: boolean; limit: number },
+  ): Promise<NotificationListView>;
+  markRead(principal: AuthPrincipal, id: string): Promise<NotificationView>;
+  markAllRead(principal: AuthPrincipal): Promise<{ markedCount: number }>;
 }
 
 export const NOTIFICATIONS_FACADE_TOKEN = Symbol("NOTIFICATIONS_FACADE");

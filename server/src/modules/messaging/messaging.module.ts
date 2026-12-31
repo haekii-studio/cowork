@@ -1,7 +1,9 @@
 import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import {
+  ASSISTANT_TOOL_REGISTRY_TOKEN,
   AssistantModule,
   BOT_LIFECYCLE_REGISTRY_TOKEN,
+  type AssistantToolRegistry,
   type BotLifecycleRegistry,
 } from "../assistant";
 import { BrandingModule } from "../branding";
@@ -32,6 +34,7 @@ import { RoomMemoriesService } from "./application/rooms/room-memories.service";
 import { RoomsController } from "./application/rooms/rooms.controller";
 import { RoomsService } from "./application/rooms/rooms.service";
 import { BotTurnOrchestrator } from "./application/runtime/bot-turn.orchestrator";
+import { MessagingAssistantToolProvider } from "./application/runtime/messaging-assistant-tool.provider";
 import { MessagingPresenter } from "./application/runtime/messaging-presenter";
 import { ProactiveBotDmDispatcher } from "./application/runtime/proactive-bot-dm.dispatcher";
 import { SchedulesController } from "./application/schedules/schedules.controller";
@@ -92,6 +95,7 @@ import { MESSAGING_FACADE_TOKEN } from "./messaging.facade";
     ProactiveBotDmDispatcher,
     OnboardingDmHook,
     BotDeletedRoomCleanupHook,
+    MessagingAssistantToolProvider,
     BotTurnOrchestrator,
     RoomsService,
     RoomMemoriesService,
@@ -116,10 +120,15 @@ export class MessagingModule implements OnModuleInit {
     private readonly botLifecycleRegistry: BotLifecycleRegistry,
     @Inject(BotDeletedRoomCleanupHook)
     private readonly botDeletedRoomCleanupHook: BotDeletedRoomCleanupHook,
+    @Inject(ASSISTANT_TOOL_REGISTRY_TOKEN)
+    private readonly assistantToolRegistry: AssistantToolRegistry,
+    @Inject(MessagingAssistantToolProvider)
+    private readonly messagingAssistantToolProvider: MessagingAssistantToolProvider,
   ) {}
 
   onModuleInit(): void {
     this.onboardingRegistry.register(this.onboardingDmHook);
     this.botLifecycleRegistry.register(this.botDeletedRoomCleanupHook);
+    this.assistantToolRegistry.register(this.messagingAssistantToolProvider);
   }
 }

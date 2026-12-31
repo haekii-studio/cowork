@@ -348,6 +348,22 @@ export class ApprovalsService {
       return `채널 정보 변경 완료 (#${updatedName})`;
     }
 
+    if (this.assistant?.executeApprovedCoreTool) {
+      const delegated = await this.assistant.executeApprovedCoreTool(
+        {
+          userId: principal.userId,
+          email: principal.email,
+          displayName: principal.displayName,
+          role: principal.role,
+        },
+        approval.toolName,
+        args,
+      );
+      if (delegated !== null) {
+        return delegated;
+      }
+    }
+
     throw new Error(`지원하지 않는 승인 도구입니다: ${approval.toolName}`);
   }
 }

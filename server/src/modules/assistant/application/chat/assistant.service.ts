@@ -1575,6 +1575,12 @@ export class AssistantService {
         .filter(Boolean)
         .join("\n\n");
 
+      const extraToolNames = new Set(extraRuntimeTools.map((t) => t.name));
+      const mergedCoreTools = [
+        ...coreTools.filter((t) => !extraToolNames.has(t.name)),
+        ...extraRuntimeTools,
+      ];
+
       const { mergedTools, instructions } = this.applyRuntimeContextProtection({
         profile,
         principal,
@@ -1586,7 +1592,7 @@ export class AssistantService {
         mcpSummaries: finalMcpSummaries,
         mcpCacheMeta,
         mcpSession,
-        coreTools: [...coreTools, ...extraRuntimeTools],
+        coreTools: mergedCoreTools,
         memories,
         memoryMode,
         relevantOntology: ontologyMatches,
@@ -1752,6 +1758,28 @@ export class AssistantService {
       await this.repo.saveApproval(approval);
     });
     return AssistantService.toApprovalView(approval);
+  }
+
+  async executeApprovedCoreTool(
+    actor: {
+      userId: string;
+      email: string;
+      displayName: string;
+      role: "owner" | "admin" | "member";
+    },
+    toolName: string,
+    toolArgs: Record<string, unknown>,
+  ): Promise<string | null> {
+    const principal: AuthPrincipal = {
+      userId: actor.userId,
+      email: actor.email,
+      displayName: actor.displayName,
+      role: actor.role,
+      authType: "session",
+      scopes: [],
+      allowedProjectIds: null,
+    };
+    return this.toolBuilder.executeApprovedToolByName(principal, toolName, toolArgs);
   }
 
   private async buildProfileView(

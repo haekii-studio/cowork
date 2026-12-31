@@ -4,6 +4,7 @@ import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../../shared/persistence/tx-manager";
 import { BRANDING_FACADE_TOKEN, type BrandingFacade } from "../../../branding";
+import { CALENDAR_FACADE_TOKEN, type CalendarFacade } from "../../../calendar";
 import { CATALOG_FACADE_TOKEN, type CatalogFacade } from "../../../catalog";
 import { FEED_FACADE_TOKEN, type FeedFacade } from "../../../feed";
 import {
@@ -11,8 +12,11 @@ import {
   type AuthPrincipal,
   type IdentityFacade,
 } from "../../../identity";
+import { NOTIFICATIONS_FACADE_TOKEN, type NotificationsFacade } from "../../../notifications";
 import { ONTOLOGY_FACADE_TOKEN, type OntologyFacade } from "../../../ontology";
 import type { AssistantMemoryCategory } from "../../assistant.facade";
+import { ASSISTANT_TOOL_REGISTRY_TOKEN } from "../../assistant.facade";
+import type { AssistantToolRegistry } from "../../assistant-tool.registry";
 import type { AgentRuntimeTool } from "../../domain/agent-runtime.port";
 import { ASSISTANT_REPOSITORY, type AssistantRepository } from "../../domain/assistant.repository";
 import { AssistantMemory } from "../../domain/memory/assistant-memory";
@@ -37,6 +41,9 @@ export class AssistantToolBuilder {
     @Optional() @Inject(BRANDING_FACADE_TOKEN) private readonly branding?: BrandingFacade,
     @Optional() @Inject(IDENTITY_FACADE_TOKEN) private readonly identity?: IdentityFacade,
     @Optional() @Inject(LLM_PROVIDER_REPOSITORY) private readonly providerRepo?: LlmProviderRepository,
+    @Optional() @Inject(CALENDAR_FACADE_TOKEN) private readonly calendar?: CalendarFacade,
+    @Optional() @Inject(NOTIFICATIONS_FACADE_TOKEN) private readonly notifications?: NotificationsFacade,
+    @Optional() @Inject(ASSISTANT_TOOL_REGISTRY_TOKEN) private readonly toolRegistry?: AssistantToolRegistry,
   ) {}
 
   buildCoreTools(params: CoreToolBuildParams): AgentRuntimeTool[] {
@@ -724,7 +731,260 @@ export class AssistantToolBuilder {
         ]
       : [];
 
-    return [...readTools, ...writeTools, ...adminWriteTools];
+    const requestApproval = async (
+      proposal: {
+        toolName: string;
+        title: string;
+        summary: string;
+        toolArgs: Record<string, unknown>;
+      },
+      message: string,
+    ): Promise<{ __coworkApprovalRequired: true; approvalId: string; message: string }> => {
+      if (createExternalApproval) {
+        const approvalId = await createExternalApproval(proposal);
+        return { __coworkApprovalRequired: true, approvalId, message };
+      }
+      const approval = AssistantApproval.createPending({
+        id: crypto.randomUUID(),
+        ownerUserId: principal.userId,
+        threadId,
+        toolName: proposal.toolName,
+        title: proposal.title,
+        summary: proposal.summary,
+        toolArgs: proposal.toolArgs,
+        now: this.clock.now(),
+      });
+      await this.tx.inWriteTx(async () => {
+        await this.repo.saveApproval(approval);
+      });
+      onApprovalCreated(approval);
+      return { __coworkApprovalRequired: true, approvalId: approval.id, message };
+    };
+
+    const calendarTools: AgentRuntimeTool[] = this.calendar
+      ? [
+          {
+            name: "calendar_list",
+            description: "현재 사용자가 접근할 수 있는 캘린더 목록과 쓰기 가능 여부를 조회합니다.",
+            source: "core",
+            inputJsonSchema: { type: "object", properties: {} },
+            execute: async () => {
+              const res = await this.calendar!.listCalendars(principal);
+              return res.items.map((cal) => ({
+                id: cal.id,
+                name: cal.name,
+                scopeType: cal.scopeType,
+                isDefault: cal.isDefault,
+                isReadOnly: cal.isReadOnly,
+                canWrite: cal.canWrite,
+              }));
+            },
+          },
+          {
+            name: "calendar_list_events",
+            description:
+              "지정한 기간의 캘린더 일정을 조회합니다. from/to 생략 시 현재 시각부터 7일간의 일정을 조회합니다.",
+            source: "core",
+            inputJsonSchema: {
+              type: "object",
+              properties: {
+                from: { type: "string", description: "조회 시작 ISO 8601 시각 (예: 2026-12-31T00:00:00+09:00)" },
+                to: { type: "string", description: "조회 종료 ISO 8601 시각" },
+                calendarIds: {
+                  type: "array",
+                  items: { type: "string" },
+                  description: "특정 캘린더 ID 필터 (선택)",
+                },
+                includeHolidays: { type: "boolean", description: "공휴일 포함 여부 (선택)" },
+              },
+            },
+            execute: async (args) => {
+              const now = this.clock.now();
+              const defaultTo = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+              const from =
+                typeof args.from === "string" && args.from.trim()
+                  ? args.from.trim()
+                  : now.toISOString();
+              const to =
+                typeof args.to === "string" && args.to.trim()
+                  ? args.to.trim()
+                  : defaultTo.toISOString();
+              const calendarIds = Array.isArray(args.calendarIds)
+                ? args.calendarIds.map((x) => String(x)).filter(Boolean)
+                : [];
+              const res = await this.calendar!.listEvents(principal, {
+                from,
+                to,
+                calendarIds,
+                includeHolidays:
+                  typeof args.includeHolidays === "boolean" ? args.includeHolidays : true,
+                overlayUserIds: [],
+              });
+              return res.items.slice(0, 50).map((ev) => ({
+                eventId: ev.eventId,
+                calendarId: ev.calendarId,
+                calendarName: ev.calendarName,
+                title: ev.title,
+                startsAt: ev.startsAt,
+                endsAt: ev.endsAt,
+                allDay: ev.allDay,
+                location: ev.location,
+                description: ev.description,
+              }));
+            },
+          },
+          ...(includeWriteApprovalTools
+            ? [
+                {
+                  name: "calendar_create_event",
+                  description:
+                    "새 캘린더 일정 등록을 요청합니다. 즉시 생성되지 않고 사용자 승인 카드가 생성됩니다.",
+                  source: "core" as const,
+                  inputJsonSchema: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string", description: "일정 제목" },
+                      startsAt: { type: "string", description: "시작 ISO 8601 시각(오프셋 포함)" },
+                      endsAt: { type: "string", description: "종료 ISO 8601 시각(오프셋 포함)" },
+                      calendarId: { type: "string", description: "대상 캘린더 ID (생략 시 기본 캘린더)" },
+                      allDay: { type: "boolean", description: "종일 일정 여부" },
+                      description: { type: "string", description: "일정 설명" },
+                      location: { type: "string", description: "장소" },
+                      attendeeUserIds: {
+                        type: "array",
+                        items: { type: "string" },
+                        description: "참석자 사용자 ID 목록",
+                      },
+                    },
+                    required: ["title", "startsAt", "endsAt"],
+                  },
+                  execute: async (args: Record<string, unknown>) => {
+                    const title = String(args.title ?? "").trim();
+                    const startsAt = String(args.startsAt ?? "").trim();
+                    const endsAt = String(args.endsAt ?? "").trim();
+                    const calendarId =
+                      typeof args.calendarId === "string" && args.calendarId.trim()
+                        ? args.calendarId.trim()
+                        : undefined;
+                    const allDay = typeof args.allDay === "boolean" ? args.allDay : false;
+                    const description =
+                      typeof args.description === "string" ? args.description.trim() : undefined;
+                    const location =
+                      typeof args.location === "string" ? args.location.trim() : undefined;
+                    const attendeeUserIds = Array.isArray(args.attendeeUserIds)
+                      ? args.attendeeUserIds.map((x) => String(x)).filter(Boolean)
+                      : undefined;
+                    return requestApproval(
+                      {
+                        toolName: "calendar_create_event",
+                        title: `일정 등록: ${title}`,
+                        summary: `${startsAt} ~ ${endsAt}${location ? ` · ${location}` : ""}`,
+                        toolArgs: {
+                          calendarId,
+                          title,
+                          startsAt,
+                          endsAt,
+                          allDay,
+                          description,
+                          location,
+                          attendeeUserIds,
+                        },
+                      },
+                      "캘린더 일정 등록 승인 카드를 생성했습니다. 승인하면 바로 추가됩니다.",
+                    );
+                  },
+                },
+              ]
+            : []),
+        ]
+      : [];
+
+    const notificationTools: AgentRuntimeTool[] = this.notifications
+      ? [
+          {
+            name: "notifications_list",
+            description: "현재 사용자의 알림 목록과 읽지 않은 알림 개수를 조회합니다.",
+            source: "core",
+            inputJsonSchema: {
+              type: "object",
+              properties: {
+                unreadOnly: {
+                  type: "boolean",
+                  description: "읽지 않은 알림만 조회할지 여부 (기본 true)",
+                },
+                limit: {
+                  type: "number",
+                  description: "최대 조회 개수 (기본 20, 최대 50)",
+                },
+              },
+            },
+            execute: async (args) => {
+              const unreadOnly = typeof args.unreadOnly === "boolean" ? args.unreadOnly : true;
+              const rawLimit = typeof args.limit === "number" ? Math.floor(args.limit) : 20;
+              const limit = Math.max(1, Math.min(50, rawLimit));
+              return this.notifications!.listForUser(principal, { unreadOnly, limit });
+            },
+          },
+          ...(includeWriteApprovalTools
+            ? [
+                {
+                  name: "notifications_mark_read",
+                  description: "본인의 특정 알림 또는 모든 알림을 읽음 처리합니다.",
+                  source: "core" as const,
+                  inputJsonSchema: {
+                    type: "object",
+                    properties: {
+                      notificationId: {
+                        type: "string",
+                        description: "읽음 처리할 알림 ID (all=true이면 생략)",
+                      },
+                      all: {
+                        type: "boolean",
+                        description: "true면 모든 알림을 한 번에 읽음 처리",
+                      },
+                    },
+                  },
+                  execute: async (args: Record<string, unknown>) => {
+                    if (args.all === true) {
+                      return this.notifications!.markAllRead(principal);
+                    }
+                    const id = String(args.notificationId ?? "").trim();
+                    if (!id) {
+                      throw new Error("notificationId 또는 all: true 중 하나를 지정해야 합니다.");
+                    }
+                    return this.notifications!.markRead(principal, id);
+                  },
+                },
+              ]
+            : []),
+        ]
+      : [];
+
+    const baseTools = [
+      ...readTools,
+      ...calendarTools,
+      ...notificationTools,
+      ...writeTools,
+      ...adminWriteTools,
+    ];
+    const registeredTools =
+      this.toolRegistry?.buildRegisteredTools({
+        principal,
+        threadId,
+        includeWriteApprovalTools,
+        roomMemoryRoomId,
+        requestApproval,
+      }) ?? [];
+
+    const seenNames = new Set(baseTools.map((tool) => tool.name));
+    for (const tool of registeredTools) {
+      if (!seenNames.has(tool.name)) {
+        seenNames.add(tool.name);
+        baseTools.push(tool);
+      }
+    }
+
+    return baseTools;
   }
 
   buildMcpToolSearchTools(
@@ -831,9 +1091,23 @@ export class AssistantToolBuilder {
     principal: AuthPrincipal,
     approval: AssistantApproval,
   ): Promise<string> {
-    const args = approval.toolArgs;
+    const result = await this.executeApprovedToolByName(
+      principal,
+      approval.toolName,
+      approval.toolArgs,
+    );
+    if (result === null) {
+      throw new Error(`지원하지 않는 승인 도구입니다: ${approval.toolName}`);
+    }
+    return result;
+  }
 
-    if (approval.toolName === "ontology_propose_change") {
+  async executeApprovedToolByName(
+    principal: AuthPrincipal,
+    toolName: string,
+    args: Record<string, unknown>,
+  ): Promise<string | null> {
+    if (toolName === "ontology_propose_change") {
       const entityKey = String(args.entityKey ?? "").trim();
       const reason = String(args.reason ?? "에이전트 승인 제안").trim();
       const attributesPatch =
@@ -858,7 +1132,7 @@ export class AssistantToolBuilder {
       return `${res.entityKey} 리비전 #${res.revisionNo} (${res.status}) 초안 등록 완료`;
     }
 
-    if (approval.toolName === "feed_publish_post") {
+    if (toolName === "feed_publish_post") {
       const title = String(args.title ?? "").trim();
       const body = String(args.body ?? "").trim();
       const entityRefs = Array.isArray(args.entityRefs)
@@ -882,7 +1156,7 @@ export class AssistantToolBuilder {
       return `피드 게시 완료 (ID: ${res.id})`;
     }
 
-    if (approval.toolName === "workspace_update_branding") {
+    if (toolName === "workspace_update_branding") {
       if (principal.role !== "owner" && principal.role !== "admin") {
         throw new Error("워크스페이스 브랜딩 변경은 관리자만 승인할 수 있습니다.");
       }
@@ -896,7 +1170,7 @@ export class AssistantToolBuilder {
       return `워크스페이스 브랜딩 변경 완료 (${updated.name})`;
     }
 
-    if (approval.toolName === "agent_update_profile") {
+    if (toolName === "agent_update_profile") {
       if (principal.role !== "owner" && principal.role !== "admin") {
         throw new Error("에이전트 설정 변경은 관리자만 승인할 수 있습니다.");
       }
@@ -918,7 +1192,47 @@ export class AssistantToolBuilder {
       return `에이전트('${target.name}') 설정 변경 완료`;
     }
 
-    throw new Error(`지원하지 않는 승인 도구입니다: ${approval.toolName}`);
+    if (toolName === "calendar_create_event") {
+      if (!this.calendar) {
+        throw new Error("캘린더 서비스를 사용할 수 없습니다.");
+      }
+      let calendarId = typeof args.calendarId === "string" ? args.calendarId.trim() : "";
+      if (!calendarId) {
+        const list = await this.calendar.listCalendars(principal);
+        const writable = list.items.filter((cal) => cal.canWrite);
+        const target = writable.find((cal) => cal.isDefault) ?? writable[0];
+        if (!target) {
+          throw new Error("일정을 등록할 수 있는 캘린더를 찾을 수 없습니다.");
+        }
+        calendarId = target.id;
+      }
+      const created = await this.calendar.createEvent(principal, {
+        calendarId,
+        title: String(args.title ?? "").trim(),
+        startsAt: String(args.startsAt ?? "").trim(),
+        endsAt: String(args.endsAt ?? "").trim(),
+        allDay: typeof args.allDay === "boolean" ? args.allDay : undefined,
+        description: typeof args.description === "string" ? args.description : undefined,
+        location: typeof args.location === "string" ? args.location : undefined,
+        attendeeUserIds: Array.isArray(args.attendeeUserIds)
+          ? args.attendeeUserIds.map((x) => String(x)).filter(Boolean)
+          : undefined,
+      });
+      return `캘린더 일정('${created.title}') 등록 완료`;
+    }
+
+    if (this.toolRegistry) {
+      const spiResult = await this.toolRegistry.executeApprovedTool({
+        principal,
+        toolName,
+        toolArgs: args,
+      });
+      if (spiResult !== null) {
+        return spiResult.summary;
+      }
+    }
+
+    return null;
   }
 
   private static asNamespace(

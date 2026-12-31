@@ -157,7 +157,18 @@ export interface AssistantFacade {
     maxChars?: number;
   }): Promise<string>;
   runBotTurn(input: BotTurnInput): Promise<BotTurnResult>;
+  executeApprovedCoreTool?(
+    actor: {
+      userId: string;
+      email: string;
+      displayName: string;
+      role: "owner" | "admin" | "member";
+    },
+    toolName: string,
+    toolArgs: Record<string, unknown>,
+  ): Promise<string | null>;
 }
 
 export const ASSISTANT_FACADE_TOKEN = Symbol("ASSISTANT_FACADE");
 export const BOT_LIFECYCLE_REGISTRY_TOKEN = Symbol("BOT_LIFECYCLE_REGISTRY");
+export const ASSISTANT_TOOL_REGISTRY_TOKEN = Symbol("ASSISTANT_TOOL_REGISTRY");

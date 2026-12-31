@@ -1,5 +1,6 @@
 import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { BrandingModule } from "../branding";
+import { CalendarModule } from "../calendar";
 import {
   CatalogModule,
   PLUGIN_AGENT_REGISTRY_TOKEN,
@@ -21,7 +22,12 @@ import { PluginBindingController } from "./application/plugin-binding/plugin-bin
 import { PluginBindingService } from "./application/plugin-binding/plugin-binding.service";
 import { LlmProviderController } from "./application/provider/llm-provider.controller";
 import { LlmProviderService } from "./application/provider/llm-provider.service";
-import { ASSISTANT_FACADE_TOKEN, BOT_LIFECYCLE_REGISTRY_TOKEN } from "./assistant.facade";
+import {
+  ASSISTANT_FACADE_TOKEN,
+  ASSISTANT_TOOL_REGISTRY_TOKEN,
+  BOT_LIFECYCLE_REGISTRY_TOKEN,
+} from "./assistant.facade";
+import { AssistantToolRegistry } from "./assistant-tool.registry";
 import { BotLifecycleRegistry } from "./bot-lifecycle.registry";
 import { AGENT_RUNTIME_PORT } from "./domain/agent-runtime.port";
 import { ASSISTANT_REPOSITORY } from "./domain/assistant.repository";
@@ -41,6 +47,7 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
   imports: [
     IdentityModule,
     BrandingModule,
+    CalendarModule,
     NotificationsModule,
     OntologyModule,
     CatalogModule,
@@ -70,8 +77,13 @@ import { VercelAiAgentRuntime } from "./infrastructure/vercel-ai-agent.runtime";
     SystemAgentsBootstrapRunner,
     { provide: ASSISTANT_FACADE_TOKEN, useClass: AssistantFacadeImpl },
     { provide: BOT_LIFECYCLE_REGISTRY_TOKEN, useClass: BotLifecycleRegistry },
+    { provide: ASSISTANT_TOOL_REGISTRY_TOKEN, useClass: AssistantToolRegistry },
   ],
-  exports: [ASSISTANT_FACADE_TOKEN, BOT_LIFECYCLE_REGISTRY_TOKEN],
+  exports: [
+    ASSISTANT_FACADE_TOKEN,
+    BOT_LIFECYCLE_REGISTRY_TOKEN,
+    ASSISTANT_TOOL_REGISTRY_TOKEN,
+  ],
 })
 export class AssistantModule implements OnModuleInit {
   constructor(

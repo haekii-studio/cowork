@@ -92,4 +92,17 @@ export class AssistantFacadeImpl implements AssistantFacade {
   runBotTurn(input: BotTurnInput): Promise<BotTurnResult> {
     return this.assistantService.runBotTurnForMessaging(input);
   }
+
+  executeApprovedCoreTool(
+    actor: {
+      userId: string;
+      email: string;
+      displayName: string;
+      role: "owner" | "admin" | "member";
+    },
+    toolName: string,
+    toolArgs: Record<string, unknown>,
+  ): Promise<string | null> {
+    return this.assistantService.executeApprovedCoreTool(actor, toolName, toolArgs);
+  }
 }

@@ -1,5 +1,6 @@
 export {
   ASSISTANT_FACADE_TOKEN,
+  ASSISTANT_TOOL_REGISTRY_TOKEN,
   BOT_LIFECYCLE_REGISTRY_TOKEN,
   type AssistantApprovalStatus,
   type AssistantEquipmentType,
@@ -17,6 +18,15 @@ export {
   type RoomMemorySummary,
   type SystemAgentsBundle,
 } from "./assistant.facade";
+export {
+  AssistantToolRegistry,
+  type AssistantApprovedToolExecutionInput,
+  type AssistantApprovedToolExecutionResult,
+  type AssistantToolApprovalHandler,
+  type AssistantToolApprovalProposal,
+  type AssistantToolBuildContext,
+  type AssistantToolProvider,
+} from "./assistant-tool.registry";
 export {
   BotLifecycleRegistry,
   type BotDeletedEvent,
