@@ -415,7 +415,7 @@ export function KnowledgeSchemaPanel({
         title="커스텀 유형 삭제"
         description={
           deleteTypeTarget
-            ? `'${deleteTypeTarget.label}(${deleteTypeTarget.slug})' 유형을 삭제할까요? 해당 유형 항목이 남아 있으면 서버에서 거절됩니다.`
+            ? `'${deleteTypeTarget.label}(${deleteTypeTarget.slug})' 유형을 삭제할까요? 유형 정의만 삭제되며 기존 항목 데이터는 유지됩니다.`
             : ""
         }
         confirmLabel="삭제"
@@ -469,12 +469,15 @@ function AddEntityTypeDialog({
   const createMutation = useMutation({
     mutationFn: () => {
       const cleanSlug = slug.trim();
+      const rawPrefix = keyPrefix.trim();
+      const normalizedPrefix = rawPrefix.endsWith(".") ? rawPrefix : `${rawPrefix}.`;
+      const prefixNamespace = normalizedPrefix.split(".")[0]?.trim() || "";
       const resolvedNamespace =
-        namespace.trim() || cleanSlug.replace(/s$/, "") || cleanSlug;
+        namespace.trim() || prefixNamespace || cleanSlug.replace(/s$/, "") || cleanSlug;
       return coworkApi.ontology.createEntityType({
         slug: cleanSlug,
         label: label.trim(),
-        keyPrefix: keyPrefix.trim().endsWith(".") ? keyPrefix.trim() : `${keyPrefix.trim()}.`,
+        keyPrefix: normalizedPrefix,
         namespace: resolvedNamespace,
         description: description.trim() || undefined,
         requiredFields: requiredFields
@@ -757,7 +760,7 @@ function AddConstraintDialog({
       const config: Record<string, unknown> = {};
       if (ruleKind === "required_relation") config.relationType = paramValue.trim();
       if (ruleKind === "required_field") config.field = paramValue.trim();
-      if (ruleKind === "expiring_soon") config.withinDays = Number(paramValue) || 14;
+      if (ruleKind === "expiring_soon") config.days = Number(paramValue) || 14;
       return coworkApi.ontology.createConstraint({
         code: code.trim(),
         label: label.trim(),
@@ -847,7 +850,19 @@ function AddConstraintDialog({
               variant="filled"
               size="s"
               value={ruleKind}
-              onChange={(e) => setRuleKind(e.target.value as KnowledgeConstraintRuleKind)}
+              onChange={(e) => {
+                const nextKind = e.target.value as KnowledgeConstraintRuleKind;
+                setRuleKind(nextKind);
+                if (nextKind === "expiring_soon") {
+                  setParamValue("14");
+                } else if (nextKind === "required_field") {
+                  setParamValue("");
+                } else if (nextKind === "required_relation") {
+                  setParamValue(relationTypes[0]?.key ?? "owned_by");
+                } else {
+                  setParamValue("");
+                }
+              }}
             >
               {RULE_KIND_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>

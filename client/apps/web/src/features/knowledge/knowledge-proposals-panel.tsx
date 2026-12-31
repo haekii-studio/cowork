@@ -487,6 +487,10 @@ function formatDiffValue(val: unknown): string {
   return JSON.stringify(val, null, 2);
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
 function buildDiffRows(
   beforeSnapshot: Record<string, unknown> | null,
   afterPatch: Record<string, unknown>,
@@ -510,18 +514,60 @@ function buildDiffRows(
       },
     ];
   }
-  return keys.map((key) => {
+
+  const rows: Array<{
+    key: string;
+    label: string;
+    beforeText: string;
+    afterText: string;
+    changed: boolean;
+  }> = [];
+
+  for (const key of keys) {
     const beforeVal = before[key];
     const hasAfter = key in afterPatch;
-    const afterVal = hasAfter ? afterPatch[key] : beforeVal;
+    const rawAfterVal = hasAfter ? afterPatch[key] : beforeVal;
+
+    // `attributes`가 부분 패치 객체인 경우 원본과 병합해 변경되지 않은 속성이 삭제된 것처럼 보이지 않도록 처리
+    if (key === "attributes" && isPlainObject(beforeVal) && isPlainObject(rawAfterVal)) {
+      const mergedAfter = { ...beforeVal, ...rawAfterVal };
+      const attrKeys = Array.from(
+        new Set([...Object.keys(beforeVal), ...Object.keys(mergedAfter)]),
+      );
+      if (attrKeys.length === 0) {
+        rows.push({
+          key,
+          label: KNOWLEDGE_ATTRIBUTE_LABELS[key] ?? key,
+          beforeText: "(비어 있음)",
+          afterText: "(비어 있음)",
+          changed: false,
+        });
+        continue;
+      }
+      for (const attrKey of attrKeys) {
+        const beforeText = formatDiffValue(beforeVal[attrKey]);
+        const afterText = formatDiffValue(mergedAfter[attrKey]);
+        rows.push({
+          key: `attributes.${attrKey}`,
+          label: `속성 · ${KNOWLEDGE_ATTRIBUTE_LABELS[attrKey] ?? attrKey}`,
+          beforeText,
+          afterText,
+          changed: attrKey in rawAfterVal && beforeText !== afterText,
+        });
+      }
+      continue;
+    }
+
     const beforeText = formatDiffValue(beforeVal);
-    const afterText = formatDiffValue(afterVal);
-    return {
+    const afterText = formatDiffValue(rawAfterVal);
+    rows.push({
       key,
       label: KNOWLEDGE_ATTRIBUTE_LABELS[key] ?? key,
       beforeText,
       afterText,
       changed: hasAfter && beforeText !== afterText,
-    };
-  });
+    });
+  }
+
+  return rows;
 }

@@ -126,9 +126,37 @@ export const KNOWLEDGE_ATTRIBUTE_LABELS: Record<string, string> = {
 
 const ICON_NAME_SET = new Set<string>(Object.keys(COWORK_ICONS));
 
-export function resolveSafeIconName(raw: string | null | undefined, fallback: IconName = "database"): IconName {
+/** 0032 SQL 시드의 `solar:*` 전체 Iconify 이름을 앱 `COWORK_ICONS` 단축 키로 매핑합니다. */
+const SOLAR_ICON_ALIASES: Record<string, IconName> = {
+  "solar:server-square-linear": "server",
+  "solar:widget-4-linear": "widget-4",
+  "solar:box-linear": "layers",
+  "solar:global-linear": "globe",
+  "solar:user-id-linear": "user-id",
+  "solar:key-minimalistic-linear": "key",
+  "solar:shield-check-linear": "shield",
+  "solar:users-group-rounded-linear": "users",
+  "solar:book-2-linear": "document",
+  "solar:card-2-linear": "user",
+  "solar:buildings-2-linear": "buildings",
+  "solar:document-text-linear": "document",
+};
+
+export function resolveSafeIconName(
+  raw: string | null | undefined,
+  fallback: IconName = "database",
+): IconName {
   if (!raw) return fallback;
-  if (ICON_NAME_SET.has(raw)) return raw as IconName;
+  const trimmed = raw.trim();
+  if (ICON_NAME_SET.has(trimmed)) return trimmed as IconName;
+  const aliased = SOLAR_ICON_ALIASES[trimmed];
+  if (aliased) return aliased;
+  if (trimmed.startsWith("solar:")) {
+    const normalized = trimmed
+      .slice("solar:".length)
+      .replace(/-(?:linear|duotone|bold|outline)$/, "");
+    if (ICON_NAME_SET.has(normalized)) return normalized as IconName;
+  }
   return fallback;
 }
 
