@@ -151,8 +151,13 @@ export function UnifiedTopBar({
     if (pathname === "/search") {
       return [{ label: baseLabel, to: "/" }, { label: "검색" }];
     }
-    if (pathname === "/ontology" || pathname.startsWith("/ontology/")) {
-      return [{ label: baseLabel, to: "/" }, { label: "온톨로지" }];
+    if (
+      pathname === "/knowledge" ||
+      pathname.startsWith("/knowledge/") ||
+      pathname === "/ontology" ||
+      pathname.startsWith("/ontology/")
+    ) {
+      return [{ label: baseLabel, to: "/" }, { label: "지식베이스" }];
     }
     return [{ label: baseLabel, to: "/" }, { label: "대화" }];
   }, [topbarMeta, branding.name, activeAppSlug, apps, pathname]);

@@ -16,7 +16,7 @@ export type DenNavPath =
   | "/org"
   | "/plugins"
   | "/builder"
-  | "/ontology"
+  | "/knowledge"
   | "/account"
   | "/account/profile"
   | "/account/notifications"
@@ -118,15 +118,25 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     description: "에이전틱 빌더 · 플러그인 제작",
     icon: "layers",
   },
+  {
+    id: "ws-knowledge",
+    to: "/knowledge",
+    matchPaths: ["/knowledge", "/ontology"],
+    label: "지식베이스",
+    shortLabel: "지식베이스",
+    description: "항목 · 변경 제안 · 점검 · 유형 · 규칙",
+    icon: "database",
+  },
 ];
 
-/** 주 사이드바에서 분리된 온톨로지 항목(v2 재구축 전 비노출) */
+/** 검색용 지식베이스 탐색 항목 */
 export const ONTOLOGY_SEARCH_NAV_ITEM: NavItem = {
-  to: "/ontology",
-  label: "온톨로지 (읽기 전용)",
-  shortLabel: "온톨로지",
-  description: "회사 지식 관계 및 영향도",
-  icon: "layers",
+  to: "/knowledge",
+  matchPaths: ["/knowledge", "/ontology"],
+  label: "지식베이스",
+  shortLabel: "지식베이스",
+  description: "회사 지식 관계 · 영향도 · 변경 제안",
+  icon: "database",
 };
 
 export const NOTIFICATIONS_NAV_ITEM: NavItem = {

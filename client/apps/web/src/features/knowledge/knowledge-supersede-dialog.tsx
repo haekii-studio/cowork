@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   Button,
   Callout,
@@ -8,10 +8,11 @@ import {
   Textarea,
   TextField,
 } from "@haekii-studio/ui-react";
-import type { OntologyEntityDetail } from "@/shared/api/types";
+import type { KnowledgeSchemaView, OntologyEntityDetail } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { StructuredAttributesEditor } from "@/shared/ui/structured-attributes";
+import { buildEntityKeyRegex } from "./knowledge-queries";
 
 export interface KnowledgeSupersedeSubmitPayload {
   oldEntityKey: string;
@@ -28,6 +29,7 @@ export interface KnowledgeSupersedeSubmitPayload {
 interface KnowledgeSupersedeDialogProps {
   open: boolean;
   source: OntologyEntityDetail | null;
+  schema?: KnowledgeSchemaView;
   busy: boolean;
   onClose: () => void;
   onSubmit: (payload: KnowledgeSupersedeSubmitPayload) => void;
@@ -36,6 +38,7 @@ interface KnowledgeSupersedeDialogProps {
 export function KnowledgeSupersedeDialog({
   open,
   source,
+  schema,
   busy,
   onClose,
   onSubmit,
@@ -44,7 +47,7 @@ export function KnowledgeSupersedeDialog({
     <ResponsiveFormDialog
       id="knowledge-supersede-dialog"
       open={open && Boolean(source)}
-      label="새 항목으로 교체"
+      label="무중단 교체"
       size="l"
       placement="top"
       className="cowork-flush-dialog"
@@ -54,6 +57,7 @@ export function KnowledgeSupersedeDialog({
         <KnowledgeSupersedeFormInner
           key={`${source.entityKey}:${source.currentRevisionNo}`}
           source={source}
+          schema={schema}
           busy={busy}
           onClose={onClose}
           onSubmit={onSubmit}
@@ -65,11 +69,13 @@ export function KnowledgeSupersedeDialog({
 
 function KnowledgeSupersedeFormInner({
   source,
+  schema,
   busy,
   onClose,
   onSubmit,
 }: {
   source: OntologyEntityDetail;
+  schema?: KnowledgeSchemaView;
   busy: boolean;
   onClose: () => void;
   onSubmit: (payload: KnowledgeSupersedeSubmitPayload) => void;
@@ -86,6 +92,8 @@ function KnowledgeSupersedeFormInner({
   );
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  const entityKeyRegex = useMemo(() => buildEntityKeyRegex(schema), [schema]);
 
   const handleSubmit = (ev: FormEvent) => {
     ev.preventDefault();
@@ -136,10 +144,10 @@ function KnowledgeSupersedeFormInner({
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-surface shrink-0">
         <div className="min-w-0">
           <h2 className="m-0 text-[18px] leading-6 font-semibold tracking-[-0.025em] text-normal truncate">
-            새 항목으로 교체
+            무중단 교체 (-1ms)
           </h2>
           <p className="m-0 mt-0.5 text-[12px] text-quiet truncate">
-            기존 <span className="cowork-mono">{source.entityKey}</span> 항목에 만료일을 찍고 새 항목을 연결해요.
+            기존 <span className="cowork-mono">{source.entityKey}</span> 항목을 마감하고 새 항목을 즉시 연결해요.
           </p>
         </div>
         <Button
@@ -180,7 +188,7 @@ function KnowledgeSupersedeFormInner({
               onChange={(e) => setReason(e.target.value)}
             />
           </Field>
-          <Field label="교체 적용일" description="기존 항목은 전날로 마감돼요.">
+          <Field label="교체 적용일" description="기존 항목은 직전 시점으로 마감돼요.">
             <DatePicker
               variant="filled"
               size="m"
@@ -237,7 +245,9 @@ function KnowledgeSupersedeFormInner({
         <div className="px-3 py-2.5 rounded-field bg-surface-lowered flex items-center justify-between gap-2">
           <div>
             <div className="text-[13px] font-medium text-normal">핵심 항목 유지</div>
-            <div className="text-[11px] text-quiet">기존 항목의 핵심 표시는 해제되고 새 항목으로 옮겨가요.</div>
+            <div className="text-[11px] text-quiet">
+              기존 항목의 핵심 표시는 해제되고 새 항목으로 옮겨가요.
+            </div>
           </div>
           <Switch
             size="s"
@@ -252,6 +262,7 @@ function KnowledgeSupersedeFormInner({
             jsonText={attributesJson}
             onJsonChange={setAttributesJson}
             rows={8}
+            entityKeyRegex={entityKeyRegex}
           />
         </div>
       </div>

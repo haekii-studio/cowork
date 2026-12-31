@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import {
   Badge,
   Button,
   DatePicker,
   LoadMore,
   Pagination,
-  Select,
   Spinner,
   Table,
   Tabs,
@@ -20,22 +26,25 @@ import {
   buildFilterQueryParams,
   formatValidityRange,
   getKnowledgeErrorMessage,
-  KNOWLEDGE_CHANGE_TYPE_LABELS,
-  KNOWLEDGE_DOMAIN_MAP,
-  KNOWLEDGE_DOMAIN_OPTIONS,
   KNOWLEDGE_STATUS_LABELS,
+  KnowledgeChecksPanel,
   KnowledgeDetailDialog,
   KnowledgeEntityDialog,
+  KnowledgeProposalsPanel,
+  KnowledgeProvenanceMeta,
   knowledgeQueryKeys,
+  KnowledgeSchemaPanel,
   KnowledgeSupersedeDialog,
+  resolveEntityTypeMeta,
   resolveItemValidityBadge,
+  resolveSafeIconName,
   type KnowledgeEntitySubmitPayload,
   type KnowledgeItemFilter,
   type KnowledgeSupersedeSubmitPayload,
 } from "@/features/knowledge";
 import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
 import type {
-  OntologyDomainGroup,
+  KnowledgeDomainGroup,
   OntologyEntityDetail,
   OntologyEntitySummary,
 } from "@/shared/api/types";
@@ -50,17 +59,33 @@ import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { useTableColumnResize } from "@/shared/ui/use-table-column-resize";
 
-type KnowledgeTab = "items" | "history";
+type KnowledgeTab = "items" | "proposals" | "checks" | "schema";
 
+interface KnowledgeSearchParams {
+  key?: string;
+  tab?: KnowledgeTab;
+}
+
+const VALID_TABS = new Set<KnowledgeTab>(["items", "proposals", "checks", "schema"]);
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 const MOBILE_BATCH_SIZE = 25;
 
 export const Route = createFileRoute("/_app/knowledge")({
+  validateSearch: (search: Record<string, unknown>): KnowledgeSearchParams => {
+    const rawKey = typeof search.key === "string" ? search.key.trim() : "";
+    const rawTab = typeof search.tab === "string" ? search.tab : "";
+    return {
+      key: rawKey || undefined,
+      tab: VALID_TABS.has(rawTab as KnowledgeTab) ? (rawTab as KnowledgeTab) : undefined,
+    };
+  },
   component: KnowledgeBasePage,
 });
 
 function KnowledgeBasePage() {
   const { data: me } = useSuspenseQuery(meQueryOptions());
+  const routeSearch = Route.useSearch();
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
   const branding = useWorkspaceBranding();
   const { setTopbarMeta } = useWorkspaceShell();
@@ -70,16 +95,15 @@ function KnowledgeBasePage() {
   const canPropose = hasPermission(me, "knowledge.propose") || hasPermission(me, "knowledge.write");
   const canWrite = hasPermission(me, "knowledge.write");
 
-  const [tab, setTab] = useState<KnowledgeTab>("items");
+  const tab: KnowledgeTab = routeSearch.tab ?? "items";
   const [itemFilter, setItemFilter] = useState<KnowledgeItemFilter>("active");
-  const [domainFilter, setDomainFilter] = useState<OntologyDomainGroup | "all">("all");
+  const [domainFilter, setDomainFilter] = useState<KnowledgeDomainGroup | "all">("all");
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [asOfDate, setAsOfDate] = useState("");
   const [search, setSearch] = useState("");
   const [showPinnedIndex, setShowPinnedIndex] = useState(false);
-  const [showReviewBanner, setShowReviewBanner] = useState(false);
 
-  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const detailKey = routeSearch.key ?? null;
   const [formState, setFormState] = useState<{ open: boolean; editing: OntologyEntityDetail | null }>({
     open: false,
     editing: null,
@@ -90,7 +114,17 @@ function KnowledgeBasePage() {
 
   const debouncedSearch = useDebouncedValue(search, 250);
   const itemsTableScrollRef = useTableColumnResize<HTMLDivElement>(!isMobile && tab === "items");
-  const historyTableScrollRef = useTableColumnResize<HTMLDivElement>(!isMobile && tab === "history");
+
+  const setDetailKey = (nextKey: string | null) => {
+    void navigate({
+      to: "/knowledge",
+      search: {
+        tab: tab === "items" ? undefined : tab,
+        key: nextKey ?? undefined,
+      },
+      replace: true,
+    });
+  };
 
   useEffect(() => {
     setTopbarMeta({
@@ -98,6 +132,27 @@ function KnowledgeBasePage() {
     });
     return () => setTopbarMeta(null);
   }, [branding.name, setTopbarMeta]);
+
+  const handleCloseDetail = () => {
+    setDetailKey(null);
+  };
+
+  const handleTabChange = (nextTab: KnowledgeTab) => {
+    void navigate({
+      to: "/knowledge",
+      search: {
+        tab: nextTab === "items" ? undefined : nextTab,
+        key: detailKey ?? undefined,
+      },
+      replace: true,
+    });
+  };
+
+  const schemaQuery = useQuery({
+    queryKey: knowledgeQueryKeys.schema,
+    queryFn: () => coworkApi.ontology.schema(),
+    staleTime: 60_000,
+  });
 
   const filterParams = useMemo(() => buildFilterQueryParams(itemFilter), [itemFilter]);
   const baseFilterParams = useMemo(
@@ -172,13 +227,13 @@ function KnowledgeBasePage() {
   const reviewQuery = useQuery({
     queryKey: knowledgeQueryKeys.reviewCandidates(asOfDate || undefined),
     queryFn: () => coworkApi.ontology.reviewCandidates({ asOf: asOfDate || undefined }),
-    staleTime: 60_000,
+    staleTime: 30_000,
   });
 
-  const historyQuery = useQuery({
-    queryKey: knowledgeQueryKeys.globalRevisions(50),
-    queryFn: () => coworkApi.ontology.globalRevisions(50),
-    enabled: tab === "history",
+  const pendingProposalsQuery = useQuery({
+    queryKey: knowledgeQueryKeys.proposals("pending"),
+    queryFn: () => coworkApi.ontology.listProposals({ status: "pending" }),
+    staleTime: 15_000,
   });
 
   const invalidateKnowledge = () =>
@@ -186,8 +241,28 @@ function KnowledgeBasePage() {
 
   const saveMutation = useMutation({
     mutationFn: async (payload: KnowledgeEntitySubmitPayload) => {
+      // 제안 전용 권한 사용자는 원본을 덮어쓰지 않고 kb_proposals 대기열에 제출한다.
+      if (!canWrite) {
+        await coworkApi.ontology.createProposal({
+          entityKey: payload.entityKey,
+          domainGroup: payload.domainGroup,
+          kind: payload.mode === "create" ? "create" : "update",
+          afterPatch: {
+            title: payload.title || undefined,
+            summary: payload.summary || undefined,
+            pinned: payload.pinned,
+            validFrom: payload.validFrom,
+            validTo: payload.validTo,
+            attributes: payload.attributes,
+          },
+          reason: payload.reason,
+          sourceChannel: "web",
+        });
+        return { kind: "proposal" as const };
+      }
+
       if (payload.mode === "create") {
-        return coworkApi.ontology.create({
+        await coworkApi.ontology.create({
           entityKey: payload.entityKey,
           domainGroup: payload.domainGroup,
           title: payload.title || undefined,
@@ -197,9 +272,12 @@ function KnowledgeBasePage() {
           validTo: payload.validTo,
           attributes: payload.attributes,
           reason: payload.reason,
+          sourceChannel: "web",
         });
+        return { kind: "entity" as const };
       }
-      return coworkApi.ontology.update(payload.entityKey, {
+
+      await coworkApi.ontology.update(payload.entityKey, {
         title: payload.title || undefined,
         summary: payload.summary || undefined,
         pinned: payload.pinned,
@@ -207,16 +285,18 @@ function KnowledgeBasePage() {
         validTo: payload.validTo,
         attributes: payload.attributes,
         reason: payload.reason,
+        sourceChannel: "web",
       });
+      return { kind: "entity" as const };
     },
-    onSuccess: async (saved) => {
+    onSuccess: async (result) => {
       await invalidateKnowledge();
       setFormState({ open: false, editing: null });
       toast.show({
         title:
-          saved.status === "verified"
-            ? "저장하고 바로 반영했어요"
-            : "검토 대기 상태로 제출했어요",
+          result.kind === "proposal"
+            ? "원본을 유지한 채 변경 제안을 등록했어요"
+            : "저장하고 바로 반영했어요",
         color: "success",
       });
     },
@@ -233,6 +313,7 @@ function KnowledgeBasePage() {
       coworkApi.ontology.update(entityKey, {
         pinned,
         reason: pinned ? "핵심 요약 목차 지정" : "핵심 요약 목차 해제",
+        sourceChannel: "web",
       }),
     onSuccess: async (_res, vars) => {
       await invalidateKnowledge();
@@ -274,12 +355,13 @@ function KnowledgeBasePage() {
         pinned: payload.pinned,
         attributes: payload.attributes,
         reason: payload.reason,
+        sourceChannel: "web",
       }),
     onSuccess: async (res) => {
       await invalidateKnowledge();
       setSupersedeSource(null);
       setDetailKey(res.createdEntity.entityKey);
-      toast.show({ title: "기존 항목을 마감하고 새 항목으로 교체했어요", color: "success" });
+      toast.show({ title: "기존 항목을 마감하고 무중단 교체했어요", color: "success" });
     },
     onError: (err) => {
       toast.show({
@@ -309,7 +391,7 @@ function KnowledgeBasePage() {
     onSuccess: async () => {
       await invalidateKnowledge();
       setDeleteTarget(null);
-      setDetailKey(null);
+      handleCloseDetail();
       toast.show({ title: "항목을 삭제했어요", color: "neutral" });
     },
     onError: (err) => {
@@ -328,6 +410,8 @@ function KnowledgeBasePage() {
     rollbackMutation.isPending ||
     deleteMutation.isPending;
 
+  const schema = schemaQuery.data;
+  const entityTypes = schema?.entityTypes ?? [];
   const desktopItems = listQuery.data?.items ?? [];
   const mobileItems = useMemo(
     () => mobileListQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -337,9 +421,10 @@ function KnowledgeBasePage() {
   const stats = statsQuery.data;
   const pinnedSummary = pinnedSummaryQuery.data;
   const reviewReport = reviewQuery.data;
-  const historyRows = historyQuery.data ?? [];
+  const pendingProposalCount = pendingProposalsQuery.data?.length ?? 0;
+  const unresolvedChecksCount = reviewReport?.totalCount ?? 0;
 
-  const filterChips: ReadonlyArray<{
+  const validityFilterChips: ReadonlyArray<{
     id: KnowledgeItemFilter;
     label: string;
     count?: number;
@@ -348,6 +433,31 @@ function KnowledgeBasePage() {
     { id: "needs-review", label: "검토 대기", count: stats?.byStatus["needs-review"] },
     { id: "scheduled", label: "예정", count: stats?.byValidity?.scheduled },
     { id: "expired", label: "과거 기록", count: stats?.byValidity?.expired },
+  ];
+
+  const mainTabs: ReadonlyArray<{
+    id: KnowledgeTab;
+    label: string;
+    icon: "database" | "git-branch" | "shield" | "sliders";
+    count?: number;
+    badgeColor?: "neutral" | "warning" | "danger";
+  }> = [
+    { id: "items", label: "항목", icon: "database", count: stats?.byValidity?.active },
+    {
+      id: "proposals",
+      label: "변경 제안",
+      icon: "git-branch",
+      count: pendingProposalCount > 0 ? pendingProposalCount : undefined,
+      badgeColor: pendingProposalCount > 0 ? "warning" : "neutral",
+    },
+    {
+      id: "checks",
+      label: "점검",
+      icon: "shield",
+      count: unresolvedChecksCount > 0 ? unresolvedChecksCount : undefined,
+      badgeColor: unresolvedChecksCount > 0 ? "danger" : "neutral",
+    },
+    { id: "schema", label: "유형 · 규칙", icon: "sliders" },
   ];
 
   const handleResetFilters = () => {
@@ -394,13 +504,9 @@ function KnowledgeBasePage() {
     });
   };
 
-  const handlePageSizeChange = (nextSize: number) => {
-    setPageSize(nextSize);
-  };
-
-  const openEditFromRow = async (item: OntologyEntitySummary) => {
+  const openEditByKey = async (entityKey: string) => {
     try {
-      const detail = await coworkApi.ontology.get(item.entityKey);
+      const detail = await coworkApi.ontology.get(entityKey);
       setFormState({ open: true, editing: detail });
     } catch (err) {
       toast.show({
@@ -410,11 +516,23 @@ function KnowledgeBasePage() {
     }
   };
 
+  const renderStatusBadge = (status: OntologyEntitySummary["status"]) => (
+    <Badge
+      color={status === "verified" ? "success" : status === "inferred" ? "info" : "warning"}
+      variant="filled"
+      size="xs"
+    >
+      {KNOWLEDGE_STATUS_LABELS[status]}
+    </Badge>
+  );
+
   const renderDialogs = () => (
     <>
       <KnowledgeEntityDialog
         open={formState.open}
         editing={formState.editing}
+        schema={schema}
+        initialDomainGroup={domainFilter === "all" ? undefined : domainFilter}
         canWrite={canWrite}
         busy={saveMutation.isPending}
         onClose={() => setFormState({ open: false, editing: null })}
@@ -423,21 +541,22 @@ function KnowledgeBasePage() {
 
       <KnowledgeDetailDialog
         entityKey={detailKey}
+        schema={schema}
         canPropose={canPropose}
         canWrite={canWrite}
         busy={busy}
-        onClose={() => setDetailKey(null)}
+        onClose={handleCloseDetail}
         onOpenEntityKey={(key) => setDetailKey(key)}
         onTogglePin={(entity) =>
           togglePinMutation.mutate({ entityKey: entity.entityKey, pinned: !entity.pinned })
         }
         onApprove={(key) => approveMutation.mutate(key)}
         onEdit={(entity) => {
-          setDetailKey(null);
+          handleCloseDetail();
           setFormState({ open: true, editing: entity });
         }}
         onSupersede={(entity) => {
-          setDetailKey(null);
+          handleCloseDetail();
           setSupersedeSource(entity);
         }}
         onRollback={(key, revNo) => rollbackMutation.mutate({ entityKey: key, revisionNo: revNo })}
@@ -447,6 +566,7 @@ function KnowledgeBasePage() {
       <KnowledgeSupersedeDialog
         open={Boolean(supersedeSource)}
         source={supersedeSource}
+        schema={schema}
         busy={supersedeMutation.isPending}
         onClose={() => setSupersedeSource(null)}
         onSubmit={(payload) => supersedeMutation.mutate(payload)}
@@ -471,14 +591,46 @@ function KnowledgeBasePage() {
     </>
   );
 
-  const renderStatusBadge = (status: OntologyEntitySummary["status"]) => (
-    <Badge
-      color={status === "verified" ? "success" : status === "inferred" ? "info" : "warning"}
-      variant="filled"
-      size="xs"
-    >
-      {KNOWLEDGE_STATUS_LABELS[status]}
-    </Badge>
+  const renderTypeFilterRail = () => (
+    <div className="cowork-pill-filter-rail" aria-label="유형 필터">
+      <Button
+        type="button"
+        variant={domainFilter === "all" ? "filled" : "plain"}
+        color={domainFilter === "all" ? "brand" : "neutral"}
+        size="s"
+        className={`rounded-full shrink-0 whitespace-nowrap ${
+          domainFilter === "all" ? "" : "bg-surface-lowered text-quiet hover:text-normal"
+        }`}
+        onClick={() => setDomainFilter("all")}
+      >
+        전체
+      </Button>
+      {entityTypes.map((et) => {
+        const active = domainFilter === et.slug;
+        return (
+          <Button
+            key={et.slug}
+            type="button"
+            variant={active ? "filled" : "plain"}
+            color={active ? "brand" : "neutral"}
+            size="s"
+            className={`rounded-full shrink-0 whitespace-nowrap ${
+              active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
+            }`}
+            start={
+              <Icon
+                name={resolveSafeIconName(et.icon)}
+                variant={active ? "duotone" : "linear"}
+                size={13}
+              />
+            }
+            onClick={() => setDomainFilter(et.slug)}
+          >
+            {et.label}
+          </Button>
+        );
+      })}
+    </div>
   );
 
   if (isMobile) {
@@ -494,47 +646,52 @@ function KnowledgeBasePage() {
             </h1>
           </div>
           {canPropose ? (
-            <button
+            <Button
               type="button"
-              className="cowork-liquid-primary-pill !w-9 !h-9 !p-0 shrink-0"
+              variant="filled"
+              color="brand"
+              size="s"
+              className="!w-9 !h-9 !p-0 rounded-full shrink-0"
               aria-label="새 지식 항목 추가"
               onClick={() => setFormState({ open: true, editing: null })}
             >
               <Icon name="plus" size={17} />
-            </button>
+            </Button>
           ) : null}
         </header>
 
         <div className="flex-1 overflow-y-auto pt-[calc(62px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
-          <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-            <Tabs
-              value={tab}
-              onValueChange={(value) => setTab(value as KnowledgeTab)}
-              variant="plain"
-              size="s"
-              aria-label="지식베이스 탭"
-            >
-              <TabsList className="gap-4 border-b border-surface">
-                {(
-                  [
-                    { id: "items", label: "항목", icon: "database" },
-                    { id: "history", label: "변경 이력", icon: "clock" },
-                  ] as const
-                ).map((item) => {
-                  const active = tab === item.id;
-                  return (
-                    <TabsTab
-                      key={item.id}
-                      value={item.id}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={15} />
-                      <span>{item.label}</span>
-                    </TabsTab>
-                  );
-                })}
-              </TabsList>
-            </Tabs>
+          <div className="px-4 pt-2 pb-3 flex flex-col gap-3">
+            <div className="overflow-x-auto">
+              <Tabs
+                value={tab}
+                onValueChange={(value) => handleTabChange(value as KnowledgeTab)}
+                variant="plain"
+                size="s"
+                aria-label="지식베이스 탭"
+              >
+                <TabsList className="gap-3 border-b border-surface flex-nowrap">
+                  {mainTabs.map((item) => {
+                    const active = tab === item.id;
+                    return (
+                      <TabsTab
+                        key={item.id}
+                        value={item.id}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      >
+                        <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={14} />
+                        <span>{item.label}</span>
+                        {typeof item.count === "number" ? (
+                          <Badge color={item.badgeColor ?? "neutral"} variant="filled" size="xs">
+                            {item.count}
+                          </Badge>
+                        ) : null}
+                      </TabsTab>
+                    );
+                  })}
+                </TabsList>
+              </Tabs>
+            </div>
 
             {tab === "items" ? (
               <>
@@ -548,8 +705,9 @@ function KnowledgeBasePage() {
                   aria-label="지식베이스 검색"
                   start={<Icon name="search" size={15} aria-hidden="true" />}
                 />
+                {renderTypeFilterRail()}
                 <div className="cowork-pill-filter-rail pb-0.5">
-                  {filterChips.map((chip) => {
+                  {validityFilterChips.map((chip) => {
                     const active = itemFilter === chip.id;
                     return (
                       <Button
@@ -568,16 +726,13 @@ function KnowledgeBasePage() {
                       </Button>
                     );
                   })}
-                  <span className="h-4 w-px bg-[var(--hkui-sys-color-surface-border)] shrink-0 mx-0.5" aria-hidden="true" />
                   <Button
                     type="button"
                     variant="plain"
                     color={pinnedOnly ? "brand" : "neutral"}
                     size="s"
                     className={`rounded-full whitespace-nowrap shrink-0 ${
-                      pinnedOnly
-                        ? "bg-brand-quiet text-normal"
-                        : "bg-surface-lowered text-quiet"
+                      pinnedOnly ? "bg-brand-quiet text-normal" : "bg-surface-lowered text-quiet"
                     }`}
                     start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
                     onClick={() => setPinnedOnly((prev) => !prev)}
@@ -618,7 +773,7 @@ function KnowledgeBasePage() {
             ) : (
               <div className="flex flex-col">
                 {items.map((item, idx) => {
-                  const domain = KNOWLEDGE_DOMAIN_MAP.get(item.domainGroup);
+                  const typeMeta = resolveEntityTypeMeta(schema, item.domainGroup);
                   const validityRange = formatValidityRange(item.validFrom, item.validTo);
                   return (
                     <div key={item.id}>
@@ -631,7 +786,7 @@ function KnowledgeBasePage() {
                         onClick={() => setDetailKey(item.entityKey)}
                       >
                         <span className="w-8 h-8 rounded-[8px] bg-surface-lowered inline-flex items-center justify-center text-quiet shrink-0 mt-0.5">
-                          <Icon name={domain?.icon ?? "database"} size={16} />
+                          <Icon name={resolveSafeIconName(typeMeta?.icon)} size={16} />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
@@ -647,6 +802,11 @@ function KnowledgeBasePage() {
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             {renderStatusBadge(item.status)}
+                            <KnowledgeProvenanceMeta
+                              actor={item.updatedBy ?? item.createdBy}
+                              sourceChannel={item.sourceChannel}
+                              avatarSize={16}
+                            />
                             {validityRange ? (
                               <span className="text-[11px] text-quiet">{validityRange}</span>
                             ) : null}
@@ -671,60 +831,32 @@ function KnowledgeBasePage() {
                 </div>
               </div>
             )
-          ) : historyQuery.isLoading ? (
-            <div className="py-16 flex justify-center">
-              <Spinner size="s" label="변경 이력 불러오는 중" />
+          ) : tab === "proposals" ? (
+            <div className="px-4 pb-6">
+              <KnowledgeProposalsPanel
+                schema={schema}
+                canWrite={canWrite}
+                onOpenEntityKey={(key) => setDetailKey(key)}
+              />
             </div>
-          ) : historyRows.length === 0 ? (
-            <div className="px-5 py-10">
-              <CoworkEmptyState
-                size="m"
-                kind="empty"
-                title="아직 변경 이력이 없어요"
-                description="항목을 추가하거나 수정하면 이곳에 기록돼요."
+          ) : tab === "checks" ? (
+            <div className="px-4 pb-6">
+              <KnowledgeChecksPanel
+                report={reviewReport}
+                loading={reviewQuery.isLoading}
+                schema={schema}
+                canEdit={canPropose}
+                onOpenEntityKey={(key) => setDetailKey(key)}
+                onEditEntityKey={(key) => void openEditByKey(key)}
               />
             </div>
           ) : (
-            <div className="flex flex-col divide-y divide-[var(--hkui-sys-color-surface-border)] px-5">
-              {historyRows.map((rev) => {
-                const isLatest = rev.revisionNo === rev.currentRevisionNo;
-                return (
-                  <div key={rev.id} className="py-3 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13.5px] font-medium text-normal truncate">
-                        {rev.entityTitle}
-                      </span>
-                      <span className="cowork-mono text-[11.5px] text-quiet shrink-0">
-                        #{rev.revisionNo}
-                      </span>
-                    </div>
-                    <p className="m-0 text-[12.5px] text-quiet">
-                      {KNOWLEDGE_CHANGE_TYPE_LABELS[rev.changeType] ?? rev.changeType}
-                      {rev.diffSummary ? ` · ${rev.diffSummary}` : ""}
-                    </p>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11.5px] text-quiet">
-                        {formatRelativeDate(rev.createdAt)}
-                      </span>
-                      {canWrite && !isLatest ? (
-                        <Button
-                          variant="outlined"
-                          size="xs"
-                          disabled={busy}
-                          onClick={() =>
-                            rollbackMutation.mutate({
-                              entityKey: rev.entityKey,
-                              revisionNo: rev.revisionNo,
-                            })
-                          }
-                        >
-                          롤백
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="px-4 pb-6">
+              <KnowledgeSchemaPanel
+                schema={schema}
+                loading={schemaQuery.isLoading}
+                canWrite={canWrite}
+              />
             </div>
           )}
         </div>
@@ -736,14 +868,14 @@ function KnowledgeBasePage() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-surface">
-      <div className="max-w-[1040px] mx-auto px-6 lg:px-10 pt-9 pb-16">
+      <div className="max-w-[1120px] mx-auto px-6 lg:px-10 pt-9 pb-16">
         <header className="flex items-start justify-between gap-4 mb-6">
           <div>
             <h1 className="text-[22px] leading-[28px] font-semibold tracking-[-0.025em] text-normal m-0">
               지식베이스
             </h1>
             <p className="text-[13.5px] text-quiet m-0 mt-1.5">
-              제품, 인프라, 정책, 용어와 적용 기간을 한곳에서 관리해요.
+              서버, 서비스, 제품, 정책, 용어와 변경 제안·점검 규칙을 한곳에서 관리합니다.
             </p>
           </div>
 
@@ -766,7 +898,7 @@ function KnowledgeBasePage() {
                 start={<Icon name="plus" size={15} />}
                 onClick={() => setFormState({ open: true, editing: null })}
               >
-                {canWrite ? "새 항목 추가" : "항목 제안"}
+                {canWrite ? "새 항목 추가" : "변경 제안"}
               </Button>
             ) : null}
           </div>
@@ -794,75 +926,16 @@ function KnowledgeBasePage() {
           </div>
         ) : null}
 
-        {reviewReport && reviewReport.totalCount > 0 ? (
-          <div className="mb-5 px-4 py-3 rounded-box bg-surface-lowered flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[13px] text-normal">
-                <Icon name="warning" size={15} className="text-quiet shrink-0" />
-                <span>
-                  정리 제안 <strong>{reviewReport.totalCount}건</strong>
-                  <span className="text-quiet ml-2">
-                    중복 {reviewReport.duplicates.length} · 상충 {reviewReport.conflicts.length} · 만료 임박 {reviewReport.expiringSoon.length}
-                  </span>
-                </span>
-              </div>
-              <Button
-                type="button"
-                variant="plain"
-                size="xs"
-                className="text-quiet hover:text-normal"
-                onClick={() => setShowReviewBanner((prev) => !prev)}
-              >
-                {showReviewBanner ? "숨기기" : "후보 보기"}
-              </Button>
-            </div>
-            {showReviewBanner ? (
-              <div className="pt-2 border-t border-surface flex flex-col gap-1.5">
-                {[...reviewReport.conflicts, ...reviewReport.expiringSoon, ...reviewReport.duplicates]
-                  .slice(0, 8)
-                  .map((cand) => (
-                    <div
-                      key={`${cand.kind}:${cand.entityKeys.join(",")}`}
-                      className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]"
-                    >
-                      <span className="text-normal">{cand.summary}</span>
-                      <div className="flex items-center gap-1.5">
-                        {cand.entityKeys.map((k) => (
-                          <Button
-                            key={k}
-                            type="button"
-                            variant="plain"
-                            size="xs"
-                            className="bg-surface text-normal cowork-mono"
-                            onClick={() => setDetailKey(k)}
-                          >
-                            {k}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* 메인 탭 — 검색 박스를 하단으로 분리해 탭 전환 시 세로 흔들림을 제거한다 */}
-        <div className="border-b border-surface mb-4">
+        <div className="border-b border-surface mb-5">
           <Tabs
             value={tab}
-            onValueChange={(value) => setTab(value as KnowledgeTab)}
+            onValueChange={(value) => handleTabChange(value as KnowledgeTab)}
             variant="plain"
             size="s"
             aria-label="지식베이스 보기"
           >
             <TabsList className="gap-2">
-              {(
-                [
-                  { id: "items", label: "항목", icon: "database", count: stats?.byValidity?.active },
-                  { id: "history", label: "변경 이력", icon: "clock" },
-                ] as const
-              ).map((item) => {
+              {mainTabs.map((item) => {
                 const active = tab === item.id;
                 return (
                   <TabsTab
@@ -872,8 +945,10 @@ function KnowledgeBasePage() {
                   >
                     <Icon name={item.icon} variant={active ? "duotone" : "linear"} size={15} />
                     <span>{item.label}</span>
-                    {"count" in item && typeof item.count === "number" ? (
-                      <span className="text-[12px] text-quiet tabular-nums">{item.count}</span>
+                    {typeof item.count === "number" ? (
+                      <Badge color={item.badgeColor ?? "neutral"} variant="filled" size="xs">
+                        {item.count}
+                      </Badge>
                     ) : null}
                   </TabsTab>
                 );
@@ -885,9 +960,9 @@ function KnowledgeBasePage() {
         {tab === "items" ? (
           <>
             <div className="flex flex-col gap-2.5 mb-4">
-              {/* 1줄: 검색 + 유형 + 기준 날짜 (row-wrap 없음) */}
+              {/* 1줄: 검색 + 기준 날짜 */}
               <div className="flex flex-nowrap items-center gap-2 min-w-0">
-                <div className="flex-1 min-w-0 max-w-[360px]">
+                <div className="flex-1 min-w-0 max-w-[380px]">
                   <TextField
                     type="search"
                     variant="filled"
@@ -901,92 +976,76 @@ function KnowledgeBasePage() {
                 </div>
 
                 <div className="ml-auto shrink-0 flex flex-nowrap items-center gap-2">
-                  <div className="w-[116px] lg:w-[132px]">
-                    <Select
-                      aria-label="유형 필터"
-                      variant="filled"
-                      size="s"
-                      value={domainFilter}
-                      onChange={(e) => setDomainFilter(e.target.value as OntologyDomainGroup | "all")}
-                    >
-                      <option value="all">전체 유형</option>
-                      {KNOWLEDGE_DOMAIN_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div className="w-[136px] lg:w-[152px]">
+                  <div className="w-[144px] lg:w-[156px]">
                     <DatePicker
                       variant="filled"
                       size="s"
-                      label="기준 날짜"
-                      placeholder="기준 날짜"
+                      label="기준 시점"
+                      placeholder="기준 시점"
                       value={asOfDate || null}
                       onValueChange={(value) => setAsOfDate(value)}
                     />
                   </div>
+                  {hasSearchFilter ? (
+                    <Button
+                      variant="plain"
+                      size="xs"
+                      className="shrink-0 whitespace-nowrap"
+                      onClick={handleResetFilters}
+                    >
+                      초기화
+                    </Button>
+                  ) : null}
                 </div>
               </div>
 
-              {/* 2줄: 상태 칩 1줄 레일 + 초기화 (row-wrap 없음) */}
-              <div className="flex flex-nowrap items-center justify-between gap-2 min-w-0">
-                <div className="cowork-pill-filter-rail flex-1">
-                  {filterChips.map((chip) => {
-                    const active = itemFilter === chip.id;
-                    return (
-                      <Button
-                        key={chip.id}
-                        type="button"
-                        variant={active ? "filled" : "plain"}
-                        color={active ? "brand" : "neutral"}
-                        size="s"
-                        className={`rounded-full shrink-0 whitespace-nowrap ${
-                          active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
-                        }`}
-                        onClick={() => setItemFilter(chip.id)}
-                      >
-                        <span>{chip.label}</span>
-                        {typeof chip.count === "number" ? (
-                          <span className="ml-1 tabular-nums opacity-80">{chip.count}</span>
-                        ) : null}
-                      </Button>
-                    );
-                  })}
+              {/* 2줄: 동적 TBox 유형 필터 칩 레일 */}
+              {renderTypeFilterRail()}
 
-                  <span
-                    className="h-4 w-px bg-[var(--hkui-sys-color-surface-border)] shrink-0 mx-0.5"
-                    aria-hidden="true"
-                  />
+              {/* 3줄: 유효 상태 칩 + 핵심 필터 */}
+              <div className="cowork-pill-filter-rail">
+                {validityFilterChips.map((chip) => {
+                  const active = itemFilter === chip.id;
+                  return (
+                    <Button
+                      key={chip.id}
+                      type="button"
+                      variant={active ? "filled" : "plain"}
+                      color={active ? "brand" : "neutral"}
+                      size="s"
+                      className={`rounded-full shrink-0 whitespace-nowrap ${
+                        active ? "" : "bg-surface-lowered text-quiet hover:text-normal"
+                      }`}
+                      onClick={() => setItemFilter(chip.id)}
+                    >
+                      <span>{chip.label}</span>
+                      {typeof chip.count === "number" ? (
+                        <span className="ml-1 tabular-nums opacity-80">{chip.count}</span>
+                      ) : null}
+                    </Button>
+                  );
+                })}
 
-                  <Button
-                    type="button"
-                    variant="plain"
-                    color={pinnedOnly ? "brand" : "neutral"}
-                    size="s"
-                    className={`rounded-full shrink-0 whitespace-nowrap ${
-                      pinnedOnly
-                        ? "bg-brand-quiet text-normal"
-                        : "bg-surface-lowered text-quiet hover:text-normal"
-                    }`}
-                    start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
-                    onClick={() => setPinnedOnly((prev) => !prev)}
-                  >
-                    핵심만
-                  </Button>
-                </div>
+                <span
+                  className="h-4 w-px bg-[var(--hkui-sys-color-surface-border)] shrink-0 mx-0.5"
+                  aria-hidden="true"
+                />
 
-                {hasSearchFilter ? (
-                  <Button
-                    variant="plain"
-                    size="xs"
-                    className="shrink-0 whitespace-nowrap"
-                    onClick={handleResetFilters}
-                  >
-                    초기화
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="plain"
+                  color={pinnedOnly ? "brand" : "neutral"}
+                  size="s"
+                  className={`rounded-full shrink-0 whitespace-nowrap ${
+                    pinnedOnly
+                      ? "bg-brand-quiet text-normal"
+                      : "bg-surface-lowered text-quiet hover:text-normal"
+                  }`}
+                  start={<Icon name="star" variant={pinnedOnly ? "duotone" : "linear"} size={13} />}
+                  onClick={() => setPinnedOnly((prev) => !prev)}
+                >
+                  핵심만
+                </Button>
               </div>
             </div>
 
@@ -1012,7 +1071,7 @@ function KnowledgeBasePage() {
                 description={
                   hasSearchFilter
                     ? "검색어나 필터를 조정해서 다시 확인해 보세요."
-                    : "제품, 도메인, 정책 같은 핵심 기준을 추가하면 에이전트와 팀이 함께 참고할 수 있어요."
+                    : "서버, 서비스, 제품, 정책 같은 핵심 기준을 추가하면 팀과 에이전트가 함께 참고할 수 있어요."
                 }
                 actions={
                   hasSearchFilter ? (
@@ -1034,286 +1093,198 @@ function KnowledgeBasePage() {
               />
             ) : (
               <>
-              <div ref={itemsTableScrollRef}>
-              <Table
-                className="cowork-table"
-                size="m"
-                aria-label="지식베이스 항목 목록"
-                data-layout="fixed"
-                data-resizable=""
-              >
-                <thead>
-                  <tr>
-                    <th>항목</th>
-                    <th className="w-[74px]">유형</th>
-                    <th className="w-[88px]">상태</th>
-                    <th className="w-[118px] hidden xl:table-cell">유효 기간</th>
-                    <th className="w-[76px] hidden lg:table-cell">수정</th>
-                    <th className="w-[156px] text-right">작업</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => {
-                    const domain = KNOWLEDGE_DOMAIN_MAP.get(item.domainGroup);
-                    const validityState = resolveItemValidityBadge(item, asOfDate || undefined);
-                    const validityRange = formatValidityRange(item.validFrom, item.validTo);
-                    return (
-                      <tr
-                        key={item.id}
-                        className="cursor-pointer"
-                        onClick={(ev) => {
-                          if ((ev.target as HTMLElement).closest("button")) return;
-                          setDetailKey(item.entityKey);
-                        }}
-                      >
-                        <td>
-                          <div className="flex items-start gap-2.5 min-w-0">
-                            <span className="w-7 h-7 rounded-[7px] bg-surface-lowered text-quiet inline-flex items-center justify-center shrink-0 mt-0.5">
-                              <Icon name={domain?.icon ?? "database"} size={15} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span
-                                  className="text-[13.5px] font-medium text-normal truncate"
-                                  title={item.title}
-                                >
-                                  {item.title}
+                <div ref={itemsTableScrollRef}>
+                  <Table
+                    className="cowork-table"
+                    size="m"
+                    aria-label="지식베이스 항목 목록"
+                    data-layout="fixed"
+                    data-resizable=""
+                  >
+                    <thead>
+                      <tr>
+                        <th>항목</th>
+                        <th className="w-[82px]">유형</th>
+                        <th className="w-[84px]">상태</th>
+                        <th className="w-[186px] hidden lg:table-cell">작성 · 경로</th>
+                        <th className="w-[116px] hidden xl:table-cell">유효 기간</th>
+                        <th className="w-[74px] hidden md:table-cell">수정</th>
+                        <th className="w-[132px] text-right">작업</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((item) => {
+                        const typeMeta = resolveEntityTypeMeta(schema, item.domainGroup);
+                        const validityState = resolveItemValidityBadge(item, asOfDate || undefined);
+                        const validityRange = formatValidityRange(item.validFrom, item.validTo);
+                        return (
+                          <tr
+                            key={item.id}
+                            className="cursor-pointer"
+                            onClick={(ev) => {
+                              if ((ev.target as HTMLElement).closest("button")) return;
+                              setDetailKey(item.entityKey);
+                            }}
+                          >
+                            <td>
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <span className="w-7 h-7 rounded-[7px] bg-surface-lowered text-quiet inline-flex items-center justify-center shrink-0 mt-0.5">
+                                  <Icon name={resolveSafeIconName(typeMeta?.icon)} size={15} />
                                 </span>
-                                {item.pinned ? (
-                                  <Badge color="brand" variant="filled" size="xs" className="shrink-0">
-                                    핵심
-                                  </Badge>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span
+                                      className="text-[13.5px] font-medium text-normal truncate"
+                                      title={item.title}
+                                    >
+                                      {item.title}
+                                    </span>
+                                    {item.pinned ? (
+                                      <Badge color="brand" variant="filled" size="xs" className="shrink-0">
+                                        핵심
+                                      </Badge>
+                                    ) : null}
+                                  </div>
+                                  <div
+                                    className="text-[12px] text-quiet truncate"
+                                    title={item.summary ? `${item.summary} · ${item.entityKey}` : item.entityKey}
+                                  >
+                                    {item.summary ? `${item.summary} · ` : ""}
+                                    <span className="cowork-mono">{item.entityKey}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <span className="text-[12.5px] text-quiet">
+                                {typeMeta?.label ?? item.domainGroup}
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap">{renderStatusBadge(item.status)}</td>
+                            <td className="hidden lg:table-cell min-w-0">
+                              <KnowledgeProvenanceMeta
+                                actor={item.updatedBy ?? item.createdBy}
+                                sourceChannel={item.sourceChannel}
+                                avatarSize={18}
+                              />
+                            </td>
+                            <td className="whitespace-nowrap hidden xl:table-cell">
+                              <div className="flex flex-col gap-0.5">
+                                <span className="text-[12.5px] text-normal tabular-nums">
+                                  {validityRange ?? "상시 유효"}
+                                </span>
+                                {validityState === "scheduled" ? (
+                                  <span className="text-[11px] text-quiet">적용 예정</span>
+                                ) : validityState === "expired" ? (
+                                  <span className="text-[11px] text-quiet">만료됨</span>
                                 ) : null}
                               </div>
-                              <div
-                                className="text-[12px] text-quiet truncate"
-                                title={item.summary ? `${item.summary} · ${item.entityKey}` : item.entityKey}
+                            </td>
+                            <td className="whitespace-nowrap hidden md:table-cell">
+                              <span
+                                className="text-[12px] text-quiet tabular-nums"
+                                title={formatFullDateTime(item.updatedAt)}
                               >
-                                {item.summary ? `${item.summary} · ` : ""}
-                                <span className="cowork-mono">{item.entityKey}</span>
+                                {formatRelativeDate(item.updatedAt)}
+                              </span>
+                            </td>
+                            <td className="w-[132px] text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1">
+                                {canWrite && item.status !== "verified" ? (
+                                  <Button
+                                    type="button"
+                                    variant="outlined"
+                                    color="neutral"
+                                    size="xs"
+                                    className="whitespace-nowrap shrink-0"
+                                    disabled={busy}
+                                    onClick={() => approveMutation.mutate(item.entityKey)}
+                                  >
+                                    승인
+                                  </Button>
+                                ) : null}
+                                {canWrite ? (
+                                  <Button
+                                    type="button"
+                                    variant="plain"
+                                    size="s"
+                                    className="text-quiet hover:text-normal"
+                                    aria-label={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
+                                    title={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
+                                    onClick={() =>
+                                      togglePinMutation.mutate({
+                                        entityKey: item.entityKey,
+                                        pinned: !item.pinned,
+                                      })
+                                    }
+                                  >
+                                    <Icon
+                                      name="star"
+                                      variant={item.pinned ? "duotone" : "linear"}
+                                      size={14}
+                                    />
+                                  </Button>
+                                ) : null}
+                                {canPropose ? (
+                                  <Button
+                                    type="button"
+                                    variant="plain"
+                                    size="s"
+                                    className="text-quiet hover:text-normal"
+                                    aria-label={`${item.title} 수정`}
+                                    title={canWrite ? "수정" : "변경 제안"}
+                                    onClick={() => void openEditByKey(item.entityKey)}
+                                  >
+                                    <Icon name="edit" size={14} />
+                                  </Button>
+                                ) : null}
                               </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap">
-                          <span className="text-[12.5px] text-quiet">
-                            {domain?.label ?? item.domainGroup}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap">{renderStatusBadge(item.status)}</td>
-                        <td className="whitespace-nowrap hidden xl:table-cell">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-[12.5px] text-normal tabular-nums">
-                              {validityRange ?? "상시 유효"}
-                            </span>
-                            {validityState === "scheduled" ? (
-                              <span className="text-[11px] text-quiet">적용 예정</span>
-                            ) : validityState === "expired" ? (
-                              <span className="text-[11px] text-quiet">만료됨</span>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap hidden lg:table-cell">
-                          <span
-                            className="text-[12px] text-quiet tabular-nums"
-                            title={formatFullDateTime(item.updatedAt)}
-                          >
-                            {formatRelativeDate(item.updatedAt)}
-                          </span>
-                        </td>
-                        <td className="w-[156px] text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            {canWrite && item.status !== "verified" ? (
-                              <Button
-                                type="button"
-                                variant="outlined"
-                                color="neutral"
-                                size="xs"
-                                className="whitespace-nowrap shrink-0"
-                                disabled={busy}
-                                onClick={() => approveMutation.mutate(item.entityKey)}
-                              >
-                                승인
-                              </Button>
-                            ) : null}
-                            {canWrite ? (
-                              <Button
-                                type="button"
-                                variant="plain"
-                                size="s"
-                                className="text-quiet hover:text-normal"
-                                aria-label={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
-                                title={item.pinned ? "핵심 표시 해제" : "핵심 항목 지정"}
-                                onClick={() =>
-                                  togglePinMutation.mutate({
-                                    entityKey: item.entityKey,
-                                    pinned: !item.pinned,
-                                  })
-                                }
-                              >
-                                <Icon
-                                  name="star"
-                                  variant={item.pinned ? "duotone" : "linear"}
-                                  size={14}
-                                />
-                              </Button>
-                            ) : null}
-                            {canPropose || canWrite ? (
-                              <Button
-                                type="button"
-                                variant="plain"
-                                size="s"
-                                className="text-quiet hover:text-normal"
-                                aria-label={`${item.title} 수정`}
-                                title="수정"
-                                onClick={() => void openEditFromRow(item)}
-                              >
-                                <Icon name="edit" size={14} />
-                              </Button>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-              </div>
-              <Pagination
-                mode="cursor"
-                size="m"
-                border="top"
-                pageSize={pageSize}
-                pageSizeOptions={PAGE_SIZE_OPTIONS}
-                loadedCount={desktopItems.length}
-                hasPrevious={activeCursorStack.length > 1}
-                hasNext={Boolean(listQuery.data?.nextCursor)}
-                disabled={listQuery.isFetching}
-                summary={desktopPaginationSummary}
-                onPrevious={handlePreviousPage}
-                onNext={handleNextPage}
-                onPageSizeChange={handlePageSizeChange}
-              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </Table>
+                </div>
+                <Pagination
+                  mode="cursor"
+                  size="m"
+                  border="top"
+                  pageSize={pageSize}
+                  pageSizeOptions={PAGE_SIZE_OPTIONS}
+                  loadedCount={desktopItems.length}
+                  hasPrevious={activeCursorStack.length > 1}
+                  hasNext={Boolean(listQuery.data?.nextCursor)}
+                  disabled={listQuery.isFetching}
+                  summary={desktopPaginationSummary}
+                  onPrevious={handlePreviousPage}
+                  onNext={handleNextPage}
+                  onPageSizeChange={setPageSize}
+                />
               </>
             )}
           </>
-        ) : historyQuery.isLoading ? (
-          <div className="py-20 flex justify-center">
-            <Spinner size="s" label="변경 이력 불러오는 중" />
-          </div>
-        ) : historyRows.length === 0 ? (
-          <CoworkEmptyState
-            stage
-            kind="empty"
-            title="아직 변경 이력이 없어요"
-            description="항목을 추가하거나 수정·승인·롤백하면 이곳에 순서대로 기록돼요."
+        ) : tab === "proposals" ? (
+          <KnowledgeProposalsPanel
+            schema={schema}
+            canWrite={canWrite}
+            onOpenEntityKey={(key) => setDetailKey(key)}
+          />
+        ) : tab === "checks" ? (
+          <KnowledgeChecksPanel
+            report={reviewReport}
+            loading={reviewQuery.isLoading}
+            schema={schema}
+            canEdit={canPropose}
+            onOpenEntityKey={(key) => setDetailKey(key)}
+            onEditEntityKey={(key) => void openEditByKey(key)}
           />
         ) : (
-          <div ref={historyTableScrollRef}>
-          <Table
-            className="cowork-table"
-            size="m"
-            aria-label="지식베이스 변경 이력"
-            data-layout="fixed"
-            data-resizable=""
-          >
-            <thead>
-              <tr>
-                <th>항목</th>
-                <th className="w-[58px]">버전</th>
-                <th className="w-[82px]">작업</th>
-                <th className="w-[84px]">상태</th>
-                <th className="w-[26%] hidden xl:table-cell">변경 내용</th>
-                <th className="w-[74px] hidden lg:table-cell">시각</th>
-                <th className="w-[68px] text-right">롤백</th>
-              </tr>
-            </thead>
-            <tbody>
-              {historyRows.map((rev) => {
-                const isLatest = rev.revisionNo === rev.currentRevisionNo;
-                return (
-                  <tr key={rev.id}>
-                    <td>
-                      <Button
-                        type="button"
-                        variant="plain"
-                        size="xs"
-                        className="w-full max-w-full justify-start text-left min-w-0 !px-0 !h-auto hover:underline"
-                        onClick={() => setDetailKey(rev.entityKey)}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className="text-[13.5px] font-medium text-normal truncate"
-                            title={rev.entityTitle}
-                          >
-                            {rev.entityTitle}
-                          </div>
-                          <div
-                            className="text-[11.5px] text-quiet cowork-mono truncate"
-                            title={rev.entityKey}
-                          >
-                            {rev.entityKey}
-                          </div>
-                        </div>
-                      </Button>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <span className="cowork-mono text-[12.5px] text-normal tabular-nums">
-                        #{rev.revisionNo}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <Badge color="neutral" variant="filled" size="xs">
-                        {KNOWLEDGE_CHANGE_TYPE_LABELS[rev.changeType] ?? rev.changeType}
-                      </Badge>
-                    </td>
-                    <td className="whitespace-nowrap">{renderStatusBadge(rev.statusSnapshot)}</td>
-                    <td className="min-w-0 hidden xl:table-cell">
-                      <div
-                        className="text-[12.5px] text-normal truncate"
-                        title={rev.diffSummary ?? undefined}
-                      >
-                        {rev.diffSummary ?? "-"}
-                      </div>
-                      {rev.reason ? (
-                        <div className="text-[11.5px] text-quiet truncate" title={rev.reason}>
-                          {rev.reason}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="whitespace-nowrap hidden lg:table-cell">
-                      <span
-                        className="text-[12px] text-quiet tabular-nums"
-                        title={formatFullDateTime(rev.createdAt)}
-                      >
-                        {formatRelativeDate(rev.createdAt)}
-                      </span>
-                    </td>
-                    <td className="text-right whitespace-nowrap">
-                      {canWrite && !isLatest ? (
-                        <Button
-                          variant="outlined"
-                          size="xs"
-                          disabled={busy}
-                          onClick={() =>
-                            rollbackMutation.mutate({
-                              entityKey: rev.entityKey,
-                              revisionNo: rev.revisionNo,
-                            })
-                          }
-                        >
-                          롤백
-                        </Button>
-                      ) : isLatest ? (
-                        <span className="text-[11.5px] text-quiet">현재</span>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-          </div>
+          <KnowledgeSchemaPanel
+            schema={schema}
+            loading={schemaQuery.isLoading}
+            canWrite={canWrite}
+          />
         )}
       </div>
 
