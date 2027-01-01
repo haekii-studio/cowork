@@ -109,12 +109,6 @@ export class DeleteCalendarEventQuery extends createZodDto(
   }),
 ) {}
 
-export class UpdateRsvpRequest extends createZodDto(
-  z.object({
-    status: z.enum(["accepted", "declined", "tentative"]),
-  }),
-) {}
-
 export class ExportCalendarIcsQuery extends createZodDto(
   z.object({
     calendarId: z.string().trim().min(1).max(120).optional(),

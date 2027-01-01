@@ -1,7 +1,6 @@
 import { resolveApiUrl } from "./host-connection";
 import { apiRequest, buildQueryString } from "./http";
 import type {
-  CalendarAttendeeStatus,
   CalendarColorToken,
   CalendarEventOccurrenceView,
   CalendarEventVisibility,
@@ -138,18 +137,6 @@ export const calendarApi = {
         excludeDate,
       })}`,
       { method: "DELETE" },
-    ),
-
-  rsvpEvent: (
-    eventId: string,
-    status: Exclude<CalendarAttendeeStatus, "needs_action">,
-  ) =>
-    apiRequest<CalendarEventOccurrenceView>(
-      `/api/v1/calendar/events/${encodeURIComponent(eventId)}/rsvp`,
-      {
-        method: "PUT",
-        body: JSON.stringify({ status }),
-      },
     ),
 
   getExportIcsUrl: (params: { calendarId?: string; from?: string; to?: string }) =>

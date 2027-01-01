@@ -1,10 +1,8 @@
 import type { CalendarEvent } from "./calendar-event";
-import type { CalendarAttendeeStatus } from "./calendar-types";
 
 export interface CalendarAttendeeRow {
   readonly eventId: string;
   readonly userId: string;
-  readonly status: CalendarAttendeeStatus;
 }
 
 export interface CalendarEventRepository {
@@ -22,7 +20,6 @@ export interface CalendarEventRepository {
   }): Promise<CalendarEvent[]>;
   save(event: CalendarEvent): Promise<void>;
   saveMany(events: ReadonlyArray<CalendarEvent>): Promise<void>;
-  upsertAttendee(eventId: string, userId: string, status: CalendarAttendeeStatus, now: Date): Promise<void>;
   syncAttendees(eventId: string, userIds: ReadonlyArray<string>, now: Date): Promise<void>;
   listAttendeesByEventIds(eventIds: ReadonlyArray<string>): Promise<Map<string, CalendarAttendeeRow[]>>;
 }

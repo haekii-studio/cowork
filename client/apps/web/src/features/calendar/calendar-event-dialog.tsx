@@ -628,7 +628,7 @@ function CalendarEventFormInner({
             {otherUsers.length > 0 ? (
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-medium text-normal">
-                  참석자 초대 ({attendeeIds.length}명 선택)
+                  참석자 ({attendeeIds.length}명 선택)
                 </span>
                 <div className="max-h-[220px] overflow-y-auto rounded-field bg-surface-lowered p-2 flex flex-col gap-1">
                   {otherUsers.map((member) => {

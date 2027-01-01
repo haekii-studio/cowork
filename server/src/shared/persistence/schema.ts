@@ -2218,10 +2218,6 @@ export const calendarEventAttendees = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    status: text("status")
-      .notNull()
-      .default("needs_action")
-      .$type<"accepted" | "declined" | "tentative" | "needs_action">(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

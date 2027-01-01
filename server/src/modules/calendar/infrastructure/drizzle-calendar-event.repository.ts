@@ -12,7 +12,6 @@ import type {
   CalendarAttendeeRow,
   CalendarEventRepository,
 } from "../domain/calendar-event.repository";
-import type { CalendarAttendeeStatus } from "../domain/calendar-types";
 
 @Injectable()
 export class DrizzleCalendarEventRepository implements CalendarEventRepository {
@@ -180,30 +179,6 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
       .values(events.map((event) => DrizzleCalendarEventRepository.toValues(event)));
   }
 
-  async upsertAttendee(
-    eventId: string,
-    userId: string,
-    status: CalendarAttendeeStatus,
-    now: Date,
-  ): Promise<void> {
-    await this.tx
-      .current()
-      .insert(calendarEventAttendees)
-      .values({
-        eventId,
-        userId,
-        status,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: [calendarEventAttendees.eventId, calendarEventAttendees.userId],
-        set: {
-          status,
-          updatedAt: now,
-        },
-      });
-  }
-
   async syncAttendees(
     eventId: string,
     userIds: ReadonlyArray<string>,
@@ -228,7 +203,7 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
         ),
       );
 
-    // 기존 참석자의 RSVP 상태는 유지하고 신규 초대자만 needs_action으로 추가한다.
+    // 기존 참석자는 유지하고 신규 참석자만 추가한다.
     await this.tx
       .current()
       .insert(calendarEventAttendees)
@@ -236,7 +211,6 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
         unique.map((userId) => ({
           eventId,
           userId,
-          status: "needs_action" as const,
           updatedAt: now,
         })),
       )
@@ -255,7 +229,6 @@ export class DrizzleCalendarEventRepository implements CalendarEventRepository {
       .select({
         eventId: calendarEventAttendees.eventId,
         userId: calendarEventAttendees.userId,
-        status: calendarEventAttendees.status,
       })
       .from(calendarEventAttendees)
       .where(inArray(calendarEventAttendees.eventId, unique));

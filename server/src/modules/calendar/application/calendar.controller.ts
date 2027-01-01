@@ -30,7 +30,6 @@ import {
   UpdateCalendarEventRequest,
   UpdateCalendarRequest,
   UpdateLayerPrefsRequest,
-  UpdateRsvpRequest,
 } from "./calendar.requests";
 import { CalendarService } from "./calendar.service";
 import type {
@@ -131,17 +130,6 @@ export class CalendarController {
     @ValidatedQuery(DeleteCalendarEventQuery) query: DeleteCalendarEventQuery,
   ): Promise<void> {
     await this.service.deleteEvent(principal, eventId, query.excludeDate);
-  }
-
-  @Put("events/:eventId/rsvp")
-  @HttpCode(200)
-  @ApiOperation({ summary: "일정 참석 응답(RSVP) 저장" })
-  updateRsvp(
-    @CurrentPrincipal() principal: AuthPrincipal,
-    @ValidatedParam("eventId", eventIdParamSchema) eventId: string,
-    @ValidatedBody(UpdateRsvpRequest) body: UpdateRsvpRequest,
-  ): Promise<CalendarEventOccurrenceView> {
-    return this.service.updateRsvp(principal, eventId, body);
   }
 
   @Get("export.ics")

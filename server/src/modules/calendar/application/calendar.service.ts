@@ -43,7 +43,6 @@ import type {
   UpdateCalendarEventRequest,
   UpdateCalendarRequest,
   UpdateLayerPrefsRequest,
-  UpdateRsvpRequest,
   UpsertFoundationCalendarEventRequest,
 } from "./calendar.requests";
 import type {
@@ -524,14 +523,13 @@ export class CalendarService {
       await this.eventRepo.save(created);
 
       const validAttendeeIds = attendeeIds.filter((uid) => validUsersMap.has(uid));
-      for (const uid of validAttendeeIds) {
-        await this.eventRepo.upsertAttendee(created.id, uid, "needs_action", now);
+      if (validAttendeeIds.length > 0) {
+        await this.eventRepo.syncAttendees(created.id, validAttendeeIds, now);
       }
 
       const rows: CalendarAttendeeRow[] = validAttendeeIds.map((uid) => ({
         eventId: created.id,
         userId: uid,
-        status: "needs_action",
       }));
       return { calendar: targetCalendar, event: created, attendeeRows: rows };
     });
@@ -651,55 +649,6 @@ export class CalendarService {
       }
       await this.eventRepo.save(existing);
     });
-  }
-
-  async updateRsvp(
-    principal: AuthPrincipal,
-    eventId: string,
-    body: UpdateRsvpRequest,
-  ): Promise<CalendarEventOccurrenceView> {
-    const isAdmin = CalendarService.isAdmin(principal);
-    const teamIds = await this.identityFacade.listUserTeamIds(principal.userId);
-    const now = this.clock.now();
-
-    const { calendar, event, attendeeRows } = await this.tx.inWriteTx(async () => {
-      const existing = await this.eventRepo.findById(eventId);
-      if (!existing) {
-        throw new BusinessException(CalendarErrorCode.EVENT_NOT_FOUND);
-      }
-      const cal = await this.calendarRepo.findById(existing.calendarId);
-      if (!cal) {
-        throw new BusinessException(CalendarErrorCode.CALENDAR_NOT_FOUND);
-      }
-      const existingAttendeesMap = await this.eventRepo.listAttendeesByEventIds([existing.id]);
-      const isInvited = (existingAttendeesMap.get(existing.id) ?? []).some(
-        (row) => row.userId === principal.userId,
-      );
-      const canReadCalendar = CalendarService.canReadCalendar(cal, principal, teamIds);
-      const canReadEvent = CalendarService.isEventVisibleToPrincipal(
-        existing,
-        cal,
-        principal,
-        teamIds,
-        isAdmin,
-      );
-      if (!isInvited && (!canReadCalendar || !canReadEvent)) {
-        throw new BusinessException(CalendarErrorCode.FORBIDDEN);
-      }
-
-      await this.eventRepo.upsertAttendee(existing.id, principal.userId, body.status, now);
-      const attendeesMap = await this.eventRepo.listAttendeesByEventIds([existing.id]);
-      return { calendar: cal, event: existing, attendeeRows: attendeesMap.get(existing.id) ?? [] };
-    });
-
-    const userMap =
-      attendeeRows.length > 0
-        ? await this.identityFacade.findUsersByIds(attendeeRows.map((r) => r.userId))
-        : new Map<string, UserSummary>();
-    const canEdit =
-      !event.isReadOnly && CalendarService.canWriteCalendar(calendar, principal, teamIds);
-
-    return CalendarService.toSingleOccurrenceView(event, calendar, attendeeRows, userMap, canEdit);
   }
 
   async exportIcs(principal: AuthPrincipal, query: ExportCalendarIcsQuery): Promise<string> {
@@ -1158,7 +1107,6 @@ export class CalendarService {
         userId: row.userId,
         displayName: user?.displayName ?? "알 수 없는 멤버",
         email: user?.email ?? "",
-        status: row.status,
       };
     });
   }

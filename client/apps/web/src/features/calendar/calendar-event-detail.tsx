@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Badge, Button, Divider, Spinner } from "@haekii-studio/ui-react";
-import type {
-  CalendarAttendeeStatus,
-  CalendarEventOccurrenceView,
-} from "@/shared/api/types";
+import { Badge, Button, Divider } from "@haekii-studio/ui-react";
+import type { CalendarEventOccurrenceView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
 import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -18,33 +15,11 @@ import {
 
 interface CalendarEventDetailDialogProps {
   event: CalendarEventOccurrenceView | null;
-  currentUserId: string;
-  rsvpPending: boolean;
   deletePending: boolean;
   onClose: () => void;
   onEdit: (event: CalendarEventOccurrenceView) => void;
   onDelete: (event: CalendarEventOccurrenceView, excludeDate?: string) => void;
-  onRsvp: (
-    eventId: string,
-    status: Exclude<CalendarAttendeeStatus, "needs_action">,
-  ) => void;
 }
-
-const RSVP_LABELS: ReadonlyArray<{
-  status: Exclude<CalendarAttendeeStatus, "needs_action">;
-  label: string;
-}> = [
-  { status: "accepted", label: "수락" },
-  { status: "tentative", label: "미정" },
-  { status: "declined", label: "거절" },
-];
-
-const ATTENDEE_STATUS_TEXT: Readonly<Record<CalendarAttendeeStatus, string>> = {
-  accepted: "수락",
-  tentative: "미정",
-  declined: "거절",
-  needs_action: "응답 대기",
-};
 
 /**
  * 일정 클릭 시 열리는 L2 상세 카드(모바일 풀페이지 / 데스크톱 모달).
@@ -52,13 +27,10 @@ const ATTENDEE_STATUS_TEXT: Readonly<Record<CalendarAttendeeStatus, string>> = {
  */
 export function CalendarEventDetailDialog({
   event,
-  currentUserId,
-  rsvpPending,
   deletePending,
   onClose,
   onEdit,
   onDelete,
-  onRsvp,
 }: CalendarEventDetailDialogProps) {
   const navigate = useNavigate();
   const [confirmDeleteMode, setConfirmDeleteMode] = useState<"none" | "choose">("none");
@@ -88,7 +60,6 @@ export function CalendarEventDetailDialog({
   const deepLink = resolveSafeDeepLink(event.sourceAppSlug, event.deepLinkPath);
   const isReadOnlyExternal =
     event.scopeType === "external" || (event.isReadOnly && Boolean(event.sourceAppSlug));
-  const myAttendee = event.attendees.find((att) => att.userId === currentUserId) ?? null;
   const occurrenceDateKey = getEventDaySpan(event).startKey;
   const canDeleteOrEdit =
     event.canEdit &&
@@ -217,39 +188,10 @@ export function CalendarEventDetailDialog({
           {event.attendees.length > 0 && !event.overlayUserId ? (
             <>
               <Divider />
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-normal">
-                    참석자 ({event.attendees.length})
-                  </span>
-                  {myAttendee ? (
-                    <span className="text-[11.5px] text-quiet">
-                      내 응답: {ATTENDEE_STATUS_TEXT[myAttendee.status]}
-                    </span>
-                  ) : null}
-                </div>
-
-                {myAttendee ? (
-                  <div className="flex items-center gap-1.5">
-                    {RSVP_LABELS.map((item) => {
-                      const active = myAttendee.status === item.status;
-                      return (
-                        <Button
-                          key={item.status}
-                          size="xs"
-                          color={active ? "brand" : "neutral"}
-                          variant={active ? "accent" : "filled"}
-                          disabled={rsvpPending}
-                          onClick={() => onRsvp(event.eventId, item.status)}
-                        >
-                          {item.label}
-                        </Button>
-                      );
-                    })}
-                    {rsvpPending ? <Spinner size="s" /> : null}
-                  </div>
-                ) : null}
-
+              <div className="flex flex-col gap-2">
+                <span className="text-[12px] font-semibold text-normal">
+                  참석자 ({event.attendees.length})
+                </span>
                 <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
                   {event.attendees.map((attendee) => (
                     <li
@@ -257,9 +199,11 @@ export function CalendarEventDetailDialog({
                       className="flex items-center justify-between gap-2 text-[12.5px]"
                     >
                       <span className="truncate text-normal">{attendee.displayName}</span>
-                      <span className="text-[11.5px] text-quiet shrink-0">
-                        {ATTENDEE_STATUS_TEXT[attendee.status]}
-                      </span>
+                      {attendee.email ? (
+                        <span className="text-[11.5px] text-quiet truncate shrink-0">
+                          {attendee.email}
+                        </span>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

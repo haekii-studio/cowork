@@ -245,9 +245,6 @@ function createHarness() {
     saveMany: async (evs) => {
       for (const ev of evs) eventStore.set(ev.id, ev);
     },
-    upsertAttendee: async (eventId, userId, status) => {
-      attendeeStore.set(`${eventId}:${userId}`, { eventId, userId, status });
-    },
     syncAttendees: async (eventId, userIds) => {
       const keep = new Set(userIds);
       for (const [key, row] of attendeeStore.entries()) {
@@ -258,7 +255,7 @@ function createHarness() {
       for (const userId of keep) {
         const key = `${eventId}:${userId}`;
         if (!attendeeStore.has(key)) {
-          attendeeStore.set(key, { eventId, userId, status: "needs_action" });
+          attendeeStore.set(key, { eventId, userId });
         }
       }
     },
@@ -554,7 +551,7 @@ describe("통합 캘린더 서비스 · 권한 · 프라이버시 · Foundation 
       }),
     ).rejects.toThrow(BusinessException);
 
-    // 단건 제외(excludeDate) 및 RSVP
+    // 단건 제외(excludeDate) 및 참석자 저장
     const recurring = await service.createEvent(alicePrincipal, {
       calendarId: devTeamCal.id,
       title: "스탠드업",
@@ -563,10 +560,7 @@ describe("통합 캘린더 서비스 · 권한 · 프라이버시 · Foundation 
       rrule: "FREQ=WEEKLY;COUNT=3",
       attendeeUserIds: [ADMIN_ID],
     });
-    const rsvp = await service.updateRsvp(adminPrincipal, recurring.eventId, {
-      status: "accepted",
-    });
-    expect(rsvp.attendees.find((a) => a.userId === ADMIN_ID)?.status).toBe("accepted");
+    expect(recurring.attendees.map((a) => a.userId)).toEqual([ADMIN_ID]);
 
     await service.deleteEvent(alicePrincipal, recurring.eventId, "2026-06-08");
     const listed = await service.listEvents(alicePrincipal, {
@@ -728,7 +722,7 @@ describe("통합 캘린더 서비스 · 권한 · 프라이버시 · Foundation 
     );
   });
 
-  it("회귀 검증: calendarIds+includeHolidays 조합, layer_prefs 색상 유지/필터, PATCH calendarId/attendeeUserIds 동기화, 초대 RSVP, countExternalCalendars, teamId:null", async () => {
+  it("회귀 검증: calendarIds+includeHolidays 조합, layer_prefs 색상 유지/필터, PATCH calendarId/attendeeUserIds 동기화, countExternalCalendars, teamId:null", async () => {
     const { service } = createHarness();
     const { items: aliceCals } = await service.listCalendars(alicePrincipal);
     const alicePersonal = aliceCals.find((c) => c.scopeType === "personal")!;
@@ -782,7 +776,7 @@ describe("통합 캘린더 서비스 · 권한 · 프라이버시 · Foundation 
     });
     expect(clearedColor.items.find((c) => c.layerKey === KR_HOLIDAYS_LAYER_KEY)?.colorToken).toBe("danger");
 
-    // PATCH calendarId 이동 + attendeeUserIds 동기화(기존 RSVP 유지)
+    // PATCH calendarId 이동 + attendeeUserIds 동기화
     const createdEv = await service.createEvent(alicePrincipal, {
       calendarId: alicePersonal.id,
       title: "1:1 미팅",
@@ -790,17 +784,14 @@ describe("통합 캘린더 서비스 · 권한 · 프라이버시 · Foundation 
       endsAt: "2026-06-18T03:00:00Z",
       attendeeUserIds: [BOB_ID],
     });
-    // 밥은 앨리스 개인 캘린더에 초대된 참석자이므로 RSVP 허용
-    await service.updateRsvp(bobPrincipal, createdEv.eventId, { status: "accepted" });
 
-    // 캘린더 이동 + 참석자에 ADMIN 추가 (밥의 accepted 유지)
+    // 캘린더 이동 + 참석자에 ADMIN 추가
     const movedEv = await service.updateEvent(alicePrincipal, createdEv.eventId, {
       calendarId: devTeamCal.id,
       attendeeUserIds: [BOB_ID, ADMIN_ID],
     });
     expect(movedEv.calendarId).toBe(devTeamCal.id);
-    expect(movedEv.attendees.find((a) => a.userId === BOB_ID)?.status).toBe("accepted");
-    expect(movedEv.attendees.find((a) => a.userId === ADMIN_ID)?.status).toBe("needs_action");
+    expect(movedEv.attendees.map((a) => a.userId).sort()).toEqual([ADMIN_ID, BOB_ID].sort());
 
     // 일반 캘린더 숨김 시 calendarIds 미지정 조회에서도 제외
     await service.updateLayerPrefs(alicePrincipal, {

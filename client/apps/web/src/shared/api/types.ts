@@ -2408,7 +2408,6 @@ export interface BuilderToolTestResultView {
 
 export type CalendarScopeType = "workspace" | "team" | "personal" | "external" | "holiday";
 export type CalendarColorToken = "primary" | "info" | "warning" | "success" | "danger" | "neutral";
-export type CalendarAttendeeStatus = "accepted" | "declined" | "tentative" | "needs_action";
 export type CalendarEventVisibility = "default" | "public" | "private";
 
 export interface CalendarView {
@@ -2432,7 +2431,6 @@ export interface CalendarEventAttendeeView {
   userId: string;
   displayName: string;
   email: string;
-  status: CalendarAttendeeStatus;
 }
 
 export interface CalendarEventOccurrenceView {

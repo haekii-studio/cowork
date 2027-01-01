@@ -1,5 +1,4 @@
 import type {
-  CalendarAttendeeStatus,
   CalendarColorToken,
   CalendarLayerScopeType,
   CalendarVisibility,
@@ -26,7 +25,6 @@ export interface CalendarAttendeeView {
   userId: string;
   displayName: string;
   email: string;
-  status: CalendarAttendeeStatus;
 }
 
 export interface CalendarEventOccurrenceView {

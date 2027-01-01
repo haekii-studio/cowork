@@ -43,7 +43,6 @@ import type {
 import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
-  CalendarAttendeeStatus,
   CalendarEventOccurrenceView,
   CalendarIcsImportResultView,
   CalendarView,
@@ -320,36 +319,6 @@ function CalendarPage() {
     onError: (err) => {
       toast.show({
         title: err instanceof ProblemDetailsError ? err.message : "일정을 삭제하지 못했어요.",
-        color: "danger",
-      });
-    },
-  });
-
-  const rsvpMutation = useMutation({
-    mutationFn: ({
-      eventId,
-      status,
-    }: {
-      eventId: string;
-      status: Exclude<CalendarAttendeeStatus, "needs_action">;
-    }) => coworkApi.calendar.rsvpEvent(eventId, status),
-    onSuccess: (updated) => {
-      void invalidateCalendarEvents();
-      setDetailEvent((prev) =>
-        prev && prev.eventId === updated.eventId
-          ? {
-              ...updated,
-              occurrenceId: prev.occurrenceId,
-              startsAt: prev.startsAt,
-              endsAt: prev.endsAt,
-            }
-          : updated,
-      );
-      toast.show({ title: "참석 응답을 저장했어요.", color: "success" });
-    },
-    onError: (err) => {
-      toast.show({
-        title: err instanceof ProblemDetailsError ? err.message : "참석 응답을 저장하지 못했어요.",
         color: "danger",
       });
     },
@@ -880,8 +849,6 @@ function CalendarPage() {
       {/* 일정 상세 모달 */}
       <CalendarEventDetailDialog
         event={detailEvent}
-        currentUserId={user.id}
-        rsvpPending={rsvpMutation.isPending}
         deletePending={deleteEventMutation.isPending}
         onClose={() => setDetailEvent(null)}
         onEdit={(event) => {
@@ -897,7 +864,6 @@ function CalendarPage() {
         onDelete={(event, excludeDate) =>
           deleteEventMutation.mutate({ eventId: event.eventId, excludeDate })
         }
-        onRsvp={(eventId, status) => rsvpMutation.mutate({ eventId, status })}
       />
 
       {/* 일정 생성 · 수정 모달 */}
