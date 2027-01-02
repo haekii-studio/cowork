@@ -47,7 +47,6 @@ export const Route = createFileRoute("/_app/account/developer")({
 });
 
 const MEMBER_SCOPES: Array<{ scope: PatScope; label: string }> = [
-  { scope: "mcp:read", label: "mcp:read · MCP 기본 연결 (필수)" },
   { scope: "ontology:read", label: "ontology:read · 회사 지식 조회" },
   { scope: "ontology:propose", label: "ontology:propose · 회사 지식 등록 요청" },
   { scope: "catalog:read", label: "catalog:read · 플러그인 · 스킬 · 규칙 조회" },
@@ -61,7 +60,7 @@ const ADMIN_EXTRA_SCOPES: Array<{ scope: PatScope; label: string }> = [
 
 /**
  * S-5(개인). 보안 · 연결 · 토큰 (/account/developer).
- * 비밀번호 변경, 로그인 기기(멀티 디바이스), 연결된 외부 제품(SSO), 로컬 에이전트 MCP 토큰(PAT)을 통합 관리해요.
+ * 비밀번호 변경, 로그인 기기(멀티 디바이스), 연결된 외부 제품(SSO), Fellow CLI · CI 자동화용 개인 액세스 토큰(PAT)을 통합 관리해요.
  */
 function AccountSecurityDeveloperPage() {
   const { data: user } = useSuspenseQuery(meQueryOptions());
@@ -80,7 +79,6 @@ function AccountSecurityDeveloperPage() {
   const [tokenName, setTokenName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState("90");
   const [selectedScopes, setSelectedScopes] = useState<PatScope[]>([
-    "mcp:read",
     "ontology:read",
     "ontology:propose",
     "catalog:read",
@@ -234,24 +232,15 @@ function AccountSecurityDeveloperPage() {
   const tokens = tokensQuery.data ?? [];
   const availableScopes = isAdmin ? [...MEMBER_SCOPES, ...ADMIN_EXTRA_SCOPES] : MEMBER_SCOPES;
 
-  const mcpBaseUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://fellow.example/mcp";
+  const serverOrigin =
+    typeof window !== "undefined" ? window.location.origin : "https://fellow.example";
 
-  const globalMcpJson = JSON.stringify(
-    {
-      mcpServers: {
-        fellow: {
-          type: "http",
-          url: mcpBaseUrl,
-          headers: {
-            Authorization: "Bearer ${FELLOW_PAT}",
-          },
-        },
-      },
-    },
-    null,
-    2,
-  );
+  const cliPatSnippet = [
+    `# CI · 헤드리스 환경변수 (권장)`,
+    `export FELLOW_SERVER_URL="${serverOrigin}"`,
+    `export FELLOW_TOKEN="\${FELLOW_PAT}"`,
+    `fellow pull --frozen -o json`,
+  ].join("\n");
 
   return (
     <SettingsPageFrame
@@ -407,18 +396,18 @@ function AccountSecurityDeveloperPage() {
         )}
       </section>
 
-      {/* 3. 로컬 에이전트 MCP 토큰 (PAT) */}
+      {/* 3. Fellow CLI · CI 개인 액세스 토큰 (PAT) */}
       <section
-        aria-label="로컬 에이전트 MCP 토큰"
+        aria-label="개인 액세스 토큰"
         className="border-t border-surface pt-6 flex flex-col gap-4"
       >
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-0.5 min-w-0">
             <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
-              로컬 에이전트 MCP 토큰 (PAT)
+              개인 액세스 토큰 (PAT)
             </h2>
             <p className="text-[12.5px] text-quiet">
-              Claude Code · Codex · Cursor에서 Fellow MCP에 연결할 때 써요.
+              Fellow CLI · CI 자동화 환경에서 비대화형으로 인증할 때 써요.
             </p>
           </div>
           <Button
@@ -492,9 +481,9 @@ function AccountSecurityDeveloperPage() {
         )}
 
         <CodeSnippet
-          title="전역 MCP 설정 예시 (JSON)"
-          description="로컬 코딩 에이전트 MCP 설정에 붙여 넣어 사용해요."
-          code={globalMcpJson}
+          title="Fellow CLI · CI 연동 예시"
+          description="브라우저 로그인을 쓸 수 없는 CI · 헤드리스 환경에서 사용해요."
+          code={cliPatSnippet}
         />
       </section>
 

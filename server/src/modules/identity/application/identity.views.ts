@@ -345,14 +345,6 @@ export interface OAuthAuthorizationServerMetadataView {
   scopes_supported: OAuthScope[];
 }
 
-export interface OAuthProtectedResourceMetadataView {
-  resource: string;
-  authorization_servers: string[];
-  bearer_methods_supported: string[];
-  scopes_supported: OAuthScope[];
-  resource_documentation?: string;
-}
-
 export interface OAuthUserInfoView {
   sub: string;
   iss: string;

@@ -15,7 +15,6 @@ import { adminMessagingApi, messagingApi } from "./messaging-api";
 import {
   appsApi,
   builderApi,
-  mcpApi,
   notificationsApi,
   pluginsApi,
   projectsApi,
@@ -53,7 +52,6 @@ export const fellowApi = {
   catalog: catalogApi,
   projects: projectsApi,
   tokens: tokensApi,
-  mcp: mcpApi,
   feed: feedApi,
   llmProviders: llmProvidersApi,
   assistant: assistantApi,

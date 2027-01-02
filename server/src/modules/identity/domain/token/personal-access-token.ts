@@ -15,7 +15,6 @@ export class PersonalAccessToken {
   ]);
 
   static readonly DEFAULT_SCOPES: readonly PatScope[] = Object.freeze([
-    "mcp:read",
     "ontology:read",
     "ontology:propose",
     "catalog:read",

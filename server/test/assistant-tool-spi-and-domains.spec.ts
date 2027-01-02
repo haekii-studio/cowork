@@ -15,8 +15,7 @@ import type { ProjectRepository } from "../src/modules/identity/domain/project/p
 import { OAuthGrant } from "../src/modules/identity/domain/oauth/oauth-grant";
 import { ProjectService } from "../src/modules/identity/application/project/project.service";
 import type { IdentityQuery } from "../src/modules/identity/application/identity.query";
-import { McpGuardService } from "../src/modules/mcp/application/mcp-guard.service";
-import type { McpAuditRepository } from "../src/modules/mcp/application/mcp-audit.repository";
+import { IdentityFacadeImpl } from "../src/modules/identity/application/identity.facade.impl";
 import { ChatRoom } from "../src/modules/messaging/domain/room/chat-room";
 import { ChatRoomMember } from "../src/modules/messaging/domain/room/chat-room-member";
 import type { MessagingQuery } from "../src/modules/messaging/application/messaging.query";
@@ -149,13 +148,13 @@ describe("ADR-0023: 비비밀 프로젝트 폴더 표식 및 프로젝트·OAuth
     ).rejects.toThrow("projects:write");
   });
 
-  it("OAuth grant의 allowedProjectIds가 McpGuardService로 그대로 전달된다", async () => {
+  it("OAuth grant의 allowedProjectIds가 IdentityFacadeImpl.authenticateBearerToken으로 그대로 전달된다", async () => {
     const allowedId = "11111111-1111-4111-8111-111111111111";
     const grant = OAuthGrant.create({
       id: "g-1",
       userId: "u-1",
       clientId: "c-1",
-      approvedScopes: ["mcp:read"],
+      approvedScopes: ["catalog:read"],
       allowedProjectIds: [allowedId],
       now: NOW,
     });
@@ -163,65 +162,41 @@ describe("ADR-0023: 비비밀 프로젝트 폴더 표식 및 프로젝트·OAuth
     expect(grant.hasSameAllowedProjects([allowedId])).toBe(true);
     expect(grant.hasSameAllowedProjects(null)).toBe(false);
 
-    let capturedAllowed: ReadonlyArray<string> | null | undefined;
-    const identity = {
-      authenticatePat: async () => null,
-      verifyOAuthAccessToken: async () => ({
-        tokenId: "t-1",
-        grantId: "g-1",
-        clientId: "c-1",
-        appSlug: "mcp",
-        userId: "u-1",
-        email: "u@example.com",
-        displayName: "User",
-        title: "",
-        role: "member" as const,
-        roleIds: [],
-        roles: [],
-        permissions: [],
-        primaryTeamId: null,
-        primaryTeamSlug: null,
-        teamIds: [],
-        groups: [],
-        scopes: ["mcp:read" as const],
-        allowedProjectIds: [allowedId],
-      }),
-      resolveAuthorizedProject: async ({ principal, projectSlug, guardMode }: {
-        principal: AuthPrincipal;
-        projectSlug: string;
-        guardMode?: "project_query" | "marker_verified";
-      }) => {
-        capturedAllowed = principal.allowedProjectIds;
-        return {
-          project: {
-            id: allowedId,
-            slug: projectSlug,
-            name: "Allowed",
-            repoSlug: null,
-            ontologyProductKey: null,
-            visibility: "private" as const,
-            isActive: true,
-          },
-          guardMode: guardMode ?? "project_query",
-        };
-      },
-    };
-    const auditRepo: McpAuditRepository = {
-      record: async () => undefined,
-      listRecent: async () => [],
-    };
-    const guard = new McpGuardService(
-      identity as never,
-      auditRepo,
+    const facade = new IdentityFacadeImpl(
+      { authenticateSession: vi.fn() } as never,
+      { authenticatePat: vi.fn().mockResolvedValue(null) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {
+        verifyAccessToken: async () => ({
+          tokenId: "t-1",
+          grantId: "g-1",
+          clientId: "c-1",
+          appSlug: "fellow-cli",
+          userId: "u-1",
+          email: "u@example.com",
+          displayName: "User",
+          title: "",
+          role: "member" as const,
+          roleIds: [],
+          roles: [],
+          permissions: [],
+          primaryTeamId: null,
+          primaryTeamSlug: null,
+          teamIds: [],
+          groups: [],
+          scopes: ["catalog:read" as const],
+          allowedProjectIds: [allowedId],
+        }),
+      } as never,
+      {} as never,
       fakeTx,
-      new FixedClock(NOW),
     );
-    const ctx = await guard.authenticateAndBindRequest({
-      authHeader: "Bearer oauth_tok",
-      queryProjectSlug: "secret-proj",
-    });
-    expect(ctx.principal.allowedProjectIds).toEqual([allowedId]);
-    expect(capturedAllowed).toEqual([allowedId]);
+    const principal = await facade.authenticateBearerToken("oauth_tok", "127.0.0.1");
+    expect(principal?.authType).toBe("oauth");
+    expect(principal?.allowedProjectIds).toEqual([allowedId]);
+    expect(principal?.scopes).toEqual(["catalog:read"]);
   });
 });
 

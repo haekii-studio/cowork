@@ -51,7 +51,7 @@ export const ALL_OAUTH_SCOPES: readonly OAuthScope[] = [
 ];
 
 export const MCP_OAUTH_SCOPES: readonly OAuthScope[] = [
-  "mcp:read",
+  "identity:read",
   "ontology:read",
   "ontology:propose",
   "ontology:write",

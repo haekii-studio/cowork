@@ -101,12 +101,11 @@ const swSelf = self as unknown as SwGlobalScope;
 cleanupOutdatedCaches();
 precacheAndRoute((self as unknown as { __WB_MANIFEST: SwGlobalScope["__WB_MANIFEST"] }).__WB_MANIFEST);
 
-// SPA 네비게이션 폴백 (서버 API · MCP · OAuth · 동적 manifest 경로 제외)
+// SPA 네비게이션 폴백 (서버 API · OAuth · 동적 manifest 경로 제외)
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {
     denylist: [
       /^\/api\//,
-      /^\/mcp/,
       /^\/\.well-known\//,
       /^\/oauth\/(token|register|revoke)$/,
       /^\/manifest\.webmanifest$/,

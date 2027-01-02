@@ -34,23 +34,21 @@ export function DocSectionContent({
   workspaceName,
 }: DocSectionContentProps) {
   const cleanOrigin = origin.replace(/\/+$/, "");
-  const mcpUrl = `${cleanOrigin}/mcp`;
   const alias = normalizeServerAlias(serverAlias);
 
   switch (sectionId) {
     case "getting-started":
-      return <GettingStartedDoc mcpUrl={mcpUrl} />;
+      return <GettingStartedDoc origin={cleanOrigin} />;
     case "quickstart":
       return (
         <QuickstartDoc
           origin={cleanOrigin}
-          mcpUrl={mcpUrl}
           serverAlias={alias}
           workspaceName={workspaceName}
         />
       );
     case "workspace-isolation":
-      return <WorkspaceIsolationDoc serverAlias={alias} />;
+      return <WorkspaceIsolationDoc />;
     case "troubleshooting":
       return <TroubleshootingDoc />;
     case "git-tokens":
@@ -66,31 +64,32 @@ export function DocSectionContent({
     case "secret-safety":
       return <SecretSafetyDoc />;
     case "reference":
-      return <ReferenceDoc mcpUrl={mcpUrl} />;
+      return <ReferenceDoc />;
     case "oauth-scopes":
       return <OAuthScopesDoc />;
   }
 }
 
-function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
+function GettingStartedDoc({ origin }: { origin: string }) {
   const copyText = useDocCopy();
+  const cliLoginCmd = `fellow login --url ${origin}`;
 
   return (
     <div className="flex flex-col gap-10">
       <section id="sec-two-axes" className="flex flex-col gap-4 scroll-mt-8">
         <DocSectionHeading>1. 코워크 안과 밖 2축 구조</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          Fellow는 <strong className="font-semibold text-normal">Git 저장소를 단 하나의 원본</strong>
-          으로 삼아요. 팀이 Git에 플러그인과 스킬을 올리면, 코워크 안(웹·사내 앱)과 코워크
-          밖(로컬 코딩 에이전트)이 같은 내용을 자동으로 함께 써요.
+          Fellow는 <strong className="font-semibold text-normal">서버 단일 원본(SSOT)</strong>
+          으로 팀의 지식과 표준 스킬·규칙을 관리해요. 웹 PWA(사람)와{" "}
+          <DocInlineCode>fellow</DocInlineCode> CLI(로컬 코딩 에이전트 · CI)가 같은 기준을 써요.
         </p>
 
         <DocFlowDiagram
           ariaLabel="Git 저장소에서 Fellow와 로컬 에이전트로 이어지는 구조도"
           steps={[
             {
-              title: "Git 저장소 (원본)",
-              subtitle: "GitHub · GitLab · Gitea · 공개 URL",
+              title: "Git 저장소 / publish",
+              subtitle: "GitHub · GitLab · Gitea · CLI",
               accent: "info",
             },
             {
@@ -98,8 +97,8 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
               subtitle: "자동 동기화 · 비밀키 차단 · 승인",
             },
             {
-              title: "웹 · 로컬 에이전트",
-              subtitle: "사내 앱 UI · 스킬 · Remote MCP",
+              title: "웹 PWA · fellow CLI",
+              subtitle: "사내 앱 UI · 스킬 · 규칙 · KB",
               accent: "success",
             },
           ]}
@@ -107,17 +106,17 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-field border border-surface bg-surface-lowered/40 px-4 py-3">
           <div className="min-w-0">
-            <p className="text-[11.5px] text-quiet m-0">현재 워크스페이스 Remote MCP 주소</p>
-            <p className="font-mono text-[12.5px] text-normal m-0 mt-0.5 truncate">{mcpUrl}</p>
+            <p className="text-[11.5px] text-quiet m-0">Fellow CLI 로그인 명령</p>
+            <p className="font-mono text-[12.5px] text-normal m-0 mt-0.5 truncate">{cliLoginCmd}</p>
           </div>
           <Button
             variant="outlined"
             size="xs"
             start={<Icon name="copy" size={13} />}
-            onClick={() => void copyText(mcpUrl, "MCP 주소를 복사했어요.")}
+            onClick={() => void copyText(cliLoginCmd, "로그인 명령을 복사했어요.")}
             className="shrink-0 self-start sm:self-center"
           >
-            주소 복사
+            명령 복사
           </Button>
         </div>
       </section>
@@ -232,12 +231,10 @@ function GettingStartedDoc({ mcpUrl }: { mcpUrl: string }) {
 
 function QuickstartDoc({
   origin,
-  mcpUrl,
   serverAlias,
   workspaceName,
 }: {
   origin: string;
-  mcpUrl: string;
   serverAlias: string;
   workspaceName: string;
 }) {
@@ -261,18 +258,18 @@ function QuickstartDoc({
             },
             {
               step: "2",
-              title: "온보딩 프롬프트 붙여 넣기",
-              desc: "터미널을 직접 열 필요 없어요. 쓰는 로컬 에이전트 채팅창에 아래 프롬프트를 그대로 보내세요.",
+              title: "fellow CLI 브라우저 로그인",
+              desc: `터미널에서 fellow login --url ${origin} --profile ${serverAlias} 를 실행해요.`,
             },
             {
               step: "3",
               title: "브라우저 OAuth 2.1 동의 1회 승인",
-              desc: `첫 호출 시 열리는 브라우저 창에서 ${mcpUrl} 연결 허용을 한 번만 눌러요.`,
+              desc: "열리는 동의 화면에서 연결 허용을 누르면 OS 키체인에 토큰이 보관돼요.",
             },
             {
               step: "4",
-              title: "동기화 · 연결 상태 점검",
-              desc: "ontology_pinned_summary 와 fellow_check_drift 호출이 정상 응답하는지 확인해요.",
+              title: "동기화 · 드리프트 상태 점검",
+              desc: "fellow drift 와 fellow kb pinned 명령이 정상 응답하는지 확인해요.",
             },
           ].map((item) => (
             <div key={item.step} className="py-3.5 flex items-start gap-3">
@@ -295,18 +292,18 @@ function QuickstartDoc({
       </section>
 
       <section id="sec-first-prompt" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>2. 첫 질문 예시</DocSectionHeading>
+        <DocSectionHeading>2. 첫 명령 예시</DocSectionHeading>
         <p className="text-[14px] leading-[1.65] text-quiet m-0">
-          연결이 끝났다면 로컬 에이전트 또는 웹의 <DocInlineCode>@시스템 도우미</DocInlineCode>에게
-          아래처럼 바로 말을 걸어 보세요.
+          로그인이 끝났다면 터미널에서 아래 명령으로 지식베이스와 드리프트 상태를 바로 확인해 보세요.
         </p>
         <DocCodeBlock
-          header="연결 확인용 첫 질문"
+          header="연결 확인용 첫 명령"
           code={[
-            "우리 팀 지식베이스 핵심 항목을 요약해 줘.",
-            "현재 프로젝트 폴더의 규칙·스킬이 최신인지 fellow_check_drift로 점검해 줘.",
+            "fellow kb pinned",
+            "fellow drift -o json",
+            "fellow pull --frozen -o json",
           ].join("\n")}
-          copyMessage="첫 질문 예시를 복사했어요."
+          copyMessage="첫 명령 예시를 복사했어요."
         />
       </section>
 
@@ -325,23 +322,19 @@ function QuickstartDoc({
   );
 }
 
-function WorkspaceIsolationDoc({ serverAlias }: { serverAlias: string }) {
+function WorkspaceIsolationDoc() {
   const tree = [
     "projects/",
     "  company-a/",
-    `    .mcp.json                   # ${serverAlias}-acme (.gitignore 제외)`,
-    "    AGENTS.md                   # 회사 A 규칙 라우팅 표 · 별칭 명시",
-    "    .agents/",
-    "      skills/                   # 단일 원본 스킬 폴더 (Git 포함)",
-    "      context.lock.json         # 동기화 버전 · 해시 기준선",
+    "    AGENTS.md                   # 회사 A 규칙 라우팅 표",
+    "    .fellow/lock.json           # 동기화 버전 · 해시 기준선 (Git 포함)",
+    "    .agents/skills/             # 단일 원본 스킬 폴더 (Git 포함)",
     "    .claude/skills/             # 로컬 심링크 (.gitignore 제외)",
     "    .cursor/skills/             # 로컬 심링크 (.gitignore 제외)",
     "  company-b/",
-    `    .mcp.json                   # ${serverAlias}-studio (.gitignore 제외)`,
-    "    AGENTS.md                   # 회사 B 규칙 라우팅 표 · 별칭 명시",
-    "    .agents/",
-    "      skills/",
-    "      context.lock.json",
+    "    AGENTS.md",
+    "    .fellow/lock.json",
+    "    .agents/skills/",
   ].join("\n");
 
   return (
@@ -371,11 +364,11 @@ function WorkspaceIsolationDoc({ serverAlias }: { serverAlias: string }) {
           </thead>
           <tbody>
             <tr>
-              <td className="font-mono text-[12px] text-normal">.mcp.json</td>
-              <td className="text-quiet">현재 폴더 전용 Remote MCP 주소와 서버 별칭</td>
+              <td className="font-mono text-[12px] text-normal">.fellow/lock.json</td>
+              <td className="text-quiet">동기화 버전·해시 및 드리프트 점검 기준선</td>
               <td className="whitespace-nowrap">
-                <Badge size="xs" color="warning" variant="filled">
-                  제외 (.gitignore)
+                <Badge size="xs" color="success" variant="filled">
+                  포함
                 </Badge>
               </td>
             </tr>
@@ -398,17 +391,8 @@ function WorkspaceIsolationDoc({ serverAlias }: { serverAlias: string }) {
               </td>
             </tr>
             <tr>
-              <td className="font-mono text-[12px] text-normal">.agents/context.lock.json</td>
-              <td className="text-quiet">동기화 버전·해시 및 드리프트 점검 기준선</td>
-              <td className="whitespace-nowrap">
-                <Badge size="xs" color="success" variant="filled">
-                  포함
-                </Badge>
-              </td>
-            </tr>
-            <tr>
-              <td className="font-mono text-[12px] text-normal">.claude/skills/ 등</td>
-              <td className="text-quiet">로컬 에이전트별 호환 심링크 · 정션 경로</td>
+              <td className="font-mono text-[12px] text-normal">.claude/skills/ · .mcp.json</td>
+              <td className="text-quiet">로컬 에이전트별 호환 심링크 · Cursor 규칙 · MCP 병합본</td>
               <td className="whitespace-nowrap">
                 <Badge size="xs" color="warning" variant="filled">
                   제외 (.gitignore)
@@ -428,28 +412,26 @@ function WorkspaceIsolationDoc({ serverAlias }: { serverAlias: string }) {
             </p>
             <p className="text-[13px] text-quiet m-0 leading-[1.6]">
               코딩 규칙과 자주 쓰는 스킬(<DocInlineCode>.agents/skills/*</DocInlineCode>)은
-              프로젝트 폴더에 내려받아 매 턴 빠짐없이 따르도록 해요.
+              <DocInlineCode>fellow install</DocInlineCode>로 내려받아 매 턴 빠짐없이 따르도록 해요.
             </p>
           </div>
           <div className="py-3.5 flex flex-col gap-1">
             <p className="text-[13.5px] font-semibold text-normal m-0">
-              2층 · Remote MCP (필요할 때 조회)
+              2층 · fellow kb CLI (필요할 때 조회)
             </p>
             <p className="text-[13px] text-quiet m-0 leading-[1.6]">
-              사내 지식베이스, 다른 플러그인 스킬, 실시간 외부 도구는 필요할 때 검색·호출해
-              컨텍스트 창을 가볍게 유지해요.
+              사내 지식베이스 검색·상세 조회·변경 제안은 필요할 때{" "}
+              <DocInlineCode>fellow kb</DocInlineCode> 명령으로 호출해 컨텍스트 창을 가볍게 유지해요.
             </p>
           </div>
         </div>
       </section>
 
       <section id="sec-global-tools" className="flex flex-col gap-3 scroll-mt-8">
-        <DocSectionHeading>4. 전역 설정만 지원하는 도구 주의사항</DocSectionHeading>
-        <DocCalloutLine tone="warning" icon="warning">
-          전역 MCP 설정 파일만 읽는 도구를 쓸 때는 반드시 워크스페이스별로 서버 이름을 다르게
-          지정하고(예: <DocInlineCode>fellow-acme</DocInlineCode>,{" "}
-          <DocInlineCode>fellow-studio</DocInlineCode>), 각 프로젝트 루트{" "}
-          <DocInlineCode>AGENTS.md</DocInlineCode>에 사용할 서버 별칭을 적어 두세요.
+        <DocSectionHeading>4. 멀티 워크스페이스 프로필 전환</DocSectionHeading>
+        <DocCalloutLine tone="info" icon="info">
+          여러 서버를 오갈 때는 <DocInlineCode>fellow login --url &lt;주소&gt; --profile &lt;별칭&gt;</DocInlineCode>으로
+          프로필을 나누고 <DocInlineCode>fellow profile use &lt;별칭&gt;</DocInlineCode>으로 전환하세요.
         </DocCalloutLine>
       </section>
     </div>
@@ -1614,12 +1596,22 @@ function SecretSafetyDoc() {
   );
 }
 
-function ReferenceDoc({ mcpUrl }: { mcpUrl: string }) {
+function ReferenceDoc() {
   const activeEndpoints = [
     {
       method: "POST",
-      path: mcpUrl,
-      desc: "Remote MCP (Streamable HTTP · OAuth 2.1 / Bearer PAT)",
+      path: "/api/v1/catalog/projects/:slug/{pull,drift,recommend,freeze}",
+      desc: "fellow CLI 컨텍스트 배포 · 드리프트 검증 · 추천 · 프리징",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/catalog/items/:itemType/:slug/revisions",
+      desc: "로컬 원천 항목 새 버전 직접 발행 (Git 연결 항목은 410 보호)",
+    },
+    {
+      method: "POST",
+      path: "/api/v1/catalog/items/:itemType/:slug/revisions/:revisionNo/rollback",
+      desc: "로컬 원천 스냅샷 롤백",
     },
     {
       method: "GET",

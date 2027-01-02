@@ -18,7 +18,6 @@ import type {
   GitProvider,
   GitRepoActivationState,
   InstallPluginResultView,
-  McpAuditLogView,
   NotificationListView,
   NotificationView,
   PatScope,
@@ -238,13 +237,6 @@ export const tokensApi = {
     }),
   revoke: (id: string) =>
     apiRequest<void>(`/api/v1/tokens/${encodeURIComponent(id)}`, { method: "DELETE" }),
-};
-
-export const mcpApi = {
-  listAuditLogs: (params?: { limit?: number; project?: string }) =>
-    apiRequest<McpAuditLogView[]>(
-      `/api/v1/mcp/audit-logs${buildQueryString(params ?? {})}`,
-    ),
 };
 
 export const pluginsApi = {

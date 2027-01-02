@@ -43,7 +43,6 @@ import type {
   OAuthClientPreviewView,
   OAuthDynamicClientView,
   OAuthGrantView,
-  OAuthProtectedResourceMetadataView,
   OAuthTokenView,
   OAuthUserInfoView,
 } from "../identity.views";
@@ -183,16 +182,6 @@ export class OAuthService {
         "client_secret_post",
         "client_secret_basic",
       ],
-      scopes_supported: [...MCP_OAUTH_SCOPES],
-    };
-  }
-
-  getProtectedResourceMetadata(baseUrl?: string): OAuthProtectedResourceMetadataView {
-    const issuer = (baseUrl ?? getEnv().FELLOW_PUBLIC_URL).replace(/\/+$/, "");
-    return {
-      resource: `${issuer}/mcp`,
-      authorization_servers: [issuer],
-      bearer_methods_supported: ["header"],
       scopes_supported: [...MCP_OAUTH_SCOPES],
     };
   }

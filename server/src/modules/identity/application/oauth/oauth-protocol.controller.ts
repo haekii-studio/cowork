@@ -6,7 +6,6 @@ import { ValidatedBody } from "../../../../shared/web/zod-validation";
 import type {
   OAuthAuthorizationServerMetadataView,
   OAuthDynamicClientView,
-  OAuthProtectedResourceMetadataView,
   OAuthTokenView,
 } from "../identity.views";
 import {
@@ -17,9 +16,9 @@ import {
 import { OAuthService } from "./oauth.service";
 
 /**
- * Remote MCP(Streamable HTTP) 클라이언트를 위한 표준 OAuth 2.1 프로토콜 엔드포인트입니다.
- * RFC 8414(Authorization Server Metadata), RFC 9728(Protected Resource Metadata),
- * RFC 7591(Dynamic Client Registration) 및 토큰 교환·폐기 경로를 제공합니다.
+ * Fellow CLI 및 외부 OAuth 2.1 클라이언트를 위한 표준 프로토콜 엔드포인트입니다.
+ * RFC 8414(Authorization Server Metadata), RFC 7591(Dynamic Client Registration) 및
+ * 토큰 교환·폐기 경로를 제공합니다.
  */
 @ApiTags("oauth-protocol")
 @Controller()
@@ -30,18 +29,6 @@ export class OAuthProtocolController {
   @ApiOperation({ summary: "RFC 8414 OAuth 2.1 인가 서버 메타데이터" })
   authorizationServerMetadata(): OAuthAuthorizationServerMetadataView {
     return this.oauthService.getAuthorizationServerMetadata();
-  }
-
-  @Get(".well-known/oauth-protected-resource")
-  @ApiOperation({ summary: "RFC 9728 보호 리소스 메타데이터 (/mcp)" })
-  protectedResourceMetadata(): OAuthProtectedResourceMetadataView {
-    return this.oauthService.getProtectedResourceMetadata();
-  }
-
-  @Get(".well-known/oauth-protected-resource/mcp")
-  @ApiOperation({ summary: "RFC 9728 보호 리소스 메타데이터 (/mcp 경로 별칭)" })
-  protectedResourceMetadataMcp(): OAuthProtectedResourceMetadataView {
-    return this.oauthService.getProtectedResourceMetadata();
   }
 
   @Post("oauth/register")

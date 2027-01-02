@@ -77,7 +77,7 @@ export async function createFellowApp(): Promise<NestFastifyApplication> {
 
   const openApiConfig = new DocumentBuilder()
     .setTitle("Fellow API")
-    .setDescription("셀프호스트 팀 워크스페이스 · 온톨로지 허브 · 에이전트 · Remote MCP API")
+    .setDescription("셀프호스트 팀 워크스페이스 · 지식베이스 · 표준 컨텍스트 플랫폼 API")
     .setVersion("0.3.6")
     .addBearerAuth()
     .addCookieAuth("fellow_session")

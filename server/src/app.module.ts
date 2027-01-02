@@ -6,7 +6,6 @@ import { CalendarModule } from "./modules/calendar";
 import { CatalogModule } from "./modules/catalog";
 import { FeedModule } from "./modules/feed";
 import { IdentityModule } from "./modules/identity";
-import { McpModule } from "./modules/mcp";
 import { MessagingModule } from "./modules/messaging";
 import { NotificationsModule } from "./modules/notifications";
 import { OntologyModule } from "./modules/ontology";
@@ -28,7 +27,6 @@ import { HealthController } from "./shared/web/health.controller";
     FeedModule,
     AssistantModule,
     MessagingModule,
-    McpModule,
   ],
   controllers: [HealthController],
 })

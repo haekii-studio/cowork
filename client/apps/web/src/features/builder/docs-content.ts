@@ -321,69 +321,52 @@ export function getLocalAgentSnippets(
   origin: string,
   serverAlias = "fellow",
 ): Record<LocalAgentToolId, string> {
-  const mcpUrl = `${normalizeOrigin(origin)}/mcp`;
+  const cleanOrigin = normalizeOrigin(origin);
   const alias = normalizeServerAlias(serverAlias);
+  const cmd = `fellow login --url ${cleanOrigin} --profile ${alias}\nfellow init --project <slug>\nfellow install skill.<slug> rule.<slug>`;
 
   return {
-    claude: `claude mcp add --transport http ${alias} ${mcpUrl}`,
-    codex: `codex mcp add ${alias} ${mcpUrl}`,
-    antigravity: JSON.stringify(
-      {
-        mcpServers: {
-          [alias]: {
-            serverUrl: mcpUrl,
-          },
-        },
-      },
-      null,
-      2,
-    ),
+    claude: cmd,
+    codex: cmd,
+    antigravity: cmd,
   };
 }
 
 /**
- * 공식 Fellow 플러그인 설치·업데이트 명령과 OAuth 2.1 MCP 연결 스니펫을 함께 반환합니다.
+ * Fellow CLI 기반 로그인·초기화·네이티브 배치 명령을 도구별 타깃에 맞춰 반환합니다.
  * 순서는 Claude Code → Codex → Antigravity를 따릅니다.
  */
 export function getPluginInstallSnippets(
   origin: string,
   serverAlias = "fellow",
 ): Record<LocalAgentToolId, string> {
-  const mcpUrl = `${normalizeOrigin(origin)}/mcp`;
+  const cleanOrigin = normalizeOrigin(origin);
   const alias = normalizeServerAlias(serverAlias);
 
   return {
     claude: [
-      "# 1. 공식 플러그인 설치 (업데이트: claude plugin marketplace update fellow)",
-      "claude plugin marketplace add haekii-studio/fellow",
-      "claude plugin install fellow@fellow",
+      `# 1. 브라우저 OAuth 2.1 로그인 (OS 키체인 저장)`,
+      `fellow login --url ${cleanOrigin} --profile ${alias}`,
       "",
-      "# 2. 워크스페이스 OAuth 2.1 MCP 연결",
-      `claude mcp add --transport http ${alias} ${mcpUrl}`,
+      "# 2. 저장소 초기화 및 Claude Code 네이티브 경로 배치",
+      "fellow init --project <slug> --targets antigravity,claude,mcp",
+      "fellow install skill.<slug> rule.<slug>",
     ].join("\n"),
     codex: [
-      "# 1. 공식 플러그인 설치 (업데이트: codex plugin marketplace update fellow)",
-      "codex plugin marketplace add haekii-studio/fellow --ref main",
-      "codex plugin add fellow@fellow",
+      `# 1. 브라우저 OAuth 2.1 로그인 (OS 키체인 저장)`,
+      `fellow login --url ${cleanOrigin} --profile ${alias}`,
       "",
-      "# 2. 워크스페이스 OAuth 2.1 MCP 연결",
-      `codex mcp add ${alias} ${mcpUrl}`,
+      "# 2. 저장소 초기화 및 Codex · AGENTS.md 관리 섹션 배치",
+      "fellow init --project <slug> --targets antigravity,codex",
+      "fellow install skill.<slug> rule.<slug>",
     ].join("\n"),
     antigravity: [
-      "// 1. haekii-studio/fellow 저장소의 plugins/fellow 폴더를",
-      "//    ~/.gemini/config/plugins/fellow 로 복사하거나 최신 버전으로 갱신",
-      "// 2. ~/.gemini/config/plugins/fellow/mcp_config.json (serverUrl 키 사용)",
-      JSON.stringify(
-        {
-          mcpServers: {
-            [alias]: {
-              serverUrl: mcpUrl,
-            },
-          },
-        },
-        null,
-        2,
-      ),
+      `# 1. 브라우저 OAuth 2.1 로그인 (OS 키체인 저장)`,
+      `fellow login --url ${cleanOrigin} --profile ${alias}`,
+      "",
+      "# 2. 저장소 초기화 및 단일 원본(.agents/skills/) 배치",
+      "fellow init --project <slug> --targets antigravity",
+      "fellow install skill.<slug> rule.<slug>",
     ].join("\n"),
   };
 }
@@ -395,56 +378,45 @@ export function getLocalAgentPatSnippets(
   origin: string,
   serverAlias = "fellow",
 ): Record<LocalAgentToolId, string> {
-  const mcpUrl = `${normalizeOrigin(origin)}/mcp`;
+  const cleanOrigin = normalizeOrigin(origin);
   const alias = normalizeServerAlias(serverAlias);
   const tokenEnv =
     alias === "fellow"
       ? "FELLOW_TOKEN"
       : `FELLOW_TOKEN_${alias.replace(/[^a-z0-9]+/gi, "_").toUpperCase()}`;
 
+  const snippet = [
+    `export FELLOW_SERVER_URL="${cleanOrigin}"`,
+    `export FELLOW_TOKEN="\${${tokenEnv}}"`,
+    "fellow pull --frozen -o json",
+  ].join("\n");
+
   return {
-    claude: `claude mcp add --transport http ${alias} ${mcpUrl} \\\n  --header "Authorization: Bearer \${${tokenEnv}}"`,
-    codex: `codex mcp add ${alias} ${mcpUrl} \\\n  --bearer-token-env-var ${tokenEnv}`,
-    antigravity: JSON.stringify(
-      {
-        mcpServers: {
-          [alias]: {
-            serverUrl: mcpUrl,
-            headers: {
-              Authorization: `Bearer \${${tokenEnv}}`,
-            },
-          },
-        },
-      },
-      null,
-      2,
-    ),
+    claude: snippet,
+    codex: snippet,
+    antigravity: snippet,
   };
 }
 
 /**
- * 현재 워크스페이스 주소와 서버 별칭이 자동 반영된 복사형 온보딩 프롬프트를 생성합니다.
+ * 현재 워크스페이스 주소와 프로필 별칭이 자동 반영된 복사형 온보딩 프롬프트를 생성합니다.
  */
 export function buildOnboardingPrompt(params: {
   origin: string;
   serverAlias?: string;
 }): string {
   const cleanOrigin = normalizeOrigin(params.origin);
-  const mcpUrl = `${cleanOrigin}/mcp`;
   const alias = normalizeServerAlias(params.serverAlias ?? "fellow");
 
   return [
-    `공식 Fellow 플러그인(https://github.com/haekii-studio/fellow)을 설치·갱신하고, ${mcpUrl} 를 내 Fellow MCP(${alias})로 연결해 줘.`,
+    `이 저장소를 Fellow(${cleanOrigin}, 프로필 ${alias})와 \`fellow\` CLI로 연결해 줘.`,
     "",
-    "터미널 명령어를 나한테 시키지 말고 아래 원칙으로 네가 직접 설정해:",
-    "1. 현재 도구에 맞춰 공식 플러그인(`fellow`)을 설치하거나 최신으로 업데이트해:",
-    "   - Claude Code: `claude plugin marketplace add haekii-studio/fellow` 후 `claude plugin install fellow@fellow`",
-    "   - Codex: `codex plugin marketplace add haekii-studio/fellow --ref main` 후 `codex plugin add fellow@fellow`",
-    "   - Antigravity: `~/.gemini/config/plugins/fellow`에 `plugins/fellow` 최신본 동기화 및 `mcp_config.json`의 `serverUrl` 키 사용",
-    `2. 헤더나 토큰 없이 주소(\`${mcpUrl}\`)만 등록해. (첫 연결 시 브라우저 로그인 OAuth 2.1로 자동 인증)`,
-    "3. 다른 워크스페이스와 문맥이 섞이지 않게 **현재 프로젝트 폴더 안에만** 프로젝트 파일(`.agents/`, `AGENTS.md`)을 격리해서 관리해.",
-    "4. `.gitignore`에 `.mcp.json`과 도구별 임시 스킬 링크 경로(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`)를 추가하고 토큰 원문은 파일이나 답변에 남기지 마.",
-    "5. 브라우저 동의 창에서 연결 허용이 끝나면 `ontology_pinned_summary`로 연결을 확인하고, 필요 시 `fellow_check_drift`로 규칙·스킬 동기화를 점검해 줘.",
+    "아래 원칙으로 진행해:",
+    `1. \`fellow whoami\`로 로그인 상태를 확인하고, 미로그인이면 \`fellow login --url ${cleanOrigin} --profile ${alias}\` 안내를 먼저 보여 줘.`,
+    "2. `.fellow/lock.json`이 없으면 `fellow init --project <slug>`(공개 저장소는 `--no-server-url`)로 초기화해.",
+    "3. `fellow install` / `fellow pull`로 단일 원본(`.agents/skills/`)과 도구별 심링크(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`)를 배치해.",
+    "4. `.gitignore`에 `.mcp.json`, `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.cursor/rules/fellow-*.mdc`를 포함하고 토큰 원문은 파일이나 답변에 남기지 마.",
+    "5. 마지막으로 `fellow pull --frozen -o json`으로 드리프트 0건을 확인해 줘.",
   ].join("\n");
 }
 
@@ -457,7 +429,6 @@ export function buildTeamInviteGuide(params: {
   serverAlias?: string;
 }): string {
   const cleanOrigin = normalizeOrigin(params.origin);
-  const mcpUrl = `${cleanOrigin}/mcp`;
   const alias = normalizeServerAlias(params.serverAlias ?? "fellow");
   const name = params.workspaceName.trim() || "Fellow";
 
@@ -468,15 +439,14 @@ export function buildTeamInviteGuide(params: {
     `- 받은 초대 링크에서 이름과 비밀번호를 정해 ${cleanOrigin} 에 로그인해 주세요.`,
     "- 로그인 직후 좌측 다이렉트 메시지에 온 **시스템 도우미** 환영 메시지를 확인하면 준비 끝이에요.",
     "",
-    "2. 내 로컬 에이전트에 Fellow 연결 (Claude Code · Codex · Antigravity)",
-    "- 토큰 발급이나 터미널 입력은 필요 없어요. 쓰는 에이전트 채팅창에 아래 문단을 그대로 붙여 넣어 주세요:",
-    `  "https://github.com/haekii-studio/fellow 공식 fellow 플러그인을 설치·업데이트하고, ${mcpUrl} 를 ${alias} MCP로 OAuth 2.1 방식(토큰·헤더 없음, Antigravity는 serverUrl 키)으로 연결해 줘. 끝나면 ontology_pinned_summary로 확인해 줘."`,
+    "2. fellow CLI 로그인 (OS 키체인 저장)",
+    `- 터미널에서 \`fellow login --url ${cleanOrigin} --profile ${alias}\` 를 실행해 주세요.`,
     "",
     "3. 브라우저 로그인 1회 승인",
-    "- 처음 연결할 때 열리는 브라우저 동의 화면에서 [허용]을 한 번만 눌러 주세요.",
+    "- 열리는 브라우저 동의 화면에서 [연결 허용]을 한 번만 눌러 주세요.",
     "",
-    "4. 첫 질문 해보기",
-    `- 에이전트나 웹의 @시스템 도우미에게 "우리 팀 지식베이스 핵심 항목 요약해 줘"라고 물어보세요.`,
+    "4. 프로젝트 동기화 확인",
+    `- 프로젝트 폴더에서 \`fellow pull\` 또는 \`fellow drift\`로 팀 규칙·스킬이 최신인지 확인해 보세요.`,
     `- 자세한 화면 가이드는 ${cleanOrigin}/builder/docs/local-agents 에서 볼 수 있어요.`,
   ].join("\n");
 }
@@ -488,7 +458,6 @@ export function buildDocMarkdown(
 ): string {
   const normalizedId = normalizeDocSectionId(sectionId);
   const cleanOrigin = normalizeOrigin(origin);
-  const mcpUrl = `${cleanOrigin}/mcp`;
   const alias = normalizeServerAlias(serverAlias);
   const installSnippets = getPluginInstallSnippets(cleanOrigin, alias);
   const prompt = buildOnboardingPrompt({ origin: cleanOrigin, serverAlias: alias });
@@ -527,17 +496,18 @@ export function buildDocMarkdown(
       return [
         "# 3분 빠른 시작",
         "",
-        `현재 워크스페이스 Remote MCP 주소: \`${mcpUrl}\``,
+        `현재 워크스페이스 서버 주소: \`${cleanOrigin}\``,
         "",
         "## 1. 3분 체크리스트",
         "- [ ] 초대 링크 수락 및 웹 로그인 확인",
-        "- [ ] 아래 온보딩 프롬프트를 로컬 에이전트에 붙여 넣기",
-        "- [ ] 처음 열리는 브라우저 OAuth 2.1 동의 화면에서 [허용] 클릭",
-        "- [ ] `ontology_pinned_summary` 또는 첫 질문으로 응답 확인",
+        `- [ ] \`fellow login --url ${cleanOrigin}\`으로 브라우저 OAuth 2.1 승인`,
+        "- [ ] 프로젝트 폴더에서 `fellow init` · `fellow pull` 실행",
+        "- [ ] `fellow drift` 및 `fellow kb pinned`로 응답 확인",
         "",
-        "## 2. 첫 질문 예시",
-        '- "우리 팀 지식베이스 핵심 항목 요약해 줘"',
-        '- "현재 프로젝트에 적용되는 가이드와 스킬이 최신인지 확인해 줘 (`fellow_check_drift`)"',
+        "## 2. 첫 명령 예시",
+        "- `fellow kb pinned`",
+        "- `fellow drift -o json`",
+        "- `fellow pull --frozen -o json`",
         "",
         "## 3. 팀원 초대 안내문",
         "```text",
@@ -547,17 +517,17 @@ export function buildDocMarkdown(
 
     case "local-agents":
       return [
-        "# 로컬 에이전트에 Fellow 연결하기 (0단계 시각 가이드)",
+        "# 로컬 에이전트에 Fellow 연결하기 (fellow CLI)",
         "",
-        `현재 워크스페이스 MCP 주소: \`${mcpUrl}\``,
+        `현재 워크스페이스 서버 주소: \`${cleanOrigin}\``,
         "",
-        "## 1단계. 연결 준비하기 (OAuth 2.1)",
+        "## 1단계. fellow CLI 로그인 (OAuth 2.1)",
         "- 별도 토큰(PAT)이나 환경 변수를 만들 필요가 없어요.",
-        "- 주소만 등록하면 첫 연결 때 열리는 브라우저 로그인 창에서 바로 승인됩니다.",
+        `- \`fellow login --url ${cleanOrigin} --profile ${alias}\` 실행 후 브라우저에서 승인하면 OS 키체인에 저장돼요.`,
         "- CI · 헤드리스 자동화 환경만 내 계정 > 보안 · 연결 · 토큰에서 PAT를 발급해 사용하세요.",
         "",
-        "## 2단계. 도구 연결하기",
-        "### 복사형 온보딩 프롬프트 (권장)",
+        "## 2단계. 프로젝트 초기화 · 네이티브 배치",
+        "### 복사형 온보딩 프롬프트",
         "```text",
         prompt,
         "```",
@@ -573,19 +543,19 @@ export function buildDocMarkdown(
         "```",
         "",
         "### Antigravity",
-        "```jsonc",
+        "```bash",
         installSnippets.antigravity,
         "```",
         "",
         "## 3단계. 폴더 단위 격리",
-        "- `.mcp.json`: 워크스페이스별 MCP 연결 (`.gitignore` 제외)",
+        "- `.fellow/lock.json`: 동기화 버전·해시 기준선 (Git 포함)",
         "- `AGENTS.md`: 프로젝트 규칙 라우팅 표와 불변 원칙 (Git 포함)",
         "- `.agents/skills/`: 단일 원본 스킬 폴더 (Git 포함)",
-        "- `.agents/context.lock.json`: 동기화 버전·해시 기준선 (Git 포함)",
+        "- `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.mcp.json`: 로컬 심링크·병합본 (`.gitignore` 제외)",
         "",
-        "## 4단계. 연결 확인 · Git 동기화 흐름",
-        "- `fellow_check_drift` 호출로 `up_to_date` 상태를 확인해요.",
-        "- 새 플러그인이나 스킬 수정은 **Git 저장소에 푸시**하면 끝나요.",
+        "## 4단계. 드리프트 점검 · CI 차단",
+        "- `fellow drift -o json`으로 `up_to_date` 상태를 확인해요.",
+        "- CI에서 `fellow pull --frozen -o json`을 실행해 드리프트를 결정론적으로 차단해요.",
         `- \`${cleanOrigin}/builder/sources\`에서 연결한 저장소는 5분마다 자동 폴링(웹훅·\`지금 동기화\` 지원)돼요.`,
       ].join("\n");
 
@@ -593,30 +563,28 @@ export function buildDocMarkdown(
       return [
         "# 폴더 단위 멀티 워크스페이스 격리",
         "",
-        "여러 회사나 개인 프로젝트에 동시에 소속돼도 문맥과 설정이 섞이지 않도록 프로젝트 폴더마다 파일과 서버 별칭을 분리해요.",
+        "여러 회사나 개인 프로젝트에 동시에 소속돼도 문맥과 설정이 섞이지 않도록 프로젝트 폴더마다 파일과 프로필을 분리해요.",
         "",
         "## 1. 권장 폴더 트리",
         "```text",
         "workspace-root/",
         "  company-a/",
-        "    .mcp.json                 # fellow-acme (.gitignore 제외)",
         "    AGENTS.md                 # 회사 A 규칙 라우팅 표",
-        "    .agents/",
-        "      skills/                 # 단일 원본 스킬 폴더",
-        "      context.lock.json       # 동기화 버전·해시 기준선",
+        "    .fellow/lock.json         # 동기화 버전·해시 기준선",
+        "    .agents/skills/           # 단일 원본 스킬 폴더",
         "    .claude/skills/           # 로컬 심링크 (.gitignore 제외)",
         "  company-b/",
-        "    .mcp.json                 # fellow-studio (.gitignore 제외)",
         "    AGENTS.md",
+        "    .fellow/lock.json",
         "    .agents/skills/",
         "```",
         "",
         "## 2. 2단 지식 전달 구조",
-        "- **1층 (로컬 파일, 상시 준수)**: 코딩 규칙과 자주 쓰는 스킬을 프로젝트 폴더에 내려받아 매 턴 빠짐없이 적용해요.",
-        "- **2층 (Remote MCP, 필요할 때)**: 사내 지식베이스, 다른 플러그인 스킬, 실시간 도구는 필요할 때 검색·호출해요.",
+        "- **1층 (로컬 파일, 상시 준수)**: `fellow install`로 내려받은 규칙·스킬을 프로젝트 폴더에서 매 턴 빠짐없이 적용해요.",
+        "- **2층 (`fellow kb` CLI, 필요할 때)**: 사내 지식베이스 조회·검색·변경 제안은 필요할 때 `fellow kb` 명령으로 호출해요.",
         "",
-        "## 3. 전역 설정 도구 주의",
-        "- 전역 MCP 설정만 지원하는 도구는 워크스페이스별 서버 별칭(예: `fellow-acme`, `fellow-studio`)을 나누고, 루트 `AGENTS.md`에 어떤 별칭을 쓸지 적어 주세요.",
+        "## 3. 멀티 워크스페이스 프로필",
+        "- `fellow login --url <주소> --profile <별칭>`으로 프로필을 나누고 `fellow profile use <별칭>`으로 전환하세요.",
       ].join("\n");
 
     case "troubleshooting":
@@ -898,10 +866,12 @@ export function buildDocMarkdown(
 
     case "reference":
       return [
-        "# HTTP · MCP · 웹훅 엔드포인트 (ADR-0021)",
+        "# HTTP · 컨텍스트 동기화 · 웹훅 엔드포인트 (ADR-0026)",
         "",
         "## 1. 활성 엔드포인트",
-        `- \`POST ${mcpUrl}\`: Remote MCP (Streamable HTTP · OAuth 2.1 / Bearer PAT)`,
+        "- `POST /api/v1/catalog/projects/:slug/{pull,drift,recommend,freeze}`: `fellow` CLI 컨텍스트 배포 · 드리프트 검증 · 추천 · 프리징",
+        "- `POST /api/v1/catalog/items/:itemType/:slug/revisions`: 로컬 원천 항목 직접 발행 (Git 연결 항목은 `410` 보호)",
+        "- `POST /api/v1/catalog/items/:itemType/:slug/revisions/:revisionNo/rollback`: 로컬 원천 스냅샷 롤백",
         "- `GET /api/v1/builder/sources`: Git 연결(1:N) + 공개 URL/인덱스 소스 통합 조회 (`apps.publish` / `apps.approve`)",
         "- `POST /api/v1/builder/sources/connections/verify`: 호스팅 연결·토큰 실시간 검증 (`apps.approve`)",
         "- `POST /api/v1/builder/sources/connections`: 다중 Git 연결 생성 + 웹훅 시크릿 발급 (`apps.approve`)",
@@ -952,7 +922,7 @@ export function buildDocMarkdown(
         "- `ontology:read` / `ontology:propose` / `ontology:write`: 워크스페이스 지식베이스 읽기 · 초안 제안 · 즉시 반영",
         "- `projects:write`: 프로젝트 온보딩 · 등록",
         "- `catalog:read`: 플러그인 카탈로그 · 스킬 읽기",
-        "- `mcp:read`: Remote MCP 연결",
+        "- `catalog:write`: 로컬 원천 스킬 · 규칙 발행 및 개선 제안",
       ].join("\n");
   }
 }

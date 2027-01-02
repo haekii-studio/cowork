@@ -137,7 +137,6 @@ describe("백엔드 아키텍처 의존 경계 검사", () => {
         const resolvedRel = toPosixRel(path.resolve(path.dirname(file), spec));
         if (
           resolvedRel.startsWith("modules/catalog") ||
-          resolvedRel.startsWith("modules/mcp") ||
           (isFoundation &&
             (resolvedRel.startsWith("modules/assistant") ||
               resolvedRel.startsWith("modules/feed")))

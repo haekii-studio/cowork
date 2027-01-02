@@ -37,7 +37,6 @@ export const fellowQueryKeys = {
   projectBindings: (projectId: string) => ["projects", projectId, "bindings"] as const,
   projectSnippets: (slug: string) => ["projects", slug, "snippets"] as const,
   tokens: ["tokens"] as const,
-  mcpAuditLogs: (params: Record<string, unknown>) => ["mcp", "audit-logs", params] as const,
   feedRoot: ["feed", "posts"] as const,
   feedPosts: (params: Record<string, unknown>) => ["feed", "posts", params] as const,
   llmProviders: ["admin", "llm-providers"] as const,

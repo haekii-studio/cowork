@@ -69,7 +69,7 @@ export const Route = createFileRoute("/oauth/authorize")({
 });
 
 /**
- * Remote MCP OAuth 2.1 (PKCE S256) 연결 동의 화면 (/oauth/authorize).
+ * Fellow CLI 및 외부 클라이언트 OAuth 2.1 (PKCE S256) 연결 동의 화면 (/oauth/authorize).
  * 클라이언트 정보와 등록된 redirect_uri를 검증한 뒤 사용자가 허용/거절을 선택합니다.
  */
 function OAuthAuthorizePage() {
