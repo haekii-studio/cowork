@@ -49,14 +49,12 @@ export class NotificationService {
     query: ListNotificationsQuery,
   ): Promise<NotificationListView> {
     return this.tx.inReadTx(async () => {
-      const [unreadCount, items] = await Promise.all([
-        this.repo.countUnreadForUser(principal.userId),
-        this.repo.listForUser({
-          userId: principal.userId,
-          unreadOnly: query.unreadOnly,
-          limit: query.limit,
-        }),
-      ]);
+      const unreadCount = await this.repo.countUnreadForUser(principal.userId);
+      const items = await this.repo.listForUser({
+        userId: principal.userId,
+        unreadOnly: query.unreadOnly,
+        limit: query.limit,
+      });
       return {
         unreadCount,
         items: items.map((item) => NotificationService.toView(item)),

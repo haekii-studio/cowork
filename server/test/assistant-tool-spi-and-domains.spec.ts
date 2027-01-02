@@ -415,6 +415,8 @@ describe("이슈 A: AssistantToolRegistry SPI 및 캘린더·알림·메시징 �
     })) as { __coworkApprovalRequired: boolean; approvalId: string };
     expect(proposeRes.__coworkApprovalRequired).toBe(true);
     expect(savedApprovals).toHaveLength(1);
+    expect(savedApprovals[0]!.summary).toBe("2026.12.31 (목) 10:00 ~ 11:00");
+    expect(savedApprovals[0]!.summary).not.toContain("T");
 
     const execSummary = await builder.executeApprovedTool(principal, savedApprovals[0]!);
     expect(execSummary).toContain("주간 싱크");

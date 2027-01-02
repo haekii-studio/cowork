@@ -13,6 +13,7 @@ import {
 } from "@/features/notifications";
 import type { ChatRoomSummaryView, MessagingWsEvent, UserView } from "@/shared/api/types";
 import { sanitizeDeepLinkPath } from "@/shared/lib/deep-link";
+import { formatIsoDatesInText } from "@/shared/lib/format-date";
 import {
   closeRoomNotifications,
   playNotificationChime,
@@ -556,8 +557,8 @@ export function NotificationRuntimeSync({
           if (evaluation.shouldNotify && !swOwnsOsPush) {
             void showOsNotification(
               {
-                title: notice.title,
-                body: notice.body,
+                title: formatIsoDatesInText(notice.title),
+                body: formatIsoDatesInText(notice.body),
                 tag: `cowork:notif:${notice.id}`,
                 deepLinkPath: safePath,
                 silent: !evaluation.shouldPlaySound,

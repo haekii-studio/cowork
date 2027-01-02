@@ -76,7 +76,7 @@ export function MessagingRealtimeProvider({
           break;
         }
         case "notification.created": {
-          void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
           break;
         }
         case "presence.changed": {
@@ -135,7 +135,7 @@ export function MessagingRealtimeProvider({
 
   const handleWsReconnect = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
-    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
     for (const listener of reconnectListenersRef.current) {
       listener();
     }

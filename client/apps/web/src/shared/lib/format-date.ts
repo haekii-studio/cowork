@@ -41,3 +41,82 @@ export function formatFullDateTime(value: string | Date): string {
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleString("ko-KR");
 }
+
+const ISO_TIMESTAMP_PATTERN =
+  /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})/g;
+
+const ISO_RANGE_PATTERN = new RegExp(
+  `(${ISO_TIMESTAMP_PATTERN.source})\\s*[~–-]\\s*(${ISO_TIMESTAMP_PATTERN.source})`,
+  "g",
+);
+
+function extractKoDateParts(date: Date): {
+  dateKey: string;
+  dateLabel: string;
+  timeLabel: string;
+} {
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const rawHour = get("hour");
+  const hour = rawHour === "24" ? "00" : rawHour;
+  const dateKey = `${get("year")}.${get("month")}.${get("day")}`;
+  const weekday = get("weekday");
+  return {
+    dateKey,
+    dateLabel: weekday ? `${dateKey} (${weekday})` : dateKey,
+    timeLabel: `${hour}:${get("minute")}`,
+  };
+}
+
+/**
+ * ISO 8601 시작·종료 시각을 사람이 읽기 쉬운 한국어 일정 표기로 변환합니다.
+ * 예: `2027.02.01 (월) 10:00 ~ 11:00`, `2027.03.13 (토) 종일`
+ */
+export function formatHumanDateRange(
+  startsAtRaw: string,
+  endsAtRaw: string,
+  allDay = false,
+): string {
+  const startDate = new Date(startsAtRaw);
+  const endDate = new Date(endsAtRaw);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    return `${startsAtRaw} ~ ${endsAtRaw}`;
+  }
+  const s = extractKoDateParts(startDate);
+  const e = extractKoDateParts(endDate);
+  const isFullDaySpan =
+    allDay || (s.dateKey === e.dateKey && s.timeLabel === "00:00" && e.timeLabel === "23:59");
+
+  if (isFullDaySpan) {
+    return s.dateKey === e.dateKey ? `${s.dateLabel} 종일` : `${s.dateLabel} ~ ${e.dateLabel} 종일`;
+  }
+  if (s.dateKey === e.dateKey) {
+    return `${s.dateLabel} ${s.timeLabel} ~ ${e.timeLabel}`;
+  }
+  return `${s.dateLabel} ${s.timeLabel} ~ ${e.dateLabel} ${e.timeLabel}`;
+}
+
+/** 단일 ISO 8601 시각 문자열을 한국어 일시(`2027.02.01 (월) 10:00`)로 변환합니다. */
+export function formatHumanDateTime(isoRaw: string): string {
+  const date = new Date(isoRaw);
+  if (Number.isNaN(date.getTime())) return isoRaw;
+  const p = extractKoDateParts(date);
+  return `${p.dateLabel} ${p.timeLabel}`;
+}
+
+/** 텍스트 안에 섞인 ISO 8601 구간 및 단일 타임스탬프를 사람 친화적인 한국어 표기로 치환합니다. */
+export function formatIsoDatesInText(text: string): string {
+  if (!text || !text.includes("T")) return text;
+  const replacedRanges = text.replace(ISO_RANGE_PATTERN, (_match, start: string, end: string) =>
+    formatHumanDateRange(start, end),
+  );
+  return replacedRanges.replace(ISO_TIMESTAMP_PATTERN, (match) => formatHumanDateTime(match));
+}

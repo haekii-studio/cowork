@@ -1201,7 +1201,12 @@ export class AssistantToolBuilder {
                       {
                         toolName: "calendar_create_event",
                         title: `일정 등록: ${title}`,
-                        summary: `${startsAt} ~ ${endsAt}${location ? ` · ${location}` : ""}`,
+                        summary: AssistantToolBuilder.formatCalendarSummary({
+                          startsAt,
+                          endsAt,
+                          allDay,
+                          location,
+                        }),
                         toolArgs: {
                           calendarId,
                           title,
@@ -1682,6 +1687,61 @@ export class AssistantToolBuilder {
       return value;
     }
     return "fact";
+  }
+
+  private static formatCalendarSummary(params: {
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    location?: string;
+  }): string {
+    const startDate = new Date(params.startsAt);
+    const endDate = new Date(params.endsAt);
+    const locationSuffix = params.location ? ` · ${params.location}` : "";
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      return `${params.startsAt} ~ ${params.endsAt}${locationSuffix}`;
+    }
+
+    const extract = (d: Date) => {
+      const parts = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).formatToParts(d);
+      const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+      const rawHour = get("hour");
+      const hour = rawHour === "24" ? "00" : rawHour;
+      const dateKey = `${get("year")}.${get("month")}.${get("day")}`;
+      const weekday = get("weekday");
+      return {
+        dateKey,
+        dateLabel: weekday ? `${dateKey} (${weekday})` : dateKey,
+        timeLabel: `${hour}:${get("minute")}`,
+      };
+    };
+
+    const s = extract(startDate);
+    const e = extract(endDate);
+    const isFullDaySpan =
+      params.allDay ||
+      (s.dateKey === e.dateKey && s.timeLabel === "00:00" && e.timeLabel === "23:59");
+
+    if (isFullDaySpan) {
+      if (s.dateKey === e.dateKey) {
+        return `${s.dateLabel} 종일${locationSuffix}`;
+      }
+      return `${s.dateLabel} ~ ${e.dateLabel} 종일${locationSuffix}`;
+    }
+
+    if (s.dateKey === e.dateKey) {
+      return `${s.dateLabel} ${s.timeLabel} ~ ${e.timeLabel}${locationSuffix}`;
+    }
+    return `${s.dateLabel} ${s.timeLabel} ~ ${e.dateLabel} ${e.timeLabel}${locationSuffix}`;
   }
 }
 

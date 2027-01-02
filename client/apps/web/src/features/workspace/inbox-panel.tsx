@@ -9,7 +9,7 @@ import type {
   ChatRoomDetailView,
   NotificationView,
 } from "@/shared/api/types";
-import { formatRelativeDate } from "@/shared/lib/format-date";
+import { formatIsoDatesInText, formatRelativeDate } from "@/shared/lib/format-date";
 import {
   patchAllNotificationsRead,
   patchNotificationRead,
@@ -116,7 +116,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => coworkApi.notifications.markRead(id),
     onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: ["notifications"] });
+      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
       const snapshot = snapshotNotificationQueries(queryClient);
       patchNotificationRead(queryClient, id);
       return { snapshot };
@@ -135,14 +135,14 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
     },
     onSettled: (_data, _err, id) => {
       markingIdsRef.current.delete(id);
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => coworkApi.notifications.markAllRead(),
     onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: ["notifications"] });
+      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
       const snapshot = snapshotNotificationQueries(queryClient);
       patchAllNotificationsRead(queryClient);
       return { snapshot };
@@ -165,7 +165,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
       }
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
     },
   });
 
@@ -303,12 +303,12 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
                     {formatRelativeDate(item.createdAt)}
                   </span>
                 </div>
-                <p className="text-[12.5px] font-medium leading-[1.45] text-normal m-0">
-                  {item.title}
+                <p className="text-[12.5px] font-medium leading-[1.45] text-normal m-0 break-words">
+                  {formatIsoDatesInText(item.title)}
                 </p>
                 {item.body ? (
-                  <p className="text-[12px] leading-[1.45] text-quiet m-0 line-clamp-2">
-                    {item.body}
+                  <p className="text-[12px] leading-[1.45] text-quiet m-0 line-clamp-2 break-words">
+                    {formatIsoDatesInText(item.body)}
                   </p>
                 ) : null}
               </button>
@@ -380,7 +380,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
 
   if (mode === "mobile") {
     return (
-      <div className="min-h-dvh bg-surface flex flex-col">
+      <div className="h-dvh max-h-dvh bg-surface flex flex-col overflow-hidden">
         <header className="cowork-mobile-bar">
           <div className="cowork-mobile-bar-left">
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
@@ -399,31 +399,36 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(96px+env(safe-area-inset-bottom,0px))] px-5 flex flex-col gap-3">
-          <div className="flex items-center gap-1.5 pb-1 overflow-x-auto" role="tablist" aria-label="알림 분류">
-            {tabs.map((tab) => {
-              const selected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  className={`h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
-                    selected
-                      ? "bg-brand text-brand-on-loud"
-                      : "bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
-                  }`}
-                  onClick={() => setActiveTab(tab.id)}
-                >
-                  <span>{tab.label}</span>
-                  {tab.count ? (
-                    <span className="tabular-nums opacity-85">{tab.count}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+        <div
+          className="shrink-0 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-2.5 px-5 flex items-center gap-1.5 overflow-x-auto bg-surface border-b border-surface/60"
+          role="tablist"
+          aria-label="알림 분류"
+        >
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                className={`h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
+                  selected
+                    ? "bg-brand text-brand-on-loud"
+                    : "bg-surface-lowered text-quiet hover:bg-surface-hover hover:text-normal active:bg-surface-active"
+                }`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                <span>{tab.label}</span>
+                {tab.count ? (
+                  <span className="tabular-nums opacity-85">{tab.count}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-3 pb-[calc(96px+env(safe-area-inset-bottom,0px))] px-5">
           {renderContent()}
         </div>
       </div>

@@ -11,6 +11,11 @@ import type {
   ChatMessageView,
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
+import {
+  formatHumanDateRange,
+  formatHumanDateTime,
+  formatIsoDatesInText,
+} from "@/shared/lib/format-date";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { AttachmentCardList, type OnPreviewImage } from "@/shared/ui/rich-editor/attachment-components";
@@ -46,6 +51,118 @@ function resolveReactionMeta(raw: string): {
     return { label: "주목", icon: "sparkles", activeColor: "var(--hkui-sys-color-warning-on-quiet)" };
   }
   return { label: raw, icon: "smile", activeColor: "var(--hkui-sys-color-text-quiet)" };
+}
+
+const APPROVAL_TOOL_LABELS: Readonly<Record<string, string>> = {
+  calendar_create_event: "캘린더 일정 등록",
+  ontology_create: "지식 항목 등록",
+  ontology_propose_change: "지식 항목 수정 제안",
+  ontology_supersede: "지식 항목 교체",
+  feed_publish_post: "피드 게시",
+  workspace_update_branding: "워크스페이스 정보 변경",
+  agent_update_profile: "에이전트 설정 변경",
+  channel_create: "채널 생성",
+  channel_invite_members: "채널 멤버 초대",
+  channel_update_info: "채널 정보 변경",
+};
+
+const APPROVAL_ARG_LABELS: Readonly<Record<string, string>> = {
+  title: "제목",
+  name: "이름",
+  startsAt: "시작",
+  endsAt: "종료",
+  allDay: "종일",
+  location: "장소",
+  description: "설명",
+  summary: "요약",
+  body: "내용",
+  entityKey: "항목 키",
+  domainGroup: "분류",
+  reason: "사유",
+  tagline: "소개",
+  model: "모델",
+  visibility: "공개 범위",
+  attendeeUserIds: "참석자",
+  memberUserIds: "초대 멤버",
+  botIds: "에이전트",
+  validFrom: "적용 시작",
+  validTo: "만료일",
+};
+
+const HIDDEN_APPROVAL_ARG_KEYS = new Set([
+  "calendarId",
+  "roomId",
+  "botId",
+  "threadId",
+  "targetUserIds",
+  "targetTeamIds",
+]);
+
+const ISO_DATE_STRING_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function formatApprovalArgRows(
+  toolName: string,
+  toolArgs: Record<string, unknown> | null | undefined,
+): Array<{ key: string; label: string; value: string; mono?: boolean }> {
+  if (!toolArgs) return [];
+  const rows: Array<{ key: string; label: string; value: string; mono?: boolean }> = [];
+  const handledKeys = new Set<string>();
+
+  if (
+    toolName === "calendar_create_event" &&
+    typeof toolArgs.startsAt === "string" &&
+    typeof toolArgs.endsAt === "string"
+  ) {
+    rows.push({
+      key: "__schedule__",
+      label: "일시",
+      value: formatHumanDateRange(toolArgs.startsAt, toolArgs.endsAt, Boolean(toolArgs.allDay)),
+    });
+    handledKeys.add("startsAt");
+    handledKeys.add("endsAt");
+    handledKeys.add("allDay");
+  }
+
+  for (const [k, raw] of Object.entries(toolArgs)) {
+    if (handledKeys.has(k) || HIDDEN_APPROVAL_ARG_KEYS.has(k)) continue;
+    if (raw === undefined || raw === null) continue;
+    if (typeof raw === "string" && raw.trim() === "") continue;
+    if (Array.isArray(raw) && raw.length === 0) continue;
+
+    const label = APPROVAL_ARG_LABELS[k] ?? k;
+    if (typeof raw === "boolean") {
+      rows.push({ key: k, label, value: raw ? "예" : "아니오" });
+      continue;
+    }
+    if (typeof raw === "string") {
+      const formatted = ISO_DATE_STRING_RE.test(raw.trim())
+        ? formatHumanDateTime(raw.trim())
+        : formatIsoDatesInText(raw);
+      rows.push({ key: k, label, value: formatted, mono: k === "entityKey" });
+      continue;
+    }
+    if (Array.isArray(raw)) {
+      if (k.endsWith("Ids")) {
+        rows.push({ key: k, label, value: `${raw.length}명` });
+      } else {
+        rows.push({
+          key: k,
+          label,
+          value: raw.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(", "),
+        });
+      }
+      continue;
+    }
+    rows.push({
+      key: k,
+      label,
+      value: JSON.stringify(raw),
+      mono: true,
+    });
+  }
+
+  return rows;
 }
 
 const APPROVAL_STATUS_META: Record<
@@ -639,29 +756,37 @@ export const MessageItemRow = memo(function MessageItemRow({
                     onPreviewImage={onPreviewImage}
                   />
 
-                  {/* 쓰기 승인 Diff 카드 (A-2) */}
+                  {/* 쓰기 승인 카드 (A-2) */}
                   {message.approvals.length > 0 ? (
-                    <div className="flex flex-col gap-2 mt-2">
+                    <div className="flex flex-col gap-2 mt-2 min-w-0 w-full">
                       {message.approvals.map((approval) => {
                         const meta = APPROVAL_STATUS_META[approval.status];
                         const canDecide =
                           approval.status === "pending" &&
                           approval.requestedByUserId === currentUserId;
-                        const argsEntries = Object.entries(approval.toolArgs ?? {});
+                        const detailRows = formatApprovalArgRows(
+                          approval.toolName,
+                          approval.toolArgs,
+                        );
+                        const toolLabel =
+                          APPROVAL_TOOL_LABELS[approval.toolName] ?? approval.toolName;
+                        const formattedSummary = approval.summary
+                          ? formatIsoDatesInText(approval.summary)
+                          : "";
                         return (
                           <div
                             key={approval.id}
-                            className="max-w-[520px] rounded-[12px] border border-surface/85 bg-surface p-3.5"
+                            className="w-full max-w-[520px] min-w-0 overflow-hidden rounded-[12px] border border-surface/85 bg-surface p-3.5"
                             role="region"
                             aria-label={`${approval.title} 승인 요청`}
                           >
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1.5 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0 flex-1">
                                 <span className="w-6 h-6 rounded-[6px] bg-brand-quiet text-normal inline-flex items-center justify-center shrink-0">
                                   <Icon name="shield-lock" variant="duotone" size={14} />
                                 </span>
-                                <span className="text-[13px] font-semibold text-normal truncate">
-                                  {approval.title}
+                                <span className="text-[13px] font-semibold text-normal break-words min-w-0">
+                                  {formatIsoDatesInText(approval.title)}
                                 </span>
                               </div>
                               <span
@@ -676,24 +801,40 @@ export const MessageItemRow = memo(function MessageItemRow({
                               </span>
                             </div>
 
-                            {approval.summary ? (
-                              <p className="text-[12.5px] text-quiet leading-[1.5] m-0 mb-2.5">
-                                {approval.summary}
+                            {formattedSummary ? (
+                              <p className="text-[12.5px] text-quiet leading-[1.5] m-0 mb-2.5 break-words [overflow-wrap:anywhere]">
+                                {formattedSummary}
                               </p>
                             ) : null}
 
-                            {argsEntries.length > 0 ? (
-                              <div className="rounded-[8px] bg-surface-raised border border-surface/75 p-2.5 mb-2.5 font-mono text-[11.5px] leading-[1.55] overflow-x-auto">
-                                <div className="text-quiet mb-1">{approval.toolName}</div>
-                                {argsEntries.map(([k, v]) => (
-                                  <div key={k} className="text-success-on-quiet bg-success-quiet/65 px-1.5 rounded-[3px]">
-                                    + {k}: {JSON.stringify(v)}
-                                  </div>
-                                ))}
+                            {detailRows.length > 0 ? (
+                              <div className="rounded-[8px] bg-surface-lowered/75 border border-surface/70 px-3 py-2.5 mb-2.5 flex flex-col gap-1.5 min-w-0 overflow-hidden">
+                                <div className="text-[11px] font-medium text-quiet pb-1 border-b border-surface/60">
+                                  {toolLabel}
+                                </div>
+                                <dl className="m-0 flex flex-col gap-1.5 min-w-0">
+                                  {detailRows.map((row) => (
+                                    <div
+                                      key={row.key}
+                                      className="grid grid-cols-[minmax(48px,auto)_minmax(0,1fr)] items-baseline gap-x-3 text-[12px] leading-[1.5] min-w-0"
+                                    >
+                                      <dt className="text-quiet font-medium shrink-0">
+                                        {row.label}
+                                      </dt>
+                                      <dd
+                                        className={`m-0 text-normal min-w-0 break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${
+                                          row.mono ? "font-mono text-[11.5px]" : ""
+                                        }`}
+                                      >
+                                        {row.value}
+                                      </dd>
+                                    </div>
+                                  ))}
+                                </dl>
                               </div>
                             ) : null}
 
-                            <div className="flex items-center gap-2 pt-2 border-t border-surface/65">
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-surface/65">
                               {canDecide ? (
                                 <>
                                   <Button
@@ -713,11 +854,12 @@ export const MessageItemRow = memo(function MessageItemRow({
                                   </Button>
                                 </>
                               ) : (
-                                <span className="text-[12px] text-quiet">
-                                  {approval.resultSummary ??
-                                    (approval.status === "pending"
+                                <span className="text-[12px] text-quiet break-words">
+                                  {approval.resultSummary
+                                    ? formatIsoDatesInText(approval.resultSummary)
+                                    : approval.status === "pending"
                                       ? "요청자 승인 대기 중이에요"
-                                      : "처리가 완료되었어요")}
+                                      : "처리가 완료되었어요"}
                                 </span>
                               )}
                             </div>

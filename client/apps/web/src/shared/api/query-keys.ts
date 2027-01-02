@@ -79,8 +79,9 @@ export const coworkQueryKeys = {
   builderSources: ["builder", "sources"] as const,
   adminNavApps: ["admin", "apps"] as const,
   oauthGrants: ["oauth", "grants"] as const,
+  notificationsListRoot: ["notifications", "list"] as const,
   notifications: (unreadOnly = false, limit = 80) =>
-    ["notifications", unreadOnly ? "unread" : "all", limit] as const,
+    ["notifications", "list", unreadOnly ? "unread" : "all", limit] as const,
   pushConfig: ["notifications", "push", "config"] as const,
   pushSubscriptions: ["notifications", "push", "subscriptions"] as const,
   messagingDirectory: ["messaging", "directory"] as const,
